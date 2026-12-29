@@ -11,6 +11,7 @@ import { navOf } from '../../ai/nav';
 import { shapeHits } from '../../combat/shapes';
 import { resolveCircle } from '../../movement';
 import { Abilities } from '../../registry';
+import { rolls } from '../../combat/guard';
 import type { World } from '../../World';
 import { rule } from './rules';
 
@@ -49,7 +50,7 @@ rule('lodge', {
       if (warden && !warden.action && !(m.brave > now) && around(w, warden, z, TRAP_R + warden.radius * 0.9, dt)) pressed = true;
       for (const h of w.heroes) {
         if (!w.isAlive(h) || flying(h)) continue; if (h.kind === 'companion' && Math.abs(h.kx) + Math.abs(h.kz) < 2) { around(w, h, z, TRAP_R + h.radius, dt); continue; }
-        if (!live || z.look !== 'trap' || h.action?.id === 'dodge' || dist(h.x, h.z, z.x, z.z) > TRAP_R * 0.6 + h.radius * 0.6) continue;
+        if (!live || z.look !== 'trap' || rolls(w, h) || dist(h.x, h.z, z.x, z.z) > TRAP_R * 0.6 + h.radius * 0.6) continue;
         snap(w, z); h.kx = h.kz = 0; w.damage(warden, h, { amount: (warden?.stats.power ?? 20) * 0.35, flat: true, element: 'physical', unblockable: true, x: z.x, z: z.z, tags: ['trap'] }); w.status(h, 'root', h.kind === 'player' ? HELD / 0.6 : HELD);
       }
       if (live && z.look === 'trap' && warden && !flying(warden) && !w.has(warden, 'invulnerable') && dist(warden.x, warden.z, z.x, z.z) < TRAP_R + warden.radius * 0.6) { snap(w, z); z.life = z.t - z.arm + CAUGHT; w.damage(null, warden, { amount: warden.stats.maxHp * BITE, flat: true, element: 'physical', heavy: true, secondary: true }); expose(w, warden, CAUGHT); w.status(warden, 'vulnerable', CAUGHT); }

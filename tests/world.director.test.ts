@@ -1,3 +1,4 @@
+import { bars } from '../src/sim/world/shared';
 import { MEET } from '../src/sim/world/together';
 import { describe, expect, it } from 'vitest';
 import { BOSSED, input, run, setupFor, world } from './helpers';
@@ -24,11 +25,11 @@ const settleAll = (w: World, first: SimEvent[] = []) => { let ev = first; const 
 
 describe('Ablauf eines Laufs', () => {
   it.each(BOSSED)('%s: Siegel -> Bosstor -> Boss -> Truhe und Portal -> Sieg', (region) => {
-    const { w, p } = world({ region, seed: 5 }); p.stats.maxHp = p.hp = 1e9; const veil = () => w.state.gates.filter((g) => g.roomId === room(w, (r) => r.type === 'boss').id); const ev: SimEvent[] = [];
+    const { w, p } = world({ region, seed: 5 }); p.stats.maxHp = p.hp = 1e9; const veil = () => w.state.gates.filter((g) => bars(g, room(w, (r) => r.type === 'boss').id)); const ev: SimEvent[] = [];
     expect(w.state.run.goal).not.toBeNull(); expect(veil().every((g) => g.closed)).toBe(true);
     for (const key of w.map.rooms.filter((r) => r.tags.includes('key'))) {
-      put(p, key.x, key.z); ev.push(...run(w, 0.4)); const f = fightsOf(w).find((q) => q.roomId === key.id)!; expect(f.locked).toBe(true); expect(w.state.gates.filter((g) => g.roomId === key.id).every((g) => g.closed)).toBe(true); expect(w.state.run.objective).toContain(w.map.sea ? 'Signalfeuer' : 'Welle');
-      for (let k = 0; k < 6 && !f.done; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 0.3)); } expect(f.done).toBe(true); expect(w.state.run.cleared).toContain(key.id); expect(w.state.gates.filter((g) => g.roomId === key.id).some((g) => g.closed)).toBe(false);
+      put(p, key.x, key.z); ev.push(...run(w, 0.4)); const f = fightsOf(w).find((q) => bars(q, key.id))!; expect(f.locked).toBe(true); expect(w.state.gates.filter((g) => bars(g, key.id)).every((g) => g.closed)).toBe(true); expect(w.state.run.objective).toContain(w.map.sea ? 'Signalfeuer' : 'Welle');
+      for (let k = 0; k < 6 && !f.done; k++) { p.hp = 1e9; slay(w); ev.push(...run(w, 0.3)); } expect(f.done).toBe(true); expect(w.state.run.cleared).toContain(key.id); expect(w.state.gates.filter((g) => bars(g, key.id)).some((g) => g.closed)).toBe(false);
       expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === key.id)).toBe(true);
     }
     /* Nebelmeer: Erst die Feuer öffnen Runas Wacht */ for (const i of w.state.interactables.filter((q) => q.kind === 'signal_fire')) { put(p, i.x, i.z + 1.5); const got = hold(w, p, i, 1.6); expect(i.state).toBe(2); settleAll(w, [...got, ...run(w, 0.2)]); }
@@ -50,16 +51,16 @@ describe('Ablauf eines Laufs', () => {
 describe('Begegnungen', () => {
   it('kauft gemischte Gruppen im Budget, mit Eliten zu 1–3 Eigenschaften', () => { for (const region of EXPEDITION_REGIONS) { const { w } = world({ region }); let mixed = 0; for (let k = 0; k < 60; k++) { const depth = (k % 10) / 10, b = waveBudget(w, depth), l = compose(w, b, depth, 1), cost = l.reduce((n, s) => n + Math.max(0.5, Enemies.get(s.id).cost), 0); expect(l.length).toBeGreaterThan(1); expect(l.length).toBeLessThanOrEqual(9); expect(cost).toBeLessThanOrEqual(b + 2.5); const el = l.filter((s) => s.elite); expect(el.length).toBe(1); expect(el[0]!.elite!.length).toBeGreaterThan(0); expect(el[0]!.elite!.length).toBeLessThanOrEqual(3); if (new Set(l.map((s) => Enemies.get(s.id).role)).size > 1) mixed++; } expect(mixed).toBeGreaterThan(40); } });
   it('stellt niemanden auf die Helden und jeden auf begehbaren Boden', () => { const { w, p } = world({ seed: 8 }); const r = room(w, (q) => q.type === 'combat'); put(p, r.x, r.z); run(w, 0.05); const foes = w.state.actors.filter((a) => a.team === 'foes'); expect(foes.length).toBeGreaterThan(1); for (const f of foes) expect(w.map.solid[Math.floor(f.z) * w.map.w + Math.floor(f.x)]).toBe(0); });
-  it('wartet auf Mitspieler und holt sie nach der Frist in die gesperrte Arena', () => { const { w, p } = world({ seed: 3 }); const q = w.addPlayer(setupFor('shade')); const key = room(w, (r) => r.tags.includes('key')); p.hp = p.stats.maxHp = 1e8; const shut = () => w.state.gates.some((g) => g.roomId === key.id && g.closed); put(p, key.x, key.z); run(w, MEET - 1); expect(shut()).toBe(false); expect(Math.hypot(q.x - key.x, q.z - key.z)).toBeGreaterThan(key.r); run(w, 1.2); expect(Math.hypot(q.x - key.x, q.z - key.z)).toBeLessThan(key.r); expect(w.state.gates.some((g) => g.roomId === key.id && g.closed)).toBe(true); });
+  it('wartet auf Mitspieler und holt sie nach der Frist in die gesperrte Arena', () => { const { w, p } = world({ seed: 3 }); const q = w.addPlayer(setupFor('shade')); const key = room(w, (r) => r.tags.includes('key')); p.hp = p.stats.maxHp = 1e8; const shut = () => w.state.gates.some((g) => bars(g, key.id) && g.closed); put(p, key.x, key.z); run(w, MEET - 1); expect(shut()).toBe(false); expect(Math.hypot(q.x - key.x, q.z - key.z)).toBeGreaterThan(key.r); run(w, 1.2); expect(Math.hypot(q.x - key.x, q.z - key.z)).toBeLessThan(key.r); expect(w.state.gates.some((g) => bars(g, key.id) && g.closed)).toBe(true); });
   it('holt ausgesperrte Gegner in den verschlossenen Siegelraum', () => {
     for (const [region, seed] of [['woods', 5], ['valtheris', 5], ['ashlands', 3]] as const) {
-      const { w, p } = world({ region, seed }), q = w.addPlayer(setupFor('shade')), key = room(w, (r) => r.tags.includes('key')), gate = w.map.gates.find((g) => g.roomId === key.id)!; for (const h of [p, q]) h.hp = h.stats.maxHp = 1e8;
+      const { w, p } = world({ region, seed }), q = w.addPlayer(setupFor('shade')), key = room(w, (r) => r.tags.includes('key')), gate = w.map.gates.find((g) => bars(g, key.id))!; for (const h of [p, q]) h.hp = h.stats.maxHp = 1e8;
       const out = (d: number) => { const a = Math.atan2(gate.x - key.x, gate.z - key.z); return { x: key.x + Math.sin(a) * d, z: key.z + Math.cos(a) * d }; }, edge = out(key.r - 1.5); put(p, edge.x, edge.z); put(q, edge.x, edge.z); run(w, 0.1); const f = fightsOf(w).find((x) => x.roomId === key.id)!; expect(f.locked).toBe(false);
       const far = out(key.r + 8); for (const id of f.ids) { const s = w.freeSpot(far.x, far.z, 0.5); put(w.actor(id)!, s.x, s.z); } put(q, key.x, key.z); run(w, 0.2); expect(f.locked).toBe(true); run(w, 4); for (const id of f.ids) { const e = w.actor(id); if (e && !e.dead) expect(Math.hypot(e.x - key.x, e.z - key.z), `${region} ${e.name}`).toBeLessThan(key.r + 1.5); }
     }
   });
   it('holt Helden herein, die hinter geschlossenen Toren draußen stehen', () => {
-    for (const type of ['elite', 'boss'] as const) { const { w, p } = world({ region: 'valtheris', seed: 22 }), r = room(w, (q) => q.type === type), g = w.map.gates.find((x) => x.roomId === r.id)!; p.hp = p.stats.maxHp = 1e8; put(p, r.x + (type === 'boss' ? 5 : 0), r.z); run(w, 0.6); expect(w.state.gates.filter((x) => x.roomId === r.id).every((x) => x.closed)).toBe(true);
+    for (const type of ['elite', 'boss'] as const) { const { w, p } = world({ region: 'valtheris', seed: 22 }), r = room(w, (q) => q.type === type), g = w.map.gates.find((x) => bars(x, r.id))!; p.hp = p.stats.maxHp = 1e8; put(p, r.x + (type === 'boss' ? 5 : 0), r.z); run(w, 0.6); expect(w.state.gates.filter((x) => bars(x, r.id)).every((x) => x.closed)).toBe(true);
       const d = Math.hypot(g.x - r.x, g.z - r.z), k = (d + 2) / d; put(p, r.x + (g.x - r.x) * k, r.z + (g.z - r.z) * k); expect(isInside(w, r.id, p)).toBe(false); run(w, 2.5); expect(isInside(w, r.id, p), type).toBe(true); }
   });
   it('befreit Eingeklemmte, lässt alle anderen in Ruhe', () => {

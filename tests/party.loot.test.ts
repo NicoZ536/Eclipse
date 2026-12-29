@@ -1,4 +1,5 @@
 /** Beute, Erfahrung, Interaktion und Ereignisse mit drei und vier Helden: jeder genau einmal, nichts hängt an einem, der fehlt. */
+import { bars } from '../src/sim/world/shared';
 import { rewardScale } from '../src/sim/world/api';
 import { describe, expect, it } from 'vitest';
 import { input, run, setupFor, spec, world } from './helpers';
@@ -102,6 +103,6 @@ describe('Kämpfe enden sicher', () => {
   it.each([3, 4])('zu %i: volle Welt, Tote, Getrennte und einer geht – die Tore öffnen sich, der Lohn kommt einmal', (n) => {
     const { w, all } = group(n), r = w.map.rooms.find((q) => q.tags.includes('key'))!; for (const h of all) { put(h, r.x, r.z); h.hp = h.stats.maxHp = 1e9; } for (let k = 0; k < 18; k++) w.spawnEnemy('lost', w.map.spawn.x, w.map.spawn.z); let done = 0;
     const f = startFight(w, r.id, { kind: 'key', lock: true, waves: [1, 2].map(() => Array.from({ length: 12 }, () => ({ id: 'lost' as const }))), onDone: () => { done++; } }); run(w, 0.2); expect(f.locked).toBe(true); all[1]!.mem.absent = true; bleed(w, all[2]!); if (n > 3) w.playerLeft(all[3]!.id);
-    for (let k = 0; k < 200 && !f.done; k++) { for (const id of f.ids) { const a = w.actor(id); if (a && !a.dead) kill(w, all[0]!, a); } run(w, 0.1); } run(w, 0.5); expect(done).toBe(1); expect(w.state.gates.some((g) => g.roomId === r.id && g.closed)).toBe(false);
+    for (let k = 0; k < 200 && !f.done; k++) { for (const id of f.ids) { const a = w.actor(id); if (a && !a.dead) kill(w, all[0]!, a); } run(w, 0.1); } run(w, 0.5); expect(done).toBe(1); expect(w.state.gates.some((g) => bars(g, r.id) && g.closed)).toBe(false);
   });
 });
