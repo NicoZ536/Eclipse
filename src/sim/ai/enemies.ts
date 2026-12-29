@@ -9,7 +9,7 @@ import { navOf, walkTo } from './nav';
 import { area } from './kit';
 import { mendable } from '../combat/damage';
 
-export const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 7.5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen. Reicht weiter als jeder Kreis (Kettenwerfer, Möwe: 6 m), sonst wartet einer hinter der Ecke, bis man kommt
+export const brain = (id: string, think: (c: Ctx) => void, always?: (w: World, a: Actor, dt: number) => void) => Brains.add(id, (w, a, dt) => { always?.(w, a, dt); const c = begin(w, a, dt); if (!c) return; if (c.gap < 7.5 && c.def.keep < 4 && !lineClear(w, a.x, a.z, c.t.x, c.t.z, 0.1, true)) approach(c); else think(c); }); // Wand oder Tor dazwischen: erst herumlaufen. Reicht weiter als jeder Kreis (Kettenwerfer, Möwe: 6 m), sonst wartet einer hinter der Ecke, bis man kommt
 /** Wartet auf einen Angriffsplatz, umkreist solange das Ziel. */
 export const press = (c: Ctx, wait: number, speed = 1): boolean => { if (c.gap < 7 && !requestSlot(c)) { orbit(c, wait, 0.55); return false; } if (c.gap > 0.35) approach(c, speed); else c.a.intent.face = c.dir; return true; };
 /** eigene lebende Helfer */
@@ -154,7 +154,7 @@ brain('ember_fiend', (c) => {
 // Der Akolyth wechselt nach jedem Zauber die Stellung und bestraft gerade Linien.
 brain('eclipse_acolyte', (c) => {
   const m = c.a.mem; if (c.gap < 3.5 && use(c, 'ea_blink', [0, 0.2])) return; if (sidestep(c, true)) return;
-  if (requestSlot(c, true) && lineClear(c.w, c.a.x, c.a.z, c.t.x, c.t.z)) { if (use(c, 'ea_beam', [0.7, 1.4])) return; if (use(c, 'ea_rifts', [0.7, 1.4])) return; if (use(c, 'ea_orb', [0.8, 1.6])) return; }
+  if (requestSlot(c, true) && lineClear(c.w, c.a.x, c.a.z, c.t.x, c.t.z, 0.1, true)) { if (use(c, 'ea_beam', [0.7, 1.4])) return; if (use(c, 'ea_rifts', [0.7, 1.4])) return; if (use(c, 'ea_orb', [0.8, 1.6])) return; }
   if (m.lastCast && m.lastCast !== 'ea_blink' && c.gap < 6 && c.w.rng.chance(0.02) && use(c, 'ea_blink', [0.2, 0.5])) return; keepDistance(c);
 });
 

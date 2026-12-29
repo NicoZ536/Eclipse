@@ -60,11 +60,11 @@ const SEA: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       a: { tone: 'surprised', text: 'Ihr wart bei den Inseln? Mein Bruder ist damals mit einem der Boote weggekommen. Er war Fischer und hieß Enno. Hat dort jemand von ihm erzählt?', options: [['Frag Swantje, die kennt dort jeden.', 'b']] },
       b: { tone: 'happy', text: 'Das habe ich gleich gemacht! Er hat ihr als Kind das Netzeknüpfen beigebracht. Er ist alt geworden und hatte elf Enkel. So viel Gutes habe ich lange nicht an einem Tag gehört.', options: [['Das freut uns, Peer.']] },
     })],
-    idle: [],
+    idle: [{ needs: ['talk_peer_brother'], tone: 'happy', text: 'Elf Enkel hatte Enno. Ich lerne gerade ihre Namen, beim siebten komme ich immer durcheinander.' }],
   },
 };
 /** Gespräche vor das letzte hängen (es bleibt das letzte), Zeilen hinten an. */
-export const withSea = (n: NpcDef): NpcDef => { const s = SEA_READY ? SEA[n.id] : undefined; return s ? { ...n, talks: n.talks.length > 1 ? [...n.talks.slice(0, -1), ...s.talks, n.talks.at(-1)!] : [...n.talks, ...s.talks], idle: [...n.idle, ...s.idle] } : n; };
+export const withSea = (n: NpcDef): NpcDef => { const s = SEA_READY ? SEA[n.id] : undefined; return s ? { ...n, talks: n.talks.length > 1 ? [...n.talks.slice(0, -1), ...s.talks, n.talks.at(-1)!] : [...n.talks, ...s.talks], idle: [...n.idle.map((l) => (/fragt nach Enno/.test(l.text) ? { ...l, until: 'talk_peer_brother' } : l)), ...s.idle] } : n; };
 
 /** Swantje und Onno: auf Heringsholm trifft man sie am Steg, nach dem Sieg über Runa im Hafen der Zuflucht. */
 export const ISLANDERS: NpcDef[] = [

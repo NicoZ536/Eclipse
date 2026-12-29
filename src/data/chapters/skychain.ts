@@ -64,7 +64,7 @@ export const skychain: ChapterDef = {
           { mode: 'wall', look: 'chain_pillar', prompt: 'Riegel losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt den Riegel los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
           { npc: 'woodcutter', name: 'Der alte Postgeselle', call: 'Ein Geselle bewacht den letzten Sack ganz allein gegen die Aufseher. Helft ihm!', done: 'Der Postgeselle: „Endlich holt sie jemand ab! Ich komme mit, bis sie verladen sind.“' },
         ],
-        why: 'Brannocs Urgroßvater hat Arnulf jedes Jahr geschrieben. Kein Brief kam an, sagt Ysolde: Der Vorarbeiter hat alle weggesperrt.',
+        why: 'Brannocs Urgroßvater hat Arnulf sein Leben lang geschrieben. Kein Brief kam an, sagt Ysolde: Der Vorarbeiter hat alle weggesperrt.',
         mark: { look: 'sacks', prompt: 'Postsack aufheben', hold: 0.8 },
         goal: 'Bringt die Post zum Karren', found: ['Der erste Sack ist verladen. Jeder Brief beginnt mit: „Lieber Arnulf, die Sonne bleibt von allein oben.“', 'Der zweite ist verladen. Unter jedem Brief ist das Zeichen der Familie, Hammer und Sonne.', 'Alle Briefe sind da, hundert Stück! Aber die Aufseher wollen sie zurück.'],
         then: 'Verteidigt die Post', won: 'Hundert Briefe, und keiner war je geöffnet. Brannoc soll sie Arnulf selbst bringen.',

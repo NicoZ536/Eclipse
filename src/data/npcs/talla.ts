@@ -6,7 +6,7 @@ export const talla: NpcDef = {
     talk('talk_talla_start', {}, {
       a: { tone: 'happy', text: 'Da sind ja unsere Neuen! Ich bin Talla, ich bilde hier alle aus. Reesa sagt, ihr habt euch gegen Dutzende Verlorene auf einmal gewehrt!', options: [['Was können wir bei dir lernen?', 'learn'], ['Wir haben aber verloren.', 'lost']] },
       lost: { tone: 'laugh', text: 'Na und? Ihr steht hier und atmet, also war es ein guter Kampf! Den Rest bringe ich euch bei.', options: [['Was denn zum Beispiel?', 'learn']] },
-      learn: { tone: 'happy', text: 'Schlagen, Blocken und vor allem Ausweichen! An den Puppen auf dem Sandplatz könnt ihr alles gefahrlos üben. Bei mir könnt ihr auch eure Klasse wechseln und euren Begleiter wählen.', options: [['Das probieren wir aus.']] },
+      learn: { tone: 'happy', text: 'Schlagen, Blocken und vor allem Ausweichen! An den Puppen auf dem Sandplatz könnt ihr alles gefahrlos üben. Bei mir könnt ihr auch euren Begleiter wählen.', options: [['Das probieren wir aus.']] },
     }),
     talk('talk_talla_after_stag', { needs: [B.stag] }, {
       a: { tone: 'triumph', text: 'Ihr habt den Hohlen Hirsch besiegt! Kommt her, lasst euch drücken! Und jetzt ehrlich: Wie oft hat er euch umgerannt?', options: [['Öfter, als uns lieb ist.', 'often'], ['Kein einziges Mal.', 'never']] },
