@@ -15,10 +15,10 @@ const CLOSE: Script = {
   dur: DUR, hold: DUR - 1.9, handover: DUR - 0.5, bars: 0.4, soft: 1.1, voice: [],
   captions: [
     cap(0, 1.1, 4.1, 'Linns Laterne steht wieder im Garten des Sommerhauses.'), cap(0, 4.15, 7.2, 'Die Läden sind offen, und niemand macht sie mehr zu.'),
-    cap(1, 0.6, 3.4, 'Albrecht hat es gesagt. Jetzt setzt er sich dazu.'), cap(1, 3.45, 6.2, 'Halvar und Edda rücken ein Stück zur Seite.'), cap(1, 6.25, 8.9, 'Hundert Jahre lang gab jeder sich allein die Schuld.'),
+    cap(1, 0.6, 3.1, 'Halvar und Edda rücken ein Stück zur Seite.'), cap(1, 3.15, 6.2, 'Albrecht hat es gesagt. Jetzt setzt er sich dazu.'), cap(1, 6.25, 8.9, 'Hundert Jahre lang gab jeder sich allein die Schuld.'),
     cap(2, 0.5, 3.6, 'Mit sieben ist Reesa schon einmal auf einen Hügel gerannt.'), cap(2, 3.65, 6.9, 'Damals war sie allein. Heute sind alle mitgekommen.'),
     cap(3, 0.4, 3.3, 'Brannoc pfeift leise. Das macht er jetzt öfter.'), cap(3, 3.35, 6.4, 'Maera ist hellwach und kein bisschen müde.'), cap(3, 6.45, 9.7, 'Talla sagt kein einziges Wort. Das gab es noch nie.'),
-    cap(4, 0.4, 3.4, 'Corvin hat Decken mitgebracht und will kein Gold dafür.'), cap(4, 3.45, 6.8, 'Ysolde schreibt den letzten Satz in ihr Buch: „Es wird hell.“'), cap(4, 6.85, 9.7, 'Und ein Hirte steht da, der auf die Sonne gewartet hat.'),
+    cap(4, 0.4, 3.4, 'Corvin ist mitgekommen und will kein Gold dafür.'), cap(4, 3.45, 6.8, 'Ysolde schreibt den letzten Satz in ihr Buch: „Es wird hell.“'), cap(4, 6.85, 9.7, 'Und ein Hirte steht da, der auf die Sonne gewartet hat.'),
     cap(5, 0.4, 3.2, 'Auch alle, denen ihr unterwegs geholfen habt, sind da.'), cap(5, 3.25, 6.2, 'Jorid sucht keine Spur. Tarik hat trotzdem Lampen dabei.'), cap(5, 6.25, 9.3, 'Swantje und Frauke fragen sich, wer den längeren Weg hatte.'), cap(5, 9.35, 13.1, 'Greta sieht nichts. Sie hält das Gesicht hin und sagt: „Jetzt.“'),
     cap(6, 1.6, 4.2, 'Und dann geht die Sonne auf.'), cap(6, 4.6, 7.4, 'Ganz langsam, von Anfang an.'), cap(6, 7.8, 11, '„Diesmal habe ich richtig hingesehen“, sagt Reesa.'),
   ],
