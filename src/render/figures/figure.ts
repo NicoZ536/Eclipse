@@ -1,7 +1,7 @@
 /** Laufzeitfigur: verbindet Modell, Posenlogik, Nachschwingen, Material und Zustandsdarstellung. */
 import * as THREE from 'three';
 import { CLASS_IDS, type AnimClip } from '../../contracts/ids';
-import type { Actor } from '../../contracts/sim';
+import type { Actor, Shape } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { closeReady } from './nearby';
@@ -74,6 +74,7 @@ function probe(ghost: boolean, g: THREE.BufferGeometry, skel: FlatSkeleton, root
   let p = probes.get(ghost); if (p) p.geometry = g; else { const m = createFigureMaterial(ghost); m.cut(true); probes.set(ghost, (p = new FlatMesh(g, m.material))); p.visible = false; } p.bindTo(skel, root, bound);
 }
 const AT = new THREE.Vector3();
+/** Kündigt eine Fähigkeit keine eigene Fläche an (Rufe, Zonen am Boden), darf die Waffe nur vorn herunterkommen */ const FRONT: Shape = { k: 'cone', r: 9, arc: 1.9 };
 /** Benommen mit etwas in der Linken: Sie hält es wie im Stand. Hinge sie herab, ginge ein Schild durchs Bein. */
 const ladenOf = new WeakMap<Move, Move>(), laden = (m: Move): Move => { let o = ladenOf.get(m); if (!o) ladenOf.set(m, (o = { ...m, k: m.k.map(({ L: _L, dL: _dL, ...k }) => k) })); return o; };
 /** Benommen im weiten Rock: Ein hängender Arm verschwände darin, er bleibt vor dem Leib */
@@ -134,10 +135,11 @@ export class RiggedFigure implements Figure {
   /** Bosse und Hauptleute: Ein Schlag endet an seiner Warnfläche, und neben ihr schwingt die Waffe über den Köpfen (`keepWithin`, `overHeads` in biped.ts) */
   private fence(a: Actor) {
     const F = this.S.fence, x = a.action, c = this.clip; F.on = F.hit = 0; if (!x || !c?.strike || !(a.boss || a.midboss)) return;
-    const d = Abilities.find(x.id), h = d?.hits?.[0]; if (!d || !h || h.origin === 'aim') return; const s = d.telegraph ?? h.shape, u = this.u, m = 1 / this.root.scale.x, gone = d.telegraph && d.lunge ? d.lunge * clamp01((x.t - x.windup) / Math.max(0.01, x.active)) : 0;
-    F.aim = angleDiff(this.root.rotation.y, x.aim) - this.P[C.root]!; F.half = s.k === 'cone' ? s.arc / 2 : 0; F.wide = s.k === 'rect' ? (s.w / 2) * m : s.k === 'circle' ? s.r * m : 0; F.high = 2.45 * m; F.body = 0.45 * m;
-    const ahead = s.k === 'rect' || s.k === 'circle' ? s.offset ?? 0 : 0; if (ahead < 0) return; F.far = ((s.k === 'rect' ? s.l : s.r) + ahead - gone + 0.3) * m; F.hit = smoothstep((u - 0.95) / 0.08) * (1 - smoothstep((u - 1.6) / 0.5));
-    if (s.k === 'cone' || s.k === 'rect' || (s.k === 'circle' && ahead >= s.r * 0.8)) { const past = x.t - x.windup - d.hits![d.hits!.length - 1]!.at - 0.12; F.mid = s.k === 'circle' ? ahead * m : 0; F.on = smoothstep((u - 0.86) / 0.08) * Math.max(1 - smoothstep(past / 0.3), 1 - smoothstep((u - 1.5) / 0.6)); }
+    const d = Abilities.find(x.id), h = d?.hits?.[0]; if (!d || h?.origin === 'aim') return; const s = d.telegraph ?? h?.shape ?? FRONT, u = this.u, m = 1 / this.root.scale.x, going = x.t - x.windup, gone = d.telegraph && d.lunge ? d.lunge * clamp01(going / Math.max(0.01, x.active)) : 0, ahead = s.k === 'rect' || s.k === 'circle' ? s.offset ?? 0 : 0; if (ahead < 0) return;
+    F.aim = angleDiff(this.root.rotation.y, x.aim) - this.P[C.root]!; F.half = s.k === 'cone' ? s.arc / 2 : 0; F.wide = s.k === 'rect' ? (s.w / 2) * m : s.k === 'circle' ? s.r * m : 0; F.mid = s.k === 'circle' ? ahead * m : 0; F.high = 2.45 * m; F.body = 0.45 * m; F.own = (a.radius || 1) * m;
+    const after = 1 - smoothstep((u - 1.5) / 0.6), past = going - (h ? d.hits![d.hits!.length - 1]!.at : x.active) - 0.12, late = Math.max(after, 1 - smoothstep(past / 0.3)), on = smoothstep((u - (s.k === 'cone' || (s.k === 'rect' && s.w > 2.4) ? 0.98 : 0.8)) / 0.12) * late;
+    if (s !== FRONT) { F.far = ((s.k === 'rect' ? s.l : s.r) + ahead - gone + 0.3) * m; F.hit = smoothstep((u - 0.88) / 0.15) * late; }
+    if (s.k === 'cone' || s.k === 'rect' || (s.k === 'circle' && ahead >= s.r * 0.8)) F.on = on;
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }

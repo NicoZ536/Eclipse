@@ -18,7 +18,7 @@ import { angleDiff } from '../src/core/math';
 import { arenaWorld, hero } from './ai.bot';
 
 export const REGION: Partial<Record<EnemyId, RegionId>> = { hollow_stag: 'woods', drowned_oracle: 'sanctum', ash_tyrant: 'ashlands', eclipse_heart: 'citadel', frost_nurse: 'frostcrown', snow_warden: 'frostcrown', light_keeper: 'lightsands', house_steward: 'morningland', cloth_weaver: 'morningland' };
-const DT = 1 / 60, /** so hoch reicht ein Held */ BODY = 1.9, /** langsamer geführt schlägt sie nicht (m/s) */ SWING = 5, /** Zeit vor dem ersten und nach dem letzten Treffer, in der sie noch schlägt */ EARLY = 0.05, LATE = 0.12;
+const DT = 1 / 60, /** so hoch reicht der Scheitel eines Helden */ BODY = 1.85, /** langsamer geführt schlägt sie nicht (m/s) */ SWING = 5, /** Zeit vor dem ersten und nach dem letzten Treffer, in der sie noch schlägt */ EARLY = 0.05, LATE = 0.12;
 interface Seen { s: Shape; x: number; z: number; rot: number }
 export interface Reach { act: string; phase: number; nr: number; /** Überstand in m, 0 = ganz darin */ out: number; /** Sekunden seit dem Auslösen */ at: number; y: number; /** Abstand vom Boss */ far: number; part: string; speed: number; /** weitester Punkt der Waffe im Treffer */ reach: number; /** überstrichener Winkel zur Schlagrichtung (rad), außerhalb der Fläche */ left: number; right: number }
 interface Rig { S: BoneState; time: number; gestAt: number; stirAt: number; stance: Float32Array; quad: boolean; root: THREE.Object3D; pick: (k: string, l: readonly never[]) => unknown; model: { geometry: THREE.BufferGeometry; rig: { names: string[]; parent: ArrayLike<number> } }; update(a: Actor, dt: number, s: null): void; dispose(): void }
