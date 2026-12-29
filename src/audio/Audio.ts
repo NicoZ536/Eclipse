@@ -61,7 +61,7 @@ class AudioEngine implements AudioApi {
 
   /** In jeder Nutzergeste synchron aufrufen: legt den Kontext an, schaltet Audio-Elemente frei und setzt Unterbrochenes fort. */
   unlock() {
-    if (!this.ctx) { const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return; this.open(new C({ latencyHint: 'interactive' })); }
+    if (!this.ctx) { const C = window.AudioContext ?? (window as any).webkitAudioContext; if (!C) return; asAmbient(); this.open(new C({ latencyHint: 'interactive' })); }
     if (document.hidden) return; this.wake();
     for (const k of ['music', 'ambience'] as const) { if (!this.decks[k] && Object.keys(MANIFEST[k]).length) this.decks[k] = new DeckBus(this.ctx!, k === 'music' ? this.mixer.music : this.mixer.bed, BASE, k === 'ambience' ? AMBIENCE_BLEND : 0); this.decks[k]?.arm(); }
   }
@@ -198,4 +198,6 @@ class AudioEngine implements AudioApi {
     if (a.cut) this.player.stop('accent', Math.max(YIELD, a.at - now)); const when = Math.max(0, a.at - now); this.play({ name: a.name, bus: 'score', prio: PRIO.key, id: 'accent', when, limits: [], fallback: a.kind === 'aufstieg' ? 'ui_talent' : undefined }); this.mixer.duck.trigger('accent', this.bank.duration(a.name) ?? 2, when);
   }
 }
+/** iPhone (ab iOS 16.4): Das Spiel ist Umgebungston. Der Stummschalter bringt es zum Schweigen, und fremde Musik läuft weiter. Vor dem Kontext setzen, sonst entscheidet Safari je nach laufendem Element. */
+function asAmbient() { const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession; if (session) try { session.type = 'ambient'; } catch { /* nur eine Bitte an den Browser */ } }
 export const createAudio = (yaw?: () => number): AudioApi & { bytes(): Record<string, number> } => { prepareAddresses(); return new AudioEngine(yaw); };

@@ -1,7 +1,7 @@
 # Fehlersuche: Klang (P10)
 **Niemand hat etwas angehört.** Alles hier ist gelesen, gerechnet oder gemessen. Ob ein Klang gefällt und zum Bild passt, muss ein Mensch hören. Kein externer Dienst wurde benutzt; Aufnahmen und Pegel von Kuschel und Gizmo sind unverändert.
 
-„Nachgeprüft“ nennt die erneute Messung durch dieselbe Session. **Den Haken setzt eine andere Session.** „Abschluss“ ist der Commit, mit dem diese Datei kam.
+„Nachgeprüft“ nennt die erneute Messung durch dieselbe Session. **Den Haken setzt eine andere Session.** „Abschluss“ ist der Commit, mit dem diese Datei kam, „Nachtrag“ der danach.
 
 ## Funde
 | Nr. | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
@@ -40,6 +40,8 @@
 | 32 | Messstand: Absenktabelle | Messstand | meldete das bewusst tiefe Absenken beim Streicheln als Fehler; Ausnahme nur für `pet`, bis −18 dB | `b3ad844` | 118 Werte ✓ |
 | 33 | Messstand: leichter Treffer | Messstand | sechs Ziehungen streuten um ±0,3 dB über die Grenze; jetzt 40, Grenze unverändert | Abschluss | dreimal +5,8 bis +5,9 dB (Grenze 6) |
 | 34 | Vermerk „bewusst stumm“ für Kuschel und Gizmo | gelesen | überholt: Sie haben eigene Aufnahmen | `b3ad844` | Abgleich |
+| 35 | Stummschalter am iPhone | `Audio.ts`, Entscheidung des Leads | `navigator.audioSession` war nicht gesetzt, das Verhalten hing vom laufenden Element ab. Jetzt `ambient` vor dem ersten Kontext: Bei stummem Schalter schweigt das Spiel, fremde Musik läuft weiter | Nachtrag | zwei Tests: Entsperren, Hintergrund, Anruf, fehlende oder ablehnende Schnittstelle. Nicht am Gerät |
+| 36 | Speicher im teuersten Fall | Messstand `speicher` | 55,8 MB, nur 0,2 MB Reserve. 253 Dateien enden jetzt, wo sie 50 dB unter der Spitze liegen (Schnitt ohne neue Kodierung); 60 Klänge werden mit niedrigerer Rate dekodiert, weil oben nichts Hörbares liegt; was nur draußen vorkommt, liegt in der Basis undekodiert im Vorrat (`tools/audio/kuerzen.py`) | Nachtrag | 53,8 MB, Grenze im Test von 56 auf 54 gesenkt; Pegel aller 1569 Fassungen ±1,5 dB |
 
 ## Geprüft und in Ordnung
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
@@ -52,7 +54,7 @@
 | Hinweise | Messstand `hinweise`, PC und Handy | alle über dem Übrigen und auf der richtigen Seite | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
 | Alle Filme | Messstand `filme`, PC und Handy | Spitze unter −1 dBTP, keine Lücke über 2,5 s, Stimme überall verständlich | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
 | Einstimmen | Messstand `töne` | 110 Töne, höchstens 4 Cent daneben | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
-| Speicher | Messstand `speicher`, `audio.start.test.ts` | teuerster Fall 37,2 MiB + 16 MiB = 55,8 MB (Grenze 56). Es bleiben 0,2 MB | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
+| Speicher | Messstand `speicher`, `audio.start.test.ts` | teuerster Fall 35,3 MiB + 16 MiB = 53,8 MB (Grenze 54). Bis zur alten Grenze von 56 MB bleiben 2,2 MB | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
 | Ort und Abstand | `audio.mix`, `audio.logic`, `audio.places`, Mithörlauf über 339 Klänge | 34 m, Wichtiges 60 m; ohne Ort nur Bossruf, Wandlung, Finsternis und Auftragsmeldung, so gewollt | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
 | Häufung, Abbruch | `audio.combat`, `audio.fight`, Szenen | 0 vor 80 ms verdrängt; Schleifen haben 2 dB Vorsprung, 0,6 s Blende | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
 | Musikübergänge | `audio.score`, `audio.decks`, `audio.run` | Kampf, Bossphasen, Sieg, Halten, Geleit, Dunkle Stunde geprüft | – | am Ende der Arbeit erneut; Handy vor den letzten Korrekturen an fünf Filmen |
@@ -67,8 +69,8 @@
 - Chat-Fenster: Im Knopflauf ohne Verbindung geht es nicht auf. Seine Knöpfe sind gelesen, nicht gedrückt.
 
 ## Für den Lead
-- **Stummschalter am iPhone:** `navigator.audioSession` ist nicht gesetzt. Ob das Spiel bei stummem Schalter klingt, kann deshalb wechseln. Empfehlung: `ambient`, dann schweigt es wie andere Spiele. Das ist eine Produktentscheidung und braucht ein Gerät.
-- **Speicher:** Im teuersten Fall bleiben 0,2 MB bis zur Grenze. Weitere Klänge brauchen vorher Platz.
+- **Stummschalter und Speicher** sind entschieden und umgesetzt, siehe die letzten beiden Funde. Offen bleibt die Probe am iPhone.
+- **Dekodierrate der Grundtöne** (`eclipse_bed`, `ak_ton_d`, `ak_puls_d`): Hier fehlt oben etwas mehr als bei den übrigen (bis −30 dB). Bitte beim Anhören darauf achten.
 - **Film überspringen** bleibt ohne Klick, die Musik blendet. So belassen.
 
 ### Wunschliste
@@ -1297,7 +1299,7 @@ Erzeugt mit `node tools/audio/abgleich.mjs --md`: Jeder Eintrag lief einzeln dur
 | `os_hush` | Abgleich | klingt: `fg_draw` | – | Test |
 | `os_crowd` | Abgleich | klingt: `at_lift` `wall_crash` | – | Test |
 | `os_witness` | Abgleich | klingt: `dg_call` `fg_draw` `foe_summon` | – | Test |
-| `os_shut` | Abgleich | klingt: `at_lift` `wx_gust` | – | Test |
+| `os_shut` | Abgleich | klingt: `at_lift` | – | Test |
 | `bw_ladle` | Abgleich | klingt: `dg_blade` `do_breath` `dg_blade_go` `swing_big` | – | Test |
 | `bw_smash` | Abgleich | klingt: `dg_red` `do_breath` `dg_red_go` `slam` | – | Test |
 | `bw_bucket` | Abgleich | klingt: `do_breath` `flood_burst` | – | Test |
