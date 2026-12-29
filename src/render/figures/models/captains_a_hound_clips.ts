@@ -1,7 +1,8 @@
 /** Bewegungen Ruriks. Er geht geduckt wie seine Hunde, holt mit der Peitsche weit hinter dem Rücken aus und hält die Linke mit dem Beißärmel vor. Berührung bei u = 1,06. */
 import { C, type Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { STAY, act, bell, blow, scene } from './captains_a_kit';
+import { STAY, bell, blow, scene } from './captains_a_kit';
+import { deed, force, hit, over } from './captains_force';
 import { jar, pant, ramp, seen, tremble } from './wardens_b_kit';
 
 /** Die Schnur streckt sich 0..1 */
@@ -35,20 +36,38 @@ const OVERHEAD: Key[] = [
   { u: 1.36, hip: [0, -0.42, 0.2], hipR: [0.4, 0.14, 0], spine: [0.36, 0.05, 0], chest: [0.28, 0.05, 0], head: [-0.7, -0.1, 0], R: [-0.16, 0.24, 0.9], dR: [0, -0.12, 0.99], L: [0.6, -0.5, -0.3], fR: [-0.1, 0, -0.44, 0.8], fL: [0.12, 0, 0.44] },
   { u: 1.9, hip: [0, -0.34, 0.14], hipR: [0.3, 0, 0], spine: [0.3, 0, 0], chest: [0.2, 0, 0], head: [-0.5, 0, 0], R: [-0.2, -0.5, 0.7], dR: [0, -0.3, 0.95], fR: [-0.1, 0, -0.4, 0.4], fL: [0.12, 0, 0.4] }, { u: 2.5, hip: [0, -0.16, 0.02], R: [-0.44, -0.5, 0.4], dR: [-0.1, -0.2, 0.96] },
 ];
+// Leine knallen: schleift die Schnur geduckt an, reißt sie über den Kopf und zupft sie im Aufschlag wieder zu sich, erst davon knallt sie
+const CRACK: Key[] = over(OVERHEAD, [
+  { u: 0.22, hip: [-0.04, -0.27, 0.05], hipR: [0.22, -0.3, 0], spine: [0.26, -0.1, 0], chest: [0.2, -0.14, 0], head: [-0.46, 0.34, 0], R: [-0.64, -0.62, 0.0], dR: [-0.5, -0.3, -0.7], L: [0.26, -0.12, 0.74], fR: [-0.1, 0, -0.3, 0.1], fL: [0.08, 0, 0.2] },
+  { u: 0.42, hip: [-0.04, -0.14, -0.08], hipR: [0.04, -0.62, 0], spine: [0.02, -0.26, 0], chest: [-0.06, -0.32, 0.1], head: [-0.16, 0.9, 0], R: [-0.8, 0.1, -0.22], dR: [-0.55, 0.35, -0.75], L: [0.24, 0.06, 0.84], fR: [-0.1, 0, -0.36, 0.1, -0.4], fL: [0.08, 0, 0.18] },
+  { u: 0.64, hip: [-0.02, 0.0, -0.13], hipR: [-0.1, -0.6, 0], spine: [-0.12, -0.2, 0], chest: [-0.2, -0.26, 0.12], head: [0.08, 0.86, 0], R: [-0.62, 0.62, -0.2], dR: [-0.4, 0.5, -0.78], L: [0.28, 0.18, 0.84], fR: [-0.1, 0, -0.36, 0.3, -0.3], fL: [0.08, 0.1, 0.16, -0.2] },
+  { u: 0.86, hip: [0, 0.05, -0.16], hipR: [-0.18, -0.46, 0], spine: [-0.22, -0.14, 0], chest: [-0.32, -0.18, 0.1], head: [0.24, 0.68, 0], L: [0.3, 0.26, 0.84], fR: [-0.1, 0, -0.36, 0.6, -0.3], fL: [0.08, 0.22, 0.24, -0.3] },
+  { u: 1.22, hip: [0, -0.4, 0.2], hipR: [0.4, 0.14, 0], spine: [0.36, 0.06, 0], chest: [0.28, 0.06, 0], head: [-0.7, -0.1, 0], R: [-0.16, 0.26, 0.92], dR: [0, -0.1, 0.99], L: [0.7, -0.4, -0.3], fR: [-0.1, 0, -0.42, 0.8], fL: [0.12, 0, 0.44] },
+  { u: 1.42, hip: [-0.03, -0.3, 0.08], hipR: [0.2, -0.24, 0], spine: [0.16, -0.1, 0], chest: [0.06, -0.14, 0.05], head: [-0.4, 0.3, 0], R: [-0.44, 0.04, 0.48], dR: [-0.08, 0.6, 0.78], L: [0.56, -0.34, 0.2], fR: [-0.1, 0, -0.42, 0.4], fL: [0.12, 0, 0.44] },
+  { u: 1.9, hip: [-0.03, -0.32, 0.02], hipR: [0.24, -0.34, 0], spine: [0.26, -0.1, 0], chest: [0.18, -0.12, 0], head: [-0.5, 0.36, 0], R: [-0.72, -0.5, 0.06], dR: [-0.3, -0.36, 0.86], L: [0.3, -0.24, 0.7], fR: [-0.1, 0, -0.42, 0.3], fL: [0.12, 0, 0.44] },
+]);
+/** Versteck: dreht sich einmal um sich selbst, die Schnur pfeift im Kreis und kommt dann erst herunter */
+const CRACK2: Key[] = over(CRACK, [
+  { u: 0.42, root: [-0.5, 0, 0, 0, 0], fL: [0.1, 0, 0.14] }, { u: 0.64, root: [-0.2, 0, 0, 0.02, 0], hip: [0, -0.16, -0.04], R: [-0.8, 0.3, 0.0], dR: [-0.8, 0.3, -0.4] },
+  { u: 0.86, root: [Math.PI * 1.1, 0, 0, 0.07, 0], hip: [0, 0.02, -0.06], hipR: [0, -0.3, 0], spine: [-0.1, -0.1, 0], chest: [-0.18, -0.14, 0.1], R: [-0.6, 0.7, 0.0], dR: [-0.5, 0.7, -0.5], fR: [-0.1, 0.06, -0.2, 0.6], fL: [0.1, 0.12, 0.12, 0.2] },
+  { u: 1.05, root: [Math.PI * 2, 0, 0, 0, 0] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] },
+]);
 // Pfiff: zwei Finger an die Lippen, der Oberkörper holt Luft und klappt vor
 const WHISTLE: Key[] = [
   { u: 0.45, hip: [0, -0.12, -0.04], hipR: [0, -0.1, 0], spine: [-0.08, 0, 0], chest: [-0.18, 0, 0], head: [0.05, 0.1, 0], R: [-0.62, -0.6, 0.1], dR: [-0.3, -0.5, 0.7], L: [0.22, 0.02, 0.5], dL: [-0.4, 0.8, 0.1], fR: [-0.08, 0, -0.2], fL: [0.08, 0, 0.16] },
   { u: 0.9, hip: [0, -0.04, -0.08], hipR: [-0.06, 0, 0], spine: [-0.16, 0, 0], chest: [-0.3, 0, 0], head: [-0.06, 0, 0], R: [-0.7, -0.5, -0.1], dR: [-0.4, -0.6, 0.6], L: [-0.02, 0.2, 0.42], dL: [-0.6, 0.7, 0] },
   { u: 1.06, hip: [0, -0.2, 0.06], hipR: [0.14, 0, 0], spine: [0.16, 0, 0], chest: [0.12, 0, 0], head: [-0.34, 0, 0], R: [-0.74, -0.44, -0.1], L: [-0.06, 0.22, 0.44], dL: [-0.6, 0.7, 0], jaw: 0.4 },
   { u: 1.9, hip: [0, -0.18, 0.06], hipR: [0.12, 0.05, 0], spine: [0.14, 0.05, 0], chest: [0.1, 0.05, 0], head: [-0.36, 0.1, 0], R: [-0.74, -0.44, -0.1], L: [-0.06, 0.2, 0.44], dL: [-0.6, 0.7, 0] },
-  { u: 2.3, L: [0.3, -0.1, 0.7], dL: [0, 0.2, 1], R: [-0.6, -0.5, 0.2] },
+  // die Hand fliegt von den Lippen und weist den Hunden den Platz vor seinen Füßen
+  { u: 2.2, hip: [0, -0.1, -0.02], hipR: [0, 0.2, 0], spine: [0, 0.1, 0], chest: [-0.08, 0.16, 0], head: [-0.2, -0.2, 0], L: [0.6, 0.44, 0.3], dL: [0.2, 0.8, 0.4], R: [-0.7, -0.5, 0.0] }, { u: 2.5, hip: [0, -0.26, 0.08], hipR: [0.24, -0.1, 0], spine: [0.24, 0, 0], chest: [0.16, -0.05, 0], head: [-0.5, 0.05, 0], L: [0.34, -0.36, 0.78], dL: [0, -0.4, 0.9], R: [-0.66, -0.5, 0.1] },
 ];
-/** Hinweis mit der Linken: Fass! */
+/** Hinweis mit der Linken: Fass! Erst klatscht die Hand auf den Schenkel, dann fährt der ganze Leib hinter dem Finger her */
 const SIC: Key[] = [
-  { u: 0.45, hip: [0, -0.18, -0.08], hipR: [0.08, 0.3, 0], spine: [0.1, 0.16, 0], chest: [0.06, 0.24, 0], head: [-0.2, -0.4, 0], R: [-0.6, -0.4, 0.1], dR: [-0.4, -0.3, 0.8], L: [0.6, 0.2, -0.2], dL: [0.2, 0.8, 0.3], fR: [-0.08, 0, 0.1], fL: [0.08, 0, -0.2, 0, 0.3] },
+  { u: 0.18, hip: [0, -0.24, 0.02], hipR: [0.2, 0.1, 0], spine: [0.2, 0.05, 0], chest: [0.12, 0.1, 0], head: [-0.4, -0.1, 0], L: [0.4, -0.86, 0.12], dL: [0, -0.4, 0.9] }, { u: 0.3, L: [0.62, -0.5, 0.0], dL: [0.3, 0.2, 0.9] },
+  { u: 0.45, hip: [0, -0.18, -0.08], hipR: [0.08, 0.3, 0], spine: [0.1, 0.16, 0], chest: [0.06, 0.24, 0], head: [-0.2, -0.4, 0], R: [-0.6, -0.4, 0.1], dR: [-0.4, -0.3, 0.8], L: [0.68, 0.2, -0.2], dL: [0.2, 0.8, 0.3], fR: [-0.08, 0, 0.1], fL: [0.08, 0, -0.2, 0, 0.3] },
   { u: 0.86, hip: [0.04, -0.22, -0.16], hipR: [0.0, 0.6, 0], spine: [0.0, 0.26, 0], chest: [-0.08, 0.36, 0], head: [-0.1, -0.9, 0], L: [0.56, 0.5, -0.4], dL: [0.1, 1, 0], fR: [-0.08, 0.1, 0.2, -0.2], fL: [0.08, 0, -0.3, 0, 0.5] },
-  { u: 1.06, hip: [0, -0.3, 0.18], hipR: [0.3, -0.14, 0], spine: [0.26, -0.1, 0], chest: [0.16, -0.12, 0], head: [-0.6, 0.2, 0], R: [-0.7, -0.3, -0.3], L: [0.12, 0.5, 0.84], dL: [0, 0, 1], jaw: 1, fR: [-0.1, 0, 0.44], fL: [0.1, 0, -0.4, 0.6] },
-  { u: 1.8, hip: [0, -0.3, 0.2], hipR: [0.3, -0.2, 0], spine: [0.26, -0.12, 0], chest: [0.16, -0.16, 0], head: [-0.6, 0.3, 0], R: [-0.7, -0.3, -0.3], L: [0.1, 0.46, 0.84], dL: [0, 0, 1], jaw: 0.8, fR: [-0.1, 0, 0.44], fL: [0.1, 0, -0.4, 0.6] }, { u: 2.5, hip: [0, -0.14, 0], L: [0.34, -0.38, 0.56] },
+  { u: 1.06, hip: [0, -0.3, 0.18], hipR: [0.3, -0.14, 0], spine: [0.2, -0.1, 0], chest: [0.06, -0.14, 0], head: [-0.46, 0.2, 0], R: [-0.74, -0.2, -0.4], L: [0.2, 0.78, 0.66], dL: [0, 0, 1], jaw: 1, fR: [-0.1, 0, 0.44], fL: [0.1, 0, -0.4, 0.6] },
+  { u: 1.8, hip: [0, -0.3, 0.2], hipR: [0.3, -0.2, 0], spine: [0.2, -0.12, 0], chest: [0.06, -0.18, 0], head: [-0.46, 0.3, 0], R: [-0.74, -0.2, -0.4], L: [0.18, 0.72, 0.68], dL: [0, 0, 1], jaw: 0.8, fR: [-0.1, 0, 0.44], fL: [0.1, 0, -0.4, 0.6] }, { u: 2.5, hip: [0, -0.14, 0], L: [0.34, -0.38, 0.56] },
 ];
 // Rundumschlag: Schnur kreist einmal um ihn
 const WHIRL: Key[] = [
@@ -68,18 +87,21 @@ const LASSO: Key[] = [
   { u: 0.3, hip: [0, -0.16, -0.02], hipR: [0.06, 0.2, 0], spine: [0.12, 0.1, 0], chest: [0.06, 0.16, 0], head: [-0.3, -0.3, 0], R: [-0.66, -0.4, 0.1], dR: [-0.3, -0.4, 0.8], L: [0.3, 0.66, 0.1], dL: [0, 0.8, 0.5], fR: [-0.08, 0, 0.1], fL: [0.08, 0, -0.16] }, { u: 0.86, hip: [0.02, -0.24, -0.16], hipR: [0, 0.6, 0], spine: [0, 0.26, 0], chest: [-0.1, 0.36, 0], head: [-0.16, -0.9, 0], L: [0.44, 0.7, -0.3], dL: [0, 0.9, -0.3], fR: [-0.08, 0.08, 0.2, -0.2], fL: [0.08, 0, -0.32, 0, 0.5] },
   { u: 1.06, hip: [0, -0.3, 0.18], hipR: [0.28, -0.14, 0], spine: [0.24, -0.1, 0], chest: [0.16, -0.12, 0], head: [-0.6, 0.2, 0], R: [-0.7, -0.3, -0.2], L: [0.2, 0.5, 0.8], dL: [0, -0.1, 1], fR: [-0.1, 0, 0.44], fL: [0.1, 0, -0.4, 0.6] }, { u: 1.36, hip: [0, -0.34, 0.24], hipR: [0.34, -0.36, 0], spine: [0.26, -0.18, 0], chest: [0.2, -0.24, 0], head: [-0.66, 0.5, 0], L: [-0.1, -0.3, 0.92], dL: [-0.3, -0.5, 0.8], fR: [-0.1, 0, 0.46], fL: [0.1, 0, -0.44, 0.8] }, { u: 2.4, hip: [0, -0.14, 0], L: [0.34, -0.38, 0.56] },
 ];
+/** Er rennt wie einer der Hunde: Bei jedem Satz streckt und krümmt sich der Rücken, die Peitsche schleift nach, der Kopf bleibt am Ziel */
+const bound = (p: Float32Array, t: number, u: number) => { const k = bell(u, 1.0, 1.12, 1.9, 2.05); if (k > 0) { const a = t * 15, s = Math.sin(a), c = Math.cos(a); p[C.hip + 1]! += 0.05 * s * k; p[C.hipR]! += 0.1 * c * k; p[C.spine]! += 0.13 * s * k; p[C.chest]! += (0.08 * s + 0.04 * c) * k; p[C.head]! -= 0.2 * s * k; p[C.hipR + 2]! += 0.06 * Math.sin(a / 2) * k; p[C.R + 1]! += 0.13 * Math.sin(a - 0.9) * k; p[C.R + 2]! += 0.1 * Math.cos(a - 0.9) * k; p[C.L + 1]! += 0.05 * c * k; } const w = u < 1 ? bell(u, 0.35, 0.6, 0.86, 0.97) : 0; if (w > 0) { p[C.hipR + 1]! += 0.05 * Math.sin(t * 26) * w; p[C.hip]! += 0.02 * Math.sin(t * 26 + 1) * w; } };
 /** Ansturm auf allen vieren, der Beißärmel voran */
 const CHARGE: Key[] = [
   { u: 0.45, hip: [0, -0.3, -0.12], hipR: [0.3, 0.1, 0], spine: [0.3, 0.05, 0], chest: [0.2, 0, 0], head: [-0.6, 0, 0], R: [-0.7, -0.3, -0.2], dR: [-0.3, 0, -0.95], L: [0.1, -0.2, 0.66], dL: [-0.8, 0.3, 0.4], fR: [-0.08, 0, -0.34, 0.4], fL: [0.08, 0, 0.14] }, { u: 0.86, hip: [0, -0.42, -0.24], hipR: [0.4, 0.14, 0], spine: [0.34, 0, 0], chest: [0.24, 0, 0], head: [-0.8, 0, 0], L: [0.12, -0.24, 0.56], fR: [-0.08, 0, -0.46, 0.9], fL: [0.08, 0, 0.1] },
   { u: 1.08, hip: [0, -0.24, 0.14], hipR: [0.5, 0, 0], spine: [0.3, 0, 0], chest: [0.16, 0, 0], head: [-0.8, 0, 0], R: [-0.74, -0.2, -0.4], dR: [-0.3, 0.1, -0.95], L: [0.0, -0.06, 0.8], dL: [-0.9, 0.2, 0.3] }, { u: 1.95, hip: [0, -0.24, 0.14], hipR: [0.5, 0, 0], spine: [0.3, 0, 0], chest: [0.16, 0, 0], head: [-0.8, 0, 0], R: [-0.74, -0.2, -0.4], dR: [-0.3, 0.1, -0.95], L: [0.0, -0.06, 0.8], dL: [-0.9, 0.2, 0.3] },
-  { u: 2.4, hip: [0, -0.26, -0.06], hipR: [0.06, -0.2, 0], fR: [-0.08, 0, -0.2], fL: [0.08, 0, 0.34, -0.2] },
+  // stemmt beide Füße ein, der Schwung reißt den Oberkörper nach vorn, die Schnur holt ihn ein
+  { u: 2.16, hip: [0, -0.34, -0.14], hipR: [0.0, -0.4, 0.06], spine: [0.14, -0.1, 0], chest: [0.1, -0.1, 0], head: [-0.3, 0.5, 0], R: [-0.8, -0.1, 0.24], dR: [-0.5, 0.1, 0.85], L: [0.6, -0.3, 0.4], dL: [0.2, 0.1, 0.95], fR: [-0.1, 0, -0.22, 0.2], fL: [0.12, 0, 0.4, -0.2] }, { u: 2.5, hip: [0, -0.24, 0.02], hipR: [0.16, -0.24, 0], spine: [0.26, 0, 0], chest: [0.18, 0, 0], head: [-0.46, 0.2, 0], fR: [-0.1, 0, -0.24], fL: [0.1, 0, 0.3] },
 ];
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.54, 0], hipR: [0.2, 0, 0], spine: [0.34, 0, 0.03], chest: [0.26, 0, 0.05], head: [0.2, 0, 0.05], R: [-0.36, -0.74, 0.4], dR: [-0.3, -0.1, 0.95], L: [0.2, -0.76, 0.5], dL: [0.1, 0, 1], fR: [-0.12, 0.02, -0.46, 1.35], fL: [0.14, 0, 0.26] };
 
-const pipe = act(WHISTLE), lash1 = blow(LASHING, 0.45), lash2 = blow(BACKHAND, 0.45), over1 = blow(OVERHEAD, 0.8);
+const WIRY = { waves: 1.35 } as const, pipe = deed(WHISTLE, { ring: 0.12 }), lash1 = hit(LASHING, 0.45, WIRY), lash2 = hit(BACKHAND, 0.45, WIRY), over1 = hit(OVERHEAD, 0.8, WIRY), sic = hit(SIC, 0.4, WIRY), run = force({ k: seen(CHARGE), o: { run: true, blend: 0.14, add: bound } }, { ring: 0 });
 export const HOUND_CLIPS: ClipSet = {
-  sweep: lash1, attack1: lash1, attack2: lash2, thrust: blow(OVERHEAD, 0.5), slam: over1, heavy: over1, attack3: over1, castGround: over1, throw: blow(SIC, 0.4), cast: blow(SIC, 0.4), castUp: pipe, summon: pipe, roar: pipe, shout: pipe, channel: pipe,
-  spin: { k: seen(WHIRL), o: { sustain: true, fullBody: true, blend: 0.16 } }, dash: { k: seen(CHARGE), o: { run: true, blend: 0.14 } },
+  sweep: lash1, attack1: lash1, attack2: lash2, thrust: over1, slam: over1, heavy: over1, attack3: over1, castGround: over1, throw: sic, cast: sic, castUp: pipe, summon: pipe, roar: pipe, shout: pipe, channel: pipe,
+  spin: { k: seen(WHIRL), o: { sustain: true, fullBody: true, blend: 0.16 } }, dash: run,
   leap: blow([{ u: 0.5, hip: [0, -0.4, -0.08], hipR: [0.34, 0, 0], spine: [0.3, 0, 0], chest: [0.2, 0, 0], head: [-0.5, 0, 0], R: [-0.6, -0.4, -0.3], dR: [-0.3, -0.2, -0.9], L: [0.3, -0.7, 0.4], fR: [-0.1, 0, -0.16], fL: [0.1, 0, 0.12] }, { u: 0.86, hip: [0, 0.06, 0.04], hipR: [0, -0.2, 0], spine: [-0.14, 0, 0], chest: [-0.2, 0, 0], head: [0, 0, 0], R: [-0.3, 0.86, 0], dR: [-0.1, 0.6, -0.8], L: [0.4, 0.3, 0.6], fR: [-0.08, 0.3, -0.36, 1.1], fL: [0.08, 0.34, 0.08, 0.6] }, { u: 1.06, hip: [0, -0.46, 0.12], hipR: [0.4, 0, 0], spine: [0.34, 0, 0], chest: [0.26, 0, 0], head: [-0.7, 0, 0], R: [-0.2, -0.16, 0.9], dR: [0, -0.3, 0.95], L: [0.5, -0.8, 0.2], fR: [-0.16, 0, -0.34, 0.6], fL: [0.16, 0, 0.36] }, { u: 1.8, hip: [0, -0.44, 0.12], hipR: [0.36, 0, 0], spine: [0.32, 0, 0], chest: [0.24, 0, 0], head: [-0.6, 0, 0], R: [-0.2, -0.4, 0.8], dR: [0, -0.3, 0.95], fR: [-0.16, 0, -0.34, 0.6], fL: [0.16, 0, 0.36] }, { u: 2.5, hip: [0, -0.16, 0] }], 0.9),
   // Taumeln: er bricht aufs Knie, der Beißärmel fängt ihn ab, die Augen suchen seine Hunde
   stagger: scene(1.1, [{ u: 0.12, hip: [0.05, -0.08, -0.2], hipR: [-0.24, 0.2, 0.05], spine: [-0.2, 0.1, 0.05], chest: [-0.26, 0.16, 0.1], head: [0.36, -0.2, 0.1], R: [-0.8, 0.1, -0.1], dR: [-0.6, 0.3, 0.4], L: [0.8, 0.2, 0.1], fR: [-0.1, 0, -0.42, 0.3], fL: [0.1, 0.1, 0.2, -0.3] }, { u: 0.45, hip: [0, -0.4, -0.02], hipR: [0.14, 0, 0], spine: [0.3, 0, 0.05], chest: [0.24, 0, 0.06], head: [0.1, 0.3, 0], R: [-0.4, -0.7, 0.3], dR: [-0.3, -0.1, 0.95], L: [0.24, -0.6, 0.56], fR: [-0.12, 0.02, -0.44, 1.1], fL: [0.14, 0, 0.24] }, { u: 0.75, ...KNEEL, hip: [0, -0.58, 0] }, { u: 1.1, ...KNEEL }], { ...STAY, add: (p, t) => { pant(p, t, ramp(t, 0.7, 1.3), 4.2); p[C.head + 1]! += 0.55 * Math.sin(t * 1.7) * ramp(t, 1, 1.5); } }),
@@ -87,7 +109,7 @@ export const HOUND_CLIPS: ClipSet = {
   death: scene(3.2, [{ u: 0.2, hip: [0.03, -0.1, -0.18], hipR: [-0.22, 0.1, 0.03], spine: [-0.16, 0.08, 0.03], chest: [-0.22, 0.1, 0.06], head: [0.3, 0, 0.1], R: [-0.8, 0, 0.1], dR: [-0.5, 0.3, 0.7], L: [0.8, -0.1, 0.2], fR: [-0.1, 0, -0.38, 0.3], fL: [0.12, 0, 0.12] }, { u: 0.85, ...KNEEL, L: [0.16, -0.8, 0.3], dL: [0, -0.5, 0.8], R: [-0.4, -0.86, 0.2], head: [0.5, 0.2, 0] }, { u: 1.7, ...KNEEL, L: [0.08, -0.6, 0.42], dL: [0, -0.3, 0.9], R: [-0.4, -0.88, 0.2], head: [0.6, 0.24, 0.06] }, { u: 2.5, ...KNEEL, hip: [0, -0.66, 0], hipR: [0.4, 0, 0.1], spine: [0.5, 0, 0.1], chest: [0.4, 0, 0.12], head: [0.7, 0.2, 0.16], L: [0.02, -0.56, 0.4], dL: [0, -0.3, 0.9], R: [-0.4, -0.86, 0.3], fL: [0.1, 0.02, -0.36, 1.3] }, { u: 3.2, ...KNEEL, hip: [0, -0.68, 0], hipR: [0.44, 0, 0.12], spine: [0.54, 0, 0.12], chest: [0.44, 0, 0.14], head: [0.76, 0.2, 0.2], L: [0.02, -0.54, 0.4], dL: [0, -0.3, 0.9], R: [-0.4, -0.86, 0.3], fL: [0.1, 0.02, -0.36, 1.3] }], { ...STAY, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.2)) }),
 };
 export const HOUND_MOVES: MoveSet = {
-  rk_leash: over1, rk_three: blow(THREE, 0.4, { sustain: true }), rk_whistle: pipe, rk_fetch: blow(SIC, 0.4), rk_snare: blow(LASSO, 0.4, { add: (p, t, u) => { const k = bell(u, 0.25, 0.45, 0.84, 1), a = t * 15; p[C.L]! += 0.16 * Math.sin(a) * k; p[C.L + 2]! += 0.16 * Math.cos(a) * k; } }), rk_run: { k: seen(CHARGE), o: { run: true, blend: 0.14 } },
+  rk_leash: hit(CRACK, 0.7, { ...WIRY, rest: 1.9, ring: 0.14 }, { swing: 0.15, follow: 0.14 }), 'rk_leash@2': hit(CRACK2, 0.8, { ...WIRY, rest: 1.9, ring: 0.14 }, { swing: 0.2, follow: 0.14, gaze: 0 }), rk_three: hit(THREE, 0.4, { ...WIRY, hits: [1.1, 1.51, 1.79], rest: 2.05 }, { sustain: true, follow: 0.11 }), rk_whistle: pipe, rk_fetch: sic, rk_snare: hit(LASSO, 0.4, WIRY, { add: (p, t, u) => { const k = bell(u, 0.25, 0.45, 0.84, 1), a = t * 15; p[C.L]! += 0.16 * Math.sin(a) * k; p[C.L + 2]! += 0.16 * Math.cos(a) * k; } }), rk_run: run,
   // Auftritt (2,6 s): zerrt drei unsichtbare Hunde an den Leinen zurück, knallt mit der Peitsche und pfeift
   intro: scene(2.6, [
     { u: 0, hip: [0, -0.24, -0.16], hipR: [-0.1, 0.2, 0], spine: [-0.06, 0.1, 0], chest: [-0.1, 0.16, 0], head: [0, -0.3, 0], R: [-0.5, -0.5, 0.2], dR: [-0.3, -0.3, 0.9], L: [0.16, -0.16, 0.92], dL: [0, 0, 1], fR: [-0.08, 0, 0.3, -0.2], fL: [0.08, 0, -0.26] }, { u: 0.5, hip: [0, -0.26, -0.24], hipR: [-0.2, 0.3, 0], spine: [-0.1, 0.1, 0], chest: [-0.16, 0.2, 0], head: [0, -0.4, 0], R: [-0.5, -0.4, 0.2], L: [0.3, -0.2, 0.7], fR: [-0.08, 0, 0.3, -0.2], fL: [0.08, 0, -0.3] },

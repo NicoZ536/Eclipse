@@ -126,7 +126,7 @@ export function enliven(m: FigureModel, L: Life): FigureModel {
     for (const set of [clips, moves]) for (const [id, o] of Object.entries(set)) {
       if (id === 'stagger') { if (L.stagger) set[id] = layered(o, L.stagger); continue; }
       if (id === 'death') { const at = landings(o); if (at.length && L.fall !== 0) set[id] = layered(o, thud(at, L.fall ?? 1)); continue; }
-      const like = set === moves ? L.moves?.[id]?.from ?? L.as?.[id] ?? '' : '', own = L.wind?.[id] ?? L.wind?.[like] ?? usual(id) ?? usual(like); if (o.o?.phased === false && !own) continue;
+      const first = id.replace(/@\d$/, ''), /* Fassung einer späteren Phase */ like = set === moves ? L.moves?.[id]?.from ?? L.as?.[first] ?? '' : '', own = L.wind?.[id] ?? L.wind?.[first] ?? L.wind?.[like] ?? usual(first) ?? usual(like); if (o.o?.phased === false && !own) continue;
       const key = own ?? NONE; let same = seen.get(o); if (!same) seen.set(o, (same = new Map())); let v = same.get(key); // attack1 und sweep teilen sich oft eine Bewegung, dann auch das gebackene Raster
       if (!v) { const l = [...(tense && o.o?.phased !== false ? [strain(tense)] : []), ...(own ? [own] : [])]; same.set(key, (v = l.length ? layered(o, also(...l)) : o)); } set[id] = v;
     }
