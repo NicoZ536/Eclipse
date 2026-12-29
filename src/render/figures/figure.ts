@@ -34,6 +34,7 @@ import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pos
 import { Q4, QUAD_FEET, QuadGait, layLegs, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
 import { CONTACT, phaseU, strikeU, sustainU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
+import { Abilities } from '../../sim/registry';
 import { releaseModel } from './core/release';
 import type { ExtraCtx, FigureModel } from './model';
 import type { Figure } from './index';
@@ -124,11 +125,19 @@ export class RiggedFigure implements Figure {
     const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss || !!this.model.shadeless); this.near = far; this.effects(a, dt, s); if (this.twin) this.mix(dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
-    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; { const P = this.P, r = C.root; S.floor = Math.abs(P[r + 1]!) + Math.abs(P[r + 2]!) < 0.2 && Math.abs(P[r + 3]!) < 0.05; } S.exact = this.clip?.phased ? smoothstep((this.u - 0.7) / 0.2) * (1 - smoothstep((this.u - 1.36) / 0.3)) : 0; if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
+    if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; { const P = this.P, r = C.root; S.floor = Math.abs(P[r + 1]!) + Math.abs(P[r + 2]!) < 0.2 && Math.abs(P[r + 3]!) < 0.05; } S.exact = this.clip?.phased ? smoothstep((this.u - 0.7) / 0.2) * (1 - smoothstep((this.u - 1.36) / 0.3)) : 0; this.fence(a); if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
     applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+  }
+  /** Bosse und Hauptleute: Ein Schlag endet an seiner Warnfläche, und neben ihr schwingt die Waffe über den Köpfen (`keepWithin`, `overHeads` in biped.ts) */
+  private fence(a: Actor) {
+    const F = this.S.fence, x = a.action, c = this.clip; F.on = F.hit = 0; if (!x || !c?.strike || !(a.boss || a.midboss)) return;
+    const d = Abilities.find(x.id), h = d?.hits?.[0]; if (!d || !h || h.origin === 'aim') return; const s = d.telegraph ?? h.shape, u = this.u, m = 1 / this.root.scale.x, gone = d.telegraph && d.lunge ? d.lunge * clamp01((x.t - x.windup) / Math.max(0.01, x.active)) : 0;
+    F.aim = angleDiff(this.root.rotation.y, x.aim) - this.P[C.root]!; F.half = s.k === 'cone' ? s.arc / 2 : 0; F.wide = s.k === 'rect' ? (s.w / 2) * m : s.k === 'circle' ? s.r * m : 0; F.high = 2.45 * m; F.body = 0.45 * m;
+    const ahead = s.k === 'rect' || s.k === 'circle' ? s.offset ?? 0 : 0; if (ahead < 0) return; F.far = ((s.k === 'rect' ? s.l : s.r) + ahead - gone + 0.3) * m; F.hit = smoothstep((u - 0.95) / 0.08) * (1 - smoothstep((u - 1.6) / 0.5));
+    if (s.k === 'cone' || s.k === 'rect' || (s.k === 'circle' && ahead >= s.r * 0.8)) { const past = x.t - x.windup - d.hits![d.hits!.length - 1]!.at - 0.12; F.mid = s.k === 'circle' ? ahead * m : 0; F.on = smoothstep((u - 0.86) / 0.08) * Math.max(1 - smoothstep(past / 0.3), 1 - smoothstep((u - 1.5) / 0.6)); }
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
