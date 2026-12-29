@@ -78,7 +78,8 @@ Das Werkzeug misst je Handlung eine zufällig gewählte Fassung, einzelne Werte 
 - Im laufenden Spiel (Region Wälder, von Hand getaktet): Schwertschläge, Eidschlag, Eisensturm, Urteilssprung, Schildstoß, Dolche, Zwillingsfang, Klingenwirbel, Vollstreckung, Schattenstoß und Ausweichen. Haltung, Effekt und Treffer fallen zusammen.
 - Zeiten, Reichweiten und Treffer der Simulation sind nicht angefasst.
 
-@@TESTS@@
+- `tsc` und die volle Prüfliste (`tests/figures`, `render.motion`, `render.fx`, `modelle.spannung`, `laden`, zusammen 2702 Prüfungen) laufen am Endstand durch. Kein Test ist geändert.
+- Knapp: Das lange Haar der Arkanistin muss zwei Sekunden nach dem Halt auf 5 cm genau liegen. Es liegt bei 4,85 cm, wie schon im Ausgangsstand.
 
 ## Offen
 
