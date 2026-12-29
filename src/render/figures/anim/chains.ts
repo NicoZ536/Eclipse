@@ -26,6 +26,7 @@ export interface Capsule { a: number; b: number; r: number; /** Stab in der Hand
 export const bipedCaps = (rig: Rig, boot = 0): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }, ...(boot ? [{ a: B.footL, b: B.toeL, r: boot }, { a: B.footR, b: B.toeR, r: boot }] : [])]; };
 
 const inv = new THREE.Matrix4(), AIM = new THREE.Vector3(), LID = new Float64Array(3);
+/** Glieder des Umhangs unter dem Haar, siehe `lie`: Anfang, Weg, Länge im Quadrat */ const EDGES = new Float64Array(160);
 /** Querlage und Tiefe der Punkte einer Kette, siehe `press` */ const BEHIND = new Float64Array(3), FLAT = new Float64Array(96), DEEP = new Float64Array(96);
 /** Rechenschritt in Sekunden; so viele holt ein Bild höchstens nach, danach geht der Stoff kurz langsamer */
 const H = 1 / 60, MOST = 8;
@@ -151,7 +152,7 @@ export class ChainSim {
     this.part = Math.min(1, this.acc / H); const shown = this.near < SHOW ? this.near / SHOW : 1;
     for (const s of sims) { if (s.still) { this.calmed(s, 0); continue; } this.blend(s); this.fit(s, s.r); if (!s.top) this.ease(s, s.r); if (s.hair && shown < 1) this.calmed(s, shown * shown * (3 - 2 * shown)); }
     if (this.under.length) for (const s of sims) if (s.top && !s.over && !s.still) { this.cover(s); this.hold(s, s.r); this.ease(s, s.r); }
-    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s); this.hold(s, s.r); this.lie(s); this.hold(s, s.r); this.ease(s, s.r); }
+    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s, false); this.hold(s, s.r); this.lie(s, true); this.hold(s, s.r); this.ease(s, s.r); }
     this.write(world);
   }
   /** Gezeigte Punkte: Anteil k zwischen den letzten beiden Schritten, mit der heutigen Lage des Elternknochens in die Welt */
@@ -293,12 +294,12 @@ export class ChainSim {
   }
   /** Hebt die Bahn, bis sie am Punkt p um `room` weiter außen liegt; die Bahnen daneben gehen weich mit */
   private raise(s: Sim, x: Float64Array, px: number, py: number, pz: number, room: number, share: number): boolean {
-    const { d, n } = s, { scale } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, base = px * dx + py * dy + pz * dz, wide = BUMP_WIDE * scale, full = BUMP_FULL * scale; let hit = false;
+    const { d, n } = s, { scale } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, base = px * dx + py * dy + pz * dz, wide = BUMP_WIDE * scale, full = BUMP_FULL * scale, need = base + room; let hit = false, near = x[0]! * dx + x[1]! * dy + x[2]! * dz;
     for (let j = 3; j <= n * 3; j += 3) {
-      const qx = x[j - 3]!, qy = x[j - 2]!, qz = x[j - 1]!, o = qx * dx + qy * dy + qz * dz, ex = x[j]! - qx, ey = x[j + 1]! - qy, ez = x[j + 2]! - qz, eo = ex * dx + ey * dy + ez * dz, po = base - o; if (po + room <= Math.min(0, eo)) continue;
+const o = near, to = (near = x[j]! * dx + x[j + 1]! * dy + x[j + 2]! * dz); if (o >= need && to >= need) continue; /* liegt schon weiter außen: fast immer */ const qx = x[j - 3]!, qy = x[j - 2]!, qz = x[j - 1]!, ex = x[j]! - qx, ey = x[j + 1]! - qy, ez = x[j + 2]! - qz, eo = to - o, po = base - o;
       const lx = ex - dx * eo, ly = ey - dy * eo, lz = ez - dz * eo, wx = px - qx - dx * po, wy = py - qy - dy * po, wz = pz - qz - dz * po, u = (wx * lx + wy * ly + wz * lz) / (lx * lx + ly * ly + lz * lz || 1), t = u < 0 ? 0 : u > 1 ? 1 : u, gap = po + room - eo * t; if (gap <= 0) continue; // quer zur Außenrichtung: Fußpunkt auf dem Glied
       const gx = wx - lx * t, gy = wy - ly * t, gz = wz - lz * t, off = Math.sqrt(gx * gx + gy * gy + gz * gz); if (off >= wide) continue; hit = true;
-      const lift = (gap * share * Math.min(1, (wide - off) / (wide - full))) / ((1 - t) * (1 - t) + t * t), a = j > 3 ? lift * (1 - t) : 0, b = lift * t; x[j - 3]! += dx * a; x[j - 2]! += dy * a; x[j - 1]! += dz * a; x[j]! += dx * b; x[j + 1]! += dy * b; x[j + 2]! += dz * b;
+      const lift = (gap * share * Math.min(1, (wide - off) / (wide - full))) / ((1 - t) * (1 - t) + t * t), a = j > 3 ? lift * (1 - t) : 0, b = lift * t; x[j - 3]! += dx * a; x[j - 2]! += dy * a; x[j - 1]! += dz * a; x[j]! += dx * b; x[j + 1]! += dy * b; x[j + 2]! += dz * b; near += b;
     }
     return hit;
   }
@@ -310,20 +311,20 @@ export class ChainSim {
   }
   private shares = new Map<Sim, Float64Array>(); private line = new Float64Array(0);
   /** Langes Haar liegt auf dem Umhang, auch wenn der waagerecht weht: Jeder Punkt bleibt auf der Außenseite der Stofflinie unter ihm. Quer zur Bahn wandert nichts. */
-  private lie(s: Sim) {
+  private lie(s: Sim, /** auch die Knicke des Umhangs zwischen zwei Haarpunkten */ folds: boolean) {
     const { capes, scale } = this, n = Math.min(...capes.map((o) => o.n)), d = s.d, x = s.r; if (this.line.length < n * 3 + 3) this.line = new Float64Array(n * 3 + 3); const c = this.line.fill(0);
     let w = this.shares.get(s); if (!w) this.shares.set(s, (w = this.share(s))); for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, k = w[q]!; if (k) for (let j = 0; j <= n * 3 + 2; j++) c[j]! += r[j]! * k; }
-    const h = Math.hypot(d[0]!, d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
+    const h = Math.sqrt(d[0]! * d[0]! + d[2]! * d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h, E = EDGES; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
+    for (let i = 0, e = 0; i < n * 3; i += 3, e += 5) { const ab = c[i]! * bx + c[i + 2]! * bz, ay = c[i + 1]!, eb = c[i + 3]! * bx + c[i + 5]! * bz - ab, ey = c[i + 4]! - ay; E[e] = ab; E[e + 1] = ay; E[e + 2] = eb; E[e + 3] = ey; E[e + 4] = eb * eb + ey * ey || 1; }
     for (let j = 3; j <= s.n * 3; j += 3) {
-      const py = x[j + 1]!, pb = x[j]! * bx + x[j + 2]! * bz; let best = Infinity, side = 0, nb = 0, ny = 0, k = 0;
-      for (let i = 0; i < n * 3; i += 3) {
-        const ab = c[i]! * bx + c[i + 2]! * bz, ay = c[i + 1]!, eb = c[i + 3]! * bx + c[i + 5]! * bz - ab, ey = c[i + 4]! - ay, l = Math.hypot(eb, ey) || 1, t = ((pb - ab) * eb + (py - ay) * ey) / (l * l), u = t < 0 ? 0 : t > 1 ? 1 : t, qb = pb - ab - eb * u, qy = py - ay - ey * u, far = qb * qb + qy * qy;
-        if (far < best) { best = far; nb = -ey / l; ny = eb / l; side = qb * nb + qy * ny; /* über dem Ansatz und hinter dem Saum liegt kein Stoff */ k = i === 0 && t < 0 ? 0 : i === n * 3 - 3 && t > 1 ? Math.max(0, 1 - ((t - 1) * l) / (LAYER * 2 * scale)) : 1; }
-      }
+      const py = x[j + 1]!, pb = x[j]! * bx + x[j + 2]! * bz; let best = Infinity, at = 0, along = 0;
+      for (let e = 0, end = n * 5; e < end; e += 5) { const eb = E[e + 2]!, ey = E[e + 3]!, wb = pb - E[e]!, wy = py - E[e + 1]!, t = (wb * eb + wy * ey) / E[e + 4]!, u = t < 0 ? 0 : t > 1 ? 1 : t, qb = wb - eb * u, qy = wy - ey * u, far = qb * qb + qy * qy; if (far < best) { best = far; at = e; along = t; } }
+      const eb = E[at + 2]!, ey = E[at + 3]!, l = Math.sqrt(E[at + 4]!), nb = -ey / l, ny = eb / l, u = along < 0 ? 0 : along > 1 ? 1 : along, side = (pb - E[at]! - eb * u) * nb + (py - E[at + 1]! - ey * u) * ny;
+      const k = at === 0 && along < 0 ? 0 : at === n * 5 - 5 && along > 1 ? Math.max(0, 1 - ((along - 1) * l) / (LAYER * 2 * scale)) : 1; // über dem Ansatz und hinter dem Saum liegt kein Stoff
       const push = (LAYER * scale - side) * k; if (push > 0) { x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; }
     }
     const share = Math.min(1, Math.max(0, 1 + d[1]! / 0.4)); // nicht auf dem Rücken liegend
-    if (share > 0) for (let i = 0; i < n * 3; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.raise(s, x, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, LAYER * scale, share); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
+    if (folds && share > 0) for (let i = 0; i < n * 3; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.raise(s, x, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, LAYER * scale, share); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
   }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.
