@@ -44,7 +44,7 @@ const HOME: Row[] = [
   [0, 3, 'firewood', -0.5, 14.9, 0.5, 0.75, 2], [2, 3, 'long_table', -2.4, 13.1, 0.35, 0.9, 1], [1, 1, 'candles', -1.4, 12.2], [2, 3, 'flower_bed', -4.2, 14.9, 0.5, 0.75, 0], [3, 3, 'flower_bed', 4.1, 12.7, 0.2, 0.7, 1],
   [3, 3, 'lantern', -0.7, 11.9],
   // Der Backofen hinter der Tafel, abseits der Kater
-  [1, 3, 'bread_oven', -5.4, 12.2, 0.75, 0.85, 0],
+  [1, 3, 'bread_oven', 3.2, 15.2, 1.3, 0.85, 0],
   // Sitzrunde: Beete hinter den Bänken
   [2, 3, 'flower_bed', 12.9, 1, 1.48, 0.8, 2], [3, 3, 'flower_bed', 10.8, 7.3, 0.95, 0.8, 0], [1, 1, 'fern', 12.4, 3.6],
   // Standbild: Steinbank und Blumen der Hinterbliebenen
