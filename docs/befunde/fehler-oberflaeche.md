@@ -8,90 +8,89 @@ Größen: `quer`/`ip` = iPhone 15 Pro quer mit sicheren Rändern (852 × 393), `
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `archive` | panels: pc, quer | in Ordnung | – | – |
-| `archive-bestie` | panels: pc, quer | in Ordnung | – | – |
-| `archive-bestien` | panels: pc, quer | in Ordnung | – | – |
-| `archive-blatt` | panels: pc, quer | in Ordnung | – | – |
-| `archive-boss` | panels: pc, quer | in Ordnung | – | – |
-| `archive-geschichte` | panels: pc, quer | in Ordnung | – | – |
-| `archive-lehre` | panels: – | offen |  |  |
-| `archive-mitte` | panels: pc, quer | in Ordnung | – | – |
-| `archive-mitte-fremd` | panels: pc, quer | in Ordnung | – | – |
-| `archive-rezept` | panels: pc, quer | in Ordnung | – | – |
-| `archive-schriften` | panels: pc, quer | in Ordnung | – | – |
-| `archive-synergien` | panels: pc, quer | in Ordnung | – | – |
-| `bag` | panels: pc, quer | in Ordnung | – | – |
-| `bag-alles` | panels: pc, quer | in Ordnung | – | – |
-| `bag-angelegt` | panels: – | offen |  |  |
-| `bag-platz` | panels: pc, quer | in Ordnung | – | – |
-| `bag-sammeln` | panels: pc, quer | in Ordnung | – | – |
-| `bag-stueck` | panels: pc, quer | in Ordnung | – | – |
-| `bag-winter` | panels: pc, quer | in Ordnung | – | – |
-| `board` | panels: pc, quer | in Ordnung | – | – |
-| `board-auftraege` | panels: pc, quer | in Ordnung | – | – |
-| `board-leer` | panels: pc, quer | in Ordnung | – | – |
-| `guide` | panels: pc, quer | in Ordnung | – | – |
-| `guide-abwehr` | panels: pc, quer | in Ordnung | – | – |
-| `guide-elemente` | panels: pc, quer | in Ordnung | – | – |
-| `guide-steuerung` | panels: pc, quer | in Ordnung | – | – |
-| `guide-vorraete` | panels: pc, quer | in Ordnung | – | – |
-| `harbor` | panels: pc, quer | in Ordnung | – | – |
-| `harbor-neu` | panels: pc, quer | in Ordnung | – | – |
-| `harbor-voll` | panels: pc, quer | in Ordnung | – | – |
-| `hero` | panels: pc, quer | in Ordnung | – | – |
-| `hero-faehigkeiten` | panels: pc, quer | in Ordnung | – | – |
-| `hero-gelernt` | panels: pc, quer | in Ordnung | – | – |
-| `hero-punkt` | panels: pc, quer | in Ordnung | – | – |
-| `hero-punkte` | panels: pc, quer | in Ordnung | – | – |
-| `hero-talent` | panels: pc, quer | in Ordnung | – | – |
-| `hero-talente` | panels: pc, quer | in Ordnung | – | – |
-| `hero-weg` | panels: pc, quer | in Ordnung | – | – |
-| `hero-ziele` | panels: pc, quer | in Ordnung | – | – |
-| `map` | panels: pc, quer | in Ordnung | – | – |
-| `map-legende` | panels: pc, quer | in Ordnung | – | – |
-| `market` | panels: pc, quer | in Ordnung | – | – |
-| `market-verkaufen` | panels: pc, quer | in Ordnung | – | – |
-| `market-waage` | panels: pc, quer | in Ordnung | – | – |
-| `market-ware` | panels: pc, quer | in Ordnung | – | – |
-| `pause` | panels: pc, quer | in Ordnung | – | – |
-| `pause-tagebuch` | panels: pc, quer | in Ordnung | – | – |
-| `portal` | panels: pc, quer | in Ordnung | – | – |
-| `portal-alt` | panels: pc, quer | in Ordnung | – | – |
-| `portal-fern` | panels: pc, quer | in Ordnung | – | – |
-| `portal-frost` | panels: – | offen |  |  |
-| `portal-haupt` | panels: pc, quer | in Ordnung | – | – |
-| `portal-karte` | panels: pc, quer | in Ordnung | – | – |
-| `portal-kette` | panels: – | offen |  |  |
-| `portal-light` | panels: – | offen |  |  |
-| `portal-meer` | panels: – | offen |  |  |
-| `portal-morgen` | panels: – | offen |  |  |
-| `portal-morgen-karte` | panels: – | offen |  |  |
-| `portal-offen` | panels: pc, quer | in Ordnung | – | – |
-| `sanctuary` | panels: pc, quer | in Ordnung | – | – |
-| `sanctuary-eid` | panels: pc, quer | in Ordnung | – | – |
-| `sanctuary-licht` | panels: pc, quer | in Ordnung | – | – |
-| `sanctuary-tausch` | panels: pc, quer | in Ordnung | – | – |
-| `settings` | panels: pc, quer | in Ordnung | – | – |
-| `smithy` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-ausbau` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-fertig` | panels: – | offen |  |  |
-| `smithy-herstellen` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-neu` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-schlag` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-umschmieden` | panels: pc, quer | in Ordnung | – | – |
-| `smithy-werte` | panels: – | offen |  |  |
-| `smithy-zerlegen` | panels: pc, quer | in Ordnung | – | – |
-| `start-archive` | panels: pc, quer | in Ordnung | – | – |
-| `start-market` | panels: pc, quer | in Ordnung | – | – |
-| `start-sanctuary` | panels: pc, quer | in Ordnung | – | – |
-| `start-smithy` | panels: pc, quer | in Ordnung | – | – |
-| `start-training` | panels: pc, quer | in Ordnung | – | – |
-| `training` | panels: pc, quer | in Ordnung | – | – |
-| `training-ausbau` | panels: pc, quer | in Ordnung | – | – |
-| `training-held` | panels: pc, quer | in Ordnung | – | – |
-| `training-renn` | panels: pc, quer | in Ordnung | – | – |
-| `training-uebung` | panels: pc, quer | in Ordnung | – | – |
-| `training-wanderer` | panels: pc, quer | in Ordnung | – | – |
+| `archive` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-bestie` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-bestien` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-blatt` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-boss` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-geschichte` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-lehre` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-mitte` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-mitte-fremd` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-rezept` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-schriften` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `archive-synergien` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag-alles` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag-angelegt` | panels: quer | in Ordnung | – | – |
+| `bag-platz` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag-sammeln` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag-stueck` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `bag-winter` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `board` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `board-auftraege` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `board-leer` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `guide` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `guide-abwehr` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `guide-elemente` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `guide-steuerung` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `guide-vorraete` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `harbor` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `harbor-neu` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `harbor-voll` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-faehigkeiten` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-gelernt` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-punkt` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-punkte` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-talent` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-talente` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-weg` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `hero-ziele` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `map` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `map-legende` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `market` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `market-verkaufen` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `market-waage` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `market-ware` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `pause` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `pause-tagebuch` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal` | panels: alle-flach, alle-quer, flach, quer, alle-lap, alle-pc, alle-tab, lap, pc, tab | in Ordnung | – | – |
+| `portal-alt` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-fern` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-frost` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-haupt` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-karte` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-kette` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-light` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-meer` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-morgen` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-morgen-karte` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `portal-offen` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `sanctuary` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `sanctuary-eid` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `sanctuary-licht` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `sanctuary-tausch` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `settings` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-ausbau` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-fertig` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-herstellen` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-neu` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-schlag` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-umschmieden` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `smithy-zerlegen` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `start-archive` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `start-market` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `start-sanctuary` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `start-smithy` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `start-training` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training-ausbau` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training-held` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training-renn` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training-uebung` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
+| `training-wanderer` | panels: flach, quer, lap, pc, tab | in Ordnung | – | – |
 
 ## Prüfliste: Szenen (`src/ui/dev/shots.mjs`)
 
@@ -99,732 +98,804 @@ Größen: `quer`/`ip` = iPhone 15 Pro quer mit sicheren Rändern (852 × 393), `
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `title` | shots: ip | in Ordnung | – | – |
-| `titleSaved` | shots: ip | in Ordnung | – | – |
-| `titleInvite` | shots: – | offen |  |  |
-| `titleInviteNew` | shots: – | offen |  |  |
-| `titleApp` | shots: – | offen |  |  |
-| `titleBright` | shots: – | offen |  |  |
+| `title` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `titleSaved` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `titleInvite` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `titleInviteNew` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `titleApp` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `titleBright` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Sonstiges
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `create` | shots: ip | in Ordnung | – | – |
-| `createBack` | shots: ip | in Ordnung | – | – |
-| `select` | shots: ip | in Ordnung | – | – |
-| `rush` | shots: – | offen |  |  |
-| `keyBind` | shots: – | offen |  |  |
-| `pad` | shots: – | offen |  |  |
-| `keyMouse` | shots: – | offen |  |  |
-| `lootGround` | shots: – | offen |  |  |
-| `restDialog` | shots: – | offen |  |  |
-| `keyRefused` | shots: – | offen |  |  |
+| `create` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `createBack` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `select` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `rush` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `keyBind` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pad` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `keyMouse` | shots: se, tab | in Ordnung | – | – |
+| `lootGround` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `restDialog` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `keyRefused` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Start
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bootFailed` | shots: ip | in Ordnung | – | – |
-| `bootThrows` | shots: ip | in Ordnung | – | – |
-| `bootSlow` | shots: ip | in Ordnung | – | – |
+| `bootFailed` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bootThrows` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bootSlow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Spielanzeige
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `hud` | shots: ip | in Ordnung | – | – |
-| `hudNotch` | shots: ip | in Ordnung | – | – |
-| `hudEnter` | shots: ip | in Ordnung | – | – |
-| `hudEnterLater` | shots: ip | in Ordnung | – | – |
-| `hudEnterHint` | shots: ip | in Ordnung | – | – |
-| `hudWay` | shots: ip | in Ordnung | – | – |
-| `hudWaySlant` | shots: ip | in Ordnung | – | – |
-| `hudWayBack` | shots: ip | in Ordnung | – | – |
-| `hudMeet` | shots: ip | in Ordnung | – | – |
-| `hudMeetNorth` | shots: ip | in Ordnung | – | – |
-| `hudMeetTalk` | shots: ip | in Ordnung | – | – |
-| `hudReady` | shots: ip | in Ordnung | – | – |
-| `hudShade` | shots: ip | in Ordnung | – | – |
-| `hudSoul` | shots: ip | in Ordnung | – | – |
-| `hudTitle` | shots: ip | in Ordnung | – | – |
-| `hudBoss` | shots: ip | in Ordnung | – | – |
-| `hudIntro` | shots: ip | in Ordnung | – | – |
-| `hudSeals` | shots: ip | in Ordnung | – | – |
-| `hudPad` | shots: ip | in Ordnung | – | – |
-| `hudMirror` | shots: ip | in Ordnung | – | – |
-| `hudTip` | shots: – | offen |  |  |
-| `hudHub` | shots: ip | in Ordnung | – | – |
-| `hudNpc` | shots: – | offen |  |  |
-| `hudCoop` | shots: ip | in Ordnung | – | – |
-| `hudLost` | shots: – | offen |  |  |
-| `hudDown` | shots: ip | in Ordnung | – | – |
-| `hudAim` | shots: – | offen |  |  |
-| `hudRevive` | shots: ip | in Ordnung | – | – |
-| `hudFallen` | shots: ip | in Ordnung | – | – |
-| `hudLevel` | shots: ip | in Ordnung | – | – |
-| `hudHint` | shots: – | offen |  |  |
-| `hudHintFeed` | shots: ip | in Ordnung | – | – |
-| `hudNames` | shots: ip | in Ordnung | – | – |
-| `hudTitleBark` | shots: – | offen |  |  |
-| `hudLongGoal` | shots: ip | in Ordnung | – | – |
-| `hudGiftToast` | shots: – | offen |  |  |
-| `hudEnd` | shots: – | offen |  |  |
-| `hudFail` | shots: ip | in Ordnung | – | – |
-| `hudBossDown` | shots: – | offen |  |  |
-| `hudParty` | shots: ip | in Ordnung | – | – |
-| `hudParty3` | shots: – | offen |  |  |
-| `hudPartyFar` | shots: ip | in Ordnung | – | – |
-| `hudPartyDown` | shots: – | offen |  |  |
-| `hudPartyLost` | shots: ip | in Ordnung | – | – |
-| `hudPartyMirror` | shots: – | offen |  |  |
-| `hudPartyMe` | shots: ip | in Ordnung | – | – |
-| `hudPartyBoss` | shots: – | offen |  |  |
-| `hudLight` | shots: ip | in Ordnung | – | – |
-| `hudVeil` | shots: – | offen |  |  |
-| `hudCharges` | shots: ip | in Ordnung | – | – |
-| `hudShut` | shots: – | offen |  |  |
-| `hudHintTarget` | shots: ip | in Ordnung | – | – |
-| `hudHintMark` | shots: – | offen |  |  |
-| `hudHintBlock` | shots: ip | in Ordnung | – | – |
-| `hudBarkGoal` | shots: – | offen |  |  |
-| `hudWatch` | shots: – | offen |  |  |
-| `hudWatchTurn` | shots: – | offen |  |  |
-| `hudRows` | shots: – | offen |  |  |
-| `hudAway` | shots: – | offen |  |  |
-| `hudThirdLost` | shots: – | offen |  |  |
-| `hudLieLong` | shots: – | offen |  |  |
-| `hudPairFit` | shots: – | offen |  |  |
-| `hudLieOne` | shots: – | offen |  |  |
-| `hudPartyFit` | shots: – | offen |  |  |
-| `hudPartyArrows` | shots: – | offen |  |  |
-| `hudSealArrows` | shots: – | offen |  |  |
-| `hudReviveHint` | shots: – | offen |  |  |
-| `hudFallenRound` | shots: – | offen |  |  |
-| `hudFallenKeys` | shots: – | offen |  |  |
-| `hudLetGo` | shots: – | offen |  |  |
-| `hudArrowTips` | shots: – | offen |  |  |
-| `hudHelpTogether` | shots: – | offen |  |  |
+| `hud` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudNotch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudEnter` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudEnterLater` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudEnterHint` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudWay` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudWaySlant` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudWayBack` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudMeet` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudMeetNorth` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudMeetTalk` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudReady` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudShade` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudSoul` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudTitle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudBoss` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudIntro` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudSeals` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPad` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudMirror` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudTip` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `hudHub` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudNpc` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudCoop` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudDown` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudAim` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudRevive` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudFallen` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLevel` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudHint` | shots: fhd, gross, pc, se, tab | in Ordnung | – | – |
+| `hudHintFeed` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudNames` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudTitleBark` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLongGoal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudGiftToast` | shots: fhd, gross, pc, se, tab | in Ordnung | – | – |
+| `hudEnd` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudFail` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudBossDown` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudParty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudParty3` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyFar` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyDown` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyMirror` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyMe` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyBoss` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLight` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudVeil` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudCharges` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudShut` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudHintTarget` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudHintMark` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudHintBlock` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudBarkGoal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudWatch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudWatchTurn` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudRows` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudAway` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudThirdLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLieLong` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPairFit` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLieOne` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyFit` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudPartyArrows` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudSealArrows` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudReviveHint` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudFallenRound` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudFallenKeys` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudLetGo` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudArrowTips` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `hudHelpTogether` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Karte
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `map` | shots: ip | in Ordnung | – | – |
-| `mapAll` | shots: ip | in Ordnung | – | – |
-| `mapZoom` | shots: – | offen |  |  |
-| `mapHub` | shots: ip | in Ordnung | – | – |
-| `mapParty` | shots: ip | in Ordnung | – | – |
+| `map` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `mapAll` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `mapZoom` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `mapHub` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `mapParty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Nebelmeer
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `seaPier` | shots: – | offen |  |  |
-| `seaBoat` | shots: – | offen |  |  |
-| `seaSoon` | shots: – | offen |  |  |
-| `seaMap` | shots: – | offen |  |  |
-| `seaMapLate` | shots: – | offen |  |  |
+| `seaPier` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `seaBoat` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `seaSoon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `seaMap` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `seaMapLate` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Stationen und Karten am Ende des Spiels
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `lMap` | shots: – | offen |  |  |
-| `lMapMid` | shots: – | offen |  |  |
-| `lMapSix` | shots: – | offen |  |  |
-| `lGoFrostcrown` | shots: – | offen |  |  |
-| `lGoLightsands` | shots: – | offen |  |  |
-| `lGoSkychain` | shots: – | offen |  |  |
-| `lGoMistsea` | shots: – | offen |  |  |
-| `lGoUndercity` | shots: – | offen |  |  |
-| `lGoMorningland` | shots: – | offen |  |  |
-| `lGoDaily` | shots: – | offen |  |  |
-| `lGoEarly` | shots: – | offen |  |  |
-| `lShut` | shots: – | offen |  |  |
-| `lShutSea` | shots: – | offen |  |  |
-| `lBeasts` | shots: – | offen |  |  |
-| `lBeastEnd` | shots: – | offen |  |  |
-| `lRecords` | shots: – | offen |  |  |
-| `lSkills` | shots: – | offen |  |  |
-| `lStory` | shots: – | offen |  |  |
-| `lAltar` | shots: – | offen |  |  |
-| `lBarter` | shots: – | offen |  |  |
-| `lMarket` | shots: – | offen |  |  |
-| `lSell` | shots: – | offen |  |  |
-| `lForge` | shots: – | offen |  |  |
-| `lCraft` | shots: – | offen |  |  |
-| `lTrain` | shots: – | offen |  |  |
-| `lHarbor` | shots: – | offen |  |  |
-| `lHarborMeal` | shots: – | offen |  |  |
-| `lHarborPoor` | shots: – | offen |  |  |
-| `lHarborLater` | shots: – | offen |  |  |
-| `lBoard` | shots: – | offen |  |  |
-| `lBoardFew` | shots: – | offen |  |  |
-| `lBoardPick` | shots: – | offen |  |  |
-| `lJobs` | shots: – | offen |  |  |
-| `lJobPick` | shots: – | offen |  |  |
-| `lGoals` | shots: – | offen |  |  |
-| `lBag` | shots: – | offen |  |  |
-| `lInFrostcrown` | shots: – | offen |  |  |
-| `lInLightsands` | shots: – | offen |  |  |
-| `lInSkychain` | shots: – | offen |  |  |
-| `lInMistsea` | shots: – | offen |  |  |
-| `lInUndercity` | shots: – | offen |  |  |
-| `lInMorningland` | shots: – | offen |  |  |
+| `lMap` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lMapMid` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lMapSix` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoFrostcrown` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoLightsands` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoSkychain` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoMistsea` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoUndercity` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoMorningland` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoDaily` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoEarly` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lShut` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lShutSea` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBeasts` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBeastEnd` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lRecords` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lSkills` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lStory` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lAltar` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBarter` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lMarket` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lSell` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lForge` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lCraft` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lTrain` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lHarbor` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lHarborMeal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lHarborPoor` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lHarborLater` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBoard` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBoardFew` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBoardPick` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lJobs` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lJobPick` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lGoals` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lBag` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInFrostcrown` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInLightsands` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInSkychain` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInMistsea` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInUndercity` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `lInMorningland` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Tasten und Gesten am Telefon
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `touchIdle` | shots: – | offen |  |  |
-| `touchFull` | shots: – | offen |  |  |
-| `touchRevive` | shots: – | offen |  |  |
-| `touchCombat` | shots: – | offen |  |  |
-| `touchWindow` | shots: – | offen |  |  |
-| `touchReframe` | shots: – | offen |  |  |
-| `touchPage` | shots: – | offen |  |  |
-| `touchCharges` | shots: – | offen |  |  |
-| `touchParty` | shots: – | offen |  |  |
-| `touchHeal` | shots: – | offen |  |  |
-| `touchFight` | shots: – | offen |  |  |
-| `touchAim` | shots: – | offen |  |  |
-| `touchStrike` | shots: – | offen |  |  |
-| `touchTexts` | shots: – | offen |  |  |
-| `touchGround` | shots: – | offen |  |  |
-| `touchCamera` | shots: – | offen |  |  |
-| `touchMirror` | shots: – | offen |  |  |
-| `touchSafe` | shots: – | offen |  |  |
-| `touchOptions` | shots: – | offen |  |  |
-| `touchHeavy` | shots: – | offen |  |  |
-| `touchBright` | shots: – | offen |  |  |
-| `touchKits` | shots: – | offen |  |  |
-| `touchThumb` | shots: – | offen |  |  |
-| `touchGuest` | shots: – | offen |  |  |
-| `touchPanels` | shots: – | offen |  |  |
+| `touchIdle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchFull` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchRevive` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchCombat` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchWindow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchReframe` | shots: se | in Ordnung | – | – |
+| `touchPage` | shots: fhd, gross, ip, pc, se, tab | in Ordnung | – | – |
+| `touchCharges` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchParty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchHeal` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchFight` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchAim` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchStrike` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchTexts` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchGround` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchCamera` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchMirror` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchSafe` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchOptions` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchHeavy` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchBright` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchKits` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchThumb` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchGuest` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
+| `touchPanels` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Charakter
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `heroFlow` | shots: – | offen |  |  |
-| `heroFigures` | shots: – | offen |  |  |
-| `heroStats` | shots: – | offen |  |  |
-| `heroAbilities` | shots: – | offen |  |  |
-| `heroAbilityPick` | shots: – | offen |  |  |
-| `heroAbilityOpen` | shots: – | offen |  |  |
-| `heroWeapon` | shots: – | offen |  |  |
-| `heroTalents` | shots: – | offen |  |  |
-| `heroTalentOpen` | shots: – | offen |  |  |
-| `heroTalentNotch` | shots: – | offen |  |  |
-| `heroGoals` | shots: – | offen |  |  |
+| `heroFlow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroFigures` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroStats` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroAbilities` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroAbilityPick` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroAbilityOpen` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroWeapon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroTalents` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroTalentOpen` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroTalentNotch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `heroGoals` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Gepäck
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `invToast` | shots: – | offen |  |  |
-| `invGuardian` | shots: – | offen |  |  |
-| `invShade` | shots: – | offen |  |  |
-| `invArcanist` | shots: – | offen |  |  |
-| `invSoulcaller` | shots: – | offen |  |  |
-| `inv` | shots: – | offen |  |  |
-| `invFinds` | shots: – | offen |  |  |
-| `invFindsFull` | shots: – | offen |  |  |
-| `invFindsGrid` | shots: – | offen |  |  |
-| `invFeed` | shots: – | offen |  |  |
-| `invWear` | shots: – | offen |  |  |
-| `invItem` | shots: – | offen |  |  |
-| `invTraits` | shots: – | offen |  |  |
-| `invTraitsCmp` | shots: – | offen |  |  |
-| `invHead` | shots: – | offen |  |  |
-| `invRing` | shots: – | offen |  |  |
-| `invVacant` | shots: – | offen |  |  |
-| `invFilter` | shots: – | offen |  |  |
-| `invMulti` | shots: – | offen |  |  |
-| `invAsk` | shots: – | offen |  |  |
-| `invTip` | shots: – | offen |  |  |
-| `invEmpty` | shots: – | offen |  |  |
-| `invRun` | shots: – | offen |  |  |
+| `invToast` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invGuardian` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invShade` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invArcanist` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invSoulcaller` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `inv` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invFinds` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invFindsFull` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invFindsGrid` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invFeed` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invWear` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invItem` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invTraits` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `invTraitsCmp` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `invHead` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invRing` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invVacant` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invFilter` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invMulti` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invAsk` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invTip` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invEmpty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `invRun` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Talente je Klasse
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `talGuardian1` | shots: – | offen |  |  |
-| `talGuardian2` | shots: – | offen |  |  |
-| `talGuardian3` | shots: – | offen |  |  |
-| `talShade1` | shots: – | offen |  |  |
-| `talShade2` | shots: – | offen |  |  |
-| `talShade3` | shots: – | offen |  |  |
-| `talArcanist1` | shots: – | offen |  |  |
-| `talArcanist2` | shots: – | offen |  |  |
-| `talArcanist3` | shots: – | offen |  |  |
-| `talSoulcaller1` | shots: – | offen |  |  |
-| `talSoulcaller2` | shots: – | offen |  |  |
-| `talSoulcaller3` | shots: – | offen |  |  |
-| `talkVeyra` | shots: – | offen |  |  |
+| `talGuardian1` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talGuardian2` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talGuardian3` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talShade1` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talShade2` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talShade3` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talArcanist1` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talArcanist2` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talArcanist3` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talSoulcaller1` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talSoulcaller2` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talSoulcaller3` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `talkVeyra` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Fähigkeiten je Klasse
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `abGuardian` | shots: – | offen |  |  |
-| `abShade` | shots: – | offen |  |  |
-| `abArcanist` | shots: – | offen |  |  |
-| `abSoulcaller` | shots: – | offen |  |  |
+| `abGuardian` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `abShade` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `abArcanist` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `abSoulcaller` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Häuser der Zuflucht
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bFlow` | shots: – | offen |  |  |
-| `bFlowMore` | shots: – | offen |  |  |
-| `bTwice` | shots: – | offen |  |  |
-| `bFresh` | shots: – | offen |  |  |
-| `bFreshBag` | shots: – | offen |  |  |
-| `bFreshLore` | shots: – | offen |  |  |
-| `bAsk` | shots: – | offen |  |  |
-| `bVow` | shots: – | offen |  |  |
-| `bParty` | shots: – | offen |  |  |
-| `bPartyTwo` | shots: – | offen |  |  |
-| `bPartyMates` | shots: – | offen |  |  |
-| `bPartySyn` | shots: – | offen |  |  |
-| `bPortal` | shots: – | offen |  |  |
-| `bPortalNew` | shots: – | offen |  |  |
-| `bPortalBag` | shots: – | offen |  |  |
-| `bMarketWear` | shots: – | offen |  |  |
-| `bPortalAll` | shots: – | offen |  |  |
-| `bTeach` | shots: – | offen |  |  |
-| `bRecords` | shots: – | offen |  |  |
-| `bStory` | shots: – | offen |  |  |
-| `bSyn` | shots: – | offen |  |  |
-| `bBeasts` | shots: – | offen |  |  |
-| `bMates` | shots: – | offen |  |  |
-| `bHeroes` | shots: – | offen |  |  |
-| `bYard` | shots: – | offen |  |  |
-| `bVisions` | shots: – | offen |  |  |
-| `bYardShade` | shots: – | offen |  |  |
-| `bYardArc` | shots: – | offen |  |  |
-| `bYardSoul` | shots: – | offen |  |  |
-| `bTeachG` | shots: – | offen |  |  |
-| `bTeachS` | shots: – | offen |  |  |
-| `bTeachC` | shots: – | offen |  |  |
-| `bBoss` | shots: – | offen |  |  |
-| `bForge` | shots: – | offen |  |  |
-| `bForgeBig` | shots: – | offen |  |  |
-| `bTeachBig` | shots: – | offen |  |  |
-| `bPortalBig` | shots: – | offen |  |  |
-| `bForgeIdle` | shots: – | offen |  |  |
-| `bRework` | shots: – | offen |  |  |
-| `bReworkTrait` | shots: – | offen |  |  |
-| `bCraft` | shots: – | offen |  |  |
-| `bMade` | shots: – | offen |  |  |
-| `bScrap` | shots: – | offen |  |  |
-| `bWorks` | shots: – | offen |  |  |
-| `bMarket` | shots: – | offen |  |  |
-| `bSell` | shots: – | offen |  |  |
-| `bAltar` | shots: – | offen |  |  |
-| `bBarter` | shots: – | offen |  |  |
+| `bFlow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bFlowMore` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bTwice` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bFresh` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bFreshBag` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bFreshLore` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bAsk` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bVow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bParty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPartyTwo` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPartyMates` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPartySyn` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPortal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPortalNew` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPortalBag` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bMarketWear` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPortalAll` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bTeach` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bRecords` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bStory` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bSyn` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bBeasts` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bMates` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bHeroes` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bYard` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bVisions` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bYardShade` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bYardArc` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bYardSoul` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bTeachG` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bTeachS` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bTeachC` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bBoss` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bForge` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bForgeBig` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bTeachBig` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bPortalBig` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bForgeIdle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bRework` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bReworkTrait` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `bCraft` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bMade` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bScrap` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bWorks` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bMarket` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bSell` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bAltar` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bBarter` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Auswertung
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `resultToast` | shots: – | offen |  |  |
-| `resultTip` | shots: – | offen |  |  |
-| `resultTipMyth` | shots: – | offen |  |  |
-| `resultWon` | shots: – | offen |  |  |
-| `resultLost` | shots: – | offen |  |  |
-| `resultCut` | shots: – | offen |  |  |
-| `resultLoot` | shots: – | offen |  |  |
-| `resultStaged` | shots: – | offen |  |  |
-| `resultKeep` | shots: – | offen |  |  |
-| `resultFour` | shots: – | offen |  |  |
+| `resultToast` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultTip` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultTipMyth` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultWon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultCut` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultLoot` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultStaged` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultKeep` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `resultFour` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Auswertung mit Server
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bookWriting` | shots: – | offen |  |  |
-| `bookLate` | shots: – | offen |  |  |
-| `bookParty` | shots: – | offen |  |  |
-| `bookPartyTwo` | shots: – | offen |  |  |
-| `bookReceipts` | shots: – | offen |  |  |
-| `bookReceiptsNext` | shots: – | offen |  |  |
-| `bookReceiptsEnd` | shots: – | offen |  |  |
+| `bookWriting` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookLate` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookParty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookPartyTwo` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookReceipts` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookReceiptsNext` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bookReceiptsEnd` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Gespräche und Angebote
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `dTalk` | shots: – | offen |  |  |
-| `dTalkTwo` | shots: – | offen |  |  |
-| `dVision` | shots: – | offen |  |  |
-| `dLore` | shots: – | offen |  |  |
-| `dVerse` | shots: – | offen |  |  |
-| `dShrine` | shots: – | offen |  |  |
-| `dOath` | shots: – | offen |  |  |
-| `dEcho` | shots: – | offen |  |  |
-| `dBlood` | shots: – | offen |  |  |
-| `dObelisk` | shots: – | offen |  |  |
-| `dDice` | shots: – | offen |  |  |
-| `dMerchant` | shots: – | offen |  |  |
-| `dStall` | shots: – | offen |  |  |
-| `dBoon` | shots: – | offen |  |  |
-| `dBoonShort` | shots: – | offen |  |  |
-| `dBoonPick` | shots: – | offen |  |  |
-| `dBoonMash` | shots: – | offen |  |  |
-| `dBoonHold` | shots: – | offen |  |  |
-| `dLost` | shots: – | offen |  |  |
-| `dLostExit` | shots: – | offen |  |  |
+| `dTalk` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dTalkTwo` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dVision` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dLore` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dVerse` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dShrine` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dOath` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dEcho` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBlood` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dObelisk` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dDice` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dMerchant` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dStall` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBoon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBoonShort` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBoonPick` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBoonMash` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dBoonHold` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `dLostExit` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Rast
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `pauseLeave` | shots: – | offen |  |  |
-| `pauseLeaveEmpty` | shots: – | offen |  |  |
-| `pauseLeaveHub` | shots: – | offen |  |  |
-| `pause` | shots: – | offen |  |  |
-| `pauseHub` | shots: – | offen |  |  |
-| `pauseAbandon` | shots: – | offen |  |  |
-| `pauseFour` | shots: – | offen |  |  |
-| `pauseFourLeave` | shots: – | offen |  |  |
+| `pauseLeave` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseLeaveEmpty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseLeaveHub` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pause` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseHub` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseAbandon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseFour` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `pauseFourLeave` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Einstellungen
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `set_graphics` | shots: – | offen |  |  |
-| `set_sound` | shots: – | offen |  |  |
-| `set_keys` | shots: – | offen |  |  |
-| `set_aim` | shots: – | offen |  |  |
-| `set_touch` | shots: – | offen |  |  |
-| `set_display` | shots: – | offen |  |  |
-| `set_save` | shots: – | offen |  |  |
-| `set_install` | shots: – | offen |  |  |
-| `set_saveSafari` | shots: – | offen |  |  |
-| `set_saveTight` | shots: – | offen |  |  |
+| `set_graphics` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_sound` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_keys` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_aim` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_touch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_display` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_save` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_install` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_saveSafari` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `set_saveTight` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Wegweiser
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `g_journey` | shots: – | offen |  |  |
-| `g_controls` | shots: – | offen |  |  |
-| `g_defence` | shots: – | offen |  |  |
-| `g_elements` | shots: – | offen |  |  |
-| `g_status` | shots: – | offen |  |  |
-| `g_supplies` | shots: – | offen |  |  |
-| `g_haven` | shots: – | offen |  |  |
-| `g_return` | shots: – | offen |  |  |
-| `g_traits` | shots: – | offen |  |  |
-| `g_defenceEnd` | shots: – | offen |  |  |
-| `g_suppliesEnd` | shots: – | offen |  |  |
-| `g_touch` | shots: – | offen |  |  |
+| `g_journey` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_controls` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_defence` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_elements` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_status` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_supplies` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_haven` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_return` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_statusEnd` | shots: – | offen |  |  |
+| `g_traits` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_defenceEnd` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_suppliesEnd` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `g_touch` | shots: ip, ipmax, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### große Schrift
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `bigTalk` | shots: – | offen |  |  |
-| `bigBoon` | shots: – | offen |  |  |
-| `bigSettings` | shots: – | offen |  |  |
-| `bigTitle` | shots: – | offen |  |  |
-| `bigTitleNew` | shots: – | offen |  |  |
-| `bigPause` | shots: – | offen |  |  |
+| `bigTalk` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bigBoon` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bigSettings` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bigTitle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bigTitleNew` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `bigPause` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Gruppe
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `partyWorld` | shots: – | offen |  |  |
-| `partyTwo` | shots: – | offen |  |  |
+| `partyWorld` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `partyTwo` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Grundbedienung
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `baseMulti` | shots: – | offen |  |  |
-| `baseHold` | shots: – | offen |  |  |
-| `baseTouch` | shots: – | offen |  |  |
-| `baseTurn` | shots: – | offen |  |  |
-| `baseClose` | shots: – | offen |  |  |
-| `baseMotion` | shots: – | offen |  |  |
+| `baseMulti` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `baseHold` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `baseTouch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `baseTurn` | shots: se | in Ordnung | – | – |
+| `baseClose` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `baseMotion` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 | `baseAsk` | shots: – | offen |  |  |
-| `baseMouse` | shots: – | offen |  |  |
-| `baseKeys` | shots: – | offen |  |  |
+| `baseMouse` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `baseKeys` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Konto
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `accTitleQuiet` | shots: – | offen |  |  |
-| `accTitleClosed` | shots: – | offen |  |  |
-| `accTitleGuest` | shots: – | offen |  |  |
-| `accTitleActive` | shots: – | offen |  |  |
-| `accTitleExpired` | shots: – | offen |  |  |
-| `accTitleStay` | shots: – | offen |  |  |
-| `accPageStay` | shots: – | offen |  |  |
-| `accTitleConflict` | shots: – | offen |  |  |
-| `accLogin` | shots: – | offen |  |  |
-| `accLoginEmpty` | shots: – | offen |  |  |
-| `accLoginErrors` | shots: – | offen |  |  |
-| `accLoginWrong` | shots: – | offen |  |  |
-| `accLoginWait` | shots: – | offen |  |  |
-| `accLoginBusy` | shots: – | offen |  |  |
-| `accLoginOffline` | shots: – | offen |  |  |
-| `accNoRegister` | shots: – | offen |  |  |
-| `accRegister` | shots: – | offen |  |  |
-| `accRegisterTaken` | shots: – | offen |  |  |
-| `accRecover` | shots: – | offen |  |  |
-| `accRecoverDone` | shots: – | offen |  |  |
-| `accCode` | shots: – | offen |  |  |
-| `accCodeKept` | shots: – | offen |  |  |
-| `accKeyboard` | shots: – | offen |  |  |
-| `accPageTick` | shots: – | offen |  |  |
-| `accKeys` | shots: – | offen |  |  |
-| `accKeysIos` | shots: – | offen |  |  |
-| `accPage` | shots: – | offen |  |  |
-| `accPageLow` | shots: – | offen |  |  |
-| `accPageOffline` | shots: – | offen |  |  |
-| `accPageConflict` | shots: – | offen |  |  |
-| `accPageBlocked` | shots: – | offen |  |  |
-| `accSaveActive` | shots: – | offen |  |  |
-| `accPageGuest` | shots: – | offen |  |  |
-| `accPageGame` | shots: – | offen |  |  |
-| `accMark` | shots: – | offen |  |  |
-| `accPause` | shots: – | offen |  |  |
-| `accRestore` | shots: – | offen |  |  |
-| `accLogout` | shots: – | offen |  |  |
-| `accOthers` | shots: – | offen |  |  |
-| `accPassword` | shots: – | offen |  |  |
-| `accPasswordDone` | shots: – | offen |  |  |
-| `accNewCode` | shots: – | offen |  |  |
-| `accDelete` | shots: – | offen |  |  |
-| `accDeleted` | shots: – | offen |  |  |
-| `accAdopt` | shots: – | offen |  |  |
-| `accAdoptEmpty` | shots: – | offen |  |  |
-| `accTransfer` | shots: – | offen |  |  |
-| `accConflict` | shots: – | offen |  |  |
-| `accLater` | shots: – | offen |  |  |
-| `accInvite` | shots: – | offen |  |  |
-| `accLeaveOffline` | shots: – | offen |  |  |
-| `accEarlyTap` | shots: – | offen |  |  |
-| `accNewerSave` | shots: – | offen |  |  |
-| `accAside` | shots: – | offen |  |  |
-| `accLoginRace` | shots: – | offen |  |  |
-| `accWaitStays` | shots: – | offen |  |  |
-| `accFresh` | shots: – | offen |  |  |
-| `accPageLocked` | shots: – | offen |  |  |
-| `accOutside` | shots: – | offen |  |  |
-| `accRegistration` | shots: – | offen |  |  |
-| `accExpiredSheet` | shots: – | offen |  |  |
-| `accSpoken` | shots: – | offen |  |  |
-| `accFocusKept` | shots: – | offen |  |  |
+| `accTitleQuiet` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `accTitleClosed` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTitleGuest` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTitleActive` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTitleExpired` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTitleStay` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageStay` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTitleConflict` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLogin` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginEmpty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginErrors` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginWrong` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginWait` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginBusy` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginOffline` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accNoRegister` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRegister` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRegisterTaken` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRecover` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRecoverDone` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accCode` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accCodeKept` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accKeyboard` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageTick` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accKeys` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accKeysIos` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPage` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageLow` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageOffline` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageConflict` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageBlocked` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accSaveActive` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageGuest` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageGame` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accMark` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPause` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRestore` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLogout` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accOthers` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPassword` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPasswordDone` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accNewCode` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accDelete` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accDeleted` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accAdopt` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accAdoptEmpty` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accTransfer` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accConflict` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLater` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accInvite` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `accLeaveOffline` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accEarlyTap` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `accNewerSave` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accAside` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accLoginRace` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accWaitStays` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accFresh` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accPageLocked` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accOutside` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accRegistration` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `accExpiredSheet` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `accSpoken` | shots: fhd, gross, pc | in Ordnung | – | – |
+| `accFocusKept` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Miteinander
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `soc_einladen` | shots: – | offen |  |  |
-| `soc_leer` | shots: – | offen |  |  |
-| `soc_gast` | shots: – | offen |  |  |
-| `soc_viele` | shots: – | offen |  |  |
-| `soc_viele_unten` | shots: – | offen |  |  |
-| `soc_gruppe` | shots: – | offen |  |  |
-| `soc_mission` | shots: – | offen |  |  |
-| `soc_aufbruch` | shots: – | offen |  |  |
-| `soc_tafel` | shots: – | offen |  |  |
-| `soc_hinweis` | shots: – | offen |  |  |
-| `soc_hinweis_zug` | shots: – | offen |  |  |
-| `soc_rueckfrage` | shots: – | offen |  |  |
-| `soc_warten` | shots: – | offen |  |  |
-| `soc_besuch` | shots: – | offen |  |  |
-| `soc_person` | shots: – | offen |  |  |
-| `soc_melden` | shots: – | offen |  |  |
-| `soc_besuch_schild` | shots: – | offen |  |  |
-| `soc_blasen` | shots: – | offen |  |  |
-| `soc_chat` | shots: – | offen |  |  |
-| `soc_chat_freunde` | shots: – | offen |  |  |
-| `soc_chat_freund` | shots: – | offen |  |  |
-| `soc_chat_tafel` | shots: – | offen |  |  |
-| `soc_rad` | shots: – | offen |  |  |
-| `soc_rad_senden` | shots: – | offen |  |  |
-| `soc_verlauf` | shots: – | offen |  |  |
-| `soc_titel` | shots: – | offen |  |  |
-| `soc_rast` | shots: – | offen |  |  |
-| `soc_portal` | shots: – | offen |  |  |
-| `soc_einstellung` | shots: – | offen |  |  |
+| `soc_einladen` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_leer` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_gast` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_viele` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_viele_unten` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_gruppe` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_mission` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_aufbruch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_tafel` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_hinweis` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_hinweis_zug` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_rueckfrage` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_warten` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_besuch` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_person` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_melden` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_besuch_schild` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_blasen` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_chat` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_chat_freunde` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_chat_freund` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_chat_tafel` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_rad` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_rad_senden` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_verlauf` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_titel` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_rast` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_portal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `soc_einstellung` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ### Störungen
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `sysConflict` | shots: – | offen |  |  |
-| `sysConflictTitle` | shots: – | offen |  |  |
-| `sysConflictPanel` | shots: – | offen |  |  |
-| `sysTakeOver` | shots: – | offen |  |  |
-| `sysLost` | shots: – | offen |  |  |
-| `sysLostLate` | shots: – | offen |  |  |
-| `sysRecovered` | shots: – | offen |  |  |
-| `sysRecoveredWin` | shots: – | offen |  |  |
-| `sysRecoveredReal` | shots: – | offen |  |  |
-| `sysUnsaved` | shots: – | offen |  |  |
-| `sysUnsavedHub` | shots: – | offen |  |  |
-| `sysUnsavedPause` | shots: – | offen |  |  |
-| `sysUnsavedTitle` | shots: – | offen |  |  |
-| `sysBootMissing` | shots: – | offen |  |  |
-| `sysBootError` | shots: – | offen |  |  |
+| `sysConflict` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysConflictTitle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysConflictPanel` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysTakeOver` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysLost` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysLostLate` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysRecovered` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysRecoveredWin` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysRecoveredReal` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysUnsaved` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysUnsavedHub` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysUnsavedPause` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysUnsavedTitle` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysBootMissing` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
+| `sysBootError` | shots: fhd, gross, ip, ipmax, pc, safari, se, sesaf, tab | in Ordnung | – | – |
 
 ## Prüfliste: Titel, Einstellungen, Wegweiser, Konto gegen den echten Spielserver (`src/ui/dev/menu.mjs`)
 
 | Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
 |---|---|---|---|---|
-| `erstbesuch` | menu: – | offen |  |  |
-| `erstbesuchHeld` | menu: – | offen |  |  |
-| `gast0` | menu: – | offen |  |  |
-| `gast1` | menu: – | offen |  |  |
+| `erstbesuch` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `erstbesuchHeld` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `gast0` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `gast1` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `gastMehrere` | menu: – | offen |  |  |
 | `konto0` | menu: – | offen |  |  |
-| `konto1` | menu: – | offen |  |  |
-| `kontoMehrere` | menu: – | offen |  |  |
-| `langeNamen` | menu: – | offen |  |  |
-| `pruefung` | menu: – | offen |  |  |
+| `konto1` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `kontoMehrere` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `langeNamen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `pruefung` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `abgleich` | menu: – | offen |  |  |
 | `abgleichWartet` | menu: – | offen |  |  |
-| `abgelaufen` | menu: – | offen |  |  |
-| `abgelaufenLang` | menu: – | offen |  |  |
-| `konflikt` | menu: – | offen |  |  |
-| `konfliktSpaeter` | menu: – | offen |  |  |
+| `abgelaufen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `abgelaufenLang` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `konflikt` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `konfliktSpaeter` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `serverAus` | menu: – | offen |  |  |
 | `serverAusNeu` | menu: – | offen |  |  |
-| `keinNetz` | menu: – | offen |  |  |
-| `neueFassung` | menu: – | offen |  |  |
-| `offenerLauf` | menu: – | offen |  |  |
-| `einladung0` | menu: – | offen |  |  |
+| `keinNetz` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `neueFassung` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `offenerLauf` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einladung0` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einladung1` | menu: – | offen |  |  |
 | `einladungKonto` | menu: – | offen |  |  |
-| `gross` | menu: – | offen |  |  |
-| `grossErst` | menu: – | offen |  |  |
-| `grossEinladung` | menu: – | offen |  |  |
-| `klein` | menu: – | offen |  |  |
+| `gross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `grossErst` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `grossEinladung` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `klein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `ruhig` | menu: – | offen |  |  |
 | `anmelden` | menu: – | offen |  |  |
-| `registrieren` | menu: – | offen |  |  |
-| `konto` | menu: – | offen |  |  |
-| `wanderer` | menu: – | offen |  |  |
-| `erstellen` | menu: – | offen |  |  |
+| `registrieren` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `konto` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wanderer` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `erstellen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einstellungen` | menu: – | offen |  |  |
 | `wegweiser` | menu: – | offen |  |  |
-| `serverZurueck` | menu: – | offen |  |  |
-| `gastAngemeldet` | menu: – | offen |  |  |
-| `fokus` | menu: – | offen |  |  |
+| `serverZurueck` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `gastAngemeldet` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `fokus` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `doppeltipp` | menu: – | offen |  |  |
 | `unterDemFinger` | menu: – | offen |  |  |
 | `langesDruecken` | menu: – | offen |  |  |
-| `drehenMenue` | menu: – | offen |  |  |
-| `drehenErst` | menu: – | offen |  |  |
-| `drehenEinstellungen` | menu: – | offen |  |  |
-| `drehenRueckfrage` | menu: – | offen |  |  |
+| `drehenMenue` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `drehenErst` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `drehenEinstellungen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `drehenRueckfrage` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `drehenErstellen` | menu: – | offen |  |  |
 | `drehenTastatur` | menu: – | offen |  |  |
-| `leisteFaehrt` | menu: – | offen |  |  |
+| `leisteFaehrt` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `tastaturZu` | menu: – | offen |  |  |
 | `seitenspeicher` | menu: – | offen |  |  |
-| `gesten` | menu: – | offen |  |  |
+| `gesten` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `stoerung` | menu: – | offen |  |  |
 | `stoerungGross` | menu: – | offen |  |  |
-| `stoerungUeberFrage` | menu: – | offen |  |  |
-| `einstGrafik` | menu: – | offen |  |  |
-| `einstGrafikGross` | menu: – | offen |  |  |
-| `einstGrafikKlein` | menu: – | offen |  |  |
+| `stoerungUeberFrage` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstGrafik` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstGrafikGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstGrafikKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einstKlang` | menu: – | offen |  |  |
 | `einstKlangGross` | menu: – | offen |  |  |
-| `einstKlangKlein` | menu: – | offen |  |  |
-| `einstTouch` | menu: – | offen |  |  |
-| `einstTouchGross` | menu: – | offen |  |  |
-| `einstTouchKlein` | menu: – | offen |  |  |
+| `einstKlangKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstTouch` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstTouchGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstTouchKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einstZiel` | menu: – | offen |  |  |
 | `einstZielGross` | menu: – | offen |  |  |
-| `einstZielKlein` | menu: – | offen |  |  |
-| `einstSteuerung` | menu: – | offen |  |  |
-| `einstSteuerungGross` | menu: – | offen |  |  |
-| `einstSteuerungKlein` | menu: – | offen |  |  |
+| `einstZielKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSteuerung` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSteuerungGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSteuerungKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einstDarstellung` | menu: – | offen |  |  |
 | `einstDarstellungGross` | menu: – | offen |  |  |
-| `einstDarstellungKlein` | menu: – | offen |  |  |
-| `einstSpielstand` | menu: – | offen |  |  |
-| `einstSpielstandGross` | menu: – | offen |  |  |
-| `einstSpielstandKlein` | menu: – | offen |  |  |
+| `einstDarstellungKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSpielstand` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSpielstandGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstSpielstandKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `einstKonto` | menu: – | offen |  |  |
 | `einstKontoGross` | menu: – | offen |  |  |
-| `einstKontoKlein` | menu: – | offen |  |  |
-| `einstAlsApp` | menu: – | offen |  |  |
-| `einstAlsAppGross` | menu: – | offen |  |  |
-| `einstAlsAppKlein` | menu: – | offen |  |  |
+| `einstKontoKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstAlsApp` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstAlsAppGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `einstAlsAppKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wegReise` | menu: – | offen |  |  |
 | `wegReiseGross` | menu: – | offen |  |  |
-| `wegReiseKlein` | menu: – | offen |  |  |
-| `wegSteuerung` | menu: – | offen |  |  |
-| `wegSteuerungGross` | menu: – | offen |  |  |
-| `wegSteuerungKlein` | menu: – | offen |  |  |
+| `wegReiseKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSteuerung` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSteuerungGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSteuerungKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wegVerteidigung` | menu: – | offen |  |  |
 | `wegVerteidigungGross` | menu: – | offen |  |  |
-| `wegVerteidigungKlein` | menu: – | offen |  |  |
-| `wegSynergien` | menu: – | offen |  |  |
-| `wegSynergienGross` | menu: – | offen |  |  |
-| `wegSynergienKlein` | menu: – | offen |  |  |
+| `wegVerteidigungKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSynergien` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSynergienGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegSynergienKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wegZustaende` | menu: – | offen |  |  |
 | `wegZustaendeGross` | menu: – | offen |  |  |
-| `wegZustaendeKlein` | menu: – | offen |  |  |
-| `wegVorraete` | menu: – | offen |  |  |
-| `wegVorraeteGross` | menu: – | offen |  |  |
-| `wegVorraeteKlein` | menu: – | offen |  |  |
+| `wegZustaendeKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegVorraete` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegVorraeteGross` | menu: 667x320 | in Ordnung | – | – |
+| `wegVorraeteKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wegZuflucht` | menu: – | offen |  |  |
 | `wegZufluchtGross` | menu: – | offen |  |  |
-| `wegZufluchtKlein` | menu: – | offen |  |  |
-| `wegRueckkehr` | menu: – | offen |  |  |
+| `wegZufluchtKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wegRueckkehr` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wegRueckkehrGross` | menu: – | offen |  |  |
-| `wegRueckkehrKlein` | menu: – | offen |  |  |
+| `wegRueckkehrKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `kontoseite` | menu: – | offen |  |  |
 | `kontoseiteGross` | menu: – | offen |  |  |
-| `kontoseiteKlein` | menu: – | offen |  |  |
-| `kontoGeraete` | menu: – | offen |  |  |
+| `kontoseiteKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `kontoGeraete` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `kontoOffen` | menu: – | offen |  |  |
-| `passwort` | menu: – | offen |  |  |
+| `passwort` | menu: 667x320, 667x375, 736x414, 844x340, 844x390 | in Ordnung | – | – |
 | `passwortTastatur` | menu: – | offen |  |  |
 | `neuerCode` | menu: – | offen |  |  |
-| `loeschen` | menu: – | offen |  |  |
-| `loeschenTastatur` | menu: – | offen |  |  |
+| `loeschen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `loeschenTastatur` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `codeblatt` | menu: – | offen |  |  |
 | `codeblattGross` | menu: – | offen |  |  |
 | `anmeldenGross` | menu: – | offen |  |  |
 | `anmeldenKlein` | menu: – | offen |  |  |
 | `anmeldenGrund` | menu: – | offen |  |  |
-| `anmeldenFehler` | menu: – | offen |  |  |
+| `anmeldenFehler` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `anmeldenTastatur` | menu: – | offen |  |  |
 | `registrierenFehler` | menu: – | offen |  |  |
 | `registrierenGross` | menu: – | offen |  |  |
 | `registrierenTastatur` | menu: – | offen |  |  |
-| `vergessen` | menu: – | offen |  |  |
-| `vergessenGross` | menu: – | offen |  |  |
+| `vergessen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `vergessenGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `vergessenTastatur` | menu: – | offen |  |  |
 | `uebernehmen` | menu: – | offen |  |  |
 | `uebernehmenGross` | menu: – | offen |  |  |
 | `uebernehmenEine` | menu: – | offen |  |  |
-| `wahl` | menu: – | offen |  |  |
-| `wahlViele` | menu: – | offen |  |  |
+| `wahl` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wahlViele` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wahlGross` | menu: – | offen |  |  |
 | `wahlKlein` | menu: – | offen |  |  |
 | `wahlLang` | menu: – | offen |  |  |
 | `wahlLangGross` | menu: – | offen |  |  |
-| `wahlGeladen` | menu: – | offen |  |  |
-| `wahlGeladenGross` | menu: – | offen |  |  |
+| `wahlGeladen` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `wahlGeladenGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
 | `wahlEiner` | menu: – | offen |  |  |
 | `abschied` | menu: – | offen |  |  |
 | `schaffen` | menu: – | offen |  |  |
 | `schaffenSchatten` | menu: – | offen |  |  |
-| `schaffenGross` | menu: – | offen |  |  |
-| `schaffenKlein` | menu: – | offen |  |  |
+| `schaffenGross` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+| `schaffenKlein` | menu: 1180x820, 1440x900, 667x320, 667x375, 736x414, 844x340, 844x390, 852x331, 852x393, 932x430 | in Ordnung | – | – |
+
+## Funde und Behebungen
+
+| Nr. | Fund | Ursache | behoben in | nachgeprüft |
+|---|---|---|---|---|
+| 1 | Schmiede, Herstellen: Kosten liefen am Telefon in die rechte Spalte | Knopfzeile brach um, obwohl keine Begründung darunter steht | `960080c` | Bild `smithy-herstellen` |
+| 2 | Meldungen verdeckten den Titel offener Fenster | Meldungen standen linksbündig im Kopf | `b2e24cc` | Bilder |
+| 3 | „Einen Moment …“ blieb stehen, obwohl das Fenster längst da war | Meldung lief nach Zeit ab, nicht nach Ergebnis | `48389ae` | Bild `g_status` |
+| 4 | App-Meldungen wie „Speichern fehlgeschlagen“ verschwanden beim Wechsel zur Auswertung | alle Meldungen wurden dabei gelöscht | `4d232e2` | Szene `resultToast` |
+| 5 | Richtungspfeile lagen unter Meldungen und Ortsnamen | Platzsuche kannte nur Tasten und Leisten, keine Texte | `af42b04` | Test `ui.hud`, Bilder |
+| 6 | Bossworte und Ortsrufe überdeckten Pfeile, Nachruf eines Bosses schrumpfte in eine Zeile | keine Höchstbreite, zu langsames Ausblenden | `c85c6dc`, `0f7c163` | Test `ui.hud`, Bilder |
+| 7 | Siegelschrift am Bildrand angeschnitten | wurde bis zur Kante gezeichnet | `a4021b5` | Bild `hudSealArrows` |
+| 8 | Update-Hinweis verdeckte am Telefon Menütasten | feste Lage statt des freien Meldungsplatzes | `a4021b5` | Bild |
+| 9 | Technische englische Startfehler, falscher Weg zur Drehsperre auf Android | Meldung des Browsers wurde durchgereicht, Text galt nur für iPhone | `b2e24cc` | Test `ui.loading` |
+| 10 | Wegweiser nannte nur einen von mehreren Fundorten eines Rohstoffs | nur das erste Gebiet wurde gelesen | `ba12a7a` | Test `ui.buildings` |
+| 11 | Reiter „Ziele“ rutschte auf Expeditionen aus dem Bild | Zahl der Funde zu lang | `63e7b2c` | Bild `invFinds` |
+| 12 | Kurze Wörter wurden getrennt („Arka-nist“) | Silbentrennung ohne Mindestlänge | `63e7b2c` | Bild `abArcanist` |
+| 13 | Portal: Hinweis lag am Telefon im unsicheren Rand, Weg-Liste stieß an | sicherer Rand fehlte | `960080c`, `ba12a7a` | Bilder `portal-*` |
+| 14 | Texte: Anrede mit männlicher Form, „der Hauptmann“ für Frauen, fehlende Punkte und Anführungszeichen, „fps“, Dezimalpunkt statt Komma, fehlende Tausenderpunkte, „Zieh“ | einzelne Textstellen | `960080c`, `ba12a7a`, `b2e24cc` | Tests, Bilder |
+| 15 | Tablet: Hinweistexte lagen unter Joystick und Tasten | Lage galt nur für breite Bilder | `79d8c55` | Bild `lootGround` |
+| 16 | Tablet: großer Ortsname lief über Karte und Menütasten | Höhe in Prozent statt unter der Karte | `e27db39` | Bilder `hudTitle`, `hudBoss` |
+| 17 | „Nicht gesichert“ lag über den Reitern der Rast, Pfeile lagen darunter | feste Lage, Platzsuche kannte das Schild nicht | `e27db39` | Bild `sysUnsavedPause` |
+| 18 | Meldungen im Titel lagen am Telefon auf „Fortsetzen“ | Abstand für hohe Bilder | `e27db39` | Bild `sysUnsavedTitle` |
+| 19 | Große Schrift: Knopf der Schmiede abgeschnitten, „Zum Titel“ unter „Weiter“, Segenskarten zu breit, Schrein-Text am Knopf | feste Breiten | `448627c`, `ba505cf`, `4b0bcd8` | Bilder `bForgeBig`, `bigPause`, `bigBoon`, `restDialog` |
+| 20 | Heiligtum: Knöpfe der Tauschzeile brachen aus der Spalte | vier Knöpfe ohne Platzgrenze | `e7a22b3` | Bild `lBarter` |
+| 21 | Karte: Ortsnamen übereinander, wenn man das Fenster bei offener Karte größer zog | Breiten nur beim Öffnen gemessen | `80afb3d` | Bild `lInUndercity` nach Größenwechsel |
+| 22 | Schnellchat-Rad: „Mausrad: weitere“ von der Personentaste verdeckt | Taste blieb unter dem Rad stehen | `432c41f` | Bild `soc_rad` |
+| 23 | Tablet: Einladungskarte zu schmal für das Ziel | Breite aus dem PC-Bild | `b4fdb08` | Bild `soc_aufbruch` |
+| 24 | Namen im Chat am Finger nur 22 px hoch | Tippfläche so groß wie die Schrift | `e27db39` | nur im Code, die Messung sieht die Zugabe nicht |
+| 25 | Tablet: „Nicht geschafft“ ragte aus dem Kreis | Schriftgröße ohne Bezug zum Kreis | `4b0bcd8` | Bild `hudFail` |
+| 26 | Spielstände: lange Namen schoben Zeilen übereinander | Zeilen durften schrumpfen | `a43d928` | Zustand `wahlViele` |
+| 27 | Wegweiser am Tablet quer: Reiter 37 px hoch | Mindesthöhe nur in rem | `a43d928` | Zustände `weg*` |
+| 28 | Nach dem Hinweis „Das Fenster ist zu schmal“ war der Tastaturfokus weg | Fokus wurde nicht gemerkt | `a43d928` | von Hand gemessen |
+| 29 | Zahl und Rohstoff getrennt („4 / Eclipse-Splitter“), Trennpunkt am Zeilenanfang | normales Leerzeichen | `ba505cf`, `97f434e` | Bilder `resultWon`, `dBoonShort` |
+| 30 | Totenwürfel: „55 %: wähle …“, „du bekommst“ klein nach dem Doppelpunkt | Textstelle | `8b40b62` | Bild `dDice` |
+| 31 | Ultimative Fähigkeit: Text stieß an die Platznummer, Talente: Überschriften klebten am Knopf | Abstand fehlte | `79d8c55`, `ed50a9d` | Bilder `heroAbilities`, `hero-talente` |
+
+## Bekannte Punkte aus dem Auftrag
+
+- **`e2e/update.mjs`:** Die Probe war falsch, nicht das Spiel. Sie löschte die Dateien der vorigen Fassung, die der Server aber abrufbar hält. Berichtigt, 7 von 7 bestehen.
+- **`touchGuest`:** Die Szene betrat die Welt ohne Sitzung. Berichtigt, besteht.
+- **Archiv „83 von 96 beschrieben“:** Das lag an der Szene, ihr fehlten 13 Merker. Im Spiel sind 96 von 96 erreichbar, ein Test prüft das.
+
+## Abläufe
+
+| Gegenstand | geprüft womit | Befund | behoben in | nachgeprüft |
+|---|---|---|---|---|
+| Jeder Knopf tut etwas, 852 × 393 und 1280 × 720 | `e2e/knoepfe.mjs` | 6 Meldungen: 4 lagen an der Probe (sah die Karte nicht wandern), 2 traten bei der Wiederholung nicht auf | `5e4d97d` | Karte und Einstellungen einzeln: 0 Auffälligkeiten |
+| Fenster nur mit Pfeiltasten, Gamepad, Finger | `e2e/menues.mjs` | in Ordnung | – | – |
+| Gepäck mit dem Finger | `e2e/inventar.mjs` | in Ordnung | – | – |
+| Mauszeiger, Blocken, Tasten in der Leiste | `e2e/maus.mjs` | in Ordnung | – | – |
+| Homebildschirm-Anleitung je Gerät | `e2e/installieren.mjs` | in Ordnung | – | – |
+| Neue Fassung | `e2e/update.mjs` | Probe war falsch | `9c60f9c` | 7 von 7 |
+
+Szenen mit dem Finger (`touch*`, `g_touch`) gelten am PC nicht, `hudTip` gilt nur am PC. `sysBoot*`, `bootFailed` und `sysUnsaved*` melden im Protokoll des Werkzeugs einen Fehler, weil sie ihn absichtlich auslösen.
+
+## Nicht prüfbar
+
+- Echte Geräte: iPhone, Tablet, Gamepad. Geprüft wurde mit nachgestellten Größen, sicheren Rändern und Berührungen.
+- Safari, Firefox und Edge: Hier läuft nur Chromium. Silbentrennung und Tastatur von iOS können abweichen.
+
+## Für andere Bereiche
+
+- Keine offenen Funde.
+
+## Für den Lead
+
+- „Der Arkanist“ steht auch bei einer weiblichen Figur. Nur der Satz in der Klassenbeschreibung ist neutral gefasst, die Klassennamen sind unverändert.
+- Der Server hält nur die vorige Fassung abrufbar. Wer zwei Fassungen alt ist, wartet beim Nachladen bis zu 60 s und sieht dann die deutsche Fehlermeldung.
+- Meldungen wie „Ziel erreicht“ stehen am Telefon einige Sekunden über Titel oder Reitern des Fensters. Das ist so gelassen, weil darunter kein freier Platz ist.
+- Die Haken „nachgeprüft“ stammen aus dieser Session. Nach dem Auftrag setzt sie eine zweite.
