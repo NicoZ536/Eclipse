@@ -7,7 +7,9 @@ import type { Script } from './script';
 export const SCRIPT: Script = {
   id: 'h_kater', cuts: cutList(D.map((d, i) => [`h_kater_${i + 1}`, i + 1, 'h_kater', d])), dur: DUR, hold: DUR - 1.9, handover: DUR - 0.5, bars: 0.4, soft: 1.1, voice: [], captions: [],
   cues: [
-    { at: AT[1]! + 0.5, snd: 'ui_coin_pay', gain: 0.12 }, { at: AT[1]! + 3.1, snd: 'ui_coin_pay', gain: 0.12 }, { at: AT[1]! + 2.5, snd: 'ge_tap', gain: 0.22, rate: 1.2 }, { at: AT[1]! + 5.95, snd: 'ge_tap', gain: 0.35, rate: 0.9 }, { at: AT[1]! + 6.38, snd: 'ge_tap', gain: 0.4, rate: 0.85 },
+    /* Kuschel setzt sich vor die Theke und fragt */ { at: 2.7, snd: 'cat_meow_kuschel', gain: 0.4 },
+    { at: AT[1]! + 0.5, snd: 'ui_coin_pay', gain: 0.2 }, { at: AT[1]! + 3.1, snd: 'ui_coin_pay', gain: 0.2 }, { at: AT[1]! + 2.5, snd: 'ge_tap', gain: 0.22, rate: 1.2 }, { at: AT[1]! + 5.95, snd: 'ge_tap', gain: 0.35, rate: 0.9 }, { at: AT[1]! + 6.38, snd: 'ge_tap', gain: 0.4, rate: 0.85 },
+    /* die Feder kratzt */ ...[0.1, 0.38, 0.7, 0.98, 1.34].map((t, i) => ({ at: AT[2]! + t, snd: 'ui_dialog_next', gain: 0.2, rate: 0.9 + (i % 3) * 0.12 })), { at: AT[3]! + 2.5, snd: 'mt_cloth', gain: 0.22, rate: 1.3 },
     { at: AT[2]! + 0.2, snd: 'sig_pages', gain: 0.25 }, { at: AT[2]! + 4.15, snd: 'cat_mew_gizmo', gain: 0.5 }, { at: AT[2]! + 5.7, snd: 'sig_pages', gain: 0.3, rate: 0.9 },
     { at: AT[4]! + 1.6, snd: 'mt_cloth', gain: 0.22, rate: 0.8 }, { at: AT[4]! + 3.4, snd: 'mt_cloth', gain: 0.2, rate: 0.7 },
   ],

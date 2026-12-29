@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { GameSession } from '../src/contracts/app';
+import { BOSS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS } from '../src/contracts/ids';
 import type { Actor } from '../src/contracts/sim';
 import { CameraRig } from '../src/render/camera';
 import { world } from './helpers';
@@ -19,6 +20,13 @@ describe('Kamera', () => {
       expect(head.y, info).toBeLessThan(0.76); expect(foot.y, info).toBeGreaterThan(-0.95); expect(Math.abs(head.x), info).toBeLessThan(0.9); expect(off(r, p), info).toBeLessThan(0.01);
     }
   });
+  it.each([...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS])('zeigt %s im Kampf ganz: Kopf unter der Bossleiste, Füße im Bild', (id) => {
+    for (const [dx, dz] of [[-4, -4], [-6, 0], [0, -6], [4, 4]] as const) {
+      const { w, p } = world({ region: 'valtheris', empty: true }), boss = w.spawnEnemy(id, p.x + dx, p.z + dz, { level: 5, roomId: -1 }); boss.px = boss.x = p.x + dx; boss.pz = boss.z = p.z + dz; p.px = p.x; p.pz = p.z; boss.hp = boss.stats.maxHp * 0.9;
+      if ((BOSS_IDS as readonly string[]).includes(id)) w.state.run.bossId = boss.id; /* Türwärter und Zwischengegner stehen dort nicht */ const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); const g = session(w, p.id); for (let i = 0; i < 100; i++) r.update(g, 1 / 25);
+      const head = ndc(r, boss.x, Math.min(7, boss.scale * 2.3), boss.z), foot = ndc(r, boss.x, 0, boss.z), info = `${dx},${dz}: Kopf ${head.y.toFixed(2)} Fuß ${foot.y.toFixed(2)}`; expect(head.y, info).toBeLessThan(0.76); expect(foot.y, info).toBeGreaterThan(-0.95);
+    }
+  });
   it('folgt nach dem Tod dem lebenden Partner', () => {
     const { w, p } = world({ empty: true }), q = w.addPlayer(p.setup!); q.x = q.px = p.x + 12; q.z = q.pz = p.z; p.dead = true; p.px = p.x; p.pz = p.z; const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id), 5); expect(Math.hypot(r.focus.x - q.x, r.focus.z - q.z)).toBeLessThan(1);
   });
@@ -29,7 +37,7 @@ describe('Kamera', () => {
       const r = new CameraRig(); r.resize(W, H); r.snap(p.x, p.z); const s = session(w, p.id); let far = 0; for (let i = 0; i < 50; i++) { r.update(s, 1 / 25); far = Math.max(far, off(r, p)); } expect(far, `${W}x${H} Boss ${boss} Gefährten ${d} m`).toBeLessThan(0.002);
     }
   }, 60_000);
-  it('der Begleiter öffnet auch den Ausschnitt nicht', () => { const { w, p } = world({ empty: true }), c = w.addCompanion(p.id, 'c_guardian', 1); p.px = p.x; p.pz = p.z; c.x = c.px = p.x + 12; c.z = c.pz = p.z; const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id), 4); expect(r.cam.position.distanceTo(r.focus)).toBeCloseTo(21, 5); });
+  it('der Begleiter öffnet auch den Ausschnitt nicht', () => { const { w, p } = world({ empty: true }), c = w.addCompanion(p.id, 'c_guardian', 1); p.px = p.x; p.pz = p.z; c.x = c.px = p.x + 12; c.z = c.pz = p.z; const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); const g = session(w, p.id); for (let i = 0; i < 100; i++) r.update(g, 1 / 25); expect(r.cam.position.distanceTo(r.focus)).toBeCloseTo(21, 5); });
   it('öffnet sich für Gefährten nur in Maßen, nie weiter als zu zweit und ohne Sprung am Rand', () => {
     const high = (at: [number, number][]) => { const { w, p } = world({ empty: true }); p.px = p.x; p.pz = p.z; for (const [x, z] of at) { const q = w.addPlayer(p.setup!); q.x = q.px = p.x + x; q.z = q.pz = p.z + z; } const r = new CameraRig(); r.resize(852, 393); r.snap(p.x, p.z); settle(r, session(w, p.id)); return r.cam.position.y; };
     const alone = high([]), near = high([[4, 0], [0, 4]]), pair = high([[8, 8]]), all = high([[8, 8], [8, 8.2], [8.2, 8]]), far = high([[60, 0], [0, 70]]); expect(near).toBeCloseTo(alone, 3); expect(far).toBeCloseTo(alone, 3); expect(pair / alone).toBeGreaterThan(1.2); expect(pair / alone).toBeLessThan(1.37); expect(all).toBeLessThan(pair * 1.05);

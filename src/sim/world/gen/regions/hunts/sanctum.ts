@@ -34,7 +34,7 @@ export const SANCTUM: Record<string, HuntLook> = {
     land(c, p, at) { lake(c, at(74, 112), 22, SOLID.water, 2); lake(c, at(128, 124), 14, SOLID.ruin, 2); lake(c, at(12, 12), 12, SOLID.water, 2); lake(c, at(66, 50), 5, SOLID.water, 1); void p; },
     shape: { S: blob(0.4, 1, 1), A: court(1, 0.95, 0.15), B: court(1.05, 0.95, 0.2), C: square(1.02, 0.95, 0.15), D: court(1, 0.95, 0.2), E: court(1.05, 1, 0.3) },
     rooms: {
-      S: room('Brunnenhof', (x) => { hero(x, 'well', 1.2, { scale: 1.4 }); scenes(x, 2.6, washing); line(x, 8, 0.8, ['pillar', 'vines', null]); }, { shape: (x) => { x.mid().paint(6, G.moss, 1); } }),
+      S: room('Brunnenhof', (x) => { hero(x, 'well', 2, { scale: 1.1 }); scenes(x, 2.6, washing); line(x, 8, 0.8, ['pillar', 'vines', null]); }, { shape: (x) => { x.mid().paint(6, G.moss, 1); } }),
       A: room('Der Aufnahmesaal', (x) => { hero(x, 'statue', 0.8, { scale: 1.6 }); scenes(x, 2.8, drugs, beds); line(x, 9, 0.8, ['urn', 'candles', null]); }),
       B: room('Die Waschküche', (x) => { hero(x, 'bath_stove', 1.4, { scale: 1 }); scenes(x, 2.8, washing, washing); line(x, 8, 0.8, ['barrel', 'vines', null]); }, { shape: (x) => { x.mid().paint(5, G.shallow, 1); } }),
       C: room('Doktor Veits Praxis', (x) => { hero(x, 'bookshelf', 1, { scale: 1.6 }); scenes(x, 3.2, drugs, drugs, beds); line(x, 11, 0.8, ['urn', 'coral', null, 'candles']); }),

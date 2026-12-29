@@ -38,7 +38,7 @@ addEvent({
   keep: { /* das Klopfen beginnt von vorn */ },
   place(s) {
     s.paint(2.8, GROUND.tile, 0.4); centerpiece(s, 'pipes'); s.thing('event', 0, 0, { prompt: 'Auf das Klopfen hören', hold: 0.5, radius: 1.2, data: { event: 'under_knock' } });
-    for (let k = 0; k < 3; k++) s.thing('rune_plate', (k - 1) * 2, 2.9, { prompt: '', radius: 0.8, data: { of: 'under_knock', rune: k } }); s.put('chalk_wall', -2.9, -1.4, 0.4); s.put('barrel', 2.8, -1.2);
+    for (let k = 0; k < 3; k++) s.thing('rune_plate', (k - 1) * 2.3, 2.9, { prompt: '', radius: 0.8, data: { of: 'under_knock', rune: k } }); s.put('chalk_wall', -2.9, -1.4, 0.4); s.put('barrel', 2.8, -1.2);
   },
   use(w, i, a) {
     if (i.state === 2) return; const m = memo<{ order?: number[]; step?: number }>(w, i); m.order ??= w.rng.shuffle([0, 1, 2]); m.step ??= 0; i.state = 1;

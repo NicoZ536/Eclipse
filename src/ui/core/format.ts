@@ -8,7 +8,7 @@ const nf = new Intl.NumberFormat('de-DE'), nf1 = new Intl.NumberFormat('de-DE', 
 export const num = (v: number) => nf.format(Math.round(v));
 export const num1 = (v: number) => nf1.format(v);
 /** Kompakt für Schadenszahlen und kleine Flächen: 12.400 → 12,4k */
-export const short = (v: number) => (v >= 1e6 ? nf1.format(v / 1e6) + 'M' : v >= 1e4 ? nf1.format(v / 1e3) + 'k' : String(Math.round(v)));
+export const short = (v: number) => (v >= 1e6 ? nf1.format(v / 1e6) + 'M' : v >= 1e4 ? nf1.format(v / 1e3) + 'k' : num(v));
 export const clock = (sec: number) => { const s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
 /**
  * Einziger Helfer gegen falsche Umbrüche in Spieltexten: „30 %“, „4 s“, „4 Schläge“, „Stufe 3“ und eine einzelne Zahl am Satzende („übrig: 3.“)

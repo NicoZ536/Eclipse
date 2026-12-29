@@ -44,7 +44,7 @@ export const skychain: ChapterTalks = {
     }),
     talk('talk_ysolde_chain_letters', { needs: [done('foreman')], until: [done('letters'), FATHER, old] }, {
       a: { tone: 'surprised', text: 'Habt ihr euch den Zettel genau angesehen? Ganz unten, ganz klein: „Raum vier: Post der Familie, nicht zustellen.“ Er hat ihre Briefe versteckt!', options: [['Welche Briefe?', 'year']] },
-      year: { tone: 'sad', text: 'Brannocs Urgroßvater hat seinem Bruder jedes Jahr geschrieben. Er hat nie eine Antwort bekommen und gedacht, Arnulf ist ihm böse. Und Arnulf hat gedacht, sein Bruder hat ihn vergessen.', options: [['Wir holen die Post.', 'sign']] },
+      year: { tone: 'sad', text: 'Brannocs Urgroßvater hat seinem Bruder sein Leben lang geschrieben. Er hat nie eine Antwort bekommen und gedacht, Arnulf ist ihm böse. Und Arnulf hat gedacht, sein Bruder hat ihn vergessen.', options: [['Wir holen die Post.', 'sign']] },
       sign: { tone: 'think', text: 'Achtet auf das Zeichen der Familie, Hammer und Sonne! Daran erkennt Arnulf, dass die Briefe echt sind. Und bitte nicht knicken.', options: [['Kein Knick, versprochen.']] },
     }),
     talk('talk_ysolde_chain_workshop', { needs: [done('tracks'), 'chapter_skychain'], until: [doneFlag('chain_workshop'), FATHER, old] }, {
@@ -78,7 +78,7 @@ export const skychainIdle: Record<string, TalkLine[]> = {
     { needs: [due('tracks')], tone: 'neutral', text: 'Am Fuß der Kette liegen neue Glieder. Seht sie euch an, dann wissen wir, wer nachts da oben hämmert.' },
     { needs: [due('frauke')], tone: 'neutral', text: 'Frauke steht an ihrem Amboss, hinter drei Schlössern. Brannoc sagt, haltet euch an den Ringen fest, wenn es rasselt.' },
     { needs: [due('foreman')], tone: 'neutral', text: 'Der Vorarbeiter liest jeden Abend denselben Zettel vor. Holt ihn euch, dann ist oben endlich Ruhe.' },
-    { needs: [due('letters')], tone: 'sad', text: 'Hundert Jahre Post, und keiner hat sie zugestellt. Holt die Briefe aus der alten Poststelle, bitte.' },
+    { needs: [due('letters')], tone: 'sad', text: 'Hundert Briefe, und keiner hat sie zugestellt. Holt die Briefe aus der alten Poststelle, bitte.' },
     { needs: [due('home')], tone: 'happy', text: 'Brannoc hat sich gekämmt! Zum ersten Mal, seit ich ihn kenne. Bringt ihn gut hinauf.' },
     { needs: [due('nail')], tone: 'neutral', text: 'Arnulf steht oben am großen Nagel und hämmert. Haltet ihn auf, dann kommen Frauke und Brannoc dazu.' },
     { needs: [doneFlag('chain_lanterns')], until: [FATHER, old], tone: 'happy', text: 'Tariks Laternen sieht man sogar von meinem Stuhl aus. Drei kleine Lichter mitten im Himmel.' },

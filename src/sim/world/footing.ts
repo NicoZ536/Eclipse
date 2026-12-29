@@ -35,7 +35,7 @@ const bodies = new Map<number, Shape>();
 function bodyOf(r: number): Shape { let s = bodies.get(r); if (!s) { const full = slab(r * 2, r * 2, true); bodies.set(r, (s = { ...full, bits: full.bits.map((v) => v & 7), grid: full.grid.map((v) => v & 7) })); } return s; }
 const solid = (i: Interactable) => !(i.kind === 'breakable' && i.state) && i.kind !== 'rune_plate' && i.kind !== 'npc';
 
-/** Nächster guter Startplatz. `from` wie bei `freeSpot`: geradlinig erreichbar. Mit `roomId` muss er auch von den Helden zu erreichen sein. Findet sich auf acht Meter nichts Gutes, bleibt es beim üblichen freien Platz. */
+/** Nächster guter Startplatz. `from` wie bei `freeSpot`: geradlinig erreichbar. Mit `roomId` muss er auch von den Helden zu erreichen sein. Findet sich auf acht Meter (für Gegner eines Raums auf vierzehn: Ein Koloss passt nicht in jede Hälfte) nichts Gutes, bleibt es beim üblichen freien Platz. */
 export function footing(w: World, x: number, z: number, r: number, o: { from?: { x: number; z: number }; roomId?: number } = {}): { x: number; z: number } {
   const { from, roomId = -1 } = o, shut = w.state.gates.some((g) => g.closed && g.roomId === roomId && g.look !== 'hidden') && w.map.rooms.some((q) => q.id === roomId);
   const body: Spot | null = hasOutlines() ? { kind: 'person', x, z, rot: 0, scale: 1, shape: bodyOf(r), thing: true } : null, things = body ? w.state.interactables.filter((i) => solid(i) && Math.abs(i.x - x) < 14 && Math.abs(i.z - z) < 14).map(thingSpot).filter((s): s is Spot => !!s) : [];
@@ -43,7 +43,7 @@ export function footing(w: World, x: number, z: number, r: number, o: { from?: {
   const sound = (px: number, pz: number) => isFree(w, px, pz, r) && (!from || pathClear(w, from.x, from.z, px, pz)) && (roomId < 0 || !isTrapped(w, { x: px, z: pz })) && (!shut || isInside(w, roomId, { x: px, z: pz })) && hasWayOut(w, px, pz, r);
   // Der übliche freie Platz zuerst: Nur wer dort schlecht stünde, rückt weiter.
   const usual = w.freeSpot(x, z, r, from); if (clear(usual.x, usual.z) && sound(usual.x, usual.z)) return usual;
-  for (const strict of [true, false]) for (let d = 0; d <= 8; d += 0.5) for (let k = 0; k < (d ? 14 : 1); k++) {
+  for (const strict of [true, false]) for (let d = 0; d <= (roomId < 0 ? 8 : 14); d += 0.5) for (let k = 0; k < (d ? 14 : 1); k++) {
     const a = (k / 14) * Math.PI * 2 + d, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d; if ((!strict || clear(px, pz)) && sound(px, pz)) return { x: px, z: pz };
   }
   return usual;

@@ -32,6 +32,9 @@ describe('Dazukommen', () => {
     const { s, sent, say } = bare(), party = (me: object) => ({ t: 'party' as const, party: { id: 'g', you: 'me', lead: 'a', invited: [], run: { region: 'woods' as const, difficulty: 'wanderer' as const, owner: 'a', solo: false, door: 'open' as const }, members: [member('a', 0, { inRun: true }), member('me', 1, me)] } });
     say(party({})); s.joinRun(true); expect(s.waiting?.kind).toBe('you'); say(party({ inRun: true })); expect(s.waiting).toBeNull(); const n = sent.length; s.joinRun(true); expect(sent).toHaveLength(n);
   });
+  it('nennt beim Warten auch den, der noch allein spielt', () => {
+    const { s, say } = bare(); say({ t: 'party', party: { id: 'g', you: 'me', lead: 'a', invited: [], run: { region: 'woods', difficulty: 'wanderer', owner: 'a', solo: true, door: 'open' }, members: [member('a', 0, {}), member('me', 1, {})] } }); s.joinRun(true); expect(s.waiting).toEqual({ kind: 'you', names: ['Na'] });
+  });
 });
 
 describe('Fristen nach der Uhr des Servers', () => {

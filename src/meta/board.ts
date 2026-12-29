@@ -15,7 +15,7 @@ export function boardList(p: ProfileSave): BoardList {
   return { links: linksOf(has), hunts: CAPTAIN_IDS.map((id) => ({ def: CAPTAINS[id], open: CAPTAINS[id].tier <= tier && regions.includes(CAPTAINS[id].region), done: has(linkFlag(id)), picked: b.hunt === id })), jobs: jobs.map((def) => ({ def, done: has(jobFlag(def.id)), picked: b.job === def.id })), later: JOBS.length - jobs.length, last: { open: linksOf(has) >= CAPTAIN_IDS.length, done: has(LAST_FLAG), picked: b.hunt === 'last_camp' } };
 }
 export const pickHunt = (id: HuntPick | null): MetaAction => (p) => {
-  if (!boardOpen(flag(p))) return fail('Das Jagdbrett hängt noch nicht.'); if (id && !huntReady(p, id)) return fail(id === 'last_camp' ? 'Diesen Zettel hängt Jorid erst nach dem elften Glied auf.' : 'Diesen Hauptmann hat Jorid noch nicht gezeichnet.');
+  if (!boardOpen(flag(p))) return fail('Das Jagdbrett hängt noch nicht.'); if (id && !huntReady(p, id)) return fail(id === 'last_camp' ? 'Diesen Zettel hängt Jorid erst nach dem elften Glied auf.' : 'Dieses Gesicht hat Jorid noch nicht gezeichnet.');
   const b = (p.story.board ??= {}); if (id) b.hunt = id; else delete b.hunt; return done(id ? `Jagd angenommen: ${pickName(id)}` : 'Jagd abgehängt');
 };
 /** Hängt dieser Zettel, und ist sein Gebiet offen? */
@@ -42,5 +42,5 @@ export function boardRegion(p: ProfileSave): RegionId | null {
 /** Was nach einer Jagd als Nächstes am Brett ansteht, in einem Satz */
 export function huntNext(p: Pick<ProfileSave, 'story'>): string {
   const has = (f: string) => !!p.story.flags[f], n = linksOf(has), left = CAPTAIN_IDS.length - n; if (has(LAST_FLAG)) return ''; if (!left) return 'Jorid hat noch einen letzten Zettel für euch.';
-  const next = HUNT.tiers.find((t) => t > n); return next ? `Noch ${next - n === 1 ? 'ein Glied' : `${next - n} Glieder`}, dann zeichnet Jorid neue Gesichter.` : `Noch ${left === 1 ? 'ein Hauptmann' : `${left} Hauptleute`}.`;
+  const next = HUNT.tiers.find((t) => t > n); return next ? `Noch ${next - n === 1 ? 'ein Glied' : `${next - n} Glieder`}, dann zeichnet Jorid neue Gesichter.` : `Noch ${left === 1 ? 'ein Gesicht' : `${left} Gesichter`}.`;
 }

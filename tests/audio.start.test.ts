@@ -67,5 +67,5 @@ describe('Ein Klang, der eben noch fehlt', () => {
 });
 
 describe('Reserve', () => {
-  it('auch im teuersten Fall bleiben mit Hall, Stimme und Musik 4 MB bis 60 MB frei', { timeout: 60_000 }, () => { for (const speaker of [false, true]) expect((worstLoad(speaker).all + 16) * 1.048576).toBeLessThan(56); });
+  it('auch im teuersten Fall bleiben mit Hall, Stimme und Musik 6 MB bis 60 MB frei', { timeout: 60_000 }, () => { for (const speaker of [false, true]) expect((worstLoad(speaker).all + 16) * 1.048576).toBeLessThan(54); });
 });

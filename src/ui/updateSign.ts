@@ -11,8 +11,8 @@ export const signShown = (s: UpdateSign, screen: ScreenId) => (s === 'available'
  * Hinweis am oberen Bildschirmrand auf eine neue Fassung. Im Spiel erscheint er beim Fund und bei jeder Rückkehr in die Basis,
  * hält nichts an und lässt sich wegtippen; im Hauptmenü steht er, solange geladen wird.
  */
-export function updateSign(root: HTMLElement, app: AppApi): (s: UpdateSign) => void {
-  const ring = loadRing(), title = h('b'), text = h('span'), close = h('button.us-x', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => hide() }, '×'), el = h('div.update-sign', { role: 'status', 'aria-live': 'polite' }, ring, h('div.us-t', title, text), close);
+export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schließens */ tap: () => void = () => {}): (s: UpdateSign) => void {
+  const ring = loadRing(), title = h('b'), text = h('span'), close = h('button.us-x', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { tap(); hide(); } }, '×'), el = h('div.update-sign', { role: 'status', 'aria-live': 'polite' }, ring, h('div.us-t', title, text), close);
   let state: UpdateSign = 'none', left = 0; root.append(el);
   const hide = () => { left = 0; el.classList.remove('on'); root.classList.remove('renewing'); };
   const show = () => {

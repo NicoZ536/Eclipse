@@ -5,7 +5,8 @@
  * Dinge: `statue -5 6 0 1.4` = Art, rechts, hinten, Drehung, Größe. `~` davor: darf im Wasser stehen. `@` davor: fertige Gruppe aus SETS. Getrennt wird mit `|`.
  */
 import type { PropKind } from '../../../../contracts/ids';
-import { BACK, GROUND as G, SOLID as F, sdBox, sdCircle, sdEllipse, type Pt, type Sdf } from '../canvas';
+import { exact } from '../../../../core/exact';
+import { BACK, COLLIDE, GROUND as G, SOLID as F, sdBox, sdCircle, sdEllipse, type Pt, type Sdf } from '../canvas';
 import type { RoomCtx } from '../stage';
 import { flipped, isFlipped, isFree } from './free_kit';
 
@@ -49,11 +50,15 @@ export function ground(x: RoomCtx, text: string) {
     if (hole !== undefined) { /* Bleibt zwischen den Laufwegen nur ein Rest übrig, wäre es kein Becken mehr, sondern ein Rinnsal */ if (form.includes('c')) x.c.keep(f, at, reach, 0); /* quer durch ein Becken geschnitten sähe es zerstückelt aus */ const least = isFree(x.room) && !form.includes('c') ? 0.62 : 0.4; let all = 0, free = 0; x.c.each(f, at, reach, 0, (i) => { all++; if (!x.c.lane[i] && !x.c.solid[i]) free++; }); if (free > 14 && free > all * least) x.c.block(f, at, reach, hole, 0); } else x.c.each(f, at, reach, k![0] === 'M' || k![0] === 'D' ? 1.2 : 0, (i) => { if (!x.c.solid[i] && x.c.owner[i] === x.room.id + 1) x.c.ground[i] = g!; });
   }
 }
+/** Steht auf Pfählen oder lag schon immer im Wasser */ const WET = new Set<PropKind>(['stilt_hut', 'ship_stern', 'boat_wreck', 'sea_stack', 'mast', 'bell_tower', 'bell_frame', 'anchor']);
 /** Dinge eines Raums; Gruppen drehen sich nicht mit, sie blicken immer in die Kamera */
 export function things(x: RoomCtx, text: string, rt = 0, up = 0, wet = false) {
   const turn = isFlipped(x.room) ? -1 : 1;
   for (const [k, a, b, rot = '0', scale = '1'] of parts(text)) {
     if (k![0] === '@') { things(x, SETS[k!.slice(1)]!, rt + +a!, up + +b!); continue; }
-    const inSolid = wet || k![0] === '~', kind = (k![0] === '~' ? k!.slice(1) : k!) as PropKind, [dx, dz] = off((rt + +a!) * turn, up + +b!); x.c.prop(kind, x.room.x + dx, x.room.z + dz, { rot: CAM + +rot * turn, scale: +scale, ...(inSolid ? { inSolid: true } : {}), ...(+a! || +b! > 3.2 || !inSolid ? {} : /* Wahrzeichen im Mittelbecken */ { onLane: true, tall: true }) });
+    const inSolid = wet || k![0] === '~', kind = (k![0] === '~' ? k!.slice(1) : k!) as PropKind, [dx, dz] = off((rt + +a!) * turn, up + +b!); const put = (r: number, u: number, k = 1, over = inSolid) => { const [ex, ez] = off(r * turn, u); return x.c.prop(kind, x.room.x + dx + ex, x.room.z + dz + ez, { rot: CAM + +rot * turn, scale: +scale * k, ...(over ? { inSolid: true } : {}), ...(+a! || +b! > 3.2 || !inSolid ? {} : /* Wahrzeichen im Mittelbecken */ { onLane: true, tall: true }) }); };
+    if (put(0, 0) || isFree(x.room) || x.plan.free || (COLLIDE[kind] ?? 0) * +scale < 0.75) continue;
+    // Großes, das ein Ausgang verdrängt, sucht sich daneben Platz: Es gibt dem Raum seinen Namen
+    search: for (const [k, over] of [[1, inSolid], [0.85, inSolid], ...(WET.has(kind) ? [[1, true] as const] : []), [0.7, inSolid || WET.has(kind)]] as const) for (const d of [0.7, 1.4, 2.2, 3, 3.8, 4.8, 6]) for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6, r = exact.sin(t) * d, u = exact.cos(t) * d, h = up + +b! + u; if (h > Math.max(9.4, up + +b! + 0.4) || h < (+b! + up > 3 ? 3 : -8) || Math.abs(rt + +a! + r) > 11.5) continue; if (put(r, u, k, over)) break search; }
   }
 }

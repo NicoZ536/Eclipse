@@ -7,10 +7,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const wait = (ms) => new Promise((r) => setTimeout(r, ms)), PASSWORD = 'mond-und-asche';
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms)), PASSWORD = 'mond-und-asche', /** eigener Ordner, damit zwei Läufe zugleich einander den Dienst nicht unter den Füßen wegbauen */ PROBE = process.env.E2E_PROBE || 'dist-e2e';
 /** Baut Seite, Dienst und die Prüffassung des Dienstes. `stage`: bis zu dieser Etappe ist hier alles an (wie `VITE_ETAPPEN`), ohne den Schalter in src/data/stages.ts anzufassen; ihr Bau liegt in eigenen Ordnern (`stageDirs`). */
 export async function buildAll(ready, stage) {
-  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: 'dist-e2e' }; if (stage) process.env.VITE_ETAPPEN = String(stage);
+  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: PROBE }; if (stage) process.env.VITE_ETAPPEN = String(stage);
   if (!ready) { await build({ logLevel: 'error', build: { outDir: dir.web } }); await build({ configFile: 'vite.server.config.ts', logLevel: 'error', build: { outDir: dir.server } }); }
   await build({ configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: dir.probe, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
 }
@@ -23,11 +23,12 @@ export async function game(base = '/', more = {}, stage) {
     origin, url: origin + base, home: env.ECLIPSE_HOME,
     /** `real`: genau die Datei, die ausgeliefert wird; dann ohne Eingriffe */
     async start(real = false) {
-      child = real ? spawn(process.execPath, ['dist-server/main.mjs'], { env, stdio: ['ignore', 'ignore', 'inherit'] }) : fork(stage ? `${stageDirs(stage).probe}/dienst.mjs` : 'dist-e2e/dienst.mjs', { env, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] }); const c = child;
+      child = real ? spawn(process.execPath, ['dist-server/main.mjs'], { env, stdio: ['ignore', 'ignore', 'inherit'] }) : fork(stage ? `${stageDirs(stage).probe}/dienst.mjs` : `${PROBE}/dienst.mjs`, { env, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] }); const c = child;
       if (!real) c.on('message', (m) => { open.get(m.id)?.(m.answer); open.delete(m.id); });
       for (let i = 0; ; i++) { if (c.exitCode !== null) throw new Error('Dienst nicht gestartet'); if (await fetch(`${g.url}api/status`).then((r) => r.ok, () => false)) return; if (i > 200) throw new Error('Dienst antwortet nicht'); await wait(100); }
     },
     async stop() { const c = child; child = null; if (!c || c.exitCode !== null || c.signalCode) return; const gone = new Promise((r) => c.once('exit', r)); c.kill('SIGTERM'); await gone; },
+    /** Absturz: weg ohne Abschied */ async kill() { const c = child; child = null; if (!c) return; const gone = new Promise((r) => c.once('exit', r)); c.kill('SIGKILL'); await gone; },
     /** Eingriff in die Welt des ersten Raums */ act: (wish) => new Promise((ok, no) => { const id = ++n; if (!child?.connected) return no(new Error('kein Dienst')); open.set(id, ok); child.send({ id, wish }); setTimeout(() => { if (open.delete(id)) no(new Error('Dienst antwortet nicht')); }, 20_000).unref(); }),
     log: () => { try { return readFileSync(join(g.home, 'logs/dienst.log'), 'utf8').split('\n').slice(-(Number(process.env.E2E_ZEILEN) || 25)).join('\n'); } catch { return ''; } },
     async close() { await g.stop().catch(() => {}); rmSync(top, { recursive: true, force: true }); },
@@ -53,7 +54,7 @@ export function devices(browser, g, base, shots) {
   const device = async (name, q = '', viewport = { width: 320, height: 180 }) => {
     // Die Drosselung zählt je Anschluss; der Dienst glaubt der Angabe, weil sie wie vom Webserver auf demselben Rechner kommt.
     const { touch, ...size } = viewport, c = await browser.newContext({ viewport: size, hasTouch: !!touch, isMobile: !!touch, extraHTTPHeaders: { 'x-forwarded-for': `10.0.0.${++n}` } }), p = await c.newPage(); pages.set(name, p); await p.addInitScript(trace); if (!shots) await p.addInitScript(blind);
-    p.on('pageerror', (e) => errors.push(`${name}: ${e.message}${process.env.SPUR ? '\n' + e.stack : ''}`)); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+    p.on('pageerror', (e) => { errors.push(`${name}: ${e.message}${process.env.SPUR ? '\n' + e.stack : ''}`); if (process.env.SPUR && errors.length <= 3) console.error('Seitenfehler', errors.at(-1)); }); p.on('console', (m) => { if (m.type() === 'error' && /Content Security|Refused/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
     for (const type of ['request', 'websocket']) p.on(type, (r) => { const u = new URL(r.url()); if (/^(http|ws)/.test(u.protocol) && !u.pathname.startsWith(base)) outside.push(u.pathname); });
     await visit(p, q); await until(p, () => window.__app.account.state.status !== 'checking'); await p.evaluate(() => window.__app.updateSettings((s) => { s.quality = 'low'; })); return p;
   };

@@ -20,7 +20,7 @@ export const SCRIPT: Script = {
     ...steps('foot_wood', 0.45, 0.78, [0.49, 1.15, 1.81, 2.47, 3.13].map((t) => AT[3]! + t)), { at: AT[3]! + 3.62, snd: 'foot_wood', gain: 0.4, rate: 1.2 },
     { at: AT[4]!, snd: 'wx_ember_gust', gain: 0.7 }, { at: AT[4]! + 0.9, snd: 'wall_crumble', gain: 0.25, rate: 0.7 }, { at: AT[5]! + 1.6, snd: 'mt_cloth', gain: 0.45, rate: 0.8 }, { at: AT[5]! + 3.5, snd: 'mt_cloth', gain: 0.4, rate: 0.9 },
   ],
-  score: [{ at: 0, to: DUR, track: 'ashlands', gain: 0.6, fade: 1.6, out: 1.4 }],
+  score: [{ at: 0, to: DUR, track: 'ashlands', gain: 1, fade: 1.6, out: 1.4 }],
   beds: [{ at: 0, to: AT[4]!, snd: 'em_fire', gain: 0.1 }, { at: AT[4]!, to: AT[5]!, snd: 'em_fire', gain: 0.7, fade: 0.15 }, { at: AT[5]!, to: DUR, snd: 'em_fire', gain: 0.22 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.2, 1], [1.3, 0]] }, { color: 'gold', keys: [[DUR - 1.7, 0], [DUR - 0.5, 1], [DUR, 1]] }],
 };

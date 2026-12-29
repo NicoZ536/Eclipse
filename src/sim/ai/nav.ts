@@ -343,13 +343,16 @@ function pressed(l: Body[], x: number, z: number, gap: number): boolean { for (l
 const navs = new WeakMap<World, Nav>();
 export function navOf(w: World): Nav { let n = navs.get(w); if (!n) navs.set(w, (n = new Nav(w.map))); n.sync(w); return n; }
 
+/** Stößt sein Körper auf dem nächsten halben Schritt zu diesem Punkt an etwas Festes? */
+function butts(w: World, a: Actor, p: { x: number; z: number }): boolean { const d = hypot(p.x - a.x, p.z - a.z) || 1; return resolveAt(w.map, w.state.gates, a.x + ((p.x - a.x) / d) * 0.25, a.z + ((p.z - a.z) / d) * 0.25, a.radius).hit; }
+
 /**
  * Bewegungsrichtung zu einem Punkt (Radiant), null = unerreichbar, undefined = Weg wird noch berechnet. Wegpunkte gelten einige Ticks;
  * kommt der Akteur nicht vom Fleck, weicht er kurz seitlich aus.
  */
 export function heading(w: World, a: Actor, tx: number, tz: number, key = 0): number | null | undefined {
   const m = a.mem, now = w.state.tick, n = navOf(w);
-  if (m.way && (now > m.wayUntil || hypot(tx - m.restX, tz - m.restZ) > 3)) m.way = null;
+  if (m.way && (now > m.wayUntil || hypot(tx - m.restX, tz - m.restZ) > Math.max(3, hypot(tx - a.x, tz - a.z) * 0.6))) m.way = null; // je weiter weg das Ziel, desto weiter darf es laufen, ohne dass der Umweg hier verfällt
   if (m.way) { while (m.way.length && hypot(m.way[0] - a.x, m.way[1] - a.z) < 0.2) m.way.splice(0, 2); if (!m.way.length) { m.way = null; m.navUntil = m.restAt = now; m.rest = Infinity; } else { m.navX = m.way[0]; m.navZ = m.way[1]; m.navOk = true; } }
   if (m.way) { /* der Umweg gilt, bis er abgelaufen ist */ }
   else if (m.navUntil === undefined || now >= m.navUntil || hypot(tx - m.navTx, tz - m.navTz) > 1.2 || hypot(m.navX - a.x, m.navZ - a.z) < 0.35) {
@@ -361,6 +364,9 @@ export function heading(w: World, a: Actor, tx: number, tz: number, key = 0): nu
       const rest = !p ? 0 : p.x === tx && p.z === tz ? hypot(tx - a.x, tz - a.z) - 1 : n.pathLength(a.x, a.z, tx, tz, a.radius, key, true);
       if (rest < 0.5 || m.restX === undefined || hypot(tx - m.restX, tz - m.restZ) > 1.2 || now - m.restSeen > 45 || rest < m.rest - 0.4) { m.rest = rest; m.restAt = now; m.restX = tx; m.restZ = tz; }
       else if (now - m.restAt >= STALL && rest < Infinity) { m.restAt = now; const way = n.detour(a.x, a.z, tx, tz, a.radius, key); if (way) { m.way = way; m.wayUntil = now + 360; } }
+      // Läuft das Ziel umher, beginnt die Zählung oben immer von vorn. Darum zählt auch der eigene Platz: Wer so lange nicht fortkommt und dabei gegen etwas Festes drückt, klemmt an einer Ecke. Wer nur hinter anderen ansteht, wartet weiter.
+      if (rest < 0.5 || m.holdX === undefined || hypot(a.x - m.holdX, a.z - m.holdZ) > 0.6 || now - m.restSeen > 45 || a.action || m.way) { m.holdX = a.x; m.holdZ = a.z; m.holdAt = now; }
+      else if (now - m.holdAt >= STALL && rest < Infinity && p && butts(w, a, p)) { m.holdAt = now; const way = n.detour(a.x, a.z, tx, tz, a.radius, key); if (way) { m.way = way; m.wayUntil = now + 360; m.restX = tx; m.restZ = tz; } }
       m.restSeen = now;
     }
   } else if (m.navOk && m.navX === m.navTx && m.navZ === m.navTz) { m.navX = m.navTx = tx; m.navZ = m.navTz = tz; }

@@ -3,6 +3,7 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { V3, Rig } from '../../figures/core/rig';
 import type { Paint, Sculpt } from '../../figures/core/sculpt';
 import type { ExtraCtx, FigureModel } from '../../figures/model';
+import { C, type Pose } from '../../figures/anim/pose';
 import { INK } from '../../figures/parts/face';
 
 /** Lidknochen im Augapfel; vor dem Zeichnen anlegen */
@@ -28,6 +29,8 @@ export function setLids(c: ExtraCtx, k: number) { const s = Math.max(0.02, k); f
 export const blink = (t: number, at: number[], base = 0): number => { let k = base; for (const a of at) { const d = t - a; if (d > -0.07 && d < 0.17) k = Math.max(k, d < 0 ? 1 + d / 0.07 : d < 0.05 ? 1 : 1 - (d - 0.05) / 0.12); } return k; };
 /** Reesa trägt im Film eine eigene, frei geführte Laterne; die am Modell verschwindet */
 export const noLamp = (c: ExtraCtx) => { c.S.s[c.rig.id('x_lamp')] = 0.0001; };
+/** Maera hält die Feuerschale im Film tief vor dem Leib: In ihrer Haltung aus dem Spiel stünde die Flamme aus Augenhöhe vor dem Gesicht. */
+export const lowBowl = (P: Pose, k = 1) => { P[C.L + 1]! -= 0.22 * k; P[C.R + 1]! -= 0.22 * k; };
 const HX = new Vector3(), HY = new Vector3(), HZ = new Vector3(), HM = new Matrix4(), HQ = new Quaternion();
 /** Offene Hand trägt von unten: Finger entlang `f` (Raum der Figur), Handfläche nach oben; `k` = Anteil */
 export function carry(c: ExtraCtx, side: 'L' | 'R', f: V3, k = 1) {

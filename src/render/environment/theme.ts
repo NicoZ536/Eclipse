@@ -8,7 +8,7 @@ export interface Theme {
   /** je Bodenart: dunkel, hell, Fuge/Zweitfarbe, Leuchten der Zweitfarbe */ ground: [string, string, string, number][];
   sky: string; ambSky: string; ambGround: string; ambI: number; /** Licht der verfinsterten Sonne */ moon: string; moonI: number; fog: string; fogDeep: string; fogNear: number; fogFar: number; mist: number; wet: number; rim: string; heroGlow: string;
   /** eigene Papierfarbe; ohne Angabe das warme Papier aller Gebiete */ paper?: string; /** Koronakante der Figuren und Dinge; ohne Angabe Gold */ corona?: string; exposure: number; /** Farbkorrektur: Schatten-/Lichtertönung, Sättigung */ gradeLo: string; gradeHi: string; sat: number;
-  /** Schattenlasur r, g, b und wie weit Unbegehbares ins Nachtblau sinkt; ohne Angabe wie überall */ dusk?: [number, number, number, number]; /** Bodenfarben kräftig statt blass 0..1 */ rich?: number;
+  /** Schattenlasur r, g, b und wie weit Unbegehbares ins Nachtblau sinkt; ohne Angabe wie überall */ dusk?: [number, number, number, number]; /** Bodenfarben kräftig statt blass 0..1 */ rich?: number; /** Flachwasser [tief, hell]; ohne Angabe die Wassertöne des Gebiets */ shoal?: [string, string];
   grass: number; grassCol: [string, string]; fern: number; /** Lichtsicheln unter Laub und Trümmern 0..1 */ sickles: number;
 }
 type Row = [string, string, string, number?];
@@ -69,7 +69,7 @@ export const THEMES: Record<RegionId, Theme> = {
     sky: '#141c3a', ambSky: '#98a4dc', ambGround: '#70687e', ambI: 1.15, moon: '#ffe6bc', moonI: 2.8, fog: '#4a5688', fogDeep: '#1c2856', rim: '#ffd58a', heroGlow: '#565260', gradeLo: '#10162e', gradeHi: '#fff4e0', sat: 1.04, grass: 0, grassCol: ['#565a6c', '#a6a6b0'], fern: 0, sickles: 0 },
 };
 /** Die alte Straße bei Nacht: derselbe Wald unter kaltem Mond. Nur Laternen und Feuer sind warm, sie zeigen den Weg. */
-const NIGHT: Theme = { ...THEMES.woods, moon: '#b4c2ee', moonI: 1.95, ambSky: '#7a82c0', ambGround: '#474262', ambI: 0.86, fog: '#2f2c4a', fogDeep: '#120f22', warm: '#ffb45a', gradeLo: '#100c22', gradeHi: '#e6e8ff', sat: 0.96, sickles: 0.35, grassCol: ['#3c4434', '#87906c'],
+const NIGHT: Theme = { ...THEMES.woods, moon: '#b4c2ee', moonI: 1.95, ambSky: '#7a82c0', ambGround: '#474262', ambI: 0.86, fog: '#2f2c4a', fogDeep: '#120f22', warm: '#ffb45a', gradeLo: '#100c22', gradeHi: '#e6e8ff', sat: 0.96, sickles: 0.35, grassCol: ['#3c4434', '#87906c'], /* Blauer Mond auf blauem Wasser leuchtete neben dem dunklen Teich wie Farbe */ shoal: ['#3a4a46', '#6c7a70'],
   ground: G({ 0: ['#3c4434', '#848c6c', '#525a42'], 1: ['#585062', '#a9a2a4', '#bcb6b4'], 3: ['#4a4048', '#91848a', '#776a6c'] }, BASE) };
 /** Die Zuflucht bei Tag, seit die Sonne wieder frei ist. Die Stoffe bleiben dieselben, nur Licht, Himmel und Gras ändern sich. */
 const DAY: Theme = { ...THEMES.hub, moon: '#ffe4ac', moonI: 4.5, ambSky: '#ccd9f0', ambGround: '#b0966c', ambI: 1.35, fog: '#cdbb9c', fogDeep: '#6f86a8', gradeLo: '#2c2836', gradeHi: '#fff8e6', sat: 1.16, exposure: 1.12, grass: 1, grassCol: ['#5c6c30', '#b4b868'], sickles: 0.9,
