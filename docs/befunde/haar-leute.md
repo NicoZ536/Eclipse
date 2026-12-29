@@ -6,14 +6,16 @@ Bereich: Gegner, Begleiter, Helden, Bewohner, Gäste, Filmfiguren. Bosse, Wärte
 
 Gezählt wird am fertigen Netz im Spiel, also Modelldatei samt dem, was der Bauplan dazu zeichnet: `node tools/modelle/ketten.mjs`. Bei 55 von 122 Figuren mit Ketten bewegte keine einzige etwas, 39 davon liegen in diesem Bereich. Weitere 21 waren nur teilweise gebunden. Ursache: Die Angaben zum Umwandeln nennen die Ketten unter `without`, der Stoff kam dadurch an Beine, Arme und Kopf.
 
-Jetzt hängt bei 60 Figuren wieder, was sichtbar hängt. Vier behalten starre Kleidung, weil ihre Vorlage nichts Hängendes hat.
+Jetzt hängt bei 59 Figuren wieder, was sichtbar hängt. Vier behalten starre Kleidung, weil ihre Vorlage nichts Hängendes hat.
 
 ## Wie es geht
 
 - **`hang`** (`tools/modelle/haengen.mjs`, Einträge am Ende von `nachbesserungen.mjs`): legt die Ketten des Bauplans auf die Fläche des Stoffs und bindet ihn weich daran. Das Netz bleibt in Ruhe, wie es ist. `nachbessern.mjs --stoff <name>` nennt Farben, Ausdehnung und Knochen zum Eintragen.
 - **Eigene Ketten in der Datei** (`fit.chains`): für Bärte, Mähnen und Röcke, die der Bauplan nicht kennt. `fit.idle` nimmt Bauplan-Ketten heraus, die nichts zu tragen haben.
 - **Gemessene Beine** (`fit.legs`): Halbmesser von Schenkel, Schienbein und Fuß. Rock und Mantel weichen ihnen aus.
-- **Anteil:** Röcke hängen zu 70 % an den Ketten, der Rest bleibt am Bein. So schwingen sie, ohne dass Knie hindurchstoßen. Enge Fälle haben einen eigenen Wert.
+- **Anteil:** Röcke hängen in der Regel zu 70 % an den Ketten, der Rest bleibt am Bein. So schwingen sie, ohne dass Knie hindurchstoßen. Enge oder bodenlange Fälle haben einen eigenen Wert (30 bis 60 %).
+- **Übergang am Saum** (`even`): Die Haut zwischen Saum und Bein läuft weich aus, sonst zöge sie sich in jedem Schritt lang.
+- **Reihenfolge:** `nachbessern`, bei `film_keeper_s` danach `entspannen`, bei `sol_crossbow` danach `bedecken`, zuletzt immer `rueckseiten`.
 - Spiel- und Nahdatei teilen dieselben Gelenke, beim Wechsel springt nichts.
 
 ## Je Figur
@@ -40,7 +42,6 @@ Jetzt hängt bei 60 Figuren wieder, was sichtbar hängt. Vier behalten starre Kl
 | `c_guardian` | nichts | Rock rundum, Fellüberwurf | kurzer Bart |
 | `c_arcanist` | Pferdeschwanz | dazu Mantel, halber Umhang | – |
 | `c_hunter` | Fuchsschwanz | dazu Wams | Kapuze, kurzes Haar |
-| `soulcaller` | Umhang, Bahn | dazu Robe | – |
 | `npc_brannoc` | nichts | Schürze, Bartzopf | – |
 | `npc_corvin`, `npc_merchant`, `npc_onno`, `npc_swantje`, `npc_talla`, `npc_ysolde` | Umhang, Zopf oder Anhänger | dazu Rock, Mantel oder Schürze | kurze Bärte |
 | `npc_maera` | Umhang | dazu Robe, zu 40 % | – |
@@ -57,11 +58,13 @@ Jetzt hängt bei 60 Figuren wieder, was sichtbar hängt. Vier behalten starre Kl
 
 **Bewusst starr:** `drowned` (Kapuze statt Tang, anliegende Hose), `dune_walker` (Pluderhose, kurzer Kragen), `shadow_hunter` (glatter Leib), `wreck_sailor` (Hose, kurze Jacke). Jede Ausnahme steht mit Grund in `tests/figures.ketten.leute.test.ts`.
 
+**Absichtlich gelassen:** die Robe von `soulcaller` und das Kleid von `arcanist`. Angelegte Stiefel und Beinlinge messen ihren Sitz an diesem Rock; an Ketten stachen 47 von ihnen hindurch. Umhang, Vorderbahn und Haar der beiden schwingen.
+
 **Schon vorher gut:** `arcanist`, `guardian`, `shade`, `c_healer`, `mist_witch`, `tide_priest`, `frost_weaver`, `eclipse_acolyte`, `film_karhaz`, Hunde und Schakal. Die Schweife von Maultier und Dornbiest führt die Gangart der Vierbeiner, nicht die Stoffrechnung.
 
 ## Nur gemessen, nicht geändert
 
 - **`npc_veyra` (Reesa):** Alle sechs Haarketten (zusammen rund 2.900 cm²) und die Schlüssel schwingen. Die sieben Rockbahnen `robea` bis `robeg` tragen nichts: Ihr Mantel und ihr Rock sind starr an die Beine gebunden.
-@@KATER@@
+- **Kuschel und Gizmo:** keine Stoff- oder Haarkette, beide Schwänze haben eine eigene Schwungrechnung mit zwölf Gliedern (`cats_tail.ts`). Nichts verloren.
 
 @@PRUEFUNG@@

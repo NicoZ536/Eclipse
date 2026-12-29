@@ -340,7 +340,7 @@ const LOOSE_FOLK = {
   sol_shield: [{ hang: 'rock*', tone: ['cdb27a'], inner: 0.06 }],
   sol_hook: [{ hang: 'rock*', tone: ['cdb27a', 'b8995f', 'a4672e'] }],
   wall_listener: [{ hang: 'rock*', tone: ['93584a', 'e8d8b4', '74463e'], inner: 0.06, box: [[-0.4, 0.4], [0.17, 1.2], [-0.4, 0.4]] }],
-  c_arcanist: [{ hang: 'coat*', most: 0.55, even: 0.14, tone: ['eceef0', 'c4cedd', '46558a', '8ea6c6', '566da0'], on: ['leg*', 'hips', 'spine', 'shin*'], box: [[-0.6, 0.6], [0.3, 1.2], [-0.6, 0.6]] }],
+  c_arcanist: [{ hang: 'coat*', most: 0.62, even: 0.16, legs: [0.13, 0.11, 0.1], tone: ['eceef0', 'c4cedd', '46558a', '8ea6c6', '566da0'], on: ['leg*', 'hips', 'spine', 'shin*'], box: [[-0.6, 0.6], [0.3, 1.2], [-0.6, 0.6]] }],
   c_hunter: [{ hang: 'tun*', tone: ['6c8052', '556a44', '5c5038'] }],
   npc_corvin: [{ hang: 'coat*', tone: ['4c7a6c', '3f6258'] }],
   npc_frauke: [{ hang: 'schurz*', tone: ['8f562d', 'a46336'], on: ['leg*', 'hips', 'spine'] }],
