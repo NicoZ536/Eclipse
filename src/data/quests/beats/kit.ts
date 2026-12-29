@@ -28,7 +28,9 @@ export function troops(w: World, b: Beat, ...k: number[]): Spawn[][] {
 /** Macht aus schon stehenden Gegnern einen gewöhnlichen Kampf dieses Raums */
 export function rouse(w: World, b: Beat, ids: number[]) { const f = startFight(w, b.room.id, { kind: 'ambush', waves: [[]] }); f.ids.push(...ids); return f; }
 export const running = (w: World, b: Beat) => fightsOf(w).some((f) => f.roomId === b.room.id && !f.done);
-export const thingNear = (l: Interactable[], a: { x: number; z: number }) => l.reduce<Interactable | null>((m, i) => (!m || dist(i.x, i.z, a.x, a.z) < dist(m.x, m.z, a.x, a.z) ? i : m), null);
+/** Lebende Gegner des Kampfs in diesem Raum */
+export const foes = (w: World, b: Beat): Actor[] => fightsOf(w).flatMap((f) => (f.roomId === b.room.id && !f.done ? f.ids : [])).flatMap((id) => { const a = w.actor(id); return a && !a.dead ? [a] : []; });
+export const thingNear = <T extends { x: number; z: number }>(l: T[], a: { x: number; z: number }) => l.reduce<T | null>((m, i) => (!m || dist(i.x, i.z, a.x, a.z) < dist(m.x, m.z, a.x, a.z) ? i : m), null);
 export const removeZone = (w: World, id: number | undefined) => { if (id) w.state.zones = w.state.zones.filter((z) => z.id !== id); };
 
 /** Schaden als Anteil am Leben. Starke Gegner verlieren höchstens `cap`, sonst wäre jede Falle der ganze Kampf. */

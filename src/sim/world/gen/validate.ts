@@ -43,7 +43,7 @@ export function sink(c: MapCanvas): Map<PropPlacement, number> {
   return new Map([...was].filter(([p]) => p.collide <= 0));
 }
 /** Was zum Gelände oder über die Kante gehört: Gemäuer, Fels, Bewuchs, Geländer, Stege, Ketten */
-const OVERHANG = (k: string) => rooted(k) || CRAGGY.has(k), CRAGGY = new Set<string>(['bridge_rail', 'chain_link', 'jetty', 'boat', 'rail_track', 'eclipse_shard', 'rift', 'great_nail', 'plinth', 'cargo_basket', 'lighthouse', 'tower_door']);
+const OVERHANG = (k: string) => rooted(k) || CRAGGY.has(k), CRAGGY = new Set<string>(['bridge_rail', 'chain_link', /* hält seine Last über die Luke */ 'crane', 'jetty', 'boat', 'rail_track', 'eclipse_shard', 'rift', 'great_nail', 'plinth', 'cargo_basket', 'lighthouse', 'tower_door']);
 /** Lichter, Fahnen und Hausrat, die ganz im Leeren stünden: Ohne Platz an der Kante entfallen sie samt ihrem Licht */
 const HOME = new Set<string>(['torch', 'lantern', 'brazier', 'candles', 'campfire', 'brass_lamp', 'banner', 'banner_torn', 'urn', 'crate', 'barrel', 'table', 'weapon_rack', 'frozen_traveler', 'sacks', 'book_pile', 'lectern', 'flower_bed', 'garden_bench', 'child_bed', 'bunk', 'firewood', 'cage', 'easel']);
 type Rock = Pick<MapCanvas, 'w' | 'h' | 'solid' | 'fill'>;
