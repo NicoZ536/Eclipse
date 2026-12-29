@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 79, date: '2026-12-29', lines: [
+    'Neun neue Filme erzählen, wie aus Hütern Feinde wurden und was nach den Kapiteln geschieht.',
+    'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
+    'In der Gruppe seht ihr Filme gemeinsam; übersprungen wird erst, wenn alle zustimmen.',
+    'Der gefallene Wächter und Tjark führen ihre Waffen sauberer.',
+  ] },
   { nr: 78, date: '2026-12-29', lines: [
     'Alle vier Klassen bewegen sich neu: eigene Schläge, Zauber und Haltungen mit spürbarem Gewicht.',
     'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
@@ -53,13 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Die ersten neuen Objekte stehen in der Welt: Tannen, Säulen, Statuen, Fässer, Grabsteine.',
     'Gefaltete Arme und Beine springen bei Gegnern und Bossen nicht mehr um.',
     'Brannoc hält seinen Hammer richtig, und Rollen und Kehrtwenden wirken sauberer.',
-  ] },
-  { nr: 71, date: '2026-12-28', lines: [
-    'Aldric hat ein neues Aussehen: grauer Bart, Pelzkragen, klarer Blick.',
-    'Augen und Gesichter von über 40 Figuren sind jetzt auch von weiter weg gut zu erkennen.',
-    'Der Eintreiber der Mühle ist neu gestaltet.',
-    'Neue Formen für mehrere Runenfoki und Zauberbücher.',
-    'Figuren und Waffen erscheinen beim Laden deutlich schneller.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
