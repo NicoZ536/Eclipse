@@ -7,10 +7,10 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export const wait = (ms) => new Promise((r) => setTimeout(r, ms)), PASSWORD = 'mond-und-asche';
+export const wait = (ms) => new Promise((r) => setTimeout(r, ms)), PASSWORD = 'mond-und-asche', /** eigener Ordner, damit zwei Läufe zugleich einander den Dienst nicht unter den Füßen wegbauen */ PROBE = process.env.E2E_PROBE || 'dist-e2e';
 /** Baut Seite, Dienst und die Prüffassung des Dienstes. `stage`: bis zu dieser Etappe ist hier alles an (wie `VITE_ETAPPEN`), ohne den Schalter in src/data/stages.ts anzufassen; ihr Bau liegt in eigenen Ordnern (`stageDirs`). */
 export async function buildAll(ready, stage) {
-  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: 'dist-e2e' }; if (stage) process.env.VITE_ETAPPEN = String(stage);
+  const dir = stage ? stageDirs(stage) : { web: 'dist', server: 'dist-server', probe: PROBE }; if (stage) process.env.VITE_ETAPPEN = String(stage);
   if (!ready) { await build({ logLevel: 'error', build: { outDir: dir.web } }); await build({ configFile: 'vite.server.config.ts', logLevel: 'error', build: { outDir: dir.server } }); }
   await build({ configFile: false, publicDir: false, logLevel: 'error', build: { ssr: 'e2e/dienst.ts', target: 'node22', outDir: dir.probe, emptyOutDir: true, rollupOptions: { output: { entryFileNames: 'dienst.mjs' } } } });
 }
@@ -23,7 +23,7 @@ export async function game(base = '/', more = {}, stage) {
     origin, url: origin + base, home: env.ECLIPSE_HOME,
     /** `real`: genau die Datei, die ausgeliefert wird; dann ohne Eingriffe */
     async start(real = false) {
-      child = real ? spawn(process.execPath, ['dist-server/main.mjs'], { env, stdio: ['ignore', 'ignore', 'inherit'] }) : fork(stage ? `${stageDirs(stage).probe}/dienst.mjs` : 'dist-e2e/dienst.mjs', { env, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] }); const c = child;
+      child = real ? spawn(process.execPath, ['dist-server/main.mjs'], { env, stdio: ['ignore', 'ignore', 'inherit'] }) : fork(stage ? `${stageDirs(stage).probe}/dienst.mjs` : `${PROBE}/dienst.mjs`, { env, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] }); const c = child;
       if (!real) c.on('message', (m) => { open.get(m.id)?.(m.answer); open.delete(m.id); });
       for (let i = 0; ; i++) { if (c.exitCode !== null) throw new Error('Dienst nicht gestartet'); if (await fetch(`${g.url}api/status`).then((r) => r.ok, () => false)) return; if (i > 200) throw new Error('Dienst antwortet nicht'); await wait(100); }
     },

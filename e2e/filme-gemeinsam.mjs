@@ -1,12 +1,13 @@
 /**
  * Filme gemeinsam ansehen, mit echten Fenstern über den Spielserver: ein Telefon quer (Finger), zwei PCs (Maus und Taste).
- * --zwei: gemeinsamer Aufbruch mit Film, Beginn, Überspringen und Rücknahme zu zweit. --drei: Warten auf den Langsamen, „1 von 3“, Abbruch einer Verbindung, gemeinsames Ende. Ohne Angabe beides nacheinander.
- * node e2e/filme-gemeinsam.mjs [--zwei|--drei] [--shots ordner] [--fertig: vorhandenen Bau benutzen]
+ * --zwei: gemeinsamer Aufbruch mit Film, Beginn, Überspringen und Rücknahme zu zweit. --drei: Warten auf den Langsamen, „1 von 3“, Abbruch einer Verbindung, gemeinsames Ende. --weg: verdeckte Seite und hochkant gehaltenes Telefon. Ohne Angabe diese drei nacheinander.
+ * --alle [a,b]: jeden Film (oder die genannten) zu zweit bis zum Ende: gleicher Beginn, gleiches Ende, danach steht die Spielwelt. Dauert je Film dessen Länge.
+ * node e2e/filme-gemeinsam.mjs [--zwei|--drei|--weg] [--shots ordner] [--fertig: vorhandenen Bau benutzen]
  */
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { PASSWORD, buildAll, depart, devices, game, inside, launch, soon, steps, together, until, wait } from './spielserver.mjs';
-const args = process.argv.slice(2), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null, s = steps(900, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok;
+const args = process.argv.slice(2), shots = args.includes('--shots') ? args[args.indexOf('--shots') + 1] : null, s = steps(args.includes('--alle') ? 2400 : 900, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok;
 await buildAll(args.includes('--fertig')); const base = '/Eclipse/', g = await game(base, { E2E_KAPITEL: '1' }); await g.start(); const browser = await launch(), d = devices(browser, g, base, shots), { errors, outside } = d; let shot = 0, code = 0;
 const snap = async (p, name) => { if (shots) await p.screenshot({ path: `${shots}/${String(++shot).padStart(2, '0')}-${name}.png`, timeout: 120_000 }); }, PHONE = { width: 852, height: 393, touch: true }, PC = { width: 1600, height: 900 }, SMALL = { width: 960, height: 540 };
 const mk = async (name, cls, size) => {
@@ -46,7 +47,33 @@ async function three() {
   await Promise.all([A, B].map((p) => show(p, 'k_woods'))); await Promise.all([A, B].map(runs)); await Promise.all([A, B].map(gone)); const last = await apart([A, B]); assert.ok(last < 1500, `${last} ms`); ok(`Ohne Überspringen endet er bei beiden, Abstand ${last} ms`);
   await Promise.all([A, B].map((p) => show(p, 'k_woods'))); await Promise.all([A, B].map(runs)); await B.evaluate(() => window.__app.social.leaveParty()); await until(A, () => !window.__app.social.mates.some((m) => m.online)); /* Elins Platz steht noch, sie zählt nur nicht */ await hold(A, 'finger'); await gone(A); assert.ok((await clock(B)) > 0); ok('Dario verlässt die Gruppe: Cyra überspringt wieder allein, bei Dario läuft der Film weiter');
 }
+const FILMS = ['kette', 'laterne', 'k_woods', 'k_valtheris', 'k_sanctum', 'k_ashlands', 'k_citadel', 'f_open', 'f_close', 'f_sands', 'u_close', 'm_close', 'b_woods', 'h_kater', 'b_valtheris', 's_joren', 'b_ashlands', 'b_citadel', 'j_open', 'c_close', 'n_close'];
+/** Seite verdeckt, wie beim Wechsel in eine andere App: Der Browser meldet es und zeichnet keine Bilder mehr. Playwright kann ein Fenster nicht wirklich verdecken, darum wird genau das nachgestellt. */
+const cover = (p, on) => p.evaluate((v) => { if (!window.__raf) { window.__raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => window.__raf(function go(t) { if (window.__zu) window.__raf(go); else f(t); }); for (const [k, val] of [['hidden', () => !!window.__zu], ['visibilityState', () => (window.__zu ? 'hidden' : 'visible')]]) Object.defineProperty(document, k, { configurable: true, get: val }); } window.__zu = v; document.dispatchEvent(new Event('visibilitychange')); }, on);
+async function turned() {
+  const A = await mk('Fenja', 'guardian', PHONE), B = await mk('Gero', 'shade', PC), both = [A, B], sees = (p, n) => until(p, (k) => (window.__app.social.films.votes?.n ?? 1) === k, n, 20_000); await together(both);
+  // Verdeckt: zählt nicht mit, und der andere überspringt allein
+  await Promise.all(both.map((p) => show(p, 'k_woods'))); await Promise.all(both.map(runs)); await sees(B, 2); await cover(A, true); await sees(B, 1); const stood = await clock(A); await wait(1500); assert.ok((await clock(A)) - stood < 0.3, 'verdeckt steht der Film'); assert.ok((await clock(B)) > stood + 0.8, 'beim anderen läuft er'); await cover(A, false); await sees(B, 2); await sees(A, 2); await until(A, (x) => window.__deck().clock.t > x + 0.2, stood, 15_000); ok('Verdeckte Seite: Der Film steht dort und zählt nicht mit; wieder offen zählt Fenja wieder');
+  await hold(B, 'taste'); await until(A, () => /1 von 2/.test(document.querySelector('.film-tip.on')?.innerText ?? '')); await cover(A, true); await gone(B); ok('Gero will überspringen, Fenja verdeckt ihre Seite: Bei Gero endet der Film sofort'); await cover(A, false); await wait(600); assert.ok((await clock(A)) > 0, 'bei Fenja läuft er weiter'); await hold(A, 'finger'); await gone(A); ok('Fenja kommt zurück, sieht für sich weiter und überspringt allein');
+  // Hochkant: Drehhinweis, der Film steht, zählt nicht
+  await Promise.all(both.map((p) => show(p, 'k_woods'))); await Promise.all(both.map(runs)); await sees(B, 2); await A.setViewportSize({ width: 393, height: 852 }); await sees(B, 1); const t0 = await clock(A); await wait(1500); assert.ok((await clock(A)) - t0 < 0.3, 'hochkant steht der Film'); assert.ok(await A.evaluate(() => /dreh/i.test(document.body.innerText))); await snap(A, 'hochkant-telefon'); await A.setViewportSize({ width: 852, height: 393 }); await sees(B, 2); await until(A, (x) => window.__deck().clock.t > x + 0.2, t0, 15_000); await snap(A, 'wieder-quer-telefon'); ok('Hochkant: Drehhinweis, der Film steht und zählt nicht; quer geht es weiter');
+  await hold(A, 'finger'); await until(B, () => /1 von 2/.test(document.querySelector('.film-tip.on')?.innerText ?? '')); await hold(B, 'taste'); await Promise.all(both.map(gone)); const off = await apart(both); assert.ok(off < 700, `${off} ms`); ok(`Danach überspringen beide gemeinsam, Abstand ${off} ms`);
+  // Schon vor dem Beginn weg: Es wird nicht gewartet
+  await cover(A, true); await Promise.all(both.map((p) => show(p, 'k_woods'))); await runs(B); assert.ok((await clock(A)) <= 0.01); await cover(A, false); await runs(A); await hold(B, 'taste'); if (await A.evaluate(() => window.__app.social.films.together)) await hold(A, 'finger'); await gone(B); if (!(await A.evaluate(() => window.__over))) { await hold(A, 'finger'); } await gone(A); ok('Seite schon beim Beginn verdeckt: Gero wartet nicht, Fenja sieht ihn danach auch');
+  for (const p of both) await p.context().close(); d.pages.clear();
+}
+async function every(list) {
+  const A = await mk('Hanna', 'guardian', PHONE), B = await mk('Ivo', 'arcanist', PC), both = [A, B]; await together(both);
+  for (const id of list) {
+    await Promise.all(both.map((p) => show(p, id))); for (const p of both) await until(p, (f) => window.__deck()?.id === f && window.__deck().rolling && window.__deck().clock.t > 0.3, id); const t = await Promise.all(both.map(clock)); const n = await A.evaluate(() => window.__app.social.films.votes?.n ?? 1), long = await A.evaluate(() => window.__deck().script.dur);
+    if (shots) { await wait(4000); await snap(A, `${id}-telefon`); await snap(B, `${id}-pc`); } await Promise.all(both.map(gone)); const off = await apart(both); await wait(700); for (const p of both) { assert.equal(await p.evaluate(() => window.__app.screen), 'game'); assert.equal(await p.evaluate(() => !!document.querySelector('.film-tip.on') || !!window.__deck()), false); } if (shots) await snap(A, `${id}-danach`);
+    assert.equal(n, 2, `${id}: beide zählen`); assert.ok(Math.abs(t[0] - t[1]) < 1.5, `${id}: Beginn ${t}`); assert.ok(off < 2500, `${id}: Ende ${off} ms`); ok(`${id} (${long.toFixed(0)} s): Beginn ${Math.abs(t[0] - t[1]).toFixed(2)} s, Ende ${off} ms auseinander`);
+  }
+  for (const p of both) await p.context().close(); d.pages.clear();
+}
 try {
-  if (!args.includes('--drei')) await two(); if (!args.includes('--zwei')) await three();
+  if (args.includes('--alle')) { const l = args[args.indexOf('--alle') + 1]; await every(l && !l.startsWith('--') ? l.split(',') : FILMS); } else {
+  const some = ['--zwei', '--drei', '--weg'].filter((x) => args.includes(x)), want = (x) => !some.length || some.includes(x);
+  if (want('--zwei')) await two(); if (want('--drei')) await three(); if (want('--weg')) await turned(); }
   assert.deepEqual(errors, []); assert.deepEqual(outside, []); ok('Keine Fehler');
 } catch (e) { code = 1; console.error('✗ nach:', s.last, '\n', e); if (errors.length) console.error('Seitenfehler', errors); await d.report().catch(() => {}); if (shots) for (const [n, p] of d.pages) await p.screenshot({ path: `${shots}/fehler-${n}.png`, timeout: 8000 }).catch(() => {}); } finally { await browser.close().catch(() => {}); await g.close(); process.exit(code); }
