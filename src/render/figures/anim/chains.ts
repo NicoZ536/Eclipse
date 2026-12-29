@@ -286,8 +286,11 @@ export class ChainSim {
     const long = Math.sqrt(ax * ax + ay * ay + az * az), step = (ROD_STEP * scale) / long; let hit = false;
     for (let f = 1; f > 0.05; f -= step) if (this.raise(s, x, hx + ax * f, hy + ay * f, hz + az * f, ROD * scale, share)) hit = true; return hit;
   }
-  /** Gurt und Gesäß liegen zwischen zwei Gelenken des Umhangs: Beugt sich der Rumpf vor, spannte sich das Glied dazwischen sonst durch sie hindurch */
-  private seat(s: Sim, x: Float64Array) { const c = this.capsAt; this.raise(s, x, c[0]!, c[1]!, c[2]!, (this.caps[0]!.r + s.pad) * this.scale, s.stand); }
+  /** Gurt, Gesäß und Fersen liegen zwischen zwei Gelenken des Umhangs: Im Ausfall spannte sich das Glied dazwischen sonst durch sie hindurch */
+  private seat(s: Sim, x: Float64Array) {
+    const { capsAt: c, caps, scale, bodies } = this; this.raise(s, x, c[0]!, c[1]!, c[2]!, (caps[0]!.r + s.pad) * scale, s.stand);
+    for (let q = 1, k = 6; q < bodies; q++, k += 6) if (caps[q]!.a === B.footL || caps[q]!.a === B.footR) this.raise(s, x, c[k]!, c[k + 1]!, c[k + 2]!, caps[q]!.r * scale, s.stand); // im Ausfall steht die Ferse des hinteren Stiefels hoch
+  }
   /** Hebt die Bahn, bis sie am Punkt p um `room` weiter außen liegt; die Bahnen daneben gehen weich mit */
   private raise(s: Sim, x: Float64Array, px: number, py: number, pz: number, room: number, share: number): boolean {
     const { d, n } = s, { scale } = this, dx = d[0]!, dy = d[1]!, dz = d[2]!, base = px * dx + py * dy + pz * dz, wide = BUMP_WIDE * scale, full = BUMP_FULL * scale; let hit = false;
@@ -319,6 +322,7 @@ export class ChainSim {
       }
       const push = (LAYER * scale - side) * k; if (push > 0) { x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; }
     }
+    for (let i = 3; i <= n * 3; i += 3) this.raise(s, x, c[i]!, c[i + 1]!, c[i + 2]!, LAYER * scale, s.stand); // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit
   }
   /**
    * Punkte über eine Kapsel (Anfang a, Achse b) nach außen heben. Von außen gesehen ist sie ein sanfter Hügel, seitlich breiter als hoch; gemessen wird quer zur Außenrichtung zum nächsten Achsenpunkt.

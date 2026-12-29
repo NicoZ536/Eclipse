@@ -47,6 +47,15 @@ describe('Stofflagen der Helden', () => {
       for (let i = 1; i < s.n; i++) { const c = f.S.p[s.def.first + i]!; for (const [hip, knee] of [[B.legL, B.shinL], [B.legR, B.shinR]] as const) { const a = f.S.p[hip]!, b = f.S.p[knee]!, k = Math.min(1, Math.max(0, (a.y - c.y) / (a.y - b.y || 1))); p.lerpVectors(a, b, k); if (Math.abs(p.x - c.x) < 0.12) expect(c.z - p.z, `Glied ${i}`).toBeGreaterThan(0.08); } }
     }, true);
   }, 60_000);
+  it('Arkanistin: Kein Knick des Umhangs steht länger als einen Augenblick durch das Haar', () => {
+    const out = new THREE.Vector3(), p = new THREE.Vector3(); let run = 0, most = 0, where = '';
+    for (const weapon of ['staff', 'crystal'] as const) play('arcanist', { weapon }, (f, act) => {
+      const S = f.S, hair = chain(f, 'hbb'), cape = chain(f, 'capeb'); let through = false; out.set(0, 0, -1).applyQuaternion(S.q[B.chest]!);
+      for (let i = 1; i < cape.n; i++) { p.copy(S.p[cape.def.first + i]!); for (let k = 0; k + 1 < hair.n; k++) { const a = S.p[hair.def.first + k]!, l = S.p[hair.def.first + k + 1]!.clone().sub(a), w = p.clone().sub(a), lo = l.dot(out), wo = w.dot(out); l.addScaledVector(out, -lo); w.addScaledVector(out, -wo); const t = w.dot(l) / (l.lengthSq() || 1); if (t < 0 || t > 1 || w.addScaledVector(l, -t).length() > 0.1) continue; if (wo - lo * t > 0.03) through = true; } }
+      run = through ? run + 1 : 0; if (run > most) { most = run; where = `${weapon} ${act}`; }
+    });
+    expect(most, where).toBeLessThanOrEqual(6);
+  }, 90_000);
   it('Stab: Sein hinteres Ende hebt den Umhang, statt ihn länger als einen Augenblick zu durchstoßen', () => {
     const out = new THREE.Vector3(), axis = new THREE.Vector3(), end = new THREE.Vector3(), l = new THREE.Vector3(), w = new THREE.Vector3(), at = new THREE.Vector3();
     for (const [id, weapon] of [['soulcaller', 'soulstaff'], ['arcanist', 'staff']] as const) {
