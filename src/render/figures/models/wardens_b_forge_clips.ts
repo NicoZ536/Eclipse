@@ -173,7 +173,7 @@ export function whipAt(clip: string, act: string, u: number, o: number[]): numbe
     case 'sweep': case 'attack2': return follow(LINES.sweep!, u, o);
     case 'dash': { const k = follow(LINES.drive!, u, o), w = bell(u, 1, 1.2, 1.9, 2.1); o[3]! += 0.4 * Math.sin(u * 19) * w; o[0]! += 0.2 * Math.sin(u * 19 + 1) * w; return k; }
     case 'roar': return follow(LINES.call!, u, o);
-    case 'spin': if (u < 0.84) { whirl(u * 15, 1.15, 2.5, -0.2, 0.1, o); return ramp(u, 0.1, 0.36); } { const k = ramp(u, 0.84, 1.0), d = ramp(u, 1.5, 2.2); whirl(12.6, 1.15, 2.5, -0.2, 0.1, o); const to = [-1.7, 0.95 - 0.85 * d, 0.1 + 0.4 * d, -3.1, 0.8 - 0.75 * d, -0.5 + 1.4 * d]; for (let i = 0; i < 6; i++) o[i] = o[i]! + (to[i]! - o[i]!) * k; return 1 - ramp(u, 2.1, 2.8); }
+    case 'spin': if (u < 0.84) { whirl(u * 15, 1.15, 2.5, -0.2, 0.1, o); return ramp(u, 0.1, 0.36); } { const k = ramp(u, 0.84, 1.0), d = ramp(u, 1.5, 2.2); whirl(12.6, 1.15, 2.5, -0.2, 0.1, o); const to = [-2.45, 0.95 - 0.85 * d, -0.1 + 0.3 * d, -2.05, 0.8 - 0.75 * d, -1.25 + 0.3 * d]; /* läuft im Bogen nach: So bleibt sie im Warnkreis */ for (let i = 0; i < 6; i++) o[i] = o[i]! + (to[i]! - o[i]!) * k; return 1 - ramp(u, 2.1, 2.8); }
     case 'channel': { const a = u * 11, k = bell(u, 0.3, 0.6, 2.2, 2.7); o[0] = -1.0 + 0.1 * Math.sin(a); o[1] = 1.35 + Math.sin(a + 0.5) * 1.1; o[2] = 0.8 + Math.cos(a + 0.5) * 1.1; o[3] = -1.1; o[4] = 1.35 + Math.sin(a - 0.6) * 1.5; o[5] = 0.8 + Math.cos(a - 0.6) * 1.5; return k; }
   }
   return 0;
