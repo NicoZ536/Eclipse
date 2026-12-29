@@ -107,6 +107,6 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   // Rüstungsstufen am Körper aus der Datei: Robe, Rockbahn und Borten hellen mit jeder Stufe auf
   const dye = { '#5866a8': ROBE[t]![0], '#434f8a': ROBE[t]![1], '#c0aedd': VIOLET_IN[t]![0], '#9c88c4': VIOLET_IN[t]![1], '#d8ac52': String(tr.c) };
   return { key: `arcanist|${w}|${t}|${wt}`, dye, geometry: s.finish(), rig, style, height: 1.9, size: 1.1, wind: 3, tip: [0, 0, tip], ...(foc.length ? { core: foc[0]! } : {}), extra, gait: { swing: 0.35, swingR: style === 'staff' ? 0.1 : 0.3, stride: 0.8, lift: 0.6, sway: 0.8, lean: 1.3 }, opts: { handL: 'up' },
-    stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [-0.3, -0.1, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
+    stance: { hip: [0.03, -0.02, 0], hipR: [0, -0.14, 0.05], spine: [-0.02, 0.05, -0.05], chest: [-0.05, 0.05, -0.03], head: [-0.3, -0.1, 0.05], ...(style === 'staff' ? { R: [-0.62, -0.4, 0.3] as V3, dR: [-0.1, 1, 0.08] as V3, L: [0.3, -0.5, 0.5] as V3, dL: [0.3, 0.1, 1] as V3 } : w === 'crystal' ? /* der Kristall zieht: Die Hüfte hält dagegen */ { hip: [-0.05, -0.03, 0] as V3, hipR: [0, -0.1, -0.05] as V3, chest: [-0.05, 0.05, 0.06] as V3, R: [-0.42, -0.66, 0.16] as V3, L: [0.24, -0.54, 0.56] as V3 } : { R: [-0.3, -0.72, 0.3] as V3 }) } };
 }
 export const ARCANIST: Record<string, Builder> = { arcanist };

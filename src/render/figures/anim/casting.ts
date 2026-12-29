@@ -58,3 +58,5 @@ export const quake = (amp: number, from: number, by: number): NonNullable<ClipOp
   const k = amp * smoothstep((u - from) / (by - from)) * (u < by ? 1 : Math.max(0, 1 - (u - by) * 9)); if (k <= 0) return;
   const s = Math.sin(t * 61) + 0.6 * Math.sin(t * 97 + 1), c = Math.sin(t * 73 + 2); P[9]! += 0.02 * k * s; P[11]! += 0.02 * k * c; P[15]! += 0.022 * k * c; P[16]! += 0.02 * k * s; P[21]! -= 0.022 * k * s; P[22]! += 0.02 * k * c; P[2]! += 0.006 * k * c;
 };
+/** Regung in Ruhe aus denselben Haltungen, Zeiten in Sekunden; Anfang und Ende sind die Grundhaltung */
+export const idler = (body: Carriage) => { const pose = caster(body); return (dur: number, ...beats: Beat[]): Move => ({ k: [...pose(beats.map((b) => ({ ...b, u: b.u / dur })), { loose: 0, snap: 1 }).k, { u: 1 }], o: { phased: false, dur } }); };
