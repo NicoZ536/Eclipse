@@ -1,12 +1,12 @@
 /**
  * Bildlast: zählt an festen Szenen, was ein Bild der Grafikkarte abverlangt, nimmt es auf und vergleicht zwei Bauten Bildpunkt für Bildpunkt. Gemeinsames Werkzeug der Optimierung.
  *
- *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--zugleich 3]
+ *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--zugleich 3]
  *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
  *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
  *
  * --baum: anderer Arbeitsbaum, etwa `git worktree add ../alt 0c0c80bd && ln -s $PWD/node_modules ../alt/node_modules`. --alle: beide Geräte in beiden Stufen (rund viermal so lang).
- * --zugleich: so viele Szenen nebeneinander; Zahlen und Bilder hängen davon nicht ab. --shader: Quelltexte der benutzten Programme mitschreiben.
+ * --zugleich: so viele Szenen nebeneinander; Zahlen und Bilder hängen davon nicht ab. --shader: Quelltexte der benutzten Programme mitschreiben. --folge: Reihenfolge der Aufrufe je Durchgang (o deckend, d mit discard, b durchscheinend; Programm; Dreiecke).
  * Zufall und Uhr sind fest: Jede Quelldatei zieht ihre eigene Zahlenfolge, ein Aufruf mehr in einer Datei verschiebt also nichts in den anderen. Zwei Läufe desselben Standes sind bildgleich.
  * Gezählt wird über 15 bewegte Bilder, deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
  * Laden und Speichern sind gerechnet, wie ein kachelnder Grafikchip arbeitet: Was zu Beginn eines Durchgangs nicht gelöscht ist, wird geladen, was danach nicht verworfen ist, gespeichert.
@@ -42,7 +42,7 @@ const SCENES = {
 const sceneOf = (n) => { const [k, v] = n.split(':'); return typeof SCENES[k] === 'function' ? SCENES[k](v) : SCENES[k]; };
 
 async function shoot(out) {
-  const root = take('baum', process.cwd()), names = take('szenen', ALL.join()).split(','), dev = take('geraet', 'iphone'), q = take('q', dev === 'pc' ? 'high' : 'medium'), only = take('nur', ''), source = flag('shader'), crew = +take('zugleich', '3'), looks = flag('alle') ? Object.keys(DEVICES).flatMap((d) => ['medium', 'high'].map((s) => [d, s])) : [[dev, q]]; mkdirSync(out, { recursive: true });
+  const root = take('baum', process.cwd()), names = take('szenen', ALL.join()).split(','), dev = take('geraet', 'iphone'), q = take('q', dev === 'pc' ? 'high' : 'medium'), only = take('nur', ''), source = flag('shader'), folge = flag('folge'), crew = +take('zugleich', '3'), looks = flag('alle') ? Object.keys(DEVICES).flatMap((d) => ['medium', 'high'].map((s) => [d, s])) : [[dev, q]]; mkdirSync(out, { recursive: true });
   const cacheDir = `node_modules/.vite-last-${process.pid}`, server = await createServer({ root, configFile: `${root}/vite.config.ts`, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir, logLevel: 'error' }); await server.listen(); let bad = 0;
   const browser = await chromium.launch({ args: ARGS }), counter = readFileSync(fileURLToPath(new URL('./bildlast/zaehler.js', import.meta.url)), 'utf8');
   try {
@@ -54,7 +54,7 @@ async function shoot(out) {
       const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set);
       // Weiterlaufen und mitzählen; das letzte Bild entsteht im selben Zug wie das Auslesen, sonst wäre die Leinwand schon geleert
       await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.frame.bind(r); r.frame = (...x) => { f(...x); __last.frame(); }; __last.start(); }, [!!s.film]); await page.evaluate(s.run, COUNT);
-      const report = await page.evaluate(([film, source]) => { __last.stop(); const r = film ? __render : __dev.render; return { ...__last.report([film ? r.back.scene : r.scene], source, r.gl.info.programs), leinwand: `${r.gl.domElement.width}x${r.gl.domElement.height}`, mass: r.perf.pixelRatio }; }, [!!s.film, source]);
+      const report = await page.evaluate(([film, source, folge]) => { __last.stop(); const r = film ? __render : __dev.render; return { ...__last.report([film ? r.back.scene : r.scene], source, r.gl.info.programs, folge), leinwand: `${r.gl.domElement.width}x${r.gl.domElement.height}`, mass: r.perf.pixelRatio }; }, [!!s.film, source, folge]);
       if (only !== 'bild') writeFileSync(`${out}/${key}.json`, JSON.stringify(report, null, 1));
       if (only !== 'zahl') { const url = await page.evaluate(([film]) => { __last.mute(false); if (film) { __still(12); __still(12); } else __dev.step(2, 1 / 30); return document.getElementById('game').toDataURL('image/png'); }, [!!s.film]); writeFileSync(`${out}/${key}.png`, Buffer.from(url.slice(22), 'base64')); }
       await page.close(); console.log(brief(key, report), `${Math.round((Date.now() - t0) / 1000)} s`);
@@ -89,7 +89,7 @@ async function compare(from, to) {
 function show(dir, scene) {
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.json') && (!scene || f.startsWith(file(scene))))) {
     const key = f.slice(0, -5), r = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')); console.log(brief(key, r)); if (!scene) continue;
-    console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher)); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
+    console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge.map(({ folge: _, ...q }) => q)); for (const q of r.durchgaenge) if (q.folge && q.aufrufe > 1) console.log(q.was, q.folge); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher)); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
   }
 }
 const [mode, x, y] = a; let end = 0; if (mode === 'auf' && x) end = await shoot(x); else if (mode === 'gegen' && y) end = await compare(x, y); else if (mode === 'zeig' && x) show(x, y); else { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); end = 1; }

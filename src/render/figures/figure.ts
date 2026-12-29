@@ -1,5 +1,6 @@
 /** Laufzeitfigur: verbindet Modell, Posenlogik, Nachschwingen, Material und Zustandsdarstellung. */
 import * as THREE from 'three';
+import { setTurn, TURN } from '../core/order';
 import { CLASS_IDS, type AnimClip } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
@@ -91,7 +92,7 @@ export class RiggedFigure implements Figure {
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
       const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
     if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile. Eigenes Material je Figur: Three.js zeichnet Deckendes nach Materialnummer, ein gemeinsames frühes käme vor den Boden und verdeckte ihn
-      const pre = (this.pre = new FlatMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })).bindTo(this.skel, this.root, bound)); pre.onBeforeRender = () => pre.geometry.setDrawRange(0, (pre.geometry.userData.body as number) ?? Infinity); pre.onAfterRender = () => pre.geometry.setDrawRange(0, Infinity); this.mesh.renderOrder = 1; }
+      const pre = (this.pre = new FlatMesh(m.geometry, setTurn(new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), TURN.veil)).bindTo(this.skel, this.root, bound)); pre.onBeforeRender = () => pre.geometry.setDrawRange(0, (pre.geometry.userData.body as number) ?? Infinity); pre.onAfterRender = () => pre.geometry.setDrawRange(0, Infinity); this.mesh.renderOrder = 1; }
     probe(!!m.ghost, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = (q as { outline?: string }).outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; if (m.pelt) u.uPelt.value.set(m.pelt); u.uCoronaK.value = (q as { outline?: string }).outline === 'depth' ? 0 : 1; // Kontur und Goldkante kommen dann aus dem Kantenpass
