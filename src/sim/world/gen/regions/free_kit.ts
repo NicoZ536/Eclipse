@@ -67,15 +67,18 @@ const TALL: Partial<Record<PropKind, number>> = {
 const SPOTS: readonly (readonly [number, number])[] = [[-7, 4.4], [7, 4.4], [-4.8, 5.8], [4.8, 5.8], [-8.8, 2], [8.8, 2], [-9.6, -0.6], [9.6, -0.6], [-6, 7.2], [6, 7.2], [0, 6.4]];
 /** Stünde hier etwas Hohes zwischen der Kamera und einem Ding zum Benutzen? */
 const veils = (c: MapCanvas, x: number, z: number) => c.interactables.some((i) => { if (i.kind === 'breakable') return false; const dx = x - i.x, dz = z - i.z, along = (dx + dz) * D; return along > -0.5 && along < 5 && Math.abs(dx - dz) * D < 2.4; });
-/** Steht hier nichts Festes? Ein Bogen braucht eine freie Öffnung, sonst klemmt Hausrat unter ihm */
-const clear = (c: MapCanvas, x: number, z: number, r: number) => !c.props.some((q) => q.collide > 0 && Math.abs(q.x - x) < r + q.collide && Math.abs(q.z - z) < r + q.collide);
+/** Ein Bogen braucht eine freie Öffnung: kein Hausrat darunter, keine Mauer darin */
+const clear = (c: MapCanvas, x: number, z: number, r: number) => { for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (c.solid[c.idx(x + a * r * 0.6, z + b * r * 0.6)]) return false; return !c.props.some((q) => q.collide > 0 && Math.abs(q.x - x) < r + q.collide && Math.abs(q.z - z) < r + q.collide); };
+/** Einrichtung gehört in den Raum, nicht hinter seine Mauer */
+const INDOORS = /^(hearth|bookshelf|archive_shelf|bunk|child_bed|table|long_table|feast|loom|bath_tub|bread_oven|wine_press|printing_press|drafting_table|weapon_rack)$/;
+const behind = (c: MapCanvas, x: number, z: number) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => { const i = c.idx(x + a!, z + b!); return c.solid[i] && c.fill[i] !== SOLID.void && c.fill[i] !== SOLID.water; });
 /** Jeder Ort braucht etwas, woran man ihn erkennt. Stand sein Wahrzeichen einem Ausgang im Weg, kommt eines aus `kinds` an die nächste gute Stelle im Bild. */
 export function crown(c: MapCanvas, p: Plan, kinds: readonly (readonly [PropKind, number])[], /** auch ins Wasser oder über den Abgrund; nicht im Nebelmeer, dort hielte das Boot es für eine Klippe */ inSolid = true, /** hat schon eines, das hier nicht als hoch gilt */ has: (r: GenRoom) => boolean = () => false) {
-  const used = kinds.map(() => 0);
+  const used = kinds.map(() => 0); c.removeProps((q) => INDOORS.test(q.kind) && behind(c, q.x, q.z));
   for (const r of p.rooms) {
     if (!FREE.has(r) || has(r)) continue; const seen = c.props.some((q) => { const min = TALL[q.kind]; if (min === undefined || q.scale < min - 0.01) return false; const dx = q.x - r.x, dz = q.z - r.z, rt = (dx - dz) * D, up = (-dx - dz) * D; return Math.abs(rt) < 11 && up > -3 && up < 8.2; }); if (seen) continue;
     const start = (r.id * 5 + (r.x & 7)) % kinds.length, turn = kinds.map((_, i) => (start + i) % kinds.length).sort((a, b) => used[a]! - used[b]!) /* zuerst, was auf dieser Karte noch nicht steht */, first = r.x & 1;
-    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (kind in OPENWORK && !clear(c, x, z, 2.4 * scale)) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
+    spot: for (let i = 0; i < SPOTS.length; i++) { const [rt, up] = SPOTS[i ^ (i < 10 ? first : 0)]!, x = r.x + (rt - up) * D, z = r.z + (-rt - up) * D; if (veils(c, x, z)) continue; for (const n of turn) { const [kind, scale] = kinds[n]!; if (kind in OPENWORK && !clear(c, x, z, 2.4 * scale)) continue; if (INDOORS.test(kind) && c.solid[c.idx(x, z)]) continue; if (c.prop(kind, x, z, { rot: BACK + Math.PI - Math.sign(rt) * 0.25, scale, tall: true, inSolid })) { used[n]!++; break spot; } } }
   }
 }
 /** Flachwasser, das nach dem Malen der Wege nur noch ein schmaler Streifen ist, wird wieder Boden: Sonst sähe es aus wie ein Riss */

@@ -78,7 +78,7 @@ function atHand(m: LevelMap): LevelMap {
   }
   return to.size ? { ...m, ...(body.size ? { props: m.props.map((p) => { const i = body.get(p), at = i && to.get(i); return at ? { ...p, ...at } : p; }) } : {}), interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(poles(brim(foothold(reveal(next))))); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(moored(beds(poles(brim(foothold(reveal(next))))))); };
 
 /** An der Kette läuft um jede Plattform ein Geländer. Was auf der Kante steht, drängt es hinaus in die Luft oder reißt eine Lücke: Kleines Gut rückt bis hinter die Schiene. */
 const RAIL = 0.5, CURB = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const;
@@ -93,7 +93,32 @@ function brim(m: LevelMap): LevelMap {
   props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
   things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && (near(s) || used.some((o) => o !== i && o.kind === 'landing' && jammed(s, thingSpot(o)!)))) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
   for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of s.thing ? [...INCHES, 1.7, 2.3, 3] : INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
+  /* Kein Stück darf beim Rücken einen Durchgang zustellen: Dann bleibt alles Feste, wo es stand */ if ([...to].some(([n]) => m.props[n]!.collide > 0)) {
+    const seen = walked(m), after = walked(swap(m, to)), shut = [...m.interactables, ...m.rooms].filter((g) => nearby(m, seen, g) && !nearby(m, after, g)); let cut = 0; for (let i = 0; i < seen.length; i++) if (seen[i] && !after[i]) cut++;
+    if (shut.length || cut > 60) for (const n of [...to.keys()]) if (m.props[n]!.collide > 0) to.delete(n);
+  }
   const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
+}
+/** Bewuchs darf ineinander wachsen, eingefasste Beete nicht: Ein verstreutes, das in ein anderes ragt, entfällt. Schilf wächst nicht mitten aus Dielen. */
+function beds(m: LevelMap): LevelMap {
+  const kept: Spot[] = [], gone = new Map<number, null>(), planks = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !m.solid[i] && m.ground[i] === GROUND.wood; };
+  m.props.forEach((p, n) => { if ((p.kind === 'reeds' || p.kind === 'kelp') && !p.hidden && [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([a, b]) => planks(p.x + a!, p.z + b!))) { gone.set(n, null); return; } const s = p.kind === 'flower_bed' && !p.hidden ? propSpot(p, true) : null; if (!s) return; if (kept.some((o) => close(o, s) > 0.12)) gone.set(n, null); else kept.push(s); });
+  return gone.size ? swap(m, gone) : m;
+}
+/** Ein Boot, das im Becken schwimmt, liegt nicht mit dem Rumpf auf dessen Kante: Es rückt ganz ins Wasser, in kleinen Becken ist es ein kleineres. */
+const CURBS = 0.35;
+function moored(m: LevelMap): LevelMap {
+  if (m.regionId !== 'sanctum' && m.regionId !== 'mistsea') return m;
+  const deep = (x: number, z: number) => { const i = Math.floor(z) * m.w + Math.floor(x); return !!m.solid[i] && m.fill[i] === SOLID.water; }, to = new Map<number, PropPlacement>(), others = m.props.flatMap((p) => (p.kind === 'boat' || p.hidden || loose(p.kind) ? [] : propSpot(p, true) ?? []));
+  const dry = (s: Spot) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape; let on = 0; for (let i = 0; i < S.bits.length; i++) if (S.bits[i]! & 7) { const x = s.x + S.xs[i]! * c + S.zs[i]! * n, z = s.z + S.zs[i]! * c - S.xs[i]! * n; /* samt der gemauerten Einfassung */ if (!deep(x - CURBS, z) || !deep(x + CURBS, z) || !deep(x, z - CURBS) || !deep(x, z + CURBS)) on++; } return on / S.bits.length; };
+  m.props.forEach((p, n) => {
+    if (p.kind !== 'boat' || p.hidden || !deep(p.x, p.z)) return; const s = propSpot(p, true); if (!s || dry(s) < 0.02) return; const near = others.filter((o) => hypot(o.x - p.x, o.z - p.z) < 9);
+    for (const k of [1, 0.85, 0.72, 0.6]) for (const r of [0, 0.4, 0.8, 1.2, 1.7, 2.3]) for (let t = 0; t < (r ? TURNS : 1); t++) {
+      const a = (t / TURNS) * Math.PI * 2; s.scale = p.scale * k; s.x = p.x + exact.sin(a) * r; s.z = p.z + exact.cos(a) * r; if (s.scale < 0.6 || dry(s) >= 0.02 || near.some((o) => jammed(o, s))) continue;
+      to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale, collide: p.collide * k }); return;
+    }
+  });
+  return to.size ? swap(m, to) : m;
 }
 /** Leinen und Wimpel stehen auf zwei dünnen Pfosten. Die Umrisse sind dafür zu grob: Hier darf kein Pfosten in einem Tisch, Bogen oder Bottich stecken, sonst rückt die ganze Leine oder entfällt. */
 const LINE = /^(bunting|laundry|lamp_line|cloth_line)$/;
@@ -124,7 +149,7 @@ function foothold(m: LevelMap): LevelMap {
     search: for (let r = 0.3; r <= 3.6; r += 0.3) for (let k = 0; k < TURNS; k++) {
       const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; if (abyss(s.x, s.z) || hang(s) > FIRM || !all.free(s, HINT)) continue;
       // Kein Weg darf dadurch enger werden: Was an Laufwegen läge, sucht weiter
-      const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 1.2)) || !passable(m, to, q, n, before, used)) continue;
+      const q = { ...p, x: s.x, z: s.z }, own = bodiesOf(q); if (own.some((b) => bodyDist(b, m.spawn.x, m.spawn.z) < 3 || used.some((i) => bodyDist(b, i.x, i.z) < 2.1)) || !passable(m, to, q, n, before, used)) continue;
       to.set(n, q); all.add(s); break search;
     }
   }
