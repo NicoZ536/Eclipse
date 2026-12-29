@@ -323,6 +323,20 @@ function restore(d, { marks, box, most = 0.03 }) {
   return own.length;
 }
 
+/**
+ * Bodenlange Bahnen (`hem` = Namensanfänge der Ketten): Endet die Spitze unter dem Boden, muss sich das letzte Glied immer umlegen, und der Saum klappt mal hierhin, mal dorthin.
+ * Die Gelenke rücken entlang der Bahn zusammen, bis die Spitze auf der Höhe `floor` endet. Das Netz bleibt in Ruhe, wie es ist: Es versetzt nur die Drehpunkte.
+ */
+function seatHem(d, { hem, floor = 0.05 }) {
+  let done = 0; const { bones, pos, tips = {} } = d.fit;
+  for (const [name, tip] of Object.entries(tips)) {
+    if (!hem.some((h) => name.startsWith(h)) || tip[1] >= floor - 1e-4) continue; const own = bones.flatMap((b, i) => (b.startsWith(name) && /^\d+$/.test(b.slice(name.length)) ? [i] : [])), root = pos.slice(own[0] * 3, own[0] * 3 + 3), k = (root[1] - floor) / (root[1] - tip[1]), near = (v, a) => Math.round((root[a] + (v - root[a]) * k) * 1e5) / 1e5;
+    for (const i of own.slice(1)) { const at = d.bones.indexOf(bones[i]); for (let a = 0; a < 3; a++) { pos[i * 3 + a] = near(pos[i * 3 + a], a); if (at >= 0) d.rest[at * 3 + a] = pos[i * 3 + a]; } }
+    tips[name] = tip.map(near); done++;
+  }
+  return done;
+}
+
 /** Gleiche Farbflächen und Punkte, die sich danach in nichts unterscheiden, zusammenlegen: kleinere Datei, dasselbe Bild. Harte Kanten sind getrennte Punkte am selben Ort mit eigener Richtung: Sie bleiben getrennt, sonst werden sie rund */
 function tidy(d) {
   const first = new Map(), to = d.looks.map((l, i) => { const key = JSON.stringify(Object.entries(l).sort(([a], [b]) => (a < b ? -1 : 1))); if (!first.has(key)) first.set(key, i); return first.get(key); }), seen = new Map(), at = new Uint32Array(d.n);
@@ -359,6 +373,7 @@ await withTools(async (load) => {
     cut: (d, f) => cutOut(d, f),
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
+    hem: (d, f) => seatHem(d, f),
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
