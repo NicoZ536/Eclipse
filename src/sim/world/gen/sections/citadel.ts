@@ -52,7 +52,7 @@ export const CITADEL: Site[] = [
   draw('cit_dark', { place: 'Im zerbrochenen Kreuzgang', w: 138, h: 136, start: 'S', marks: 'A C E', end: 'E', links: 'S-A A-B B-C C-D D-E E~F F~S',
     nodes: { S: ['start', 68, 110, 9], A: ['key', 29, 107, 12], B: ['side', 29, 69, 8.5], C: ['key', 29, 31, 12], D: ['fight', 68, 31, 10], E: ['key', 107, 31, 13], F: ['side', 107, 72, 8.5] } }, true),
   // Ein Blitz aus Spalten im Fels
-  draw('cit_crystals', { place: 'In der Kristallgrotte', w: 124, h: 172, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E',
+  draw('cit_crystals', { place: 'In der Kristallgrotte', w: 124, h: 172, start: 'S', marks: 'A C D', end: 'E', sway: 1.4, links: 'S-A A-B B-C C-D D-E',
     nodes: { S: ['start', 96, 21, 9], A: ['key', 72, 51, 13], B: ['side', 42, 74, 9], C: ['key', 78, 88, 13], D: ['key', 55, 120, 13], E: ['fight', 28, 146, 11] } }),
   // Waben: Räume dicht an dicht um den großen Kessel
   draw('cit_poison', { place: 'Im Sudhaus der Akolythen', w: 134, h: 136, start: 'S', marks: 'A C D', end: 'E', links: 'S-A A-B B-C C-D D-E',

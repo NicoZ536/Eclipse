@@ -60,8 +60,8 @@ const MOVES: readonly [AnimClip, readonly number[]][] = [['run', [30, 38, 46]], 
 const SETTLED = 40;
 export interface Stand { /** wie die Figur im Spiel dasteht: Die Ruhelage des Netzes zeigt niemand, dort liegt manches Teil lose daneben */ idle: Pose; moves: Pose[] }
 /** Haltungen des ganzen Skeletts aus dem laufenden Spielcode */
-export function standOf({ id, look }: Subject, /** nur im Stand */ still = false): Stand {
-  const boss = !look && !id.startsWith('npc_') && !(id in FILM), film = FILM[id] as (() => FigureModel) | undefined, chance = Math.random; let seed = 7, seq = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+export function standOf({ id, look }: Subject, /** nur im Stand */ still = false, /** Startwert des Zufalls */ start = 7): Stand {
+  const boss = !look && !id.startsWith('npc_') && !(id in FILM), film = FILM[id] as (() => FigureModel) | undefined, chance = Math.random; let seed = start, seq = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const a = { ...IDLE_ACTOR, kind: look ? 'player' : 'enemy', defId: id, look, stats: { maxHp: 100 }, hp: 100, boss: boss ? { id, phase: 1, phases: 3, transition: 0 } : null } as unknown as Actor;
   try {
     const filmed = film?.(); if (filmed) bakeNow(filmed.geometry);

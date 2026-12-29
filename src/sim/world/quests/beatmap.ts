@@ -7,6 +7,7 @@ import { looksOf } from '../../../data/quests/beats/looks';
 import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
 import type { Stage } from '../gen/stage';
+import { bars } from '../shared';
 import { flood, gateOn, reached, stampGates, walkMask } from '../gen/walk';
 import { QuestBeats, beatId, optsOf, preyAt, type BeatPlan } from './beats';
 
@@ -69,7 +70,8 @@ export function beatWays(q: QuestSpec, region: string, c: MapCanvas, plan: Plan,
     // Nichts, was vorher dran ist, darf dahinter liegen
     mask ??= walkMask(c, 0.5); const seen = flood(stampGates(mask.slice(), c, 0.5, [...shut, g]), c.w, plan.start.x, plan.start.z), needs = [...marks.slice(0, n + 1).map((m) => ({ x: m.x, z: m.z, d: m.core + 3 })), ...c.interactables.filter((i) => ((i.kind === 'beat' && i.data.look) || i.kind === 'quest') && i.roomId === r.id).map((i) => ({ x: i.x, z: i.z, d: i.radius + 1 }))];
     if (needs.some((o) => !reached(seen, c.w, o.x, o.z, o.d))) return;
-    const twin = c.gates.findIndex((o) => o.roomId === r.id && dist(o.x, o.z, g.x, g.z) < 3), at = twin >= 0 ? twin : c.gates.push({ ...g, roomId: undefined }) - 1; if (twin >= 0) Object.assign(c.gates[twin]!, { closed: true, look });
+    const twin = c.gates.findIndex((o) => bars(o, r.id) && dist(o.x, o.z, g.x, g.z) < (o.also === undefined ? 3 : 6)), at = twin >= 0 ? twin : c.gates.push({ ...g, roomId: undefined }) - 1;
+    /* Steht dort ein gemeinsames Tor, gehört es ab jetzt dem Ablauf und weiter dem Nachbarraum */ if (twin >= 0) { const t = c.gates[twin]!; Object.assign(t, { closed: true, look }, t.also === r.id ? { roomId: r.id, also: t.roomId } : {}); }
     c.interactables.push({ kind: 'beat', x: g.x, z: g.z, rot: g.rot, radius: 1.2, state: 0, prompt: '', hold: 0, roomId: r.id, data: { beat: n, role: 'way', k: 0, look: '', gate: at } });
   });
 }

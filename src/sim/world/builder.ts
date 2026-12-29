@@ -22,6 +22,7 @@ import { finalize } from './gen/validate';
 import { withCloths } from './early';
 import './gen/outlineData';
 import { firm } from './gen/firm';
+import { ashore } from './gen/ashore';
 import { dryFeet } from './gen/shore';
 import { trim } from './gen/trim';
 import { trodden } from './gen/trodden';
@@ -41,7 +42,7 @@ export function generateLevel(spec: MapSpec): LevelMap {
   return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
 }
 /** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
-export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(firm(trim(m, o))));
+export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)))));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
