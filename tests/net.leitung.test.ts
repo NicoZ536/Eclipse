@@ -28,6 +28,11 @@ describe('Schlechte Leitung', () => {
   it('hält auch Aussetzern stand: Die Figur wartet auf ihre Eingaben und holt sie nach', () => {
     const r = rig(line(150, 40, 0.01), 'shade'); r.run(2); const a = shifted(r); let held = 0; r.run(20, walk, () => { if (r.host.world.held.has(r.link.player.id)) held++; }); expect(held, 'es gab Aussetzer').toBeGreaterThan(30); expect(a()).toBeLessThan(0.3);
   });
+  it('rechnet auf dem Gerät mit genau der Eingabe, die beim Server ankommt', () => {
+    const r = rig(line(100, 20)), used: string[] = [], came: string[] = [], c = r.client as any, step = c.pred.stepPredicted.bind(c.pred), w = r.host.world, id = r.link.player.id; c.pred.stepPredicted = (...x: unknown[]) => { const i = c.pred.inputs.get(c.me.id); used.push(JSON.stringify([i.seq, i.mx, i.mz, i.aimX, i.aimZ, i.buttons])); step(...x); };
+    const take = (r.link as any).take.bind(r.link); (r.link as any).take = (x: PlayerInput) => { take(x); const i = w.inputs.get(id)!; came.push(JSON.stringify([i.seq, i.mx, i.mz, i.aimX, i.aimZ, i.buttons])); };
+    r.run(3, (t) => ({ mx: Math.sin(t * 1.3), mz: Math.cos(t * 1.3), aimX: r.link.player.x + Math.sin(t), aimZ: r.link.player.z + Math.cos(t), buttons: BTN.sprint })); const known = new Set(used); expect(came.length).toBeGreaterThan(120); expect(came.filter((x) => !known.has(x))).toEqual([]);
+  });
   it('schenkt niemandem Schritte: Wer eine Lücke nachholt, war danach nicht weiter als ohne sie', () => {
     const go = (hold: boolean) => { const r = rig(line(60, 0)), t = r.transport(); r.run(1.5); const from = { x: r.link.player.x, z: r.link.player.z }, receive = t.onFast!, kept: Uint8Array[] = []; const walkOn = () => ({ mx: 0.3 }); if (hold) t.onFast = (b) => kept.push(b); r.run(0.35, walkOn); if (hold) { t.onFast = receive; for (const b of kept) receive(b); } r.run(1.5, walkOn); return Math.hypot(r.link.player.x - from.x, r.link.player.z - from.z); };
     const free = go(false), late = go(true); expect(free).toBeGreaterThan(1.5); expect(late).toBeLessThanOrEqual(free + 0.05); expect(late).toBeGreaterThan(free - 0.15);

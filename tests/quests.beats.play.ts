@@ -1,4 +1,4 @@
-/** Bot spielt Abläufe in echten Aufträgen: `BEAT=winch,nest ART=traces REGION=woods CLS=guardian PARTY=4 PART=1/4 npx vite-node tests/quests.beats.play.ts`. Je Ablauf drei Ziele; `b` = Dauer jedes Ablaufs in s. */
+/** Bot spielt Abläufe in echten Aufträgen: `BEAT=winch,nest ART=traces REGION=woods CLS=guardian PARTY=4 PART=1/4 npx vite-node tests/quests.beats.play.ts`. Je Ablauf drei Ziele; `b` = Dauer jedes Ablaufs in s, solange jemand dort ist: Läuft der Bot zwischendurch einem Fund im Nachbarraum nach, zählt das nicht. */
 import './helpers';
 import { CLASS_IDS, type ClassId, type RegionId } from '../src/contracts/ids';
 import type { QuestKind } from '../src/contracts/sim';
@@ -15,7 +15,7 @@ export function playBeat(beat: string, kind: QuestKind, k: number, o: Partial<Pa
   const [region, site] = PLACES[k]!, t = textFor(kind, region), begun: Record<number, number> = {}, took: Record<number, number> = {}, own = kind === 'hunt' ? { foe: t?.foe } : {};
   // Die Angaben des Textes gehören zu seinen eigenen Abläufen: Ein Name fürs Duell würde hier sonst zur Brut
   const acts = t?.acts; if (t) delete t.acts; let r: ReturnType<typeof playRun>;
-  try { r = playRun({ region, seed: 101, cls: 'guardian', maxMin: 14, level: Regions.get(region).level + (k > 1 ? 3 : 1), quest: kindSpec(kind, region, site, { beats: [beat, beat, beat], ...(t ? { id: t.id } : {}), ...own }), ...o, watch: (w, me, ev) => { for (const n of [0, 1, 2]) { const b = beatAt(w, n); if (b?.phase === 'run') begun[n] ??= w.state.time; if (b?.phase === 'done' && begun[n] !== undefined) took[n] ??= Math.round(w.state.time - begun[n]!); } o.watch?.(w, me, ev); } }); } finally { if (t && acts) t.acts = acts; }
+  try { r = playRun({ region, seed: 101, cls: 'guardian', maxMin: 14, level: Regions.get(region).level + (k > 1 ? 3 : 1), quest: kindSpec(kind, region, site, { beats: [beat, beat, beat], ...(t ? { id: t.id } : {}), ...own }), ...o, watch: (w, me, ev) => { for (const n of [0, 1, 2]) { const b = beatAt(w, n); if (b?.phase === 'run') { begun[n] ??= 0; if (w.players.some((p) => Math.hypot(p.x - b.room.x, p.z - b.room.z) < b.room.r + 12)) begun[n]! += 1 / 60; } if (b?.phase === 'done' && begun[n] !== undefined) took[n] ??= Math.round(begun[n]!); } o.watch?.(w, me, ev); } }); } finally { if (t && acts) t.acts = acts; }
   return { r, took: Object.values(took) };
 }
 if (env.BEAT) {

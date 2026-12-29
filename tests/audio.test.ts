@@ -156,6 +156,10 @@ describe('Laute', () => {
   it('verwirft den Laut einer überholten Zeile, der spät geladen ist', async () => {
     voiced('A', 'B'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(line('A'), g); a.handle(line('B'), g); await flush(); await go(); expect(files()).toEqual(['B.mp3']); expect(stopped('B.mp3')).toBe(false);
   });
+  it('bricht die Sperre des Telefons das Dekodieren ab, hat die Person danach ihre Stimme wieder; läuft ein Laut dabei, klingt er weiter und nicht doppelt', async () => {
+    let ms = 1000; vi.spyOn(performance, 'now').mockImplementation(() => ms); voiced('A', 'B'); const g = session(), a = createAudio(); await tap(a); await frames(a, g, 'game', 1); const good = ctx.decodeAudioData; ctx.decodeAudioData = async () => { throw new Error('EncodingError'); }; await hide(true); a.handle(line('A'), g); await flush(); expect(files()).toEqual([]);
+    ctx.decodeAudioData = good; await hide(false); ms += 5000; ctx.currentTime += 15; a.handle(line('A'), g); await flush(); expect(files()).toEqual(['A.mp3']); await hide(true); await hide(false); await frames(a, g, 'game', 30); expect(files()).toEqual(['A.mp3']); expect(stopped('A.mp3')).toBe(false);
+  });
   it('eine während des Ladens erneut gezeigte Zeile macht genau einen Laut', async () => {
     voiced('A'); const go = slow('A.mp3'), g = session(), a = createAudio(); await tap(a); a.handle(line('A'), g); a.handle(line('A'), g); await go(); expect(files()).toEqual(['A.mp3']); expect(fetches).toEqual(['A.mp3']);
   });

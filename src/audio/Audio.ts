@@ -184,7 +184,7 @@ class AudioEngine implements AudioApi {
       ...(region ? this.sensing.read(g!, me, room) : undefined), secrets: s?.run.secrets, mark: music?.mark, bar: music?.barTime, once: piece?.loops[0] ? piece.loops[0][1] / 48000 : undefined, ready: this.bankHas,
     });
     for (const n of score.accents.names) if (MANIFEST.sfx[n] && !this.bank.has(n)) this.preload.ask(n); // bis zu seinem Schlag ist er dekodiert
-    this.player.key = score.key; const next = score.take(now, music?.mark); if (next) this.accent(next, now);
+    this.player.key = score.key; const next = score.take(now, music?.mark, undefined, this.bankHas); if (next) this.accent(next, now);
     let file = MANIFEST.music[want.piece]; if (boss && music && !music.usable(file)) file = MANIFEST.music.boss;
     // Der Pegel folgt der Schicht erst, wenn sie einsetzt
     if (now >= want.at) this.level = want.level; music?.want(file, !/^(victory|defeat)$/.test(want.piece), dbToGain(trimOf(want.piece, this.level, want.section)), dt, want, want.cut ? 3 / DEATH.cut : undefined); music?.voice(want);
