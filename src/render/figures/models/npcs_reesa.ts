@@ -24,8 +24,8 @@ const HAIR: HairShape = { over: true, wavy: 0.013, front: 0.2, back: 0.27, tuck:
 export const reesa: Builder = (_l, detail) => {
   const rig = bipedRig(body({ shW: 0.168, hipW: 0.099, spine: 0.12, chest: 0.16, neckH: 0.222, neck: 0.078, shH: 0.165, head: 0.238, armU: 0.265, armL: 0.25, legU: 0.43, legL: 0.425, ankle: 0.085, foot: 0.155 })), h = rig.body.hipH, n = rig.at('neck'), H = rig.body.head;
   const robe = { y0: h + 0.085, y1: 0.13, r0: [0.118, 0.1] as [number, number], r1: [0.27, 0.27] as [number, number], n: 7, segs: 3 }, rc = skirtChains(rig, robe), locks = hairChains(rig, HAIR); faceBones(rig); for (const g of [1, -1]) rig.bone(g > 0 ? 'x_ruffL' : 'x_ruffR', 'chest', [0.1 * g, n[1] - 0.045, -0.005]); rig.bone('x_ruffB', 'chest', [0, n[1] - 0.045, -0.035]); // Mitte des Kragens
-  // Laterne pendelt am Griff, der Schlüsselbund an der linken Hüfte
-  const grip = rig.at('wpnR'), ring: V3 = [0.142, h + 0.075, 0.1]; rig.bone('x_lamp', 'wpnR', grip); rig.chain('schluessel', 'hips', [ring, add(ring, [0.03, -0.1, 0.02]), add(ring, [0.05, -0.24, 0.03])], { stiff: 0.03, gravity: 12, drag: 2.6, pad: 0.1, radial: [0.8, 0, 0.6] });
+  // Laterne pendelt am Griff, der Schlüsselbund rechts am Gürtel: Dort kommt keine Hand vorbei
+  const grip = rig.at('wpnR'), ring: V3 = [-0.133, h + 0.235, 0.022]; rig.bone('x_lamp', 'wpnR', grip); rig.chain('schluessel', 'hips', [ring, add(ring, [-0.02, -0.1, 0.002]), add(ring, [-0.044, -0.24, 0.004])], { stiff: 0.03, gravity: 12, drag: 2.6, pad: 0.045, radial: [-1, 0, 0.12] });
   const s = new Sculpt(rig, detail), form = { chest: 0.95, waist: 0.84, depth: 0.94, bust: 0.55, muscle: 0.3 }, core = trunk(s, form);
   const coat = cloth('#b2503f', '#93392f', { noise: 0.2 }), wool = cloth('#e3cfa6', '#c8ab78', { noise: 0.12 }), honey = cloth('#dba750', '#bd8236', { noise: 0.14, raw: true }), linen = cloth('#ead3a2', '#d0b27c'), hide = leather('#5a3c2a', '#3c281e'), gold = metal('#d6a94c', '#a87c30', { noise: 0.1 }), fine: Paint = { c: '#e2b659', raw: true, noise: 0, ao: false, glow: 0.35 }, skin: Paint = { c: REESA_FACE.tone, raw: true, noise: 0.03, stipple: true, ao: false, glow: 0.6 };
   // Der Körper kommt aus der Modelldatei; was nicht in `keep` steht, sieht man nur, solange sie lädt.
@@ -49,11 +49,15 @@ export const reesa: Builder = (_l, detail) => {
   // Schlüsselbund: Ring und drei große Schlüssel
   s.keep(() => {
     const K = ['schluessel0', 'schluessel1'], key = (p: V3, roll: number, yaw: number, z: number, pa: Paint) => s.at(p, [0, yaw, roll], z, () => { hoop(s, [0, -0.03, 0], [0.024, 0.026], 0.0075, pa, K[1]!, { n: 9, line: false }); s.tube([[0, -0.054, 0], [0, -0.158, 0]], 0.0075, pa, { skin: K[1]!, seg: 5, steps: 1, noOcc: true, line: false }); for (const [y, l] of [[-0.122, 0.026], [-0.15, 0.034]] as const) box(s, [l * 0.5, y, 0], [l * 0.5, 0.0085, 0.007], pa, K[1]!, { line: false }); });
-    hoop(s, add(ring, [0.022, -0.05, 0.014]), 0.05, 0.007, gold, K[0]!, { rot: [0, 0.95, 0], n: 14 }); const pale: Paint = { c: '#d9d3c2', c2: '#aaa79c', noise: 0.08, ao: false }; key(add(ring, [0.036, -0.09, 0.024]), 0.2, 0.75, 1.3, fine); key(add(ring, [0.034, -0.094, 0.01]), -0.04, 1.0, 1.55, pale); key(add(ring, [0.03, -0.09, -0.004]), -0.26, 1.2, 1.2, gold);
+    // Lederschlaufe um den Gürtel, darin der Ring
+    s.tube([[0.02, 0.004, 0], [0.004, 0.03, 0], [-0.008, 0.012, 0.001], [-0.01, -0.02, 0.001], [0.004, -0.03, 0]].map((p) => add(ring, p as V3)), 0.0095, hide, { skin: 'hips', seg: 6, steps: 3, noOcc: true });
+    hoop(s, add(ring, [-0.012, -0.062, 0.001]), 0.044, 0.006, gold, K[0]!, { rot: [0, -PI / 2, 0], n: 14 }); const pale: Paint = { c: '#d9d3c2', c2: '#aaa79c', noise: 0.08, ao: false }; key(add(ring, [-0.022, -0.096, -0.02]), 0.2, -1.75, 1.15, fine); key(add(ring, [-0.03, -0.102, 0.001]), -0.04, -1.5, 1.35, pale); key(add(ring, [-0.022, -0.096, 0.022]), -0.24, -1.3, 1.05, gold);
   });
   // Laterne: Messingkäfig um den leuchtenden Splitter
   s.keep(() => {
-    const L = 'x_lamp', at = (y: number): V3 => add(grip, [0, y, 0]), light = glow('#ffcf74', 1); hoop(s, at(-0.012), 0.03, 0.005, gold, L, { n: 12 }); lathe(s, at(-0.15), [[0.074, 0], [0.09, 0.01], [0.066, 0.042], [0.022, 0.074], [0.012, 0.1]], gold, L, { seg: 8 }); lathe(s, at(-0.338), [[0.066, 0], [0.086, 0.012], [0.08, 0.032], [0.05, 0.04]], gold, L, { seg: 8 });
+    const L = 'x_lamp', /** so viel Luft zwischen Hand und Dach */ drop = 0.075, at = (y: number): V3 => add(grip, [0, y - drop, 0]), light = glow('#ffcf74', 1);
+    s.tube([[0, -0.142, -0.074], [0, -0.06, -0.072], [0, 0.03, -0.054], [0, 0.07, -0.03], [0, 0.075, 0], [0, 0.07, 0.03], [0, 0.03, 0.054], [0, -0.06, 0.072], [0, -0.142, 0.074]].map(([x, y, z]): V3 => add(at(0), [x!, y!, z!])), 0.0048, gold, { skin: L, seg: 5, steps: 3, noOcc: true }); // Tragbügel durch die Faust
+    lathe(s, at(-0.15), [[0.074, 0], [0.09, 0.01], [0.066, 0.042], [0.022, 0.074], [0.012, 0.1]], gold, L, { seg: 8 }); lathe(s, at(-0.338), [[0.066, 0], [0.086, 0.012], [0.08, 0.032], [0.05, 0.04]], gold, L, { seg: 8 });
     for (let i = 0; i < 5; i++) { const a = (i / 5) * 2 * PI + 0.4, x = Math.sin(a), z = Math.cos(a); s.tube([at(-0.3), at(-0.225), at(-0.145)].map((p, k): V3 => [p[0] + x * [0.07, 0.092, 0.072][k]!, p[1], p[2] + z * [0.07, 0.092, 0.072][k]!]), 0.0052, gold, { skin: L, seg: 4, steps: 3, noOcc: true }); } s.gem(at(-0.222), 0.036, 0.074, light, { skin: L, seg: 6, noOcc: true, line: false });
   });
   // Kopf und Haar
