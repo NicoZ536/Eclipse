@@ -37,7 +37,7 @@ const nearby = (m: LevelMap, seen: Uint8Array, g: { x: number; z: number }) => {
 const sought = (i: LevelMap['interactables'][number]) => i.kind !== 'breakable' && i.kind !== 'secret_wall' && (i.kind !== 'beat' || !!i.data.look);
 const loot = (i: LevelMap['interactables'][number]) => (i.kind === 'resource' || i.kind === 'lore') && !i.data.event;
 /** Steht Hohes zwischen der Kamera und einem Ziel, tritt seine niedrige Fassung an die Stelle, ohne Platz dafür entfällt es. Bauten bleiben, Wahrzeichen weichen nur dem, was man bedienen muss; Fundstücke rücken in `atHand` selbst beiseite. */
-const worked = (i: LevelMap['interactables'][number]) => i.kind === 'beat' || i.kind === 'quest';
+const worked = (i: LevelMap['interactables'][number]) => i.kind === 'beat' || i.kind === 'quest' || i.kind === 'sealed_gate';
 function reveal(m: LevelMap, only: Limits['only'] = () => true): LevelMap {
   const goals = m.interactables.filter(sought), to = new Map<PropPlacement, PropPlacement | null>();
   for (const g of goals) {
