@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import type { FigureModel } from '../../figures/model';
 
-export interface Vert { /** Ruhelage */ x: number; y: number; z: number; /** Gewicht an einem Knochen oder dessen Kindern */ on(bone: number): boolean }
+export interface Vert { /** Ruhelage */ x: number; y: number; z: number; /** Farbe */ r: number; g: number; b: number; /** Gewicht an einem Knochen oder dessen Kindern */ on(bone: number): boolean }
 /** `drop`: gehört dieser Punkt zum Teil? Eine Fläche fällt weg, wenn alle ihre Ecken dazugehören. */
 export function without(m: FigureModel, drop: (v: Vert) => boolean): FigureModel {
-  const g = m.geometry, P = g.getAttribute('position'), J = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'), par = m.rig.parent, out = new Uint8Array(P.count); let i = 0;
-  const v: Vert = { x: 0, y: 0, z: 0, on: (bone) => { let k = 0, best = -1; for (let c = 0; c < 4; c++) { const w = W.getComponent(i, c); if (w > k) { k = w; best = J.getComponent(i, c); } } for (let b = best; b >= 0; b = par[b]!) if (b === bone) return true; return false; } };
-  for (; i < P.count; i++) { v.x = P.getX(i); v.y = P.getY(i); v.z = P.getZ(i); out[i] = drop(v) ? 1 : 0; }
+  const g = m.geometry, P = g.getAttribute('position'), J = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'), K = g.getAttribute('color'), par = m.rig.parent, out = new Uint8Array(P.count); let i = 0;
+  const v: Vert = { x: 0, y: 0, z: 0, r: 0, g: 0, b: 0, on: (bone) => { let k = 0, best = -1; for (let c = 0; c < 4; c++) { const w = W.getComponent(i, c); if (w > k) { k = w; best = J.getComponent(i, c); } } for (let b = best; b >= 0; b = par[b]!) if (b === bone) return true; return false; } };
+  for (; i < P.count; i++) { v.x = P.getX(i); v.y = P.getY(i); v.z = P.getZ(i); v.r = K.getX(i); v.g = K.getY(i); v.b = K.getZ(i); out[i] = drop(v) ? 1 : 0; }
   return carve(m, out);
 }
 /** Maße eines zusammenhängenden Stücks in Ruhelage: kleinste und größte Höhe, größter Wert von `far` */

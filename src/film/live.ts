@@ -6,7 +6,7 @@ import { LATE_FILMS, type FilmId, type LateFilmId } from '../contracts/film';
 
 const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z2
-  b_ashlands: false,
+  b_ashlands: true,
   // Paket Z2
   b_citadel: false,
   // Paket Z1
