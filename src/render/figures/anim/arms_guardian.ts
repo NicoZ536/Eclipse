@@ -186,6 +186,14 @@ const GREATSWORD: MoveSet = {
       end: { hip: [0.06, -0.3, 0.12], hipR: [0.16, 0.5, -0.08], spine: [0.14, 0.24, -0.1], chest: [0.08, 0.4, -0.12], head: [0, -0.2, 0], R: [0.24, -0.16, 0.66], dR: [0.7, 0.14, 0.62], two: 1, fR: [-0.12, 0, -0.34, 0.8, -0.4], fL: [0.12, 0, 0.44], root: [TURN, 0, 0, 0, 0] },
       rest: { hip: [0.07, -0.24, 0.12], hipR: [0.12, 0.5, -0.05], spine: [0.1, 0.26, -0.06], chest: [0.05, 0.42, -0.08], head: [0, 0, 0], R: [0.34, -0.12, 0.54], dR: [0.86, 0.4, -0.2], root: [TURN, 0, 0, 0, 0] },
       more: [{ u: 1.14, root: [TURN * 0.42, 0, 0, 0.02, 0], fR: [-0.16, 0.08, 0.02, 0.4, 0.2], fL: [0.12, 0, 0.06, 0.2] }, { u: 1.24, root: [TURN * 0.78, 0, 0, 0.02, 0], fR: [-0.14, 0, 0.1, 0.1], fL: [0.14, 0.08, -0.1, 0.5] }] }),
+    // tief über dem Boden hinein, die Klinge steigt in der Drehung und endet über der linken Schulter
+    hew({ heft: 0.9, lead: 0.8, sway: 1.2, o: { swing: 0.13, follow: 0.2, gaze: 0.4, fullBody: true },
+      load: { hip: [-0.08, -0.4, -0.1], hipR: [0.24, -0.6, 0.04], spine: [0.22, -0.32, 0.06], chest: [0.1, -0.52, 0.08], head: [-0.2, 0.4, 0], R: [-0.36, -0.46, 0.26], dR: [-0.78, 0.1, -0.6], two: 1, fR: [-0.16, 0, -0.26, 0.3, -0.4], fL: [0.12, 0.02, 0.14], root: [-0.3, 0, 0, 0, 0] },
+      via: { root: [0, 0, 0, 0, 0], R: [-0.34, -0.42, 0.6], dR: [-0.96, 0.16, 0.1] },
+      hit: { hip: [0.02, -0.4, 0.04], hipR: [0.26, 0.2, -0.02], spine: [0.22, -0.06, -0.04], chest: [0.1, -0.08, -0.06], head: [-0.2, 0.3, 0], R: [-0.14, -0.4, 0.8], dR: [-0.6, 0.3, 0.76], two: 1, fR: [-0.16, 0.05, -0.16, 0.7, -0.2], fL: [0.14, 0, 0.18], root: [TURN * 0.12, 0, 0, 0, 0] },
+      end: { hip: [0.06, -0.14, 0.12], hipR: [-0.02, 0.5, 0.06], spine: [-0.1, 0.24, 0.1], chest: [-0.18, 0.4, 0.14], head: [0, -0.2, 0], R: [0.26, 0.3, 0.6], dR: [0.6, 0.76, 0.24], two: 1, fR: [-0.12, 0, -0.34, 0.9, -0.4], fL: [0.12, 0, 0.44], root: [TURN, 0, 0, 0, 0] },
+      rest: { hip: [0.05, -0.18, 0.1], hipR: [0.06, 0.5, 0], spine: [0.04, 0.26, 0], chest: [0, 0.42, 0], head: [0, 0, 0], R: [0.3, 0, 0.52], dR: [0.6, 0.76, -0.24], root: [TURN, 0, 0, 0, 0] },
+      more: [{ u: 1.14, root: [TURN * 0.42, 0, 0, 0.02, 0], fR: [-0.17, 0.08, 0.02, 0.4, 0.2], fL: [0.14, 0, 0.06, 0.2] }, { u: 1.24, root: [TURN * 0.78, 0, 0, 0.03, 0], fR: [-0.14, 0, 0.1, 0.1], fL: [0.14, 0.08, -0.1, 0.5] }] }),
   ]),
   // Schneisenhieb: legt die Klinge an Hüfte oder Ohr, dann ein einziger gewaltiger Ausfallschritt mit gestreckten Armen
   greatsword_h: family([
@@ -210,7 +218,7 @@ const GREATSWORD: MoveSet = {
 /** dieselbe Fähigkeit für beide Zweihandwaffen */
 const armed = (shield: Move[], both: Move[]): MoveSet[string] => { const b = family(both); return { ...family(shield), by: { great: b, maul: b } }; };
 /** Sturmlauf in Clipzeit 1..2: zwei gestreckte Sätze, dann der Fuß, der bremst */
-const charge = (at: Form, wind: Form, stop: Form): Move => ({ o: { fullBody: true, blend: 0.08, gaze: 0.6 }, k: [
+const charge = (at: Form, wind: Form, stop: Form): Move => ({ o: { fullBody: true, settle: 0.8, blend: 0.08, gaze: 0.6 }, k: [
   { u: 0.62, ...wind, hip: [-0.04, -0.34, -0.14], hipR: [0.34, -0.4, 0], spine: [0.22, -0.2, 0], chest: [0.12, -0.3, 0], head: [-0.56, 0, 0], fR: [-0.08, 0, -0.38, 0.5, -0.3], fL: [0.05, 0, 0.16] },
   { u: 1.08, ...at, hip: [0, -0.24, 0.18], hipR: [0.5, 0.34, 0], spine: [0.24, 0.14, 0], chest: [0.1, 0.2, 0], head: [-0.68, 0, 0], fR: [-0.05, 0.05, -0.74, 1.1], fL: [0.04, 0.1, 0.4, -0.2] },
   { u: 1.3, hip: [0, -0.16, 0.16], hipR: [0.52, 0.2, 0.03], fL: [0.05, 0, -0.1, 0.5], fR: [-0.05, 0.26, 0, 0.9] },
@@ -221,7 +229,7 @@ const charge = (at: Form, wind: Form, stop: Form): Move => ({ o: { fullBody: tru
   { u: 2.5, hip: [0, -0.18, 0.04], hipR: [0.1, 0, 0], spine: [0.08, 0, 0], chest: [0.03, 0, 0], fL: [0.05, 0, 0.36], fR: [-0.06, 0, -0.26, 0.2] },
 ] });
 /** Weiter Sprung, 1..2 ist der Flug: abdrücken, unter der Waffe hängen, mit ihr zugleich aufschlagen, zusammensacken, sich hochstemmen */
-const pounce = (gather: Form, hang: Form, fall: Form, land: Form): Move => ({ o: { fullBody: true, blend: 0.1, gaze: 0.6 }, k: [
+const pounce = (gather: Form, hang: Form, fall: Form, land: Form): Move => ({ o: { fullBody: true, settle: 0.8, blend: 0.1, gaze: 0.6 }, k: [
   { u: 0.6, ...gather, hip: [0, -0.44, -0.08], hipR: [0.42, -0.3, 0], spine: [0.34, -0.16, 0], chest: [0.2, -0.24, 0], head: [-0.6, 0, 0], fR: [-0.09, 0, -0.26, 0.6], fL: [0.08, 0, 0.18] },
   { u: 0.96, hip: [0, 0.02, 0.1], hipR: [0.24, -0.1, 0], spine: [0, -0.1, 0], chest: [-0.06, -0.14, 0], head: [-0.24, 0, 0], fR: [-0.06, 0.02, -0.5, 1.2], fL: [0.06, 0.2, 0.24, 0] },
   { u: 1.24, ...hang, hip: [0, 0, 0], hipR: [-0.04, -0.4, 0], spine: [-0.22, -0.2, 0], chest: [-0.3, -0.3, 0], head: [0.16, 0, 0], fR: [-0.08, 0.3, -0.36, 1.3], fL: [0.08, 0.4, 0.16, 0.1], root: [0, -0.1, 0, 0, 0.6] },
@@ -257,7 +265,7 @@ const SKILLS: MoveSet = {
       end: { hip: [0, -0.52, 0.03], hipR: [0.38, 0.06, 0], spine: [0.3, 0.02, 0], chest: [0.22, 0, 0], head: [-0.5, 0, 0], R: [0.03, -0.4, 0.86], dR: [0.03, 0.26, 0.96], L: [0.7, 0.02, -0.3], dL: [0.94, 0.3, -0.1], fR: [-0.26, 0, -0.14, 0, -0.45], fL: [0.26, 0, 0.16, 0, 0.45], root: [0, 0, 0, 0, 0] },
       rest: { hip: [0, -0.32, 0.02], hipR: [0.26, 0, 0], spine: [0.24, 0, 0], chest: [0.18, 0, 0], head: [-0.26, 0, 0], R: [-0.08, -0.6, 0.62], dR: [0, 0.1, 1], L: [0.36, -0.44, 0.4], dL: [0.6, 0, 0.8], fR: [-0.18, 0, -0.16, 0, -0.35], fL: [0.18, 0, 0.18, 0, 0.35], root: [0, 0, 0, 0, 0] } }),
   ], [
-    hew({ heft: 1, lead: 0.8, sway: 1.3, o: { swing: 0.13, follow: 0.13 },
+    hew({ heft: 1, lead: 0.8, sway: 1.3, o: { swing: 0.1, follow: 0.13 },
       rise: { hip: [0, -0.36, -0.06], hipR: [0.36, -0.3, 0], spine: [0.3, -0.14, 0], chest: [0.18, -0.2, 0], head: [-0.4, 0, 0], two: 1 },
       load: { hip: [0, 0.02, -0.04], hipR: [-0.12, -0.1, 0], spine: [-0.2, -0.06, 0], chest: [-0.32, -0.1, 0], head: [0.24, 0, 0], R: [-0.08, 0.7, 0.3], dR: [-0.02, 0.74, -0.67], two: 1, fR: [-0.12, 0.1, -0.2, 0.9], fL: [0.12, 0.14, 0.02, 0.6], root: [0, 0, 0, 0.16, 0] },
       via: { R: [-0.04, 0.66, 0.52], dR: [0, 0.94, 0.3], root: [0, 0, 0, 0.08, 0] },

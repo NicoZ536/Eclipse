@@ -55,5 +55,5 @@ export function hew(h: Hew): Move {
     if (trunk) { const s = 0.16 * sway; put(1.58 + late, n, blend(c, r, 0.62)); put(1.8 + late, n, blend(c, r, 1 + s)); put(2.04 + late, n, blend(c, r, 1 - s * 0.5)); put(2.34 + late, n, r); }
     else { put(1.6 + late, n, HANDS.includes(n) ? scale(c, 0.98) : blend(c, r, 0.08)); put(2.02 + late, n, blend(c, r, 1.06)); put(2.36 + late, n, r); }
   }
-  return { k: join(stride(stride(k, 'fR'), 'fL'), h.more ?? []), o: { strike: true, gaze: 0.85, heft: h.heft ?? 0.5, blend: 0.14, ...h.o } };
+  return { k: join(stride(stride(k, 'fR'), 'fL'), h.more ?? []), o: { strike: true, gaze: 0.85, heft: h.heft ?? 0.5, blend: 0.14, settle: 0.45, ...h.o } };
 }

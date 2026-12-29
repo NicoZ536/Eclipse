@@ -180,6 +180,7 @@ export class RiggedFigure implements Figure {
     let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (mv![n] ? this.pick('#' + n, fan(suited(mv![n]!, m.style))) : null);
     if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
     const next = own ?? (this.varied(name, a) ?? (this.quad ? quadClip(name, m.key, m.stance) : getClip(m.style, name, m.key, m.stance))); if (!next && !this.clip) { this.clipName = name; return; }
+    if (!next && this.clip?.settle) this.body.land(this.clip.settle);
     this.clip = next; this.clipName = name; this.animT = resume && x ? x.t : a.anim.t; this.cut = next ? next.blend * (next.strike || next.phased ? 1.15 : 1.3) : m.moves ? 0.42 : 0.36; const w = x && next?.phased ? x.windup : 0; if (w > 0 && !resume) this.cut = Math.min(Math.max(this.cut, 0.16), w * 0.8);
   }
   /** Wählt unter den Fassungen eines Clips: nie dieselbe zweimal, bei Schlägen möglichst die, deren Ausholen der jetzigen Hand am nächsten liegt */
