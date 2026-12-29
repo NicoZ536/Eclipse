@@ -38,11 +38,8 @@ export function runsOf(mesh: THREE.BatchedMesh): { start: number; count: number;
 
 /**
  * Am Anfang und nach einem Kontextverlust. Three.js kennt nur den Mehrfachaufruf ohne Exemplare, darum wird er hier umgeleitet, wenn zur Längenliste Exemplare gehören.
- * Dazu gilt für `flat` übergebene Werte die erste Ecke eines Dreiecks statt der letzten: Metal kennt nur die erste. ANGLE schriebe sonst zu jeder Dreiecksliste solcher Effekte
- * beim ersten Zeichnen eine umsortierte Fassung, mit eigenem Rechenprogramm und Puffer (`requiresIndexRewrite` in ContextMtl.mm). Unsere Werte sind an allen drei Ecken gleich.
  */
 export function installDrawRuns(gl: THREE.WebGLRenderer) {
-  const ctx = gl.getContext(), first = ctx.getExtension('WEBGL_provoking_vertex') as { provokingVertexWEBGL(m: number): void; FIRST_VERTEX_CONVENTION_WEBGL: number } | null; first?.provokingVertexWEBGL(first.FIRST_VERTEX_CONVENTION_WEBGL);
   const ext = gl.extensions.has('WEBGL_multi_draw') ? (gl.extensions.get('WEBGL_multi_draw') as unknown as MultiDraw) : null; runs.on = !!ext?.multiDrawElementsInstancedWEBGL; if (!ext || !runs.on) return; const plain = ext.multiDrawElementsWEBGL;
   ext.multiDrawElementsWEBGL = function (mode, counts, co, type, starts, so, n) {
     const times = TIMES.get(counts); if (!times) return plain.call(ext, mode, counts, co, type, starts, so, n);

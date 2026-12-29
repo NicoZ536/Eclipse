@@ -23,9 +23,9 @@ describe('Gleiche Dinge in einem Befehl', () => {
   });
   it('ruft mit Exemplaren auf, zählt alle Dreiecke und lässt fremde Stapel, wie sie sind', () => {
     const calls: string[] = [], ext = { multiDrawElementsWEBGL: () => { calls.push('einzeln'); }, multiDrawElementsInstancedWEBGL: (_m: number, _c: Int32Array, _o: number, _t: number, _s: Int32Array, _p: number, times: Int32Array, _q: number, n: number) => { calls.push(`${n}:${times.slice(0, n).reduce((a, b) => a + b, 0)}`); } };
-    let first = 0; const gl = { info: { render: { triangles: 0 } }, extensions: { has: () => true, get: () => ext }, getContext: () => ({ getExtension: () => ({ FIRST_VERTEX_CONVENTION_WEBGL: 7, provokingVertexWEBGL: (m: number) => { first = m; } }) }) } as unknown as THREE.WebGLRenderer; installDrawRuns(gl); expect(first).toBe(7);
+    const gl = { info: { render: { triangles: 0 } }, extensions: { has: () => true, get: () => ext } } as unknown as THREE.WebGLRenderer; installDrawRuns(gl);
     const m = stack(30), raw = m as unknown as Raw; listRuns(m); const call = ext.multiDrawElementsWEBGL as unknown as (...a: unknown[]) => void; call(4, raw._multiDrawCounts, 0, 5125, raw._multiDrawStarts, 0, raw._multiDrawCount); expect(calls).toEqual(['2:24']);
     let all = 0, once = 0; for (const r of runsOf(m)) { all += (r.count * r.ids.length) / 3; once += r.count / 3; } expect(gl.info.render.triangles).toBe(all - once); call(4, new Int32Array(1), 0, 5125, new Int32Array(1), 0, 1); expect(calls.at(-1)).toBe('einzeln');
   });
-  it('bleibt ohne die Erweiterung bei der gewöhnlichen Liste', () => { installDrawRuns({ extensions: { has: () => false }, getContext: () => ({ getExtension: () => null }) } as unknown as THREE.WebGLRenderer); expect(runs.on).toBe(false); expect(listRuns(stack(4))).toBe(false); });
+  it('bleibt ohne die Erweiterung bei der gewöhnlichen Liste', () => { installDrawRuns({ extensions: { has: () => false } } as unknown as THREE.WebGLRenderer); expect(runs.on).toBe(false); expect(listRuns(stack(4))).toBe(false); });
 });
