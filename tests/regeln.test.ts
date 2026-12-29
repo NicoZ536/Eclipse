@@ -20,7 +20,7 @@ import { breather } from '../src/data/quests/crew';
 import { untended } from '../src/sim/party';
 import { Classes, Effects, Enemies } from '../src/sim/registry';
 import { giveXp, xpFor } from '../src/sim/world/api';
-import { scaleEnemy } from '../src/sim/world/director';
+import { lured, scaleEnemy } from '../src/sim/world/director';
 import { World } from '../src/sim/World';
 import { startFight } from '../src/sim/world/encounters';
 import { navOf } from '../src/sim/ai/nav';
@@ -129,6 +129,14 @@ describe('Begleiter', () => {
   it('bekommen zwischen zwei Wellen eine Heilkugel, wenn niemand heilt', () => { for (const [mate, n] of [['c_healer', 0], ['c_guardian', 1], ['c_hunter', 1]] as const) { const w = at(mate); breather(w, w.map.spawn); expect(w.state.pickups.filter((p) => p.kind === 'health'), mate).toHaveLength(n); } });
 });
 
+describe('Trugbilder', () => {
+  it('vergehen schnell: Kein Heilzauber holt sie zurück, und der falsche Priester ist in endlicher Zeit besiegt', () => {
+    const m = MISSIONS.find((x) => x.id === 'sanctum_liar')!, s = specOf(m, 301 * 101); let seen = 0;
+    const r = playRun({ region: 'sanctum', seed: s.seed, cls: 'guardian', companion: 'c_healer', level: m.level + 3, quest: s.quest, maxMin: 15, bot: { ...NORMAL, orbs: true }, watch: (w) => { const l = w.state.actors.filter((a) => a.mem.phantom && !a.dead), real = w.actor(w.state.run.bossId); if (!real) return; for (const o of l) { seen++; expect(o.stats.maxHp).toBeLessThan(real.stats.maxHp * 0.07); } } });
+    expect(seen).toBeGreaterThan(0); expect(r.phase).not.toBe('active');
+  }, 120000);
+});
+
 describe('Texte und Programm', () => {
   it('nennen in Ereignissen genau die Erfahrung, die es gibt, auch nach dem Herz der Eclipse', () => {
     for (const region of ['woods', 'frostcrown'] as const) { const w = new World(spec(region, 7)), p = hero(w, 'guardian', 28); p.setup!.story = ['boss_eclipse_heart']; const told = xpFor(w, p.id, 80); giveXp(w, p.id, 80); expect(w.lootOf(p.id).xp).toBe(told); expect(told).toBeLessThan(30); }
@@ -140,6 +148,10 @@ describe('Texte und Programm', () => {
   });
   it('bestrafen langsame Klassen in der Dunklen Stunde nicht: Allein endet die Gefahr bei 5', () => {
     const m = MISSIONS.find((x) => x.id === 'cit_dark')!, s = specOf(m, 101), w = new World({ ...spec('citadel', s.seed), quest: s.quest }), p = hero(w, 'guardian', 28); p.stats.maxHp = p.hp = 1e9; w.mem.dark = { t: 2000, pack: 99, ids: [], busy: false }; for (let i = 0; i < 5; i++) { w.step(); w.drain(); } expect(w.state.run.quest!.danger).toBe(5);
+  });
+  it('halten, was der Brunnenschacht verspricht: Ein Stein nimmt späteren Wachen ein Viertel ihrer Leute, Eliten bleiben', () => {
+    const w = new World(spec('undercity', 5)), l = Array.from({ length: 8 }, (_, i) => ({ id: 'cellar_dweller' as const, ...(i < 2 ? { elite: ['swift' as const] } : {}) })); expect(lured(w, l)).toHaveLength(8);
+    const well = w.addInteractable({ kind: 'event', x: 5, z: 5, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, roomId: 0, data: { event: 'under_well' } }); well.data.stone = true; expect(lured(w, l)).toHaveLength(6); expect(lured(w, l).filter((s) => s.elite)).toHaveLength(2);
   });
   it('lassen „Das letzte Wort“ Zwischengegner nicht auf der Stelle töten', () => {
     const w = arenaWorld(), p = hero(w, 'shade', 20), e = w.spawnEnemy('raven_hunter', p.x, p.z + 2, { level: 20 }); expect(e.midboss).toBeTruthy(); e.hp = e.stats.maxHp * 0.1; e.boss = null; const fx = Effects.get('lg_last_word'); p.mem.lgWord = 0;

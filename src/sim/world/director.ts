@@ -128,7 +128,7 @@ function triggerRooms(w: World) {
 const near = (w: World, r: MapRoom, pad: number, alive = false) => { for (const p of w.players) if ((!alive || w.isAlive(p)) && inRoom(r, p, pad)) return true; return false; };
 /** Ort eines Auftragsziels: Dort setzt der Auftrag seine Gegner selbst */ const marked = (r: MapRoom) => { for (const t of r.tags) if (t.startsWith('mark:')) return true; return false; };
 /** Wer einen Stein in den Brunnenschacht der Unterstadt warf (data/events/under), trifft danach in jeder Wache auf ein Viertel weniger: Die sind schon hineingestürzt. Eliten fallen auf nichts herein. */
-function lured(w: World, l: Spawn[]): Spawn[] {
+export function lured(w: World, l: Spawn[]): Spawn[] {
   if (!w.state.interactables.some((i) => i.data.stone)) return l; let gone = Math.round(l.length / 4); return l.filter((s) => s.elite?.length || gone-- <= 0);
 }
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */

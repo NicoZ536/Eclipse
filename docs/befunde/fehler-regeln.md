@@ -430,6 +430,7 @@ Unabhängig nachgemessen mit eigenen Startwerten (201 bis 240 und 301 bis 340, d
 | N13 | Ziel „Volles Licht“ | galt auch ohne Runa als erreicht | Jeder Sieg mit drei Feuern zählte. | `meta/run.ts` |
 | N14 | Anzeige im Kampf | Kurztext 8 s, wirklich 6,7 s; Verstummt sperrte im Bild auch Waffe und Deckung | Talente und die Grenze von 55 % fehlten; gesperrt sind nur Fähigkeiten. | `ui/hud/dial.ts`, `ui/panels/hero/tree.ts` |
 | N15 | Arbeitsplan auf der Kette | nannte mit Arnulfs Fernrohr nicht alle Strecken | eigene Rechnung statt der des Rastplatzes | `events/chain.ts` |
+| N16 | „Der falsche Priester“ | Startwert 301, Wächter: nach 25 Minuten noch im zweiten Kampf | Die zwei Trugbilder hatten 6 % Leben, aber das volle Höchstleben: Eine Heilung hob sie auf 28 %, dann auf 60 %. Zu dritt schützten und heilten sie einander schneller, als der Wächter Schaden macht. Sie haben jetzt auch nur 6 % Höchstleben und helfen niemandem. Gilt für alle elf Jagden mit Trugbildern. | `quests/beats/clues.ts`, `ai/enemies.ts`; Test. Danach 6 von 6 Siegen, 10,5 min |
 
 ## B. Regeltexte gegen das Programm
 
