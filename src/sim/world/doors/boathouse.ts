@@ -4,6 +4,7 @@
  */
 import { exact } from '../../../core/exact';
 import type { Actor, MapRoom, Zone } from '../../../contracts/sim';
+import { rolls } from '../../combat/guard';
 import type { World } from '../../World';
 import { angleTo, dist } from '../../../core/math';
 import { expose } from '../../ai/bosses/core';
@@ -32,7 +33,7 @@ export function rimOf(w: World, room: MapRoom, h: Zone, a: Actor): { x: number; 
   }
   return spotInside(w, room.id, room, a.radius);
 }
-const over = (a: Actor) => (a.action?.id === 'dodge' && a.action.phase === 'active') || a.y > 0.3;
+const over = (w: World, a: Actor) => (rolls(w, a) && a.action!.phase === 'active') || a.y > 0.3;
 function plunge(w: World, room: MapRoom, h: Zone, a: Actor, src: Actor) {
   w.emit({ type: 'fx', fx: 'ice_plunge', x: h.x, z: h.z, r: HOLE, element: 'ice' }); moveTo(w, a, rimOf(w, room, h, a), 'ice_climb'); a.action = null;
   w.damage(src, a, { amount: a.stats.maxHp * LOSS, flat: true, element: 'ice', unblockable: true, canCrit: false, x: h.x, z: h.z }); w.status(a, 'wet', 5); w.status(a, 'chill', 3); w.status(a, 'invulnerable', 1);
@@ -50,7 +51,7 @@ rule('boathouse', {
     if (!a) return;
     for (const h of holes(w)) {
       if (h.t < h.arm || h.tags.includes('taken')) continue;
-      for (const p of w.heroes) if (w.isAlive(p) && !w.has(p, 'invulnerable') && !over(p) && dist(p.x, p.z, h.x, h.z) < HOLE - 0.3) plunge(w, room, h, p, a);
+      for (const p of w.heroes) if (w.isAlive(p) && !w.has(p, 'invulnerable') && !over(w, p) && dist(p.x, p.z, h.x, h.z) < HOLE - 0.3) plunge(w, room, h, p, a);
       if (w.state.time > (m.firm ?? 0) && !w.has(a, 'invulnerable') && dist(a.x, a.z, h.x, h.z) < HOLE - 0.1) sink(w, a, h, m);
     }
   },
