@@ -73,7 +73,7 @@ const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
 function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
   const site = spec.quest && questSite(spec.quest), whole = part(region), g = (site && (whole.sections?.[site.id] ?? (isHunt(site.id) ? part('hunts')(site.id, whole) : undefined))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   if (site && isSection(site) && !site.layout) throw new Error(`Abschnitt ohne Grundriss: ${site.id}`); // sonst entstünde still ein ganz anderer Ort
-  const plan = charted(g, { ...makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground);
+  const plan = charted(g, { ...makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground); c.railed = region === 'skychain';
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 

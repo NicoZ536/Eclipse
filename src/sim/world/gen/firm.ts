@@ -18,7 +18,7 @@ const OWN: Partial<Record<PropKind, number>> = { woodpile: 0.8, sacks: 0.7, bloc
 const high = (p: PropPlacement) => { const s = shapeOf(p.kind, p.variant); return !!s && p.scale >= 0.6 && s.bits.some((b) => b > 1); };
 const HERO = 0.55, /** so viel Luft bleibt vor allem, was man benutzt */ HAND = 0.35, /** an Tüchern und Läden, wo man im Kampf steht */ COVER = 1.25, /** und am Startplatz */ START = 1.6, /** Winkel bis zu dieser Zahl halber Meterfelder */ NOOK = 32;
 
-/** Wer diese bedient, steht davor und tritt zur Seite */ const WORK = /^(sun_|stand_mirror|crank$)/;
+/** Wer diese bedient, steht davor und tritt zur Seite */ export const WORK = /^(sun_|stand_mirror|crank$)/;
 
 export function firm(m: LevelMap): LevelMap {
   /** Kampfplätze der Bosse sind auf ihre Kämpfe abgestimmt */ const arenas = m.rooms.filter((r) => r.type === 'boss');
