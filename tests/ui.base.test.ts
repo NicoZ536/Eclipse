@@ -1,6 +1,6 @@
 import './packs.all';
 import { describe, expect, it, vi } from 'vitest';
-import { hiddenSides, ScrollEdges } from '../src/ui/core/edges';
+import { cutAbove, hiddenSides, ScrollEdges } from '../src/ui/core/edges';
 import { Renderer } from '../src/render/Renderer';
 import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
@@ -27,6 +27,11 @@ describe('Rollkanten', () => {
   it('meldet verdeckte Seiten', () => { expect(hiddenSides(box({}))).toBe(0); expect(hiddenSides(box({ scrollHeight: 300 }))).toBe(2); expect(hiddenSides(box({ scrollHeight: 300, scrollTop: 80 }))).toBe(3); expect(hiddenSides(box({ scrollHeight: 300, scrollTop: 200 }))).toBe(1); expect(hiddenSides(box({ scrollWidth: 180, scrollLeft: 40 }))).toBe(12); });
   it('übersieht Rundungsreste', () => { expect(hiddenSides(box({ scrollHeight: 103, scrollWidth: 104 }))).toBe(0); });
   it('zählt den leeren Innenrand unten nicht als verdeckt', () => { const b = box({ scrollHeight: 300, scrollTop: 188 }); expect(hiddenSides(b)).toBe(3); expect(hiddenSides(b, 11)).toBe(1); expect(hiddenSides(box({ scrollHeight: 300 }), 11)).toBe(2); });
+  it('schneidet unten nie durch eine Zeile, sonst blendet es weich aus', () => {
+    const lines = (h: number, from: number, n: number) => Array.from({ length: n }, (_, i) => ({ top: from + i * h, bottom: from + i * h + h })), at = (l: { top: number; bottom: number }[]) => (y: number) => l.filter((q) => q.top < y && q.bottom > y);
+    for (let y = 100; y < 140; y++) { const l = lines(20, 0, 20), c = cutAbove(y, 48, at(l))!; expect(c).toBeLessThanOrEqual(y); expect(y - c).toBeLessThan(21); expect(l.every((q) => q.bottom - 2.8 <= c || q.top + 2.8 >= c)).toBe(true); }
+    expect(cutAbove(100, 48, () => [])).toBe(100); expect(cutAbove(100, 40, (y) => [{ top: y - 10, bottom: y + 10 }])).toBeNull();
+  });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
 

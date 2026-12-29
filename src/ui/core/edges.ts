@@ -1,6 +1,7 @@
 /**
  * Zeigt an Rollbereichen und Reiterleisten, dass es weitergeht: `ov-u/-d/-l/-r` blenden die Kante aus und ziehen eine feine Linie.
  * Gemessen wird nur, wenn der Browser das Layout ohnehin fertig hat (ResizeObserver, `scroll`), nie dazwischen.
+ * Steht der Bereich still, endet der Ausschnitt unten zwischen zwei Zeilen (`--cut`): Keine Zeile bleibt halb lesbar stehen, und der Winkel liegt darunter statt auf dem Text.
  */
 import { setClass, setVar } from './dom';
 
@@ -20,19 +21,49 @@ function stickyInset(root: HTMLElement): number {
   const off = box.getBoundingClientRect().bottom - pin.getBoundingClientRect().bottom; box.remove(); return off > 5 ? 1 : 0;
 }
 
+/** Zeile als Ober- und Unterkante im Bild */ export interface Row { top: number; bottom: number }
+/** Wo der Ausschnitt enden muss, damit er keine Zeile durchschneidet: bei `y` oder darüber, höchstens `reach` weiter oben. null = dort liegt überall Schrift (etwa mehrere Spalten), dann blendet die Kante weich aus. `rows(y)` nennt die Zeilen auf dieser Höhe. */
+export function cutAbove(y: number, reach: number, rows: (y: number) => readonly Row[]): number | null {
+  for (let at = y; at >= y - reach;) { let top = Infinity; for (const q of rows(at)) { const air = (q.bottom - q.top) * 0.14; /* Luft über und unter den Buchstaben */ if (q.top + air < at && q.bottom - air > at) top = Math.min(top, q.top + air); } if (top === Infinity) return at; at = Math.min(at - 1, top - 1); }
+  return null;
+}
+/** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen */
+function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number): Row[] {
+  const seen = new Set<Element>(), out: Row[] = [], range = document.createRange();
+  for (let x = l + 6; x < r; x += 18) for (const n of document.elementsFromPoint(x, y)) { if (n === e) break; if (seen.has(n) || !e.contains(n)) continue; seen.add(n); for (const t of n.childNodes) if (t.nodeType === 3 && t.textContent!.trim()) { range.selectNodeContents(t); for (const q of range.getClientRects()) if (q.width > 1 && q.height < tall) out.push(q); } }
+  return out;
+}
+
+const CUTS = ['--cut', '--soft', '--cutu', '--softu'];
+/** Dasselbe für die obere Kante, von oben nach unten gesucht */
+export const cutBelow = (y: number, reach: number, rows: (y: number) => readonly Row[]): number | null => { const c = cutAbove(-y, reach, (at) => rows(-at).map((q) => ({ top: -q.bottom, bottom: -q.top }))); return c === null ? null : -c; };
+
 export class ScrollEdges {
+  /** wartet, bis der Bereich steht */ private still = new Map<HTMLElement, ReturnType<typeof setTimeout>>(); private cut = new WeakSet<Element>();
   private live = new Set<HTMLElement>(); private drawn = new WeakMap<Element, number>(); /** zuletzt gezeigter Reiter je Fenster */ private shown = new WeakMap<Element, string>();
-  private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); els.forEach((e) => this.reveal(e)); /* erst alles lesen, dann alles schreiben: abwechselnd rechnete der Browser je Bereich den Stil der ganzen Seite neu */ const fits = els.map((e) => this.fit(e)), bits = els.map(sides); els.forEach((e, i) => { fits[i]!(); this.paint(e, bits[i]!); }); });
+  private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); els.forEach((e) => this.reveal(e)); /* erst alles lesen, dann alles schreiben: abwechselnd rechnete der Browser je Bereich den Stil der ganzen Seite neu */ const fits = els.map((e) => this.fit(e)), bits = els.map(sides); els.forEach((e, i) => { fits[i]!(); this.paint(e, bits[i]!); this.settle(e, 30); }); });
   private tree = new MutationObserver(() => this.scan());
 
-  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (this.live.has(t)) this.paint(t, sides(t)); }, { capture: true, passive: true }); }
+  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
   /** Nur Ebenen mit Fenstern; die Kampfanzeige ändert sich je Bild und rollt nie. */
   watch(layer: Element) { this.tree.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-selected'] }); this.scan(); }
 
   /** Neu angemeldete Bereiche meldet der ResizeObserver noch vor dem nächsten Bild; so messen wir geänderten Inhalt ohne erzwungenes Layout. */
   private scan() {
-    for (const e of this.live) if (!e.isConnected) { this.size.unobserve(e); this.live.delete(e); }
+    for (const e of this.live) if (!e.isConnected) { this.size.unobserve(e); this.live.delete(e); clearTimeout(this.still.get(e)); this.still.delete(e); }
     this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); this.size.observe(e); });
+  }
+  private soften(e: HTMLElement) { this.cut.delete(e); for (const v of CUTS) e.style.removeProperty(v); }
+  private settle(e: HTMLElement, ms: number) {
+    clearTimeout(this.still.get(e)); if (!(this.drawn.get(e)! & 3) || typeof document.elementsFromPoint !== 'function') { this.still.delete(e); return; }
+    this.still.set(e, setTimeout(() => { this.still.delete(e); if (e.isConnected) this.snap(e); }, ms));
+  }
+  /** Läuft nur im Stillstand, einmal je Halt: erst lesen, dann schreiben */
+  private snap(e: HTMLElement) {
+    const b = e.getBoundingClientRect(), bits = this.drawn.get(e)!, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (b.width < 1 || !(bits & 3)) return;
+    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (at: number) => rowsAt(e, b.left, b.right, at, rem * 3), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows) : null;
+    this.soften(e); if (low === null && high === null) return; this.cut.add(e);
+    if (low !== null) { e.style.setProperty('--cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--soft', '1px'); } if (high !== null) { e.style.setProperty('--cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--softu', '1px'); }
   }
   private paint(e: HTMLElement, bits: number) {
     if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
