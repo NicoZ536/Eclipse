@@ -1,4 +1,4 @@
-/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge. Alle Maße in der Grundhaltung (m). */
+/** Nachbesserungen je Figur für nachbessern.mjs. Formen: { fill, box, tone } für offene Ränder, { drop, box } für lose Splitter, { cut: true, box } für Reste an einem größeren Stück, { from, to, box, keep, most } für Farben, { box, loose, to: { Knochen: Anteil } } für Kleinteile, { shorten, box } und { flat, box } für Überstände, { ease, box } für zerknitterte Haut, { clear, box } für eingebackene Schatten, { follow, tone, box } für Futter, das wie der Stoff darüber hängen soll, { draw, flush } für Gesichtszüge, { marks, box } für leuchtende Augen, die in den gröberen Netzstufen verloren gingen. Alle Maße in der Grundhaltung (m). */
 import { brow, eye, eyes, light, lips, mouth, shut, slit, sockets } from './gesicht.mjs';
 import { BOSS_FACES } from './gesichter-bosse.mjs';
 
@@ -237,3 +237,15 @@ export const FIXES = {
   // Dunkle Splitter auf der Maske
   shade: [{ from: ['62596f', '8c80a4', 'c0bba1', 'c9bfae', '2a2236'], to: 'f2eaf8', box: [[-0.06, 0.06], [1.57, 1.69], [0.205, 0.3]] }],
 };
+// Linkes Auge des Matrosen: Ein Eck fehlte, seine Kante lag am Rand der Höhle. Jetzt das Gegenstück des rechten, gespiegelt an der Mitte des Schädels
+FIXES.wreck_sailor = [{ from: '7fe8d8', to: 'f8efd2', box: [[0, 0.12], [1.49, 1.62], [0, 0.3]] }, { draw: [{ pts: [[0.092, 1.572], [0.062, 1.592], [0.022, 1.577], [0.03, 1.537], [0.063, 1.524], [0.099, 1.555]], tone: '80e9d9', glow: 0.9, lift: 0.0015, group: 'eye1', plane: true }] }];
+/** Leuchtende Augen, die beim Vereinfachen schrumpften oder verschwanden: Ton und Kasten am Kopf. Am Telefon ist die Spielansicht (mittel, fern) der Normalfall, dort waren viele Gesichter leer. */
+const head = (x, lo, hi) => [[-x, x], [lo, hi], [0, 0.8]];
+const GLOW = {
+  snow_lurker: ['8fdcff', head(0.2, 0.85, 1.0)], warmth_thief: ['8fe6ff', head(0.15, 1.8, 1.95)], night_moth: ['ffc070', head(0.1, 0.7, 0.82)], cave_bat: ['ffd070', head(0.1, 1.38, 1.45)],
+  sol_pike: ['b98cff', head(0.2, 1.6, 1.8)], sol_crossbow: ['b98cff', head(0.2, 1.7, 1.86)], sol_drum: ['b98cff', head(0.2, 1.6, 1.78)], sol_medic: ['b98cff', head(0.2, 1.75, 1.92)], sol_hook: ['b98cff', head(0.2, 1.65, 1.82)],
+  wreck_sailor: [['7fe8d8', '80e9d9'], head(0.2, 1.45, 1.65)], shell_crab: ['7fe8d8', [[-0.25, 0.25], [0.5, 0.7], [0.5, 0.9]]], storm_gull: ['8fe6f0', head(0.15, 1.5, 1.7)], anchor_hauler: ['7fe8d8', head(0.2, 1.5, 1.7)], fog_singer: ['8ff0e4', head(0.12, 1.6, 1.7)],
+  lure_fisher: ['7fe8d8', head(0.25, 1.4, 1.62)], shadow_hunter: ['c07dff', head(0.25, 1.88, 2)], shadeling: ['c9a2ff', head(0.25, 0.65, 0.88)], ruin_archer: ['b98cff', head(0.15, 1.7, 1.88)], drowned: ['3fb4e6', head(0.2, 1.7, 1.9)],
+  ash_shaman: ['ff941a', head(0.2, 1.55, 1.72)], lamp_moth: ['7fe8d8', head(0.15, 0.9, 1.05)], oil_carrier: ['6fe0d0', head(0.15, 1.52, 1.68)], dune_walker: ['6ad4d8', head(0.2, 1.6, 1.78)], cursed_knight: ['a35cff', [[-0.13, 0.12], [1.835, 1.9], [0.14, 0.4]], 0.09 /* sie liegen tief hinter der Maske */],
+};
+for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
