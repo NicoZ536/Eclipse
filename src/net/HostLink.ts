@@ -12,7 +12,7 @@ import { BTN } from '../contracts/sim';
 /** Wartende Bytes, ab denen Schnappschüsse entfallen */ const FULL = 65_536;
 /** So viele Schritte wird der Eingabepuffer gemessen; blieben immer mehr als SPARE liegen, entfällt einer. */ const SPAN = 90, SPARE = 1; /** So viele Eingaben dürfen höchstens liegen bleiben */ const DEEP = 6;
 
-/** So viele Schritte wartet die Figur auf eine Eingabe, die noch unterwegs ist; danach läuft sie aus. */ const WAIT = 30;
+/** So viele Schritte wartet die Figur auf eine Eingabe, die noch unterwegs ist; danach läuft sie aus. */ const WAIT = 45;
 /** Höchstens so viele versäumte Schritte holt sie nach … */ const DEBT = 45, /** … und höchstens so viele davon je Schritt der Welt */ HURRY = 2;
 /** So viele Schritte weit zurück gilt, was der Spieler sah */ export const SIGHT = 90;
 /** Schritt eines Schnappschusses → Orte der Gegner darin */ export type Sightings = Map<number, ReadonlyMap<number, Seen>>;
