@@ -78,7 +78,7 @@ function atHand(m: LevelMap): LevelMap {
   }
   return to.size ? { ...m, ...(body.size ? { props: m.props.map((p) => { const i = body.get(p), at = i && to.get(i); return at ? { ...p, ...at } : p; }) } : {}), interactables: m.interactables.map((i) => ({ ...i, ...to.get(i) })) } : m;
 }
-export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : atHand(moored(beds(poles(brim(foothold(reveal(next))))))); };
+export const trim = (m: LevelMap, o: Limits = {}): LevelMap => { const next = tidy(m, o); return o.keep ? next : o.only ? atHand(reveal(next)) /* zweiter Durchgang am frühen Morgen: Der Rest der Tageskarte ist schon fertig */ : atHand(moored(beds(poles(brim(foothold(reveal(next))))))); };
 
 /** An der Kette läuft um jede Plattform ein Geländer. Was auf der Kante steht, drängt es hinaus in die Luft oder reißt eine Lücke: Kleines Gut rückt bis hinter die Schiene. */
 const RAIL = 0.5, CURB = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]] as const;

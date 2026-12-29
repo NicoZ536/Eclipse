@@ -28,7 +28,7 @@ export const FREE: Record<string, SeaLook> = {
     land(c, p) { shore(c, p, 'S', SOLID.forest, 3); shore(c, p, 'A', SOLID.forest, 1); shore(c, p, 'C', SOLID.ruin, 1.2); shore(c, p, 'EK', SOLID.forest, 1.6); },
     shape: { A: blob(1.4, 1.1, 0.92), C: blob(1.8), E: blob(1.4) },
     rooms: {
-      S: spot('Ysoldes Schreibtisch am Steg', 'W 0 0 8 5|So 7.6 -1 2.4 3', 'lectern -2 5.4|table 1 5.6|book_pile 3.6 5 .3|candles -4 4.6|lantern 5 4|bookshelf -6 4 .5|~boat 7.6 -1 .2|mooring 5 1'),
+      S: spot('Ysoldes Schreibtisch am Steg', 'W 0 0 8 5|So 7.6 -1 2.4 3', 'lectern -2 5.4|table 1 5.6|book_pile 3.6 5 .3|candles -3.4 3.4|lantern 5 4|bookshelf -6 4 .5|~boat 7.6 -1 .2|mooring 5 1'),
       // Jede Welle bringt eine Flasche, und in jeder steckt ein Brief
       A: spot('Der Strand der hundert Flaschen', 'So 6 -2 4 3|So -7 1 3 2.6', 'mast 4 7 -.1 1.1|urn -4 5.6 0 .9|urn -3.2 6.2 0 .8|urn -5 6.2|urn -4.4 4.6 1 .7|urn 6 -1.6 0 .9|urn 7 -2.4|urn -7 1 0 .8|urn -6.2 .4|@cargo 7 4|kelp 5 -3|driftwood -5 -4 .6', [0, 5]),
       C: spot('Das Deck der halben „Nordlicht“', 'Wo 0 0 10 8|B -8 -2 2.8 2.8', '~ship_stern 0 9 0 1|@cargo 6 5|table -6 5 .3|chain_link 7.4 0 .5 .8|~kelp -8 -2 0 1.4|lantern -4 6|bookshelf 8 3 -.7', [.6, 5]),
