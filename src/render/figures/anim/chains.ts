@@ -35,6 +35,7 @@ const H = 1 / 60, MOST = 8;
 /** Am Rand steigt der Hügel gerade an statt senkrecht (Anteil der Wölbung): Sonst kippte Stoff, der dort aufliegt, immer wieder darüber und zitterte */ const RIM = 0.6, RIM_ROOT = Math.sqrt(RIM);
 /** So schnell darf ein Punkt am Körper höchstens wandern (m/s, Modellmaß). Beine sind langsamer; schneller ist nur Stoff, der von einem Bein abrutscht – das soll er sichtbar tun, nicht springen */ const SLIP = 6.5;
 /** Wehen: Im Fahrtwind läuft eine Welle den Stoff hinab und hebt ihn nach außen (Beschleunigung je m/s, bis zu diesem Tempo); an Roben, die schon die Beine bewegen, schwächer */ const WAVE = 3.4, WAVE_ROBE = 1.2, WAVE_TOP = 7;
+/** So schnell klingt der Flug des Umhangs ab (1/s) */ const FLIGHT_FADE = 6;
 /** Umhang und Haar schleppen in der Drehung nach: Zuschlag auf den seitlichen Fahrtwind */ const TRAIL = 2;
 /** Unter einem Rückenteil gibt die Grenze so schnell nach (m je m) */ const FLARE = 1.5;
 /** Ragt ein Stab nach hinten unter den Umhang, hebt er ihn: Abstand des Stoffs vom Stab, volle und größte Breite der Beule, Abstand der Messpunkte (m) */ const ROD = 0.085, BUMP_FULL = 0.12, BUMP_WIDE = 0.34, ROD_STEP = 0.11;
@@ -152,7 +153,7 @@ export class ChainSim {
     this.part = Math.min(1, this.acc / H); const shown = this.near < SHOW ? this.near / SHOW : 1;
     for (const s of sims) { if (s.still) { this.calmed(s, 0); continue; } this.blend(s); this.fit(s, s.r); if (!s.top) this.ease(s, s.r); if (s.hair && shown < 1) this.calmed(s, shown * shown * (3 - 2 * shown)); }
     if (this.under.length) for (const s of sims) if (s.top && !s.over && !s.still) { this.cover(s); this.hold(s, s.r); this.ease(s, s.r); }
-    if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s); this.hold(s, s.r); this.lie(s); this.hold(s, s.r); this.ease(s, s.r); }
+    if (this.capes.length) this.sweep(); if (this.capes.length) for (const s of sims) if (s.over && !s.still) { this.cover(s); this.lie(s); this.hold(s, s.r, this.laid()); this.lie(s); this.hold(s, s.r, this.laid()); this.ease(s, s.r); }
     this.write(world);
   }
   /** Gezeigte Punkte: Anteil k zwischen den letzten beiden Schritten, mit der heutigen Lage des Elternknochens in die Welt */
@@ -160,9 +161,16 @@ export class ChainSim {
     const k = this.part, { r, l0, l1, n, m } = s, a = m[0]!, b = m[1]!, c = m[2]!, d = m[3]!, e = m[4]!, f = m[5]!, g = m[6]!, h = m[7]!, i = m[8]!, u = m[9]!, v = m[10]!, w = m[11]!;
     for (let j = 0, end = n * 3; j <= end; j += 3) { const p = l0[j]!, q = l0[j + 1]!, o = l0[j + 2]!, x = p + (l1[j]! - p) * k, y = q + (l1[j + 1]! - q) * k, z = o + (l1[j + 2]! - o) * k; r[j] = a * x + d * y + g * z + u; r[j + 1] = b * x + e * y + h * z + v; r[j + 2] = c * x + f * y + i * z + w; }
   }
+  /** So schnell fliegt der Umhang am Körper (m/s), klingt weich aus: So viel schneller darf das Haar auf ihm wandern, und so weit darf es sich mit ihm aufstellen */ private flight = 0; private hems = new Float64Array(24);
+  private laid() { return Math.min(1, Math.max(0, this.flight - 1) / 2); }
+  private sweep() {
+    const { capes, hems } = this; let way = 0;
+    for (let q = 0; q < capes.length; q++) { const { seen, n } = capes[q]!, e = n * 3, h = q * 3, x = seen[e]! - hems[h]!, y = seen[e + 1]! - hems[h + 1]!, z = seen[e + 2]! - hems[h + 2]!; way = Math.max(way, x * x + y * y + z * z); hems[h] = seen[e]!; hems[h + 1] = seen[e + 1]!; hems[h + 2] = seen[e + 2]!; }
+    const now = Math.min(30, Math.sqrt(way) / Math.max(this.dt, 1 / 240)); this.flight = Math.max(now, this.flight * Math.exp(-this.dt * FLIGHT_FADE));
+  }
   /** Gezeigte Punkte wandern am Körper höchstens mit SLIP */
   private ease(s: Sim, x: Float64Array) {
-    const { m, seen, n } = s, q = 1 / (m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]! || 1), most = (SLIP + (CREEP - SLIP) * s.rests) * Math.max(this.dt, 1 / 240), end = n * 3; let late = false;
+    const { m, seen, n } = s, q = 1 / (m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]! || 1), most = (SLIP + (CREEP - SLIP) * s.rests) * Math.max(this.dt, 1 / 240) + (s.over ? this.flight * 3 * this.dt : 0), end = n * 3; let late = false;
     for (let pass = 0; pass < 2; pass++) {
       for (let j = 3; j <= end; j += 3) {
         const cx = x[j]! - m[9]!, cy = x[j + 1]! - m[10]!, cz = x[j + 2]! - m[11]!, lx = (m[0]! * cx + m[1]! * cy + m[2]! * cz) * q, ly = (m[3]! * cx + m[4]! * cy + m[5]! * cz) * q, lz = (m[6]! * cx + m[7]! * cy + m[8]! * cz) * q;
@@ -170,7 +178,7 @@ export class ChainSim {
         const ux = lx - seen[j]!, uy = ly - seen[j + 1]!, uz = lz - seen[j + 2]!, l = Math.sqrt(ux * ux + uy * uy + uz * uz); if (l <= most) continue;
         const k = most / l - 1; late = true; x[j]! += (m[0]! * ux + m[3]! * uy + m[6]! * uz) * k; x[j + 1]! += (m[1]! * ux + m[4]! * uy + m[7]! * uz) * k; x[j + 2]! += (m[2]! * ux + m[5]! * uy + m[8]! * uz) * k;
       }
-      if (!pass && late) this.hold(s, x);
+      if (!pass && late) this.hold(s, x, s.over ? this.laid() : 0);
     }
   }
   /** Wie schnell sich die Ruhepunkte seit dem vorigen Schritt durch die Welt bewegt haben: daraus wird der Fahrtwind */
@@ -209,13 +217,13 @@ export class ChainSim {
    * Gliedlängen genau halten, von der Aufhängung zur Spitze; dabei hängt kein Punkt weiter zum Körper hin als erlaubt: Fehlt es nach außen, wird das Glied bei gleicher Länge nach außen gedreht.
    * Ebenso legt sich ein Glied, das in den Boden ragte, flach auf ihn. Die Körpergrenze geht vor: In der Rolle taucht der Umhang lieber kurz unter den Boden, als durch den Leib gedrückt zu werden.
    */
-  private hold(s: Sim, x: Float64Array) {
+  private hold(s: Sim, x: Float64Array, /** aufgelegtes Haar darf so flach liegen wie der fliegende Umhang unter ihm (0..1) */ laid = 0) {
     const scale = this.scale * this.S.s[s.def.parent]!, floor = this.floor, { n, len, m, rest, low } = s, { near, tame } = s, dx = m[12]!, dy = m[13]!, dz = m[14]!, ground = Math.min(floor, x[1]!), gx = m[0]! * dx + m[1]! * dy + m[2]! * dz, gy = m[3]! * dx + m[4]! * dy + m[5]! * dz, gz = m[6]! * dx + m[7]! * dy + m[8]! * dz, go = m[9]! * dx + m[10]! * dy + m[11]! * dz; // taucht beim Abrollen schon die Aufhängung unter, gilt ihre Höhe: sonst klappte der Stoff mit einem Schlag um
     const lid = s.def.lid ? this.lids.get(s)! : null;
-    const back = s.def.guard ? s.def.radial : null; if (back) { const [a, b, c] = back; let l = 0; for (let k = 0; k < 3; k++) { BEHIND[k] = m[k]! * a + m[k + 3]! * b + m[k + 6]! * c; l += BEHIND[k]! ** 2; } l = 1 / Math.sqrt(l || 1); for (let k = 0; k < 3; k++) BEHIND[k]! *= l; }
+    const steep = tame * (1 - laid), back = s.def.guard ? s.def.radial : null; if (back) { const [a, b, c] = back; let l = 0; for (let k = 0; k < 3; k++) { BEHIND[k] = m[k]! * a + m[k + 3]! * b + m[k + 6]! * c; l += BEHIND[k]! ** 2; } l = 1 / Math.sqrt(l || 1); for (let k = 0; k < 3; k++) BEHIND[k]! *= l; }
     for (let i = 0, j = 3; i < n; i++, j += 3) {
       const px = x[j - 3]!, py = x[j - 2]!, pz = x[j - 1]!, L = len[i]! * scale; let cx = x[j]! - px, cy = x[j + 1]! - py, cz = x[j + 2]! - pz; const k = L / (Math.sqrt(cx * cx + cy * cy + cz * cz) || 1); cx *= k; cy *= k; cz *= k;
-      if (tame && cy > -tame * L) { const w = Math.sqrt((L * L * (1 - tame * tame)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -tame * L; cz *= w; }
+      if (steep && cy > -steep * L) { const w = Math.sqrt((L * L * (1 - steep * steep)) / (cx * cx + cz * cz || 1)); cx *= w; cy = -steep * L; cz *= w; }
       if (py + cy < ground) { cy = Math.min(L, ground - py); const h = Math.sqrt(cx * cx + cz * cz), q = Math.sqrt(Math.max(0, L * L - cy * cy)); if (h > 1e-6) { cx *= q / h; cz *= q / h; } else { cx = q; cz = 0; } }
       if (near) {
         const out = cx * dx + cy * dy + cz * dz, least = low[i + 1]! * scale + gx * rest[j]! + gy * rest[j + 1]! + gz * rest[j + 2]! + go - px * dx - py * dy - pz * dz;
@@ -305,15 +313,22 @@ const o = near, to = (near = x[j]! * dx + x[j + 1]! * dy + x[j + 2]! * dz); if (
   }
   /** Umhang und langes Haar liegen auf der Robe: Jedes Glied der Bahnen darunter ist ein flacher Wulst */
   private cover(s: Sim) { const { scale } = this; for (const o of this.under) { const { r: y, n } = o, d = s.d, q = o.d; if (d[0]! * q[0]! + d[1]! * q[1]! + d[2]! * q[2]! < 0.2) continue; for (let j = 0; j < n * 3; j += 3) this.bump(s.r, s.n * 3, d, y, j, LAYER * scale, 4); } }
-  /** Anteil jeder Umhangbahn an der Linie, auf der eine Haarsträhne aufliegt, nach der Seitenlage in Ruhe */
+  /** Anteil jeder Umhangbahn an der Linie, auf der eine Haarsträhne aufliegt, nach ihrer jetzigen Seitenlage: Im Drehsprung wandert das Haar über die Bahnen */
   private share(s: Sim): Float64Array {
+    const { capes } = this, d = s.d, h = Math.sqrt(d[0]! * d[0]! + d[2]! * d[2]!) || 1, lx = -d[2]! / h, lz = d[0]! / h, mid = (o: Sim) => { const j = Math.min(o.n, s.n) * 3, r = o.r; return ((r[0]! + r[j]!) * lx + (r[2]! + r[j + 2]!) * lz) / 2; }, x = mid(s), w = this.part3; let sum = 0;
+    let gap = 1; for (let q = 0; q < capes.length; q++) { w[q] = mid(capes[q]!); if (q) gap = Math.max(q > 1 ? gap : 0.02, Math.abs(w[q]! - w[q - 1]!)); }
+    for (let q = 0; q < capes.length; q++) sum += w[q] = Math.max(0, 1 - Math.abs(w[q]! - x) / gap);
+    if (sum < 1e-3) { w.fill(0); let near = 0, best = Infinity; for (let q = 0; q < capes.length; q++) { const far = Math.abs(mid(capes[q]!) - x); if (far < best) { best = far; near = q; } } w[near] = 1; sum = 1; } for (let q = 0; q < capes.length; q++) w[q]! /= sum; return w;
+  }
+  /** … und in Ruhe: Daran hält sich das Haar, sobald der Umhang nicht mehr fliegt */
+  private settled(s: Sim): Float64Array {
     const { capes, S } = this, x = S.rest[s.def.first]!.x + s.rest[s.n * 3]! * 0.5, at = capes.map((o) => S.rest[o.def.first]!.x + o.rest[o.n * 3]! * 0.5), gap = capes.length > 1 ? Math.abs(at[1]! - at[0]!) || 1 : 1, k = at.map((v) => Math.max(0, 1 - Math.abs(v - x) / gap)), sum = k.reduce((a, b) => a + b, 0) || 1; return Float64Array.from(k, (v) => v / sum);
   }
-  private shares = new Map<Sim, Float64Array>(); private line = new Float64Array(0);
+  private shares = new Map<Sim, Float64Array>(); private part3 = new Float64Array(8); private line = new Float64Array(0);
   /** Langes Haar liegt auf dem Umhang, auch wenn der waagerecht weht: Jeder Punkt bleibt auf der Außenseite der Stofflinie unter ihm. Quer zur Bahn wandert nichts. */
   private lie(s: Sim) {
     const { capes, scale } = this, n = Math.min(...capes.map((o) => o.n)), d = s.d, x = s.r; if (this.line.length < n * 3 + 3) this.line = new Float64Array(n * 3 + 3); const c = this.line.fill(0);
-    let w = this.shares.get(s); if (!w) this.shares.set(s, (w = this.share(s))); for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, k = w[q]!; if (k) for (let j = 0; j <= n * 3 + 2; j++) c[j]! += r[j]! * k; }
+    let rest = this.shares.get(s); if (!rest) this.shares.set(s, (rest = this.settled(s))); const fly = this.laid(), w = fly ? this.share(s) : rest; if (fly) for (let q = 0; q < capes.length; q++) w[q] = rest[q]! + (w[q]! - rest[q]!) * fly; for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, k = w[q]!; if (k) for (let j = 0; j <= n * 3 + 2; j++) c[j]! += r[j]! * k; }
     const h = Math.sqrt(d[0]! * d[0]! + d[2]! * d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h, E = EDGES; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
     for (let i = 0, e = 0; i < n * 3; i += 3, e += 5) { const ab = c[i]! * bx + c[i + 2]! * bz, ay = c[i + 1]!, eb = c[i + 3]! * bx + c[i + 5]! * bz - ab, ey = c[i + 4]! - ay; E[e] = ab; E[e + 1] = ay; E[e + 2] = eb; E[e + 3] = ey; E[e + 4] = eb * eb + ey * ey || 1; }
     for (let j = 3; j <= s.n * 3; j += 3) {
