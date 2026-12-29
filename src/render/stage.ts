@@ -22,7 +22,7 @@ import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
-import { figureReady, packOf, packsFor } from './figures/packs';
+import { figureReady, packOf, packsFor, fetchFigures } from './figures/packs';
 import { Guests } from './guests';
 import { Uploads } from './warm';
 import { EARLY_FOES } from '../sim/world/early';
@@ -64,6 +64,8 @@ const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_t
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
 /** So lange wartet das Ladebild auf die Figuren einer Etappe, ms */ const ARRIVE_MS = 45_000; /** … und der Vorbau am Feuer, bevor er weiterzieht */ const AHEAD_MS = 60_000;
 /** Merker, mit denen jemand aus den Etappen in die Zuflucht kommt (sim/world/hub.ts, sea/harbor.ts) */ const MOVED_IN = /^(door_|boss_(light_keeper|fleet_captain|house_steward)$)/;
+/** Wer dort erst unterwegs oder nach dem Boss dazukommt: Seine Dateien holt das Spiel nebenher schon bei der Ankunft */
+const LATER: Partial<Record<RegionId, readonly string[]>> = { undercity: ['npc_osric', 'npc_greta', 'npc_woodcutter', 'npc_woodcutter1', 'npc_woodcutter2', 'npc_kid'], skychain: ['npc_frauke', 'npc_arnulf'], morningland: ['npc_albrecht', 'npc_berta', 'npc_jost', 'npc_lore', 'frost_nurse', 'snow_warden'] };
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. In der Zuflucht nur die Übungspuppe. */
 export const castOf = (region: RegionId, party: GameSession | null): string[] => { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(hunted(party) ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_') && (!/^(hunts|posse)$/.test(packOf(s) ?? '') || hunted(party)))]; };
 /** Nach dem Boss steht ein Gang offen: wer in den Gebieten dahinter lebt */
@@ -129,7 +131,7 @@ export class FigureStage {
   *arriving(region: RegionId, s?: GameSession): Steps {
     const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(a.defId);
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + i.data.npc);
-    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS);
+    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures(LATER[region] ?? []);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {

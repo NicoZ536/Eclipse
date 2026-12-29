@@ -147,6 +147,7 @@ export const FIXES = {
   ],
   // Der Alte mit dem Strohhut: blaue Augen, vom Lachen schmal, Winkel gesenkt, heiterer Mund
   npc_woodcutter1: [
+    { from: ['71442a', '573725', '6a5138'], to: 'c9c2b2', box: [[-0.005, 0.04], [1.48, 1.52], [0.13, 0.18]] }, // brauner Fleck neben der Nase
     { from: ['1d0f08', '573725', 'a87554', 'cbbf9f', 'c09f8a', '998c6e', 'bcb0a0'], to: 'd6aa8d', box: [[-0.071, 0.066], [1.521, 1.561], [0.06, 0.13]] },
     { from: ['998c6e', 'c09f8a', 'ad9281', 'bcb0a0', 'd6aa8d', 'd2a68b'], to: 'c9c2b2', box: [[-0.05, 0.045], [1.428, 1.4535], [0.11, 0.18]] },
     ...sockets(0, 1.5435, 0.0475, 0.025, 0.020), { draw: [...eyes(0, 1.5435, 0.0475, { w: 0.0195, h: 0.0115, slant: -0.12, peak: -0.1, round: 2.1, droop: 0.12, bag: 0.6, iris: '7c8a78', lash: '4a352c', white: 'f3ebde', skin: 'c2937a' }), ...lips(-0.004, 1.4425, { w: 0.032, bite: 0.0018, reach: 1, smile: 0.006, up: 0.003, low: 0.0062, bow: 0.2, lip: 'ae6757', lipLow: 'c58070', rim: '63362d' })] },
@@ -189,6 +190,7 @@ export const FIXES = {
   ],
   // Hirte: moosgrüne Augen, vom Wetter schmal, mit Lachfältchen; breites, gutmütiges Lächeln
   npc_guest_shepherd: [
+    { from: '170605', to: 'd6ab8c', box: [[0.03, 0.06], [1.63, 1.66], [0.1, 0.15]] }, { ease: 10, box: [[-0.045, 0.035], [1.575, 1.655], [0.12, 0.23]] }, // schwarzer Punkt über dem linken Auge, Knitter am Nasenrücken
     { from: '7f9079', to: '9a7a44', box: [[-0.1, 0.1], [0.66, 0.96], [0.19, 0.4]] }, // Gürtelschnalle in Hemdfarbe
     { from: ['6b5c40', 'bba48f', '5b2313', 'cabda6', '8c7a54', 'b67455'], to: 'd6ab8c', box: [[-0.09, 0.0725], [1.594, 1.6485], [0.1, 0.17]] },
     { from: ['deb18f', 'e6dcc6', 'dacdb4', 'cabda6', 'bba48f'], to: 'b4aca0', box: [[-0.075, 0.058], [1.48, 1.528], [0.14, 0.23]] },

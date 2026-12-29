@@ -43,8 +43,8 @@ describe('Haltung im Film', () => {
     expect(Math.abs(at([{ t: 0, head: [0.3, 0, 0] }, { t: 2 }, { t: 4, head: [0, 0, 0] }]) - 0.3)).toBeGreaterThan(0.05); expect(at([{ t: 0, head: [0.3, 0, 0] }, { t: 2, head: [0.3, 0, 0] }, { t: 4, head: [0, 0, 0] }])).toBeCloseTo(0.3, 3);
   });
   it('nach dem Schnitt rechnet die Figur schon im ersten Bild', () => {
-    const p = new Puppet(finish(named('npc_maera', 0.5)), qualityFor('low'), { play: (P: ReturnType<typeof newPose>, t: number) => { P[C.head + 1]! += t > 0.5 ? 0.8 : 0; } } as never); for (let i = 0; i < 12; i++) p.tick(i / 30, 1 / 30);
-    p.reset(); p.tick(1, 1 / 30); const q = p.fig.S.q[p.fig.model.rig.id('head')]!; expect(Math.abs(q.y)).toBeGreaterThan(0.2);
+    const p = new Puppet(finish(named('npc_maera', 0.5)), qualityFor('low'), { play: (P: ReturnType<typeof newPose>, t: number) => { P[C.head + 1]! += t > 0.5 ? 0.8 : 0; } } as never); p.tick(0, 1 / 30); (p.fig as unknown as { drawn: number }).drawn = 1; // einmal gezeichnet, dann in der nächsten Einstellung nicht im Bild
+    for (let i = 1; i < 20; i++) p.tick(i / 60, 1 / 30); p.reset(); p.tick(1, 1 / 30); const q = p.fig.S.q[p.fig.model.rig.id('head')]!; expect(Math.abs(q.y)).toBeGreaterThan(0.2);
   });
   it('Runas Weste bleibt dicht, wo der Schlüssel hing: Punkte an einem Ort rücken gemeinsam', () => {
     const before = finish(named('fleet_captain', 1)).geometry.getAttribute('position'), after = finish(runa()).geometry.getAttribute('position'), moved = new Map<string, Set<string>>(), key = (a: typeof before, i: number) => [a.getX(i), a.getY(i), a.getZ(i)].map((x) => x.toFixed(4)).join();
