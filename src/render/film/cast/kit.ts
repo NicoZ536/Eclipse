@@ -40,6 +40,6 @@ export function press(c: ExtraCtx, side: 'L' | 'R', f: V3, k = 1) {
   c.S.q[c.rig.id('hand' + side)]!.slerp(HQ.setFromRotationMatrix(HM.makeBasis(HX, HY, HZ)), k);
 }
 /** Nach dem Schnitt gleich im ersten Bild richtig stehen: Wer länger nicht zu sehen war, rechnete sonst nur jedes vierte Bild (figure.ts) und zeigte einen Augenblick die alte Haltung. Nach `reset()` aufrufen. */
-export function wake(fig: object) { const f = fig as { drawn: number; frame: number; rest(): void }; f.drawn = f.frame; f.rest(); }
+export function wake(fig: object) { const f = fig as { drawn: number; frame: number; time: number; gesture: null; gestAt: number; stirAt: number; rest(): void }; f.drawn = f.frame; f.time = 7; f.gesture = null; f.gestAt = f.stirAt = Infinity; /* keine zufälligen Ruhegesten aus dem Spiel dazwischen */ f.rest(); }
 /** Bewohner als Darsteller: dasselbe Netz, aber ohne die Gesten und das Ausweichen der Hände aus dem Spiel, und er darf knien und sitzen */
 export const asActor = (m: FigureModel): FigureModel => ({ ...m, key: 'film_' + m.key, worn: 0, opts: { ...m.opts, tuck: true } });
