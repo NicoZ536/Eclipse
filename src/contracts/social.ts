@@ -10,6 +10,7 @@ export const SOCIAL = {
   /** Ortsmeldungen je Sekunde, höchstens */ moveRate: 10, /** bis zu diesem Abstand lassen sich andere in der Zuflucht ansprechen (m) */ reach: 3,
   /** Platz in der Gruppe nach Verbindungsverlust (s) */ partyGrace: 180, /** Platz in der Zuflucht (s) */ hubGrace: 15,
   /** So weit (m) darf um keinen Spieler ein lebender Gegner stehen, damit jemand dazukommen kann: etwas mehr als der Bildausschnitt */ quietRange: 24,
+  /** Gemeinsame Filme (s). So lange nach der ersten Meldung sammelt sich die Runde mindestens */ filmSettle: 1.5, /** So lange wartet, wer schon geladen hat, höchstens auf die anderen */ filmStart: 12, /** … und am Ende höchstens auf Nachzügler */ filmEnd: 8, /** Wer später als so lange nach dem Beginn kommt, sieht ihn für sich */ filmLate: 8,
 } as const;
 
 /** Farbsatz einer Figur: 0 ist der gewohnte, 1–3 unterscheiden gleiche Klassen. */
@@ -38,6 +39,11 @@ export type MusterMark = 'lead' | 'ask' | 'yes' | 'no' | 'lost' | 'load' | 'here
 /** Wartetafel des Aufbruchs. `ask`: Die anderen werden gefragt · `load`: Es geht los, bis jeder in der Welt steht. Name, Klasse und Farbe stehen in der Gruppe. */
 export interface Muster { phase: 'ask' | 'load'; /** wer aufbricht */ by: string; region: RegionId; difficulty: DifficultyId; quest?: string; /** Serverzeit (ms), 0 = keine Frist */ until: number; members: { id: string; mark: MusterMark; busy?: Busy }[] }
 
+/** Wie weit jemand mit einem Film ist. soon: Er folgt auf das Ergebnis, das er noch liest · load: baut sich vor · ready: könnte beginnen · run: läuft · end: am Schluss, das Danach ist bereit · away: sieht gerade nicht hin · out: vorbei */
+export type FilmAt = 'soon' | 'load' | 'ready' | 'run' | 'end' | 'away' | 'out';
+/** skip: Alle haben zugestimmt · end: Alle sind am Schluss, oder die Frist ist um */
+export type FilmVerdict = 'skip' | 'end';
+
 /** Ein anderer Spieler in deiner Zuflucht-Instanz. Die Umgebung sieht jeder nach eigenem Ausbau; geteilt wird nur, wer wo steht. */
 export interface Visitor extends PlayerCard { hero: NonNullable<PlayerCard['hero']>; look: FigureLook; tint: Tint; x: number; z: number; /** Blickrichtung */ f: number; friend: boolean; inParty: boolean }
 /** Ortsmeldung in Zentimetern und Hundertstel Bogenmaß: [Kennung innerhalb der Instanz, x, z, f] */
@@ -63,7 +69,8 @@ export type SocialClientMsg =
   /** Gefragt, aber gerade beschäftigt; null = wieder frei */ | { t: 'embark.busy'; what: Busy | null }
   /** In die laufende Mission der Gruppe, sobald Ruhe ist; `v: false` nimmt den Wunsch zurück */ | { t: 'join'; v: boolean }
   | { t: 'chat'; ch: ChatChannel; to?: string; text: string } | { t: 'quick'; ch: 'near' | 'party'; id: QuickId } | { t: 'chat.read'; peer: string } | { t: 'chat.history'; peer: string; /** `at` der ältesten bekannten Zeile: die Seite davor */ before?: number }
-  | { t: 'report'; id: string; reason: ReportReason };
+  | { t: 'report'; id: string; reason: ReportReason }
+  /** Eigener Stand bei einem Film (`FilmId`), jedes Mal vollständig; `skip`: will überspringen. Zählt nur in einer Gruppe. Ein älterer Server hört nicht darauf, dann läuft der Film wie allein. */ | { t: 'film'; film: string; on: FilmAt; skip: boolean };
 export type SocialServerMsg =
   | { t: 'social'; state: SocialState } | { t: 'party'; party: PartyState | null } | { t: 'invited'; invite: Invite } | { t: 'invite.gone'; id: string } | { t: 'invite.link'; url: string; until: number }
   /** Jemand aus der Gruppe bricht auf */ | { t: 'embark'; by: string; name: string; region: RegionId; difficulty: DifficultyId; /** Auftrag, der tatsächlich gespielt wird */ quest?: string; until: number } | { t: 'embark.gone'; /** An den, der aufbrechen wollte: Niemand kommt mit, er spielt allein im Browser */ alone?: boolean; /** … oder: Es wird nichts daraus, er bleibt, wo er ist */ off?: boolean }
@@ -71,6 +78,7 @@ export type SocialServerMsg =
   /** An den, der allein spielt: Jemand will dazu. Sobald Ruhe ist, die Welt anhalten und mit `POST expedition` übergeben. */ | { t: 'handover'; ticket: string; who: string[] } | { t: 'handover.cancel'; ticket: string }
   /** Betreten einer Instanz: alle, die schon da sind, mit ihrer Nummer `n` */ | { t: 'hub'; instance: number; you: number; visitors: (Visitor & { n: number })[]; /** eigener Farbsatz in dieser Instanz. Ändert er sich, kommt `hub` noch einmal. */ tint?: Tint }
   /** Kommt eine Nummer noch einmal, hat sich etwas geändert: Der neue Eintrag ersetzt den alten. */ | { t: 'hub.in'; visitor: Visitor & { n: number } } | { t: 'hub.out'; n: number } | { t: 'hub.move'; m: VisitorMove[] }
+  /** Gemeinsamer Film: `n` sehen ihn, `yes` davon wollen überspringen, `mine` ob du dazugehörst. `go`: alle da, es geht los; bis dahin nennt `wait`, wer noch fehlt. `over` beendet ihn bei allen gleichzeitig. */ | { t: 'film'; film: string; n: number; yes: number; mine: boolean; go?: true; wait?: string[]; over?: FilmVerdict }
   | { t: 'chat'; line: ChatLine } | { t: 'chat.history'; peer: string; lines: ChatLine[]; more: boolean }
   | { t: 'sorry'; code: SocialErrorCode; /** fertiger Text */ message: string; /** worauf es sich bezieht */ re: SocialClientMsg['t'] };
 

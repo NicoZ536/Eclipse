@@ -14,6 +14,15 @@
 @keyframes film-late{from{opacity:0}}
 .film-tip{position:absolute;right:max(1.2rem,var(--sr,0px));top:max(1rem,calc(var(--st,0px) + .3rem));display:flex;align-items:center;gap:.6rem;font:500 1rem/1 var(--text,system-ui,sans-serif);color:#fbf3df;text-shadow:0 0 .3em #000,0 0 .8em #000;opacity:0;transition:opacity .25s;pointer-events:none}
 .film-tip.on{opacity:1}
+.film-tip>span{display:grid;gap:.22rem}
+.film-tip b{font-weight:inherit}
+.film-tip small{font-size:.92rem;line-height:1.1;opacity:.92}
+/* Sehen mehrere zu, bleibt der Stand stehen: dunkler Grund, damit er auch vor hellem Himmel lesbar ist */
+.film-tip:has(small:not([hidden])){padding:.45rem 1rem .5rem .55rem;border-radius:2.4rem;background:#0b0a10b8;text-shadow:none;font-size:max(1.06rem,15px)}
+.film-tip:has(small:not([hidden])) small{font-size:max(.95rem,13.5px)}
+.film-tip.mine{color:#ffd58a}
+.film-tip.mine small{color:#fbf3df}
+.film-said{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
 .film-tip svg{width:1.9rem;height:1.9rem;transform:rotate(-90deg)}
 .film-tip circle{fill:#0006;stroke:#fbf3df4d;stroke-width:3}
 .film-tip .run{fill:none;stroke:#ffd58a;stroke-dasharray:1;stroke-dashoffset:1}
