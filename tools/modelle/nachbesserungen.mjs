@@ -12,6 +12,7 @@ const OSRIC = [
 ];
 /** Frauke, junge Schmiedin, fest und wach: Mandelaugen in Bernstein mit Wimpern, geschwungener Mund mit Amorbogen */
 const FRAUKE = [
+  { from: '696566', to: '30355a', box: [[-0.2, 0.2], [1.03, 1.12], [-0.12, 0.04]], dots: true }, // graue Flecken hinten auf der Hose
   { slim: 700, spare: [[-0.25, 0.25], [1.45, 2.0], [-0.4, 0.5]] }, // Platz für die harten Kanten in der Spieldatei
   { ease: 60, box: [[-0.12, 0.16], [0.42, 0.76], [0.06, 0.45]] }, // Kerben in der Schürze, durch die das Licht fiel
   ...[[-0.103, -0.043], [0.0, 0.056]].map((x) => ({ from: ['f7f1ee', '161010', 'e6cdc3', 'b67d6c', '765246', 'd9d4d2', '994a3f', 'efb89f'], to: 'ecc6ad', box: [x, [1.665, 1.722], [0.13, 0.2]], dots: true })),
@@ -30,7 +31,7 @@ export const FIXES = {
   // Erst der Schlitz hinten im Mantel. Dann das Futter: Es hing mit anderen Anteilen an den Mantelketten als das Segeltuch und stieß beim Ausschreiten als dunkler Fleck hindurch
   fleet_captain: [{ fill: true, box: [[-0.3, 0.3], [0.4, 1.0], [-0.3, 0]] }, ...BOSS_FACES.fleet_captain, { follow: 'f4ecd4', tone: 'd6c8a0', gap: 0.12, box: [[-0.8, 0.8], [0.1, 1.0], [-0.8, 0.8]] }],
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
-  npc_guest_chainforge: [{ from: 'b49a72', to: 'cc9b7f', box: [[-0.6, 0.6], [0.8, 1.35], [-0.4, 0.5]] }, { from: '5e6070', to: '4a3f44', box: [[-0.14, 0.1], [0.83, 1.0], [0.15, 0.25]] }, { fill: true, box: up(1.4, 1.7) }],
+  npc_guest_chainforge: [{ from: '4a3f44', to: '5e6070', box: [[-0.2, 0.2], [0.7, 1.08], [-0.3, 0]], most: 0.012, dots: true }, { from: '4a3f44', to: '5e6070', box: [[-0.25, -0.12], [0.8, 0.98], [-0.05, 0.075]], dots: true } /* Lederreste auf der Hose */, { from: 'b49a72', to: 'cc9b7f', box: [[-0.6, 0.6], [0.8, 1.35], [-0.4, 0.5]] }, { from: '5e6070', to: '4a3f44', box: [[-0.14, 0.1], [0.83, 1.0], [0.15, 0.25]] }, { fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ from: 'a8853f', to: 'a87a4c', box: [[-0.34, -0.24], [0.68, 0.88], [-0.2, 0.2]] }, { drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],
   npc_talla: [{ from: 'a0583e', to: '8a6248' }, { box: [[0.13, 0.19], [1.23, 1.33], [0.12, 0.22]], loose: 90, to: { chest: 1 } }, { fill: true, box: [[-0.05, 0.12], [1.47, 1.5], [-0.1, 0.1]], tone: 'dcb192' }, { fill: true, box: up(1.1, 1.6) }],
   // Lehnt er sich beim Wärmestehlen zurück, stößt der Rücken des Unterkleids durch den Umhang: Er trägt dort dessen Farbe, sonst klafft ein dunkler Schlitz
@@ -47,7 +48,7 @@ export const FIXES = {
   mist_witch: [{ from: ['a6c9c0', 'b4bfae', '63877c'], to: '477985', box: [[-0.6, 0.6], [0.1, 0.72], [-0.6, 0.6]] }],
   npc_maera: [{ fill: true, box: up(1.25, 1.6) }],
   npc_merchant: [{ from: ['b7ae4e', 'a69c40'], to: '7c7a50', box: up(0, 0.9) }, { drop: 8, box: up(1.3, 1.45) }, { fill: true, box: up(1.25, 1.6) }],
-  c_hunter: [{ cut: true, box: [[-0.08, 0.08], [1.63, 1.67], [0.085, 0.2]] }, { fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],
+  c_hunter: [{ from: '936751', to: '6e5040', box: [[-0.25, 0], [0.1, 0.35], [-0.2, 0.15]], dots: true } /* rötlicher Fleck am rechten Stiefel */, { cut: true, box: [[-0.08, 0.08], [1.63, 1.67], [0.085, 0.2]] }, { fill: true, box: up(1.5, 1.8) }, { from: '8b9343', to: '6c8052' }, { from: ['94603c', '896c28'], to: '6c8052', box: [[0.05, 0.4], [1.45, 1.63], [-0.3, 0.05]] }],
   npc_guest_bath: [{ fill: true, box: up(1.3, 1.5) }],
   npc_guest_kiln: [{ fill: true, box: up(1.1, 1.3) }],
   npc_guest_lodge: [{ from: '545a40', to: '6e6e56', most: 0.0105 }, { from: '868687', to: '6c6474', most: 0.004 }, { fill: true, box: up(1.5, 1.8) }],
@@ -98,6 +99,7 @@ export const FIXES = {
   ],
   // Fischer und Koch, lacht gern: runde Augen in Seegrün unter halb gesenktem Lid; den Mund verdeckt der Schnauzbart ganz
   npc_onno: [
+    { from: ['a4b49c', 'ccc59e'], to: 'ece0c4', box: [[-0.4, 0.4], [0.74, 0.9], [-0.35, 0.05]], dots: true }, // grünliche Flecken am Hemdschoß
     { from: '3f706c', to: '6a5044', box: [[-0.34, -0.23], [0.66, 0.785], [-0.24, -0.1]] }, { from: '3f706c', to: '6a5044', box: [[0.14, 0.3], [0.66, 0.785], [-0.24, -0.02]] }, { from: '365a26', to: '6a5044', box: up(0.3, 0.8) }, // Hemdfarbe auf der Hose
     ...[[-0.048, 0.0], [0.045, 0.086]].map((x) => ({ from: ['46383a', '170507', '5d2b17', '9e5f41', '6a5044', 'b87350', 'cf8468', 'd0b79c', 'abad96'], to: 'e4bb9b', box: [x, [1.41, 1.47], [0.12, x[0] > 0 ? 0.166 : 0.195]], dots: true })),
     { ease: 14, box: [[-0.066, 0.012], [1.395, 1.485], [0.12, 0.21]] }, { ease: 14, box: [[0.04, 0.105], [1.395, 1.485], [0.09, 0.172]] }, { clear: 172, box: [[-0.05, 0.004], [1.405, 1.47], [0.12, 0.2]] }, { clear: 172, box: [[0.05, 0.1], [1.405, 1.47], [0.09, 0.166]] }, // Wölbung der alten Knopfaugen
@@ -135,6 +137,7 @@ export const FIXES = {
 
   // Stallknecht, der auf zwei Fingern pfeift: offene grünbraune Augen, die außen hochziehen, schiefes Grinsen
   npc_jost: [
+    { from: '8b482a', to: '6a5138', box: [[-0.3, 0.3], [0.86, 0.95], [-0.25, 0.25]], dots: true }, // ausgefranster oranger Rand der Weste
     { from: ['2e2427'], to: 'd9aa8e', box: [[-0.07, 0.056], [1.535, 1.57], [0.03, 0.12]] }, { from: '8a5a34', to: 'd9aa8e', box: [[-0.07, 0.056], [1.533, 1.5675], [0.055, 0.12]] },
     { from: ['a0503f', 'b26a51'], to: 'd9aa8e', box: [[-0.06, 0.04], [1.45, 1.48], [0.07, 0.15]] },
     { level: [-0.0105, 1.465, 0.048, 0.016] }, ...sockets(-0.007, 1.553, 0.045, 0.024, 0.021), { hug: 1, draw: [...eyes(-0.007, 1.553, 0.045, { w: 0.0185, h: 0.0122, slant: 0.12, peak: 0.2, droop: 0.04, cover: 1.24, seal: 0.22, iris: '6c7a3a', lash: '33221a', white: 'f5eee2', skin: 'c4937a' }), ...lips(-0.0105, 1.4655, { w: 0.032, bite: 0.0018, smile: 0.0055, skew: 0.0035, up: 0.0045, low: 0.007, bow: 0.35, lip: 'b0604f', lipLow: 'c47a66', rim: '6b332b' })] },
@@ -161,6 +164,7 @@ export const FIXES = {
   ],
   // Der Alte mit dem Strohhut: blaue Augen, vom Lachen schmal, Winkel gesenkt, heiterer Mund
   npc_woodcutter1: [
+    { from: '6f4f3f', to: '4c3c36', box: [[0, 0.3], [0, 0.35], [-0.2, 0.3]], dots: true }, // rötliche Flecken am linken Stiefel
     { from: ['71442a', '573725', '6a5138'], to: 'c9c2b2', box: [[-0.005, 0.04], [1.48, 1.52], [0.13, 0.18]] }, // brauner Fleck neben der Nase
     { from: ['1d0f08', '573725', 'a87554', 'cbbf9f', 'c09f8a', '998c6e', 'bcb0a0'], to: 'd6aa8d', box: [[-0.071, 0.066], [1.521, 1.561], [0.06, 0.13]] },
     { from: ['998c6e', 'c09f8a', 'ad9281', 'bcb0a0', 'd6aa8d', 'd2a68b'], to: 'c9c2b2', box: [[-0.05, 0.045], [1.428, 1.4535], [0.11, 0.18]] },
@@ -168,6 +172,7 @@ export const FIXES = {
   ],
   // Der Junge mit dem roten Schopf: leuchtend grüne, wache Augen, ein Mundwinkel schon oben
   npc_woodcutter2: [
+    { from: '8a3f22', to: '7a4e2f', exact: false, box: [[-0.25, 0.27], [1.36, 1.446], [-0.1, 0.1]], dots: true }, // Haarfarbe auf den Schultern der Weste
     { from: 'd3c3b2', to: 'ddb398', box: [[0.05, 0.12], [1.52, 1.6], [0, 0.14]], dots: true }, // bläulicher Fleck auf der linken Wange
     { from: '6289a4', to: '5f7a86', box: up(0.9, 1.4) }, { from: '2c3c4d', to: '40555f', box: up(0.9, 1.1) }, // sonst bleiben sie beim Umfärben blau
     { from: ['3a2c26', 'd3c3b2', 'c9a994', 'c0927b'], to: 'ddb398', box: [[-0.062, 0.062], [1.566, 1.5945], [0.1, 0.16]] },
@@ -206,6 +211,7 @@ export const FIXES = {
   ],
   // Hirte: moosgrüne Augen, vom Wetter schmal, mit Lachfältchen; breites, gutmütiges Lächeln
   npc_guest_shepherd: [
+    { from: '978d80', to: '66745f', box: [[-0.3, 0.3], [0.2, 0.4], [-0.1, 0.25]], dots: true }, // graue Scherbe im rechten Strumpf
     { from: '6e5138', to: 'b4aca0', box: [[-0.15, 0.13], [1.44, 1.59], [0, 0.22]], dots: true }, { from: 'b67455', to: 'd6ab8c', box: [[-0.13, 0.12], [1.55, 1.7], [0.05, 0.15]], dots: true }, // braune Splitter am Bartrand, dunkle Kante an der Schläfe
     { from: '170605', to: 'd6ab8c', box: [[0.03, 0.06], [1.63, 1.66], [0.1, 0.15]] }, { ease: 10, box: [[-0.045, 0.035], [1.575, 1.655], [0.12, 0.23]] }, // schwarzer Punkt über dem linken Auge, Knitter am Nasenrücken
     { from: '7f9079', to: '9a7a44', box: [[-0.1, 0.1], [0.66, 0.96], [0.19, 0.4]] }, // Gürtelschnalle in Hemdfarbe
@@ -214,7 +220,7 @@ export const FIXES = {
     ...sockets(-0.0075, 1.6215, 0.0585, 0.032, 0.023), { draw: [...eyes(-0.0075, 1.6215, 0.0585, { w: 0.0245, h: 0.0138, slant: -0.13, peak: 0.08, round: 2.3, droop: 0.16, bag: 0.5, iris: '7a8648', lash: '45332a', white: 'f1e9db', skin: 'bf9273' }), ...lips(-0.0085, 1.51, { w: 0.041, bite: 0.0018, reach: 1, smile: 0.007, up: 0.0036, low: 0.0075, bow: 0.25, lip: 'a8644f', lipLow: 'c1806a', rim: '5c3227' })] },
   ],
 
-  npc_mule: [{ from: '6e403f', to: '75645a' }],
+  npc_mule: [{ from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[0.2, 0.35], [1.08, 1.17], [-0.4, -0.29]], dots: true }, { from: ['4a3d3b', '75645a'], to: '8d7a68', box: [[-0.35, -0.2], [1.08, 1.17], [-0.45, -0.29]], dots: true } /* dunkle Knubbel auf der Kruppe */, { from: '6e403f', to: '75645a' }],
   // Dunkle Kehlen unter den Schultern: Seit der Arm starr ist, liegen sie beim Ausholen frei und sähen aus wie ein Loch
   colossus: [{ from: '5c5674', to: '8d88a0', box: [[0.38, 0.95], [1.38, 1.95], [-0.6, 0.6]], dots: true }, { from: '5c5674', to: '8d88a0', box: [[-0.95, -0.38], [1.38, 1.95], [-0.6, 0.6]], dots: true }],
   tomb_guard: [{ from: '4d434b', to: 'a98e68', box: [[-0.8, 0.8], [1.0, 1.95], [-0.5, 0.5]], dots: true }],
