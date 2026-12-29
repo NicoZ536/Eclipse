@@ -38,6 +38,8 @@ export class Updater {
   }
   /** Seite wieder sichtbar: bald nachsehen, auch wenn die übliche Wartezeit noch läuft. */
   wake() { if (this.env.now() - this.checkedAt >= SOON) this.checkedAt = -Infinity; }
+  /** Der Dienst spricht schon eine neuere Fassung: gleich nachsehen. */
+  look() { if (!this.next) this.checkedAt = -Infinity; }
   private async check() {
     this.checkedAt = this.env.now(); const html = await this.env.page(); if (!html) return; const files = filesOf(html), v = versionOf(files);
     // Hat das Neuladen diese Fassung schon einmal nicht gebracht (Zwischenspeicher), nicht in einer Schleife weiterladen.

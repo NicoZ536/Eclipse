@@ -2,6 +2,7 @@
  * Ansturm (Unterstadt): Hinter einer Tür drängeln sich eingesperrte Leute. Läutet eine Glocke, rennen sie geradewegs dorthin und alles um, was dazwischensteht. Man stellt sich also so,
  * dass die Verlorenen zwischen Tür und Glocke geraten. Dieselbe Regel gilt in Osrics zweiter Phase (sim/ai/bosses/councilman).
  */
+import { rolls } from '../../../sim/combat/guard';
 import { exact } from '../../../core/exact';
 import type { Interactable } from '../../../contracts/sim';
 import { angleTo, dist, wrapAngle } from '../../../core/math';
@@ -47,7 +48,7 @@ function trample(w: World, b: Beat, r: { x: number; z: number; rot: number; l: n
   for (const a of w.query(r.x + (sx * r.l) / 2, r.z + (sz * r.l) / 2, r.l / 2 + LANE, (o) => w.isAlive(o) && o.kind !== 'summon')) {
     const dx = a.x - r.x, dz = a.z - r.z, along = dx * sx + dz * sz, side = dx * sz - dz * sx; if (along < 0 || along > r.l || Math.abs(side) > LANE / 2 + a.radius) continue;
     if (a.team === 'foes') { n++; crush(w, a, TRAMPLE, 'spirit'); w.push(a, r.rot + (side > 0 ? 0.9 : -0.9), 5); w.status(a, 'stun', a.elite.length ? 1 : 2.2); a.mem.lure = undefined; }
-    else if (a.action?.id !== 'dodge') { w.damage(null, a, { amount: a.stats.maxHp * BUMP, flat: true, element: 'physical', x: r.x, z: r.z, knockback: 1.6 }); }
+    else if (!rolls(w, a)) { w.damage(null, a, { amount: a.stats.maxHp * BUMP, flat: true, element: 'physical', x: r.x, z: r.z, knockback: 1.6 }); }
   }
   if (n > 1 && b.mem.hits++ < 2) { healOrb(w, b.room.x, b.room.z, 0.1); say(w, `Sie haben ${n} Verlorene umgerannt!`, 'good'); }
 }

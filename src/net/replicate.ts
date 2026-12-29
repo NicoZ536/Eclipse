@@ -90,7 +90,7 @@ export class OwnDiff {
   reset() { this.d = new Differ(); this.loot.clear(); this.items = null; }
   patch(s: WorldState): SlowPatch | null {
     const { d } = this, a = s.actors.find((x) => x.id === this.playerId); d.begin();
-    if (a) { const cd: Record<string, number> = {}; for (const k in a.cooldowns) cd[k] = round(s.time + a.cooldowns[k]!, 10); d.put('actors', a.id, { stats: a.stats, cd }); }
+    if (a) { const cd: Record<string, number> = {}; for (const k in a.cooldowns) cd[k] = round(s.time + a.cooldowns[k]!, 100); d.put('actors', a.id, { stats: a.stats, cd }); }
     for (const q of s.pickups) if (q.ownerId === this.playerId) putPickup(d, q);
     d.sweep(); if (!a && d.p.del) delete d.p.del.actors; // die Figur selbst löscht der gemeinsame Teil
     const l = this.lootPatch(s); if (l) { d.p.loot = l; d.any = true; }

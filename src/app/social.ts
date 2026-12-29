@@ -5,7 +5,7 @@ import { Visitors } from './visitors';
 
 /** Was das Zusammenspiel vom Spiel braucht */
 export interface SocialHost {
-  /** false = gerade keine Leitung */ send(m: SocialClientMsg): boolean; status(): SocialStatus; ping(): number; /** eigener Kontoname */ name(): string;
+  /** false = gerade keine Leitung */ send(m: SocialClientMsg): boolean; status(): SocialStatus; /** Seite älter als der Dienst */ stale?(): boolean; ping(): number; /** eigener Kontoname */ name(): string;
   /** Vor einer Zusage: Wer mitgeht, lässt seine eigene Mission enden und bringt seinen neuesten Stand mit. `then` läuft, sobald beides geschehen ist. false = geht gerade nicht, der Spieler weiß warum. */ follow(into: 'party' | 'run', then: () => void, /** Es ging doch nicht */ failed?: () => void): boolean;
   /** Eigene Mission der Gruppe verlassen, bevor die Gruppe verlassen wird */ quit(): void;
   /** Die Einstellung „Andere Spieler in der Zuflucht zeigen“ */ shows(): boolean;
@@ -16,7 +16,7 @@ type Mine = SocialClientMsg['t'];
 interface Guess { re: Mine; until: number; apply(s: SocialState): void }
 
 const MUTED = 'rogue-duo-eclipse-stumm', /** Zeilen je Unterhaltung */ KEEP = SOCIAL.dmKeep * 2, /** so lange (ms) gilt eine Vorwegnahme ohne Antwort */ TRUST = 8000, /** so lange nach ihrer Frist bleibt eine Einladung stehen, falls die Uhren abweichen */ GRACE = 1500;
-export const NO_LINE = 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.';
+export const NO_LINE = 'Gerade fehlt die Verbindung zum Server. Einen Moment bitte.', OLD_PAGE = 'Es gibt eine neue Fassung. Geht ins Hauptmenü, dort lädt sie sich von selbst.';
 const nobody = (): SocialState => ({ friends: [], incoming: [], outgoing: [], blocked: [] });
 const without = <T extends { id: string }>(l: readonly T[], id: string) => l.filter((x) => x.id !== id);
 
@@ -30,7 +30,7 @@ export class Social implements SocialApi {
   /** Filme, die mehrere zugleich sehen */ readonly films: FilmCrew = new FilmCrew({ send: (m) => this.h.send(m), shared: () => this.status === 'online' && this.mates.some((m) => m.online) });
   constructor(private h: SocialHost) { let ids: unknown = []; try { ids = JSON.parse(h.store?.getItem(MUTED) ?? '[]'); } catch { /* unlesbar: niemand stumm */ } this.muted = new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []); }
 
-  get status() { return this.h.status(); } get ping() { return Math.round(this.h.ping()); } get instance() { return this.guests.instance; }
+  get status() { return this.h.status(); } get outdated() { return this.status === 'offline' && !!this.h.stale?.(); } get ping() { return Math.round(this.h.ping()); } get instance() { return this.guests.instance; }
   get visitors() { return this.h.shows() ? this.guests.cards : NOBODY; } get nearby() { return this.h.shows() ? this.guests.nearby : null; }
   now() { return Date.now() + this.skew; }
   /** Eine Frist, die so nicht sein kann, verrät die Uhr des Servers: Sie hat gerade erst begonnen. Kennen wir seine Uhr, kann sie wirklich eben abgelaufen sein, aber nie länger dauern als vorgesehen. */
@@ -46,7 +46,7 @@ export class Social implements SocialApi {
   changed() { this.films.changed(); this.emit('change', undefined); }
   private sorry(code: SocialErrorCode, message: string, re: string) { this.emit('sorry', { code, message, re }); }
   /** Sendet oder sagt, warum es nicht ging */
-  private ask(m: SocialClientMsg): boolean { if (this.h.send(m)) return true; this.sorry('offline', this.status === 'guest' ? 'Melde dich an, um mit anderen zu spielen.' : NO_LINE, m.t); return false; }
+  private ask(m: SocialClientMsg): boolean { if (this.h.send(m)) return true; this.sorry('offline', this.status === 'guest' ? 'Melde dich an, um mit anderen zu spielen.' : this.outdated ? OLD_PAGE : NO_LINE, m.t); return false; }
 
   // ------------------------------------------------------------ Verbindung
   /** Der Server hat uns begrüßt und schickt gleich alles neu. Chat und Vorgeschichte bleiben, was in der Lücke gesagt wurde, holt die Vorgeschichte nach. */

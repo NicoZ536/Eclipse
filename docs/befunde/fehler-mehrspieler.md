@@ -123,3 +123,16 @@ Datenmenge und Speicher des Dienstes sind gleich geblieben (31 kB/s je Spieler i
 - **Abwägung bei Aussetzern:** Der Server lässt eine Figur jetzt bis 0,75 s auf ihre Eingaben warten, statt sie weiterlaufen zu lassen. Der Spieler selbst merkt nichts mehr, seine Mitspieler sehen ihn dafür kurz stehen und dann aufholen. Verfliegen kann damit nichts, schneller wird niemand.
 - **Nicht prüfbar hier:** echte Telefone, echtes Mobilfunknetz, Safari und Firefox. Eine verdeckte Seite ist nachgestellt (der Browser meldet es und zeichnet nicht), nicht durch wirklichen Wechsel der App.
 - **Blick von außen:** Ich habe behoben und selbst nachgeprüft. Die Bestätigung durch eine zweite Session nach Punkt 5 des Auftrags steht aus.
+
+## 7. Nachprüfung (Session N8)
+
+Zweig `claude/nach-mehrspieler`. Andere Startwerte, Karten und Zeitpunkte als oben, eigene Messungen vor dem Lesen des Berichts. **LAUFEND**
+
+### Neue Funde
+
+| Nr. | Wo | Was | Ursache | Behebung | Test |
+|---|---|---|---|---|---|
+| NN1 | Neue Leitungsrechnung (N1) | Wer seine Eingaben absichtlich zurückhielt, blieb mitten in Rolle oder Parade unverwundbar: 63 % statt 29 % der Zeit bei einer Eingabe alle 45 Schritte, mit einer einzigen Rolle bis 13 s. | Die Figur wartet, die Welt nicht; der Schutz zählt in eigenen Schritten. | Beim Warten schützt eine Rolle oder Parade höchstens 20 Schritte (ein Funkloch), das Guthaben wächst langsam nach (`HostLink.grace`, `World.bare`, `rolls` in `combat/guard`). Jetzt 6 %. Ehrliche schlechte Leitungen merken davon nichts, die Figur bleibt an ihrem Ort. | `net.leitung` |
+| NN2 | dieselbe, Blick auf ältere Bilder | Ein Gerät durfte bei jeder Eingabe ein beliebiges Bild der letzten 1,5 s nennen und so dorthin zielen, wo ein Gegner einmal stand. | Die Angabe wurde ungeprüft übernommen. | Es zählt nie ein älteres Bild als das zuletzt genannte. | `net.leitung` |
+| NN3 | Eigene Figur, Wächter | Sprünge auf jeder Leitung, oben als „0“ gemeldet: 12 m in 30 s bei 120 ± 30 ms, bis 31 m bei 250 ± 60 ms mit Aussetzern. | Seine Hiebe geben Ausdauer. Das weiß der Server eine Leitungslänge früher als das Gerät: Es verweigerte die Rolle, der Server rollte trotzdem. | Das Gerät vermerkt an der Eingabe, dass ihm die Ausdauer für Rolle oder Sprint fehlte (`TIRED`, `WINDED`), der Server hält sich daran. | `net.leitung` |
+| NN4 | Neue Fassung, während jemand in der Zuflucht steht | „Keine Verbindung. Es geht von selbst weiter.“ und „Einen Moment bitte.“, obwohl es erst nach dem Hauptmenü weitergeht. Der Hinweis auf das Update kam bis zu fünf Minuten später oder gar nicht. | Die Leitung unterschied Störung und veraltete Fassung nicht. | Am Rand, im Fenster der Freunde und bei jedem Wunsch steht jetzt, dass es eine neue Fassung gibt und dass sie im Hauptmenü lädt; der Hinweis erscheint sofort (`Line.stale`, `SocialApi.outdated`). | `line`, `social`, `dinge-zuzweit fassung` |
