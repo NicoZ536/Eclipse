@@ -34,7 +34,7 @@ Zweig `claude/karten-asche`. Auftrag: `karten-auftrag.md`, Vorarbeit und Bauweis
 
 ### Spielroboter
 
-Wächter allein, 19 Karten, zwei bis drei Startwerte, 43 Paare. „Vorher“ ist der Stand von K4. Minuten auf Menschen umgerechnet.
+Wächter allein, 19 Karten, zwei bis drei Startwerte, 43 Paare. „Vorher“ ist der Stand von K4. Minuten auf Menschen umgerechnet. Gemessen vor den letzten kleinen Korrekturen (Nagelschmiede, zwei Räume am Salzsee, Pflanzen im Garten der Köhlerkinder); der Salzsee wurde danach einmal nachgespielt und gewonnen. Auch die PC-Bilder dieser drei Räume sind älter als die Korrektur.
 
 | | Siege von 43 | Minuten im Mittel (25 Paare, die beide gewannen) |
 |---|---|---|
