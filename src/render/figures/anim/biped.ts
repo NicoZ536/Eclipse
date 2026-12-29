@@ -82,7 +82,7 @@ for (const [k, s] of [['L', 1], ['R', -1]] as const) armRest[k].setFromAxisAngle
 /** Wie tief die Waffe bei dieser Neigung (Höhe ihrer Richtung) im Boden stecken darf */ const sunk = (S: BoneState, y: number) => (S.stake > 0 && y < -0.8 ? S.stake * smoothstep((-y - 0.8) / 0.12) : 0);
 /** Hebt eine Richtung so an, dass die Spitze über dem Boden bleibt. */
 function liftTip(d: THREE.Vector3, y: number, len: number) { const lim = clampY((0.03 - y) / len); if (d.y >= lim) return; let h = Math.hypot(d.x, d.z); if (h < 0.05) { d.z += 0.05; h = Math.hypot(d.x, d.z); } const k = Math.sqrt(1 - lim * lim) / h; d.set(d.x * k, lim, d.z * k); }
-const clampY = (v: number) => Math.min(0.98, Math.max(-0.98, v));
+/** Nach unten bis genau senkrecht: Eine engere Grenze kippte eine Klinge, die frei nach unten zeigt, von einem Bild zum nächsten auf die andere Seite */ const clampY = (v: number) => Math.min(0.98, Math.max(-1, v));
 /** Dasselbe nach der Gesamtdrehung (Sturz): dreht den Waffenknochen um den Griff. */
 export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0, /** Hände hebt gleich `layHands` */ arms = false) {
   const q = S.q[B.wpnR]!, p = S.p[B.wpnR]!; if (p.y < 0.06 && !arms) { const up = 0.06 - p.y; p.y += up; S.p[B.handR]!.y += up; for (const i of S.atWeapon) S.p[i]!.y += up; }
