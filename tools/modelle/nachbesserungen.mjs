@@ -26,7 +26,7 @@ const arnulf = (Z) => [
 
 export const FIXES = {
   ...BOSS_FACES,
-  fleet_captain: [{ fill: true, box: [[-0.3, 0.3], [0.4, 1.0], [-0.3, 0]] }, ...BOSS_FACES.fleet_captain], // Schlitz hinten im Mantel
+  fleet_captain: [{ fill: true, both: true, box: [[-0.3, 0.3], [0.4, 1.0], [-0.3, 0]] }, ...BOSS_FACES.fleet_captain], // Schlitz hinten im Mantel
   // Wo der Kopf aus dem Bauplan kommt, schnitt das Umwandeln Kragen und Schultern waagrecht auf
   npc_guest_chainforge: [{ from: 'b49a72', to: 'cc9b7f', box: [[-0.6, 0.6], [0.8, 1.35], [-0.4, 0.5]] }, { from: '5e6070', to: '4a3f44', box: [[-0.14, 0.1], [0.83, 1.0], [0.15, 0.25]] }, { fill: true, box: up(1.4, 1.7) }],
   npc_swantje: [{ from: 'a8853f', to: 'a87a4c', box: [[-0.34, -0.24], [0.68, 0.88], [-0.2, 0.2]] }, { drop: 120, box: up(1.4, 1.5) }, { fill: true, box: up(1.25, 1.5), tone: '5a8278' }],

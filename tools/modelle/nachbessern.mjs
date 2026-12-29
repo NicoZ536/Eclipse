@@ -59,8 +59,8 @@ function rebind(d, { box, tone, loose, to }) {
   return done;
 }
 
-/** Offene Schnittkanten (`fill`, im Kasten `box`): Jeder Rand wird in jeder Netzstufe zu einer Fläche geschlossen, in der Farbe seiner Nachbarn oder in `tone`. `on`: nur die Punkte des Rands an diesen Knochen, wo ein Riss zwei Teile trennt */
-function fill(d, { box, tone, most = Infinity, on }) {
+/** Offene Schnittkanten (`fill`, im Kasten `box`): Jeder Rand wird in jeder Netzstufe zu einer Fläche geschlossen, in der Farbe seiner Nachbarn oder in `tone`. `on`: nur die Punkte des Rands an diesen Knochen, wo ein Riss zwei Teile trennt. `both`: auch von innen geschlossen, wo der Stoff aufschwingt */
+function fill(d, { box, tone, most = Infinity, on, both = false }) {
   let done = 0; const at = new Map(), place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), from = Array.from({ length: d.n }, (_, i) => i), key = (q, l) => `${q},${l}`;
   for (let v = 0; v < d.n; v++) at.set(key(place[v], look[v]), v);
   const spot = new Map(); for (let v = 0; v < d.n; v++) spot.set(place[v], v);
@@ -75,7 +75,7 @@ function fill(d, { box, tone, most = Infinity, on }) {
         const n = new Vector3(); pts.forEach((p, i) => { const r = pts[(i + 1) % pts.length]; n.add(new Vector3().crossVectors(p.clone().sub(mid), r.clone().sub(mid))); }); if (n.length() < 1e-9) n.set(0, 1, 0); n.normalize();
         const u = new Vector3(Math.abs(n.x) > 0.9 ? 0 : 1, Math.abs(n.x) > 0.9 ? 1 : 0, 0).cross(n).normalize(), w = new Vector3().crossVectors(n, u);
         const own = tone === undefined ? -1 : d.looks.map((x, i) => [far(hex(x.c), tone), i]).sort((a, b) => a[0] - b[0])[0][1];
-        for (const f of ShapeUtils.triangulateShape(pts.map((p) => new Vector2(p.dot(u), p.dot(w))), [])) { const g = new Vector3().crossVectors(pts[f[1]].clone().sub(pts[f[0]]), pts[f[2]].clone().sub(pts[f[0]])); const c = f.map((i) => beside.get(loop[i]) ?? look[spot.get(loop[i])]), l = own >= 0 ? own : c[1] === c[2] ? c[1] : c[0]; T.push(...(g.dot(n) < 0 ? [f[0], f[2], f[1]] : f).map((i) => corner(loop[i], l))); done++; }
+        for (const f of ShapeUtils.triangulateShape(pts.map((p) => new Vector2(p.dot(u), p.dot(w))), [])) { const g = new Vector3().crossVectors(pts[f[1]].clone().sub(pts[f[0]]), pts[f[2]].clone().sub(pts[f[0]])); const c = f.map((i) => beside.get(loop[i]) ?? look[spot.get(loop[i])]), l = own >= 0 ? own : c[1] === c[2] ? c[1] : c[0]; const side = g.dot(n) < 0 ? [f[0], f[2], f[1]] : f; for (const o of both ? [side, [side[0], side[2], side[1]]] : [side]) { T.push(...o.map((i) => corner(loop[i], l))); done++; } }
       };
       for (;;) { if (seen.has(q)) { const i = seen.get(q); close(ring.slice(i)); for (const r of ring.splice(i)) seen.delete(r); } const out = next.get(q); if (!out?.length) break; seen.set(q, ring.length); ring.push(q); const [to, l] = out.pop(); beside.set(q, l); q = to; }
     }
