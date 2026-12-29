@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { FlatMesh, type FlatSkeleton } from './bonePalette';
-import { createFigureMaterial, type FigureMaterial } from './material';
+import { createFigureMaterial, type FigureKit, type FigureMaterial } from './material';
 
 export const BLEND = { time: 0.25, twins: 2, /** so lange (ms) ohne Bild, dann darf ihn ein anderer nehmen: Seine Figur wird nicht mehr bewegt */ lost: 400 };
 export interface Twin { mesh: FlatMesh; mat: FigureMaterial; by: object | null; /** Fortschritt 0..1 */ t: number; at: number }
@@ -15,10 +15,10 @@ const engraved = (m: THREE.Material) => (m.userData.engrave ?? {}) as Shared;
 
 /** Netz freier Zwillinge: Sie halten nichts fest */ const NONE = new THREE.BufferGeometry();
 /** Dieselbe Fassung wärmt `probe` in figure.ts vor, hier entsteht im Spiel kein Programm */
-function make(): Twin { const mat = createFigureMaterial(false); mat.cut(true); const mesh = new FlatMesh(NONE, mat.material); mesh.visible = mesh.castShadow = false; const w = { mesh, mat, by: null, t: 0, at: 0 }; pool.push(w); return w; }
+function make(kit: FigureKit): Twin { const mat = createFigureMaterial(false, kit); mat.cut(true); const mesh = new FlatMesh(NONE, mat.material); mesh.visible = mesh.castShadow = false; const w = { mesh, mat, by: null, t: 0, at: 0 }; pool.push(w); return w; }
 /** Zwilling für das alte Netz `g`; null = keiner frei */
-export function takeTwin(by: object, g: THREE.BufferGeometry, like: THREE.SkinnedMesh, skel: FlatSkeleton, root: THREE.Object3D): Twin | null {
-  const now = performance.now(), free = pool.find((q) => !q.by || now - q.at > BLEND.lost); if (!free && pool.length >= BLEND.twins) return null; const w = free ?? make(); w.by = by; w.t = 0; w.at = now; w.mesh.geometry = g; w.mesh.receiveShadow = like.receiveShadow; w.mesh.bindTo(skel, root, like.boundingSphere!); w.mesh.onBeforeRender = like.onBeforeRender; w.mesh.onAfterRender = like.onAfterRender; return w;
+export function takeTwin(by: object, g: THREE.BufferGeometry, like: THREE.SkinnedMesh, kit: FigureKit, skel: FlatSkeleton, root: THREE.Object3D): Twin | null {
+  const now = performance.now(), free = pool.find((q) => !q.by || now - q.at > BLEND.lost); if (!free && pool.length >= BLEND.twins) return null; if (free && (!!free.mat.kit.rim !== !!kit.rim || !!free.mat.kit.shade !== !!kit.shade)) { /* andere Bildstufe: anderer Shader */ free.by = null; free.mesh.removeFromParent(); free.mat.material.dispose(); pool.splice(pool.indexOf(free), 1); return takeTwin(by, g, like, kit, skel, root); } const w = free ?? make(kit); w.by = by; w.t = 0; w.at = now; w.mesh.geometry = g; w.mesh.receiveShadow = like.receiveShadow; w.mesh.bindTo(skel, root, like.boundingSphere!); w.mesh.onBeforeRender = like.onBeforeRender; w.mesh.onAfterRender = like.onAfterRender; return w;
 }
 /** Ein Bild weiter; false, wenn das neue Netz allein steht. Zustand und Farben kommen von der Figur */
 export function mixTwin(w: Twin, own: FigureMaterial, dt: number): boolean {

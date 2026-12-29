@@ -7,7 +7,7 @@ import type { RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 
-type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'presence' | 'shown' | 'rest'>>;
+type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'presence' | 'shown' | 'rest' | 'lend'>>;
 /** Erscheinen und Verschwinden in s */ const COME = 0.45, GO = 0.35;
 /** So viele der Nächsten tragen das feine Netz, */ const FINE = 2, /** mit so viel Vorsprung (m) für den, der es schon trägt */ KEEP = 0.8;
 /** So viele Modelle bleiben liegen, wenn ihre Träger gegangen sind; jedes belegt einige Hundert Kilobyte */ const SPARE_MODELS = 8;
@@ -46,7 +46,7 @@ export class Guests {
     const f = g.f!, a = g.a; f.root.position.set(a.x, a.y, a.z); f.root.rotation.y = a.facing; g.fine = i < FINE; g.acc += dt; const fading = f.presence !== g.in; if (f.presence !== undefined) f.presence = g.in;
     // Nicht im Bild: Er steht an seinem Ort, mehr braucht es nicht. Kommt er zurück, beginnt die Bewegung von vorn.
     const drawn = f.shown !== false; if (f.shown) f.shown = false; if (!drawn && !(fading && !g.out)) { g.out = true; g.acc = 0; return; } if (g.out) { g.out = false; f.rest?.(); g.acc = dt; }
-    if (dt < FAST && !fading && (this.frame + i) % 2) return; f.update(a, g.acc, s); g.acc = 0; if (g.fine || !f.model?.far || !f.mesh) return; const c = this.d.coarse(f.model); if (c) f.mesh.geometry = c;
+    if (dt < FAST && !fading && (this.frame + i) % 2) return; f.update(a, g.acc, s); g.acc = 0; if (f.model?.far) f.lend?.(g.fine ? null : (this.d.coarse(f.model) ?? null));
   }
   /** Über viele Stunden kommen viele Ausrüstungen vorbei. Was niemand mehr trägt, wird bis auf einen Vorrat wieder frei. */
   private tidy() {

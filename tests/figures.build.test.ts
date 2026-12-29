@@ -29,7 +29,7 @@ describe('Bau in Schritten', () => {
     const g = figureModelSteps('mist_witch', null, 0.65 + 2e-9); for (let i = 0; i < 30; i++) expect(g.next().done).toBe(false); const m = figureModel('mist_witch', null, 0.65 + 2e-9); expect(m.far!.index!.count).toBeGreaterThan(300); const r = g.next(); expect(r.done).toBe(true); expect(r.value).toBe(m); same(m.geometry, figureModel('mist_witch', null, 0.65).geometry);
   });
   it('das Schattennetz einer nie gezeichneten Vorlage trägt nur seine eigenen Punkte, dieselben Dreiecke', () => {
-    const m = figureModel('lost', null, 0.65), full = m.solid!, own = shadowGeometry(full, m.height, 20), open = full.clone(); open.userData = { body: full.userData.body as number }; const shared = shadowGeometry(open, m.height, 20);
+    const m = figureModel('lost', null, 0.65), full = m.solid!, own = shadowGeometry(full, m.height, 20), open = full.clone(); open.userData = { body: full.userData.body as number, moved: full.userData.moved as unknown }; const shared = shadowGeometry(open, m.height, 20);
     expect(shared.getAttribute('position')).toBe(open.getAttribute('position')); expect(own.getAttribute('position').count).toBeLessThan(full.getAttribute('position').count * 0.6); expect(own.index!.count).toBe(shared.index!.count);
     for (const k of ['position', 'skinIndex', 'skinWeight']) for (let i = 0; i < own.index!.count; i++) for (let c = 0; c < 3; c++) if (own.getAttribute(k).getComponent(own.index!.getX(i), c) !== shared.getAttribute(k).getComponent(shared.index!.getX(i), c)) throw new Error(`${k} ${i}`);
   });

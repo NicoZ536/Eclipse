@@ -14,9 +14,11 @@ export interface FigureUniforms {
   /** rgb + Stärke */ uFlash: THREE.IUniform<THREE.Vector4>; uWash: THREE.IUniform<THREE.Vector4>;
   uGlow: THREE.IUniform<number>; uTime: THREE.IUniform<number>;
   /** 0 = heil, 1 = aufgelöst */ uDissolve: THREE.IUniform<number>; uDissolveCol: THREE.IUniform<THREE.Color>;
-  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** dunkle Farbe zweifarbigen Fells */ uPelt: THREE.IUniform<THREE.Color>; /** Deckkraft (Rasterblende); negativ: die ergänzende Hälfte des Rasters, siehe blend.ts */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>; /** 0, wenn die Nachbearbeitung die Goldkante zeichnet */ uCoronaK: THREE.IUniform<number>;
+  /** zusätzliches Licht von vorn, für Figuren, deren Zeichnung auch im Schatten zu lesen sein muss */ uLamp: THREE.IUniform<number>; /** dunkle Farbe zweifarbigen Fells */ uPelt: THREE.IUniform<THREE.Color>; /** Deckkraft (Rasterblende); negativ: die ergänzende Hälfte des Rasters, siehe blend.ts */ uFade: THREE.IUniform<number>; uIce: THREE.IUniform<number>; uSpirit: THREE.IUniform<THREE.Color>; uCorona: THREE.IUniform<THREE.Color>;
 }
-export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms;
+/** Was der Shader einer Figur können muss; beides hängt nur an der Bildstufe. Was fehlt, steht auch nicht im Shader, sonst rechnete es jeder Bildpunkt umsonst mit. */
+export interface FigureKit { /** Goldkante im eigenen Shader; im Spiel zeichnet sie der Kantenpass */ rim?: boolean; /** empfängt Schatten (nur auf Hoch) */ shade?: boolean }
+export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms; kit: FigureKit;
   /**
    * Fassung mit `discard` (Auflösen, Verblassen) wählen. Nur solange nötig: Schon sein Vorkommen im Shader nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen,
    * jede heile Figur rechnete dann auch für Bildpunkte, die etwas anderes verdeckt.
@@ -36,10 +38,10 @@ export const HULL = -9;
 /** … und der Hülle eines Tuchs, dessen Gegenlage am selben Ort liegt: Sie rückt weitere 18 mm in die Tiefe, sonst stieße sie im groben Netz dunkel durch die Falten. Nur in der Tiefe: Längs der Normalen verschoben stünde sie am Haar als dicker schwarzer Rand über. */
 export const AIRY = -11;
 
-const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline, uCoronaK; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
+const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
-varying float vPelt; uniform float uCoronaK; uniform vec3 uPelt, uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
+varying float vPelt; uniform vec3 uPelt, uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
 // Farbsatz: Nur Töne der gewählten Familie wechseln, Haut, Knochen, Stahl und Leuchtendes bleiben; der Tonwert wandert mit
 vec3 dyed(vec3 now, vec3 c, vec4 d, vec4 to, float on) { vec2 q = vec2(c.r - c.g, .5 * (c.r + c.g) - c.b); float l = dot(c, vec3(.3, .6, .1)), s = length(q); return mix(now, to.rgb * min(l * d.w, .82), on * smoothstep(to.w, to.w * 1.25 + .06, s / max(l, .01)) * smoothstep(d.z - .1, d.z, dot(q, d.xy) / max(s, 1e-4))); }
 float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
@@ -47,13 +49,13 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }
 #include <common>`;
 
-function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean) {
+function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean, { rim, shade }: FigureKit) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
     .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z) + step(25., hatchDir.z) + step(35., hatchDir.z); vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
     .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
-      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall + .018 * step(hatchDir.z, -10.)${ghost ? '' : ' + .16 * uLine.a * (1. - uCoronaK)'}, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; } // farbige Umrisse liegen hinter dem Körper: nur die Außenlinie zeigt die Farbe`);
+      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall + .018 * step(hatchDir.z, -10.)${ghost || rim ? '' : ' + .16 * uLine.a'}, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; } // farbige Umrisse liegen hinter dem Körper: nur die Außenlinie zeigt die Farbe`);
   // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
   const dots = `
 float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Größe in Oktaven an die Bildschirmgröße gebunden
@@ -107,16 +109,18 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
       diffuseColor.rgb = mix(diffuseColor.rgb, uWash.rgb * (lum * 1.1 + .25), uWash.a);
       if (uIce > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.5, .74, .9) * (.6 + .7 * lum), uIce * .85);`)
     .replace('#include <emissivemap_fragment>', /* glsl */ `
-      float pulse = .88 + .12 * sin(uTime * 2.6 + vRest.y * 5. + vRest.x * 3.);
-      totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse${cut ? ' + uDissolveCol * edgeBurn * 2.' : ''};`)
+      if (vMatl.z > 0.) { float pulse = .88 + .12 * sin(uTime * 2.6 + vRest.y * 5. + vRest.x * 3.); totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse; }${cut ? '\n      totalEmissiveRadiance += uDissolveCol * edgeBurn * 2.;' : ''}`)
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
       vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
       if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .55, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.02, .02, .022) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
-      vec3 alb0 = diffuseColor.rgb; float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
-      float form = vMatl.y * 1.4 * mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
+      vec3 alb0 = diffuseColor.rgb; float form = vMatl.y * 1.4;
+      if (vMatl.x > 0.) { // Glanzbänder nur auf Metall, das meiste ist Tuch und Haut
+        float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
+        form *= mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
+      }
       // Zwei Lichtstufen mit klarer Kante, dazwischen ein schmaler Halbton; Schatten als violettblaue Lasur
       vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV) + uLamp * (.55 + .45 * dot(fN, fV))) * form, aw = fwidth(lt) * .8 + .008;
       float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);
@@ -128,28 +132,30 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
       reflectedLight.directDiffuse = vec3(0.); reflectedLight.indirectDiffuse = diffuseColor.rgb * stepped * mix(vec3(1.), hue, .35);`)
     .replace('#include <opaque_fragment>', /* glsl */ `
       ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); float dk_ = smoothstep(.3, .42, ink_) * .55 + smoothstep(.8, .9, ink_) * .45; outgoingLight = mix(mix(uSpirit, vec3(.93, .97, .9), .3) * 1.12, uSpirit * .16 + uInk * .5, dk_) + uSpirit * fres * .5 + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.66 + dk_ * .3 + fres * .3 + drift * .15 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
-      // Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
+      ${rim ? `// Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
       float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = step(vStip, 1.5) * smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
       cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
-      outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85 * uCoronaK);
+      outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85);
+` : ''}
       outgoingLight = mix(outgoingLight, uFlash.rgb, uFlash.a);
       #include <opaque_fragment>
       if (vStip > 1.5 && vStip < 2.5) gl_FragColor.a = 64.; // Kennung für den Kantenpass (post.ts): keine Kontur`);
+  if (!shade) { const off = '#undef USE_SHADOWMAP\n'; s.vertexShader = off + s.vertexShader; s.fragmentShader = off + s.fragmentShader; }
 }
 
 /** Fertige Shadertexte je Fassung: Jede Figur hat ihr eigenes Material, das Zusammensetzen lohnt nur einmal */
 const texts = new Map<string, { vertexShader: string; fragmentShader: string }>();
-export function createFigureMaterial(ghost = false): FigureMaterial {
+export function createFigureMaterial(ghost = false, kit: FigureKit = {}): FigureMaterial {
   const u: FigureUniforms = {
     uTint: { value: new THREE.Color('#5a3fa0') }, uDye: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uDyeTo: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 0)) }, uLine: { value: new THREE.Vector4(0, 0, 0, 0) }, uLineW: { value: 1 }, uFlash: { value: new THREE.Vector4(1, 1, 1, 0) }, uWash: { value: new THREE.Vector4(0, 0, 0, 0) },
-    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uLamp: { value: 0 }, uPelt: { value: new THREE.Color('#29292f') }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona, uCoronaK: { value: 1 },
+    uGlow: { value: 1 }, uTime: { value: 0 }, uDissolve: { value: 0 }, uDissolveCol: { value: new THREE.Color('#b06bff') }, uFade: { value: 1 }, uLamp: { value: 0 }, uPelt: { value: new THREE.Color('#29292f') }, uIce: { value: 0 }, uSpirit: { value: new THREE.Color('#44e6cf') }, uCorona: figureCorona,
   };
   const material = engravedMaterial(ghost ? { transparent: true, depthWrite: true } : {}, { space: 'object', dirAttribute: true }), base = material.onBeforeCompile;
-  let cut = false; const key = () => (ghost ? 'fig-ghost' : 'fig') + (cut ? '-cut' : '');
+  let cut = false; const key = () => (ghost ? 'fig-ghost' : 'fig') + (kit.rim ? '-rim' : '') + (kit.shade ? '-shade' : '') + (cut ? '-cut' : '');
   material.onBeforeCompile = (s, r) => {
     const own = { uFigOutline: engraveUniforms.uOutlinePx, uFigRes: engraveUniforms.uResolution }, k = key(), t = texts.get(k); if (t) { s.vertexShader = t.vertexShader; s.fragmentShader = t.fragmentShader; Object.assign(s.uniforms, engraveUniforms, material.userData.engrave, u, own); return; }
-    base.call(material, s, r); Object.assign(s.uniforms, u, own); patch(s, ghost, cut); texts.set(k, { vertexShader: s.vertexShader, fragmentShader: s.fragmentShader });
+    base.call(material, s, r); Object.assign(s.uniforms, u, own); patch(s, ghost, cut, kit); texts.set(k, { vertexShader: s.vertexShader, fragmentShader: s.fragmentShader });
   };
   material.customProgramCacheKey = key;
-  return { material, u, cut(on) { if (on !== cut) { cut = on; material.needsUpdate = true; } } };
+  return { material, u, kit, cut(on) { if (on !== cut) { cut = on; material.needsUpdate = true; } } };
 }

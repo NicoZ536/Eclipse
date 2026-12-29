@@ -157,7 +157,7 @@ export function outlineMaterial(color?: THREE.ColorRepresentation, scale = 1): T
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
         vec3 oN = outlineNormal;
         #ifdef USE_SKINNING
-          mat4 oS = skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW; oN = (bindMatrixInverse * oS * bindMatrix * vec4(oN, 0.0)).xyz;
+          oN = vec3(dot(boneRow0.xyz, oN), dot(boneRow1.xyz, oN), dot(boneRow2.xyz, oN)); // siehe figures/core/bonePalette.ts
         #endif
         #ifdef USE_INSTANCING
           oN = mat3(instanceMatrix) * oN;

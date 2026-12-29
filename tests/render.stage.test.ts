@@ -10,6 +10,7 @@ import { Regions } from '../src/sim/registry';
 import type { RiggedFigure } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
 import { FigureStage, FINE_PARTY, makeFigure } from '../src/render/stage';
+import { forgetView } from '../src/render/figures/core/stages';
 import { setupFor, world } from './helpers';
 
 const tris = (g: THREE.BufferGeometry) => g.index!.count / 3;
@@ -30,6 +31,13 @@ describe('Figuren in der Gruppe', () => {
   it('tauscht die Figur beim Umziehen, auch bei Mitspielern; im Kampf wartet ein noch ungebautes Modell', () => {
     const t = party(2, 0), [me, mate] = t.w.players as [Actor, Actor]; t.step(); const a = t.fig(me), b = t.fig(mate); t.step(); expect(t.fig(me)).toBe(a); me.look = { ...me.look!, weapon: 'hammer', weaponTier: 4 }; t.step(); expect(t.fig(me)).not.toBe(a); expect(t.fig(me).model).not.toBe(a.model); expect(a.root.parent).toBeNull(); expect(t.fig(mate)).toBe(b);
     t.w.state.mood.danger = 1; mate.look = { ...mate.look!, armorTier: 5 }; t.step(3); expect(t.fig(mate)).toBe(b); t.w.state.mood.danger = 0; t.step(); expect(t.fig(mate)).toBe(b); /* jetzt entsteht es in Scheiben */ let n = 0; while (t.fig(mate) === b && n++ < 2000) t.step(); expect(t.fig(mate)).not.toBe(b); expect(b.root.parent).toBeNull(); const c = t.fig(me); me.look = { ...me.look!, tint: '#ff0000' }; t.step(); expect(t.fig(me)).not.toBe(c); expect(t.fig(me).model).toBe(c.model);
+  });
+  it('zu viert ruhen die hinteren Figuren in ihrem Gruppennetz: Niemand zeichnet dauernd zwei Netze ineinander', () => {
+    const t = party(4), cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 100); cam.position.set(t.p.x, 14, t.p.z + 12); cam.lookAt(t.p.x, 0, t.p.z); cam.updateMatrixWorld();
+    const draw = () => { for (const a of t.w.state.actors) { const m = t.fig(a).mesh; m.onBeforeRender(null as never, null as never, cam, m.geometry, null as never, null as never); m.onAfterRender(null as never, null as never, cam, m.geometry, null as never, null as never); } };
+    const twin = (a: Actor) => !!(t.fig(a) as unknown as { twin: unknown }).twin; for (let i = 0; i < 90; i++) { t.step(); draw(); }
+    let busy = 0; const worn = t.w.state.actors.map((a) => t.fig(a).mesh.geometry); for (let i = 0; i < 30; i++) { t.step(); draw(); busy += t.w.state.actors.filter(twin).length; } expect(busy).toBe(0);
+    expect(t.w.state.actors.map((a) => t.fig(a).mesh.geometry)).toEqual(worn); expect(t.fine().length).toBeLessThanOrEqual(FINE_PARTY); forgetView();
   });
   it('ganz zerfallene Figuren zeichnen nichts mehr', () => { const t = party(1, 1), a = t.w.state.actors[1]!; t.step(40); expect(t.fig(a).root.visible).toBe(true); a.dead = true; a.deadT = 1; t.step(); expect(t.fig(a).root.visible).toBe(true); a.deadT = 2.5; t.step(); expect(t.fig(a).root.visible).toBe(false); });
   it('Geister sind auf Mittel und Niedrig vereinfacht, auf Hoch unverändert', () => {
