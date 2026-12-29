@@ -80,6 +80,8 @@ Die Abweichungen sind einzelne Punkte an Stoßkanten, an denen zwei Dinge genau 
 
 **Nicht verglichen:** Mittel bei 1920 × 1080, Hoch auf dem iPhone, Türräume und einzelne Aufträge. Sie benutzen denselben Weg wie die geprüften Karten.
 
+**Tests und Lauf:** `npx tsc --noEmit` sauber. `tests/render.*`, `world.overlap`, `world.same`, `core.exact`, `film.*`, `modelle.laden` und `laden` grün. Der ausgelieferte Bau läuft im Browser ohne Fehlermeldung vom Titel über den ersten Film bis in die erste Mission. Neu ist `tests/render.runs.test.ts`; `tests/render.tiles.test.ts` prüft zusätzlich, dass die genaue Auswahl nichts weglässt, was einen Punkt im Bild hat.
+
 ## Gemessen und nicht geändert
 - **Bodenshader:** Er ist im Softwarerenderer mit 40 bis 65 % der größte Posten, davon 57 % das Lesen der Bodentextur. Das Verhältnis ist nicht übertragbar, denn eine Grafikkarte liest Texturen mit eigenen Einheiten. Inkdruck, Lichtkarte, Schatten, Lampen, Arena und Wasser einzeln auszubauen, brachte je höchstens 4 %, also Rauschen. Ohne Bildverlust war nichts zu holen.
 - **Unter dem Boden:** Kein Ding liegt ganz unter der Erde. In der Zitadelle liegen aber 38 % und in der Frostkrone 19 % der gezeichneten Requisitendreiecke unter dem Gelände, vor allem Abbruchkanten (`be_edge`) und Brückengeländer (`bridge_rail`). Das kostet nur Eckpunktarbeit. Ein Zuschnitt je Aufstellort müsste beim Laden jeden Punkt jedes Dings gegen das Gelände prüfen; der Nutzen wäre auf dem Gerät nicht messbar.
