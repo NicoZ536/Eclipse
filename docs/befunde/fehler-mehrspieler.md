@@ -29,11 +29,11 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | E5 | Fünfter, abgelaufener, eigener Link: verständliche Meldung | `coop`, `dinge-zuzweit abriss` | gut | | N8: `dinge-zuzweit` |
 | E6 | Gruppe verlassen, entfernen, Leitung geht über | `dinge-zuzweit gruppe`, vier Fenster | gut | | N8: `dinge-zuzweit` |
 | **Aufbruch und Warten** | | | | | |
-| W1 | Wartetafel: alle Stände, Zusage, Absage, Rücknahme, Abbrechen, sofort los | `aufbruch`, vier Fenster | gut | | |
-| W2 | Frage im Gespräch, im Fenster, im Film, in eigener Mission | `aufbruch` | gut | | |
+| W1 | Wartetafel: alle Stände, Zusage, Absage, Rücknahme, Abbrechen, sofort los | `aufbruch`, vier Fenster | gut | | N8: `aufbruch`, vier Fenster |
+| W2 | Frage im Gespräch, im Fenster, im Film, in eigener Mission | `aufbruch` | gut | | N8: `aufbruch`, vier Fenster |
 | W3 | Abriss während der Frage | `dinge-zuzweit abriss`, Test `social.party` | gut, auch wenn der Aufbrechende selbst abreißt | | N8: `dinge-zuzweit` |
-| W4 | Verschlossener Kampf wartet, Anzeige bei beiden | `warten-zuzweit` | gut | | |
-| W5 | Segenswahl: Solange einer wählt, beginnt nichts; beide wählen gleichzeitig | `warten-zuzweit`, `dinge-zuzweit haendler` | gut | | |
+| W4 | Verschlossener Kampf wartet, Anzeige bei beiden | `warten-zuzweit` | gut | | N8: `warten-zuzweit` |
+| W5 | Segenswahl: Solange einer wählt, beginnt nichts; beide wählen gleichzeitig | `warten-zuzweit`, `dinge-zuzweit haendler` | gut | | N8: `warten-zuzweit` |
 | W6 | Heimkehr am Portal wartet, zählt herunter | `dinge-zuzweit heimkehr`, Bilder | gut | | N8: `dinge-zuzweit`, Bilder der Jagd und des Morgens |
 | **In der Mission** | | | | | |
 | M1 | Dazukommen in eine allein begonnene Mission ohne Ladebild | `coop`, `miteinander` | gut | | N8: `coop`, `gesamt`, `miteinander` |
@@ -58,18 +58,18 @@ Stand der Spalte „Befund“: offen · gut · Fehler (siehe F-Nummer unten) · 
 | C4 | Schutz: Wortfilter, Tempo, Wiederholung, HTML bleibt Text | `dinge-zuzweit chat` | gut | | N8: `dinge-zuzweit` |
 | **Zuflucht** | | | | | |
 | Z1 | Sehen, laufen, ansprechen, jeder in der eigenen Zuflucht | `coop`, `miteinander` | gut | | N8: `miteinander`, vier Fenster, Bilder |
-| Z2 | Altar: Klassenwechsel, beim anderen sofort zu sehen, gesperrt beim Aufbruch | `altar-zuzweit` | gut | | |
+| Z2 | Altar: Klassenwechsel, beim anderen sofort zu sehen, gesperrt beim Aufbruch | `altar-zuzweit` | gut | | N8: `altar-zuzweit` |
 | Z3 | 16 in einer Instanz, der 17. in der zweiten, leere verschwindet | `miteinander`: vier Fenster, dazu Leitungen ohne Bild | gut | | N8: `miteinander`, vier Fenster, Bilder |
 | Z4 | Gruppe zieht in dieselbe Instanz | `miteinander` | gut | | N8: `miteinander`, vier Fenster, Bilder |
 | Z5 | Einstellung „Andere Spieler zeigen“ | `dinge-zuzweit gruppe` | gut | | N8: `dinge-zuzweit` |
 | **Filme** | | | | | |
-| V1 | Gleicher Beginn, Warten auf den Langsamen | `filme-gemeinsam`, drei Fenster | gut: 0,60 / 0,60 / 0,60 s | | |
-| V2 | Überspringen nur, wenn alle zustimmen; Rücknahme | `filme-gemeinsam` | gut: Ende 3 ms auseinander | | |
-| V3 | Verlassen, Trennung während des Films | `filme-gemeinsam` | gut | | |
-| V4 | Verdeckte Seite: zählt nicht mit, zählt danach wieder | `filme-gemeinsam --weg`; das Verdecken ist nachgestellt (Meldung des Browsers, keine Bilder) | gut | | |
-| V5 | Hochkant gehaltenes Telefon: steht still, zählt nicht, zählt danach wieder | `filme-gemeinsam --weg`, Fenster wirklich hochkant | gut | | |
-| V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | |
-| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | |
+| V1 | Gleicher Beginn, Warten auf den Langsamen | `filme-gemeinsam`, drei Fenster | gut: 0,60 / 0,60 / 0,60 s | | N8: `filme-gemeinsam`, zu zweit und zu dritt |
+| V2 | Überspringen nur, wenn alle zustimmen; Rücknahme | `filme-gemeinsam` | gut: Ende 3 ms auseinander | | N8: `filme-gemeinsam`, zu zweit und zu dritt |
+| V3 | Verlassen, Trennung während des Films | `filme-gemeinsam` | gut | | N8: `filme-gemeinsam`, zu zweit und zu dritt |
+| V4 | Verdeckte Seite: zählt nicht mit, zählt danach wieder | `filme-gemeinsam --weg`; das Verdecken ist nachgestellt (Meldung des Browsers, keine Bilder) | gut | | N8: `filme-gemeinsam --weg`: Ende 40 ms auseinander, unter voller Last 1,3 s |
+| V5 | Hochkant gehaltenes Telefon: steht still, zählt nicht, zählt danach wieder | `filme-gemeinsam --weg`, Fenster wirklich hochkant | gut | | N8: `filme-gemeinsam --weg`: Ende 40 ms auseinander, unter voller Last 1,3 s |
+| V6 | Kapitelende zu dritt mit verschiedenen Ständen | `kapitelende`, drei Fenster | gut | | N8: nicht noch einmal gelaufen |
+| V7 | Alle 20 Filme zu zweit: Beginn, Lauf, Ende, danach Spielwelt | `filme-gemeinsam --alle`, zwei Fenster, alle 21 Filme bis zum Ende, Bilder | gut: Beginn höchstens 0,3 s auseinander, danach steht überall die Spielwelt | | N8: nicht noch einmal gelaufen |
 | **Leitung und Dienst** | | | | | |
 | L1 | Versatz der eigenen Figur bei 200 ± 50 ms | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1 bis N5, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | N8: eigene Messung, Fehler NN3, NN5, NN6; danach `netzprobe` zu zweit und zu viert |
 | L2 | Aussetzer, 250 ± 60 ms mit 2 % | `netzprobe` zu zweit, Test `net.leitung` | Fehler N1, N9 | `src/net/{HostLink,ClientSession,protocol}.ts`, `src/sim/{World,movement}.ts`, `src/sim/combat/{actions,control,kit}.ts`, `server/rooms/RoomWorld.ts` | N8: eigene Messung, Fehler NN3, NN5, NN6; danach `netzprobe` zu zweit und zu viert |

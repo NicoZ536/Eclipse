@@ -69,6 +69,11 @@ describe('Schlechte Leitung', () => {
     for (const end = performance.now() + 400; performance.now() < end; ); await nap(40); c.stop(); // so lange kam der Hauptfaden zu nichts
     expect(late.reduce((a, b) => a + b, 0)).toBeGreaterThan(15); expect(c.dropped).toBeGreaterThan(250);
   });
+  it('lässt auch von wenigen Millimetern nichts übrig', () => {
+    // Der Ort ging auf Zentimeter gerundet hinaus, und erst ab 3 cm wurde berichtigt: Aus dem Rest wurde an Ecken ein Sprung
+    const r = rig(line(120, 20), 'shade'); r.run(2); const p = r.link.player, c = r.client as any; p.x += 0.004; p.z -= 0.003; r.run(1, () => ({ mx: 0.4 })); let rest = 0;
+    r.run(3, (t) => ({ mx: Math.sin(t * 2) * 0.6, mz: Math.cos(t * 2) * 0.6 }), () => { const h = c.hist.find((q: any) => q.seq === (r.link as any).consumed); if (h) rest = Math.max(rest, Math.hypot(h.x - p.x, h.z - p.z)); }); expect(rest).toBeLessThan(0.001);
+  });
   it('kennt die Abklingzeiten genau so wie der Server, auch nach Aussetzern', () => {
     // vorher auf Zehntel gerundet und nach geschätzter Uhr: An der Grenze setzte das Gerät eine Fähigkeit ein, die der Server ablehnte, und umgekehrt
     const r = rig(line(120, 30, 0.01), 'guardian'); r.run(2); brawl(r); const go = fight(r), c = r.client as any, p = r.link.player; let n = 0, seen = 0, off = 0, last = -1;
