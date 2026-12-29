@@ -23,9 +23,9 @@ export const CAPTAIN_LIFE: Record<string, Life> = {
   // Schildträger: das Tor wiegt so viel wie er
   cap_shield: { wind: { bd_ram: scrape(1.2) }, stagger: reelAs('rise', 1.1), fall: 1.5 },
   cap_drummer: { wind: { tj_roll: roll(1.2) }, stagger: reelAs('dizzy', 1), fall: 1.4 },
-  cap_ferryman: { usual: 1, wind: { attack2: heft(1), throw: swing(1.1), slam: heft(1.2) }, as: { im_pole: 'thrust', im_sweep: 'sweep', im_anchor: 'throw', im_haul: 'attack2', im_glide: 'dash', im_tide: 'slam' }, stagger: reelAs('shake', 1), fall: 0.9 },
+  cap_ferryman: { wind: { im_anchor: swing(0.8), im_glide: scrape(0.6) }, stagger: reelAs('shake', 1), fall: 0.9 },
   // Feldscher: dürr und genau, tupft die Luft ab, ehe er sticht
-  cap_surgeon: { usual: 0.9, wind: { attack3: fence(1), heavy: heft(1), castUp: cast(1.1, 2.5), summon: cast(1, 2), throw: draw(1) }, as: { vt_scalpel: 'attack3', vt_saw: 'heavy', vt_syringe: 'throw', vt_ether: 'castUp', vt_flasks: 'summon' }, stagger: reelAs('grope', 1.1), fall: 0.7 },
+  cap_surgeon: { wind: { vt_ether: cast(0.8, 2.5), vt_flasks: cast(0.6, 2) }, stagger: reelAs('grope', 1.1), fall: 0.7 },
   // Pulvermeister: Zappelei in jedem Glied
   cap_powder: { usual: 1.2, wind: { castGround: also(cast(0.6, 3), (p, t, u) => { const w = bell(u, 0.3, 0.5, 0.85, 0.96); p[C.R]! += 0.04 * Math.sin(t * 31) * w; p[C.head + 1]! += 0.12 * Math.sin(t * 17) * w; }), ap_crackers: swing(1.2) }, stagger: reelAs('shake', 0.9), fall: 0.8 },
   cap_chainer: { usual: 1.1, wind: { thrust: also(draw(1.2), scrape(0.4)), slam: heft(1.2), throw: swing(1.2) }, as: { kn_stomp: 'slam' }, stagger: reelAs('rage', 1.1), fall: 1.4 },

@@ -1,7 +1,8 @@
 /** Bewegungen Imkes. Sie steht breit wie auf dem Floß, stößt aus den Beinen und zieht mit dem Rücken. Berührung bei u = 1,06. */
 import type { Key } from '../anim/pose';
 import type { ClipSet, MoveSet } from '../anim/clips';
-import { C, STAY, act, bell, blow, scene } from './captains_a_kit';
+import { C, STAY, bell, scene } from './captains_a_kit';
+import { deed, force, hit, over } from './captains_force';
 import { jar, pant, ramp, seen } from './wardens_b_kit';
 
 const TWO = { two: 1 } as const, ONE = { two: 0 } as const;
@@ -49,11 +50,45 @@ const TIDE: Key[] = [
 const HAIL: Key[] = [
   { u: 0.5, ...ONE, hip: [0, -0.2, 0], hipR: [0.12, 0, 0], spine: [0.2, 0, 0], chest: [0.14, 0, 0], head: [0, 0, 0], R: [-0.6, -0.4, 0.4], dR: [-0.05, 0.98, 0.1] }, { u: 1.06, hip: [0, -0.02, 0], hipR: [-0.08, 0, 0], spine: [-0.14, 0, 0], chest: [-0.24, 0, 0], head: [-0.24, 0, 0], R: [-0.66, 0.4, 0.3], dR: [-0.1, 0.99, 0.05], L: [0.3, 0.1, 0.5], dL: [-0.3, 0.9, 0.2], jaw: 1 }, { u: 2, hip: [0, -0.03, 0], hipR: [-0.08, 0, 0], spine: [-0.12, 0, 0], chest: [-0.22, 0, 0], head: [-0.24, 0.1, 0], R: [-0.66, 0.36, 0.3], dR: [-0.1, 0.99, 0.05], L: [0.3, 0.06, 0.5], dL: [-0.3, 0.9, 0.2], jaw: 0.8 },
 ];
+/** Vor allem anderen verlagert sie das Gewicht, als schwankte das Floß: ein Bein, dann das andere */
+const SWAY: Key[] = [{ u: 0.12, hip: [0.09, -0.17, 0], hipR: [0.06, -0.16, 0.08], spine: [0.1, 0.02, -0.04], chest: [0.06, 0.04, -0.06], head: [-0.18, 0.08, -0.04] }, { u: 0.28, hip: [-0.09, -0.2, -0.02], hipR: [0.08, -0.34, -0.08], spine: [0.12, -0.1, 0.04], chest: [0.06, -0.12, 0.06], head: [-0.2, 0.4, 0.04] }];
+// Stakstange: Die Spitze liegt früh auf dem Ziel, die Beine schieben, als stieße sie ein Floß vom Ufer ab, dann hangelt sie sich an der Stange zurück
+const SHOVE: Key[] = over(SWAY, POLE, [
+  { u: 0.42, hip: [-0.05, -0.2, -0.1], hipR: [0.08, -0.42, -0.03], spine: [0.12, -0.14, 0], chest: [0.06, -0.16, 0], head: [-0.22, 0.56, 0], R: [-0.52, -0.3, 0.1], dR: [0.58, 0.24, 0.78] }, { u: 0.64, hip: [-0.04, -0.26, -0.2], hipR: [0.1, -0.54, 0], spine: [0.12, -0.18, 0], chest: [0.05, -0.2, 0], head: [-0.24, 0.74, 0], R: [-0.54, -0.28, -0.1], dR: [0.74, 0.06, 0.64], fR: [-0.1, 0, -0.42, 0.1, -0.4], fL: [0.1, 0, 0.16] },
+  { u: 0.86, hip: [-0.02, -0.34, -0.28], hipR: [0.12, -0.62, 0], spine: [0.12, -0.2, 0], chest: [0.05, -0.22, 0], head: [-0.26, 0.86, 0], R: [-0.54, -0.26, -0.26], dR: [0.78, 0.0, 0.6], fL: [0.1, 0.12, 0.1, -0.25] }, { u: 0.98, R: [-0.46, -0.14, 0.3], dR: [0.4, 0, 0.92] },
+  { u: 1.6, hip: [0.02, -0.38, 0.3], hipR: [0.34, 0.1, 0.03], spine: [0.22, 0.08, 0], chest: [0.12, 0.08, 0], head: [-0.54, -0.16, 0], R: [-0.28, 0.06, 0.82], dR: [0, 0.02, 1], fR: [-0.1, 0, -0.56, 0.9], fL: [0.12, 0, 0.5] }, { u: 2.0, hip: [-0.04, -0.24, 0.04], hipR: [0.12, -0.2, -0.05], R: [-0.44, -0.3, 0.46], dR: [0.1, 0.24, 0.96] },
+]);
+/** Versteck: Die Stange schießt einhändig durch die Faust, die Linke schleudert den Anker als Gegengewicht nach hinten */
+const PUNT: Key[] = over(SHOVE, [{ u: 1.06, ...ONE, hip: [0, -0.4, 0.34], hipR: [0.36, 0.34, 0], spine: [0.22, 0.2, 0], chest: [0.12, 0.24, 0], head: [-0.56, -0.5, 0], R: [-0.3, 0.2, 0.96], dR: [-0.5, 0, 0.86], L: [0.8, -0.1, -0.3], dL: [0.3, 0.3, 0.9] }, { u: 1.36, ...ONE, hip: [0, -0.46, 0.4], hipR: [0.4, 0.42, 0], spine: [0.22, 0.24, 0], chest: [0.12, 0.3, 0], head: [-0.58, -0.6, 0], R: [-0.3, 0.2, 0.98], dR: [-0.6, -0.02, 0.8], L: [0.86, 0.06, -0.4], fR: [-0.1, 0, -0.64, 1.1], fL: [0.12, 0, 0.54] }, { u: 1.6, ...ONE, R: [-0.4, 0.0, 0.86], dR: [-0.4, 0.06, 0.9], L: [0.8, -0.2, -0.1] }, { u: 2.4, ...ONE }]);
+const MOW: Key[] = over(SWAY, SWEEP, [
+  { u: 0.64, hip: [-0.1, -0.24, -0.08], hipR: [0.08, -0.68, 0.05], spine: [0.1, -0.4, 0], chest: [0.07, -0.5, 0.08], head: [-0.1, 1.0, 0], R: [-0.6, -0.06, -0.06], dR: [-0.66, 0.34, -0.66], fR: [-0.14, 0, -0.32, 0, -0.5], fL: [0.14, 0, 0.22] }, { u: 0.86, fL: [0.14, 0.1, 0.18, -0.15] },
+  // die Stange zieht sie herum, sie fängt sich mit dem rechten Fuß
+  { u: 1.98, hip: [0.1, -0.3, 0.12], hipR: [0.12, 0.5, 0.06], spine: [0.12, 0.3, 0.04], chest: [0.08, 0.36, 0], head: [-0.2, -0.66, 0.06], R: [0.36, -0.32, 0.56], dR: [0.94, 0.0, 0.1], fR: [-0.06, 0, 0.12, 0.2, 0.2], fL: [0.18, 0, 0.36, 0, 0.3] },
+]);
+/** Versteck: ganzer Kreis in der Hocke, der Seegang trägt sie herum */
+const EDDY: Key[] = over(MOW, [
+  { u: 1.03, root: [0, 0, 0, 0, 0] }, { u: 1.5, hip: [0.1, -0.46, 0.04], hipR: [0.2, 0.3, 0], spine: [0.2, 0.2, 0], root: [1.6, 0, 0, 0, 0], fR: [-0.12, 0.05, -0.1, 0.4], fL: [0.16, 0, 0.16] }, { u: 1.8, hip: [0, -0.44, 0], hipR: [0.2, 0.2, 0], chest: [0.08, 0.3, 0], head: [-0.3, -0.4, 0], root: [4.2, 0, 0, 0, 0], fR: [-0.14, 0, 0.14, 0.2], fL: [0.16, 0.05, -0.1, 0.4] }, { u: 2.1, hip: [-0.04, -0.34, 0.04], root: [Math.PI * 2, 0, 0, 0, 0], fR: [-0.14, 0, -0.2, 0.2], fL: [0.16, 0, 0.24] }, { u: 3, root: [Math.PI * 2, 0, 0, 0, 0] },
+]);
+// Einholen in Zügen: zweimal greift die Hand nach, dann reißt der ganze Rücken
+const TUG: Key[] = over(HAUL, [
+  { u: 0.18, L: [0.04, 0.3, 0.92], hip: [0, -0.22, 0.12], hipR: [0.24, -0.26, 0], fR: [-0.1, 0, 0.42, -0.1], fL: [0.12, 0, -0.3, 0.3] }, { u: 0.36, hip: [0, -0.24, -0.02], hipR: [0.06, 0.0, 0], spine: [0.1, 0, 0], chest: [0.06, 0.02, 0], head: [-0.24, 0, 0], L: [0.3, 0.1, 0.6] }, { u: 0.46, hip: [0, -0.28, 0.12], hipR: [0.28, -0.3, 0], spine: [0.24, -0.14, 0], chest: [0.16, -0.2, 0], head: [-0.5, 0.4, 0], L: [0.04, 0.36, 0.92] },
+  { u: 0.64, hip: [0, -0.28, -0.04], hipR: [0.08, 0.04, 0], spine: [0.1, 0, 0], chest: [0.04, 0.04, 0], head: [-0.24, 0, 0], L: [0.3, 0.12, 0.6] },
+  { u: 1.62, hip: [0.02, -0.4, -0.34], hipR: [-0.24, 0.6, 0.04], chest: [-0.2, 0.34, 0], head: [0.06, -0.8, 0], L: [0.7, -0.1, -0.2], fR: [-0.1, 0, 0.3, -0.3], fL: [0.12, 0, -0.5, 0.1] },
+]);
+// Bugwelle: hebt die Stange über die Schulter an, der Schlag geht durch bis in die Knie, dann prallt das Holz zurück
+const SLAP: Key[] = over(SWAY, TIDE, [
+  { u: 0.64, hip: [0, -0.04, -0.08], hipR: [-0.06, -0.1, 0], spine: [-0.06, 0, 0], chest: [-0.12, 0, 0], head: [0, 0, 0], R: [-0.2, 0.46, 0.46], dR: [-0.1, 0.99, -0.1] }, { u: 0.86, hip: [0, 0.07, -0.14], fL: [0.12, 0.18, 0.22, -0.2] },
+  { u: 1.2, hip: [0, -0.5, 0.22], R: [-0.06, -0.44, 0.84], dR: [0, -0.26, 0.96] }, { u: 1.46, hip: [0, -0.42, 0.16], hipR: [0.38, 0, 0], spine: [0.3, 0, 0], chest: [0.2, 0, 0], head: [-0.56, 0, 0], R: [-0.08, -0.3, 0.84], dR: [0, 0.06, 1] },
+]);
 const KNEEL: Omit<Key, 'u'> = { hip: [0, -0.5, 0], hipR: [0.18, 0.05, 0], spine: [0.3, 0, 0.03], chest: [0.24, 0, 0.05], head: [0.2, 0, 0.05], R: [-0.4, 0.2, 0.56], dR: [-0.05, 0.98, 0.12], two: 0, L: [0.3, -0.84, 0.44], fR: [-0.12, 0.02, -0.46, 1.35], fL: [0.14, 0, 0.26] };
 /** ausgerutscht: sitzt auf dem Hosenboden, Beine von sich */
 const SLIPPED: Omit<Key, 'u'> = { hip: [0, -0.72, -0.16], hipR: [-0.36, 0, 0], spine: [0.16, 0, 0.03], chest: [0.16, 0, 0.04], head: [0.2, 0, 0.1], R: [-0.7, -0.66, -0.1], dR: [-0.6, 0, 0.8], two: 0, L: [0.66, -0.7, -0.16], fR: [-0.16, 0.05, 0.46, -0.5], fL: [0.16, 0.05, 0.54, -0.5] };
 
-const thrust = blow(POLE, 0.6), sweep = blow(SWEEP, 0.7), slam = blow(TIDE, 1), haul = blow(HAUL, 0.5), cast = blow(ANCHOR, 0.6), hail = act(HAIL), glide = { k: seen(GLIDE), o: { run: true, fullBody: true, blend: 0.16, add: (p: Float32Array, t: number, u: number) => { if (u > 1.05 && u < 2) { p[C.hip]! += 0.03 * Math.sin(t * 11); p[C.hipR + 2]! += 0.05 * Math.sin(t * 11 + 1); } } } };
+/** Auf der eigenen Nässe: Die Knie federn die Wellen ab, die freie Hand rudert, der Kopf bleibt ruhig am Ziel */
+const surf = (p: Float32Array, t: number, u: number) => { const k = bell(u, 1.02, 1.14, 1.88, 2.02); if (k <= 0) return; const a = t * 9, s = Math.sin(a), c = Math.cos(a); p[C.hip]! += 0.05 * s * k; p[C.hip + 1]! += 0.05 * Math.sin(a * 2) * k; p[C.hipR + 2]! += 0.09 * c * k; p[C.spine + 2]! -= 0.05 * c * k; p[C.chest + 2]! -= 0.09 * Math.sin(a + 0.9) * k; p[C.chest + 1]! += 0.07 * s * k; p[C.head + 2]! += 0.05 * c * k; p[C.R + 1]! += 0.06 * Math.sin(a - 0.7) * k; };
+/** Der Schwung ist noch nicht zu Ende: rudert mit den Armen, kippt nach hinten, tritt über und fängt sich */
+const SKID: Key[] = [{ u: 2.16, ...ONE, hip: [0, -0.36, -0.2], hipR: [-0.24, -0.4, -0.12], spine: [-0.1, -0.1, 0], chest: [-0.12, -0.1, -0.08], head: [0.1, 0.5, 0], R: [-0.76, 0.24, 0.3], dR: [-0.5, 0.8, 0.3], L: [0.84, 0.3, 0.2], fR: [-0.1, 0, -0.3], fL: [0.1, 0.06, 0.46, -0.4] }, { u: 2.42, hip: [0, -0.34, 0.1], hipR: [0.24, -0.2, 0.08], spine: [0.24, 0, 0], chest: [0.16, 0, 0.08], head: [-0.36, 0.2, 0], R: [-0.7, 0.0, 0.5], dR: [-0.2, 0.9, 0.4], L: [0.7, -0.2, 0.4], fR: [-0.1, 0, -0.3, 0.3], fL: [0.12, 0, 0.36] }];
+const SEA = { waves: 0.95, ring: 0.24 } as const, thrust = hit(SHOVE, 0.65, { ...SEA, rest: 1.6 }, { swing: 0.14 }), sweep = hit(MOW, 0.7, { ...SEA, hits: [1.23], rest: 1.98 }, { swing: 0.15 }), slam = hit(SLAP, 1, { ...SEA, rest: 1.46, ring: 0.16 }, { swing: 0.17 }), haul = hit(TUG, 0.6, { ...SEA, main: 'L', rest: 1.62 }), cast = hit(ANCHOR, 0.6, { ...SEA, main: 'L' }, { swing: 0.16 }), hail = deed(HAIL, { ring: 0.12 }), glide = force({ k: seen(over(GLIDE, SKID)), o: { run: true, fullBody: true, blend: 0.16, add: surf } }, { ring: 0 });
 export const FERRY_CLIPS: ClipSet = {
   thrust, attack1: thrust, sweep, attack2: haul, attack3: sweep, spin: sweep, slam, heavy: slam, castGround: slam, leap: slam, throw: cast, dash: glide, roar: hail, shout: hail, summon: hail, castUp: hail, cast: hail,
   // Taumeln: die Füße gehen nach vorn weg, sie sitzt im Nassen
@@ -62,6 +97,7 @@ export const FERRY_CLIPS: ClipSet = {
   death: scene(3.3, [{ u: 0.22, two: 0, hip: [0.03, -0.1, -0.18], hipR: [-0.22, 0.1, 0.03], spine: [-0.16, 0.08, 0.03], chest: [-0.22, 0.1, 0.06], head: [0.3, 0, 0.1], R: [-0.6, 0.0, 0.45], dR: [-0.2, 0.9, 0.3], L: [0.8, -0.1, 0.2], fR: [-0.1, 0, -0.38, 0.3], fL: [0.12, 0, 0.12] }, { u: 0.9, ...KNEEL }, { u: 1.7, ...KNEEL, head: [-0.1, 0.5, 0.05], spine: [0.2, 0, 0.02], chest: [0.12, 0, 0.03] }, { u: 2.7, ...KNEEL, hip: [0, -0.58, -0.02], spine: [0.4, 0, 0.08], chest: [0.36, 0, 0.12], head: [0.56, 0.2, 0.2], R: [-0.34, 0.3, 0.5] }, { u: 3.3, ...KNEEL, hip: [0, -0.6, -0.02], spine: [0.44, 0, 0.09], chest: [0.4, 0, 0.13], head: [0.66, 0.2, 0.24], R: [-0.34, 0.3, 0.5] }], { ...STAY, add: (p, t) => pant(p, t * 0.7, Math.max(0, 1 - t / 2.3)) }),
 };
 export const FERRY_MOVES: MoveSet = {
+  'im_pole@2': hit(PUNT, 0.75, { ...SEA, rest: 1.6 }, { swing: 0.14 }), 'im_sweep@2': hit(EDDY, 0.7, { ...SEA, hits: [1.23], rest: 2.1 }, { swing: 0.15, gaze: 0.2 }),
   // Auftritt (2,6 s): holt den Anker Hand über Hand an Land, stößt sich mit der Stange ab und stellt sich breit hin
   intro: scene(2.6, [
     { u: 0, two: 0, hip: [0, -0.28, 0.1], hipR: [0.24, -0.3, 0], spine: [0.22, -0.14, 0], chest: [0.16, -0.2, 0], head: [-0.4, 0.4, 0], R: [-0.7, -0.3, 0.2], dR: [-0.3, 0.9, 0.2], L: [0.04, -0.12, 0.98], dL: [0, 0, 1], fR: [-0.1, 0, 0.4, -0.1], fL: [0.12, 0, -0.3, 0.4] }, { u: 0.75, hip: [0, -0.34, -0.1], hipR: [-0.06, 0.1, 0], spine: [0, 0, 0], chest: [0, 0.05, 0], head: [-0.1, -0.1, 0], L: [0.2, -0.16, 0.86], fR: [-0.1, 0, 0.4, -0.3], fL: [0.12, 0, -0.32] }, { u: 1.05, hip: [0, -0.36, -0.28], hipR: [-0.24, 0.6, 0], spine: [-0.1, 0.3, 0], chest: [-0.16, 0.36, 0], head: [0.1, -0.8, 0], L: [0.66, -0.1, -0.2], R: [-0.6, -0.1, 0.5], fR: [-0.1, 0.03, 0.4, -0.5], fL: [0.12, 0, -0.38] },
