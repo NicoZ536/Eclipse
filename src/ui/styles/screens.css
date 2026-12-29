@@ -35,7 +35,7 @@
 .name-row{display:flex;gap:.35rem;align-items:center;flex:none}
 /* Der Würfel sitzt im Feld wie das Auge am Passwort: So bleibt Platz für den längsten Namen. */
 .name-field{display:flex;flex:1;min-width:0;background:#0e0c15;border:1px solid var(--edge)}.name-field:focus-within{border-color:var(--ember)}.name-field .field{flex:1;min-width:0;border:0;background:none;padding:.5rem 0 .5rem .5rem}.name-row .btn{padding-inline:.8rem}
-.facts,.sel-facts{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem}:is(.facts,.sel-facts) dt{color:var(--mist)}:is(.facts,.sel-facts) dd{text-align:right;font-weight:700}
+.facts,.sel-facts{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem}:is(.facts,.sel-facts) dt{color:var(--mist)}:is(.facts,.sel-facts) dd{text-align:right;font-weight:700}/* kleines Telefon mit Adressleiste: sonst ragt bei großer Schrift der Knopf hinaus */@media (max-height:330px){.phone.land .sel-facts{gap:.05rem 1rem}}
 .actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.8rem}
 .phone.land .select,.phone.land .create{grid-template-columns:minmax(0,14.6rem) minmax(0,1fr) minmax(0,21rem);gap:.35rem .8rem}
 .phone.land .class-list,.phone.land .select-list{gap:.3rem;align-self:stretch}
