@@ -24,11 +24,11 @@ export class Around {
   /** größte Berührung */
   worst(s: Spot): number { let w = 0; this.each(s, (_, l) => { for (const o of l ?? []) if (apart(s, o)) w = Math.max(w, close(s, o)); }); return w; }
 }
-interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: PropPlacement) => boolean; /** schon in einem früheren Durchgang aufgeräumt: weicht nur echten Überschneidungen */ settled?: (p: PropPlacement) => boolean }
+interface Limits { /** unverrückbar */ keep?: (p: PropPlacement) => boolean; /** höchstens so weit */ reach?: number; /** nur diese dürfen weichen */ only?: (p: PropPlacement) => boolean }
 /** Wohin man vom Start aus zu Fuß kommt; auf See wird jede Insel von ihrem Anleger aus betreten */
 function walked(m: LevelMap): Uint8Array {
   const mask = walkMask(m, 0.55), seen = flood(mask, m.w, m.spawn.x, m.spawn.z);
-  for (const l of m.sea?.landings ?? []) flood(mask, m.w, l.x, l.z).forEach((v, i) => { if (v) seen[i] = 1; });
+  for (const l of m.sea?.landings ?? []) { const isle = flood(mask, m.w, l.x, l.z); for (let i = 0; i < isle.length; i++) if (isle[i]) seen[i] = 1; }
   return seen;
 }
 /** Kommt man bis auf Armlänge (1,75 m) an den Ort heran? */

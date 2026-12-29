@@ -17,7 +17,10 @@ export function walkMask(m: Pick<MapCanvas, 'w' | 'h' | 'solid' | 'props'>, r: n
     if (near) { const at = z * RES * W + x * RES; for (let j = 0; j < RES; j++) for (let i = 0; i < RES; i++) b[at + j * W + i] = 1; continue; }
     for (const o of rim) { const i = x * RES + o.i, j = z * RES + o.j; if (i >= 0 && j >= 0 && i < W && j < H) b[j * W + i] = 1; }
   }
-  for (const p of m.props) for (const q of bodiesOf(p)) stamp(b, m, q.x + q.dx / 2, q.z + q.dz / 2, q.r + r + hypot(q.dx, q.dz) / 2, (x, z) => bodyDist(q, x, z) < r);
+  for (const p of m.props) for (const q of bodiesOf(p)) {
+    const cx = q.x + q.dx / 2, cz = q.z + q.dz / 2, reach = q.r + r + hypot(q.dx, q.dz) / 2, x0 = Math.max(0, Math.floor((cx - reach) * RES)), x1 = Math.min(W - 1, Math.ceil((cx + reach) * RES)), z1 = Math.min(H - 1, Math.ceil((cz + reach) * RES));
+    for (let j = Math.max(0, Math.floor((cz - reach) * RES)); j <= z1; j++) for (let i = x0, k = j * W + x0; i <= x1; i++, k++) if (!b[k] && bodyDist(q, (i + 0.5) / RES, (j + 0.5) / RES) < r) b[k] = 1;
+  }
   return stampGates(b, m, r, gates);
 }
 function stamp(b: Uint8Array, m: { w: number; h: number }, cx: number, cz: number, reach: number, hit: (x: number, z: number) => boolean) {
@@ -33,8 +36,10 @@ export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8A
   const seen = new Uint8Array(mask.length); let s = Math.floor(z * RES) * W * RES + Math.floor(x * RES); const row = W * RES;
   if (mask[s]) for (let r = 1; r < 6 && mask[s]; r++) for (const o of [r, -r, r * row, -r * row]) if (!mask[s + o]) { s += o; break; }
   if (mask[s]) return seen;
-  const stack = [s]; seen[s] = 1;
-  while (stack.length) { const i = stack.pop()!; for (const n of [i - 1, i + 1, i - row, i + row]) if (n >= 0 && n < mask.length && !seen[n] && !mask[n]) { seen[n] = 1; stack.push(n); } }
+  // Jedes Feld kommt höchstens einmal auf den Stapel
+  const stack = new Int32Array(mask.length), end = mask.length; let top = 0; stack[top++] = s; seen[s] = 1;
+  const visit = (n: number) => { if (n >= 0 && n < end && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; } };
+  while (top) { const i = stack[--top]!; visit(i - 1); visit(i + 1); visit(i - row); visit(i + row); }
   return seen;
 }
 /** Liegt im Umkreis d ein erreichter Punkt? */
