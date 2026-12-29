@@ -17,6 +17,7 @@ import { IDLE_ACTOR } from '../../figures/figure';
 import type { FigureModel } from '../../figures/model';
 import { moodOf, type CatAct, type CatMood, type CatPose } from '../../figures/models/cats_mood';
 import { Puppet } from '../puppet';
+import { wake } from './kit';
 import type { FilmStage, V } from '../stage';
 
 export type CatName = 'kuschel' | 'gizmo';
@@ -64,7 +65,7 @@ export class FilmCat extends Puppet {
     super(model, q, {}); this.who = { ...IDLE_ACTOR, kind: 'npc', defId: `npc_cat_${name}`, anim: { ...IDLE_ACTOR.anim } } as unknown as Actor; this.mood = moodOf(this.who); this.mood.seed = name === 'kuschel' ? 0 : 1; this.track = new Track(name, this.part);
   }
   /** Neue Einstellung: Er ist schon in der ersten Haltung, nichts blendet von vorher herüber. */
-  perform(p: CatPart) { this.part = p; this.track = new Track(this.name, p); Object.assign(this.mood, { pose: 'sit', act: '', pet: 0, yaw: 0, pitch: 0, gaze: 0, drowsy: 0, mate: this.name === 'kuschel' ? 1 : -1, glad: 0, cry: 0.8 }); this.feel(0); const f = this.fig as unknown as Inner; f.reshape(); f.time = this.name === 'kuschel' ? 3 : 11; this.fig.rest(); this.place(0); }
+  perform(p: CatPart) { this.part = p; this.track = new Track(this.name, p); Object.assign(this.mood, { pose: 'sit', act: '', pet: 0, yaw: 0, pitch: 0, gaze: 0, drowsy: 0, mate: this.name === 'kuschel' ? 1 : -1, glad: 0, cry: 0.8 }); this.feel(0); const f = this.fig as unknown as Inner; f.reshape(); f.time = this.name === 'kuschel' ? 3 : 11; wake(this.fig); this.place(0); }
   /** Unterwegs? */ get walking() { return this.spot.on; } /** Zeit, zu der er am Ziel steht und sitzt */ get arrives() { return this.track.end; }
   private feel(t: number) {
     const m = this.mood; let see: V | null = null; for (const k of this.part.keys) { if (k.t > t) break; if (k.pose) m.pose = k.pose; if (k.act !== undefined) m.act = k.act; if (k.doze !== undefined) m.drowsy = k.doze; if (k.glad !== undefined) m.glad = k.glad; if (k.pet !== undefined) m.pet = k.pet; if (k.cry !== undefined) m.cry = k.cry; if (k.mate) m.mate = k.mate; if (k.see !== undefined) see = k.see; }
