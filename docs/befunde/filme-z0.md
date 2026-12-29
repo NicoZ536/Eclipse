@@ -21,14 +21,18 @@ Stand auf dem Zweig `claude/filme-grundlage`. Auftrag: `filme-auftrag.md`. Anlei
 - **Ältere Fassungen:** Die Nachricht `film` ist nur ergänzt. Ein Server ohne sie antwortet nicht, dann beginnt der Film nach 2 s wie allein.
 
 ## Geprüft
-- **Typprüfung** ohne Fehler; Film-, Gruppen-, Leitungs- und Missionstests grün (22 Dateien, 441 Tests). Titelgröße und Update-Regeln aus `tests/laden.test.ts` grün auf dem Gerüststand.
-- **Volle Testreihe:** läuft noch, Ergebnis folgt. Bisher rot in `tests/figures.morning.test.ts`: „trifft im Bild der Auslösung nach vorn“ (`scarecrow/slam`) war schon vor diesem Paket rot. „Ausholstellungen unterscheiden sich“ fiel nur in der vollen Reihe durch, einzeln zweimal grün; Ursache noch nicht geklärt.
+- **Typprüfung** ohne Fehler.
+- **Volle Testreihe:** 10 541 Tests grün, 8 übersprungen (waren es schon), 3 rot. Alle drei roten betreffen Figuren und fallen auf dem Stand vor diesem Paket (`6327382`) genauso durch; an Figuren wurde hier nichts geändert:
+  - `figures.morning`: `scarecrow/slam` trifft 0,867 statt 0,9 weit nach vorn.
+  - `figures.morning`: `house_steward`, zwei Ausholstellungen unterscheiden sich um 0,2991 bis 0,2996 statt 0,3. Schwankt, fällt nur in manchen Läufen durch.
+  - `figures.alle.b`: `fallen_guardian`, 15 Beanstandungen an der Bewegung.
 - **Zwei echte Fenster** (`node e2e/filme-gemeinsam.mjs --zwei`, Telefon 852×393 mit Finger, PC 1600×900 mit Taste): gemeinsamer Aufbruch mit Film, danach beide im Wald, Merker bei beiden im Spielstand, Zustimmung geben und zurücknehmen, gemeinsames Überspringen (Abstand 0,2 s).
 - **Drei echte Fenster** (`--drei`): Warten auf ein langsames Gerät, „1 von 3“, zwei von drei genügen nicht, Abbruch einer Verbindung mitten im Film, gemeinsames Ende ohne Überspringen, Verlassen der Gruppe. Abstände höchstens 0,2 s.
 - **Bilder angesehen**, Telefon quer und PC: Warten, „Überspringen: 1 von 3“ vor und nach der eigenen Zustimmung. Der Hinweis steht oben rechts auf dunklem Grund, die Untertitel bleiben frei (im Skript nachgemessen, kleinste Schrift mindestens 13 px). Tippfläche ist das ganze Bild.
-- **Noch nicht gelaufen:** `e2e/kapitelende.mjs` zu dritt nach der Anpassung an das gemeinsame Überspringen.
+- **Kapitelende zu dritt** (`node e2e/kapitelende.mjs`, an die neue Regel angepasst): Cyras Zustimmung allein beendet den Film nicht, beide sehen ihn bis zum Ende, der Mitreisende steht gleich am Feuer, danach geht es gemeinsam weiter.
 
 ## Offen
+- **Drei rote Figurentests** von vorher, siehe oben. Gehören zu den Figurenpaketen.
 - **Widerspruch bei `c_close`:** Der Auftrag lässt den Nagel ziehen und die Kette fallen. Laut `src/data/story/chain.ts` wächst sie nachts weiter, „solange der Nagel hält“, und das Kapitel bleibt spielbar. Der Lead muss entscheiden, was gilt.
 - **Nicht auf echten Telefonen geprüft**, nur in Chromium mit Softwarezeichnung. Ladezeiten und Ruckler sagen dort nichts über echte Geräte.
 - **Zwischen `k_sanctum` und `s_joren`** baut sich der zweite Film erst nach dem ersten auf; auf langsamen Geräten steht kurz „Einen Moment …“. Mit dem fertigen Film messen.
