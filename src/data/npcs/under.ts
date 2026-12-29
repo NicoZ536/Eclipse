@@ -1,4 +1,5 @@
 /** Was die Bewohner zur Unterstadt sagen: Ysolde schickt die Helden los, nach Osric hat jeder ein Gespräch. Wird in ./index an die Figuren gehängt. */
+import { doneFlag } from '../chapters/flags';
 import { MORNING_READY, UNDERCITY_READY } from '../stages';
 import { BOSS_FLAG as B, talk, type NpcDef, type TalkDef, type TalkLine } from '../story/types';
 
@@ -43,8 +44,8 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       book: { tone: 'happy', text: 'Ich schreibe alle sechzig in mein Buch. Und wisst ihr was? Damit ist auch der zweite Band fertig! Auf der letzten Seite steht: „Jetzt fehlt niemand mehr.“', options: [['Herzlichen Glückwunsch, Ysolde!']] },
     }),
     idle: [
-      { ...rumor, tone: 'happy', text: 'Mein Rat für die Unterstadt: Wenn Osric „Ruhe im Saal!“ ruft, dann bleibt sofort stehen! Er sieht euch nicht, er hört euch nur.' },
-      { needs: ['talk_ysolde_under'], tone: 'happy', text: 'Der zweite Band ist fertig! Ich habe gleich den dritten angefangen. Darin steht, was die Leute heute zu Mittag gegessen haben. Das ist auch wichtig.' },
+      { ...rumor, tone: 'happy', text: 'Mein Rat für die Unterstadt: Bleibt stehen, sobald dort unten jemand lauscht! Die Leute sehen euch nicht, sie hören euch nur.' },
+      { needs: ['talk_ysolde_under'], until: 'talk_ysolde_morning', tone: 'happy', text: 'Der zweite Band ist fertig! Ich habe gleich den dritten angefangen. Darin steht, was die Leute heute zu Mittag gegessen haben. Das ist auch wichtig.' },
     ],
   },
   maera: {
@@ -53,7 +54,7 @@ const UNDER: Record<string, { talk: TalkDef; idle: TalkLine[] }> = {
       said: { tone: 'neutral', text: 'Die meisten haben gefragt, ob es oben wirklich hell ist. Ich habe die Tür aufgemacht, und da ging gerade die Sonne auf. Mehr musste ich nicht sagen.', options: [['War Osric auch dabei?', 'osric']] },
       osric: { tone: 'sad', text: 'Er kam als Letzter und wollte gar nicht hereinkommen. Da hat Greta ihn am Ärmel genommen und gesagt: „Nun komm schon.“ Dann sind sie zusammen gegangen.', options: [['Danke, Maera.']] },
     }),
-    idle: [{ ...rumor, tone: 'think', text: 'Manchmal höre ich nachts ein Klopfen von ganz tief unten. Dreimal kurz, dann Pause. Das sind keine Mäuse.' }],
+    idle: [{ ...rumor, until: [B.osric, doneFlag('cellar_knocks')], tone: 'think', text: 'Manchmal höre ich nachts ein Klopfen von ganz tief unten. Dreimal kurz, dann Pause. Das sind keine Mäuse.' }],
   },
   corvin: {
     talk: talk('talk_corvin_under', after, {

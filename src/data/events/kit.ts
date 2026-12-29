@@ -63,7 +63,7 @@ export function spent({ w, a, i }: Ctx, text = 'Für dich gibt es hier nichts me
 // ------------------------------------------------------------ Preise
 /** Goldpreis: wächst mit dem Gebiet wie die Beute, mit der Schwierigkeit langsamer. */
 export const price = (w: World, base: number) => Math.round((base * (1 + (w.mem.level - 1) * 0.07) * Math.sqrt(rewardScale(w))) / 5) * 5;
-/** Menge mit Schwierigkeit, gleich gerechnet wie `dropForAll` und `giveXp`: dieselbe Zahl für Text und Auszahlung. */
+/** Menge mit Schwierigkeit, gleich gerechnet wie `dropForAll`: dieselbe Zahl für Text und Auszahlung. Für Erfahrung gilt `xpFor`. */
 export const scaled = (w: World, n: number) => Math.max(1, Math.round(n * rewardScale(w)));
 const have = (w: World, a: Actor, res: ResourceId) => w.lootOf(a.id).resources[res] ?? 0;
 export const lacks = {

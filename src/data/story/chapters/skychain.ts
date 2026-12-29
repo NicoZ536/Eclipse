@@ -10,7 +10,7 @@ export const skychain: ChapterTalks = {
   veyra: [
     talk('talk_veyra_chain_sunrise', { needs: [done('frauke')], until: [FATHER, old] }, {
       a: { tone: 'surprised', text: 'Seit ihr oben wart, höre ich nachts nur noch einen Hammer. Vorher waren es zwei. Hat die Schmiedin aufgehört?', options: [['Frauke hat die Sonne aufgehen sehen.', 'one']] },
-      one: { tone: 'sad', text: 'Und sie ist nicht heruntergefallen. Das muss ein seltsamer Morgen gewesen sein, nach hundert Jahren. Aber ihr Vater Arnulf glaubt es nicht. Er sagt, seine Tochter hat sich verguckt.', options: [['Dann überzeugen wir ihn auch.']] },
+      one: { tone: 'sad', text: 'Und sie ist nicht heruntergefallen. Aber ihr Vater Arnulf sagt, sie bleibt nur oben, weil er weiterhämmert. Jetzt zweifelt Frauke wieder.', options: [['Dann überzeugen wir sie beide.']] },
     }),
   ],
   brannoc: [
@@ -27,7 +27,7 @@ export const skychain: ChapterTalks = {
     }),
     talk('talk_brannoc_chain_nail', { needs: [done('home')], until: [FATHER, old] }, {
       a: { tone: 'sad', text: 'Ich habe gerufen. Er hat mich gehört, das weiß ich. Der Hammer ist kurz stehen geblieben. Dann ging es weiter.', options: [['Er kann vielleicht nicht aufhören.', 'arm']] },
-      arm: { tone: 'think', text: 'Frauke sagt: Nachts hebt die Kette seinen Arm, ob er will oder nicht. Haltet ihn auf, dann kommen wir dazu. Zeichen und Briefe habe ich dabei. Und Brote.', options: [['Wir halten ihn auf.']] },
+      arm: { tone: 'think', text: 'Frauke sagt: Nachts hebt die Kette seinen Arm, ob er will oder nicht. Und sie selbst hat noch Angst, dass die Sonne fällt. Haltet ihn auf, dann kommen wir dazu, mit Zeichen, Briefen und Broten.', options: [['Wir halten ihn auf.']] },
     }),
   ],
   talla: [
@@ -48,7 +48,7 @@ export const skychain: ChapterTalks = {
       sign: { tone: 'think', text: 'Achtet auf das Zeichen der Familie, Hammer und Sonne! Daran erkennt Arnulf, dass die Briefe echt sind. Und bitte nicht knicken.', options: [['Kein Knick, versprochen.']] },
     }),
     talk('talk_ysolde_chain_workshop', { needs: [done('tracks'), 'chapter_skychain'], until: [doneFlag('chain_workshop'), FATHER, old] }, {
-      a: { tone: 'think', text: 'Wusstet ihr, dass Karhaz den Schmieden erzählt hat, die Kette sei für eine Brücke? Der Urgroßvater hat nachgemessen. Seine Rechnung liegt bestimmt noch in der alten Werkstatt in Valtheris.', options: [['Sollen wir sie holen?', 'come']] },
+      a: { tone: 'think', text: 'Wusstet ihr, dass Karhaz den Schmieden erzählt hat, die Kette sei für eine Brücke? Brannocs Urgroßvater hat nachgemessen. Seine Rechnung liegt bestimmt noch in der alten Werkstatt in Valtheris.', options: [['Sollen wir sie holen?', 'come']] },
       come: { tone: 'happy', text: 'Wir holen sie! Ich komme mit. Im Hof soll nämlich ein Modell der Kette stehen, mit einer kleinen Sonne daran, und ich möchte unbedingt einmal am Hebel ziehen.', options: [['Nur wenn du vorsichtig bist.']] },
     }),
   ],
@@ -78,7 +78,7 @@ export const skychainIdle: Record<string, TalkLine[]> = {
     { needs: [due('tracks')], tone: 'neutral', text: 'Am Fuß der Kette liegen neue Glieder. Seht sie euch an, dann wissen wir, wer nachts da oben hämmert.' },
     { needs: [due('frauke')], tone: 'neutral', text: 'Frauke steht an ihrem Amboss, hinter drei Schlössern. Brannoc sagt, haltet euch an den Ringen fest, wenn es rasselt.' },
     { needs: [due('foreman')], tone: 'neutral', text: 'Der Vorarbeiter liest jeden Abend denselben Zettel vor. Holt ihn euch, dann ist oben endlich Ruhe.' },
-    { needs: [due('letters')], tone: 'sad', text: 'Hundert Briefe, und keiner hat sie zugestellt. Holt die Briefe aus der alten Poststelle, bitte.' },
+    { needs: [due('letters')], tone: 'sad', text: 'So viele Briefe, und keiner hat sie zugestellt. Holt die Briefe aus der alten Poststelle, bitte.' },
     { needs: [due('home')], tone: 'happy', text: 'Brannoc hat sich gekämmt! Zum ersten Mal, seit ich ihn kenne. Bringt ihn gut hinauf.' },
     { needs: [due('nail')], tone: 'neutral', text: 'Arnulf steht oben am großen Nagel und hämmert. Haltet ihn auf, dann kommen Frauke und Brannoc dazu.' },
     { needs: [doneFlag('chain_lanterns')], until: [FATHER, old], tone: 'happy', text: 'Tariks Laternen sieht man sogar von meinem Stuhl aus. Drei kleine Lichter mitten im Himmel.' },

@@ -38,19 +38,19 @@ reg(Abilities,
       field(w, a, { look: 'firebomb', element: 'fire', x: aimX, z: aimZ, r: 2.9, arm: 0.3, life: 0.1, spec: { amount: 2.2, element: 'fire', heavy: true, knockback: 0.8, tags: def.tags, ability: def.id, status: [st('burn', 5, 3)] } });
       field(w, a, { look: 'burning_ground', element: 'fire', x: aimX, z: aimZ, r: 2.6, arm: 0.35, life: 4, every: 0.5, tags: ['fire'], spec: { amount: 0.2, element: 'fire', poise: 2, tags: ['fire'], ability: def.id } });
     } }),
-  special({ id: 'sp_smoke', name: 'Rauchphiole', desc: 'Erzeugt 4 s lang dichten Rauch. Verbündete darin sind unsichtbar, nach einem eigenen Treffer aber 1,5 s lang zu sehen. Gegner sind geschwächt und verlangsamt.', element: 'shadow', cooldown: 22, tags: ['mist'],
+  special({ id: 'sp_smoke', name: 'Rauchphiole', desc: 'Erzeugt 4 s lang dichten Rauch. Helden darin sind unsichtbar, nach einem eigenen Treffer aber 1,5 s lang zu sehen. Gegner sind geschwächt und verlangsamt.', element: 'shadow', cooldown: 22, tags: ['mist'],
     onActive: ({ w, a, aimX, aimZ }) => {
       field(w, a, { look: 'smoke', element: 'shadow', x: aimX, z: aimZ, r: 3.6, arm: 0.2, life: 4, tags: ['mist'],
         allies: (w2, _z, t) => veil(w2, a, t), onTick: mire(a, [['weaken', 1.5], ['slow', 0.8]]) });
     } }),
-  special({ id: 'sp_ward', name: 'Schutzamulett', desc: 'Gibt dir und Verbündeten im Umkreis von 7 m 6 s lang einen Schild in Höhe von 20 % des maximalen Lebens.', element: 'arcane', cooldown: 24, aim: 'self', range: 7, anim: 'castUp', tags: ['protect'],
+  special({ id: 'sp_ward', name: 'Schutzamulett', desc: 'Gibt dir und Gefährten im Umkreis von 7 m 6 s lang einen Schild in Höhe von 20 % des maximalen Lebens.', element: 'arcane', cooldown: 24, aim: 'self', range: 7, anim: 'castUp', tags: ['protect'],
     onActive: ({ w, a }) => { w.emit({ type: 'fx', fx: 'ward', x: a.x, z: a.z, r: 7, element: 'arcane' }); for (const h of alliesNear(w, a, a.x, a.z, 7)) grantShield(w, a, h, h.stats.maxHp * 0.2, 6); } }),
   special({ id: 'sp_frostflask', name: 'Frostphiole', desc: 'Durchnässt und unterkühlt alle Gegner am Zielpunkt und verursacht 100 % Frostschaden. Danach liegt dort 4 s lang glattes Eis, das sie verlangsamt.', element: 'ice', cooldown: 18, tags: ['aoe', 'frost'],
     onActive: ({ w, a, def, aimX, aimZ }) => {
       field(w, a, { look: 'frostflask', element: 'ice', x: aimX, z: aimZ, r: 3.2, arm: 0.3, life: 0.1, spec: { amount: 1, element: 'ice', tags: def.tags, ability: def.id, status: [st('wet', 5), st('chill', 4, 2)] } });
       field(w, a, { look: 'ice_ground', element: 'ice', x: aimX, z: aimZ, r: 3, arm: 0.35, life: 4, tags: ['frost'], onTick: mire(a, [['slow', 0.8]]) });
     } }),
-  special({ id: 'sp_soulbell', name: 'Seelenglocke', desc: 'Gegner im Umkreis von 7 m erleiden 60 % Geistschaden und schweren Haltungsschaden. Du und Verbündete erhaltet 8 % Leben. Danach kämpft 8 s lang eine Verlorene Seele für dich.', element: 'spirit', cooldown: 28, aim: 'self', range: 7, anim: 'castUp', tags: ['aoe', 'spirit'],
+  special({ id: 'sp_soulbell', name: 'Seelenglocke', desc: 'Gegner im Umkreis von 7 m erleiden 60 % Geistschaden und schweren Haltungsschaden. Du und Gefährten erhaltet 8 % Leben. Danach kämpft 8 s lang eine Verlorene Seele für dich.', element: 'spirit', cooldown: 28, aim: 'self', range: 7, anim: 'castUp', tags: ['aoe', 'spirit'],
     onActive: ({ w, a, def }) => {
       burst(w, a, a.x, a.z, 7, { amount: 0.6, element: 'spirit', poise: 70, knockback: 0.8, tags: def.tags, ability: def.id }, 'soulbell');
       for (const h of alliesNear(w, a, a.x, a.z, 7)) w.heal(null, h, h.stats.maxHp * 0.08);

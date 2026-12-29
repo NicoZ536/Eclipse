@@ -2,6 +2,7 @@
 import type { ActionId } from '../../contracts/meta';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, SimEvent } from '../../contracts/sim';
+import { cooldownOf, energyOf } from '../../sim/combat/actions';
 import { chargesOf } from '../../sim/combat/charges';
 import { handsAt } from '../../sim/world/peace';
 import { Abilities } from '../../sim/registry';
@@ -85,15 +86,15 @@ export class Dial implements HudPart {
     fill(this.life.body, hp); fill(this.life.trail, this.trail.step(hp, f.dt)); fill(this.life.over, a.shield / st.maxHp); fill(this.energy.body, en); fill(this.stamina, a.stamina / (st.maxStamina || 1));
     this.lifeText.show(a); const have = Math.floor(a.energy); if (have !== this.have || st.maxEnergy !== this.most) { this.have = have; this.most = st.maxEnergy; setText(this.energy.text, `${num(have)} / ${num(st.maxEnergy)}`); }
     setFlag(this.life.el, 'low', hp < 0.3 && alive(a)); setFlag(this.stamina.parentElement!, 'spent', a.stamina < 17);
-    const sealed = a.statuses.some((s) => s.id === 'silence' || s.id === 'stun' || s.id === 'freeze') || a.downed;
+    const held = a.statuses.some((s) => s.id === 'stun' || s.id === 'freeze') || a.downed, /* Verstummt: Waffe und Deckung gehen weiter */ sealed = held || a.statuses.some((s) => s.id === 'silence');
     for (let i = 0; i < 4; i++) {
       const m = this.medals[i]!, d = this.ability(i); setFlag(m.el, 'none', !d); if (!d) continue;
-      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); const c = chargesOf(a, d.id); m.amount(c ? String(c.left) : ''); m.recharge(c && c.left > 0 ? c.next : 0); setFlag(m.el, 'poor', a.energy < (d.energy ?? 0)); setFlag(m.el, 'sealed', sealed);
+      m.glyph(d.icon || d.id, ELEMENT_COLOR[d.element], d.element); m.cooldown(a.cooldowns[d.id] ?? 0); const c = chargesOf(a, d.id); m.amount(c ? String(c.left) : ''); m.recharge(c && c.left > 0 ? c.next : 0); setFlag(m.el, 'poor', a.energy < energyOf(a, d)); setFlag(m.el, 'sealed', sealed);
     }
     this.potion.amount(String(a.potions)); setFlag(this.potion.el, 'poor', a.potions < 1); setFlag(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setFlag(this.special.el, 'none', !sp);
     if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setFlag(this.special.el, 'poor', c.left < 1); }
-    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', sealed); setFlag(this.guard.el, 'sealed', sealed); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
+    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', held); setFlag(this.guard.el, 'sealed', held); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
     const home = handsAt(f.s.state, a.x, a.z); setFlag(this.el, 'calm', !!home); setFlag(this.el, 'armed', home === 'weapon'); this.ultimate(a);
   }
   private ultimate(a: Actor) {
@@ -121,6 +122,6 @@ function specialCharges(a: Actor, d: (AbilityDef & { charges?: number }) | undef
 }
 export function describe(d: AbilityDef | undefined, a: Actor | null): HTMLElement {
   if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Belege ihn im Charakterfenster mit einer Fähigkeit.'));
-  const cost = [d.energy ? `${num(d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(d.cooldown * (1 - (a?.stats.cdr ?? 0)))} s Abklingzeit` : '', a?.charges?.[d.id] ? `${a.charges[d.id]!.max} Ladungen` : ''].filter(Boolean).join(' · ');
+  const cost = [d.energy ? `${num(a ? energyOf(a, d) : d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(a ? cooldownOf(a, d) : d.cooldown)} s Abklingzeit` : '', a?.charges?.[d.id] ? `${a.charges[d.id]!.max} Ladungen` : ''].filter(Boolean).join(' · ');
   return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', d.desc), cost ? h('p.faint', cost) : null);
 }

@@ -72,7 +72,7 @@ function synergyRecipe(s: SynergyDef): Child {
   const from = [...(s.setup.status ?? []).map((id) => Statuses.find(id)?.name ?? id)].join(' oder '), by = [...(s.trigger.element ?? []).map((e) => ELEMENT_NAME[e]), s.trigger.heavy ? 'schwerer Treffer' : null].filter(Boolean).join(', ');
   return from && by ? h('em', `${from} + ${by}`) : null;
 }
-const ELEMENT_TEXT: Record<Element, string> = { physical: 'Wirkt gegen fast alles, wird aber durch Rüstung verringert.', fire: 'Setzt Gegner in Brand, sodass sie weiter Schaden erleiden.', ice: 'Kühlt Gegner aus, bis sie gefrieren.', lightning: 'Springt auf andere Gegner über, vor allem auf durchnässte.', shadow: 'Schwächt, markiert und verflucht Gegner.', arcane: 'Reine Magie. Überlädt Gegner, die ein Gefährte elektrisiert hat.', poison: 'Sammelt sich im Gegner und wirkt lange nach.', spirit: 'Heilt, bindet Seelen und ruft Tote herbei.' };
+const ELEMENT_TEXT: Record<Element, string> = { physical: 'Wirkt gegen fast alles, wird aber durch Rüstung verringert.', fire: 'Setzt Gegner in Brand, sodass sie weiter Schaden erleiden.', ice: 'Kühlt Gegner aus, bis sie gefrieren.', lightning: 'Springt von elektrisierten oder durchnässten Gegnern auf andere über.', shadow: 'Schwächt, markiert und verflucht Gegner.', arcane: 'Reine Magie. Überlädt Gegner, die ein Gefährte elektrisiert hat.', poison: 'Sammelt sich im Gegner und wirkt lange nach.', spirit: 'Heilt, bindet Seelen und ruft Tote herbei.' };
 function elementsPage(): Page {
   const all = Synergies.all();
   return page('elements', 'Elemente und Synergien', 'Triff einen Gegner mit zwei Elementen, und sie verstärken sich gegenseitig.', h('div.guide-grid.tight', ELEMENTS.map((e) => entry(e, ELEMENT_NAME[e], ELEMENT_TEXT[e], { element: e, coin: true }))),

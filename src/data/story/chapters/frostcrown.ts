@@ -39,7 +39,7 @@ export const frostcrown: ChapterTalks = {
       out: { tone: 'happy', text: 'Dann zündet ihr ihn wieder an. Ist nur ein Ofen. Der Schlitten ist wichtiger. Einmal soll er ankommen.', options: [['Diesmal kommt er an.']] },
     }),
     talk('talk_brannoc_frost_back', { needs: [doneFlag('frost_sled'), B.nurse], until: old, later: 'talk_brannoc_frost' }, {
-      a: { tone: 'think', text: 'Der Schlitten steht jetzt oben im Hof. Ich wollte ihn erst wiederholen. Dann habe ich es gelassen.', options: [['Warum?', 'why']] },
+      a: { tone: 'think', text: 'Der Schlitten steht jetzt oben im Hof. Ich wollte ihn erst zurückholen. Dann habe ich es gelassen.', options: [['Warum?', 'why']] },
       why: { tone: 'happy', text: 'Weil er dort hingehört. Für die Kinder hier baue ich neue. Drei Stück. Corvin will einen vierten, für sich. Den baue ich größer.', options: [['Viel größer, Brannoc.']] },
     }),
   ],
@@ -55,8 +55,8 @@ export const frostcrown: ChapterTalks = {
       come: { tone: 'think', text: 'Ich will wissen, wer damals im Schlitten erwartet wurde. Leider weiß nur ich, wie so ein Buch aussieht. Also komme ich mit. Ich habe schon zwei Paar Socken an!', options: [['Zieh noch ein drittes an.']] },
     }),
     talk('talk_ysolde_frost_reading', { needs: [done('guestbook')], until: [B.nurse, old] }, {
-      a: { tone: 'triumph', text: 'Ich bin auf Seite zweihundert! Bisher waren alle Gäste Onkel. Karhaz hatte sehr viele Onkel, und alle mochten Erbsensuppe.', options: [['Und der Schlitten?', 'later']] },
-      later: { tone: 'happy', text: 'Kommt noch, das Buch ist dick. Wenn ihr bei Edda wart, bin ich durch. Dann erzähle ich euch alles, auch das mit der Suppe.', options: [['Wir freuen uns drauf. Glaube ich.']] },
+      a: { tone: 'triumph', text: 'Ich fange ganz vorn an und bin schon auf Seite zweihundert! Fast alle Gäste waren Onkel. Karhaz hatte sehr viele Onkel, und alle mochten Erbsensuppe.', options: [['Und der Schlitten?', 'later']] },
+      later: { tone: 'happy', text: 'Linn war der letzte Eintrag, den kennt ihr ja. Wer mit ihr im Schlitten saß, steht woanders. Wenn ihr bei Edda wart, bin ich durch. Dann erzähle ich euch alles, auch das mit der Suppe.', options: [['Wir freuen uns drauf. Glaube ich.']] },
     }),
   ],
   corvin: [

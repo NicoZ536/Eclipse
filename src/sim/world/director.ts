@@ -7,10 +7,10 @@ import { damp, dist2, hypot } from '../../core/math';
 import { Enemies, Regions } from '../registry';
 import { rollDrops } from '../loot';
 import { raiseFallen, reviveActor } from '../combat/downed';
-import { alike, leadPlayer, partyOf, partyXp, isGroup } from '../party';
+import { alike, leadPlayer, partyOf, partyXp, isGroup, untended } from '../party';
 import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
-import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget } from './encounters';
+import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget, type Spawn } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
 import { GRIT, GUARD_FLOOR, HUNT, QUEST_GRIT, easeFlag, gritFor } from '../../data/stages';
 import { questScale } from '../../data/pace';
@@ -59,11 +59,11 @@ const ownGrit = (w: World): { hp: number; boss?: number } | undefined => { const
 /** So viel breiter sind Elitegegner */ export const STOUT = 1.15;
 export function scaleEnemy(w: World, a: Actor) {
   const grade = DIFFICULTY[w.state.spec.difficulty], guard = w.mem.door || w.mem.huntSpawn, d = guard ? { hp: Math.max(grade.hp, GUARD_FLOOR.hp), dmg: Math.max(grade.dmg, GUARD_FLOOR.power) } : grade, k = 1 + (a.level - 1) * 0.12, party = partyOf(w), el = a.elite.length ? 2.6 : 1, hunt = huntRun(w), own = hunt ? HUNT.grit : ownGrit(w), more = (own ? own.hp : questScale('foeHp', w.state.spec.quest, w.players.length, w.state.spec.regionId)) - 1, /** Eliten sind zäh genug, Bosse bekommen die Hälfte */ tough = a.elite.length ? 1 : a.boss || a.midboss ? (own as { boss?: number } | undefined)?.boss ?? 1 + more / 2 : 1 + more, grit = hunt ? undefined /* Hauptleute und ihre Leute sind überall gleich zäh */ : gritFor(w.state.spec.regionId, eased(w));
-  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage * (hunt ? 1 /* steht schon darüber */ : (own as { power?: number } | undefined)?.power ?? 1); a.stats.armor *= k;
+  a.stats.maxHp = Math.round(a.stats.maxHp * k * d.hp * party.foeHp * el * tough); a.stats.power *= k * d.dmg * (a.elite.length ? 1.25 : 1) * (hunt ? (guard ? HUNT.fist : HUNT.grit.power) : 1); a.stats.power *= party.foeDamage * untended(w) * (hunt ? 1 /* steht schon darüber */ : (own as { power?: number } | undefined)?.power ?? 1); a.stats.armor *= k;
   if (grit) { a.stats.maxHp = Math.round(a.stats.maxHp * grit.hp); a.stats.power *= grit.power; }
   if (a.boss && isMini(a.defId) && w.state.spec.quest?.kind === 'boss') a.stats.maxHp = Math.round(a.stats.maxHp * 1.6); // Arnulf am Nagel ist ein ganzes Finale, im freien Aufstieg nur eine Station
   if (a.elite.length) { a.scale *= 1.2; a.radius *= STOUT; a.maxPoise *= 2; a.poise = a.maxPoise; }
-  a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage; a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
+  a.mem.partyHp = party.foeHp; a.mem.partyDmg = party.foeDamage * untended(w); a.mem.steady = a.boss || a.midboss ? 1 : party.foePoise; // Bosse: siehe Auftritt in ai/bosses/core
 }
 
 const isKey = (r: MapRoom) => r.tags.includes('key');
@@ -122,11 +122,15 @@ function triggerRooms(w: World) {
     const kind = locked ? 'arena' : ambush ? 'ambush' : 'guard', first = w.state.run.cleared.length === 0, waves = [compose(w, waveBudget(w, r.depth, first ? 0.75 : 1), r.depth, !first && r.depth > 0.4 && w.rng.chance(0.4) ? 1 : 0)];
     if (!first || locked) waves.push(compose(w, waveBudget(w, r.depth, 0.8), r.depth)); if (locked) waves.push(compose(w, waveBudget(w, r.depth, 0.7), r.depth, r.depth > 0.5 ? 1 : 0));
     w.mem.lastKind = kind; if (ambush) { w.emit({ type: 'shake', x: r.x, z: r.z, power: 0.4 }); for (const p of w.players) w.toast(p.id, 'Hinterhalt!', 'bad'); }
-    startFight(w, r.id, { kind, waves, lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
+    startFight(w, r.id, { kind, waves: waves.map((l) => lured(w, l)), lock: locked, onDone: () => { if (locked) for (const p of w.players) offerBoons(w, p.id, { title: 'Lohn des Kampfes' }); healOrb(w, r.x, r.z, 0.15); } });
   }
 }
 const near = (w: World, r: MapRoom, pad: number, alive = false) => { for (const p of w.players) if ((!alive || w.isAlive(p)) && inRoom(r, p, pad)) return true; return false; };
 /** Ort eines Auftragsziels: Dort setzt der Auftrag seine Gegner selbst */ const marked = (r: MapRoom) => { for (const t of r.tags) if (t.startsWith('mark:')) return true; return false; };
+/** Wer einen Stein in den Brunnenschacht der Unterstadt warf (data/events/under), trifft danach in jeder Wache auf ein Viertel weniger: Die sind schon hineingestürzt. Eliten fallen auf nichts herein. */
+function lured(w: World, l: Spawn[]): Spawn[] {
+  if (!w.state.interactables.some((i) => i.data.stone)) return l; let gone = Math.round(l.length / 4); return l.filter((s) => s.elite?.length || gone-- <= 0);
+}
 /** Fester Zufallswert je Raum, unabhängig vom Spielverlauf */
 const hash = (w: World, id: number) => ((w.state.spec.seed * 31 + id * 7919) % 997) / 997;
 

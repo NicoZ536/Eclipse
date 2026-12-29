@@ -23,7 +23,7 @@ export const CHAIN_LINES: Record<SmithId, { first: BossMoments; again: BossMomen
       intro: [l('threat', 'Ich bin Arnulf. Mein Bruder ist damals gegangen, ich bin geblieben. Einer muss die Sonne ja festhalten!')],
       phase2: [l('angry', 'Fürst Karhaz hat es mir selbst gesagt: Ohne Kette stürzt sie ab und verbrennt alle!')],
       phase3: [l('hurt', 'Hundert Jahre habe ich gehämmert. Das kann nicht umsonst gewesen sein!')],
-      death: [l('sad', 'Sie ist noch oben. Karhaz hat uns angelogen, und mein Bruder hat es gewusst.')],
+      death: [l('sad', 'Der Hammer liegt still, und sie fällt nicht. Karhaz hat uns angelogen, und mein Bruder hat es gewusst.')],
     },
     again: {
       intro: [l('sad', 'Setzen würde ich mich gern. Aber nachts hebt die Kette meinen Arm, und dann schlägt der Hammer zu.'), l('neutral', 'Da seid ihr ja. Macht es kurz, ich habe morgen frei.')],

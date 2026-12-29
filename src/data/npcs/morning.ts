@@ -126,7 +126,7 @@ const WENDEL: NpcDef = {
   id: 'guest_shepherd', name: 'Wendel', role: 'Hirte', bye: 'Bis bald, Wendel.',
   talks: [
     talk('talk_guest_shepherd', after, {
-      a: { tone: 'happy', text: 'Ihr seid das, die das Tal hell gemacht haben! Ich bin Wendel, ein Hirte aus den Hügeln im Osten. Reesa hat gesagt, bei euch ist noch Platz für mich und mein Schaf.', options: [['Woher kommst du genau?', 'home'], ['Wie heißt dein Schaf?', 'sheep']] },
+      a: { tone: 'happy', text: 'Ihr seid also die, die das Tal hell gemacht haben! Ich bin Wendel, ein Hirte aus den Hügeln im Osten. Reesa hat gesagt, bei euch ist noch Platz für mich und mein Schaf.', options: [['Woher kommst du genau?', 'home'], ['Wie heißt dein Schaf?', 'sheep']] },
       sheep: { tone: 'laugh', text: 'Montag. Sie ist an einem Montag geboren, und so schaut sie auch. Passt auf eure Taschen auf, sie frisst alles. Gestern war es ein Knopf.', options: [['Und woher kommt ihr zwei?', 'home']] },
       home: { tone: 'neutral', text: 'Von hinter dem Nebel. Hundert Jahre lang ging da keiner durch, weil man die eigene Hand nicht gesehen hat. Seit die Sonne scheint, wird er dünner. Da habe ich Montag genommen und bin losgelaufen.', options: [['Willkommen in der Zuflucht!']] },
     }),
