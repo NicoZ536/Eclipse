@@ -58,7 +58,7 @@ Neu ist `models/force_kit.ts`. Eine Handlung wird weiter aus wenigen ganzen Halt
 | cloth_weaver | 1,04 | 1,07 |
 | house_steward | 1,24 | 1,22 |
 
-Einzelne Läufe schwanken um 5 bis 10 %. Die Vorgabe „höchstens wie vorher“ ist bei Kapitänin, Schmiedevater und Weberin um 2 bis 3 % verfehlt, das liegt innerhalb dieser Schwankung. Der Messstand spielt die allgemeinen Schläge, nicht die eigenen Fassungen je Fähigkeit und Phase.
+Einzelne Läufe schwanken um 5 bis 10 %. Die Vorgabe „höchstens wie vorher“ ist bei Kapitänin, Schmiedevater und Weberin um 2 bis 3 % verfehlt, das liegt innerhalb dieser Schwankung. Die Kapitänin wurde vor der letzten Änderung ihrer Mantelkapseln gemessen (gleiche Anzahl, andere Radien). Der Messstand spielt die allgemeinen Schläge, nicht die eigenen Fassungen je Fähigkeit und Phase.
 
 ## Die Figuren
 
@@ -146,4 +146,4 @@ Daneben behoben: Griff vor dem Auge beim Ausholen von `fc_fogstep`, Leuchter vor
 
 ## Prüfungen
 
-PRUEFUNG
+Auf dem Endstand (5718a310, danach nur noch dieser Bericht): `npx tsc --noEmit` ohne Fehler; `npx vitest run tests/figures tests/render.motion tests/modelle.spannung tests/laden` 2594 von 2594 bestanden, darunter die Paketgrößen. Kein Test wurde geändert. Zwischenläufe schlugen an drei Stellen an (Schlagrichtung von `fr_toll`, Innenseiten der Kapitänin, harter Einsatz im Schleppen des Netzmeisters); alle drei sind in der Bewegung oder im Modell behoben.
