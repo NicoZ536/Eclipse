@@ -62,8 +62,8 @@ function brim(m: LevelMap): LevelMap {
   const home = (p: { x: number; z: number }) => !m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)], props = m.props.map((p) => (p.hidden ? null : propSpot(p, true))), things = m.interactables.map((i) => thingSpot(i)), all = new Around(), late: { s: Spot; put: (x: number, z: number) => void }[] = [];
   const to = new Map<number, PropPlacement | null>(), moved = new Map<LevelMap['interactables'][number], { x: number; z: number }>(), used = m.interactables.filter((i) => i.kind !== 'breakable');
   props.forEach((s, n) => { const p = m.props[n]!; if (!s) return; if (home(p) && !SPANS.test(p.kind) && s.shape.reach * s.scale < (pools ? 2.4 : 1.7) && !(pools && SHORE.test(p.kind)) && !used.some((i) => Math.abs(i.x - p.x) < 0.3 && Math.abs(i.z - p.z) < 0.3) && near(s)) late.push({ s, put: (x, z) => to.set(n, { ...p, x, z }) }); else all.add(s); });
-  things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && near(s)) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
-  for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
+  things.forEach((s, n) => { const i = m.interactables[n]!; if (!s) return; if ((i.kind === 'breakable' || i.kind === 'resource' || i.kind === 'lore') && !i.data.event && home(i) && (near(s) || used.some((o) => o !== i && o.kind === 'landing' && jammed(s, thingSpot(o)!)))) late.push({ s, put: (x, z) => moved.set(i, { x, z }) }); else all.add(s); }); if (!late.length) return m;
+  for (const { s, put } of late) { const { x, z } = s; let ok = false; for (const r of s.thing ? [...INCHES, 1.7, 2.3, 3] : INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = home(s) && !near(s) && all.free(s, HINT); } if (ok) break; } if (ok) put(s.x, s.z); else { s.x = x; s.z = z; } all.add(s); }
   const next = to.size ? swap(m, to) : m; return moved.size ? { ...next, interactables: next.interactables.map((i) => ({ ...i, ...moved.get(i) })) } : next;
 }
 /** Leinen und Wimpel stehen auf zwei dünnen Pfosten. Die Umrisse sind dafür zu grob: Hier darf kein Pfosten in einem Tisch, Bogen oder Bottich stecken, sonst rückt die ganze Leine oder entfällt. */
@@ -75,8 +75,8 @@ function poles(m: LevelMap): LevelMap {
   const feet = (s: Spot, all = 1) => { const c = exact.cos(s.rot) * s.scale, n = exact.sin(s.rot) * s.scale, S = s.shape, out: { x: number; z: number }[] = []; for (let i = 0; i < S.bits.length; i++) if (S.bits[i]! & all) out.push({ x: s.x + S.xs[i]! * c + S.zs[i]! * n, z: s.z + S.zs[i]! * c - S.xs[i]! * n }); return out; };
   for (const n of lines) {
     const p = m.props[n]!, s = spots[n]; if (!s) continue; const far = (o: Spot) => hypot(o.x - p.x, o.z - p.z) > o.shape.reach * o.scale + s.shape.reach * s.scale + 1.5, near = [...spots.flatMap((o, k) => (o && k !== n && to.get(k) !== null && !far(o) ? [o] : [])), ...things.filter((o) => !far(o))], home = m.solid[Math.floor(p.z) * m.w + Math.floor(p.x)];
-    /* über Bottiche, Käfige und Ziele hängt auch die Leine nicht */ const bad = () => feet(s).some((q) => near.some((o) => inside(o, q.x, q.z))) || feet(s, 63).some((q) => near.some((o) => (o.thing || o.kind === 'bath_tub' || o.kind === 'cage') && inside(o, q.x, q.z))); if (!bad()) continue; const { x, z } = s; let ok = false;
-    for (const r of INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = m.solid[Math.floor(s.z) * m.w + Math.floor(s.x)] === home && !bad(); } if (ok) break; }
+    /* über Bottiche, Käfige und Ziele hängt auch die Leine nicht */ const bad = () => feet(s).some((q) => near.some((o) => inside(o, q.x, q.z))) || feet(s, 63).some((q) => near.some((o) => (o.thing || o.kind === 'bath_tub' || o.kind === 'cage') && inside(o, q.x, q.z))); if (!bad()) continue; const { x, z } = s, round = new Around(); m.props.forEach((o, k) => { const q = k === n || o.hidden || to.get(k) === null || hypot(o.x - p.x, o.z - p.z) > 14 ? null : propSpot({ ...o, ...to.get(k) }, true); if (q) round.add(q); }); for (const o of things) if (!far(o)) round.add(o); let ok = false;
+    for (const r of INCHES) { for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; ok = m.solid[Math.floor(s.z) * m.w + Math.floor(s.x)] === home && !bad() && round.free(s, HINT); } if (ok) break; }
     to.set(n, ok ? { ...p, x: s.x, z: s.z } : null);
   }
   return to.size ? swap(m, to) : m;
@@ -110,6 +110,12 @@ function swap(m: LevelMap, list: ReadonlyMap<number, PropPlacement | null>): Lev
   const moved = new Map([...list].map(([n, p]) => [`${m.props[n]!.x},${m.props[n]!.z}`, p] as const));
   return { ...m, props: m.props.flatMap((p, n) => { const q = list.get(n); return q === undefined ? [p] : q ? [q] : []; }), lights: m.lights.flatMap((l) => { const q = moved.get(`${l.x},${l.z}`); return q === undefined ? [l] : q ? [{ ...l, x: q.x, z: q.z }] : []; }) };
 }
+/** Gleise rücken nie zur Seite, sonst bricht der Strang: Ein Stück wird etwas kürzer oder rutscht auf seiner eigenen Linie */
+const RAILS = /^rail_track$/, SLIDE = [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5], SHRINK = [1, 0.96, 0.92, 0.88, 0.82];
+function inLine(s: Spot, free: (s: Spot) => boolean): boolean {
+  const { x, z, scale } = s; for (const k of SHRINK) for (const d of SLIDE) { s.scale = scale * k; s.x = x + exact.sin(s.rot) * d; s.z = z + exact.cos(s.rot) * d; if (free(s)) return true; }
+  s.x = x; s.z = z; s.scale = scale; return false;
+}
 function tidy(m: LevelMap, o: Limits): LevelMap {
   const all = new Around(), things = m.interactables, cell = (x: number, z: number) => Math.floor(z) * m.w + Math.floor(x), rest: { s: Spot; n: number; rank: number }[] = [];
   for (const g of m.gates) if (g.look !== 'tide') { const s = gateSpot(g); all.add({ ...s, shape: slab(s.shape.w * SIZE + 0.6, s.shape.h * SIZE + 0.6) }); }
@@ -120,7 +126,9 @@ function tidy(m: LevelMap, o: Limits): LevelMap {
   /** Festes darf keiner Arena den Kampfplatz nehmen: Dort weicht es nur nach außen */ const arenas = m.rooms.filter((r) => r.type === 'boss' || r.type === 'elite'), inward = (x: number, z: number, t: { x: number; z: number }) => arenas.some((r) => { const d = hypot(t.x - r.x, t.z - r.z); return d < r.r + 2 && d < hypot(x - r.x, z - r.z) - 0.01; });
   rest.sort((a, b) => b.rank - a.rank || a.n - b.n); const to = new Map<number, PropPlacement | null>(); let firm = false;
   for (const { s, n } of rest) {
-    const p = m.props[n]!; if (!all.free(s)) {
+    const p = m.props[n]!; if (!all.free(s) && RAILS.test(p.kind)) {
+      if (inLine(s, (q) => all.free(q))) to.set(n, { ...p, x: s.x, z: s.z, scale: s.scale }); else if (all.worst(s) > 0.03) { to.set(n, null); continue; }
+    } else if (!all.free(s)) {
       const x = s.x, z = s.z, i = cell(x, z), wild = rooted(p.kind) || !!m.solid[i], air = (ax: number, az: number, t: { x: number; z: number }) => Math.min(9, ...bodiesOf({ ...p, x: ax, z: az }).map((b) => bodyDist(b, t.x, t.z))); let ok = false;
       const room = () => p.collide <= 0 || !stand.some((t) => { if (Math.abs(t.x - s.x) > 6 || Math.abs(t.z - s.z) > 6) return false; const d = air(s.x, s.z, t); return d < 1.3 && d < air(x, z, t); });
       for (const r of INCHES) { if (ok || r > (o.reach ?? 9)) break; for (let k = 0; k < TURNS && !ok; k++) { const a = (k / TURNS) * Math.PI * 2 + s.rot; s.x = x + exact.sin(a) * r; s.z = z + exact.cos(a) * r; const j = cell(s.x, s.z); ok = m.solid[j] === m.solid[i] && m.fill[j] === m.fill[i] && all.free(s, HINT) && (wild || !inWall(m, s)) && (p.collide <= 0 || !inward(x, z, s)) && room(); } }

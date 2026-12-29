@@ -57,7 +57,7 @@ export function things(x: RoomCtx, text: string, rt = 0, up = 0, wet = false) {
   for (const [k, a, b, rot = '0', scale = '1'] of parts(text)) {
     if (k![0] === '@') { things(x, SETS[k!.slice(1)]!, rt + +a!, up + +b!); continue; }
     const inSolid = wet || k![0] === '~', kind = (k![0] === '~' ? k!.slice(1) : k!) as PropKind, [dx, dz] = off((rt + +a!) * turn, up + +b!); const put = (r: number, u: number, k = 1, over = inSolid) => { const [ex, ez] = off(r * turn, u); return x.c.prop(kind, x.room.x + dx + ex, x.room.z + dz + ez, { rot: CAM + +rot * turn, scale: +scale * k, ...(over ? { inSolid: true } : {}), ...(+a! || +b! > 3.2 || !inSolid ? {} : /* Wahrzeichen im Mittelbecken */ { onLane: true, tall: true }) }); };
-    if (put(0, 0) || isFree(x.room) || (COLLIDE[kind] ?? 0) * +scale < 0.75) continue;
+    if (put(0, 0) || isFree(x.room) || x.plan.free || (COLLIDE[kind] ?? 0) * +scale < 0.75) continue;
     // Großes, das ein Ausgang verdrängt, sucht sich daneben Platz: Es gibt dem Raum seinen Namen
     search: for (const [k, over] of [[1, inSolid], [0.85, inSolid], ...(WET.has(kind) ? [[1, true] as const] : []), [0.7, inSolid || WET.has(kind)]] as const) for (const d of [0.7, 1.4, 2.2, 3, 3.8, 4.8, 6]) for (let i = 0; i < 12; i++) { const t = (i * Math.PI) / 6, r = exact.sin(t) * d, u = exact.cos(t) * d, h = up + +b! + u; if (h > Math.max(9.4, up + +b! + 0.4) || h < (+b! + up > 3 ? 3 : -8) || Math.abs(rt + +a! + r) > 11.5) continue; if (put(r, u, k, over)) break search; }
   }

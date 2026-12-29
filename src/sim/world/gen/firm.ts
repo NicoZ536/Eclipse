@@ -3,7 +3,7 @@
  * hier bekommen sie einen, wo niemandem dadurch etwas versperrt wird. Die Karte selbst ändert sich nicht: kein Würfeln, kein Rücken. Mit `soft` Gekennzeichnetes bleibt Bild.
  */
 import { exact } from '../../../core/exact';
-import type { PropKind } from '../../../contracts/ids';
+import { SOLID, type PropKind } from '../../../contracts/ids';
 import type { LevelMap, PropPlacement } from '../../../contracts/sim';
 import { hypot } from '../../../core/math';
 import { COLLIDERS } from '../../../data/colliders';
@@ -25,13 +25,14 @@ export function firm(m: LevelMap): LevelMap {
   /** Was jemand anfasst; Spuren am Boden, Zerbrechliches und Treibgut dürfen neben Säcken liegen */ const used = things.filter((i) => !(i.kind === 'beat' && i.data.pts) && i.kind !== 'breakable' && i.kind !== 'flotsam' && i.kind !== 'boat');
   const onTrack = (x: number, z: number) => tracks.some((t) => { const dx = t.bx - t.ax, dz = t.bz - t.az, u = Math.min(1, Math.max(0, ((x - t.ax) * dx + (z - t.az) * dz) / (dx * dx + dz * dz || 1))); return hypot(x - t.ax - dx * u, z - t.az - dz * u) < 2.4; });
   /** Punkte der Fußspuren: Der gezeigte Weg bleibt frei */ const steps = things.flatMap((i) => (i.kind === 'beat' && Array.isArray(i.data.pts) ? trail(i.data.pts as number[]) : []));
-  const fits = (p: PropPlacement) => { const own = bodiesOf(p); return own.length > 0 && !onTrack(p.x, p.z) && own.every((b) => bodyDist(b, m.spawn.x, m.spawn.z) > START && used.every((i) => bodyDist(b, i.x, i.z) > HAND) && steps.every((q) => bodyDist(b, q.x, q.z) > HERO)); };
+  /** Am Ufer der See streift sonst das Boot daran entlang */ const quay = (p: PropPlacement) => { if (m.regionId !== 'mistsea') return false; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const i = (Math.floor(p.z) + dz) * m.w + Math.floor(p.x) + dx; if (m.solid[i] && m.fill[i] === SOLID.water) return true; } return false; };
+  const fits = (p: PropPlacement) => { const own = bodiesOf(p); return own.length > 0 && !quay(p) && !onTrack(p.x, p.z) && own.every((b) => bodyDist(b, m.spawn.x, m.spawn.z) > START && used.every((i) => bodyDist(b, i.x, i.z) > HAND) && steps.every((q) => bodyDist(b, q.x, q.z) > HERO)); };
   const road = roads(m), clear = (p: PropPlacement) => bodiesOf(p).every((b) => { const d = b.r + HERO + 0.1, x0 = Math.min(b.x, b.x + b.dx) - d, x1 = Math.max(b.x, b.x + b.dx) + d, z0 = Math.min(b.z, b.z + b.dz) - d, z1 = Math.max(b.z, b.z + b.dz) + d; for (let j = Math.floor(z0 * 2); j <= z1 * 2; j++) for (let i = Math.floor(x0 * 2); i <= x1 * 2; i++) if (road[j * m.w * 2 + i] && bodyDist(b, (i + 0.5) / 2, (j + 0.5) / 2) < HERO + 0.1) return false; return true; });
   const next = new Map<number, PropPlacement>(); m.props.forEach((p, n) => { const collide = size(p); if (collide <= 0) return; const q = { ...p, collide }; if (fits(q) && clear(q)) next.set(n, q); }); if (!next.size) return m;
   const build = () => ({ ...m, props: m.props.map((p, n) => next.get(n) ?? p) });
   // Was man vorher erreichte, bleibt erreichbar: Schneidet ein Stück mehr als einen Winkel ab oder versperrt es ein Ding, verliert es seinen Körper wieder
   const walked = (o: LevelMap) => { const mask = walkMask(o, HERO), seen = flood(mask, m.w, m.spawn.x, m.spawn.z); for (const at of [...(m.sea?.landings ?? []), ...doors(m)]) flood(mask, m.w, at.x, at.z).forEach((v, i) => { if (v) seen[i] = 1; }); return { mask, seen }; };
-  const before = walked(m).seen, W = m.w * 2, near = (seen: Uint8Array, i: { x: number; z: number; radius: number }) => reached(seen, m.w, i.x, i.z, i.radius + 0.7), goals = used.filter((i) => near(before, i));
+  const before = walked(m).seen, W = m.w * 2, near = (seen: Uint8Array, i: { x: number; z: number; radius: number }) => reached(seen, m.w, i.x, i.z, i.radius + 0.7), goals = things.filter((i) => !(i.kind === 'beat' && i.data.pts) && near(before, i));
   for (let round = 0; next.size; round++) {
     const { mask, seen } = walked(build()), cut = pockets(before, seen, mask, W);
     for (const i of goals) if (!near(seen, i)) cut.push(Math.floor(i.z * 2) * W + Math.floor(i.x * 2)); if (!cut.length) break;
