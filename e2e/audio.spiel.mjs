@@ -8,6 +8,7 @@
 import { devices } from '@playwright/test';
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
+process.env.VITE_ETAPPEN ??= 'alle'; const REGIONS = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity', 'morningland'];
 const args = process.argv.slice(2), phone = args.includes('--handy'), blind = args.includes('--ohne-bild'), rest = +(args.find((a) => a.startsWith('--basis='))?.slice(8) ?? 10), what = args.filter((a) => !a.startsWith('--')), on = (n) => !what.length || what.includes(n), server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
 let bad = 0; const check = (ok, text) => { if (!ok) bad++; console.log(ok ? '✓' : '✗', text); }, MIB = 2 ** 20, errors = [], lost = [], line = { cut: false }, origin = `http://127.0.0.1:${server.httpServer.address().port}/`;
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -27,11 +28,11 @@ try {
   const state = () => page.evaluate(() => { const a = window.__app.audio; return { ctx: a.ctx?.state, piece: a.decks.music?.current?.file ?? '', bytes: a.bytes(), starts: window.__starts, pending: a.preload.pending }; });
   const memory = (name, b) => { const over = Object.entries(CAPS).filter(([k, v]) => b[k] > v * MIB * 1.001).map(([k]) => k), mb = b.total / 1e6; check(!over.length && mb <= 56, `   ${name}: Speicher ${mb.toFixed(1)} MB (${Object.entries(b).filter(([k, v]) => k !== 'total' && v > 0.05 * MIB).map(([k, v]) => `${k} ${(v / MIB).toFixed(1)}`).join(', ')} MiB; Klänge höchstens ${TOTAL})${over.length ? ` über dem Deckel: ${over}` : ''}`); };
   const title = await state(); check(title.ctx === 'running' && !!title.piece, `Menü: Kontext ${title.ctx}, Musik ${title.piece}`); memory('Menü', title.bytes);
-  await page.evaluate(async (blind) => {
-    const a = window.__app; if (!a.profile.characters.length) a.createCharacter('Test', 'guardian'); a.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; a.updateSettings((s) => { s.quality = 'low'; });
+  await page.evaluate(async ([blind, regions]) => {
+    const a = window.__app; if (!a.profile.characters.length) a.createCharacter('Test', 'guardian'); a.profile.story.unlockedRegions = [...regions]; a.updateSettings((s) => { s.quality = 'low'; });
     const { drive } = await import('/tests/combat.bot.ts'); /* Gezeichnet wird höchstens zweimal je Sekunde und ein Siebtel der Zeit: Ohne Grafikkarte stünde sonst alles still, auch das Laden. */ let drawn = 0; const draw = a.render.frame.bind(a.render); a.render.frame = (...x) => { const t = performance.now(); if (t > drawn) { draw(...x); const end = performance.now(); drawn = end + Math.max(blind ? 15000 : 500, (end - t) * 6); } }; window.__bot = false; const sample = a.input.sample.bind(a.input);
     a.input.sample = (s, r) => { const w = s.world, me = w?.state.actors.find((x) => x.id === s.localId); if (!window.__bot || !me) return sample(s, r); me.hp = Math.max(me.hp, me.stats.maxHp * 0.6); drive(w, me); return w.inputs.get(me.id) ?? sample(s, r); };
-  }, blind);
+  }, [blind, REGIONS]);
   const enter = async (region) => { const from = Date.now(); await page.evaluate((r) => { const a = window.__app; window.__bot = false; r === 'hub' ? a.enterHub() : a.startExpedition(r, 'wanderer'); }, region); await page.waitForFunction((r) => window.__app.screen === 'game' && window.__app.session?.state?.spec.regionId === r, region, { timeout: 400000 }).catch(async (e) => { throw new Error(`${region}: ${e.message} ${JSON.stringify(await page.evaluate(() => [window.__app.screen, window.__app.session?.state?.spec.regionId, window.__app.paused]))}`); }); const there = Date.now(); await page.waitForTimeout(2500); await page.waitForFunction(() => window.__app.audio.preload.pending === 0, null, { timeout: 400000 }).catch(async () => { throw new Error(`${region}: Vorladen endet nicht, offen ${JSON.stringify(await page.evaluate(() => window.__app.audio.preload.pending))}`); }); console.log(`  ${region}: betreten nach ${((there - from) / 1000).toFixed(1)} s, Klänge bereit nach ${((Date.now() - there) / 1000).toFixed(1)} s`); };
   await enter('hub'); const hub = await state(); check(hub.ctx === 'running' && !!hub.piece, `Basis: Musik ${hub.piece}, ${hub.starts - title.starts} Anschläge`); memory('Basis', hub.bytes);
   // Fenster in der Basis: Welt und Musik treten zurück und kehren wieder
@@ -59,7 +60,7 @@ try {
     const end = await page.evaluate(() => ({ ...window.__app.audio.player.tally })), n = end.asked - five.asked, m = end.mute + end.stand - five.mute - five.stand; check(n > 0 && m <= n * 0.05, `${name}: nach ${gone ? 12 : 5} Kampfsekunden ${m} von ${n} ohne den richtigen Klang (${((100 * m) / Math.max(1, n)).toFixed(1)} %)`);
     await net.send('Network.setCacheDisabled', { cacheDisabled: false }); await net.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   }
-  for (const region of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'].filter(on)) {
+  for (const region of REGIONS.filter(on)) {
     await enter(region);
     await fight(`${region}, Kampf`, 8, async () => { const s = window.__app.session, me = s.state.actors.find((a) => a.id === s.localId), { Regions } = await import('/src/sim/registry.ts'), pool = Regions.get(s.state.spec.regionId).enemies.map((e) => e.id ?? e).filter((x) => typeof x === 'string'); for (let i = 0; i < 6; i++) { const e = s.world.spawnEnemy(pool[i % pool.length], me.x + Math.sin(i) * 3.5, me.z + Math.cos(i) * 3.5, { level: 3 }); e.mem.alert = true; } });
   }
