@@ -260,7 +260,7 @@ const GLOW = {
 };
 for (const [name, [marks, box, most]] of Object.entries(GLOW)) FIXES[name] = [...(FIXES[name] ?? []), { marks, box, most }];
 // Saum der bodenlangen Roben: Die Kettenspitzen lagen 18 bis 54 cm unter dem Boden, der Rock klappte im Stand zufällig um
-for (const [name, hem] of [['mist_witch', ['robe']], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem }];
+for (const [name, hem, floor] of [['mist_witch', ['robe'], 0.09], ['tide_priest', ['robe', 'cape']], ['eclipse_acolyte', ['robe']]]) FIXES[name] = [...(FIXES[name] ?? []), { hem, ...(floor && { floor }) }];
 // Farbreste der Vorlage: Kleckse von Kopfputz und Goldrand auf der linken Hälfte der Maske, Licht auf der Nase des Helms, ein heller Splitter im Brustpelz
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'd0a052', 'a99abf', 'cfc2dc', '8d7aa8'], to: 'fff8ec', box: [[-0.16, 0.17], [1.6, 1.9], [-0.18, 0.05]] });
 FIXES.eclipse_acolyte.unshift({ from: ['e04fd6', 'ecc05c', 'a99abf', 'cfc2dc', 'eec8db'], to: 'fff8ec', box: [[0.07, 0.17], [1.84, 1.96], [-0.165, 0.05]] });
