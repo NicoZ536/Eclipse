@@ -415,6 +415,8 @@ Zweite Session (N3). Alle 68 Figuren von acht Seiten im Stand und im Lauf, Händ
 
 - **Bosse, Bewohner:** Dieselbe Ursache wie F4 steckt in weiteren Figuren mit bodenlangem Stoff: `high_priest` (Spitze 59 cm unter dem Boden), `chain_master`, `light_keeper`, `soulcaller`, `councilman`, `npc_osric`, `house_steward`, `drowned_oracle`, `npc_maera`. Abhilfe: Eintrag `hem` in `nachbesserungen.mjs`, danach `rueckseiten.mjs`.
 - **Bosse, Bewohner:** Ob ihre Augen in den groben Stufen schrumpfen (F2), ist nicht gemessen. Abhilfe wäre `marks`.
+- **Bosse, roter Test auf dem gemeinsamen Stand:** `figures.durchblick.e.test.ts`, `fleet_captain`: 163 cm² offen in Bewegung (Grenze 150). Schon auf dem Zielzweig ohne diese Änderungen so, vermutlich dieselbe Ursache wie F9. Abhilfe: Eintrag in `MORE` in `rueckseiten.mjs`, dann das Werkzeug für ihn neu laufen lassen.
+- **Karten, roter Test auf dem gemeinsamen Stand:** `missions.citadel.test.ts`, `cit_crystals`: Umriss zu 0,6988 gleich, verlangt sind mehr als 0,7. Ebenso auf dem Zielzweig ohne diese Änderungen.
 - **Oberfläche:** Im Kampf mit Hauptleuten liegt „Kein Weg zurück“ über Ansagen („Baldur stellt seinen Schild quer!“). Hinweise laufen in der Warteschlange auch nach dem Sieg weiter: „Imke wirft den Anker und dreht sich um!“ erschien, als sie schon besiegt war. Gesehen im langsamen Prüfbrowser, 852 × 393.
 
 ### Für den Lead (Nachprüfung)
