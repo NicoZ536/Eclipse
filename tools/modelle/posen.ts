@@ -77,6 +77,8 @@ export function posesOf(file: string, head: Pick<ModelHead, 'bones'>, /** nur di
   return { poses, rig };
 }
 
+/** Fertige Figur, wie sie im Spiel steht (Nahansicht) */
+export function modelOf(id: string, look: FigureLook | null) { const m = id in FILM ? actorOf(id) : figureModel(id, look, 1); bakeNow(m.geometry); return m; }
 /** Skelett der ersten Figur, die diese Datei trägt */
 export function rigOf(file: string) { const first = wearers(file)[0]; return first ? (first.id in FILM ? actorOf(first.id) : figureModel(first.id, first.look, 1)).rig : null; }
 /** Elternknochen darin */

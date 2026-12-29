@@ -307,3 +307,50 @@ for (const [name, firm, width, jaw] of [
 FIXES.thorn_beast.push({ cut: true, box: [[0.53, 1.2], [-0.2, 0.93], [-0.02, 0.6]] }, { fill: true, box: [[0.35, 0.7], [0.4, 1.05], [-0.1, 0.7]] });
 // Der rechte Unterarm der Vorlage steht nach hinten ab, seine Hand umschloss den Hammer nicht
 (FIXES.ash_tyrant ??= []).push({ mirror: 'L' });
+
+// ================================================================ Stoff und Haar der gewöhnlichen Figuren hängen an ihren Ketten (`hang`, haengen.mjs)
+/** Hosen, Hemd und Stiefel tragen eigene Farben; genannt ist je Figur, was hängt */
+const LOOSE_FOLK = {
+  anchor_hauler: [{ hang: 'schurz*', tone: ['f4e8c4', 'd2bd90'], on: ['hips', 'leg*'] }],
+  ash_shaman: [{ hang: 'robe*', tone: ['c8b69a', '7c5a5c', 'dc9444', 'a87a50'] }],
+  bell_bearer: [{ hang: 'rock*', tone: ['c4a55c', '80684e', '927450'], off: ['hand*', 'fore*', 'arm*'] }],
+  candle_snuffer: [{ hang: 'schoss*', tone: ['6076a0', 'c8a868'] }],
+  cellar_dweller: [{ hang: 'rock*', tone: ['80684e', '5e4c40'], on: ['hips', 'leg*', 'spine'] }],
+  fog_singer: [{ hang: 'kleid*', tone: ['8fb0a8', 'f4ecce'], off: ['hand*', 'fore*', 'arm*', 'toe*'] }],
+  lost: [{ hang: 'rock*', tone: ['9c7f58', 'b0935f'], on: ['hips', 'leg*', 'spine'] }],
+  lure_fisher: [{ hang: 'kittel*', tone: ['667f6e'] }],
+  mirror_bearer: [{ hang: 'rock*', tone: ['8a644c', '4c8288', '4c4038'] }],
+  npc_brannoc: [{ hang: 'apron*', tone: ['84593f', '6a4836'], box: [[-0.4, 0.4], [0.38, 1.2], [-0.4, 0.4]] }],
+  npc_guest_archive: [{ hang: 'robe*', tone: ['b39862', '5f618c', '4c4c70', 'f2e8d2'] }],
+  npc_guest_chainforge: [{ hang: 'apron*', tone: ['4a3f44', '5c5058'], on: ['leg*', 'hips', 'spine'], box: [[-0.3, 0.3], [0.35, 1.2], [0.02, 0.4]] }],
+  npc_guest_kiln: [{ hang: ['robe*'], tone: ['705648', 'dccfae'] }],
+  npc_guest_lodge: [{ hang: 'coat*', tone: ['6e6e56', '545a40'] }],
+  npc_lost_soul: [{ hang: 'robe*', tone: ['7fa9b2', '5f8790', 'c4c2b4', '3f616a'], off: ['hand*', 'fore*', 'arm*'] }],
+  npc_osric: [{ hang: 'rock*', tone: ['5e3646', 'a8967c'], off: ['hand*', 'fore*', 'arm*'] }],
+  oil_carrier: [{ hang: 'rock*', tone: ['544236', '80604a', 'a8784c', 'c08c52'], box: [[-0.6, 0.6], [0.26, 1.2], [-0.6, 0.6]] }],
+  rime_walker: [{ hang: 'coat*', tone: ['5a719c'] }],
+  scarecrow: [{ hang: 'mantel*', tone: ['7486a4', '75627e'], on: ['leg*', 'hips', 'spine', 'shin*'] }],
+  shutter_guard: [{ hang: 'schurz*', tone: ['86644a'] }],
+  sol_crossbow: [{ hang: 'rock*', tone: ['cdb27a', '9088b4'] }],
+  sol_drum: [{ hang: 'rock*', tone: ['cdb27a'] }],
+  sol_medic: [{ hang: 'rock*', tone: ['706889', 'dccba4', 'f6ebcf', 'aea089'] }],
+  sol_pike: [{ hang: 'rock*', tone: ['cdb27a'] }],
+  sol_sapper: [{ hang: 'rock*', tone: ['754734', '4a3a34'], on: ['leg*', 'hips', 'spine'], box: [[-0.4, 0.4], [0.31, 1.1], [-0.6, 0.6]] }],
+  sol_shield: [{ hang: 'rock*', tone: ['cdb27a'] }],
+  sol_hook: [{ hang: 'rock*', tone: ['cdb27a', 'b8995f', 'a4672e'] }],
+  wall_listener: [{ hang: 'rock*', tone: ['93584a', 'e8d8b4', '74463e'], box: [[-0.4, 0.4], [0.17, 1.2], [-0.4, 0.4]] }],
+  c_arcanist: [{ hang: 'coat*', tone: ['eceef0', 'c4cedd', '46558a', '8ea6c6', '566da0'], on: ['leg*', 'hips', 'spine', 'shin*'], box: [[-0.6, 0.6], [0.3, 1.2], [-0.6, 0.6]] }],
+  c_hunter: [{ hang: 'tun*', tone: ['6c8052', '556a44', '5c5038'] }],
+  npc_corvin: [{ hang: 'coat*', tone: ['4c7a6c', '3f6258'] }],
+  npc_frauke: [{ hang: 'schurz*', tone: ['8f562d', 'a46336'], on: ['leg*', 'hips', 'spine'] }],
+  npc_guest_belfry: [{ hang: 'coat*', tone: ['6a7680', '76838e'] }],
+  npc_guest_mill: [{ hang: 'apron*', tone: ['e8dcc0'] }],
+  npc_maera: [{ hang: 'robe*', tone: ['f0e4c6'], off: ['hand*', 'fore*', 'arm*'] }],
+  npc_merchant: [{ hang: 'coat*', tone: ['b89c62', '7c7a50', '967c50'] }],
+  npc_onno: [{ hang: 'schuerze*', tone: ['3f706c', 'ece0c4'], on: ['leg*', 'hips', 'spine'] }],
+  npc_swantje: [{ hang: 'schurz*', tone: ['8a6040'] }],
+  npc_talla: [{ hang: 'kilt*', tone: ['8a6248'], on: ['leg*', 'hips', 'spine'] }],
+  npc_ysolde: [{ hang: 'robe*', tone: ['4c5a7c', 'a08a5e', '434e6c', '8f7650', 'f4ead4', 'be9d6c'], off: ['hand*', 'fore*', 'arm*'] }],
+  soulcaller: [{ hang: 'robe*', tone: ['6c6a78'] }],
+};
+for (const [name, list] of Object.entries(LOOSE_FOLK)) FIXES[name] = [...(FIXES[name] ?? []), ...list]; // neue Liste: manche teilen sich zwei Figuren

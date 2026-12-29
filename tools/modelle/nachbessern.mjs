@@ -5,10 +5,12 @@
  *   LAGE=1 davor nennt je gezeichnetem Zug, wie weit er über der Haut steht: Mehr als 6 mm sieht man von der Seite
  *   node tools/modelle/nachbessern.mjs --gerade <name …>   dreht nur den Kopf nach `straight`, alles andere bleibt, wie es ist
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
+ *   node tools/modelle/nachbessern.mjs --stoff <name …>    nennt je Farbe Fläche, Ausdehnung und Knochen: zum Eintragen von `hang` (haengen.mjs)
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Quaternion, ShapeUtils, Triangle, Vector2, Vector3 } from 'three';
+import { cloths, hang } from './haengen.mjs';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
 
@@ -425,6 +427,7 @@ function tidy(d) {
 await withTools(async (load) => {
   const { decodeModel, THICK_STEP } = await load('/../../src/render/imported/format.ts'), { encodeModel } = await load('schreiben.ts');
   const read = (path) => decodeModel(new Uint8Array(readFileSync(path)).slice().buffer);
+  if (args.includes('--stoff')) { for (const name of names) console.log(`# ${name}\n${cloths(read(`src/render/imported/${existsSync(`src/render/imported/data/${name}.bin`) ? 'data' : 'close'}/${name}.bin`)).filter((l) => +l.split(' ')[1] > 40).join('\n')}`); return; }
   if (list) {
     for (const name of names) { console.log(`# ${name}`); const d = read([`data`, `close`].map((dir) => `src/render/imported/${dir}/${name}.bin`).find(existsSync)); /* Filmfiguren liegen nur in close */ for (const g of islands(d).filter((x) => x.area > 0.0002).sort((a, b) => b.area - a.area).slice(0, 70)) console.log(`${g.tone} in ${[...g.round].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c]) => c).join('/')} ${(g.area * 1e4).toFixed(0)} cm² bei ${g.at.map((x) => x.toFixed(2)).join(' ')} ${d.bones[d.skinIndex[d.lists[0][g.tris[0] * 3] * 4]]}`); }
     return;
@@ -456,6 +459,7 @@ await withTools(async (load) => {
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),
+    hang: async (d, f, { name }) => hang(d, f, await rigOf(name)),
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {

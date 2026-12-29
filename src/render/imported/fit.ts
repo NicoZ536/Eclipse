@@ -1,11 +1,12 @@
 /** Körpermaße eines Modells: Die Datei nennt die Gelenke, die anders sitzen als im Bauplan der Figur. Bewegungen, Füße und Griffe rechnen danach mit den Längen des Modells. */
 import type * as THREE from 'three';
-import type { Rig, V3 } from '../figures/core/rig';
+import { B, type Rig, type V3 } from '../figures/core/rig';
 import type { FigureModel } from '../figures/model';
 
 export interface Fit {
   /** Ruhelage (m) der Knochen, die sich anders verschieben als ihr Elternknochen; alle übrigen gehen mit ihm */ bones: string[]; pos: number[];
   /** Spitzen von Ketten, die sich anders verschieben als ihr letzter Knochen */ tips?: Record<string, V3>;
+  /** Halbmesser (m) von Schenkel, Unterschenkel und Fuß unter hängendem Stoff: Rock und Mantel weichen ihnen aus */ legs?: [number, number, number];
   /** Länge der Füße vorn und hinten (Vierbeiner) */ hoof?: [number, number];
 }
 
@@ -34,6 +35,11 @@ function measure(rig: Rig): void {
 /** Bringt Skelett und Beinlängen einer frisch gebauten Figur auf die Maße der Datei. */
 export function fitModel(m: FigureModel, fit: Fit): Float64Array {
   const shift = fitRig(m.rig, fit);
+  if (fit.legs && m.rig.kind === 'biped') {
+    const [leg, shin, foot] = fit.legs, bones = [[B.legL, B.shinL, leg], [B.legR, B.shinR, leg], [B.shinL, B.footL, shin], [B.shinR, B.footR, shin], [B.footL, B.toeL, foot], [B.footR, B.toeR, foot]] as const, k = m.rig.body.shW / 0.205;
+    const trunk = m.capsules ?? [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }];
+    m.capsules = [...trunk.filter((c) => !bones.some(([a, b]) => a === c.a && b === c.b)), ...bones.map(([a, b, r]) => ({ a, b, r }))];
+  }
   if (m.quad) {
     const { spec } = m.quad, leg = (name: string, hoof: number): V3 => { const [u, k, f] = ['U', 'M', 'F'].map((p) => m.rig.at(name + p)) as [V3, V3, V3]; return [u[1] - k[1], k[1] - f[1], hoof]; };
     m.quad = { ...m.quad, spec: { ...spec, front: leg('frontL', fit.hoof?.[0] ?? spec.front[2]), back: leg('backL', fit.hoof?.[1] ?? spec.back[2]) } };
