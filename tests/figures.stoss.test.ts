@@ -19,23 +19,23 @@ const OTHER = new Set(['to_shove@2', 'sg_lash', 'sg_lash@2', 'ka_thrust', 'ka_th
 const LORDS: EnemyId[] = [...BOSS_IDS, ...MIDBOSS_IDS, ...MINI_BOSS_IDS.filter((id) => !(CAPTAIN_IDS as string[]).includes(id))];
 const THRUSTS = LORDS.flatMap((id) => Enemies.get(id).abilities.filter((x) => Abilities.get(x).hits?.[0]?.shape.k === 'rect').map((x) => [id, x] as const));
 
-/** seitlicher Abstand der Spitze von der Mittellinie, kleinster Wert je Fassung in den 45 ms um den Treffer */
-function beside(id: EnemyId, act: string, phase: number): number[] {
-  const def = Enemies.get(id), d = Abilities.get(act), at = d.windup + d.hits![0]!.at, out: number[] = [], tip = new THREE.Vector3();
+/** Abstand der Spitze von der Mittellinie und ihre Weite nach vorn, je Fassung in den 45 ms um den Treffer */
+function beside(id: EnemyId, act: string, phase: number): { side: number; far: number }[] {
+  const def = Enemies.get(id), d = Abilities.get(act), at = d.windup + d.hits![0]!.at, out: { side: number; far: number }[] = [], tip = new THREE.Vector3();
   for (let nr = 0, fans = 1; nr < fans; nr++) {
     const a = { ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, stats: { maxHp: 100 }, hp: 100, statuses: [], scale: def.scale, radius: def.radius, boss: def.boss ? { id, phase, phases: 3, transition: 0 } : null, midboss: def.boss ? undefined : { id, phase, phases: 2, transition: 0 }, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } } as unknown as Actor;
     const f = createFigure(a, qualityFor('medium')) as any; f.time = 10; f.pick = (key: string, l: readonly never[]) => { if (key !== 'x') fans = Math.max(fans, l.length); return bakeMove(l[nr % l.length]!, f.stance, f.quad); };
     const step = () => { f.gestAt = f.stirAt = 1e9; f.update(a, DT, null); }; for (let i = 0; i < 60; i++) step();
     a.action = { id: act, phase: 'windup', t: 0, windup: d.windup, active: d.active, recover: d.recover, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 }; a.anim = { clip: d.anim, t: 0, dur: d.windup + d.active + d.recover, seq: 2 };
-    let least = 99; for (let t = DT; t < at + 0.045; t += DT) { a.anim.t = a.action.t = t; a.action.phase = t < d.windup ? 'windup' : 'active'; step(); if (t < at - 0.045) continue; f.root.updateMatrixWorld(true); f.socket('weaponTip', tip); if (tip.z > 0) least = Math.min(least, Math.abs(tip.x)); }
-    f.dispose(); out.push(least);
+    let side = 99, far = 0; for (let t = DT; t < at + 0.045; t += DT) { a.anim.t = a.action.t = t; a.action.phase = t < d.windup ? 'windup' : 'active'; step(); if (t < at - 0.045) continue; f.root.updateMatrixWorld(true); f.socket('weaponTip', tip); if (tip.z > 0) side = Math.min(side, Math.abs(tip.x)); if (t >= at && tip.y < 2) far = Math.max(far, tip.z); }
+    f.dispose(); out.push({ side, far });
   }
   return out;
 }
 
 describe('Stoß in die Bahn', () => {
   it.each(THRUSTS)('%s: %s', (id, act) => {
-    const w = (Abilities.get(act).hits![0]!.shape as { w: number }).w, def = Enemies.get(id), last = def.boss ? def.boss.phases.length + 1 : 2;
-    for (let phase = 1; phase <= last; phase++) if (!OTHER.has(phase > 1 ? `${act}@2` : act)) for (const x of beside(id, act, phase)) expect(x, `Phase ${phase}`).toBeLessThan(w / 2 + BLADE);
+    const { w, l } = Abilities.get(act).hits![0]!.shape as { w: number; l: number }, def = Enemies.get(id), last = def.boss ? def.boss.phases.length + 1 : 2;
+    for (let phase = 1; phase <= last; phase++) if (!OTHER.has(phase > 1 ? `${act}@2` : act)) for (const x of beside(id, act, phase)) { expect(x.side, `Phase ${phase}, neben der Bahn`).toBeLessThan(w / 2 + BLADE); expect(x.far, `Phase ${phase}, über ihr Ende hinaus`).toBeLessThan(l + 0.7); }
   });
 });
