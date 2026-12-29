@@ -98,5 +98,5 @@ export const CAMP: Record<string, CellarRoom> = {
 export const START: Record<string, CellarRoom> = {
   coal: spot('Die Kohlenrutsche', round(10.4, 0.8), 'disc stone 0 0 10; disc ash -4 -4 4.4; line wood 1.6 -7 -7 0 0', '*coal_heap -6.4 -6.4 45 1.2; cart 6 -7 -40; weapon_rack 8 -3 -70; row crate -9 2 -8 5 2 20; prop_beam 1 -9 5 1.3; torch -2 -8; lantern 8 4'),
   trap: spot('Die Falltür im Hinterhof', facing(10, 10, 7.8), 'rect wood 0 0 10 3; rect stone 0 0 3 10; disc dirt 6 6 3', '*trapdoor -4.8 -4.8 45 1.3; row barrel 4 -9 8 -8 3; laundry -9 4 90; chalk_wall 9 -4 -80; row urn -7 8 -4 9 2; lantern -2 -9; crate 8 7'),
-  chapel: spot('Der Weg hinter dem Beichtstuhl', round(10.4), 'disc tile 0 0 8; line wood 1.4 -7 -7 0 0; ring stone 0 0 8 10.4', '*arch -6.4 -6.4 45 1.3; candle_wall 3 -9 0; candle_wall -9 3 90; garden_bench 8 -4 -60; garden_bench -4 8 150; statue 9 3 -100 1.2; torch -2 -8'),
+  chapel: spot('Der Weg hinter dem Beichtstuhl', round(10.4), 'disc tile 0 0 8; line wood 1.4 -7 -7 0 0; ring stone 0 0 8 10.4', '*arch -5.4 -5.4 45 1.05; candle_wall 3 -9 0; candle_wall -9 3 90; garden_bench 8 -4 -60; garden_bench -4 8 150; statue 9 3 -100 1.2; torch -2 -8'),
 };

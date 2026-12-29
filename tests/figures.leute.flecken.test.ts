@@ -27,7 +27,7 @@ describe('Farbreste an den Leuten', () => {
   ];
   for (const [id, what, tones, box] of CASES) it(`${id}: ${what}`, () => { for (const dir of ['data', 'close']) if (existsSync(path(dir, id))) expect(spots(read(dir, id), tones, box), dir).toBe(0); });
   it('Ysolde: kein Ärmelstoff hängt am Bein und ragt aus der Hüfte', () => { for (const dir of ['data', 'close']) { const d = read(dir, 'npc_ysolde'); let n = 0; for (let v = 0; v < d.n; v++) if (/^leg/.test(mainBone(d, v)) && d.position[v * 3 + 1]! > 0.58 && d.position[v * 3 + 1]! < 0.86 && Math.abs(d.position[v * 3 + 2]! + 0.05) < 0.08 && Math.hypot(d.position[v * 3]!, d.position[v * 3 + 2]!) > 0.29) n++; expect(n, dir).toBe(0); } });
-  it('Kapitänin Runa: hinten im Mantel klafft kein Schlitz', () => {
+  it('Kapitänin Runa: durch den Gehschlitz im Mantel sieht man nicht hindurch', () => {
     const d = read('data', 'fleet_captain'), T = d.lists[0]!, edges = new Set<string>(); for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) edges.add(`${d.place[T[t + k]!]},${d.place[T[t + ((k + 1) % 3)]!]}`);
     let open = 0; for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = T[t + k]!, b = T[t + ((k + 1) % 3)]!; if (d.place[a] !== d.place[b] && !edges.has(`${d.place[b]},${d.place[a]}`) && within(d, a, [[-0.25, 0.1], [0.5, 0.9], [-0.3, 0]])) open += Math.hypot(...[0, 1, 2].map((i) => d.position[a * 3 + i]! - d.position[b * 3 + i]!)); } expect(open).toBeLessThan(0.3);
   });

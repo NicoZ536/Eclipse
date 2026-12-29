@@ -25,7 +25,7 @@
 :is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account]){position:relative}
 #ui[data-sync=call] .hud-btn[data-id=menu]::after,#ui[data-sync=call] :is(.rest-entry[data-fk=rest-settings],.folio-tab[data-fk=page-account])::before{content:'';position:absolute;z-index:1;width:.72rem;height:.72rem;transform:rotate(45deg);background:var(--gold);border:2px solid var(--ink)}
 #ui[data-sync=call] .hud-btn[data-id=menu]::after{right:.1rem;top:.1rem}
-#ui[data-sync=call] :is(.rest-entry,.folio-tab)::before{left:1.5rem;top:.5rem}
+#ui[data-sync=call] :is(.rest-entry,.folio-tab)::before{left:1.5rem;top:.5rem}/* auf der Kachel an derselben Ecke wie die Zahlen daneben */#ui[data-sync=call] .rest-list .rest-entry::before{left:auto;right:.6rem;top:.6rem}
 
 /* ---- Blätter */
 .acc-veil{grid-template:minmax(0,1fr)/minmax(0,1fr)}
