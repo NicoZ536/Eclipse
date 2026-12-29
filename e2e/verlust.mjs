@@ -13,14 +13,14 @@ const args = process.argv.slice(2), num = (n, d) => (args.includes(n) ? Number(a
 await buildAll(args.includes('--fertig')); const k = await parts(), g = await game('/'); await g.start(); let code = 0, seed = first * 1000;
 const owned = (p) => { const l = [...(p.stash ?? [])]; for (const c of p.characters) l.push(...c.inventory, ...Object.values(c.equipment).filter(Boolean)); return l.map((i) => i.uid); };
 try {
-  const l = []; for (let i = 0; i < 3; i++) l.push(await player(g, k, i)); for (const p of l) { p.found = []; p.home(); } await soon('alle daheim', async () => l.every((p) => p.hub), 30_000); await crew(l); const start = new Map(); for (const p of l) start.set(p, new Set(owned(await p.save()))); ok('Drei Spieler in einer Gruppe');
+  const l = []; for (let i = 0; i < 3; i++) l.push(await player(g, k, i)); for (const p of l) { p.found = []; p.every = new Set(); p.home(); } await soon('alle daheim', async () => l.every((p) => p.hub), 30_000); await crew(l); const start = new Map(); for (const p of l) start.set(p, new Set(owned(await p.save()))); ok('Drei Spieler in einer Gruppe');
   const online = async () => { for (const p of l) if (!p.open) await p.connect(); await soon('alle online', async () => l.every((p) => p.open), 20_000); };
   const tally = { Abriss: 0, Gehen: 0, Doppelt: 0, Neustart: 0, Absturz: 0, Angelegt: 0 }; let lost = 0;
   for (let n = 1; n <= rounds; n++) {
     await go(l); const inside = new Set(l), end = Date.now() + 5000 + rnd() * 5000, last = pick(['Sieg', 'Niederlage', 'Neustart', 'Absturz', 'Gehen']); let crashed = 0;
     while (Date.now() < end && inside.size) {
       await wait(100 + rnd() * 700); const p = pick([...inside]), what = pick(['Fund', 'Fund', 'Fund', 'Anlegen', 'Anlegen', 'Abriss', 'Doppelt', 'Gehen']);
-      if (what === 'Fund') { const a = await g.act({ do: 'find', name: p.name, seed: ++seed }).catch(() => null); if (a?.item) p.found.push({ uid: a.item.uid, at: Date.now(), n }); }
+      if (what === 'Fund') { const a = await g.act({ do: 'find', name: p.name, seed: ++seed }).catch(() => null); if (a?.item) { p.found.push({ uid: a.item.uid, at: Date.now(), n }); p.every.add(a.item.uid); } }
       else if (what === 'Anlegen' && p.open) { const f = p.found.filter((x) => x.n === n).at(-1); if (f) { const rev = Number(/\d+/.exec((await fetch(`${g.url}api/save`, { headers: p.head })).headers.get('etag'))?.[0] ?? 0); p.say({ t: 'wear', uid: f.uid, rev }); tally.Angelegt++; if (rnd() < 0.4) p.cut(); } }
       else if (what === 'Abriss') { p.cut(); tally.Abriss++; if (rnd() < 0.7) void wait(rnd() * 1500).then(() => p.ws || p.connect()).catch(() => {}); /* der Dienst kann gerade liegen */ }
       else if (what === 'Doppelt' && p.open) { const old = p.ws; await p.connect(); old.terminate(); tally.Doppelt++; }
@@ -33,7 +33,7 @@ try {
       const paid = new Set(); for (const x of save.lastSummary ? [save.lastSummary] : []) for (const i of x.salvagedItems ?? []) paid.add(i.uid); for (const b of p.booked) for (const i of b.summary.salvagedItems ?? []) paid.add(i.uid);
       const un = await (await fetch(`${g.url}api/runs/unseen`, { headers: p.head })).json(); for (const b of un.runs ?? un ?? []) for (const i of b.summary?.salvagedItems ?? []) paid.add(i.uid);
       const gone = p.found.filter((f) => !have.includes(f.uid) && !paid.has(f.uid)); for (const f of gone) { assert.ok(f.n === n && crashed && crashed - f.at < FRESH, `Runde ${n} (${last}), ${p.name}: ${f.uid} fehlt, gefunden ${((crashed || Date.now()) - f.at) / 1000} s vorher`); lost++; } p.found = p.found.filter((f) => !gone.includes(f) && !paid.has(f.uid));
-      const mine = new Set([...p.found.map((f) => f.uid), ...start.get(p)]); for (const o of l) if (o !== p) for (const f of o.found) assert.ok(!have.includes(f.uid), `${f.uid} liegt bei zweien`); assert.ok(mine.size);
+      /* Ein doppelt verbuchtes Stück bekäme eine neue Kennung: Unbekannt darf nur die Beute des ersten Siegs sein */ const strange = have.filter((u) => !start.get(p).has(u) && !p.every.has(u)); assert.ok(strange.length <= 1, `Runde ${n} (${last}), ${p.name}: ${strange.length} Stücke unbekannter Herkunft`); const mine = new Set([...p.found.map((f) => f.uid), ...start.get(p)]); for (const o of l) if (o !== p) for (const f of o.found) assert.ok(!have.includes(f.uid), `${f.uid} liegt bei zweien`); assert.ok(mine.size);
     }
     // Platz schaffen, damit niemand am vollen Gepäck hängen bleibt
     for (const p of l) { const r = await fetch(`${g.url}api/save`, { headers: p.head }), rev = r.headers.get('etag'), q = k.importText(await r.text()).profile; if (q.characters[0].inventory.length > 12) { q.characters[0].inventory = []; const have = new Set(owned(q)); p.found = p.found.filter((f) => have.has(f.uid)); const put = await fetch(`${g.url}api/save`, { method: 'PUT', headers: { ...p.head, 'content-type': 'text/plain', 'if-match': rev }, body: k.seal(q, Date.now(), 'gast', Date.now()) }); assert.equal(put.status, 200, await put.text()); } }

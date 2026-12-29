@@ -10,9 +10,9 @@ import { ROOT, withTools } from './start.mjs';
 
 /** Zerfranste Modelle aus lauter losen Blättern brauchen so viele Rückseiten, dass ihr Deckel risse: Dafür wird das Netz selbst etwas gröber (Dreiecke nah, Spielansicht, fern). */
 const SLIM = { creek_eel: [5600, 2350, 1550] };
-/** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin */
-const LATER = { npc_mule: 40 };
-/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4;
+/** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin. Bei der Hexe zählt jeder, ihr Rock fällt jedes Mal anders */
+const LATER = { npc_mule: 40, mist_witch: 1 };
+/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48 };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
@@ -38,7 +38,7 @@ await withTools(async (load) => {
     if (data) importedFile(name).data = data;
     const near = fine && decodeModel(fine.slice().buffer), backs = [0, 1, 2, 3].map(() => new Map());
     for (const { id, look } of wearers(name)) {
-      const who = { name: id, id, look }, stand = standOf(who); /* Hiebe wechseln von Mal zu Mal ihre Fassung: mehrere Durchgänge, sonst fehlt die Rückseite in einer davon */ for (let i = 1; i < ROUNDS; i++) stand.moves.push(...standOf(who).moves);
+      const who = { name: id, id, look }, stand = standOf(who); /* Hiebe wechseln von Mal zu Mal ihre Fassung: mehrere Durchgänge, sonst fehlt die Rückseite in einer davon */ for (let i = 1; i < (MORE[name] ?? ROUNDS); i++) stand.moves.push(...standOf(who, false, MORE[name] ? 7 + i * 7919 : undefined).moves);
       for (const [stage, g] of stagesOf(who, (n) => (n === name ? fine : read(path('close', n))))) {
         if (stage === 'close' && !near) continue; // dort liegt die Spieldatei
         const level = ['near', 'mid', 'far', 'close'].indexOf(stage), count = (level === 3 ? near.lists[0] : data.lists[level]).length / 3;

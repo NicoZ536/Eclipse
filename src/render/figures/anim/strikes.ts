@@ -21,7 +21,7 @@ export const join = (...l: Key[][]): Key[] => { const m = new Map<number, Key>()
 /** Legt eine Fassung über das Original. Hat sie ein Glied dicht neben dessen Schlüssel neu gesetzt, tritt es an seine Stelle: Beide zugleich rissen es in einem Bild von der einen Haltung in die andere. Um den Treffer herum stehen Schlüssel absichtlich so dicht */
 export function lay(base: readonly Key[], over: readonly Key[]): Key[] {
   const free = (u: number) => u < 0.84 || u > 1.24, near = (k: Key, n: string) => over.some((o) => o.u !== k.u && Math.abs(o.u - k.u) <= 0.07 && free(o.u) && n in o) && !over.some((o) => o.u === k.u && n in o);
-  return join(base.map((k) => { if (!free(k.u)) return k; const o: Key = { ...k }; for (const n of Object.keys(k) as (keyof Key)[]) if (n !== 'u' && near(k, n)) { (globalThis as any).__J?.push(`${k.u} ${n} ${JSON.stringify(k[n])}`); delete o[n]; } return o; }), [...over]);
+  return join(base.map((k) => { if (!free(k.u)) return k; const o: Key = { ...k }; for (const n of Object.keys(k) as (keyof Key)[]) if (n !== 'u' && near(k, n)) delete o[n]; return o; }), [...over]);
 }
 const TAU = Math.PI * 2;
 
