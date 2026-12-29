@@ -43,12 +43,12 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   const rig = bipedRig(body({ shW: 0.2, shH: 0.232, hipW: 0.092, neckH: 0.205, neck: 0.085, head: 0.232, legU: 0.475, legL: 0.465, armU: 0.3, armL: 0.29 })), hip = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), H = rig.body.head;
   // Ketten: Mantel, Robe, helle Bahn vorn; danach starre Zusatzknochen
   rig.bone('x_hang', 'chest', [0, sh, -0.13]);
-  const coat = { parent: 'x_hang', y0: sh - 0.02, y1: t >= 3 ? 0.08 : 0.16, w0: 0.2, w1: 0.31, z0: -0.15, z1: -0.3, cols: 4, segs: 4 }, cn = capeChains(rig, { ...coat, pad: 0.085, stiff: 0.07, drag: 4, gravity: 10, ...(g.chest?.look.spots?.back ? { lid: BUILDS.soulcaller.drape!.lid } : {}) });
+  const coat = { parent: 'x_hang', y0: sh - 0.02, y1: t >= 3 ? 0.08 : 0.16, w0: 0.2, w1: 0.31, z0: -0.15, z1: -0.3, cols: 4, segs: 4 }, cn = capeChains(rig, { ...coat, pad: g.legs ? 0.115 : 0.1 /* die tiefste Falte bleibt über Robe, Gurt und Beinschutz */, stiff: 0.07, drag: 4, gravity: 10, ...(g.chest?.look.spots?.back ? { lid: BUILDS.soulcaller.drape!.lid } : {}) });
   const rs = { y1: 0.1, r0: [0.152, 0.12] as [number, number], r1: [0.24, 0.255] as [number, number], n: 7, segs: 3 }, rn = skirtChains(rig, { ...rs, pad: 0.025 });
   const out = g.legs ? 0.035 : 0, front: V3[] = [[0, hip + 0.045, 0.165 + out], [0.008, hip - 0.12, 0.225 + out], [0.016, hip - 0.31, 0.262 + out], [0.025, hip - 0.5, 0.285 + out], [0.03, hip - 0.7, 0.3 + out]]; /* Beinschutz liegt unter der Bahn */ bannerChain(rig, 'front', 'hips', front, [0, 0, 1], { pad: 0.09 + out, stiff: 0.2, drag: 5 });
   const root: V3 = [0, sh - 0.02, -0.17]; for (const S of ['L', 'R']) rig.bone('x_fan' + S, 'chest', root);
   for (let i = 0; i < 3; i++) { const p = SOULS[i]![0]; rig.bone('x_soul' + i, 'chest', [p[0], rig.at('chest')[1] + p[1], p[2]]); }
-  if (w === 'cursedbook') { const p = rig.at('wpnL'); rig.bone('x_book', 'wpnL', [p[0], p[1] + 0.22, p[2] + 0.06]); }
+  if (w === 'cursedbook') { const p = rig.at('wpnL'); rig.bone('x_book', 'wpnL', [p[0], p[1] + 0.17, p[2] + 0.13] /* vor der Schnabelspitze, die sich darüber neigt */); }
 
   const s = new Sculpt(rig, detail < 0.85 ? detail * 0.9 : detail), fitted = fitting(s, BUILDS.soulcaller), bn = bone(...(t >= 4 ? ['#fff6dc', '#c8b894'] as const : ['#f2e4c2', '#b8a680'] as const)), old = bone(...(t >= 4 ? ['#ece0bc', '#b0a07c'] as const : ['#dccda8', '#a0906e'] as const)), tr = trimMetal(t), soul = glow(soulGlow(Math.max(1, t)), 0.95);
   const cl = cloth(...ROBE[t]!), linen = cloth(...LINEN[t]!), wrap = cloth('#7d7361', '#5d5447'), lth = leather('#4a3f37', '#332c28'), mantle = tinted('#8c8c98', '#5a5a66', 0.75), cap = tinted('#bcbcc8', '#80808c', 0.85), rags = tinted('#70707c', '#4c4c58', 0.8), hem: Paint = t >= 3 ? { c: ['#7f8f8c', '#a9a68c', '#c9c19c'][t - 3]!, rough: 0.7 } : tinted('#6a6a74', '#4a4a54', 0.6);
@@ -86,7 +86,7 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   boneMask(s, [0, hd[1] + H * 0.4, hd[2] + H * 0.47], 1.45, [-0.26, 0, 0.04], bn, 'head', { eyes: soul, broken: t < 3, ...(t >= 4 ? { veins: soul } : {}) });
   // Rücken: Wirbel und Rippenfächer
   s.keep(() => {
-  spineRidge(s, old, t >= 2 ? 4 : 3, sh - 0.02, -0.17); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.074 + t * 0.002 };
+  spineRidge(s, old, 2 /* tiefer läge der Umhang über ihnen, nur Splitter sähen heraus */, sh - 0.02, -0.195); const fan = FAN[t]!, fo = { bind: t >= 3 ? tr : wrap, ...(t >= 5 ? { ring: soul } : {}), ...(t >= 5 ? { tip: tr } : {}), r: 0.074 + t * 0.002 };
   s.at(root, [-0.4, 0, 0], 1, () => { fanHalf(s, fan.L, 'x_fanL', bn, fo); });
   s.right(() => s.at(root, [-0.4, 0, 0], 1, () => fanHalf(s, fan.R, 'x_fanR', bn, fo)));
   for (let i = 0; i < 3; i++) soulLight(s, 'x_soul' + i, SOULS[i]![1] * (1 + t * 0.03), SOUL, [1, -1, 0.6][i]!);

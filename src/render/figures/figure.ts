@@ -49,6 +49,7 @@ const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSi
 /** Richtung zur Kamera aus dem letzten Bild (Weltraum) */
 const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), slungP = new THREE.Vector3(), slungQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
 const TAU = Math.PI * 2;
+/** Ab dieser Länge hinter der Hand (m) hebt ein Stab den Umhang */ const LONG_TAIL = 0.3;
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 /** Das Netz wählt die Größe im Bild (core/stages.ts), vor dem ersten Bild diese Entfernung zum eigenen Helden (Meter); im Gedränge genügt ab der so vielten Figur ein gröberes. 1 m Spielraum gegen Hin und Her. */
@@ -104,7 +105,7 @@ export class RiggedFigure implements Figure {
   /** Alles, was an den Maßen des Skeletts hängt: Beinlänge, Füße, Ketten */
   private stand() {
     const m = this.model, rig = m.rig; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
-    if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); if (o.skirt) this.feet.twist = 0.15; } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : bipedCaps(rig))); this.chains.wind = m.wind ?? 1; if (this.feet) this.feet.steps = !!this.opts.bulk?.folk;
+    if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); if (o.skirt) this.feet.twist = 0.15; } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), [...(m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : bipedCaps(rig))), ...(this.opts.bulk?.folk && this.opts.bulk.tail > LONG_TAIL ? [{ a: B.wpnR, b: B.wpnR, r: 0, tail: this.opts.bulk.tail }] : [])]); this.chains.wind = m.wind ?? 1; if (this.feet) this.feet.steps = !!this.opts.bulk?.folk;
   }
   /** Hängendes, das am Boden liegen bleibt */ private hung: Hanging[] = [];
   /** Netz, mit dem die Figur zuletzt gebaut oder nachgezogen wurde */ private shape: THREE.BufferGeometry;
