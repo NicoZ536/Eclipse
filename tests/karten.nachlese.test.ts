@@ -7,6 +7,7 @@ import { buildField } from '../src/render/environment/field';
 import { loose } from '../src/sim/world/gen/mingle';
 import { SIZE, propSpot, thingSpot, type Spot } from '../src/sim/world/gen/outline';
 import { generateLevel } from '../src/sim/world/generator';
+import { probe } from './karten.kit';
 import { questCases, regionCases } from './overlap.maps';
 
 const MINE: RegionId[] = ['ashlands', 'frostcrown', 'citadel', 'lightsands', 'morningland', 'skychain'];
@@ -49,6 +50,10 @@ describe('Karten, Nachlese', () => {
       if (s.shape.xs.some((X, k) => { const Z = s.shape.zs[k]!, i = cell(m, s.x + X * c + Z * n, s.z + Z * c - X * n); return !!(s.shape.bits[k]! & 1) && !m.solid[i] && m.ground[i] === GROUND.shallow; })) bad.push(`${name}: ${p.kind} ${p.x.toFixed(1)},${p.z.toFixed(1)}`);
     }
     expect(bad).toEqual([]);
+  }, 120000);
+  it('einzelne Fundstellen bleiben frei: Windstein am Fallgitter, Runenplatte am Obsidian, Siegel hinter dem Obelisken', () => {
+    const bad = (seeds: number[], r: RegionId, check: string) => regionCases(seeds, [r]).flatMap((c) => probe(c, [check]).map((f) => `${c.name}: ${f.text}`));
+    expect(bad([2626, 11790, 17423], 'lightsands', 'steckt')).toEqual([]); expect(bad([404], 'ashlands', 'steckt')).toEqual([]); expect(bad([9], 'lightsands', 'verdeckt')).toEqual([]);
   }, 120000);
   it('kein See grenzt gezeichnet an den Abgrund', () => {
     const m = generateLevel(questCases(23).find((c) => c.name.startsWith('cit_poison'))!.spec), f = buildField(m); let lake = 0;
