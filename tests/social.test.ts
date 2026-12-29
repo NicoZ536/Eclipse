@@ -74,6 +74,6 @@ describe('Zusammen mit dem Spiel', () => {
   it('wer schon in der Gruppe ist, bleibt über jeden Bildschirm hinweg darin', async () => { const g = await camp('guardian', 'shade'), [a, b] = g.l; await invite(g, a, b); for (const go of [() => b.quitToTitle(), () => b.go('select'), () => b.enterHub()]) { go(); await g.sim(0.5); expect(b.social.party.members).toHaveLength(2); } expect(a.social.party.members[1].where).toBe('hub'); });
   it('nennt bei einer neuen Fassung den Weg ins Hauptmenü, sonst die fehlende Verbindung', () => {
     let stale = false; const s = new Social({ send: () => false, status: () => 'offline', stale: () => stale, ping: () => 0, name: () => 'Ich', follow: () => true, quit: () => {}, shows: () => true, store: null }), l: string[] = []; s.on('sorry', (e) => l.push(e.message));
-    s.addFriend({ name: 'Boreas' }); expect(s.outdated).toBe(false); stale = true; s.addFriend({ name: 'Boreas' }); expect(s.outdated).toBe(true); expect(l[0]).toMatch(/Verbindung/); expect(l[1]).toMatch(/neue Fassung.*Hauptmenü/);
+    s.addFriend({ name: 'Boreas' }); expect(s.outdated).toBe(false); stale = true; s.addFriend({ name: 'Boreas' }); expect(s.outdated).toBe(true); expect(l[0]).toMatch(/Verbindung/); expect(l[1]).toMatch(/Update.*Titel/);
   });
 });
