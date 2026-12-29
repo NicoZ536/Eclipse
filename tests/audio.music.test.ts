@@ -46,6 +46,9 @@ describe('Abschnittsweise Wiedergabe', () => {
     }
     expect(jumps).toBeGreaterThanOrEqual(2);
   });
+  it('Rückkehr aus dem Hintergrund meldet sich bis zu dreimal: Das Stück läuft trotzdem nur einmal', async () => {
+    const x = await make(30, [0, 1_200_000]); await x.t.play(); await x.run(4); for (let k = 0; k < 3; k++) { x.t.pause(); void x.t.play(); void x.t.play(); await x.run(0.3); void x.t.play(); await x.run(4); expect(x.srcs.filter((s) => !s.stopped && s.at <= x.ctx.currentTime && s.at + s.len - 0.02 > x.ctx.currentTime)).toHaveLength(1); }
+  });
   it('bricht ein Anruf das Dekodieren ab, geht das Stück danach an derselben Stelle weiter; eine kaputte Datei wird gemeldet', async () => {
     let ms = 1000; vi.spyOn(performance, 'now').mockImplementation(() => ms); const x = await make(30, [0, 1_200_000]), good = x.ctx.decodeAudioData, bad = async () => { throw new Error('EncodingError'); }; await x.t.play(); await x.run(4); const n = x.srcs.length, next = x.pos(x.srcs.at(-1)!) + Math.round((x.srcs.at(-1)!.len - 0.01) * 48000);
     x.ctx.state = 'interrupted'; x.ctx.decodeAudioData = bad; await x.run(4); expect([x.srcs.length, x.errors]).toEqual([n, []]); x.ctx.state = 'running'; x.ctx.decodeAudioData = good; ms += 600; await x.run(1); expect(x.pos(x.srcs[n]!)).toBe(next);
