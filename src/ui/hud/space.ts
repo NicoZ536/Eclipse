@@ -13,6 +13,7 @@ export interface Spot { x: number; y: number }
 /** Zeigt der Pfeil nach unten, steht die Entfernung über der Marke, sonst darunter. */
 export const labelAbove = (dx: number, dy: number) => dy > 0.25 * Math.hypot(dx, dy);
 
+const isText = (r: Rect) => !!r.text;
 /** Seitlicher Versatz beim Suchen in Halbmessern der Marke */ const SIDES = [[0, 2.3, -2.3], [4.4, -4.4]], FAR_SIDES = [[0], [2.3, -2.3, 4.4, -4.4]];
 export class Space {
   /** Eine feste Tafel kam dazu oder verschwand: vor dem nächsten Bild neu messen */ stale = false;
@@ -49,7 +50,7 @@ export class Space {
     if (m === L) this.px = -l - 0.5; else if (m === R) this.px = ri + 0.5; else if (m === T) this.py = -t - 0.5; else this.py = b + 0.5; return true;
   }
   /** Liegt das Feld (Mitte unten bei x, y) in einer festen Zone? */
-  blocked(x: number, y: number, w: number, h: number): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, false); }
+  blocked(x: number, y: number, w: number, h: number, text = false): boolean { return this.push(x - w / 2, y - h, x + w / 2, y, false, text); }
   /** Was liegt unter einer Sprechblase? 0 = nichts, 1 = eine Figur oder Marke, 2 = Leisten, Tasten oder eine andere Blase. Streifen am Rand zählt nicht. */
   clash(x: number, y: number, w: number, h: number, held: readonly Rect[]): 0 | 1 | 2 {
     const x0 = x - w / 2 + 4, x1 = x + w / 2 - 4, y0 = y - h + 4, y1 = y - 4; for (const r of held) if (x0 < r.x0 + r.x1 / 2 && x1 > r.x0 - r.x1 / 2 && y0 < r.y0 && y1 > r.y0 - r.y1) return 2;
@@ -83,10 +84,13 @@ export class Space {
   edge(o: Spot, cx: number, cy: number, dx: number, dy: number, half: number, label = 0, tip = half, must = false, step = 7): Spot {
     if (!dx && !dy) dy = -1; const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, { safe, pad } = this, mx = pad + Math.max(half, tip * Math.abs(ux)), m = pad + Math.max(half, tip * Math.abs(uy)), above = labelAbove(ux, uy), up = above ? label : 0, down = above ? 0 : label, left = mx + safe.l, right = this.w - safe.r - mx, top = (above ? pad + half + up : m) + safe.t, bot = this.h - safe.b - (above ? m : pad + half + down);
     const tx = ux > 0 ? (right - cx) / ux : ux < 0 ? (left - cx) / ux : Infinity, ty = uy > 0 ? (bot - cy) / uy : uy < 0 ? (top - cy) / uy : Infinity, far = Math.max(half * 2, Math.min(tx, ty));
-    const tm = (half + tip) / 2, tr = (tip - half) / 2; this.cramped = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5) && !this.blocked(o.x + ux * tm, o.y + uy * tm + tr, tr * 2, tr * 2); // zuletzt die Pfeilspitze
+    const tm = (half + tip) / 2, tr = (tip - half) / 2; this.cramped = false; let text = false; const free = () => !this.covered(o, half, up, down) && !this.blocked(o.x, o.y + half + down, half * 2, half * 2 + label, text) && !this.thumb(o, half, up, down) && !this.near(o, half * 2.2 + label * 0.5) && !this.blocked(o.x + ux * tm, o.y + uy * tm + tr, tr * 2, tr * 2, text); // zuletzt die Pfeilspitze
     // Erst auf dem Strahl und knapp daneben, dann weiter seitlich. Findet sich nichts, gilt `cramped`: Die Marke soll dann schweigen und belegt nichts.
-    for (const sides of this.m || this.fn ? SIDES : FAR_SIDES) for (let t = far; t > half * 2.6; t -= step) for (const s of sides) {
-      const side = s * half; o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
+    // Zuerst neben Meldungen und Ortsnamen, denn die lägen darüber; erst wenn dort nichts frei ist, auch darunter
+    for (let pass = this.rects.some(isText) ? 0 : 1; pass < 2; pass++) {
+      text = pass === 0; for (const sides of this.m || this.fn ? SIDES : FAR_SIDES) for (let t = far; t > half * 2.6; t -= step) for (const s of sides) {
+        const side = s * half; o.x = cx + ux * t - uy * side; o.y = cy + uy * t + ux * side; if (o.x >= left && o.x <= right && o.y >= top && o.y <= bot && free()) return this.mark(o);
+      }
     }
     if (must) { o.x = Math.max(left, Math.min(right, cx + ux * far)); o.y = Math.max(top, Math.min(bot, cy + uy * far)); if (this.nearest(o, Math.max(tip, half + label), Math.atan2(-uy, -ux))) return this.mark(o); }
     this.cramped = true; const t = Math.min(far, half * 2.6); o.x = cx + ux * t; o.y = cy + uy * t; return o;
