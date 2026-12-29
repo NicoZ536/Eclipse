@@ -49,7 +49,7 @@ export function mapPanel(ui: Ui): View {
   const engrave = () => { const p = px(), { img } = next; img.width = Math.round(view.w * p); img.height = Math.round(view.h * p); next.at = { ...view }; job = sheet.paint(img.getContext('2d')!, next.at, p); };
 
   // ---- Orte und Markierungen
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, half = rem * 0.95; let list: Pin[] = []; const at = (x: number, z: number) => sheet.uv(x, z);
+  const fontSize = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; let rem = fontSize(), half = rem * 0.95; let list: Pin[] = []; const at = (x: number, z: number) => sheet.uv(x, z);
   const pin = (x: number, z: number, cls: string, glyph: string, name: string, rank: number, big = false): Pin => {
     const p = at(x, z), label = name ? h('span.pin-t', name) : null, el = h('div.pin', { class: cls }, h('i.icon.pin-i', { html: big ? engravedSvg(glyph) : iconSvg(glyph) }), label); return { el, u: p.x, v: p.y, w: name.length * rem * (rank > 4 ? 0.6 : 0.54) + 8, rank, label };
   };
@@ -113,7 +113,7 @@ export function mapPanel(ui: Ui): View {
   const zoom = (f: number, x = view.w / 2, y = view.h / 2) => { const u = view.u + (x - view.w / 2) / view.k, v = view.v + (y - view.h / 2) / view.k; view.k *= f; limit(); view.u = u - (x - view.w / 2) / view.k; view.v = v - (y - view.h / 2) / view.k; touched(); };
   /** ändert sich, sobald Orte dazukommen oder verschwinden */
   const state = () => `${run.discovered.length}|${run.cleared.length}|${s.state.interactables.reduce((n, i) => n + (i.state === 2 ? 1 : 0), 0)}|${s.state.interactables.length}|${group().length}|${run.quest?.done ?? ''}|${run.sea ? `${run.sea.flood}${run.sea.lit.join()}${run.bossDown}` : ''}`;
-  const measure = () => { const w = host.clientWidth, ht = host.clientHeight; if (!w || (w === view.w && ht === view.h)) return; const first = !view.w; view.w = w; view.h = ht; if (first) fit(); limit(); dirty = true; };
+  const measure = () => { const w = host.clientWidth, ht = host.clientHeight; if (!w || (w === view.w && ht === view.h)) return; const first = !view.w, size = fontSize(); view.w = w; view.h = ht; if (size !== rem) { rem = size; half = rem * 0.95; for (const p of list) p.true = false; /* die Schrift wächst mit dem Fenster: Namen neu messen */ } if (first) fit(); limit(); dirty = true; };
   const home = () => { const a = s.state.actors.find((q) => q.id === s.localId); if (!a) return; const p = at(a.x, a.z); view.u = p.x; view.v = p.y; view.k = Math.max(view.k, 6); touched(); };
 
   // ---- Zeiger: schieben, spreizen, tippen
