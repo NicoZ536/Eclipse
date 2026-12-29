@@ -44,7 +44,7 @@ const MORNING: Record<string, { talks: TalkDef[]; idle: TalkLine[] }> = {
       talk('talk_ysolde_morning', after, {
         a: { tone: 'surprised', text: 'Albrecht hat es zugegeben? Dann kenne ich jetzt Linns ganze letzte Fahrt! Karhaz hat sie losgeschickt, Albrecht hat den Tag bestimmt, Halvar hat den Schlitten gelenkt, und Edda ging Holz holen.', options: [['Wer von ihnen war denn schuld?', 'who']] },
         who: { tone: 'think', text: 'Keiner allein. Es war ein Schneesturm, und alle vier wollten, dass Linn es warm hat. Aber jeder von ihnen hat hundert Jahre lang geglaubt, dass nur er schuld ist.', options: [['Schreib das genau so auf.', 'book']] },
-        book: { tone: 'triumph', text: 'Das ist der letzte Satz in meinem Buch! Drei Bände, und jetzt sind sie wirklich fertig. Ab morgen schreibe ich nur noch auf, was neu ist. Heute zum Beispiel: Corvins erste Tomate.', options: [['Herzlichen Glückwunsch, Ysolde!']] },
+        book: { tone: 'triumph', text: 'Das kommt auf die letzten Seiten in meinem Buch! Drei Bände, und jetzt sind sie wirklich fertig. Ab morgen schreibe ich nur noch auf, was neu ist. Heute zum Beispiel: Corvins erste Tomate.', options: [['Herzlichen Glückwunsch, Ysolde!']] },
       }),
     ],
     idle: [

@@ -36,11 +36,11 @@ reg(Classes,
     weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Verbündete.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen und verfluchen.')], color: '#4fe0b0', difficulty: 2 }),
 );
 
-// Der Schattenläufer hängt am Tempo (data/pace.ts): Mit den Kapiteln kommt er zäher daher.
-{
-  const shade = Classes.get('shade'), { base: b, perLevel: up, desc } = shade;
-  Object.defineProperties(shade, {
-    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace().shade.lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace().shade.hp }) },
-    desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace().shade.note}.` },
+// Schattenläufer und Arkanist hängen am Tempo (data/pace.ts): Mit den Kapiteln kommen sie zäher daher.
+for (const id of ['shade', 'arcanist'] as const) {
+  const c = Classes.get(id), { base: b, perLevel: up, desc } = c;
+  Object.defineProperties(c, {
+    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace()[id].lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace()[id].hp }) },
+    desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace()[id].note}.` },
   });
 }

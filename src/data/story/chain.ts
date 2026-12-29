@@ -17,7 +17,7 @@ export const CHAIN_LORE: LoreDef[] = PAGES.map((text, i) => ({ id: `chain_${i + 
 export const CHAIN_VISION = talk('vision_chain', { needs: ['boss_chain_father', 'boss_chain_daughter'], title: 'Zwei Brüder' }, {
   a: { text: 'Der Splitter im Feuer zeigt euch eine Schmiede vor hundert Jahren. Zwei Brüder stehen sich gegenüber. Der eine hat seinen Mantel an, der andere hält noch den Hammer.', options: [['Wer sind die beiden?', 'who']] },
   who: { text: 'Der im Mantel ist Brannocs Urgroßvater. Er sagt: „Komm mit, Arnulf. Das ist nicht richtig.“ Arnulf schüttelt den Kopf. Hinter ihm steht seine Tochter Frauke und sieht von einem zum anderen.', options: [['Haben sie sich je wiedergesehen?', 'end']] },
-  end: { text: 'Nein. Aber der eine hat jedes Jahr einen Brief geschrieben, hundert Mal, und unter jeden das Zeichen der Familie gesetzt: Hammer und Sonne. Heute hängt es oben am Nagel und unten über Brannocs Tür.', options: [['Aufstehen.']] },
+  end: { text: 'Nein. Aber der eine hat sein Leben lang Briefe geschrieben, hundert Stück, und unter jeden das Zeichen der Familie gesetzt: Hammer und Sonne. Heute hängt es oben am Nagel und unten über Brannocs Tür.', options: [['Aufstehen.']] },
 });
 
 /** Gleich nach dem ersten Sieg über Arnulf: Er liest die Briefe, und zum ersten Mal sieht man über den Nebel. */
