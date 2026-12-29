@@ -9,9 +9,10 @@ export interface Section {
   /** letzter Raum: Hier endet der Auftrag, hier geht das Portal auf. Er liegt vorn, nie am Anfang */ end: string;
   /** Wüste: Fuß des Leuchtturms. Ohne Angabe steht er hinter dem Bossraum */ tower?: [number, number];
   /** nicht spiegeln oder drehen: Umland und Wege dürfen feste Koordinaten nennen */ fixed?: boolean;
+  /** Schmale, zerklüftete Räume rücken weniger als üblich, sonst erkennt man den Ort nicht wieder (Layout.sway) */ sway?: number;
 }
 /** `id` = Kennung des Auftrags mit vorangestelltem `q_`: ein Abschnitt, ein Auftrag. */
 export const section = (region: Site['region'], id: string, o: Section): Site => ({
   id, region, map: id, place: o.place, marks: o.marks.split(' ').filter(Boolean), end: o.end,
-  layout: { name: id, w: o.w, h: o.h, nodes: o.nodes, links: o.links, start: o.start, end: o.end, ...(o.fixed ? { fixed: true, east: true } : {}), ...(o.tower ? { tower: o.tower } : {}) },
+  layout: { name: id, w: o.w, h: o.h, nodes: o.nodes, links: o.links, start: o.start, end: o.end, ...(o.fixed ? { fixed: true, east: true } : {}), ...(o.sway === undefined ? {} : { sway: o.sway }), ...(o.tower ? { tower: o.tower } : {}) },
 });
