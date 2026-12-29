@@ -1,11 +1,12 @@
 /**
- * Reihenfolge des Deckenden innerhalb derselben `renderOrder`. Three.js ordnet allein nach der Nummer des Stoffs, also nach dem Zeitpunkt seiner Entstehung: Sterbende Figuren und aufgeschnittene Dinge
+ * Reihenfolge des Deckenden innerhalb derselben `renderOrder`. Three.js ordnet allein nach der Nummer des Stoffs, also nach dem Zeitpunkt seiner Entstehung: Sterbende und überblendende Figuren
  * standen mitten zwischen heilen. Ein Shader mit `discard` zwingt Apple-Chips, alles darunter schon auszurechnen. Kommt er zuletzt, sind verdeckte Flächen vorher verworfen.
+ * Bewusst nicht umgestellt: die unsichtbare Tiefe der Geister. Was nach ihr kommt, ist durch den Geist nicht zu sehen; sie ganz ans Ende zu stellen, änderte darum das Bild.
  */
 import * as THREE from 'three';
 
-/** Platz in der Reihe: heil, mit `discard`, und erst danach die unsichtbare Tiefe der Geister, durch die alles andere zu sehen bleibt */
-export const TURN = { whole: 0, cut: 1, veil: 2 } as const;
+/** Platz in der Reihe: heil, dann mit `discard` */
+export const TURN = { whole: 0, cut: 1 } as const;
 type Turn = (typeof TURN)[keyof typeof TURN];
 /** Merkt den Platz am Stoff; ohne Angabe entscheidet bei eigenen Shadern ihr Text */
 export function setTurn<T extends THREE.Material>(m: T, turn: Turn): T { m.userData.turn = turn; return m; }

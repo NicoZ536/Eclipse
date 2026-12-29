@@ -194,10 +194,10 @@ class UiShell implements Ui {
   }
   /** Sekunden, die das Fenster schon steht; -1 = nichts mehr zu prüfen */ private standing = -1;
   /** Etwas an den Ebenen hat sich geändert: Die Welt wird wieder gezeichnet, bis feststeht, dass ein Fenster sie ganz deckt */
-  private reveal() { this.standing = this.phone && this.panel ? 0 : -1; this.render.cover?.(false); }
+  private reveal() { this.standing = this.phone && (this.panel || this.turn?.on) ? 0 : -1; this.render.cover?.(false); }
   /** Telefone füllt ein Fenster ganz. Nachgemessen wird einmal, sobald es steht: Dann ist der Umbruch längst gerechnet und die Frage kostet nichts. */
   private look(dt: number) {
-    if (this.standing < 0 || (this.standing += dt) < 0.4) return; this.standing = -1; const el = this.panelView?.el, world = document.getElementById('game'); if (!el?.isConnected || !world) return;
+    if (this.standing < 0 || (this.standing += dt) < 0.4) return; this.standing = -1; const el = this.turn.on ? this.turn.el : this.panelView?.el, world = document.getElementById('game'); if (!el?.isConnected || !world) return;
     const { backgroundColor, opacity, clipPath, borderRadius } = getComputedStyle(el), a = el.getBoundingClientRect(), b = world.getBoundingClientRect(), solid = /^rgb\(/.test(backgroundColor) && opacity === '1' && clipPath === 'none' && parseFloat(borderRadius || '0') === 0;
     if (solid && a.left <= b.left + 0.5 && a.top <= b.top + 0.5 && a.right >= b.right - 0.5 && a.bottom >= b.bottom - 0.5) this.render.cover?.(true);
   }

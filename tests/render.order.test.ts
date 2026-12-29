@@ -5,8 +5,8 @@ import { createFigureMaterial } from '../src/render/figures/core/material';
 
 const item = (material: THREE.Material, o: object = {}) => ({ groupOrder: 0, renderOrder: 0, materialVariant: 0, z: 0, id: 0, material, ...o }), basic = () => new THREE.MeshBasicMaterial();
 describe('Reihenfolge des Deckenden', () => {
-  it('zeichnet erst Heiles, dann Aufgeschnittenes, zuletzt die Tiefe der Geister', () => {
-    const veil = item(setTurn(basic(), TURN.veil)), cut = item(setTurn(basic(), TURN.cut)), a = item(basic()), b = item(basic()); expect([veil, cut, b, a].sort(byTurn)).toEqual([a, b, cut, veil]);
+  it('zeichnet erst Heiles, dann Aufgeschnittenes', () => {
+    const cut = item(setTurn(basic(), TURN.cut)), a = item(basic()), b = item(basic()); expect([cut, b, a].sort(byTurn)).toEqual([a, b, cut]);
   });
   it('lässt `renderOrder` den Vorrang und gleicht sonst Three.js: Stoff, Tiefe, Nummer', () => {
     const early = item(setTurn(basic(), TURN.cut), { renderOrder: -1 }), m = basic(), near = item(m, { z: 1, id: 9 }), far = item(m, { z: 2, id: 1 }), twin = item(m, { z: 2, id: 3 }); expect([twin, far, near, early].sort(byTurn)).toEqual([early, near, far, twin]);
