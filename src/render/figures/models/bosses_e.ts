@@ -8,7 +8,7 @@ import { lively } from '../parts/character';
 import { cape, capeChains, chainSkin } from '../parts/gear';
 import type { Builder } from './index';
 import { chainLinks, phases, pose, tuck } from './bosses_b_parts';
-import { CRIER_MOVES, OSRIC_MOVES } from './bosses_e_moves';
+import { CRIER_MOVES, OSRIC_MOVES, OSRIC_STANCE } from './bosses_e_moves';
 import { PI, lerp } from './enemies_a_util';
 import { CORE, UND, bell, folkRig, rags } from './enemies_u';
 import { CAPSULES, cap, headed } from './soldiers_kit';
@@ -55,7 +55,7 @@ export function osric(detail: number, free = false): FigureModel {
   if (!free) s.weapon('R', (k) => { const o = { skin: k, noOcc: true } as const; s.tube([[0, -0.34, 0], [0, 0.2, 0], [0, 0.78, 0]], (t) => 0.024 + 0.004 * Math.sin(t * 20), UND.woodD, { ...o, seg: 7, steps: 8 }); s.ball([0, -0.36, 0], 0.036, GOLD, { ...o, seg: 7, rows: 5 }); s.at([0, 0.76, 0], [PI / 2, 0, 0], 1, () => { s.loft([[-0.26, 0.105], [-0.24, 0.125], [-0.16, 0.125], [-0.14, 0.1], [0.14, 0.1], [0.16, 0.125], [0.24, 0.125], [0.26, 0.105]].map(([y, r]) => ({ p: [0, y!, 0] as V3, r: r! })), UND.wood, { ...o, seg: 12, caps: true, crease: 30 }); for (const y of [-0.2, 0.2]) s.loft([[y - 0.02, 0.128], [y - 0.015, 0.134], [y + 0.015, 0.134], [y + 0.02, 0.128]].map(([q, r]) => ({ p: [0, q!, 0] as V3, r: r! })), GOLD, { ...o, seg: 12, crease: 30 }); }); });
   if (free) return lively({ key: 'npc_osric', geometry: s.finish(), rig, style: 'focus', height: 1.95, stance: { hip: [0, -0.02, 0], hipR: [0, 0, 0], spine: [0.14, 0, 0], chest: [0.16, 0, 0], head: [-0.1, 0.05, 0], R: [-0.16, -0.5, 0.26], dR: [0.3, 0.2, 0.9], L: [0.16, -0.5, 0.28], dL: [-0.3, 0.2, 0.9] }, gait: { sway: 0.6, bob: 0.5, lift: 0.5, swing: 0.3, swingR: 0.3 }, extra: (c: ExtraCtx) => { const S = c.S; pose(S, ring, 0, 0, 0, Math.sin(c.t * 1.6) * 0.06, 0, 0); keys.forEach((b, i) => { S.follow(b); pose(S, b, 0, 0, 0, (i - 2) * 0.3, 0, 0.05 + Math.sin(c.t * 2 + i) * 0.04); }); } }, { seed: 7.7, smile: 0.1, beam: 0.4, lids: 0.14, brows: 0.25, tilt: 0.5, gaze: 0.7 });
   return lively({ key: 'councilman', geometry: s.finish(), rig, style: 'maul', height: 1.95, bound: 3, dissolve: '#e0cf9c', wind: 0.4, capsules: CAPSULES, decay: [1.6, 1.4], tip: [0, -0.2, 0.76], opts: { grip2: -0.24, reach: 0.9, wide: 0.02 }, moves: OSRIC_MOVES,
-    stance: { hip: [0, -0.04, 0], hipR: [0, -0.18, 0], spine: [0.12, 0.05, 0], chest: [0.14, 0.05, 0], head: [-0.18, 0.12, 0], R: [-0.26, -0.5, 0.36], dR: [-0.55, 0.78, 0.25], two: 0, L: [0.18, -0.44, 0.34], dL: [-0.6, 0.2, 0.7] }, gait: { sway: 0.6, bob: 0.5, lift: 0.5, swing: 0.1, swingR: 0.1 },
+    stance: OSRIC_STANCE, gait: { sway: 0.6, bob: 0.5, lift: 0.5, swing: 0.1, swingR: 0.1 },
     extra: (c: ExtraCtx) => { phases(c); const S = c.S, shut = c.act === 'os_shut' ? ramp(c.u * 17, 0.2, 1.1) : 0, stir = c.act === 'os_keys' ? 1 : 0.12 + 0.5 * c.speed; pose(S, ring, 0, 0, 0, Math.sin(c.t * (stir > 0.9 ? 9 : 2.7)) * stir * 0.6, 0, (0.5 + 0.5 * Math.cos(c.t * 2.2)) * stir * 0.4); keys.forEach((b, i) => { S.follow(b); pose(S, b, 0, 0, 0, (i - 2) * 0.3 + Math.sin(c.t * 3.3 + i * 2) * stir * 0.35, 0, 0.05 + (0.5 + 0.5 * Math.sin(c.t * 4 + i)) * stir * 0.5); });
       loops.forEach((b, i) => { if (shut < 0.02) tuck(S, b, i < 2 ? 3 : 1); else pose(S, b, 0, 0.012 * Math.sin(c.t * 7 + i * 2) * shut, 0, 0, c.t * (i % 2 ? -0.35 : 0.35) * (i === 1 ? 0 : 1), 0, lerp(1.9, 1, shut)); }); } }, { seed: 7.7, smile: 0, beam: 0.1, lids: 0.06, brows: 0.2, tilt: 0.6, gaze: 1.3 });
 }

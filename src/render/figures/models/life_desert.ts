@@ -13,11 +13,6 @@ const flood: Add = (p, t, u) => { const w = bell(u, 0.12, 0.7, 0.92, 0.99), s = 
 const flutter = (k: number): Add => (p, _t, u) => { if (u > 1) return; const w = bell(u, 0.05, 0.3, 0.82, 0.97) * k, s = Math.sin(u * 20); p[C.hip + 1]! += (0.1 * s + 0.06) * w; p[C.chest]! -= 0.12 * s * w; p[C.hipR + 2]! += 0.1 * Math.sin(u * 10) * w; p[C.head]! += 0.1 * s * w; };
 
 /** Kasimir hebt das Bein bis zur Hüfte, die Kette fliegt mit hoch; dann steht er im Loch, das er getreten hat */
-const STOMP: Key[] = [
-  { u: 0.24, hip: [0.02, -0.26, 0], hipR: [0.12, 0.1, 0], spine: [0.16, 0, 0], chest: [0.12, 0, 0], head: [-0.2, 0, 0], R: [-0.4, -0.4, 0.5], L: [0.5, -0.7, 0.2], fR: [-0.12, 0, 0.02], fL: [0.1, 0, 0] },
-  { u: 0.86, hip: [0.15, 0.04, -0.12], hipR: [-0.2, 0.1, -0.14], spine: [-0.14, 0, -0.04], chest: [-0.24, 0, -0.06], head: [0.16, 0, 0], L: [0.8, 0.4, 0.14], dL: [0.6, 0.5, 0.6], fR: [-0.1, 0.78, 0.5, -0.3], fL: [0.06, 0, -0.02, 0.35] },
-  { u: 1.36, hip: [-0.03, -0.44, 0.1], hipR: [0.32, 0, 0.03], spine: [0.28, 0, 0], chest: [0.26, 0, 0], head: [-0.5, 0, 0], L: [0.7, -0.4, 0.3], fR: [-0.15, 0, 0.32], fL: [0.15, 0, -0.22, 0.4] },
-];
 /** Nesrin ruft die Motten: hebt beide Hände wie zu einem alten Lied, öffnet sie über dem Kopf */
 const MOTHS: Key[] = [
   { u: 0.4, hip: [0, -0.08, 0.02], spine: [0.08, 0, 0], chest: [0.08, 0, 0], head: [0.2, 0.1, 0.06], L: [0.1, -0.24, 0.6], dL: [-0.4, 0.4, 0.8] },
@@ -36,7 +31,7 @@ export const DESERT_LIFE: Record<string, Life> = {
   oil_carrier: { usual: 0.7, wind: { attack1: also(yoke(0.8), tow(0.9, 7)), throw: also(swing(0.7), yoke(0.7), tow(1, 7)) } },
   tomb_guard: { usual: 1.1, wind: { roar: quake(1.2), slam: also(heft(1.2), quake(0.5)), sweep: also(swing(1.1), tow(0.6, 4.4)) }, fall: 1.4 },
   // Kasimir: Feldherr, vergeudet keine Bewegung – nur das Licht im Gefäß ist stärker als er
-  chain_marshal: { usual: 0.9, wind: { channel: also(heft(0.9), brace(1)), sweep: also(swing(1), tow(0.8, 6)), slam: heft(0.4), castGround: cast(0.5, 1), ka_links: cast(0.8, 2.5), roar: inhale(1.2) }, clips: { slam: { keys: STOMP } }, stagger: reelAs('rise', 1), fall: 1.2 },
+  chain_marshal: { tense: 0.6, wind: { sweep: tow(0.6, 6) }, stagger: reelAs('rise', 1), fall: 1.2 },
   // Taumeln heißt bei ihr geblendet: Die Hand bleibt vor dem Gesicht. Sonst sehr alt, aufrecht, müde; Kraft kosten sie nur der Haken und das Licht
   light_keeper: { tense: 0.6, usual: 0.6, wind: { slam: heft(0.8), castUp: inhale(0.9), castGround: cast(0.6, 1.5), summon: cast(0.4, 1), channel: brace(0.7, 1.05, 1.97, 2.2), lk_dawn: flood }, clips: { summon: { keys: MOTHS } }, stagger: reelAs('rise', 0.7), fall: 0.6 },
 };

@@ -177,7 +177,7 @@ export class RiggedFigure implements Figure {
   private play(name: AnimClip, a: Actor, resume = false) {
     const m = this.model, mv = a.dead || a.downed ? undefined : m.moves ?? SIGNATURE[nameOf(m.key)], x = a.action, id = x?.id ?? '';
     // Eigene Bewegung der Aktion; ein eingeschobener Clip (Hammerschlag mitten im Schmieden) erkennt sich an seiner abweichenden Dauer
-    let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => (mv![n] ? this.pick('#' + n, fan(mv![n]!)) : null);
+    let own: Clip | null = null; this.inserted = false; this.resumed = resume; const move = (n: string) => { /* `kennung@2`: eigene Fassung ab der zweiten Kampfphase */ for (let p = this.phase; p > 1; p--) { const l = `${n}@${p}`; if (mv![l]) return this.pick('#' + l, fan(mv![l]!)); } return mv![n] ? this.pick('#' + n, fan(mv![n]!)) : null; };
     if (mv && x) { const main = resume || Math.abs((a.anim.dur || 0) - x.windup - x.active - x.recover) < 0.06; if (!main) this.inserted = !!(own = move(`${id}:${name}`)); else { if (mv[id + '~']) this.other = !this.other; own = move(this.other && mv[id + '~'] ? id + '~' : id); } }
     const next = own ?? (this.varied(name, a) ?? (this.quad ? quadClip(name, m.key, m.stance) : getClip(m.style, name, m.key, m.stance))); if (!next && !this.clip) { this.clipName = name; return; }
     this.clip = next; this.clipName = name; this.animT = resume && x ? x.t : a.anim.t; this.cut = next ? next.blend * (next.strike || next.phased ? 1.15 : 1.3) : m.moves ? 0.42 : 0.36; const w = x && next?.phased ? x.windup : 0; if (w > 0 && !resume) this.cut = Math.min(Math.max(this.cut, 0.16), w * 0.8);

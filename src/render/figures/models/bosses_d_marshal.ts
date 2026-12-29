@@ -12,7 +12,7 @@ import { PI, lerp, type Fn } from './bosses_b_parts';
 import { feather, hoop, lathe, sleeve, trouser } from './npcs_parts';
 import { Strand, change, drawTrunk, duty, hanging, link, raw, ring, shed, size, sunLink, trunkOf, wound, type Row } from './captains_b_kit';
 import { BLACK, BLACKL, SUN, SUNHOT, bracer, shinPlate, shoulder } from './captains_a_kit';
-import { LAID, MARSHAL_CLIPS, MARSHAL_MOVES, linkAt } from './bosses_d_marshal_clips';
+import { LAID, MARSHAL_CLIPS, MARSHAL_MOVES, MARSHAL_STANCE, linkAt } from './bosses_d_marshal_clips';
 import { VOID, W, bump, soft } from './desert_kit';
 
 const COAT = cloth('#b89a6c', '#8f7450', { ...raw, noise: 0.3 }), COATD = cloth('#6d563f', '#54412f', raw), LINING = cloth('#5b2f3c', '#43242f', raw), DUST = cloth('#dbc493', '#c4a871', { ...raw, noise: 0.35 }), SUIT = cloth('#3d3a48', '#2d2b37', raw), SASH = cloth('#d9b45a', '#b08a3c', raw), HATC = cloth('#37343f', '#292732', raw), GREY = cloth('#d2ccc0', '#a49d92', { raw: true, noise: 0.14 }), GLOVE = leather('#e0d3b4', '#b9a983', raw), GLASS: Paint = { c: '#a9d6cd', c2: '#dff1e8', raw: true, noise: 0.05, glow: 0.18, ao: false }, STEELW = metal('#a3aab2', '#7d858f', { ...raw, metal: 0.5 });
@@ -118,7 +118,7 @@ export function chainMarshal(detail: number): FigureModel {
   return {
     key: 'chain_marshal', geometry: s.finish(), rig, style: 'staff', height: 2.3, size: 1.06, bound: 4, tip: [0, 0, ROD + 0.3], extra, life, clips: MARSHAL_CLIPS, moves: MARSHAL_MOVES, dissolve: '#ffd58a', wind: 0.9, opts: { grip2: 0.3, wide: 0.05, toeOut: 0.26, reach: 0 },
     sense: (a, w) => { for (const y of w.state.zones) if (y.look === 'jar_glow' && y.followId === a.id) return Math.max(0, y.progress ?? 0); return -1; },
-    stance: { hip: [0, -0.05, 0], hipR: [0.02, 0.08, 0], spine: [0.02, 0.02, 0], chest: [0, 0.02, 0.01], head: [-0.06, 0.02, 0], R: [-0.5, -0.42, 0.34], dR: [-0.04, 0.99, 0.08], L: [0.34, -0.58, 0.46], dL: [0.1, -0.6, 0.76], fR: [-0.05, 0, 0.08], fL: [0.06, 0, -0.1] }, gait: { swing: 0.06, swingR: 0.12, sway: 0.8, bob: 0.9, stride: 1, lean: 0.6 },
+    stance: MARSHAL_STANCE, gait: { swing: 0.06, swingR: 0.12, sway: 0.8, bob: 0.9, stride: 1, lean: 0.6 },
   };
 }
 const ramp3 = (u: number, a: number, b: number, c: number, d: number) => { const r = (x: number, p: number, q: number) => { const t = Math.min(1, Math.max(0, (x - p) / (q - p))); return t * t * (3 - 2 * t); }; return r(u, a, b) * (1 - r(u, c, d)); };
