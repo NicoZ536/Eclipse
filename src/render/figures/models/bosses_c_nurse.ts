@@ -8,6 +8,7 @@ import { limbPaint, visage } from '../parts/face';
 import { CLIPS, MOVES, STANCE1, ease, mood, nurseLife } from './bosses_c_nurse_moves';
 import { BODICE, BUTT, COLS, CROOK, FACE, FLAMES, FALL, FROST, HAIR, LAMP, LINEN, LOCKS, SHOE, SEGS, blanket, blanketChains, bonnet, bundle, frost, frostBones, gown, gownChains, hair, hairBones, lamp, lampBones, lids, lightUp, parting, shawl, staff } from './bosses_c_nurse_parts';
 import { sleeve } from './npcs_parts';
+import { gowned } from './force_kit';
 
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), V = new THREE.Vector3(), U = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), REST = new THREE.Vector3(...FALL).normalize(), LAID = new THREE.Quaternion(), SPOT = new THREE.Vector3(), UPRIGHT = new THREE.Quaternion();
 /** Schub des Stabs durch die Faust je Clip: weit gefasst reicht die Laterne weit */
@@ -55,6 +56,7 @@ function live(c: ExtraCtx, ids: Ids) {
 }
 interface Ids { wpn: number; lamp: number; roof: number; grid: number; burst: number; core: number; flame: number; cap: number; hair: number; head: number; lids: number; bundle: number; foreL: number; handL: number; ice: number; tail: number[]; rock: number[] }
 
+const SKIRTED_CLIPS = gowned(CLIPS), SKIRTED = gowned(MOVES);
 export function frostNurse(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.56, legL: 0.55, ankle: 0.09, hipW: 0.11, spine: 0.15, chest: 0.2, neckH: 0.245, neck: 0.085, shH: 0.2, shW: 0.205, armU: 0.36, armL: 0.35, head: 0.31, foot: 0.17 }));
   const cols = gownChains(rig); blanketChains(rig); lampBones(rig); const h = rig.at('head'), ch = rig.at('chest'); rig.bone('x_haube', 'head', [h[0], h[1] + 0.14, h[2]]); hairBones(rig); rig.bone('x_lider', 'head', [h[0], h[1] + 0.15, h[2] + 0.02]); rig.bone('x_buendel', 'chest', [0, ch[1] + 0.1, 0.35]); frostBones(rig);
@@ -64,5 +66,5 @@ export function frostNurse(detail: number): FigureModel {
   shawl(s); visage(s, FACE); hairCap(s, HAIR, { r: 1.07, front: 0.02, back: 0.95 }); parting(s); lids(s, 'x_lider'); bonnet(s, 'x_haube'); hair(s); staff(s); s.keep(() => { blanket(s); bundle(s, 'x_buendel'); lamp(s); frost(s); });
   const ids: Ids = { wpn: rig.id('wpnR'), lamp: rig.id('x_lampe'), roof: rig.id('x_dach'), grid: rig.id('x_gitter'), burst: rig.id('x_bruch'), core: rig.id('x_kern'), flame: rig.id('x_zunge0'), cap: rig.id('x_haube'), hair: rig.id('x_haar0_0'), head: rig.id('head'), lids: rig.id('x_lider'), bundle: rig.id('x_buendel'), foreL: rig.id('foreL'), handL: rig.id('handL'), ice: rig.id('x_eis0'), tail: Array.from({ length: COLS }, (_, i) => rig.id(cols[i]! + (SEGS - 1))), rock: Array.from({ length: COLS }, (_, i) => rig.id('x_rock' + i)) };
   const glowAt: V3 = [-0.42, 1.62, 0.95];
-  return { key: 'frost_nurse', geometry: s.finish({ then: (g) => lightUp(g, rig, glowAt) }), rig, style: 'staff', height: 2.25, size: 1.08, bound: 3, tip: [0, 0, LAMP], extra: (c) => live(c, ids), life: nurseLife, clips: CLIPS, moves: MOVES, stance: STANCE1, dissolve: '#ffb45e', wind: 1.1, gait: { swing: 0.05, swingR: 0.03, lean: 0.5, sway: 0.7 }, opts: { toeOut: 0.12, handL: 'up', skirt: 0.56 } };
+  return { key: 'frost_nurse', geometry: s.finish({ then: (g) => lightUp(g, rig, glowAt) }), rig, style: 'staff', height: 2.25, size: 1.08, bound: 3, tip: [0, 0, LAMP], extra: (c) => live(c, ids), life: nurseLife, clips: SKIRTED_CLIPS, moves: SKIRTED, stance: STANCE1, dissolve: '#ffb45e', wind: 1.1, gait: { swing: 0.05, swingR: 0.03, lean: 0.5, sway: 0.7 }, opts: { toeOut: 0.12, handL: 'up', skirt: 0.56 } };
 }

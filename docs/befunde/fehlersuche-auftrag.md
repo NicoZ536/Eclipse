@@ -61,3 +61,9 @@ Der Platz am Schild in der Zuflucht wird nur vom Lead geprüft.
 
 ## Bekannt vor dem Start: Arkanistin zu schwach in vier Aufträgen
 Gemessen mit dem Spielroboter (Siege je Klasse, viele Startwerte), auch schon vor Fassung 75 so: `ash_links` 7 von 21 (übrige Klassen 16–19 von 21–22), `doors_chainforge` 10 von 18 (14–15 von 18), `hunt_watcher` 10 von 16 (15–16 von 16), `hunt_twins` 26 von 47. Dazu fällt sie in `cit_tower` meist unter den Kettengliedern. In P „Regeln“ klären, woran es liegt (Abstand, Ausweichen, Lebenspunkte), und beheben, ohne die anderen Klassen zu ändern.
+
+## Nachtrag Fassung 78 (beim Ansehen der neuen Bossbewegungen aufgefallen, noch offen)
+- Gefallener Wächter, Richtschlag (`fg_judgement`): Das linke Horn streift die Klinge, solange er kniet.
+- Schattenläufer: Der Schal fliegt bei schnellen Hieben kurz über den Kopf.
+- Freie Wüste, kleine Berührungen auf 5 von 150 Zufallskarten: 11790 und 269249 Windstein/Fallgitter, 17423 Kurbel/Geheimwand, 308844 und 324682 Staffelei/Säule („Der Säulengang der Maler“).
+- `node tools/modelle/schwung.mjs <kennung>` nennt jetzt auch „Rumpf verdreht“ (Brust gegen Füße über 100°): Helden `greatsword_l1`, `hammer_l1`, `shadowblades_l3`, Bosse `to_swing`, `gu_swing`, `at_sweep`, `bo_swing` von allen Seiten ansehen.

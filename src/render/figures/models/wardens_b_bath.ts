@@ -13,6 +13,7 @@ import { armBand, hoop, sleeve } from './npcs_parts';
 import { icicle, shard } from './enemies_d_glacier';
 import { ICE, change, drawTrunk, hanging, raw, ramp, ring, rollWeapon, size, store, trunkOf, type Row } from './wardens_b_kit';
 import { WIEBKE, BATH_CLIPS, BATH_MOVES, bucketTip, bucketFull, ladleFull } from './wardens_b_bath_clips';
+import { gowned } from './force_kit';
 
 
 const GOWN = cloth('#4f8087', '#386067', raw), GOWNL = cloth('#8fb5b4', undefined, raw), LINEN = cloth('#d9d2bd', '#bdb49e', { raw: true, noise: 0.12 }), HIDE = leather('#94694a', '#6d4a38', raw), HIDED = leather('#5e4438', '#4a362f', raw), COPPER = metal('#c98a5c', '#99603f', { ...raw, metal: 0.45 }), COPPERD = metal('#8a5a42', '#5f3e33', { ...raw, metal: 0.35 }), WOOD = leather('#b08c62', '#8a6844', { ...raw, noise: 0.35 }), IRON = metal('#78828e', '#58616e', { ...raw, metal: 0.35 });
@@ -45,6 +46,7 @@ function bucket(s: Sculpt, p: V3, k: string) {
 /** Wasserfläche mit Schollen, eigener Knochen, damit sie sich leeren kann */
 const surfaceOf = (s: Sculpt, p: V3, r: number, k: string) => { s.loft([[-0.03, 0.9], [0.0, 1], [0.012, 0.7], [0.016, 0.1]].map(([y, q]) => ({ p: [p[0], p[1] + y!, p[2]] as V3, r: r * q!, f: (a: number) => 1 + 0.03 * Math.sin(a * 5) })), WATER, { skin: k, seg: 12, flat: true, caps: true, noOcc: true, line: false }); for (const [x, z, q] of [[0.3, 0.25, 0.36], [-0.42, 0.1, 0.3], [0.05, -0.45, 0.33]] as const) shard(s, [p[0] + x * r, p[1] - 0.02, p[2] + z * r], [0.2 * x, 1, 0.3], r * 0.42, [r * q, r * q * 0.8], ICE, k, { seed: x * 9 + 3, sides: 5, tip: 0.2 }); };
 
+const SKIRTED_CLIPS = gowned(BATH_CLIPS), SKIRTED = gowned(BATH_MOVES);
 export function bathWarden(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.41, legL: 0.39, ankle: 0.11, foot: 0.2, hipW: 0.15, spine: 0.18, chest: 0.26, shW: 0.31, shH: 0.23, neckH: 0.27, neck: 0.07, armU: 0.37, armL: 0.36, head: 0.31 })); rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.07;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]];
@@ -144,7 +146,7 @@ export function bathWarden(detail: number): FigureModel {
     else { P[C.R + 1]! += (0.12 + 0.12 * Math.abs(Math.sin(g.u * 10))) * q; P[C.chest]! -= 0.06 * q; P[C.head + 1]! -= 0.4 * q; P[C.hip + 1]! += 0.02 * Math.sin(g.u * 20) * q; } // klopft mit der Kelle den Takt
   };
   return {
-    key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: BATH_CLIPS, moves: BATH_MOVES, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
+    key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
     stance: WIEBKE,
     gait: { swing: 0.18, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.8, lean: 0.8, lift: 0.9 },
   };

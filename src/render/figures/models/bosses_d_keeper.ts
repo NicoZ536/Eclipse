@@ -16,6 +16,7 @@ import { hoop, lathe, sleeve, trunk } from './npcs_parts';
 import { change, raw, ring, store } from './wardens_b_kit';
 import { KEEPER_CLIPS, KEEPER_MOVES, KEEPER_STANCE } from './bosses_d_keeper_moves';
 import { PI, W, bump, has, lerp, ramp, soft, tower, type Surf } from './desert_kit';
+import { gowned } from './force_kit';
 
 type SkinFn = (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
 const LIN = cloth('#efe6cf', '#cdbd99', { ...raw, noise: 0.12 }), LIN2 = cloth('#dccdaa', '#b39f78', { ...raw, noise: 0.16 }), TEAL = cloth('#2f6470', '#20454f', raw), TEALL = cloth('#4b8791', undefined, raw), HAIR = cloth('#f1eee6', '#cfcbc4', { raw: true, noise: 0.12, glow: 0.16 }), BAND = cloth('#c9a24e', '#a07a34', raw), SHOE = leather('#6f543c', '#543f2e', raw);
@@ -27,6 +28,7 @@ const FACE: FaceOpt = { tone: '#b98d6e', deep: '#8d6650', warm: '#c07f62', iris:
 /** Glockenprofil des Kleids und des Mantels: v 0 Taille .. 1 Saum */
 const drop = (v: number, k: number) => k * (0.165 + 0.05 * Math.sin(Math.min(1, v * 3) * PI / 2) + 0.24 * v ** 1.35);
 
+const SKIRTED_CLIPS = gowned(KEEPER_CLIPS), SKIRTED = gowned(KEEPER_MOVES);
 export function lightKeeper(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.57, legL: 0.56, ankle: 0.09, hipW: 0.105, spine: 0.16, chest: 0.21, neckH: 0.25, neck: 0.1, shH: 0.205, shW: 0.205, armU: 0.37, armL: 0.36, head: 0.28, foot: 0.17 })), H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, WA = H + 0.12, P = (x: number, y: number, z: number): V3 => [hd[0] + x * h, hd[1] + y * h, hd[2] + z * h];
   const ring0 = (k: number, y1: number, az?: [number, number]) => ({ y0: WA, y1, r0: [drop(0, k), drop(0, k) * 0.86] as [number, number], r1: [drop(1, k), drop(1, k)] as [number, number], ...(az ? { az } : {}) }), dress = ring0(0.92, 0.06), coat = ring0(1.08, 0.09, [0.42, 2 * PI - 0.42]), dn = skirtChains(rig, { ...dress, n: 7, segs: 3, name: 'kleid', stiff: 0.1, gravity: 6.5, drag: 3, pad: 0.03 }), kn = skirtChains(rig, { ...coat, n: 9, segs: 4, name: 'mantel', stiff: 0.09, gravity: 6.5, drag: 2.7, pad: 0.05 });
@@ -114,7 +116,7 @@ export function lightKeeper(detail: number): FigureModel {
     else { p[C.R + 1]! += 0.2 * k; p[C.head]! -= 0.24 * k; p[C.chest]! -= 0.08 * k; p[C.dR]! += 0.16 * Math.sin(g.u * PI * 2) * k; } // prüft mit dem Haken den Stand des Lichts
   };
   return {
-    key: 'light_keeper', geometry: s.finish(), rig, style: 'staff', height: 2.4, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.1], extra, life, clips: KEEPER_CLIPS, moves: KEEPER_MOVES, dissolve: '#ffe6b0', decay: [30, 3], wind: 1, opts: { grip2: -0.42, toeOut: 0.12 },
+    key: 'light_keeper', geometry: s.finish(), rig, style: 'staff', height: 2.4, size: 1.06, bound: 3.4, tip: [0, 0, TOP + 0.1], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#ffe6b0', decay: [30, 3], wind: 1, opts: { grip2: -0.42, toeOut: 0.12 },
     stance: KEEPER_STANCE, gait: { swing: 0.05, swingR: 0.03, lean: 0.4, sway: 0.5 },
   };
 }

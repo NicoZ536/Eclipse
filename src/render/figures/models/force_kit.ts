@@ -6,7 +6,7 @@
  */
 import type { V3 } from '../core/rig';
 import { C, type ClipOpt, type Key } from '../anim/pose';
-import { STANCE, type StyleId } from '../anim/clips';
+import { STANCE, type Own, type StyleId } from '../anim/clips';
 import { CONTACT, LOAD, THROUGH } from '../anim/timing';
 import type { Move } from '../anim/strikes';
 import { seen } from './wardens_b_kit';
@@ -100,3 +100,11 @@ export const harder = (l: Key[], low = 0.05, roll = 0.09, jaw = 0.7): Key[] => l
 });
 /** Dieselben Haltungen weiter ausgespielt: Hüfte, Drehung, Neigung und Schritte um `k` größer, die Beugung um `bend` */
 export const bolder = (l: Key[], k: number, bend = k): Key[] => l.map((q) => { const o: Key = { ...q }, m = (v: V3, n: string): V3 => [v[0] * (n === 'hip' ? k : bend), v[1] * k, v[2] * k], f = (v: number[]) => v.map((x, i) => (i === 2 ? x * k : x)); for (const n of ['hip', 'hipR', 'spine', 'chest'] as const) if (q[n]) o[n] = m(q[n]!, n); if (q.fR) o.fR = f(q.fR); if (q.fL) o.fL = f(q.fL); return o; });
+/**
+ * Lange Röcke hängen an den Beinen: Dreht sich nur die Hüfte, steht der Rock still und der Leib wirkt in der Mitte abgeschraubt. Hier dreht sich der Teil `share` der Hüftdrehung
+ * als ganze Figur, Rock und Füße gehen mit. Leib, Hände und Waffe bleiben, wo sie waren.
+ */
+export function gowned<T extends Partial<Record<string, Own>>>(set: T, share = 1): T {
+  const with_ = (o: ClipOpt | undefined): ClipOpt => { const own = o?.add; return { ...o, add: (p, t, u) => { own?.(p, t, u); const y = p[C.hipR + 1]! * share; p[C.hipR + 1]! -= y; p[C.root]! += y; } }; };
+  return Object.fromEntries(Object.entries(set).map(([id, m]) => [id, m && { ...m, o: with_(m.o), ...(m.more ? { more: m.more.map((v) => ({ ...v, o: with_(v.o) })) } : {}) }])) as T;
+}

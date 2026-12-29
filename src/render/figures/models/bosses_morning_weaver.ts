@@ -17,6 +17,7 @@ import { PI, clamp01, lerp, type Surf } from './enemies_a_util';
 import { LOOMS, REST_LOOM, WEAVER_CLIPS, WEAVER_MOVES, WEAVER_STANCE, type Loom } from './bosses_morning_weaver_moves';
 import { MORNING as M, ease, slow } from './morning_kit';
 import { hoop, lathe, sleeve } from './npcs_parts';
+import { gowned } from './force_kit';
 
 const raw = { raw: true, noise: 0.18 };
 const GOWN = cloth('#7a6788', '#58496c', raw), GOWNL = cloth('#a897b0', undefined, raw), DARK = cloth('#54486c', '#3b3352', { raw: true, noise: 0.22 }), DARKL = cloth('#7f7196', '#64577e', raw), DOVE = cloth('#8b9ab4', '#6b7a98', raw), HAIR = cloth('#ece8dd', '#cbc4bd', { raw: true, noise: 0.1, glow: 0.18 }), WOOL = cloth('#efe6d0', '#d4c8ac', { raw: true, noise: 0.15, glow: 0.12 });
@@ -25,6 +26,7 @@ const FACE: FaceOpt = { tone: '#d8bda6', deep: '#8d6c62', warm: '#c98d78', iris:
 /** Das Tuch lehnt sich nach hinten, damit man es von oben sieht; schlagen die Arme nach vorn, kippt das Gestell mit */ const FORTH: Record<string, number> = { slam: 1, heavy: 1, thrust: 1, attack2: 1, dash: 1, castGround: 0.9, sweep: 0.6, attack1: 0.6, death: 0.2 };
 /** Spitze des Schiffchens vor der Faust */ const TIP = 0.62, LOCKS = 6;
 
+const SKIRTED_CLIPS = gowned(WEAVER_CLIPS), SKIRTED = gowned(WEAVER_MOVES);
 export function clothWeaver(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.42, legL: 0.42, ankle: 0.08, foot: 0.16, hipW: 0.1, spine: 0.15, chest: 0.2, neckH: 0.21, neck: 0.1, shH: 0.19, shW: 0.19, armU: 0.34, armL: 0.33, head: 0.29 })); rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.1;
   const H = rig.body.hipH, sh = rig.at('armL')[1], c = rig.at('head'), h = rig.body.head;
@@ -126,7 +128,7 @@ export function clothWeaver(detail: number): FigureModel {
   };
   const p0 = 0.46;
   return {
-    key: 'cloth_weaver', geometry: s.finish(), rig, style: 'focus', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: WEAVER_CLIPS, moves: WEAVER_MOVES, dissolve: '#ffdf9e', wind: 0.9, opts: { toeOut: 0.14, reach: TIP, skirt: 0.5 },
+    key: 'cloth_weaver', geometry: s.finish(), rig, style: 'focus', height: 2.2, size: 1.06, bound: 3.2, tip: [0, 0, TIP], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#ffdf9e', wind: 0.9, opts: { toeOut: 0.14, reach: TIP, skirt: 0.5 },
     stance: WEAVER_STANCE,
     gait: { swing: 0.06, swingR: 0.05, lean: 0.4, sway: 0.8, bob: 0.4, stride: 0.6, lift: 0.4 },
   };

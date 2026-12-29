@@ -19,6 +19,7 @@ import { robeSkirt } from './npcs_robe';
 import { change, coil, hanging, ring, rollWeapon, size } from './wardens_b_kit';
 import { BRASS, HIDED, IRON, ROPE, SALT, SLATED, WOOL, gaze, lit, raw, rope, salt } from './bosses_d_kit';
 import { CLAPPER, RINGER_CLIPS, RINGER_MOVES, RINGER_STANCE, handBell, pealed } from './bosses_d_ringer_clips';
+import { gowned } from './force_kit';
 
 const CLOAK = cloth('#83968c', '#667a72', { raw: true, noise: 0.35 }), DRESS = cloth('#62736c', '#48574f', raw), SHAWL = cloth('#a3a894', '#828874', raw), BRONZE = metal('#8f9d86', '#5d7168', { ...raw, metal: 0.35, noise: 0.4 }), TONE = glow('#c4ece4', 0.95, '#e8f8f2'), PALE = glow('#d9efe6', 1);
 const FACE: Person = { tone: '#cdc4b2', deep: '#7d7a70', warm: '#b9a08c', iris: '#c9d8cc', rim: '#5d6d66', brow: '#e4e2d8', lips: '#9d8a80', lipLow: '#ab988c', scalp: '#cfcdc2', age: 0.18, own: 0.52, throat: 0.95, build: { wide: -0.05, jaw: -0.1, chin: 0.7, nose: [1.7, 1.05, 0.95], ridge: 0.9, cheek: 1.3, gaunt: 1.3, open: 0.86, browW: 1.3, browTilt: -0.2 } };
@@ -39,6 +40,7 @@ function handbell(s: Sculpt, k: number, skin: Skin) {
   ring(s, [0, -0.1 * k, 0], [[-0.21 * k, 0.12 * k], [-0.2 * k, 0.135 * k], [-0.15 * k, 0.1 * k], [-0.06 * k, 0.08 * k], [-0.015 * k, 0.055 * k], [0, 0.02 * k]], BRASS, skin, { seg: 10, caps: 'end', crease: 30 }); ring(s, [0, -0.1 * k, 0], [[-0.2 * k, 0.118 * k], [-0.1 * k, 0.07 * k]], { c: '#2b2a24', raw: true, ao: false }, skin, { seg: 8, caps: 'start' }); s.ball([0, -0.31 * k, 0], 0.032 * k, IRON, { skin, seg: 6, rows: 4, noOcc: true });
 }
 
+const SKIRTED_CLIPS = gowned(RINGER_CLIPS), SKIRTED = gowned(RINGER_MOVES);
 export function fogRinger(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.5, legL: 0.49, ankle: 0.085, foot: 0.17, hipW: 0.1, spine: 0.17, chest: 0.21, shW: 0.2, shH: 0.2, neckH: 0.24, neck: 0.085, armU: 0.39, armL: 0.39, head: 0.29 })); rig.pos[3 * 3 + 2] = 0.02; rig.pos[4 * 3 + 2] = 0.07;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head;
@@ -100,7 +102,7 @@ export function fogRinger(detail: number): FigureModel {
     const g = gesture(c, 5, 2.8), k = g.k; if (g.n % 2) { P[C.L]! -= 0.06 * k; P[C.L + 1]! += 0.86 * k; P[C.L + 2]! -= 0.06 * k; P[C.dL + 1]! += 0.8 * k; P[C.head + 1]! += 0.45 * k; P[C.head + 2]! += 0.26 * k; P[C.head]! -= 0.1 * k; } else { P[C.L]! -= 0.12 * k; P[C.L + 1]! -= (0.18 + 0.06 * Math.sin(g.u * 26)) * k; P[C.L + 2]! -= 0.2 * k; P[C.head]! += 0.24 * k; P[C.head + 1]! += 0.4 * k; }
   };
   return {
-    key: 'fog_ringer', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3.2, tip: [0, 0, CLAPPER + 0.1], extra, life, clips: RINGER_CLIPS, moves: RINGER_MOVES, dissolve: '#d5efe8', wind: 1.4, opts: { grip2: 0.26, wide: 0.02, toeOut: 0.2 },
+    key: 'fog_ringer', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.1, bound: 3.2, tip: [0, 0, CLAPPER + 0.1], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#d5efe8', wind: 1.4, opts: { grip2: 0.26, wide: 0.02, toeOut: 0.2 },
     stance: RINGER_STANCE,
     gait: { swing: 0.12, swingR: 0.04, sway: 1.3, bob: 1, stride: 0.86, lean: 0.9, limp: 0.25 },
   };

@@ -13,6 +13,7 @@ import { icicle, sway } from './enemies_d_glacier';
 import { book, sleeve } from './npcs_parts';
 import { BRASS, FROST, HIDE, HIDED, IRON, STEELD, band, crownMark, hull, ramp, raw, trunkOf } from './wardens_a_kit';
 import { SIGMAR, ARCHIVE_CLIPS, ARCHIVE_MOVES, STAFF_TIP, heldCandle } from './wardens_a_archive_clips';
+import { gowned } from './force_kit';
 
 const NIGHT = cloth('#51515c', '#3a3a45', raw), NIGHTL = cloth('#6f6f7c', '#53535f', raw), LINING = cloth('#a19a94', '#827b78', raw), EDGE = cloth('#bdb6b0', undefined, { raw: true, noise: 0.15 }), HAT = { ...IRON, c: '#6a6c78', c2: '#4b4d59' } as Paint, HATL = { ...STEELD, c: '#9296a3', c2: '#747986' } as Paint, WAX: Paint = { c: '#e9dfc2', c2: '#cdbf9c', raw: true, noise: 0.08, glow: 0.2, ao: false }, WICK: Paint = { c: '#1c1822', raw: true, noise: 0, ao: false }, SMOKE: Paint = { c: '#3b3552', c2: '#7a7099', raw: true, noise: 0.1, ao: false, glow: 0.12 };
 const WARM = glow('#ffc766', 1, '#ffe7ad'), CHILL = glow('#a98bff', 1, '#dccfff'), GLOVE = cloth('#8b8597', '#6c677a', raw);
@@ -27,6 +28,7 @@ function snufferStaff(s: Sculpt, k: string) {
   for (const y of [-0.77, -0.12, 0.1, 0.55, y1 - 0.44]) band(s, [0, y, 0], [[-0.026, 0.026, 0.026], [-0.018, 0.041, 0.041], [0.018, 0.041, 0.041], [0.026, 0.026, 0.026]], y === -0.12 || y === 0.1 ? BRASS : HATL, k, 7, true);
 }
 
+const SKIRTED_CLIPS = gowned(ARCHIVE_CLIPS), SKIRTED = gowned(ARCHIVE_MOVES);
 export function archiveWarden(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.46, legL: 0.46, ankle: 0.1, foot: 0.17, hipW: 0.09, spine: 0.19, chest: 0.22, shW: 0.2, shH: 0.2, neckH: 0.25, neck: 0.1, armU: 0.37, armL: 0.36, head: 0.25 })); rig.pos[3 * 3 + 2] = 0.02; rig.pos[4 * 3 + 2] = 0.06;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, mid: V3 = [0, Y(0.5), 0];
@@ -103,7 +105,7 @@ export function archiveWarden(detail: number): FigureModel {
     else { P[C.L]! += 0.26 * q; P[C.L + 1]! += (0.98 + 0.03 * Math.sin(g.u * 40)) * q; P[C.L + 2]! -= 0.28 * q; P[C.head + 1]! += 0.5 * q; P[C.head + 2]! += 0.1 * q; P[C.head]! -= 0.1 * q; }
   };
   return {
-    key: 'archive_warden', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0, STAFF_TIP], extra, life, clips: ARCHIVE_CLIPS, moves: ARCHIVE_MOVES, dissolve: '#8f7fd0', wind: 1.5, opts: { grip2: 0.4, wide: 0.02, toeOut: 0.1, reach: STAFF_TIP },
+    key: 'archive_warden', geometry: s.finish(), rig, style: 'staff', height: 2.35, size: 1.02, bound: 3.2, tip: [0, 0, STAFF_TIP], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#8f7fd0', wind: 1.5, opts: { grip2: 0.4, wide: 0.02, toeOut: 0.1, reach: STAFF_TIP },
     veil: (act, u) => (act === 'sm_glide' ? (u < 1 ? 1 - ramp(u, 0.55, 0.96) : ramp(u, 1.05, 2.3)) : 1),
     stance: SIGMAR,
     gait: { swing: 0.06, swingR: 0.03, sway: 0.25, bob: 0.15, stride: 0.55, lean: 1.4, lift: 0.3 },
