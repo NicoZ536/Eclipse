@@ -34,7 +34,7 @@ const H = 1 / 60, MOST = 8;
 /** Fahrtwind: höchste Beschleunigung (m/s²) und Glättung je Schritt */ const GUST = 50, SOFT = 1 - Math.exp(-H * 40);
 /** So viel breiter als hoch wölbt sich ein Bein oder Rumpf unter dem Stoff: Auch die Bahnen daneben weichen aus */ const WIDE = 2.3;
 /** Am Rand steigt der Hügel gerade an statt senkrecht (Anteil der Wölbung): Sonst kippte Stoff, der dort aufliegt, immer wieder darüber und zitterte */ const RIM = 0.6, RIM_ROOT = Math.sqrt(RIM);
-/** So schnell darf ein Punkt am Körper höchstens wandern (m/s, Modellmaß). Beine sind langsamer; schneller ist nur Stoff, der von einem Bein abrutscht – das soll er sichtbar tun, nicht springen */ const SLIP = 6.5;
+/** So schnell darf ein Punkt am Körper höchstens wandern (m/s, Modellmaß). Beine sind langsamer; schneller ist nur Stoff, der von einem Bein abrutscht – das soll er sichtbar tun, nicht springen */ const SLIP = 6.5, /** … und so viel schneller, wenn ihn ein zurücktretender Fuß nach außen stößt: Sonst bliebe er hinter der Ferse zurück und sie stünde hindurch */ KICK = 3;
 /** Wehen: Im Fahrtwind läuft eine Welle den Stoff hinab und hebt ihn nach außen (Beschleunigung je m/s, bis zu diesem Tempo); an Roben, die schon die Beine bewegen, schwächer */ const WAVE = 3.4, WAVE_ROBE = 1.2, WAVE_TOP = 7;
 /** So schnell klingt der Flug des Umhangs ab (1/s) */ const FLIGHT_FADE = 6;
 /** Umhang und Haar schleppen in der Drehung nach: Zuschlag auf den seitlichen Fahrtwind */ const TRAIL = 2;
@@ -176,8 +176,8 @@ export class ChainSim {
       for (let j = 3; j <= end; j += 3) {
         const cx = x[j]! - m[9]!, cy = x[j + 1]! - m[10]!, cz = x[j + 2]! - m[11]!, lx = (m[0]! * cx + m[1]! * cy + m[2]! * cz) * q, ly = (m[3]! * cx + m[4]! * cy + m[5]! * cz) * q, lz = (m[6]! * cx + m[7]! * cy + m[8]! * cz) * q;
         if (pass) { seen[j] = lx; seen[j + 1] = ly; seen[j + 2] = lz; continue; }
-        const ux = lx - seen[j]!, uy = ly - seen[j + 1]!, uz = lz - seen[j + 2]!, l2 = ux * ux + uy * uy + uz * uz; if (l2 <= most * most) { seen[j] = lx; seen[j + 1] = ly; seen[j + 2] = lz; continue; }
-        const k = most / Math.sqrt(l2) - 1; late = true; x[j]! += (m[0]! * ux + m[3]! * uy + m[6]! * uz) * k; x[j + 1]! += (m[1]! * ux + m[4]! * uy + m[7]! * uz) * k; x[j + 2]! += (m[2]! * ux + m[5]! * uy + m[8]! * uz) * k;
+        const ux = lx - seen[j]!, uy = ly - seen[j + 1]!, uz = lz - seen[j + 2]!, l2 = ux * ux + uy * uy + uz * uz, kicked = s.cape && (m[0]! * ux + m[3]! * uy + m[6]! * uz) * m[12]! + (m[1]! * ux + m[4]! * uy + m[7]! * uz) * m[13]! + (m[2]! * ux + m[5]! * uy + m[8]! * uz) * m[14]! > 0, top = kicked ? most * KICK : most; if (l2 <= top * top) { seen[j] = lx; seen[j + 1] = ly; seen[j + 2] = lz; continue; }
+        const k = top / Math.sqrt(l2) - 1; late = true; x[j]! += (m[0]! * ux + m[3]! * uy + m[6]! * uz) * k; x[j + 1]! += (m[1]! * ux + m[4]! * uy + m[7]! * uz) * k; x[j + 2]! += (m[2]! * ux + m[5]! * uy + m[8]! * uz) * k;
       }
       if (!late) return; if (!pass) this.hold(s, x, s.over ? this.laid() : 0); // danach gilt für alle die neue Lage
     }
@@ -188,7 +188,7 @@ export class ChainSim {
     for (let j = 3; j <= n * 3; j += 3) { const x = rest[j]!, y = rest[j + 1]!, z = rest[j + 2]!; go[j] = a * x + d * y + g * z + u; go[j + 1] = b * x + e * y + h * z + v; go[j + 2] = c * x + f * y + i * z + w; } for (let j = 0; j < 15; j++) was[j] = m[j]!; if (s.woke) { s.woke = false; s.air.set(go); s.late.set(go); }
   }
   /** Hinaus aus dem Körper, dann Längen, Boden und Körpergrenze */
-  private fit(s: Sim, x: Float64Array) { if (s.collide) this.collide(s, x); if (s.cape) { const rod = this.bodies < this.caps.length; if (!s.collide || !s.near) this.lay(s, x); if (this.seated) this.seat(s, x); if (rod && this.rod(s, x)) { this.hold(s, x); this.lay(s, x); this.rod(s, x); /* die Gliedlänge nimmt einen Teil des Hubs zurück */ } } this.hold(s, x); }
+  private fit(s: Sim, x: Float64Array) { if (s.collide) this.collide(s, x); if (s.cape) { const rod = this.bodies < this.caps.length; if (!s.collide || !s.near) this.lay(s, x); const kicked = this.seated && this.seat(s, x), held = rod && this.rod(s, x); if (kicked || held) { this.hold(s, x); this.lay(s, x); if (kicked) this.seat(s, x); if (held) this.rod(s, x); /* die Gliedlänge nimmt einen Teil des Hubs zurück */ } } this.hold(s, x); }
   private advance() {
     const { sims } = this; this.t += H; for (let k = 0; k < 4; k++) { const a = this.t * BEATS[k]!; this.beat[k * 2] = Math.sin(a); this.beat[k * 2 + 1] = Math.cos(a); } this.lull = Math.sin(this.t * LULL);
     for (const s of sims) if (!s.still) this.swing(s); for (const s of sims) if (!s.still) this.tie(s);
@@ -297,10 +297,10 @@ export class ChainSim {
     for (let f = 1; f > 0.05 && count < 60; f -= step, count++) this.knob(count, d, hx + ax * f, hy + ay * f, hz + az * f, ROD * scale); return this.raise(s, x, count, share);
   }
   /** Gurt, Gesäß und Fersen liegen zwischen zwei Gelenken des Umhangs: Im Ausfall spannte sich das Glied dazwischen sonst durch sie hindurch */
-  private seat(s: Sim, x: Float64Array) {
-    const { capsAt: c, caps, scale, bodies } = this; this.knob(0, s.d, c[0]!, c[1]!, c[2]!, (caps[0]!.r + s.pad) * scale); let count = 1;
+  private seat(s: Sim, x: Float64Array): boolean {
+    const { capsAt: c, caps, scale, bodies } = this; this.knob(0, s.d, c[0]!, c[1]!, c[2]!, (caps[0]!.r + s.pad) * scale); this.raise(s, x, 1, s.stand); let count = 0;
     for (let q = 1, k = 6; q < bodies; q++, k += 6) if (caps[q]!.a === B.footL || caps[q]!.a === B.footR) this.knob(count++, s.d, c[k]!, c[k + 1]!, c[k + 2]!, caps[q]!.r * scale); // im Ausfall steht die Ferse des hinteren Stiefels hoch
-    this.raise(s, x, count, s.stand);
+    return this.raise(s, x, count, s.stand); // ob ein Fuß den Umhang hebt
   }
   /** Vorarbeit für `press` und `raise`: jeden Punkt in Querlage und Tiefe entlang der Außenrichtung zerlegen */
   private lay(s: Sim, x: Float64Array) {
