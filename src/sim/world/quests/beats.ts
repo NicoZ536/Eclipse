@@ -15,6 +15,7 @@ import type { World } from '../../World';
 import { fightIn, inRoom } from '../encounters';
 import type { Stage } from '../gen/stage';
 import { freeCompanion, order } from '../orders';
+import { WAY, hold } from '../shared';
 import type { QuestAim } from './registry';
 
 export type { BeatOpts } from '../../../data/chapters';
@@ -101,7 +102,7 @@ export function endBeat(w: World, b: Beat, quiet = false) {
   if (!quiet && b.opts.done) for (const p of w.players) w.toast(p.id, b.opts.done, 'good'); const t = targetOf(w, b); if (t) lockTarget(w, b, t);
 }
 /** Öffnet das Tor nach vorn */
-export function openWay(w: World, i: Interactable) { const g = w.state.gates.find((o) => o.id === i.data.gate); if (g?.closed) { g.closed = false; w.emit({ type: 'gate', gateId: g.id, closed: false }); } }
+export function openWay(w: World, i: Interactable) { const g = w.state.gates.find((o) => o.id === i.data.gate); if (g) hold(w, g, WAY, false); }
 export const targetOpen = (w: World, b: Beat): boolean => b.phase === 'done' || (b.phase === 'run' && !!defOf(b).open?.(w, b));
 function lockTarget(w: World, b: Beat, t: Interactable) { const wait = !targetOpen(w, b); if (!!t.data.wait !== wait) { if (wait) t.data.wait = true; else delete t.data.wait; } }
 
