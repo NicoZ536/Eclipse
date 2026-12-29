@@ -10,7 +10,7 @@ const LIVE: Record<LateFilmId, boolean> = {
   // Paket Z2
   b_citadel: false,
   // Paket Z1
-  b_valtheris: false,
+  b_valtheris: true,
   // Paket Z1
   b_woods: true,
   // Paket Z3
