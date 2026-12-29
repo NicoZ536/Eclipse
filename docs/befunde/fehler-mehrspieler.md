@@ -152,7 +152,15 @@ Zweig `claude/nach-mehrspieler`. Andere Startwerte, Karten und Zeitpunkte als ob
 | alle 45 Schritte | 64 % | 6 % | 60 % | 6 % | 4983 |
 | alle 90 Schritte | | | | | 3295 |
 
-Schneller handelt damit niemand, bei keiner Klasse. Weiter treffen auch nicht: Getroffen wird, wer wirklich dort steht, nur das Heranspringen richtet sich nach dem gesehenen Bild.
+Schneller handelt damit niemand, bei keiner Klasse.
+
+**Reichweite mit altem Bild.** Hier stand zuerst, niemand treffe damit weiter. Das war nicht gemessen und stimmt nicht ganz. Nachgemessen am Server (alle 40 Fähigkeiten, Gegner 3 m entfernt gesehen und dann um 0, 4, 8 und 20 m versetzt, einmal mit neuem, einmal mit altem Bild):
+
+- `chain_lightning` und `soul_bind` treffen das gewählte Ziel sofort und prüfen die Reichweite nur am gesehenen Ort. Mit altem Bild trafen sie auch den um 20 m versetzten Gegner, mit neuem nur bis 8 m Versatz. `markprey` wählt sein Ziel genauso, macht aber keinen Schaden und fällt deshalb in dieser Messung nicht auf.
+- `shadowstrike`, `execution` und `dance_of_darkness` treffen mit altem Bild seltener. Alle übrigen, die in der Messung Schaden machten, treffen gleich weit.
+- Ohne Aussage: `starfall`, `eclipse_nova` und `night_of_knives` trafen in diesem Aufbau auch den nicht versetzten Gegner nicht. Fähigkeiten ohne Schaden misst er nicht.
+
+Der Gewinn ist höchstens der Weg, den der Gegner seit dem genannten Bild gelaufen ist, und das Bild darf höchstens 1,5 s alt sein (`SIGHT`). Nicht geändert, siehe „Für den Lead“.
 
 **Eigene Figur, echte Fenster** (`netzprobe` zu viert, Endstand, Laufen und Kampf je 6 s; 50 ± 10, 120 ± 30, 120 ± 30 mit 1 % und 250 ± 60 ms mit 1 % Aussetzern): In 28 von 32 Messungen keine einzige Korrektur. Die übrigen vier (0,8 bis 3,5 m) fallen alle mit einer Rettung zusammen: Wer in einer Nische feststeckt, wird vom Spiel befreit, allein genauso (`sim/world/rescue`). Der Prüfroboter läuft blind im Kreis und gerät oft hinein. Die Probe nennt solche Fälle jetzt (`rettungen`).
 
@@ -173,6 +181,7 @@ Schneller handelt damit niemand, bei keiner Klasse. Weiter treffen auch nicht: G
 
 - **Funkloch über 0,75 s:** Ab dann läuft die Figur auf dem Server aus, danach gibt es eine Korrektur: 1,3 m nach einer Sekunde, 3 bis 4 m nach anderthalb. Kürzere Löcher merkt der Spieler nicht.
 - **Getrennt heißt geschützt:** Wer die Leitung kappt, ist bis zu 180 s unverwundbar. So ist es vorgesehen, ließe sich aber absichtlich nutzen. Unter Freunden halte ich das für richtig und habe nichts geändert.
+- **Kettenblitz und Seelenbindung treffen, was man sah:** Ist der Gegner seitdem weggelaufen, reichen sie um diesen Weg weiter. Wer die Bildangabe fälscht, kann das bis 1,5 s ausreizen. Für ehrliche Spieler mit langsamer Leitung ist es der Sinn der Regel, eine engere Grenze ließe ihre Treffer bei Aussetzern ins Leere gehen. Deshalb nicht geändert.
 - **Tests anderer Bereiche:** Auf dem zusammengeführten Stand scheitern 7 von 11 482, dieselben 7 auch auf `claude/kind-ptolemy-tos089` (4391e7ff) ohne meine Änderungen: `figures.durchblick.e` (fleet_captain, mist_witch), `figures.seabosses` (fc_fogstep), `meta.chapter.under` (Runas Schlüssel), `meta.chapters` und `meta.chapters23` (Text zu `valtheris_rifts` 157 statt 150 Zeichen), `missions.citadel` (cit_crystals). Nicht angefasst.
 - **Nicht prüfbar hier:** echte Telefone, Mobilfunk, Safari und Firefox.
 
