@@ -3,6 +3,7 @@
  * Dazu jede Verbindung und jeder Durchgangsraum ohne Umweg, weil der Wegweiser immer nur bis zum nächsten Raum zeigt.
  * Standard sind die Startwerte 1 bis 30 je Gebiet und frühere Problemfälle; WAYS=200 oder WAYS=1000-1200 prüft andere Bereiche (200 Karten: rund eine halbe Minute je Gebiet).
  */
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { spec } from './helpers';
 import { EXPEDITION_REGIONS } from '../src/contracts/ids';

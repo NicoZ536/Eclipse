@@ -39,10 +39,10 @@ export function generateLevel(spec: MapSpec): LevelMap {
   if (!spec.early) return finish(assemble(spec, bareLevel(spec)));
   // Früher Morgen: erst die Tageskarte aufräumen, danach weicht den Tüchern (und einer Tür samt ihrem Raum) nur, was neben ihnen steht
   const day = finish(bareLevel(spec)), map = assemble(spec, day), key = (i: { kind: string; x: number; z: number }) => `${i.kind} ${i.x} ${i.z}`, had = new Set(day.interactables.map(key)), fresh = map.interactables.filter((i) => !had.has(key(i)));
-  return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
+  return finish(map, { only: (p: { x: number; z: number }) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5) });
 }
 /** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
-export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)))));
+export const finish = (m: LevelMap, o: Omit<NonNullable<Parameters<typeof trim>[1]>, 'only'> & { only?: (p: { x: number; z: number }) => boolean } = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)), o.only)));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
 /** Dieselbe Karte ohne vereiste Tür */
 export function bareLevel(spec: MapSpec): LevelMap {
