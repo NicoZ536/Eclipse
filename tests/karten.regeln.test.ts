@@ -1,4 +1,5 @@
 /** Regeln, die den Karten nach dem Bau den letzten Schliff geben (gen/trim, firm, shore, regions/free_kit): was sich an fertigen Karten messen lässt. */
+import { buildField, slim } from '../src/render/environment/field';
 import { describe, expect, it } from 'vitest';
 import './helpers';
 import { GROUND, SOLID, type RegionId } from '../src/contracts/ids';
@@ -52,6 +53,15 @@ describe('Kartenregeln', () => {
     }
     expect(seen).toBeGreaterThan(300); expect(bad).toEqual([]); expect(crumbs).toEqual([]); /* Mitten in einem weiten Becken gibt es keine trockene Stelle in der Nähe */ expect(wetThings / things).toBeLessThan(0.02);
   }, 240000);
+  it('Feuer und Lager der Jagd brennen nie im Wasser', () => {
+    const bad: string[] = []; let seen = 0;
+    for (const c of questCases(11).filter((o) => /^(hunt|sanctum|woods)_/.test(o.name))) { const m = generateLevel(c.spec); for (const i of m.interactables) if (i.kind === 'campfire' || i.kind === 'hunt_camp') { seen++; if (open(m, i as never) && m.ground[cell(m, i.x, i.z)] === GROUND.shallow) bad.push(`${c.name}: ${i.kind} ${i.x.toFixed(1)},${i.z.toFixed(1)}`); } }
+    expect(seen).toBeGreaterThan(15); expect(bad).toEqual([]);
+  }, 60000);
+  it('schmale Kanäle behalten ihr Bett: Ihr Grund liegt überall unter dem Wasserspiegel', () => {
+    const m = generateLevel(questCases(11).find((c) => c.name.startsWith('sanctum_oracle@'))!.spec), f = buildField(m), lane = slim(m.w, m.h, (i) => !!m.solid[i] && f.near[i] === SOLID.water), bad: string[] = []; let seen = 0;
+    lane.forEach((v, i) => { if (!v) return; seen++; const x = (i % m.w) + 0.5, z = Math.floor(i / m.w) + 0.5; if (f.heightAt(x, z) > -0.3) bad.push(`${x},${z}`); }); expect(seen).toBeGreaterThan(60); expect(bad).toEqual([]);
+  });
   it('Gleise brechen nicht: Zwei Stücke in einer Flucht liegen nie knapp nebeneinander', () => {
     const bad: string[] = []; let pairs = 0;
     for (const { name, m } of maps().concat(questCases(7).filter((c) => /^(chain_rivets|doors_links|ash_pay)@/.test(c.name)).map((c) => ({ name: c.name, m: generateLevel(c.spec) })))) {

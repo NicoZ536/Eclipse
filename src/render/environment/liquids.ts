@@ -6,7 +6,7 @@ import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import { standNow } from '../core/size';
 import type { GameSession } from '../../contracts/app';
 import { WARN } from '../../sim/world/sea/clock';
-import type { Field } from './field';
+import { slim, type Field } from './field';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import { reachOf } from './borders/quay';
 import { TileSheet, type Tile } from './tileSheet';
@@ -33,7 +33,7 @@ const TAIL = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\
 /** Offene See: Kantenlänge der großen Felder, Abstand vom Ufer */ const BLOCK = 4, OPEN = 10;
 const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn; uniform sampler2D uEdgeMap;
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(P*.117-t*vec2(.011,.005)), c=nz(P*.29+t*vec2(.013,.02));
- /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), q=max(s-.17,0.)+(a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big), qw=fwidth(q)+.01;
+ /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), calm=smoothstep(.6,1.9,vSize); /* schmale Kanäle: Die Tiefe schwankt dort kaum, sonst zerfiele ihre Mitte in dunkle Flecken */ float q=max(s-.17,0.)+((a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big))*mix(.12,1.,calm), qw=fwidth(q)+.01;
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float ll=dot(loc,vec3(.33));
  float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float shoal=smoothstep(-.1,.4,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.);
  vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q)); /* Mitte eines Teichs: dieselbe Kühlung wie das Flachwasser ringsum (ground.ts), sonst liegt sie als brauner Fleck darin */ col*=mix(vec3(1.),vec3(.78,.96,1.2),smoothstep(-3.6,-1.6,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.)*(1.-big));
@@ -54,7 +54,7 @@ void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(
  vec3 rl=worldLight(vec3(P.x+(b-.5)*3.,0.,P.y+(c-.5)*3.),vec3(0.,1.,0.)); float rm=max(rl.r,max(rl.g,rl.b)); /* entsättigt: sonst stehen rote Striche im Wasser */ o+=mix(vec3(rm*.8),rl,.45)*smoothstep(.1,.35,rm)*inkLine(ph*1.5+b*2.,.32)*.4;
 #endif
  // Ufersaum: heller, gezackter Streifen mit Tuschekante
- float f=s+(c-.5)*.55+sin(t*.8+a*9.)*.06; float fw=fwidth(f)+.01; float g=vSd-.08+(c-.5)*.4+(b-.5)*.3; if(g<-.03) discard; /* sonst endet der Saum an den geraden Zellkanten des Netzes */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*.7*(1.-shoal)); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8*(1.-shoal*.75));
+ float f=s*mix(2.2,1.,calm)+((c-.5)*.55+sin(t*.8+a*9.)*.06)*mix(.3,1.,calm); float fw=fwidth(f)+.01; float g=vSd-.08+((c-.5)*.4+(b-.5)*.3)*mix(.3,1.,calm); if(g<-.03) discard; /* sonst endet der Saum an den geraden Zellkanten des Netzes */ o=mix(o,hi,(1.-smoothstep(.16-fw,.16+fw,f))*.7*(1.-shoal)); o=mix(o,uInk,(1.-smoothstep(.0,fw*1.6+.012,abs(f-.19)))*.8*(1.-shoal*.75));
  o+=uAccent*uMood.x*crest*.35; o=mix(o,uFogDeep*1.2,smoothstep(12.,20.,vSd)*.6);
  gl_FragColor=vec4(worldFog(o,vec3(P.x,-.1,P.y)),1.);${TAIL}}`;
 
@@ -116,8 +116,12 @@ export function shoreOf(c: EnvCtx, fill: number = SOLID.water, /** Zellen, die b
     for (let z = h - 1; z >= 0; z--) for (let x = w - 1; x >= 0; x--) { const i = z * w + x; o[i] = Math.min(o[i]!, g(x + 1, z, 1), g(x, z + 1, 1), g(x + 1, z + 1, S), g(x - 1, z + 1, S)); } return o; };
   const a = chamfer(1), b = chamfer(0); let sd = new Float32Array(n); for (let i = 0; i < n; i++) sd[i] = wet[i] ? a[i]! - 0.5 : 0.5 - b[i]!;
   for (let p = 0; p < 2; p++) { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, m = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += sd[Z * w + X]! * k; m += k; } o[z * w + x] = s / m; } sd = o; }
+  // Zwei Felder breite Kanäle glättet das fast weg: Ihre Mitte bleibt Wasser, sonst stünde dort nackter Grund mit ein paar Lachen
+  const lane = slim(w, h, (i) => !!wet[i]); for (let i = 0; i < n; i++) if (lane[i] && solid[i] && near[i] === fill) sd[i] = Math.max(sd[i]!, 0.9);
   // zusammenhängende Gewässer und ihre Größe
   const size = new Float32Array(n), seen = new Uint8Array(n); for (const s of q) { if (seen[s]) continue; seen[s] = 1; const comp = [s]; let mx = 0; for (let k = 0; k < comp.length; k++) { const i = comp[k]!, x = i % w, z = (i / w) | 0; mx = Math.max(mx, sd[i]!); for (let d = 0; d < 8; d += 2) { const X = x + D4[d]!, Z = z + D4[d + 1]!, j = Z * w + X; if (X >= 0 && Z >= 0 && X < w && Z < h && wet[j] && !seen[j]) { seen[j] = 1; comp.push(j); } } } for (const i of comp) size[i] = mx; }
+  // Ein schmaler Arm eines großen Gewässers (Kanal, Ringbecken) ist so flach, wie er breit ist
+  const ARM = [1.1, 2.1] as const, reach = 3; for (let i = 0; i < n; i++) { if (!wet[i] || sd[i]! >= ARM[1] || size[i]! < ARM[1]) continue; if (lane[i]) { size[i] = 0.9; continue; } const x = i % w, z = (i / w) | 0; let d = 0; for (let Z = Math.max(0, z - reach); Z <= Math.min(h - 1, z + reach); Z++) for (let X = Math.max(0, x - reach); X <= Math.min(w - 1, x + reach); X++) if (wet[Z * w + X]) d = Math.max(d, sd[Z * w + X]!); const t = Math.min(1, Math.max(0, (d - ARM[0]) / (ARM[1] - ARM[0]))); size[i] = d + (size[i]! - d) * t; }
   const cell = (x: number, z: number) => Math.min(h - 1, Math.max(0, Math.floor(z))) * w + Math.min(w - 1, Math.max(0, Math.floor(x)));
   const at = (x: number, z: number) => { x = Math.min(w - 1.001, Math.max(0, x - 0.5)); z = Math.min(h - 1.001, Math.max(0, z - 0.5)); const X = x | 0, Z = z | 0, u = x - X, v = z - Z, i = Z * w + X; return (sd[i]! * (1 - u) + sd[i + 1]! * u) * (1 - v) + (sd[i + w]! * (1 - u) + sd[i + w + 1]! * u) * v; };
   const r: Shore = { wet, sd, size, at, isWet: (x, z) => !!wet[cell(x, z)] }; memo.set(slot, r); return r;

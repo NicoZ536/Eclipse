@@ -11,7 +11,7 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 80, date: '2026-12-29', lines: [
     'Große Fehlersuche: Jede Figur, Karte, Seite und jeder Auftrag wurde einzeln geprüft.',
-    'Waffen und Kleidung sitzen in Bewegung fester, Füße und Hände springen nicht mehr.',
+    'Der Kopf des Hohlen Hirschs ist nicht mehr verzogen, Waffen und Kleidung sitzen überall fester.',
     'Nichts steht mehr ineinander, und Warnflächen zeigen genau, wo es gefährlich wird.',
     'Alle Aufträge sind mit jeder Klasse und zu viert durchgespielt und ausgeglichen.',
     'Klänge und Umgebung sind neu abgemischt, das Spiel braucht weniger Speicher.',

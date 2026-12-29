@@ -1,5 +1,6 @@
 /** Schlechte Leitung: Die eigene Figur steht beim Server dort, wo ihr Browser sie vorhersagte. Die Leitung ist hier geordnet wie der WebSocket über TCP; ein Aussetzer hält alles dahinter auf. */
 import { describe, expect, it } from 'vitest';
+import { Clock } from '../server/rooms/clock';
 import { BTN, type PlayerInput } from '../src/contracts/sim';
 import { Writer, encodeInputs } from '../src/net/protocol';
 import { emptyInput } from '../src/sim/World';
@@ -57,6 +58,21 @@ describe('Schlechte Leitung', () => {
     const r = rig(line(250, 40), 'guardian'), way = (t: number) => ({ mx: Math.sin(t * 1.3), mz: Math.cos(t * 1.3) }); r.run(2); const c = r.client as any, l: number[] = [], f = c.reconcile.bind(c); c.reconcile = (s: unknown) => { const { x, z } = c.me; f(s); const e = Math.hypot(c.me.x - x, c.me.z - z); if (e > 0.03) l.push(e); };
     const t = r.transport(), receive = t.onFast!, kept: Uint8Array[] = []; r.run(1, way); t.onFast = (b) => kept.push(b); r.run(1, way); t.onFast = receive; for (const b of kept) receive(b); r.run(3, way);
     expect(l.length, 'das Loch war länger als die Wartezeit').toBeGreaterThan(0); expect(l.length).toBeLessThan(5); expect(l.reduce((a, b) => a + b, 0)).toBeLessThan(2);
+  });
+  it('versetzt niemanden, wenn der Dienst selbst Schritte auslässt', () => {
+    // Über 100 ms Rückstand verfallen (server/rooms/clock). Die Eingaben dieser Zeit verfielen mit: 0,7 m nach 0,2 s, 2,9 m nach 0,7 s
+    const r = rig(line(120, 20), 'guardian'), way = (t: number) => ({ mx: Math.sin(t * 1.3), mz: Math.cos(t * 1.3) }); r.run(2); const a = shifted(r), step = r.room.step.bind(r.room); let skip = 0;
+    r.room.step = () => { if (!skip) return step(); if (!--skip) r.room.late(30); }; r.run(1, way); skip = 30; r.run(3, way); expect(a()).toBeLessThan(0.1);
+  });
+  it('meldet verfallene Zeit an alle Welten', async () => {
+    const late: number[] = [], c = new Clock(() => true, () => {}, (n) => late.push(n)), nap = (ms: number) => new Promise((ok) => setTimeout(ok, ms)); c.start(); await nap(40);
+    for (const end = performance.now() + 400; performance.now() < end; ); await nap(40); c.stop(); // so lange kam der Hauptfaden zu nichts
+    expect(late.reduce((a, b) => a + b, 0)).toBeGreaterThan(15); expect(c.dropped).toBeGreaterThan(250);
+  });
+  it('lässt auch von wenigen Millimetern nichts übrig', () => {
+    // Der Ort ging auf Zentimeter gerundet hinaus, und erst ab 3 cm wurde berichtigt: Aus dem Rest wurde an Ecken ein Sprung
+    const r = rig(line(120, 20), 'shade'); r.run(2); const p = r.link.player, c = r.client as any; p.x += 0.004; p.z -= 0.003; r.run(1, () => ({ mx: 0.4 })); let rest = 0;
+    r.run(3, (t) => ({ mx: Math.sin(t * 2) * 0.6, mz: Math.cos(t * 2) * 0.6 }), () => { const h = c.hist.find((q: any) => q.seq === (r.link as any).consumed); if (h) rest = Math.max(rest, Math.hypot(h.x - p.x, h.z - p.z)); }); expect(rest).toBeLessThan(0.001);
   });
   it('kennt die Abklingzeiten genau so wie der Server, auch nach Aussetzern', () => {
     // vorher auf Zehntel gerundet und nach geschätzter Uhr: An der Grenze setzte das Gerät eine Fähigkeit ein, die der Server ablehnte, und umgekehrt

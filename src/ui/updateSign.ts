@@ -9,7 +9,7 @@ import './styles/update.css';
 export const signShown = (s: UpdateSign, screen: ScreenId) => (s === 'available' ? screen === 'game' : s === 'loading' && screen === 'title');
 /**
  * Hinweis am oberen Bildschirmrand auf eine neue Fassung. Im Spiel erscheint er beim Fund und bei jeder Rückkehr in die Basis,
- * hält nichts an und lässt sich wegtippen; im Hauptmenü steht er, solange geladen wird.
+ * hält nichts an, wartet hinter Fenstern und Gesprächen (er läge auf ihren Reitern) und lässt sich wegtippen; im Hauptmenü steht er, solange geladen wird.
  */
 export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schließens */ tap: () => void = () => {}): (s: UpdateSign) => void {
   const ring = loadRing(), title = h('b'), text = h('span'), close = h('button.us-x', { type: 'button', 'aria-label': 'Hinweis schließen', onclick: () => { tap(); hide(); } }, '×'), el = h('div.update-sign', { role: 'status', 'aria-live': 'polite' }, ring, h('div.us-t', title, text), close);
@@ -21,6 +21,6 @@ export function updateSign(root: HTMLElement, app: AppApi, /** Klang des Schlie�
   };
   app.on('screen', show); app.on('session', (s) => { if (s?.state.run.phase === 'hub') show(); });
   let old = false; app.social.on('change', () => { const was = old; if ((old = !!app.social.outdated) && !was) show(); }); // die Leitung bricht erst nach dem Fund ab: noch einmal sagen, jetzt mit den Folgen
-  app.on('frame', ({ dt }) => { if (left > 0 && state === 'available' && (left -= dt) <= 0) hide(); });
+  app.on('frame', ({ dt }) => { if (left > 0 && state === 'available' && !root.classList.contains('busy') /* hinter Fenster und Gespräch wartet er */ && (left -= dt) <= 0) hide(); });
   return (s) => { state = s; show(); };
 }

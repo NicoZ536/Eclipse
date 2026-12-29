@@ -1,3 +1,4 @@
+import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import { input, run, setupFor, world } from './helpers';
 import { arenaWorld, fight, hero } from './ai.bot';
@@ -36,7 +37,7 @@ describe('Verlassen und Beitreten im Kampf', () => {
   it('kommende und wartende Gegner schrumpfen, lebende bleiben, wie sie sind', () => {
     const { w, all } = group(4, { empty: false }), k = key(w); for (const h of all) put(h, k.x, k.z); tough(all); run(w, 0.4); const f = fightsOf(w).find((q) => q.roomId === k.id)!, coming = f.waves.slice(f.wave).map((l) => l.length), foes = f.ids.map((id) => w.actor(id)!), hp = foes.map((a) => a.stats.maxHp);
     w.removeActor(all[3]!.id); w.removeActor(all[2]!.id); expect(foes.map((a) => a.stats.maxHp)).toEqual(hp); f.waves.slice(f.wave).forEach((l, i) => { expect(l.length).toBeLessThanOrEqual(PARTY[2].maxWave); expect(l.length).toBeLessThanOrEqual(coming[i]!); expect(l.length).toBeGreaterThan(1); }); expect(f.waves.at(-1)!.filter((s) => s.elite).length).toBeLessThanOrEqual(PARTY[2].keyElites + 1);
-    for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true); expect(w.state.gates.filter((g) => g.roomId === k.id).some((g) => g.closed)).toBe(false);
+    for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true); expect(w.state.gates.filter((g) => bars(g, k.id)).some((g) => g.closed)).toBe(false);
   });
   it('der Erste darf gehen: Lauf, Ziel und Kämpfe hängen an keinem Platz', () => { const { w, all } = group(4, { empty: false }), k = key(w); tough(all); w.removeActor(all[0]!.id); run(w, 0.5); expect(w.state.run.goal).not.toBeNull(); for (const h of all.slice(1)) put(h, k.x, k.z); run(w, 0.4); const f = fightsOf(w).find((q) => q.roomId === k.id)!; expect(f.locked).toBe(true); for (let i = 0; i < 60 && !f.done; i++) { slay(w); run(w, 0.2); } expect(f.done).toBe(true); });
   it('geht ein Siegelhalter, zählt der Rest; ein Getrennter hält kein Siegel', () => {
@@ -68,7 +69,7 @@ describe('Fallen, Aufhelfen, Niederlage', () => {
 
 describe('Räume, Dialoge, Ziele', () => {
   it.each([2, 3, 4])('zu %i: der erste im Siegelraum holt nach der Frist alle nach, keiner steht im anderen oder vor dem Tor', (n) => {
-    for (const region of ['woods', 'valtheris', 'ashlands'] as const) { const { w, all } = group(n, { region, empty: false }), k = key(w); tough(all); put(all.at(-1)!, k.x, k.z); for (let i = 0; i < 27 * 60 && !w.state.gates.some((g) => g.roomId === k.id && g.closed); i++) w.step(); for (let i = 0; i < n; i++) { const a = all[i]!; expect(Math.hypot(a.x - k.x, a.z - k.z), region).toBeLessThan(k.r); for (let j = 0; j < i; j++) expect(Math.hypot(a.x - all[j]!.x, a.z - all[j]!.z), `${region} ${i}/${j}`).toBeGreaterThan(n > 2 ? 0.45 : 0); } expect(w.state.gates.some((g) => g.roomId === k.id && g.closed)).toBe(true); }
+    for (const region of ['woods', 'valtheris', 'ashlands'] as const) { const { w, all } = group(n, { region, empty: false }), k = key(w); tough(all); put(all.at(-1)!, k.x, k.z); for (let i = 0; i < 27 * 60 && !w.state.gates.some((g) => bars(g, k.id) && g.closed); i++) w.step(); for (let i = 0; i < n; i++) { const a = all[i]!; expect(Math.hypot(a.x - k.x, a.z - k.z), region).toBeLessThan(k.r); for (let j = 0; j < i; j++) expect(Math.hypot(a.x - all[j]!.x, a.z - all[j]!.z), `${region} ${i}/${j}`).toBeGreaterThan(n > 2 ? 0.45 : 0); } expect(w.state.gates.some((g) => bars(g, k.id) && g.closed)).toBe(true); }
   });
   it('jeder wählt seinen Segen selbst; Gefallene und Getrennte halten die Gruppe nicht auf', () => {
     const { w, all } = group(4); for (const h of all) offerBoons(w, h.id, { title: 'Probe' }); const d = new Map<number, DialogSpec>(); for (const e of w.drain()) if (e.type === 'dialog') d.set(e.playerId, e.dialog); expect(d.size).toBe(4); expect(new Set([...d.values()].map((x) => x.id)).size).toBe(4);

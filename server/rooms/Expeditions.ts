@@ -92,6 +92,7 @@ export class MissionList implements Expeditions {
   /** nur für Prüfungen (e2e/dienst.ts) */ worlds() { return [...this.list].map((m) => m.world.world); }
 
   step(): boolean { let ran = false; for (const m of [...this.list]) if (m.step()) ran = true; return ran; }
+  late(steps: number) { for (const m of this.list) m.world.late(steps); }
   care(every: number) { this.every = every; for (const m of [...this.list]) { m.world.every = every; try { m.care(); } catch (e) { m.crash('Fristen', e); } } }
   async halt() { await Promise.allSettled([...this.list].map((m) => m.halt())); }
 }

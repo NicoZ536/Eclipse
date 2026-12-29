@@ -58,9 +58,9 @@ export class Notices {
   }
   private tick() { this.occupied(!!this.ui.app.social.embark); const now = serverNow(this.ui.app.social); let over = false; for (const c of this.cards) { if (c.until === Infinity) continue; const left = (c.until - now) / 1000; over ||= left <= 0; c.ring?.style.setProperty('--f', String(Math.max(0, Math.min(1, left / c.span)))); const sec = c.el.querySelector('.soc-sec'); if (sec) sec.textContent = String(secondsLeft(c.until, now)); } if (over) queueMicrotask(() => this.sync()); }
 
-  private card(glyph: string, title: string, sub: string, acts: (HTMLElement | null)[], timed: boolean, /** gesprochen, falls anders als gezeigt */ spoken = `${title}. ${sub}`) {
+  private card(glyph: string, title: string, sub: string, acts: (HTMLElement | null)[], timed: boolean, /** gesprochen, falls anders als gezeigt */ spoken = `${title}. ${sub}`, /** Dieselbe Frage steht auch im Fenster „Freunde“: Dort läge die Karte über ihr */ listed = true) {
     const ring = timed ? dial() : null;
-    return { ring, say: spoken, el: h('div.soc-card', { role: 'group', 'aria-label': spoken }, h('span.soc-dial', ring ?? loadRing(), icon(glyph), timed ? h('b.soc-sec.tnum', { 'aria-hidden': 'true' }) : null), h('span.soc-who', nameTag(title), sub ? h('small', sub) : null), h('span.soc-acts', acts)) };
+    return { ring, say: spoken, el: h('div.soc-card', { class: listed ? 'listed' : '', role: 'group', 'aria-label': spoken }, h('span.soc-dial', ring ?? loadRing(), icon(glyph), timed ? h('b.soc-sec.tnum', { 'aria-hidden': 'true' }) : null), h('span.soc-who', nameTag(title), sub ? h('small', sub) : null), h('span.soc-acts', acts)) };
   }
   private invite(i: Parameters<typeof accept>[1]) {
     const t = inviteText(i), { ui } = this, no = iconBtn(ui, 'close', `Einladung von ${i.from.name} ablehnen`, () => ui.app.social.answerInvite(i.id, false));
@@ -76,6 +76,6 @@ export class Notices {
   }
   private told: Busy | null = null;
   private wait(w: NonNullable<Ui['app']['social']['waiting']>) {
-    const { ui } = this; return this.card('duo', w.kind === 'you' ? 'Gleich geht es los' : 'Verstärkung kommt', waitText(w), [w.kind === 'you' ? iconBtn(ui, 'close', 'Nicht mehr warten', () => ui.app.social.joinRun(false)) : null], false);
+    const { ui } = this; return this.card('duo', w.kind === 'you' ? 'Gleich geht es los' : 'Verstärkung kommt', waitText(w), [w.kind === 'you' ? iconBtn(ui, 'close', 'Nicht mehr warten', () => ui.app.social.joinRun(false)) : null], false, undefined, false);
   }
 }

@@ -19,7 +19,7 @@ export const WORLD: Record<string, string> = {
   ...all('trägt handover.ts', 'lastKind pity talkTurn loreRead runes events storyBefore keysLeft level arrived spawned'),
   ...all('entsteht aus dem Spielstand der Figur', 'story reward xpRate synPower'),
   ...all('Fahrlinie und Platz des Wagens: folgen aus der Karte und der Strecke im Merker', 'haul lane laneDraft'),
-  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled pilot dawn lastTrace helped markRooms beats namedElite keepGate catch'),
+  ...all('Auftrag: resumeQuest stellt ihn nach Zielen und Merker wieder her', 'chase chasers freed escort dark hold salvage sled pilot dawn lastTrace helped markRooms beats namedElite keepGate catch'), ...all('gemeinsame Tore: wer sie zuhält, folgt aus der Karte, dem Bosstor und den fertigen Abläufen (world/shared.ts)', 'gateHeld'),
   ...all('Höhepunkt eines Auftrags: Er schmückt nur und entscheidet nichts. Was vor dem Umzug geschah, geschieht nicht noch einmal (sim/world/quests/moments)', 'scene moment hush foretold snapped drip prayer shards shattered rock tilt lean bloom bell petals jets sheets lamp purse coins sting fall'),
   ...all('Kampf oder Boss: nur in Ruhe zieht jemand um', 'fights doorRaid order bossCheckT bossDown bossKnown bossLock bossOrbs bossPhase intro introT introLine exit endingT firstWin ghostsFade snuffed rescueT squadKey squadOn wasGroup forsaken seal'),
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT wadeT watt huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),

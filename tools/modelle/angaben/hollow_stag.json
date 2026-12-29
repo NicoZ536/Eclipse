@@ -6,7 +6,7 @@
   "without": ["wpn*", "cape*", "drape*", "mane*", "loin*", "beard*", "moss*", "tail*"],
   "triangles": [6900, 3600, 2000],
   "rotate": [0, -29.4, 0],
-  "skeleton": {"bones": {"bone_17": "head", "bone_18": "head", "bone_20": "head", "bone_21": "head", "bone_22": "head", "bone_23": "head", "bone_24": "head", "bone_25": "head", "bone_26": "head", "bone_27": "head", "tripo::1_Left_Limb_0": "backRU", "bone_43": "backRU", "bone_42": "backRU", "tripo::1_Right_Limb_0": "backRU"}, "own": ["frontR*", "backR*"]},
+  "skeleton": {"bones": {"tripo::Head_3": "head", "tripo::Head_2": "head", "bone_17": "jaw", "bone_18": "head", "bone_20": "head", "bone_21": "head", "bone_22": "head", "bone_23": "head", "bone_24": "head", "bone_25": "head", "bone_26": "head", "bone_27": "head", "tripo::1_Left_Limb_0": "backRU", "bone_43": "backRU", "bone_42": "backRU", "tripo::1_Right_Limb_0": "backRU"}, "own": ["frontR*", "backR*"], "turn": { "tripo::Spine_5": 13, "tripo::Spine_6": 22, "tripo::Head_0": 8, "tripo::Head_1": 7 }, "turnAbove": [0.95, 1.2]},
   "pose": {"joints": {"frontRU": [-0.16, 1.2, 0.6], "frontRM": [-0.205, 0.57, 0.46], "frontRF": [-0.215, 0.18, 0.46], "backRU": [-0.17, 1.15, -0.42], "backRM": [-0.145, 0.66, -0.69], "backRF": [-0.16, 0.24, -0.81]}},
   "areas": [
     {"color": "#ac9874", "within": 0.45, "paint": "#c9b994", "box": [[-1.2, 1.86, 0.2], [1.2, 3, 1.8]], "bones": ["head"]},

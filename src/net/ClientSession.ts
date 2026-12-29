@@ -23,6 +23,7 @@ const HOLD = 20;
 /** Sekunden ohne Schnappschuss, ab denen die eigene Figur ausläuft: Der Server hält sie dann auch an, sonst spränge sie danach um Meter zurück. */
 const FADE = 0.4;
 /** Rundung von Energie und Ausdauer im Schnappschuss (Anteil am Höchstwert); Kleineres ist keine Abweichung */ const GRAIN = 1.5 / 255;
+/** Ab hier gilt der Ort als abweichend (m): Auch Millimeter führen an einer Ecke irgendwann auf die andere Seite */ const EXACT = 5e-4;
 /** Rundung der Abklingzeiten auf der Leitung (s) */ const COOL_GRAIN = 0.012;
 /** Gegner bis hierher (m) kennt die Vorhersage */ const AROUND = 9;
 /** Eigene Treffer zeigt der Browser, sobald sie eintreffen, statt sie wie das Bild der anderen zurückzuhalten. Kommen so viele Nachrichten ohne ein Bild dazwischen, stand die Seite: Dann gilt wieder die Reihe. */ const PROMPT = 10;
@@ -90,9 +91,9 @@ export class ClientSession implements GameSession {
     const f = s.actors.get(this.localId); if (!f) return; const m = this.me; m.hp = f.hp; m.shield = f.shield; m.ult = f.ult; m.poise = f.poise * m.maxPoise;
     if (s.ack <= this.ack && this.ack) return; this.ack = s.ack;
     let done = 0; while (done < this.pendingInputs.length && this.pendingInputs[done]!.seq <= s.ack) done++; if (done) this.pendingInputs.splice(0, done); const i = this.hist.findIndex((h) => h.seq === s.ack), h = this.hist[i];
-    if (!h) { if (!this.hist.length || hypot(f.x - m.x, f.z - m.z) > 3) this.snapTo(f.x, f.z, f.f); return; }
-    this.hist.splice(0, i); this.coolDown(s.time); const ex = f.x - h.x, ez = f.z - h.z, e = hypot(ex, ez);
-    if (e > 0.03) { const { x, z } = m; this.replay(f.x, f.z); if (e < 3) { this.offX += x - m.x; this.offZ += z - m.z; } else this.offX = this.offZ = 0; }
+    if (!h) { if (!this.hist.length || hypot(s.x - m.x, s.z - m.z) > 3) this.snapTo(s.x, s.z, f.f); return; }
+    this.hist.splice(0, i); this.coolDown(s.time); const ex = s.x - h.x, ez = s.z - h.z, e = hypot(ex, ez);
+    if (e > EXACT) { const { x, z } = m; this.replay(s.x, s.z); if (e < 3) { this.offX += x - m.x; this.offZ += z - m.z; } else this.offX = this.offZ = 0; }
     // Energie und Ausdauer wie der Ort: Verglichen wird mit dem, was zu dieser Eingabe vorhergesagt war. Der heutige Wert ist dem Schnappschuss um den ganzen Weg der Leitung voraus.
     const de = f.energy * m.stats.maxEnergy - h.energy, ds = f.stamina * m.stats.maxStamina - h.stamina, el = Math.abs(de) > m.stats.maxEnergy * GRAIN, sl = Math.abs(ds) > m.stats.maxStamina * GRAIN;
     if (el || sl) { for (const q of this.hist) { if (el) q.energy += de; if (sl) q.stamina += ds; } if (el) m.energy = clamp(m.energy + de, 0, m.stats.maxEnergy); if (sl) m.stamina = clamp(m.stamina + ds, 0, m.stats.maxStamina); }
@@ -191,7 +192,7 @@ export class ClientSession implements GameSession {
     const m = this.me; m.stats = structuredClone(a.stats); m.maxPoise = a.maxPoise; m.level = a.level; m.potions = a.potions; m.radius = a.radius;
     if (a.dead !== m.dead || a.downed !== m.downed) {
       m.dead = a.dead; m.downed = a.downed; m.action = null; m.guarding = false; m.y = 0; m.mem.dash = undefined; if (a.dead) playAnim(m, 'death'); else if (a.downed) playAnim(m, 'downed'); else playAnim(m, 'revive', 0.8);
-      const f = this.snaps[this.snaps.length - 1]?.actors.get(this.localId); if (f) this.snapTo(f.x, f.z, f.f);
+      const l = this.snaps[this.snaps.length - 1], f = l?.actors.get(this.localId); if (f) this.snapTo(l!.x, l!.z, f.f);
     }
     const ac = a.mem.ac; if (ac && (ac.id === 'stagger' || ac.id === 'hit') && ac.start > this.lastStagger) { this.lastStagger = ac.start; this.stagger(ac); }
   }
