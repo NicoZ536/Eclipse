@@ -72,7 +72,7 @@ reg(Abilities,
   heavy('tw_aim', 'Anlegen und zielen', 24, 2.2, 1.5, { ...shotAt('aim'), turn: 1.7, onActive: ({ w, a, aim }) => fire(w, a, aim, 2.1) }),
   // Im Versteck folgt gleich der zweite Bolzen, für den Nächsten.
   heavy('tw_snap', 'Zweiter Bolzen', 24, 1.2, 5, { ...shotAt('aim'), turn: 2.4, onActive: ({ w, a, aim }) => fire(w, a, aim, 1.5) }),
-  heavy('tw_volley', 'Bolzenfächer', 11, 0.85, 5, { anim: 'bow', turn: 2.6, recover: 0.6, telegraph: { k: 'cone', r: 4.5, arc: 1.1 }, onActive: ({ w, a, aim }) => fan(w, a, wild(a) ? 7 : 5, wild(a) ? 1.5 : 1.1, { look: 'watch_bolt', element: 'physical', dir: aim, speed: 13, dmg: 0.6, radius: 0.28, life: 1.4 }) }),
+  heavy('tw_volley', 'Bolzenfächer', 11, 0.85, 5, { anim: 'bow', turn: 2.6, recover: 0.6, telegraph: { k: 'cone', r: 4.5, arc: 1.5 }, onActive: ({ w, a, aim }) => fan(w, a, wild(a) ? 7 : 5, wild(a) ? 1.5 : 1.1, { look: 'watch_bolt', element: 'physical', dir: aim, speed: 13, dmg: 0.6, radius: 0.28, life: 1.4 }) }),
   heavy('tw_butt', 'Kolbenstoß', 2.8, 0.8, 3, { anim: 'heavy', turn: 2.6, recover: 0.5, hits: [{ at: 0.04, shape: { k: 'cone', r: 3.4, arc: 1.9 }, damage: 1, heavy: true, knockback: 3.4 }] }),
   // Springt an einen fernen Platz; wo sie stand, liegen Krähenfüße.
   heavy('tw_shift', 'Stellung wechseln', 4, 0.8, 11, { anim: 'leap', aim: 'self', turn: 0, active: 0.7, recover: 0.4, telegraph: { k: 'circle', r: 2 }, tags: ['leap'], onActive: ({ w, a, def, target }) => { area(w, a, { x: a.x, z: a.z, shape: { k: 'circle', r: 2 }, look: 'caltrops', element: 'physical', arm: 0.5, life: 6, every: 0.8, dmg: 0.22, status: [{ id: 'slow', dur: 1.2 }] }); const e = escape(w, a, target ?? arenaOf(w, a), 8); if (e.d > 0.5) dash(a, e.dir, e.d, def.active, 2); } }),

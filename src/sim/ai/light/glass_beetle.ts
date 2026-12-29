@@ -16,7 +16,7 @@ const shell: EffectDef = { id: 'light_shell', incoming: ({ w, a, source }) => {
 } };
 reg(Abilities,
   foe('gb_pincer', 'Zangenbiss', 2.4, 0.75, 2.2, { turn: 2.4, recover: 0.8, hits: [cone(2.9, 1.3, 1.25, { knockback: 0.8 })] }),
-  foe('gb_rush', 'Panzerstoß', 5.4, 0.85, 7, { anim: 'dash', turn: 2, lunge: 4.5, active: 0.35, recover: 0.9, telegraph: { k: 'rect', l: 5.9, w: 1.7 }, tags: ['heavy'], hits: [lane(1.7, 1.7, 1.4, { at: 0.3, heavy: true, knockback: 2 })] }),
+  foe('gb_rush', 'Panzerstoß', 5.4, 0.85, 7, { anim: 'dash', turn: 2, lunge: 4.5, active: 0.35, recover: 0.9, telegraph: { k: 'rect', l: 5.6, w: 1.7 }, tags: ['heavy'], hits: [lane(1.7, 1.7, 1.4, { at: 0.3, heavy: true, knockback: 2 })] }),
   // Die Bahnen liegen vom ersten Augenblick an fest: So lange, wie das Glas glüht, kann man hinausgehen.
   foe('gb_prism', 'Licht brechen', 99, PRISM.arm, 8, { element: 'arcane', anim: 'cast', armored: true, telegraph: null, move: 0, turn: 0, recover: 0.8, tags: ['light'],
     onStart: ({ w, a, aim }) => { w.emit({ type: 'fx', fx: 'prism_catch', x: a.x, z: a.z, r: 1.2, element: 'arcane' }); for (let i = 0; i < PRISM.n; i++) { const d = aim + (i - 1) * PRISM.turn; area(w, a, { x: a.x, z: a.z, rot: d, shape: { k: 'rect', l: rayLen(w, a.x, a.z, d, PRISM.len), w: 1.3 }, look: 'prism_ray', element: 'arcane', arm: PRISM.arm, life: 0.35, dmg: 1, tags: ['light'] }); } },

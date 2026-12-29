@@ -29,7 +29,7 @@ brain('storm_gull', (c) => {
   if (now < (m.upUntil ?? 0) && c.gap < 4.5 && retreat(c)) return;
   if (c.gap > 3 && mates.length > 1 && use(c, 'sg_cry', [0.4, 0.9], { sight: false })) return;
   if (c.gap > 2.5 && c.gap < 8 && clearsight(c) && requestSlot(c) && use(c, 'sg_dive', [0.9, 1.8])) return;
-  if (c.gap < 1.4 && requestSlot(c) && use(c, 'sg_peck', [0.6, 1.3])) return; orbit(c, 5 + (a.id % 3) * 0.6, holdsSlot(c) ? 1 : 0.75);
+  if (c.gap < 1.4 && requestSlot(c) && use(c, 'sg_peck', [0.6, 1.3])) return; if (c.gap > 1.4 && !clearsight(c)) return approach(c); /* etwas steht dazwischen: näher heran, statt auf freie Bahn zu warten */ orbit(c, 5 + (a.id % 3) * 0.6, holdsSlot(c) ? 1 : 0.75);
 });
 
 // Der Ankerträger wirft auf Abstand. Steckt der Anker, reißt er ihn zurück, sobald er sich gefangen hat.

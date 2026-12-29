@@ -163,12 +163,12 @@ export function createBossesC(st: Stage, f: BossShapes) {
         case 'cast': { const a = st.actor(e.actorId), r = CAST_C[e.ability]; if (!a || !r || !mine(a)) return false; if (e.ability === 'ed_lullaby') storm.until = 0; if (e.phase === 'windup') r.windup(cx(a), a.action?.windup ?? 0.9); else r.active(cx(a), a.action?.active ?? 0.2); return true; }
         case 'fx': return FX[e.fx]?.(e) ?? false;
         case 'spawn': { const a = st.actor(e.actorId); if (!a || a.boss || boss?.defId !== 'frost_nurse' || a.defId !== 'ice_hound' || e.look === 'none') return false; clods(k, a.x, a.z, 11, 4, 7, { size: 0.3 }); drift(st, a.x, a.z, 0.7, 6, 1.2, 3.4, 0.5); powder(k, a.x, a.z, 0.7, 6, 0.9); cracks(k, a.x, a.z, 1.5, 1.4, 4); return true; }
-        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; (a.defId === 'snow_warden' ? introWarden : introNurse)(a); return true; }
+        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; down = ''; (a.defId === 'snow_warden' ? introWarden : introNurse)(a); return true; }
         case 'bossPhase': { const a = st.actor(e.actorId); if (!mine(a)) return false; storm.until = 0; if (a.defId === 'snow_warden') phaseWarden(a); else phaseNurse(a, e.phase); return true; }
         case 'stagger': { const a = st.actor(e.actorId); if (!mine(a)) return false; staggered(a); return false; }
         case 'step': { const a = st.actor(e.actorId); if (!mine(a)) return false; side = -side; const p = fwd(a, a.facing, 0.3, side * 0.5); powder(k, p.x, p.z, 0.5, 3, 0.65, { speed: 1.4 }); if (a.defId === 'snow_warden') { clods(k, p.x, p.z, 3, 1.8, 2.4, { size: 0.15 }); k.ctx.shake(p.x, p.z, 0.06); } k.decal({ sprite: SPR.splat, x: p.x, z: p.z, r: 0.6, color: SNOW_LO, life: 2, alpha: 0.6, from: 0.8 }); return true; }
-        case 'death': if (e.boss && BOSSES_C.has(e.defId)) { down = e.defId; dx = e.x; dz = e.z; storm.until = 0; } return false;
-        case 'bossDown': if (!down) return false; (down === 'snow_warden' ? downWarden : downNurse)(dx, dz); down = ''; return true;
+        case 'death': if (e.boss && BOSSES_C.has(e.defId)) { down = e.defId; dx = e.x; dz = e.z; storm.until = 0; /* Halvar fällt meist mitten auf der Karte, ohne `bossDown` */ if (down === 'snow_warden') downWarden(dx, dz); } return false;
+        case 'bossDown': if (!down) return false; if (down !== 'snow_warden') downNurse(dx, dz); down = ''; return true;
         default: return false;
       }
     },

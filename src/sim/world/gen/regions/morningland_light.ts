@@ -3,7 +3,7 @@ import { exact } from '../../../../core/exact';
 import { TAU, clamp, dist, wrapAngle } from '../../../../core/math';
 import type { PropPlacement } from '../../../../contracts/sim';
 import { bodiesOf, bodyDist } from '../../../colliders';
-import { BACK, GROUND, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
+import { BACK, GROUND, LATE_BODY, SOLID, sdBox, sdCircle, type MapCanvas, type Pt } from '../canvas';
 import type { GenLink } from '../plan';
 import { Stage, type RoomCtx } from '../stage';
 import { around, beyond, mouths } from './around';
@@ -94,11 +94,12 @@ export function clearCovers(c: MapCanvas) {
     if (i.kind !== 'sun_shutter' || i.data.of || i.data.arena || c.props.some((q) => q.kind === 'farmhouse' && dist(q.x, q.z, i.x, i.z) < 5)) continue; const at = around(i, i.rot, -1.4), b = sdBox(at.x, at.z, 1.7, 0.85, i.rot); let open = false;
     c.each(b, at, 3, 0, (j) => { if (!c.solid[j]) open = true; }); if (!open) continue; c.removeProps((q) => b(q.x, q.z) < Math.min(0.6, q.collide)); c.block(b, at, 3, SOLID.wall);
   }
-  c.removeProps((p) => {
+  c.removeProps((q) => {
+    /* Boote und Säcke bekommen ihren Körper erst am Ende, siehe firm() */ const p = q.collide <= 0 && !q.soft && LATE_BODY[q.kind] ? { ...q, collide: LATE_BODY[q.kind]! * q.scale } : q, late = p !== q;
     if (p.collide <= 0 || kept.some((i) => dist(i.x, i.z, p.x, p.z) < 0.3)) return false; const near = list.filter((i) => dist(i.x, i.z, p.x, p.z) < 9); if (!near.length) return false; const bodies = bodiesOf(p);
     return near.some((i) => {
       const at = i.kind === 'sun_cloth' ? i : around(i, i.rot, STEP), dx = p.x - i.x, dz = p.z - i.z, along = (dx + dz) * 0.7071, side = Math.abs(dx - dz) * 0.7071;
-      return bodies.some((b) => bodyDist(b, at.x, at.z) < 1.25) || (!low.has(p.kind) && along > 0.2 && along < 4.2 && side < p.collide + 0.9);
+      return bodies.some((b) => bodyDist(b, at.x, at.z) < 1.25) || (!late && !low.has(p.kind) && along > 0.2 && along < 4.2 && side < p.collide + 0.9);
     });
   });
 }

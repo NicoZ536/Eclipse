@@ -14,7 +14,7 @@ export const SCRIPT: Script = {
   cues: [
     ...steps('foot_stone', 0.3, 1.2, [0.7, 0.9, 1.15, 1.35, 1.6, 1.85, 2.05, 2.3, 2.5, 2.75, 3, 3.2, 3.45, 3.7, 3.9, 4.15, 4.4, 4.65, 4.9, 5.15]), { at: 0.4, snd: 'un_crowd', gain: 0.35 }, { at: 1.4, snd: 'bell_tower', gain: 0.35, rate: 0.9 }, { at: 3.8, snd: 'bell_tower', gain: 0.3, rate: 0.9 }, { at: 2.6, snd: 'wall_crumble', gain: 0.3, rate: 0.7 },
     ...steps('foot_stone', 0.25, 1.5, [3.1, 3.3, 3.5, 3.7, 3.9, 4.1].map((t) => AT[1]! + t)),
-    { at: AT[2]! + 0.72, snd: 'gate_portcullis_close', gain: 0.8 }, { at: AT[2]! + 1.3, snd: 'slam', gain: 0.45, rate: 0.9 }, ...steps('knight_step', 0.45, 0.95, [0.75, 1.25, 1.75].map((t) => AT[2]! + t)), { at: AT[2]! + 2.92, snd: 'fg_slab', gain: 0.4 },
+    { at: AT[2]! + 0.72, snd: 'gate_portcullis_close', gain: 0.8 }, { at: AT[2]! + 1.3, snd: 'slam', gain: 0.45, rate: 0.9 }, ...steps('knight_step', 0.45, 0.95, [0.75, 1.25, 1.75].map((t) => AT[2]! + t)), { at: AT[2]! + 2.92, snd: 'fg_slab', gain: 0.4 }, /* die mit den Fackeln rücken an */ ...steps('knight_step', 0.2, 0.78, [0.1, 0.55, 1, 1.45, 1.9, 2.35, 2.8, 3.25, 3.7].map((t) => AT[2]! + t)),
     { at: AT[3]! + 2.2, snd: 'gu_oath', gain: 0.6 }, { at: AT[3]! + 1.6, snd: 'loot_beam', gain: 0.2, rate: 0.8, dur: 2.4 },
     { at: AT[4]! + 0.05, snd: 'wx_gust', gain: 0.4, rate: 0.7 }, { at: AT[4]! + 3, snd: 'sig_whisper', gain: 0.45, rate: 0.8 }, { at: AT[4]! + 3.95, snd: 'eclipse_shift', gain: 0.5 }, { at: AT[4]! + 4.5, snd: 'fg_breath', gain: 0.6 },
   ],

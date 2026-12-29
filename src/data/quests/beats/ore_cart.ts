@@ -52,7 +52,7 @@ addBeat('ore_cart', {
     for (const i of thingsOf(w, b, 'cart')) if (m.rest[i.id] !== undefined && (m.rest[i.id]! -= dt) <= 0) { delete m.rest[i.id]; i.state = 0; i.prompt = b.opts.prompt ?? PROMPT; }
     if (b.quarry || m.rolls.length || !(m.ran || !thingsOf(w, b, 'cart').length) || fightIn(w, b.room.id)) return; endBeat(w, b);
   },
-  aim(w, b) { if (b.quarry) return null; const m = memo(b), cart = thingsOf(w, b, 'cart').find((i) => i.state === 0); if (!m.ran && cart) return { text: b.opts.line ?? 'Stoßt eine Lore an', at: cart }; return fightIn(w, b.room.id) ? { text: b.opts.line ?? 'Schickt die Loren in die Gegner', at: cart ?? null } : null; },
+  aim(w, b) { if (b.quarry) return null; const m = memo(b), cart = thingsOf(w, b, 'cart').find((i) => i.state === 0); if (!m.ran && cart) return { text: b.opts.line ?? 'Stoßt eine Lore an', at: cart }; return fightIn(w, b.room.id) ? { text: b.opts.line ?? 'Schickt die Loren in die Gegner', at: cart ?? b.room /* alle Loren rollen: der Pfeil bleibt beim Platz */ } : null; },
   help(w, b) { const cart = memo(b).ran ? undefined : thingsOf(w, b, 'cart').find((i) => i.state === 0); return cart && !fightIn(w, b.room.id) ? { x: cart.x, z: cart.z } : null; },
   end(w, b, quiet) { if (quiet) return; const t = thingsOf(w, b, 'way')[0]; if (t) { fx(w, t, 'wall_crash', 'physical', 4); w.emit({ type: 'shake', x: t.x, z: t.z, power: 0.6 }); } },
 });

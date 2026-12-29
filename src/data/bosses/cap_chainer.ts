@@ -65,7 +65,7 @@ reg(Abilities,
   heavy('kn_shackle', 'Zusammenketten', 14, 1, 12, { anim: 'throw', turn: 2, recover: 0.7, telegraph: null, tags: ['mechanic'], onActive: ({ w, a }) => { for (const [h, o] of pairs(w, a)) chain(w, a, h, o); } }),
   heavy('kn_haul', 'Einholen', 9, 0.95, 7, { anim: 'thrust', turn: 1.9, recover: 0.8, hits: [{ at: 0.05, shape: { k: 'rect', l: 10, w: 1.8 }, damage: 0.8, heavy: true, knockback: -3.6, fx: 'bodo_haul' }] }),
   // Sein Sturm ist die beste Gelegenheit: Er sieht die Kette nicht.
-  heavy('kn_charge', 'Losrennen', 10, 1.05, 8, { anim: 'dash', turn: 1.7, active: 0.95, lunge: 10, recover: 1, unblockable: true, telegraph: { k: 'rect', l: 11.6, w: 3 }, tags: ['charge', 'heavy'], onTick: charge, onEnd: halt }),
+  heavy('kn_charge', 'Losrennen', 10, 1.05, 8, { anim: 'dash', turn: 1.7, active: 0.95, lunge: 10, recover: 1, unblockable: true, telegraph: { k: 'rect', l: 12.3, w: 3 }, tags: ['charge', 'heavy'], onTick: charge, onEnd: halt }),
   heavy('kn_stomp', 'Aufstampfen', 4, 1.05, 8, { aim: 'self', anim: 'slam', turn: 0, recover: 0.9, unblockable: true, hits: [{ at: 0, shape: { k: 'circle', r: 3.2 }, damage: 1.3, heavy: true, knockback: 1.8, fx: 'chain_stomp' }], onActive: ({ w, a }) => { if (at(a)) ringWave(w, a, { look: 'rust_ring', element: 'physical', arm: 0.85, radii: [4.6], width: 1.8, delay: 0, dmg: 0.8 }); } }),
 );
 reg(Enemies, bossDef('cap_chainer', CAPTAINS.cap_chainer.name, 'Der Stärkste an der Kette', CAPTAINS.cap_chainer.about, 'Er hat die Ketten abgelegt und den ganzen Tag geschlafen. Niemand hat ihn geweckt.', {

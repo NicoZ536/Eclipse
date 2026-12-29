@@ -33,13 +33,13 @@ export function drumWave(w: World, a: Actor, gap: number, arm: number, open: num
 reg(Abilities,
   heavy('tj_mallet', 'Schlägelhieb', 3.6, 0.85, 2.4, { anim: 'attack1', turn: 2.2, active: 0.55, recover: 0.6, telegraph: { k: 'cone', r: 3.9, arc: 2 }, hits: [0.04, 0.45].map((at) => ({ at, shape: { k: 'cone' as const, r: 3.9, arc: 2 }, damage: 0.52, heavy: true, knockback: 1 })) }),
   // Der Bauch ist auch eine Waffe.
-  heavy('tj_belly', 'Bauchstoß', 5.5, 0.9, 6, { anim: 'dash', turn: 1.9, active: 0.35, lunge: 4, recover: 1, telegraph: { k: 'rect', l: 6.4, w: 2.6 }, hits: [{ at: 0.3, shape: { k: 'circle', r: 2.2 }, damage: 1.2, heavy: true, knockback: 4 }] }),
+  heavy('tj_belly', 'Bauchstoß', 5.5, 0.9, 6, { anim: 'dash', turn: 1.9, active: 0.35, lunge: 4, recover: 1, telegraph: { k: 'rect', l: 5.7, w: 4.4 }, hits: [{ at: 0.3, shape: { k: 'circle', r: 2.2 }, damage: 1.2, heavy: true, knockback: 4 }] }),
   // Wirbel: kleine Schläge fallen nacheinander unter die Helden
   heavy('tj_roll', 'Trommelwirbel', 15, 0.8, 8, { anim: 'castGround', aim: 'self', turn: 0, recover: 0.7, telegraph: null, onActive: ({ w, a }) => {
     const all = visibleHeroes(w, a), hs = isGroup(w) ? inTurn(a, 'roll', all, 3) : all.slice(0, 2), n = (a.boss?.phase ?? 1) > 1 ? 4 : 3;
     for (const h of hs) for (let i = 0; i < n; i++) { const an = w.rng.range(-Math.PI, Math.PI), r = i ? w.rng.range(1.6, 3) : 0; area(w, a, { x: h.x + h.vx * 0.3 * i + Math.sin(an) * r, z: h.z + h.vz * 0.3 * i + Math.cos(an) * r, shape: { k: 'circle', r: 1.5 }, look: 'kettle_roll', element: 'physical', arm: 0.95 + i * 0.28, dmg: 0.42, knockback: 0.6 }); }
   } }),
-  heavy('tj_throw', 'Schlägel werfen', 13, 0.9, 7, { anim: 'throw', turn: 2.4, recover: 0.7, telegraph: { k: 'rect', l: 13, w: 1.2 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'kettle_mallet', element: 'physical', dir: aim, speed: 14, dmg: 0.8, radius: 0.5, life: 1, heavy: true, knockback: 1.4, pierce: 3 }); } }),
+  heavy('tj_throw', 'Schlägel werfen', 13, 0.9, 7, { anim: 'throw', turn: 2.4, recover: 0.7, telegraph: { k: 'rect', l: 15.8, w: 1 }, onActive: ({ w, a, aim }) => { shot(w, a, { look: 'kettle_mallet', element: 'physical', dir: aim, speed: 14, dmg: 0.8, radius: 0.5, life: 1, heavy: true, knockback: 1.4, pierce: 3 }); } }),
   // Versteck: Marschtritte laufen in Reihen auf die Helden zu.
   heavy('tj_march', 'Im Gleichschritt', 14, 1, 9, { anim: 'shout', turn: 2, recover: 0.8, telegraph: null, onActive: ({ w, a, aim }) => { for (const o of [-0.5, 0, 0.5]) groundWave(w, a, aim + o, { look: 'march_step', element: 'physical', len: 11, width: 1.7, speed: 8, from: 1.6, arm: 0.8, dmg: 0.8, heavy: true }); } }),
 );

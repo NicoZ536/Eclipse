@@ -7,6 +7,10 @@ import type { Script } from './script';
 const D = [5.6, 4, 5.8, 5, 7.8, 8, 6.2, 7.4] as const, AT = D.map((_, i) => D.slice(0, i).reduce((a, b) => a + b, 0)), DUR = AT[7]! + D[7], S = 'b_citadel';
 const cap = (cut: number, from: number, to: number, text: string) => ({ from: AT[cut]! + from, to: AT[cut]! + to, text });
 const NAMES = ['feuer', 'schleifstein', 'brot', 'sonne', 'kuschel', 'gizmo', 'portal', 'warten'];
+/** Klinge über den Stein: ein Zug je Sekunde, am lautesten in der Mitte (Bild: 0,2 · sin 3,1 t) */
+const grind = (gain: number, mids: number[]) => mids.map((t, i) => ({ at: t - 0.45, snd: 'ge_scrape', gain, rate: i % 2 ? 0.93 : 1 }));
+/** Einer steigt die Stufen hinauf (Tritt alle 0,46 s, der erste nach 0,54 s) und verschwindet im Portal */
+const climb = (from: number, treads: number) => [...steps('foot_stone', 0.3, 0.86 + from * 0.08, Array.from({ length: treads }, (_, i) => AT[6]! + from + 0.54 + i * 0.46)), { at: AT[6]! + from + 0.3 + treads * 0.46, snd: 'portal', gain: 0.28, rate: 1.15 }];
 export const SCRIPT: Script = {
   id: S, cuts: cutList(NAMES.map((n, i) => [`${S}_${n}`, i + 1, S, D[i]!])),
   dur: DUR, hold: DUR - 1.7, handover: DUR - 0.4, bars: 0.4, soft: 1.1, voice: [],
@@ -16,9 +20,15 @@ export const SCRIPT: Script = {
     cap(4, 2.6, 6.2, 'Kuschel setzt sich zu euch ans Feuer.'), cap(5, 0.8, 4.2, 'Talla wollte gerade ihren Umhang anziehen.'), cap(5, 4.9, 7.2, 'Jetzt sitzt Gizmo darauf.'),
     cap(6, 0.8, 4.2, 'Am Morgen öffnet Reesa das Portal zur Zitadelle.'), cap(7, 1.4, 5.2, 'Kuschel und Gizmo halten euch den Platz am Feuer frei.'),
   ],
-  cues: [...steps('foot_stone', 0.3, 0.9, [0.6, 1.2])],
+  cues: [
+    ...steps('foot_stone', 0.3, 0.9, [0.6, 1.2]), ...grind(0.14, [0.6, 1.6, 2.6, 3.6, 4.6].map((t) => t + 0.41)), ...grind(0.5, [1.01, 2.03].map((t) => AT[1]! + t)), { at: AT[1]! + 2.3, snd: 'fg_draw', gain: 0.22, rate: 1.5, dur: 0.7 },
+    { at: AT[2]! + 1.2, snd: 'mt_cloth', gain: 0.3, rate: 0.9 }, { at: AT[2]! + 2.2, snd: 'mt_cloth', gain: 0.24, rate: 1.15 }, { at: AT[2]! + 3.6, snd: 'ui_wear_soft', gain: 0.22, rate: 0.9 }, { at: AT[3]! + 0.6, snd: 'wx_gust', gain: 0.45, rate: 0.7 },
+    ...steps('foot_stone', 0.32, 1.02, [1.32, 1.82, 2.32, 2.82].map((t) => AT[5]! + t)), { at: AT[5]! + 3.9, snd: 'mt_cloth', gain: 0.24 }, { at: AT[5]! + 5.35, snd: 'cat_mew_gizmo', gain: 0.45 },
+    { at: AT[6]! + 0.1, snd: 'portal_build', gain: 0.4 }, ...climb(1.5, 6), ...climb(0.9, 4), ...climb(0.3, 3), ...climb(1.1, 5),
+  ],
   score: [{ at: 0, to: DUR, track: 'hub', gain: 0.9, fade: 1.4, out: 1.6 }],
-  beds: [{ at: 0, to: DUR, snd: 'bed_hub', gain: 0.35 }, { at: 0, to: AT[6]!, snd: 'em_fire', gain: 0.35 }],
+  beds: [{ at: 0, to: DUR, snd: 'bed_hub', gain: 0.35 }, { at: 0, to: AT[6]!, snd: 'em_fire', gain: 0.35 }, { at: AT[7]!, to: DUR, snd: 'em_fire', gain: 0.2 },
+    { at: AT[4]! + 3.4, to: AT[4]! + 7.6, snd: 'cat_purr_kuschel', gain: 0.55, fade: 0.6 }, { at: AT[6]!, to: AT[7]! + 1.6, snd: 'em_portal', gain: 0.4, fade: 0.6 }, { at: AT[7]! + 3.4, to: DUR, snd: 'cat_purr_kuschel', gain: 0.4, fade: 0.8 }],
   veils: [{ color: 'black', keys: [[0, 1], [0.2, 1], [1.3, 0], [AT[6]! - 0.7, 0], [AT[6]! - 0.05, 1], [AT[6]! + 0.15, 1], [AT[6]! + 1, 0], [DUR - 1.6, 0], [DUR - 0.5, 1], [DUR, 1]] }],
 };
 const cam = (hand: number, a: [number, number, number], la: [number, number, number], fa: number, b: [number, number, number], lb: [number, number, number], fb: number, t: number, back = 0.55, wider = 11): CamPath => {

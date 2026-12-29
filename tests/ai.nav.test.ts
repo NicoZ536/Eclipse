@@ -37,6 +37,10 @@ describe('KI: Wegfindung', () => {
     let stuck = 0; const w = arenaWorld({ r: 16 }), clean = w.map; for (let s = 0; s < 40; s++) { w.map = { ...clean, props: [] }; for (let i = 0; i < 70; i++) w.map.props.push({ kind: 'rock', x: w.rng.range(28, 52), z: w.rng.range(24, 46), rot: 0, scale: 1, variant: 0, collide: w.rng.range(0.3, 0.8) }); const n = new Nav(w.map); w.state.tick++; n.sync(w); const from = w.freeSpot(30, 30, 0.45), to = w.freeSpot(50, 42, 0.45); if (n.pathLength(from.x, from.z, to.x, to.z, 0.45) === Infinity) continue;
       const a = { ...from, vx: 0, vz: 0, kx: 0, kz: 0, radius: 0.45 }; for (let i = 0; i < 900 && dist(a.x, a.z, to.x, to.z) > 1; i++) { const p = n.waypoint(a.x, a.z, to.x, to.z, 0.45); if (p) { const d = dist(a.x, a.z, p.x, p.z) || 1; a.vx = ((p.x - a.x) / d) * 5; a.vz = ((p.z - a.z) / d) * 5; } integrate(w.map, [], a, 1 / 60); } if (dist(a.x, a.z, to.x, to.z) > 1) stuck++; } expect(stuck).toBeLessThanOrEqual(1);
   });
+  it.each(['sol_hook', 'storm_gull', 'sand_jackal', 'ice_hound', 'war_hound', 'soul_eater'] as const)('%s wartet nicht hinter der Ecke, bis man kommt', (id) => {
+    for (const far of [5, 6, 7.5]) { const { w, p } = setup(40, 44), e = w.spawnEnemy(id, 38, 33); e.x = e.px = 43 - far; e.mem.alert = true; let seen = false;
+      for (let i = 0; i < 60 * 12 && !seen; i++) { p.x = 43; p.z = 33; p.kx = p.kz = 0; p.hp = p.stats.maxHp; w.status(e, 'taunt', 1, { src: p }); w.step(); w.drain(); seen = e.x > 40.5; } expect(seen, `aus ${far} m`).toBe(true); }
+  });
   it('teilt Flussfelder: viele Gegner lösen wenige Berechnungen aus', () => {
     const { w, p } = setup(45, 49); for (let i = 0; i < 30; i++) w.spawnEnemy('lost', 30 + (i % 6), 28 + Math.floor(i / 6)).mem.alert = true;
     for (let i = 0; i < 180; i++) { p.hp = p.stats.maxHp; w.step(); w.drain(); } expect(navOf(w).rebuilds).toBeLessThan(60);

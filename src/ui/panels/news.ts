@@ -25,7 +25,7 @@ export const newsPage = (): Page => ({ el: sheet(PATCH_NOTES, (all) => all) });
 export function newsPanel(ui: Ui): View {
   const seen = ui.app.settings.notesSeen, list = unreadNotes(seen), before = PATCH_NOTES.at(-1)!.nr - 1; markNews(ui.app);
   const news = seen !== undefined && seen < before ? sheet(list, (all) => unreadNotes(seen, all)) : sheet(list.length ? list : PATCH_NOTES.slice(0, 1));
-  return { el: frame(ui, { title: 'Das ist neu', icon: 'scroll', cls: 'news-window' }, [h('div.news-list.scroll', news), h('footer.news-foot', h('p', 'Alle Patchnotes findest du in den Einstellungen.'), btn(ui, 'Alles klar', () => ui.close(), { tone: 'primary' }))]) };
+  return { el: frame(ui, { title: 'Das ist neu', icon: 'scroll', cls: 'news-window' }, [h('div.news-list.scroll', news), h('footer.news-foot', h('p', 'Alle Patchnotes findest du in den Einstellungen.'), btn(ui, 'Alles klar', () => ui.close(), { sound: false, tone: 'primary' }))]) };
 }
 const markNews = (app: Pick<AppApi, 'settings' | 'updateSettings'>) => { if (app.settings.notesSeen !== LATEST_NOTE) app.updateSettings((s) => { s.notesSeen = LATEST_NOTE; }, true); };
 

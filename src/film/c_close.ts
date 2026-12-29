@@ -22,9 +22,9 @@ export const SCRIPT: Script = {
   ],
   cues: [
     { at: 0.42, snd: 'ch_anvil_lo', gain: 0.55, rate: 0.7 }, { at: 0.43, snd: 'slam', gain: 0.35, rate: 0.6 }, { at: 2.4, snd: 'ch_anvil_hi', gain: 0.35, rate: 0.8 }, { at: 2.55, snd: 'ch_bolt', gain: 0.25 },
-    { at: AT[1]! + 0.4, snd: 'ch_rattle', gain: 0.4 }, { at: AT[1]! + 1.4, snd: 'ch_free', gain: 0.6 }, { at: AT[1]! + 4.35, snd: 'wx_gust', gain: 0.4 },
+    { at: AT[1]! + 0.4, snd: 'ch_rattle', gain: 0.4 }, { at: AT[1]! + 1.4, snd: 'ch_free', gain: 0.6 }, { at: AT[1]! + 4.35, snd: 'wx_gust', gain: 0.6 },
     { at: AT[2]!, snd: 'wx_gust', gain: 0.8, rate: 0.9 }, { at: AT[3]! + 0.95, snd: 'slam', gain: 0.6, rate: 0.75 }, { at: AT[3]! + 0.97, snd: 'ch_anvil_lo', gain: 0.4, rate: 1.1 }, { at: AT[3]! + 1.41, snd: 'ch_anvil_hi', gain: 0.2 }, { at: AT[3]! + 2.16, snd: 'ch_rattle', gain: 0.2, rate: 1.2 },
-    { at: AT[4]! + 1.4, snd: 'loot_beam', gain: 0.4, rate: 0.6, dur: 4 }, { at: AT[5]! + 2.6, snd: 'soul_release', gain: 0.5, rate: 0.7 }, { at: AT[7]! + 0.5, snd: 'wx_gust', gain: 0.25 },
+    { at: AT[4]! + 1.4, snd: 'loot_beam', gain: 0.4, rate: 0.6, dur: 4 }, { at: AT[5]! + 2.6, snd: 'soul_release', gain: 0.5, rate: 0.7 }, { at: AT[6]! + 1.3, snd: 'mt_cloth', gain: 0.3, rate: 0.8 }, { at: AT[7]! + 0.5, snd: 'wx_gust', gain: 0.8 },
   ],
   score: [{ at: 0, to: AT[2]! + 0.3, track: 'hub', gain: 0.8, fade: 1.6, out: 1 }, { at: AT[4]! - 0.4, to: DUR, track: 'title', gain: 1, fade: 2.2, out: 1.2 }],
   beds: [{ at: 0, to: DUR, snd: 'bed_hub', gain: 0.3 }],

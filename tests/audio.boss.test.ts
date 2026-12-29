@@ -57,6 +57,10 @@ describe('Bosszustand', () => {
   it.each([['hollow_stag', 'mist_step', 'hs_mist_out'], ['fallen_guardian', 'shadowstep', 'fg_fade_in'], ['drowned_oracle', 'tide_step', 'do_fade_in'], ['eclipse_heart', 'heart_fold', 'eh_fold_in']])('%s taucht am neuen Ort auf', (id, fx, name) => {
     const at = (x: number, x2: number) => play(id, [{ e: { type: 'fx', fx, x, z: 0, x2, z2: 0 } }]).log.cues.filter((c) => c.name === name); expect(at(-8, 6)).toMatchObject([{ at: { x: 6, z: 0 } }]); expect(at(-8, -3), 'fremder Schritt').toEqual([]);
   });
+  it('jeder Boss hat genau einen Todesschrei: Zwischenbosse fallen ohne `bossDown`, beim Gebietsboss kommt beides', () => {
+    const death = { type: 'death', actorId: 9, kind: 'enemy', defId: 'snow_warden', boss: true, x: 6, z: 0 }, down = { type: 'bossDown', bossId: 'snow_warden' };
+    for (const events of [[death], [death, down], [down, death]]) { const x = bench(), c = new BossClock(); c.update(sceneOf({ boss: bossOf('snow_warden') }), false, x.desk); for (const e of events) c.handle(e as any, () => undefined, x.desk); for (let i = 0; i < 3; i++) c.update(sceneOf({ t: 1 + i / 60 }), true, x.desk); expect(has(x, 'boss_snow_warden_death')).toBe(1); }
+  });
   it('wieder verwundbar: öffnet sich, außer der Sturz sagt es schon', () => {
     const e = { type: 'status', actorId: 9, status: 'invulnerable', on: false }; expect(has(play('ash_tyrant', [{ e }]), 'boss_open')).toBe(1); expect(has(play('ash_tyrant', [{ e, o: { action: act('stagger', 'active') } }]), 'boss_open')).toBe(0);
   });

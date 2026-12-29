@@ -23,7 +23,7 @@ const status = (p) => ctl(p, (f) => f.state.status), signedIn = async (p) => { a
 const active = (p) => p.evaluate(() => { const e = document.activeElement; return e.dataset.fk || e.name || e.tagName; });
 
 export default {
-  accTitleQuiet: async (p) => { await char(p); await fake(p, { status: 'checking' }); await go(p, 'title'); await wait(p, 300); need(!(await text(p, '.acc-access')), 'in der ersten Sekunde bleibt die Stelle leer'); await wait(p, 900); need((await text(p, '.acc-access')).includes('Glut'), 'danach der Hinweis'); },
+  accTitleQuiet: async (p) => { await char(p); await fake(p, { status: 'checking' }); await go(p, 'title'); await wait(p, 300); need(!(await text(p, '.acc-access')), 'in der ersten Sekunde bleibt die Stelle leer'); await wait(p, 900); need((await text(p, '.acc-access')).includes('Konto wird geprüft'), 'danach der Hinweis'); },
   accTitleClosed: async (p) => { await char(p); await fake(p, { status: 'unavailable' }); await go(p, 'title'); need(!(await p.locator('.acc-access').innerText()), 'kein Kontobereich'); need(await p.locator('.menu-entry', { hasText: 'Freunde' }).isDisabled(), 'Freunde gesperrt'); },
   accTitleGuest: async (p) => { await char(p); await fake(p); await go(p, 'title'); },
   accTitleActive: async (p) => { await char(p); await fake(p, { status: 'active' }); await go(p, 'title'); },

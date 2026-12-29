@@ -36,10 +36,10 @@ export const COMPANION_LINES: Record<CompanionId, CompanionWords> = {
     arrival: {
       hub: { tone: 'neutral', text: 'Die Frau am Portal heißt Reesa und hat uns gerettet. Fragen wir sie, wo wir hier sind. Ich habe viele Fragen.' },
       woods: { tone: 'think', text: 'Seht ihr, wie die Ranken hinter uns zuwachsen? Jemand will nicht, dass wir den Wald verlassen.' },
-      valtheris: { tone: 'think', text: 'Zwei Siegel versperren das Königstor. Erst brechen wir die, dann kommen wir zum Wächter.' },
+      valtheris: { tone: 'think', text: 'Eine ganze Königsstadt, und niemand ist mehr da. Suchen wir das Königstor, dort muss der Wächter stehen.' },
       sanctum: { tone: 'happy', text: 'So viel Wasser! Blitze treffen nasse Gegner besonders hart, falls das jemand noch nicht weiß.' },
       ashlands: { tone: 'surprised', text: 'Karhaz hat die Sonne so nah herangezogen, dass alles verbrannt ist. Das hätte ich ihm vorher sagen können.' },
-      citadel: { tone: 'think', text: 'Zwei Anker versperren den Weg zum Herzen. Die zerschlagen wir zuerst, das ist einfach nur logisch.' },
+      citadel: { tone: 'think', text: 'Die Kette hält die Sonne fest. Also zerschlagen wir die Kette, das ist einfach nur logisch.' },
       undercity: { tone: 'think', text: 'Diese Leute sind blind. Läutet eine Glocke, dann laufen sie alle dorthin.' },
       frostcrown: { tone: 'think', text: 'Diese Burg gehörte Karhaz. Zündet die Feuerschalen an! Wer warm ist, schlägt auch härter zu.' },
       lightsands: { tone: 'think', text: 'Seht ihr die Kurbeln? Damit lenkt man das Turmlicht. Verlorene sehen darin nichts mehr und halten weniger aus.' },

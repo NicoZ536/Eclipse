@@ -65,7 +65,7 @@ reg(Abilities,
     const all = visibleHeroes(w, a), hs = inTurn(a, 'stores', all, isGroup(w) ? 3 : 2), c = arenaOf(w, a); const put = (x: number, z: number, wait: number) => { w.emit({ type: 'fx', fx: 'stores_toss', x: a.x, z: a.z, r: 0.9, element: 'physical', x2: x, z2: z }); area(w, a, { x, z, shape: { k: 'circle', r: 1.9 }, look: 'stores_drop', element: 'physical', arm: 0.95 + wait, dmg: 0.95, heavy: true, knockback: 1 }); };
     hs.forEach((h, i) => put(h.x + h.vx * 0.3, h.z + h.vz * 0.3, i * 0.15)); for (let i = 0; i < 2 + at(a) * 2; i++) { const an = w.rng.range(-Math.PI, Math.PI), r = w.rng.range(2, Math.max(3, c.r - 3)); put(c.x + Math.sin(an) * r, c.z + Math.cos(an) * r, 0.2 + i * 0.15); }
   } }),
-  heavy('ot_tumble', 'Rollender Pelz', 9, 1, 9, { anim: 'dash', turn: 1.8, active: 0.9, lunge: 9, recover: 1, unblockable: true, telegraph: { k: 'rect', l: 10.6, w: 3 }, tags: ['charge', 'heavy'], onTick: charge, onEnd: halt }),
+  heavy('ot_tumble', 'Rollender Pelz', 9, 1, 9, { anim: 'dash', turn: 1.8, active: 0.9, lunge: 9, recover: 1, unblockable: true, telegraph: { k: 'rect', l: 11.2, w: 3 }, tags: ['charge', 'heavy'], onTick: charge, onEnd: halt }),
   // Friert er lange genug, zieht er drei neue Pelze an. Ein Taumel bricht das ab.
   heavy('ot_dress', 'Neue Pelze anziehen', 99, 1.8, 3, { aim: 'self', anim: 'interact', turn: 0, active: 0.1, recover: 0.4, armored: false, telegraph: null, tags: ['mechanic'], onActive: ({ w, a }) => dress(w, a) }),
 );

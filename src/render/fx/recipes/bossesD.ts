@@ -125,7 +125,7 @@ const SELF: Record<string, Self> = {
 type Ev<T extends SimEvent['type']> = Extract<SimEvent, { type: T }>;
 
 export function createBossesD(st: Stage, f: BossShapes) {
-  const k = st.k, pace = new Pace(); let boss: Actor | null = null, down = '', dx = 0, dz = 0, side = 1;
+  const k = st.k, pace = new Pace(); let boss: Actor | null = null, down = '', side = 1;
   const cx = (a: Actor): Cx => ({ st, k, f, a, aim: a.action?.aim ?? a.facing, on: st.during(a), t: a.action?.t ?? 0 }), mine = (a: Actor | undefined | null): a is Actor => !!a && BOSSES_D.has(a.defId);
   /** Später am selben Wärter, solange er lebt */
   const then = (a: Actor, t: number, fn: (b: Actor) => void) => st.later(t, () => { const b = st.actor(a.id); if (b && !b.dead) fn(b); });
@@ -155,7 +155,7 @@ export function createBossesD(st: Stage, f: BossShapes) {
     mill_warden: (x, z) => { flakes(k, x, z, 26, 0.12, ['#ffd978', '#7a4a12'], { y: 1.4, speed: 4, up: 5 }); st.repeat(8, 0.22, (i) => cloud(k, x + sin(i * 2.4) * 3, z + cos(i * 2.4) * 3, 2, 0.9, MEHL, { y: 3, up: -0.6, speed: 0.6 })); }, lodge_warden: (x, z) => { for (let i = 0; i < 6; i++) st.later(i * 0.1, () => { const q = i * 1.05, p = { x: x + sin(q) * 1.9, z: z + cos(q) * 1.9 }; k.forms.solid({ kind: 'trap', x: p.x, z: p.z, yaw: q, s: 0.85, life: 3, rise: 0.12 }); sparks(k, p.x, 0.3, p.z, 4, 3); }); },
     archive_warden: (x, z) => { ash(k, x, 2, z, 26, 1.2, { up: 3 }); flakes(k, x, z, 14, 0.28, PAPIER, { y: 2, speed: 3, up: 6 }); st.later(1.2, () => { fire(k, x, 1.4, z, 7, 0.8, { up: 2.4 }); st.light(x, 1.8, z, '#ffc070', 44, 15, 2.4); }); }, belfry_warden: (x, z) => { for (let i = 0; i < 3; i++) st.later(0.5 + i * 0.7, () => peal(k, x, 5, z, 7 + i * 2, 2, '#ffe2a8')); bits(k, x, z, 12, 0.22, STEIN); },
     bath_warden: (x, z) => { drops(k, x, z, 22, 0.32, { up: 7 }); for (let i = 0; i < 7; i++) st.later(0.6 + i * 0.2, () => vapour(k, x + sin(i * 2.4) * 2.6, z + cos(i * 2.4) * 2.6, 0.8, 4, 1.2)); }, boat_warden: (x, z) => { iceCracks(k, x, z, 3, 4, 7); splinters(k, x, 1.4, z, 20, 5, 6, { r: 0.8 }); st.repeat(8, 0.2, (i) => cloud(k, x + sin(i * 2.4) * 2.4, z + cos(i * 2.4) * 2.4, 2, 0.8, SCHNEE, { y: 3, up: -0.5, speed: 0.5 })); },
-    forge_warden: (x, z) => { sparks(k, x, 1.6, z, 26, 7, { up: 7, spread: 3.14 }); for (let i = 0; i < 5; i++) k.forms.solid({ kind: 'chainbit', x: x + sin(i * 1.3) * 1.3, z: z + cos(i * 1.3) * 1.3, y: 0.08, yaw: i * 1.9, s: 1.5, life: 3.4, rise: 0.1 }); }, kiln_warden: (x, z) => { cloud(k, x, z, 14, 1.6, RAUCH, { speed: 4, up: 4 }); sparks(k, x, 1.4, z, 20, 5, { up: 6, spread: 3.14 }); st.later(1.1, () => { for (let i = 0; i < 6; i++) k.forms.add({ kind: 'banner', x: x + sin(i) * 2, z: z + cos(i) * 2, y: 0.8 + (i % 3) * 0.6, w: 6, h: 1.4, yaw: 0.8, pal: 'snow', life: 0.9, rise: 0.15, vx: 6, vz: 5 }); }); },
+    forge_warden: (x, z) => { sparks(k, x, 1.6, z, 26, 7, { up: 7, spread: 3.14 }); for (let i = 0; i < 5; i++) k.forms.solid({ kind: 'chainbit', x: x + sin(i * 1.3) * 1.3, z: z + cos(i * 1.3) * 1.3, y: 0.08, yaw: i * 1.9, s: 1.5, life: 3.4, rise: 0.1 }); }, kiln_warden: (x, z) => { cloud(k, x, z, 14, 1.6, RAUCH, { speed: 4, up: 4 }); sparks(k, x, 1.4, z, 20, 5, { up: 6, spread: 3.14 }); st.later(1.1, () => { for (let i = 0; i < 6; i++) k.forms.add({ kind: 'banner', x: x - 3 + sin(i) * 2, z: z + 3 + cos(i) * 2, y: 0.8 + (i % 3) * 0.6, w: 6, h: 1.4, yaw: 2.36, pal: 'snow', life: 0.9, rise: 0.15, vx: 6, vz: -6 }); }); },
   };
   const ended = (id: string, x: number, z: number) => { const me = SELF[id]!; surge(st, x, z, 1.4, 11, 1.2, 5, me.pal, 0.65); bits(k, x, z, 14, 0.26, me.shell, { y: 1.6, r: 0.8, speed: 6, up: 6 }); cloud(k, x, z, 12, 1.2, me.tone, { r: 1, speed: 4 }); k.ctx.shake(x, z, 0.5); farewell[id]?.(x, z); st.later(1.6, () => { k.decal({ sprite: SPR.ring, x, z, r: 6.5, color: '#ffb648', life: 1.3, hdr: 1.3, from: 0.1 }); st.light(x, 1.4, z, '#ffc070', 34, 13, 2); }); };
 
@@ -185,12 +185,12 @@ export function createBossesD(st: Stage, f: BossShapes) {
         case 'status': return e.on && e.status === 'invulnerable' && mine(st.actor(e.actorId)); // heller Umriss genügt; im Dunkeln verriete er Sigmar
         case 'cast': { const a = st.actor(e.actorId), r = CAST_D[e.ability]; if (!a || !r || !mine(a)) return false; if (e.phase === 'windup') r.windup(cx(a), a.action?.windup ?? 0.9); else r.active(cx(a), a.action?.active ?? 0.2); return true; }
         case 'fx': { const own = DOOR_FX[e.fx]; if (own) { own(st, e); return true; } return FX[e.fx]?.(e) ?? false; }
-        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; intro(a); return true; }
+        case 'bossIntro': { const a = st.actor(e.actorId); if (!mine(a)) return false; down = ''; intro(a); return true; }
         case 'bossPhase': { const a = st.actor(e.actorId); if (!mine(a)) return false; phase(a); return true; }
         case 'stagger': { const a = st.actor(e.actorId); if (mine(a)) staggered(a); return false; }
         case 'step': { const a = st.actor(e.actorId); if (!mine(a)) return false; if (hidden(a)) return true; const me = SELF[a.defId]!; side = -side; const p = fwd(a, a.facing, 0.3, side * 0.45); cloud(k, p.x, p.z, 2, 0.6, me.foot, { r: 0.4, speed: 1.4 }); if (a.defId !== 'archive_warden' && a.defId !== 'lodge_warden') { bits(k, p.x, p.z, 2, 0.1, me.foot, { speed: 1.4, up: 2 }); k.ctx.shake(p.x, p.z, 0.05); } if (me.pal === 'snow' || me.pal === 'water') k.decal({ sprite: SPR.splat, x: p.x, z: p.z, r: 0.55, color: me.mark, life: 1.6, alpha: 0.35, from: 0.8 }); return true; }
-        case 'death': if (e.boss && BOSSES_D.has(e.defId)) { down = e.defId; dx = e.x; dz = e.z; ropes.length = 0; } return false;
-        case 'bossDown': if (!down) return false; ended(down, dx, dz); down = ''; return true;
+        case 'death': if (e.boss && BOSSES_D.has(e.defId)) { down = e.defId; ropes.length = 0; ended(down, e.x, e.z); /* Türwärter fallen ohne `bossDown` */ } return false;
+        case 'bossDown': if (!down) return false; down = ''; return true;
         default: return false;
       }
     },
