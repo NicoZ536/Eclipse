@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { buildAll, game, soon, steps, wait } from './spielserver.mjs';
 import { crew, go, parts, player } from './leitungen.mjs';
 const args = process.argv.slice(2), num = (n, d) => (args.includes(n) ? Number(args[args.indexOf(n) + 1]) : d), rounds = num('--runden', 12), first = num('--start', 1), s = steps(rounds * 60 + 120, () => spawnSync('pkill', ['-KILL', '-P', String(process.pid)])), ok = s.ok;
-/** gestellter Zufall: Ein Fehlschlag lässt sich mit --start wiederholen */ let r0 = first * 7919; const rnd = () => ((r0 = (r0 * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff), pick = (l) => l[Math.floor(rnd() * l.length)];
+/** gestellter Zufall: Ein Fehlschlag lässt sich mit --start wiederholen */ let r0 = first * 7919; const rnd = () => { r0 = (r0 + 0x6d2b79f5) | 0; let t = Math.imul(r0 ^ (r0 >>> 15), 1 | r0); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32; }, pick = (l) => l[Math.floor(rnd() * l.length)];
 /** So alt darf ein Fund bei einem harten Absturz höchstens sein, um verloren zu gehen: der Abstand der Zwischenstände */ const FRESH = 6500;
 await buildAll(args.includes('--fertig')); const k = await parts(), g = await game('/'); await g.start(); let code = 0, seed = first * 1000;
 const owned = (p) => { const l = [...(p.stash ?? [])]; for (const c of p.characters) l.push(...c.inventory, ...Object.values(c.equipment).filter(Boolean)); return l.map((i) => i.uid); };
@@ -22,7 +22,7 @@ try {
       await wait(100 + rnd() * 700); const p = pick([...inside]), what = pick(['Fund', 'Fund', 'Fund', 'Anlegen', 'Anlegen', 'Abriss', 'Doppelt', 'Gehen']);
       if (what === 'Fund') { const a = await g.act({ do: 'find', name: p.name, seed: ++seed }).catch(() => null); if (a?.item) p.found.push({ uid: a.item.uid, at: Date.now(), n }); }
       else if (what === 'Anlegen' && p.open) { const f = p.found.filter((x) => x.n === n).at(-1); if (f) { const rev = Number(/\d+/.exec((await fetch(`${g.url}api/save`, { headers: p.head })).headers.get('etag'))?.[0] ?? 0); p.say({ t: 'wear', uid: f.uid, rev }); tally.Angelegt++; if (rnd() < 0.4) p.cut(); } }
-      else if (what === 'Abriss') { p.cut(); tally.Abriss++; if (rnd() < 0.7) void wait(rnd() * 1500).then(() => p.ws || p.connect()); }
+      else if (what === 'Abriss') { p.cut(); tally.Abriss++; if (rnd() < 0.7) void wait(rnd() * 1500).then(() => p.ws || p.connect()).catch(() => {}); /* der Dienst kann gerade liegen */ }
       else if (what === 'Doppelt' && p.open) { const old = p.ws; await p.connect(); old.terminate(); tally.Doppelt++; }
       else if (what === 'Gehen' && rnd() < 0.25 && p.open) { p.say({ t: 'leave' }); inside.delete(p); tally.Gehen++; if (rnd() < 0.5) { await wait(rnd() * 50); p.cut(); } }
     }
