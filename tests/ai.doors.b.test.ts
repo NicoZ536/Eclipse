@@ -58,7 +58,9 @@ const say = (l: ReturnType<typeof battle>[]) => l.map((f) => `${f.won ? 'Sieg' :
 for (const id of HERE) describe(`${DOORS[id].name}: Kampf`, () => {
   it.each([1, 2, 3, 4])('zu %i', (n) => {
     const l = [1, 2, 3].map((s) => battle(id, n, s)); console.log(id, n, say(l), l.map((f) => f.fell.join(',')).join(' / '));
-    for (const f of l) { expect(f.won).toBe(true); expect(f.t).toBeGreaterThan(45); expect(f.t).toBeLessThan(140); expect(f.downs).toBeLessThanOrEqual(3); expect(f.idle, 'er hängt nie fest').toBeLessThan(12); expect(f.wasOut, 'niemand gerät hinaus').toBe(0); }
+    // Ein einzelner Kampf streut (Köhlerhütte allein, 24 Startwerte: 92 bis 150 s, im Mittel 111), das Mittel nicht
+    expect(l.reduce((s, f) => s + f.t, 0) / l.length).toBeLessThan(130);
+    for (const f of l) { expect(f.won).toBe(true); expect(f.t).toBeGreaterThan(45); expect(f.t).toBeLessThan(155); expect(f.downs).toBeLessThanOrEqual(3); expect(f.idle, 'er hängt nie fest').toBeLessThan(12); expect(f.wasOut, 'niemand gerät hinaus').toBe(0); }
     const used = new Set(l.flatMap((f) => [...f.casts])); for (const a of Enemies.get(DOORS[id].warden).abilities) expect([...used], a).toContain(a);
   });
 });

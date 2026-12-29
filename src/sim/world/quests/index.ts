@@ -14,7 +14,7 @@ import { openGround } from '../rescue';
 import { isSection, siteOf } from '../gen/sites';
 import { beatAim, giveBeats, initBeats, lockTargets, resumeBeats, updateBeats } from './beats';
 import { updateMoments } from './moments';
-import { APART } from '../placing';
+import { APART, GRABBED } from '../placing';
 import { QuestKinds, type QuestAim } from './registry';
 
 export { addQuest, QuestKinds, type QuestAim, type QuestDef } from './registry';
@@ -55,8 +55,8 @@ function exitSpot(w: World, x: number, z: number): { x: number; z: number } {
   const from = w.players.filter((p) => w.isAlive(p) && !p.mem.absent && dist(p.x, p.z, x, z) < 18).sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z))[0], n = navOf(w);
   // breiter Grund, den alle erreichen, und kein Umweg für den Helden
   // Neben dem Wagen schöbe er jeden vom Portal weg, und das Heimkehren bräche immer wieder ab
-  const cart = w.state.interactables.find((i) => i.kind === 'quest' && i.data.goal), /** wer die Truhe öffnen will, ginge sonst nach Hause */ chests = w.state.interactables.filter((i) => i.kind === 'chest' && i.state === 0),
-    roomy = (q: { x: number; z: number }) => (!cart || dist(cart.x, cart.z, q.x, q.z) > 5) && chests.every((i) => dist(i.x, i.z, q.x, q.z) > APART);
+  const cart = w.state.interactables.find((i) => i.kind === 'quest' && i.data.goal), /** wer danach greifen will, ginge sonst nach Hause */ grabbed = w.state.interactables.filter((i) => GRABBED.has(i.kind) && i.state === 0),
+    roomy = (q: { x: number; z: number }) => (!cart || dist(cart.x, cart.z, q.x, q.z) > 5) && grabbed.every((i) => dist(i.x, i.z, q.x, q.z) > APART);
   /** sonst spräche man mit dem Nachbarn, statt heimzukehren */ const folk = w.state.spec.regionId === 'mistsea' ? w.state.interactables.filter((i) => i.kind === 'npc' && i.prompt) : [], easy = (q: { x: number; z: number }, detour: number, more: number) => roomy(q) && folk.every((i) => dist(i.x, i.z, q.x, q.z) > 4.8) && isFree(w, q.x, q.z, 1.4) && n.pathLength(q.x, q.z, from!.x, from!.z, from!.radius) <= dist(q.x, q.z, from!.x, from!.z) * detour + more && openGround(w, q, 1.1) === q;
   // Ist es eng, lieber ein kleiner Umweg als ein Portal an der Truhe
   if (from) for (const [detour, more] of [[1.35, 1.5], [2.2, 4]] as const) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, q = { x: x + exact.sin(a) * d, z: z + exact.cos(a) * d }; if (easy(q, detour, more)) return q; }

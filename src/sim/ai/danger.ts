@@ -40,6 +40,10 @@ export function threatAt(list: Danger[], x: number, z: number, r: number, horizo
   for (const d of list) if (d.in <= horizon && (!best || d.in < best.in) && (!care || care(d)) && shapeHits(d.shape, d.x, d.z, d.rot, x, z, r)) best = d;
   return best;
 }
+/** So viele Flächen treffen diese Stelle gleich: Einzeln verkraftbar, zusammen tödlich */
+export function pileAt(list: Danger[], x: number, z: number, r: number, horizon: number): number {
+  let n = 0; for (const d of list) if (d.zone && d.in > 0 && d.in <= horizon && shapeHits(d.shape, d.x, d.z, d.rot, x, z, r)) n++; return n;
+}
 /** Körper, die auf dem Weg stehen. An Spielern, Bossen und Kolossen kommt niemand vorbei, Leichtere lassen sich beiseiteschieben. */
 function crowd(w: World, a: Actor, dir: number, r: number): number {
   let cost = 0; const fx = Math.sin(dir), fz = Math.cos(dir);

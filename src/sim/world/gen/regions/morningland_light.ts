@@ -88,7 +88,7 @@ export function wayCloth(c: MapCanvas, l: GenLink, long = 22): Stage | null {
 // ------------------------------------------------------------ Zum Schluss
 /** Vor jedem Laden und rund um jedes Tuch bleibt Platz, und nichts Hohes steht zwischen ihm und der Kamera. */
 export function clearCovers(c: MapCanvas) {
-  const list = c.interactables.filter(isCover), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant'), low = new Set<string>(['haystack', 'fence', 'garden_bench', 'long_table', 'sundial', 'flower_bed', 'rock', 'crate', 'barrel', 'stump', 'log', 'table', 'urn', 'cart', 'beehive', 'flour_sacks', 'altar', 'well', 'gravestone', 'farmhouse', 'greenhouse_wall', 'rubble', 'millstone']);
+  const list = c.interactables.filter(isCover), kept = c.interactables.filter((i) => i.kind === 'event' || i.kind === 'merchant' || i.kind === 'quest'), low = new Set<string>(['haystack', 'fence', 'garden_bench', 'long_table', 'sundial', 'flower_bed', 'rock', 'crate', 'barrel', 'stump', 'log', 'table', 'urn', 'cart', 'beehive', 'flour_sacks', 'altar', 'well', 'gravestone', 'farmhouse', 'greenhouse_wall', 'rubble', 'millstone']);
   // Hat eine Szene die Mauer hinter einem Laden ausgehöhlt, wird sie wieder zugemauert
   for (const i of list) {
     if (i.kind !== 'sun_shutter' || i.data.of || i.data.arena || c.props.some((q) => q.kind === 'farmhouse' && dist(q.x, q.z, i.x, i.z) < 5)) continue; const at = around(i, i.rot, -1.4), b = sdBox(at.x, at.z, 1.7, 0.85, i.rot); let open = false;

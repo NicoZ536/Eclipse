@@ -86,7 +86,7 @@ export const BELLS: ValeLook = {
       floor: [[G.wood, 0, 0, 14, 10, 0], [G.tile, 2.4, -4.4, 2.6, 2, 0], [G.path, 0, 0, 2, 12, 0.3, 0.78]],
       tall: [['bunk', 6, -6.4, 0, 1.3, 0], ['bunk', 9.4, -6.2, 0, 1.3, 2], ['bunk', -10.8, 1.4, Q, 1.25, 0], ['bunk', -10.8, 4.6, Q, 1.25, 2]],
       set: [['fur_rug', 7.8, -3.6, 0.2, 0.7, 1020], ['candles', 8, -4.4, 0, 1.1, 2], ['candles', -8.4, 3, 0, 1.1, 2], ['crate', 11, 0.4, 0.2, 1, 0], ['urn', -8.8, 6.4, 0, 1.2], ['table', -5.4, 6.2, 0.1, 1, 0]],
-      laden: [[-0.8, -7, 0], [11.4, 3, -Q]], tuch: [[-6, 3.6], [1.6, 5.4]],
+      laden: [[-1.6, -7, 0], [11.4, 3, -Q]], tuch: [[-6, 3.6], [1.6, 5.4]],
     }),
     // Für jedes Zimmer eine Schnur. An dreien zieht noch jemand
     B: platz('Der Gang mit den Klingelschnüren', {

@@ -37,7 +37,7 @@ export const morningland: RegionGen = {
   room(c, r, x) {
     if (r.slot === 'boss') { c.tint(sdCircle(r.x, r.z, r.r + 7), r, r.r + 10, HEDGE, 1.2); c.carve(sdCircle(r.x, r.z, r.r), r, r.r + 1, G.tile, 0, r.id + 1);
       /* Vorn liegt ein Spiegelbecken statt Hecke: Nichts ragt vor die Arena */ c.tint((px, pz) => Math.max(dist(px, pz, r.x, r.z) - r.r - 7.5, 4 - (px - r.x + pz - r.z) * Math.SQRT1_2), r, r.r + 10, SOLID.water, 0.5); return; }
-    const own = isWhole(x.plan) ? ((r === denOf(x.plan) ? DEN : cast(x.plan, P).get(r)) as ValeRoom | undefined)?.umriss : undefined; if (own) return own(c, r, G.grass);
+    const own = isWhole(x.plan) ? ((r.slot === 'key' && r === denOf(x.plan) ? DEN : cast(x.plan, P).get(r)) as ValeRoom | undefined)?.umriss : undefined; if (own) return own(c, r, G.grass);
     if (r.slot === 'secret') { yard(x, G.wood, { cut: 0.2 }); return; }
     const a = c.rng.range(0, 3); c.carve(sdEllipse(r.x, r.z, r.r * 1.07, r.r * c.rng.range(0.94, 1.02), a), r, r.r + 4, G.grass, r.r > 9 ? 1.5 : 1, r.id + 1);
   },

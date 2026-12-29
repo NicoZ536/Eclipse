@@ -14,7 +14,7 @@ import { canCast } from '../combat/actions';
 import { BLEEDOUT } from '../combat/downed';
 import { lineClear } from '../movement';
 import { navOf, walkTo } from './nav';
-import { dangersFor, projectileThreat, safeSpot, threatAt, type Danger } from './danger';
+import { dangersFor, pileAt, projectileThreat, safeSpot, threatAt, type Danger } from './danger';
 import { currentOrder } from './orders';
 import { seen, statusOf } from './senses';
 import { bark } from './kit';
@@ -60,6 +60,7 @@ function cluster(d: Duo, t: Actor, r: number): { x: number; z: number; n: number
  * ausweicht, kommt nie beim Gefallenen an: Liegt er schon eine Weile, zählt nur noch Schweres.
  */
 const LINGER = 4;
+/** Ab so vielen Flächen auf einmal lässt er den Gefallenen kurz los, so viele Sekunden vorher */ const PILE = 3, PILE_IN = 1;
 const pressing = (w: World) => !!w.mem.wasGroup && w.players.some((p) => p.downed && !p.dead && p.bleedout < BLEEDOUT - LINGER);
 function evade(d: Duo): boolean {
   const { w, a } = d, m = a.mem, frac = a.hp / a.stats.maxHp, urgent = pressing(w), saving = !!m.reviving || urgent, tough = a.defId === 'c_guardian' && frac > 0.3;
@@ -67,8 +68,9 @@ function evade(d: Duo): boolean {
   const ho = currentOrder(w), pinned = ho?.kind === 'hold' && frac > 0.35 && ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); // Wer ein Siegel hält, weicht nur Schwerem
   const away = ho?.kind === 'hold' && !ho.points.some((p) => dist(p.x, p.z, a.x, a.z) < p.r); if (!away) m.driven = 0;
   const rush = urgent || (away && !!w.mem.wasGroup); // zum Siegel: Störer, die einer Gruppe galten, hielten ihn sonst mit leichten Hieben auf
-  const care = pinned || (rush && !urgent && frac > 0.35) ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
-  const horizon = saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
+  /** Wer neben dem Gefallenen selbst fällt, hilft niemandem */ const piled = saving && pileAt(d.dangers, a.x, a.z, a.radius, PILE_IN) >= PILE;
+  const care = piled ? (h: Danger) => h.zone || h.heavy : pinned || (rush && !urgent && frac > 0.35) ? (h: Danger) => h.heavy : saving && frac > 0.4 ? (h: Danger) => h.heavy : tough ? (h: Danger) => h.zone || h.unblockable || (h.heavy && !statusOf(a, 'fortify')) : undefined;
+  const horizon = piled ? PILE_IN : saving ? 0.6 : 1.5, hit = threatAt(d.dangers, a.x, a.z, a.radius + 0.15, horizon, care);
   if (!hit && tough && !saving && !a.action && a.stamina > 25) { const blow = threatAt(d.dangers, a.x, a.z, a.radius, 0.35, (h) => !h.zone && !h.unblockable), src = blow ? w.actor(blow.srcId) : undefined; if (src) { a.intent.guard = true; a.intent.face = angleTo(a.x, a.z, src.x, src.z); return true; } }
   if (!hit) { m.sawAt = undefined; const p = !rush && !a.action && a.stamina > 55 && (m.dodgeAt ?? 0) < d.now ? projectileThreat(w, a, 0.32) : null; if (p !== null) { m.dodgeAt = d.now + 2.4; if (w.rng.chance(0.55)) { a.intent.mx = Math.sin(p); a.intent.mz = Math.cos(p); a.intent.dodge = true; return true; } } return false; }
   m.sawAt ??= d.now; if (d.now - m.sawAt < 0.16) return false; // Reaktionszeit
@@ -102,9 +104,12 @@ function fallen(d: Duo): Actor | null {
   for (const h of w.heroes) if (h !== a && h.downed && !h.dead) { const k = dist(h.x, h.z, a.x, a.z) - (h.kind === 'player' ? 12 : 0); if (k < bd) { bd = k; t = h; } }
   return t;
 }
+/** So viele Sekunden vor dem Ende des Gefallenen wartet er auf nichts mehr */ const IN_TIME = 14;
 function rescue(d: Duo): boolean {
   const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId].rescue; bark(w, a, l.text, 0, undefined, l.tone); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
+  // Brennt es am Gefallenen noch, wartet er am Rand: Beim ständigen Hinein und Hinaus verbrannte er sonst selbst
+  const gap = dist(a.x, a.z, t.x, t.z), k = Math.min(1, 1.5 / Math.max(0.1, gap)); if (gap > 1.5 && gap < 7 && t.bleedout > IN_TIME && threatAt(d.dangers, t.x + (a.x - t.x) * k, t.z + (a.z - t.z) * k, a.radius + 0.15, 0.3, (h) => h.zone)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return true; }
   if (dist(a.x, a.z, t.x, t.z) > 1.5) { if (walkTo(w, a, t.x, t.z, 1.15, t.id)) a.mem.cutOff = 0; else if ((a.mem.cutOff = (a.mem.cutOff ?? 0) + d.dt) > 1) { a.mem.cutOff = 0; warp(d, t); } } else a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   if (dist(a.x, a.z, t.x, t.z) < 2.1) a.mem.reviving = t.id; return true;
 }

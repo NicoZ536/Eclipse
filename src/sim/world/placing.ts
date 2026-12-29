@@ -16,11 +16,13 @@ const propsOf = (m: LevelMap) => { let t = props.get(m); if (!t) { const of = (l
 
 /** So weit stehen Truhe und Heimkehr-Portal auseinander: Näher griffe die Taste an der Truhe nach dem Portal, und der Lauf wäre vorbei */
 export const APART = 4.2;
+/** Wer hiernach greift und dem Portal zu nah ist, ginge stattdessen nach Hause */
+export const GRABBED: ReadonlySet<InteractableKind> = new Set<InteractableKind>(['chest', 'sun_cloth', 'resource']);
 /** Nächste Stelle, an der das Ding in nichts steckt, höchstens sechs Meter weiter, im selben Raum auch zwölf. Im dichten Bewuchs genügt es, dass nichts Festes im Weg steht; sonst der gewünschte Platz. */
 export function roomFor<T extends Pick<Interactable, 'kind' | 'x' | 'z' | 'rot' | 'data' | 'radius'>>(w: World, i: T): T {
   if (!ROOMY.has(i.kind) || !hasOutlines() /* blieb nur aus, wenn das Netz beim Betreten lange weg war */) return i; const s = thingSpot(i); if (!s) return i;
   const { all, firm } = propsOf(w.map), reach = s.shape.reach * s.scale, near = w.state.interactables.filter((o) => Math.abs(o.x - i.x) < reach + 13 && Math.abs(o.z - i.z) < reach + 13 && !(o.kind === 'breakable' && o.state)).map(thingSpot).filter((o): o is Spot => !!o), foot = Math.min(0.9, i.radius), home = w.room(i.x, i.z);
-  const other = i.kind === 'chest' ? 'exit_portal' : i.kind === 'exit_portal' ? 'chest' : null, rivals = other ? w.state.interactables.filter((o) => o.kind === other && o.state === 0) : [];
+  const rivals = i.kind === 'chest' || i.kind === 'exit_portal' ? w.state.interactables.filter((o) => o.state === 0 && (i.kind === 'chest' ? o.kind === 'exit_portal' : GRABBED.has(o.kind))) : [];
   const free = (taken: Taken, apart: number) => !taken.hit(s) && !near.some((o) => jammed(s, o)) && rivals.every((o) => dist(o.x, o.z, s.x, s.z) > apart); if (free(all, APART)) return i;
   for (const [taken, apart] of [[all, APART], [firm, APART], [all, 0], [firm, 0]] as const) for (let d = 0.4; d <= 12; d += 0.4) for (let k = 0; k < 16; k++) {
     const a = (k / 16) * Math.PI * 2 + d; s.x = i.x + exact.sin(a) * d; s.z = i.z + exact.cos(a) * d;
