@@ -26,7 +26,7 @@ export interface Capsule { a: number; b: number; r: number; /** Stab in der Hand
 export const bipedCaps = (rig: Rig, boot = 0): Capsule[] => { const b = rig.body, k = b.shW / 0.205; return [{ a: B.hips, b: B.chest, r: 0.12 * k }, { a: B.chest, b: B.neck, r: 0.13 * k }, { a: B.legL, b: B.shinL, r: 0.1 }, { a: B.legR, b: B.shinR, r: 0.1 }, { a: B.shinL, b: B.footL, r: 0.065 }, { a: B.shinR, b: B.footR, r: 0.065 }, ...(boot ? [{ a: B.footL, b: B.toeL, r: boot }, { a: B.footR, b: B.toeR, r: boot }] : [])]; };
 
 const inv = new THREE.Matrix4(), AIM = new THREE.Vector3(), LID = new Float64Array(3);
-/** Glieder des Umhangs unter dem Haar, siehe `lie`: Anfang, Weg, Länge im Quadrat */ const EDGES = new Float64Array(192);
+/** Glieder des Umhangs unter dem Haar, siehe `lie`: Anfang, Weg, Länge im Quadrat */ const EDGES = new Float64Array(192), /** … und wie weit der Umhang dort zur Seite reicht: kleinste und größte Querlage je Gelenk */ BREADTH = new Float64Array(64);
 /** Querlage und Tiefe der Punkte einer Kette, siehe `lay`. Einmal vorgerechnet gelten sie für alle Hindernisse, bis `hold` die Kette ändert */ const BEHIND = new Float64Array(3), FLAT = new Float64Array(96), DEEP = new Float64Array(96);
 /** Dazu ihre kleinste Tiefe mit und ohne Aufhängung, tiefste und höchste Querlage */ const SPAN = new Float64Array(4), /** Hindernisse für `raise`: gewünschte Tiefe und Querlage des Punkts, siehe `knob` */ KNOBS = new Float64Array(256);
 /** Rechenschritt in Sekunden; so viele holt ein Bild höchstens nach, danach geht der Stoff kurz langsamer */
@@ -40,6 +40,7 @@ const H = 1 / 60, MOST = 8;
 /** Umhang und Haar schleppen in der Drehung nach: Zuschlag auf den seitlichen Fahrtwind */ const TRAIL = 2;
 /** Unter einem Rückenteil gibt die Grenze so schnell nach (m je m) */ const FLARE = 1.5;
 /** Ragt ein Stab nach hinten unter den Umhang, hebt er ihn: Abstand des Stoffs vom Stab, volle und größte Breite der Beule, Abstand der Messpunkte (m) */ const ROD = 0.085, BUMP_FULL = 0.12, BUMP_WIDE = 0.34, ROD_STEP = 0.11;
+/** Weiter neben dem Umhang als das (m) liegt kein Haar mehr auf ihm: Schwingt er zur Seite weg, fällt es, statt sich über leerer Luft aufzustellen */ const BESIDE = 0.12;
 /** Abstand einer Stofflage zur darunter (m) */ const LAYER = 0.06;
 /** Dämpfungsmaß der Rückstellung: Tuch schwingt fast ungebremst aus, den Rest nimmt ihm die Luft */ const LIMP = 0.15, SWING = 0.3;
 /** Von der Formkraft des Schnitts bleibt so viel: Tuch hängt an seinem Gewicht, nicht an einer Feder. Roben halten ihre Glocke etwas fester */ const LOOSE = 0.6, LOOSE_ROBE = 0.7, /** … aber nie weniger als das: Noch lockerer Stoff knüllt sich */ SLACK = 0.011;
@@ -349,6 +350,7 @@ export class ChainSim {
     for (let j = 0; j < end + 3; j++) c[j] = 0; for (let q = 0; q < capes.length; q++) { const k = w[q]!; if (!k) continue; const r = capes[q]!.r; for (let j = 0; j < end + 3; j++) c[j]! += r[j]! * k; }
     const h = Math.sqrt(d[0]! * d[0]! + d[2]! * d[2]!) || 1, bx = d[0]! / h, bz = d[2]! / h, E = EDGES, room = LAYER * scale; // waagerecht nach hinten; gerechnet wird in der Ebene aus hinten und oben
     for (let i = 0, e = 0; i < end; i += 3, e += 6) { const ab = c[i]! * bx + c[i + 2]! * bz, ay = c[i + 1]!, eb = c[i + 3]! * bx + c[i + 5]! * bz - ab, ey = c[i + 4]! - ay, l2 = eb * eb + ey * ey || 1; E[e] = ab; E[e + 1] = ay; E[e + 2] = eb; E[e + 3] = ey; E[e + 4] = l2; E[e + 5] = 1 / l2; }
+    for (let i = 0, o = 0; i <= end; i += 3, o += 2) { let least = Infinity, most = -Infinity; for (let q = 0; q < capes.length; q++) { const r = capes[q]!.r, side = r[i + 2]! * bx - r[i]! * bz; if (side < least) least = side; if (side > most) most = side; } BREADTH[o] = least; BREADTH[o + 1] = most; }
     let k = 0; for (let i = 0; i < end; i += 3) for (let f = 0.5; f <= 1; f += 0.5) this.knob(k++, d, c[i]! + (c[i + 3]! - c[i]!) * f, c[i + 1]! + (c[i + 4]! - c[i + 1]!) * f, c[i + 2]! + (c[i + 5]! - c[i + 2]!) * f, room); this.knobs = k;
   }
   /** Langes Haar liegt auf dem Umhang, auch wenn der waagerecht weht: Jeder Punkt bleibt auf der Außenseite der Stofflinie unter ihm, die `bed` gelegt hat. Quer zur Bahn wandert nichts. Liefert, ob sich etwas bewegt hat. */
@@ -358,7 +360,7 @@ export class ChainSim {
       const py = x[j + 1]!, pb = x[j]! * bx + x[j + 2]! * bz; let best = Infinity, at = 0, along = 0;
       for (let e = 0, last = n * 6; e < last; e += 6) { const eb = E[e + 2]!, ey = E[e + 3]!, wb = pb - E[e]!, wy = py - E[e + 1]!, t = (wb * eb + wy * ey) * E[e + 5]!, u = t < 0 ? 0 : t > 1 ? 1 : t, qb = wb - eb * u, qy = wy - ey * u, far = qb * qb + qy * qy; if (far < best) { best = far; at = e; along = t; } }
       const eb = E[at + 2]!, ey = E[at + 3]!, l = Math.sqrt(E[at + 4]!), nb = -ey / l, ny = eb / l, u = along < 0 ? 0 : along > 1 ? 1 : along, side = (pb - E[at]! - eb * u) * nb + (py - E[at + 1]! - ey * u) * ny; if (side >= room) continue;
-      const k = at === 0 && along < 0 ? 0 : at === n * 6 - 6 && along > 1 ? Math.max(0, 1 - ((along - 1) * l) / (room * 2)) : 1, push = (room - side) * k; if (push > 0) { moved = true; x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; } // über dem Ansatz und hinter dem Saum liegt kein Stoff
+      const k = at === 0 && along < 0 ? 0 : at === n * 6 - 6 && along > 1 ? Math.max(0, 1 - ((along - 1) * l) / (room * 2)) : 1, o = at / 3, across = x[j + 2]! * bx - x[j]! * bz, far = Math.max(BREADTH[o]! + (BREADTH[o + 2]! - BREADTH[o]!) * u - across, across - BREADTH[o + 1]! - (BREADTH[o + 3]! - BREADTH[o + 1]!) * u, 0) / (BESIDE * this.scale), push = far < 1 ? (room - side) * k * (1 - far) : 0; if (push > 0) { moved = true; x[j]! += bx * nb * push; x[j + 1]! += ny * push; x[j + 2]! += bz * nb * push; } // über dem Ansatz und hinter dem Saum liegt kein Stoff
     }
     const share = Math.min(1, Math.max(0, 1 + d[1]! / 0.4)); if (share <= 0) return moved; this.lay(s, x); return this.raise(s, x, this.knobs, share) || moved; // knickt der Umhang zwischen zwei Haarpunkten, hebt der Knick sie mit; nicht auf dem Rücken liegend
   }
