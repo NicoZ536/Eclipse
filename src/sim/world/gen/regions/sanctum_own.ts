@@ -108,7 +108,7 @@ export function hem(x: RoomCtx, margin: number, every: number, kinds: (PropKind 
   const f = sited(x.room, LOOKS.get(x.room)!.form), { room: r, c, rng } = x; let i = rng.int(0, 5), last: Pt | null = null;
   for (let a = 0; a < Math.PI * 2; a += 0.03) { let d = 1; while (d < r.r * 1.8 && f(r.x + exact.sin(a) * (d + 0.4), r.z + exact.cos(a) * (d + 0.4)) < -margin) d += 0.4;
     const p = { x: r.x + exact.sin(a) * d, z: r.z + exact.cos(a) * d }; if (last && dist(p.x, p.z, last.x, last.z) < every) continue; last = p; const k = kinds[i++ % kinds.length], back = exact.cos(a - BACK);
-    if (!k || (o.back && back < -0.1) || !rng.chance(o.keep ?? 0.85)) continue; c.prop(k, p.x + rng.range(-0.3, 0.3), p.z + rng.range(-0.3, 0.3), { ...o, rot: o.rot ?? CAM + rng.range(-0.3, 0.3), scale: (o.scale ?? 1) * rng.range(0.9, 1.12) }); }
+    if (!k || (o.back && back < -0.1) || !rng.chance(o.keep ?? 0.85)) continue; /* Geländer nie quer in der Mündung eines Stegs */ if ((k === 'bridge_rail' || k === 'fence') && x.exits.some((e) => exact.cos(e - a) > 0.93)) continue; c.prop(k, p.x + rng.range(-0.3, 0.3), p.z + rng.range(-0.3, 0.3), { ...o, rot: o.rot ?? CAM + rng.range(-0.3, 0.3), scale: (o.scale ?? 1) * rng.range(0.9, 1.12) }); }
 }
 /** Raum mit Umriss, Boden und Einrichtung */
 export function hall(name: string, form: Shape, floor: number, o: { rim?: Rim; rough?: number; core?: number; mark?: [number, number]; shape?: (x: RoomCtx) => void; dress?: (x: RoomCtx) => void; tags?: string[] } = {}): OwnRoom {
