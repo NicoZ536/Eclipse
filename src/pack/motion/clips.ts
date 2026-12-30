@@ -90,7 +90,7 @@ export class Motion {
   // ---- Objekte und Kamera
   /** Startet einen Clip mit dem Auslöser „auf Zuruf“ */ call(id: string) { this.called.set(id, 1); }
   /** Lässt ein Wesen `sec` Sekunden lang einen eigenen Clip machen. Ist er kürzer, wiederholt er sich, sofern er es soll; sonst blendet er aus. */
-  perform(actorId: number, id: string, sec: number) { const doc = this.docs[id]; if (!doc || doc.target.kind !== 'figure' || forbidden(doc)) return; this.asked.set(actorId, { doc, s: { w: 0, t: 0, was: -1, on: false, born: 0 }, left: sec, all: Math.max(0.01, sec) }); this.hook(true, 'ask'); }
+  perform(actorId: number, id: string, sec: number) { const doc = Object.hasOwn(this.docs, id) ? this.docs[id] : undefined; if (!doc || doc.target.kind !== 'figure' || forbidden(doc)) return; this.asked.set(actorId, { doc, s: { w: 0, t: 0, was: -1, on: false, born: 0 }, left: sec, all: Math.max(0.01, sec) }); this.hook(true, 'ask'); }
   /** Führt den zugerufenen Clip eines Wesens weiter; null = es hat keinen */
   private ask(a: Actor, f: RiggedFigure, dt: number): Forced | null {
     const q = this.asked.get(a.id); if (!q || this.silent.has(f)) return null; q.left -= dt; /* Zählt der Clip nicht in Sekunden, füllt er die ganze Zeit einmal */ this.advance(q.s, q.doc, q.left <= q.doc.fadeOut || a.dead ? null : q.doc.clock === 'sec' ? -1 : (1 - q.left / q.all) * q.doc.dur, dt); if (q.left <= 0 || (!q.s.on && q.s.w <= 0)) { this.asked.delete(a.id); return null; } if (q.s.on) this.events(q.doc, q.s, a, f.root.position); return { doc: q.doc, t: q.s.t, w: q.s.w };

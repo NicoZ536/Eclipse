@@ -9,7 +9,7 @@ import type { Ctx } from '../../core/module';
 import { same } from '../../core/diff';
 import type { Mode } from '../gameplay/game/live';
 import type { RecorderPart } from './game';
-import { FRAME_WIDTH, LONGEST, type Mark, type Origin, Tape, type TapeFile, timeText } from './tape';
+import { FRAME_WIDTH, LONGEST, PATCHES, type Mark, type Origin, Tape, type TapeFile, timeText } from './tape';
 import { Watcher } from './watch';
 import { bookmark } from '../states/keep';
 
@@ -22,7 +22,6 @@ export const OUTSIDE = /^(state|save|settings|tool|brush|camera|cutscene|interfa
 /** Gilt beim Aufnehmen und beim Abspielen: Eine Aufzeichnung kann aus einer fremden Datei stammen. */ export const replayable = (id: string): boolean => !OUTSIDE.test(id) && safeFromFile(id);
 /** Ihre Wirkung steht vollständig im mitgeschriebenen Stand; ein zweites Mal ausgeführt, meldeten sie sich nur doppelt. */
 const IN_PATCH = /^(player|inventory|ability|quest|combat|entity|gameplay|thing|game)\./;
-/** So viele Eingriffe von Hand trägt ein Band; jeder kostet einige Kilobyte */ export const PATCHES = 200;
 /** Abstand der Haltepunkte in Schritten */ const POINT = 300;
 /** So viele gesicherte Fehler je Sitzung; mehr wären immer dieselben */ const SAVES = 12;
 
@@ -144,8 +143,13 @@ export class Deck {
     if (this.settings.on && !this.torn && (w !== this.world || w.state.tick !== this.tape?.ticks)) this.resume(w);
     this.remember(w);
     const r = this.replay; if (!r || r.world !== w || r.state === 'done') return; const t = w.state.tick + 1; if (t > r.tape.ticks) return; const { id } = r.tape.origin.hero;
-    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); const { history } = this.ctx, cut = within(r.tape.patches, t)[0]; history.quiet++; try { for (const o of within(r.tape.tools, t)) if (!replayable(o.id)) r.notes.push(`${o.id}: wird beim Nachspielen nicht ausgeführt, denn der Befehl greift über die Szene hinaus.`); else if (!cut || !IN_PATCH.test(o.id)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`)); } finally { history.quiet--; } if (cut) { this.part().place(cut); /* Auch das Band dieser Wiedergabe soll sich nachspielen lassen. */ if (this.tape && this.world === w) this.tape.patches.push(cut); }
+    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); const { history } = this.ctx, cut = within(r.tape.patches, t)[0]; history.quiet++; try { for (const o of within(r.tape.tools, t)) if (!replayable(o.id)) r.notes.push(`${o.id}: wird beim Nachspielen nicht ausgeführt, denn der Befehl greift über die Szene hinaus.`); else if (!cut || !IN_PATCH.test(o.id)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`)); } finally { history.quiet--; } if (cut) { try { this.part().place(cut); } catch (e) { return this.broken(r, t, e as Error); } /* Auch das Band dieser Wiedergabe soll sich nachspielen lassen. */ if (this.tape && this.world === w) this.tape.patches.push(cut); }
     w.inputs.set(id, r.tape.input(t));
+  }
+  /** Ein Eingriff aus der Datei ließ sich nicht setzen. Er kann die Welt halb umgebaut haben: zurück zum letzten Haltepunkt, und die Wiedergabe endet. */
+  private broken(r: Replay, t: number, e: Error) {
+    const back = this.back(r, t - 1); this.quit(); const { clock } = this.ctx.game.need(); clock.paused = true;
+    this.ctx.log('error', `Die Aufzeichnung ist bei ${timeText(t)} beschädigt, die Wiedergabe endet hier (${e.message}).${back ? '' : ' Starte die Szene neu, ehe du weiterarbeitest.'}`);
   }
   private check(w: World) {
     const r = this.replay!, t = w.state.tick; if (t > r.tape.ticks) return;

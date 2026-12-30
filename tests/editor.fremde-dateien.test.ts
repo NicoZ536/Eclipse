@@ -10,7 +10,7 @@ import { Project } from '../src/editor/core/project';
 import { scoped } from '../src/editor/game/sandbox';
 import { replayable } from '../src/editor/modules/recorder/deck';
 import { reportHtml } from '../src/editor/modules/recorder/report';
-import { LONGEST, Tape, type TapeFile } from '../src/editor/modules/recorder/tape';
+import { LONGEST, PATCHES, Tape, type TapeFile } from '../src/editor/modules/recorder/tape';
 import { type Packed, plain } from '../src/editor/modules/states/game/graph';
 import { fill } from '../src/pack/live';
 import type { Applier, Shape, SimHost } from '../src/pack/section';
@@ -92,6 +92,10 @@ describe('Aufzeichnung', () => {
   it('nimmt eine heile an und weist jede verbogene mit einer Meldung ab', () => {
     expect(Tape.fromFile(good()).ticks).toBe(0); const bend: ((f: Record<string, any>) => void)[] = [(f) => { f.ticks = 1e12; }, (f) => { f.ticks = LONGEST + 1; }, (f) => { f.ticks = -1; }, (f) => { f.ticks = 5; }, (f) => { f.inputs = [[1e12, 0, 0, 0, 0, 0, 0]]; f.ticks = 10; }, (f) => { f.prints = ''; }, (f) => { delete f.origin.hero; }, (f) => { f.origin.hero.id = 'x'; }, (f) => { f.origin.spec = {}; }, (f) => { f.origin.start = 5; }, (f) => { f.origin.base = { t: 1e9, file: {} }; }];
     for (const b of bend) { const f = good(); b(f); expect(() => Tape.fromFile(f), String(b)).toThrow(/unbrauchbar/); }
+  });
+  it('prüft Eingriffe von Hand und Schalter und begrenzt ihre Zahl', () => {
+    const f = good(), sim = { graph: { root: [0], nodes: [] }, nav: {} }, evil = { on: ['god', 5, { x: 1 }], held: [['power', 9], ['power', 'x'], [1, 2], 'x'], muted: 'alles', befehl: 'project.new' }; f.origin.mode = evil; f.patches = [{ t: 1, sim: null }, { t: 0.5, sim }, { t: 1, sim: { graph: {} } }, { t: 1, sim, mode: evil }, ...Array.from({ length: 5000 }, () => ({ t: 2, sim }))];
+    const t = Tape.fromFile(f), clean = { on: ['god'], held: [['power', 9]], muted: [] }; expect(t.origin.mode).toEqual(clean); expect(t.patches).toHaveLength(PATCHES); expect(t.patches[0]).toEqual({ t: 1, sim, mode: clean });
   });
   it('lässt kaputte Einzelteile weg', () => { const f = good(); f.tools = [null, 5, { t: 1 }, { t: 1, id: 'player.heal', args: 'x' }, { t: 1, id: 'player.heal', args: [] }]; f.orders = [{ t: 1 }, { t: 1, c: { cmd: 'ping' } }]; f.frames = [{ t: 1, a: ['x'] }, { t: 1, a: [1, 2, 3, 4, 5] }]; f.events = [{ t: 1, k: 'gibtsnicht' }]; const t = Tape.fromFile(f); expect([t.tools.length, t.orders.length, t.frames.length, t.events.length]).toEqual([1, 1, 1, 0]); });
 });

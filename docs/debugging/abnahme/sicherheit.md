@@ -93,4 +93,22 @@ Der Bau des Editors verändert keine Datei des Spiels (Prüfsummen verglichen). 
 - `tests/editor.*` 307, `tests/pack.*` 156, `tests/server.*` 114 grün; 3 übersprungen (`server.webserver` braucht einen installierten Webserver, der hier fehlt).
 - Mehrspieler, Menü und Kollision 223, Figurenmaterial und Beschworene 173 grün. Der vollständige Figurenblock (82 Dateien) lief nach 20 Minuten in die Zeitgrenze, bis dahin 624 bestandene Tests und kein Fehler; der Rest davon ist hier nicht gelaufen.
 - `e2e/editor-zugang.mjs` 16 von 16, `e2e/editor-trennung.mjs` 12 von 12 Schritten. Ein früherer Durchgang des Trennungslaufs lief beim Laden der Zuflucht in die Zeitgrenze, während nebenher gebaut wurde; er trat danach nicht wieder auf.
-- Nach dem Einmischen aller sechs Abnahmen erneut: Typprüfung und Bau ohne Fehler, Editor 329, Paket und Entwicklerzugang grün; die neuen Eingriffe in den Spielkern durchgesehen. Die Browserläufe und Messungen stammen vom Stand davor.
+
+## Nachprüfung auf dem gemeinsamen Stand (c97fa4af)
+
+Alle Läufe wiederholt: Zugang 16 von 16, Trennung 13 von 13 Schritten, Editor, Inhaltspaket und Entwicklerzugang 513 Tests grün, Typprüfung und Bau ohne Fehler. Die Lastmessung stammt vom Stand vor der Zusammenführung.
+
+**Aufzeichnungen (K3):** Die Befehlssperre hält. Eine echte Aufnahme, um `project.new`, `project.save`, `state.delete`, `save.reset` und `editor.leave` ergänzt, löscht und ersetzt beim Abspielen nichts. Neu ist der Eingriff von Hand (`patches`), der einen ganzen Weltstand aus der Datei trägt. Daran drei Lücken, behoben:
+
+| Nr. | Was möglich war | Jetzt |
+|---|---|---|
+| 12 | Ein beschädigter Eingriff baute die Welt halb um, und die Wiedergabe lief darauf weiter. | Zurück zum letzten Haltepunkt, die Wiedergabe endet mit Zeitpunkt und Grund. |
+| 13 | Die Schalter einer Aufnahme (`mode`) kamen ungeprüft aus der Datei, die Zahl der Eingriffe war beim Einlesen unbegrenzt. | Nur Listen der erwarteten Art und bekannte Namen, höchstens 200 Eingriffe. |
+
+**Skripte (K4):** Eigene Animationen, Schlösser und Bereiche führen nur Vorhandenes aus; Verweise laufen über feste Tabellen, kein Weg zu Editor-Befehlen.
+
+| Nr. | Was möglich war | Jetzt |
+|---|---|---|
+| 14 | Der Animationsname `own:constructor` traf eine eingebaute Eigenschaft und warf bei jedem Aufruf einen Fehler. | Nur eigene Einträge zählen. |
+
+Nebenbei gesehen, fremder Bereich: Im Fenster „Testzustände“ ist der Knopf „Laden“ in schmaler Spalte (rund 250 px) links abgeschnitten.
