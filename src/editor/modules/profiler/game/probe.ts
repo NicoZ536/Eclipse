@@ -8,6 +8,7 @@ interface Patch { o: Record<string, unknown>; name: string; own: boolean; was: u
  * Verschachteltes zählt nur innen, darum ergibt die Summe aller Abschnitte genau die gemessene Zeit.
  */
 export class Probe {
+  constructor(/** ms; Tests stellen ihre eigene Uhr */ private clock = () => performance.now()) {}
   on = false; readonly totals = new Float64Array(SECTIONS.length);
   private depth = 0; private secs = new Int16Array(DEPTH); private starts = new Float64Array(DEPTH); private inner = new Float64Array(DEPTH); private rows = new Int32Array(DEPTH); private patches: Patch[] = []; private inEditor = 0;
   /** Abschnitte des laufenden Bildes */ private spans: SpanRow[] = []; private zero = 0;
@@ -15,11 +16,11 @@ export class Probe {
   begin(at: number) { this.totals.fill(0); this.spans = []; this.zero = at; this.depth = this.inEditor = 0; }
   take(): SpanRow[] { return this.spans; }
   enter(section: number, name: string) {
-    if (this.inEditor) section = EDITOR; if (section === EDITOR) this.inEditor++; const d = this.depth++; if (d >= DEPTH) return; const t = performance.now(); this.secs[d] = section; this.starts[d] = t; this.inner[d] = 0;
+    if (this.inEditor) section = EDITOR; if (section === EDITOR) this.inEditor++; const d = this.depth++; if (d >= DEPTH) return; const t = this.clock(); this.secs[d] = section; this.starts[d] = t; this.inner[d] = 0;
     if (this.spans.length < SPANS) { this.rows[d] = this.spans.length; this.spans.push([name, t - this.zero, 0, d, section]); } else this.rows[d] = -1;
   }
   leave() {
-    if (!this.depth) return; const d = --this.depth; if (d >= DEPTH) return; const ms = performance.now() - this.starts[d]!, s = this.secs[d]!; this.totals[s]! += ms - this.inner[d]!; if (d) this.inner[d - 1]! += ms; if (s === EDITOR) this.inEditor--; const r = this.rows[d]!; if (r >= 0) this.spans[r]![2] = ms;
+    if (!this.depth) return; const d = --this.depth; if (d >= DEPTH) return; const ms = this.clock() - this.starts[d]!, s = this.secs[d]!; this.totals[s]! += ms - this.inner[d]!; if (d) this.inner[d - 1]! += ms; if (s === EDITOR) this.inEditor--; const r = this.rows[d]!; if (r >= 0) this.spans[r]![2] = ms;
   }
   /** Zeit, die außerhalb des Bildes anfiel */ add(section: SectionKey, ms: number) { this.totals[SECTION_INDEX[section]]! += ms; }
 
