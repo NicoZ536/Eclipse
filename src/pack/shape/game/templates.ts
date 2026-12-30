@@ -1,6 +1,6 @@
-import { type Card, type GameData, type GameValue, type Hero, type Item, type Level, type Look, type Thing, blankHero, blankInfo, blankLevel, blankMove } from '../game';
-import { type ControlsData, presetActions, presetCamera } from '../controls';
-import { type Block, type MenusData, counter, lifeBar, startMenus } from '../menus';
+import { type Card, type GameData, type GameValue, type Hero, type Item, type Level, type Look, type Thing, blankHero, blankInfo, blankLevel, blankMove, shape as game } from '../game';
+import { type ControlsData, presetActions, presetCamera, shape as controls } from '../controls';
+import { type Block, type MenusData, counter, lifeBar, shape as menus, startMenus } from '../menus';
 import type { ScriptsData, ScriptValue } from '../scripts';
 import { newCard } from './cards';
 
@@ -21,10 +21,11 @@ class Field {
 const value = (name: string, label: string, v: number, save = false): GameValue => ({ name, label, type: 'number', value: v, save });
 function sections(o: { from: string; name: string; help: string; hero?: Partial<Hero>; things: Thing[]; levels: Level[]; cards?: Card[]; values?: GameValue[]; hud: Block[]; actions: ('jump' | 'attack' | 'use')[]; camera: Parameters<typeof presetCamera>[0]; cameraMore?: Partial<ReturnType<typeof presetCamera>>; players?: number; music?: string; colors?: Partial<GameData['info']['colors']>; best?: string }): Sections {
   const info = blankInfo(); info.name = o.name; info.music = o.music ?? 'ruhig'; Object.assign(info.colors, o.colors);
-  return {
+  /* geprüft und damit in der Reihenfolge, in der auch ein geladenes Projekt steht */ const all: Sections = {
     game: { kind: 'own', from: o.from, info, players: o.players ?? 1, hero: { ...blankHero(), ...o.hero }, things: o.things, levels: o.levels, cards: o.cards ?? [], values: o.values ?? [] },
     menus: { menus: startMenus(o.name, o.help, o.hud, { players: o.players, best: o.best, back: info.colors.back }), images: {} }, controls: { keys: {}, actions: presetActions(o.actions), camera: { ...presetCamera(o.camera), ...o.cameraMore } }, scripts: { scripts: [] },
   };
+  return { game: game.check(all.game), menus: menus.check(all.menus), controls: controls.check(all.controls), scripts: all.scripts };
 }
 const WALL = thing('wand', 'Wand', look('box', '#7a7f8c', [2, 1.4, 1])), COIN = (n = 1) => thing('muenze', 'Münze', look('coin', '#e8b04a', [0.6, 0.6, 0.6], { spin: true, bob: true }), { body: 'open', cards: [['collect', { value: 'punkte', n }]] });
 const TREE = thing('baum', 'Baum', look('tree', '#5b8a4d', [1.6, 3, 1.6], { color2: '#7a5a3c' })), FLAG = (then: string, more: Record<string, ScriptValue> = {}) => thing('ziel', 'Ziel', look('flag', '#c0483a', [1, 2.4, 1]), { body: 'open', cards: [['goal', { then, ...more }]] });

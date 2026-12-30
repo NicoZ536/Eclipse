@@ -22,13 +22,13 @@ interface Told { type: string; what?: string; name?: string; actorId?: number; v
 const told = (c: EventCtx, ...what: string[]): Told[] => (c.events as readonly Told[]).filter((e) => e.type === 'script' && what.includes(e.what ?? ''));
 const by = (e: Told): Ref => (e.actorId ? `a:${e.actorId}` : ''), owner = (r: Run) => (r.by.startsWith('a:') ? Number(r.by.slice(2)) : 0);
 const VALUE = (label = 'Wert', value = 'punkte') => text('name', label, value, { list: 'values', need: 'Hier fehlt der Wert.' });
-const OPS = [['ge', '≥ erreicht'], ['le', '≤ gefallen auf'], ['eq', '= genau']] as const;
+const OPS = [['ge', 'mindestens'], ['le', 'höchstens'], ['eq', 'genau']] as const;
 export const holds = (a: ScriptValue, op: string, b: number): boolean => { const x = toNumber(a); return op === 'le' ? x <= b : op === 'eq' ? x === b : x >= b; };
 
 /** Steht die Blaupause hier, hört sie auf jeden Schritt; diese Ereignisse hören nur auf Meldungen. Ein Exemplar ohne Merker läuft darum nur, wenn es etwas zu melden gibt (src/pack/game/blueprints). */
 export const LISTENS: readonly string[] = ['g_action', 'g_button', 'g_round', 'g_ended'];
 const SAID: Record<string, readonly [satz: string, beispiel: string]> = {
-  g_action: ['Wenn jemand die Aktion {name} auslöst', 'Eine eigene Taste zündet eine Fackel an.'], g_button: ['Wenn jemand den Knopf {name} drückt', 'Der Knopf „Weiter“ öffnet das nächste Tor.'], g_reached: ['Wenn {name} {op} {n}', 'Bei 10 Punkten geht das Tor auf.'], g_round: ['Wenn eine Runde beginnt', 'Jede Runde kommen mehr Gegner.'], g_ended: ['Wenn das Spiel zu Ende ist ({how})', 'Nach dem Sieg erscheint die Tafel mit den Punkten.'],
+  g_action: ['Wenn jemand die Aktion {name} auslöst', 'Eine eigene Taste zündet eine Fackel an.'], g_button: ['Wenn jemand den Knopf {name} drückt', 'Der Knopf „Weiter“ öffnet das nächste Tor.'], g_reached: ['Wenn {name} {op} {n} ist', 'Bei 10 Punkten geht das Tor auf.'], g_round: ['Wenn eine Runde beginnt', 'Jede Runde kommen mehr Gegner.'], g_ended: ['Wenn das Spiel zu Ende ist ({how})', 'Nach dem Sieg erscheint die Tafel mit den Punkten.'],
   g_change: ['{name} um {by} ändern', 'Eine Münze gibt einen Punkt.'], g_put: ['{name} auf {v} setzen', 'Zu Beginn stehen drei Leben bereit.'], g_best: ['{name} als Bestwert in {to} merken', 'Die höchste Punktzahl bleibt für das nächste Mal.'], g_clock: ['Uhr {way} ab {from}', 'Es bleiben 60 Sekunden.'], g_next_round: ['Nächste Runde beginnen', 'Sind alle Gegner besiegt, folgt die nächste Welle.'],
   g_win: ['Gewonnen: {text}', 'Wer die Fahne erreicht, hat gewonnen.'], g_lose: ['Verloren: {text}', 'Ohne Leben ist das Spiel aus.'], g_again: ['Neu beginnen: {how}', 'Der Knopf „Noch einmal“ setzt das Spielfeld zurück.'], g_fight: ['Kampf erlauben: {on}', 'Im Rätselraum schlägt niemand zu.'], g_menu: ['Fenster {name} {how}', 'Die Tafel an der Wand öffnet eine Karte.'], g_value: ['Wert {name}', 'Ein Schild zeigt die Punkte an.'],
 };

@@ -58,4 +58,10 @@ Kein `eval`, kein Zugriff aufs Netz, keine neue Serverroute. Jeder Abschnitt und
 
 ## Prüfungen
 
-PRUEFUNGEN
+- `tests/game.templates.test.ts`: jede Vorlage ohne Bild bis zum Ende gespielt, gleiche Eingaben ergeben gleiche Welten. `game.ausgabe`: Inhalt und ZIP. `game.eclipse`: Regeln, Tasten und Umzug auf den Spielserver. `game.dateien`: böswillige Dateien, Tabellen, Verzeichnis.
+- `e2e/editor-engine-h5.mjs` mit echter Maus und echten Tasten: Fenster bauen, Taste, Kamera, Regel, Blaupause; alle fünf spielbaren Vorlagen bis zum Sieg, die leere läuft; Texte und Tabelle; ändern, ausgeben und das ZIP in einem frischen Browser auf einer einfachen Webseite gewinnen, dazu auf dem Telefon mit Fingern; Eclipse; 1180 × 640.
+- Vorhandene Tests der Bereiche Editor, Pakete, Oberfläche, Programm, Server und Ladezeit, Typprüfung und Bau.
+
+Gefunden und behoben: eine Tabelle mit vielen Lücken hielt den Übersetzer an; nach verborgener Zeit lief die Uhr des Spiels rückwärts; die Tastenabfrage hörte zu spät hin.
+
+**Nicht geprüft:** echtes Gamepad, echtes Telefon, eigene Fenster und Tasten zu mehreren über das Netz (nur Regeln und Umzug im Test), Firefox und Safari.
