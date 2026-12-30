@@ -2,6 +2,7 @@
  * Haltungen als Ganzes: Eine Spalte der Zeitleiste ist eine Haltung aller Knochen. Hier stehen Körperteile, Sammelzeilen und alles, was eine Haltung
  * als Ganzes setzt, spiegelt, dehnt oder ihren Übergang formt. Alles auf Kopien, ohne Oberfläche und Spiel.
  */
+import { retimeParts } from '../../../pack/shape/parts';
 import type { ClipDoc, PoseMark, Track } from '../../../pack/shape/clips';
 import { type Handle, type Key, handleAt, valuesAt } from '../../../pack/shape/keys';
 import type { Ref } from '../../ui/timemath';
@@ -59,6 +60,8 @@ export function splitAt(t: Track, at: number, eps: number): void {
 // ---- Ganze Haltungen
 /** Neue Haltung zwischen zwei anderen; die Bewegung bleibt zunächst, wie sie ist. */
 export function insertPose(d: ClipDoc, at: number, name: string): Ref { const t = round(Math.min(Math.max(0, at), d.dur)); for (const q of d.tracks) splitAt(q, t, near(d)); const hit = timesOf(d.tracks).filter((x) => Math.abs(x - t) <= near(d)).sort((a, b) => Math.abs(a - t) - Math.abs(b - t))[0] ?? t; namePose(d, hit, name); return { row: POSES, id: String(hit) }; }
+/** Setzt eine Haltung auf gemessene Werte; Richtung und Schwung der Übergänge bleiben. */
+export function exactPose(d: ClipDoc, at: number, value: (bone: string, prop: string, was: readonly number[]) => number[] | null): void { for (const t of d.tracks) { const k = t.bone && !t.lock ? keyNear(d, t, at) : null, v = k && value(t.bone, t.prop, k.v); if (k && v) k.v = v.map((x) => Math.round(x * 1e4) / 1e4); } }
 /** Nach dem Löschen: Der übrige Abschnitt behält Richtung und Schwung seiner Enden. */
 export function rejoin(before: readonly Key[], after: Key[]): void { const at = new Map(before.map((k, i) => [k.t, i])); for (let n = 0; n + 1 < after.length; n++) { const a = after[n]!, b = after[n + 1]!, i = at.get(a.t), j = at.get(b.t); if (i === undefined || j === undefined || j <= i + 1) continue; const k1 = (b.t - a.t) / (before[i + 1]!.t - a.t), k2 = (b.t - a.t) / (b.t - before[j - 1]!.t), most = (k: number, h: Handle): Handle => { const g = Math.min(k, Math.abs(h[0]) > 1e-9 ? ((b.t - a.t) * 0.6) / Math.abs(h[0]) : k); return [round(h[0] * g), round(h[1] * g)]; }; if (a.o) a.o = a.o.map((h) => most(k1, h)); if (b.i) b.i = b.i.map((h) => most(k2, h)); } }
 /** Vertauscht links und rechts in diesen Haltungen (oder nur in den genannten Schlüsseln). */
@@ -86,7 +89,7 @@ export function setFeel(d: ClipDoc, refs: readonly Ref[], feel: Feel): void {
 /** Verschiebt alle Zeiten nach `f` (steigend); Griffe dehnen sich mit ihrem Abschnitt. Ebenen, Ereignisse und Namen gehen mit. */
 export function warp(d: ClipDoc, f: (t: number) => number): void {
   for (const t of [...d.tracks, ...(d.layers ?? []).flatMap((l) => l.tracks)]) { const was = new Map<Key, number>(), before = t.keys.map((k) => ({ ...k })); t.keys = t.keys.map((k) => { const n = { ...k, t: round(f(k.t)) }; was.set(n, k.t); return n; }).filter((k, i, l) => !i || k.t > l[i - 1]!.t); regrip(t.keys, was, before); }
-  for (const e of d.events) e.t = round(f(e.t)); if (d.poses) d.poses = d.poses.map((p) => ({ ...p, t: round(f(p.t)) }));
+  for (const e of d.events) e.t = round(f(e.t)); if (d.poses) d.poses = d.poses.map((p) => ({ ...p, t: round(f(p.t)) })); retimeParts(d.parts, f);
 }
 /** Neue Dauer des Abschnitts zwischen zwei Haltungen. Zählt der Clip in Sekunden, rückt alles dahinter nach und er wird länger; sonst teilt sich der Rest die übrige Zeit, denn die Länge gibt das Spiel vor. */
 export function stretchSpan(d: ClipDoc, a: number, b: number, len: number): void {

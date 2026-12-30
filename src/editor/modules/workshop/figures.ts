@@ -5,6 +5,7 @@ import { colorInput, numberInput, selectInput } from '../../ui/controls';
 import { type PickItem, pickInput } from '../../ui/picker';
 import { button, h } from '../../ui/dom';
 import type { AssetPart } from '../assets/game';
+import { partsList } from '../parts/view';
 import type { Desk } from './desk';
 
 /** Figur auf der Bühne. Was man ihr anlegt, ist eine Anprobe; Größe und Einfärbung einer Gegnerart gehören zum Projekt (Abschnitt „Wesen“). */
@@ -20,8 +21,9 @@ export async function openFigure(desk: Desk, id: string, name: string): Promise<
 const patchOf = (ctx: Ctx, id: string): KindPatch => { const d = ctx.project.raw<EntitiesData>('entities'); return d.kinds?.[id] ?? d.tweaks?.[id] ?? {}; }, enemy = (ctx: Ctx, id: string) => ctx.game.kit?.registry.Enemies.find(id);
 const usual = new Map<string, number>();
 /** Größe im Verhältnis zur Art im Spiel */ const scaleOf = (ctx: Ctx, id: string) => { const e = enemy(ctx, id); if (!e) return 1; const p = patchOf(ctx, id); if (p.scale === undefined) { usual.set(id, e.scale); return 1; } return p.scale / (usual.get(id) ?? p.scale); };
-export async function drawFigure(desk: Desk): Promise<void> { const f = desk.figure; if (!f) return; await desk.part.figure(f.id, { gear: f.gear, tier: f.tier, tint: f.tint, scale: scaleOf(desk.ctx, f.id) }); }
+export async function drawFigure(desk: Desk): Promise<void> { const f = desk.figure; if (!f) return; await desk.part.figure(f.id, { gear: f.gear, tier: f.tier, tint: f.tint, scale: scaleOf(desk.ctx, f.id) }); desk.bus.emit('view', undefined); }
 
+/** Liste der Teile in der Karte; mit jedem Aufbau der Karten entsteht sie neu */ let list: ReturnType<typeof partsList> | null = null;
 /** Karten zu einer Figur */
 export function figureCards(desk: Desk, card: (title: string, icon: string, ...body: (HTMLElement | null)[]) => HTMLElement): HTMLElement[] {
   const { ctx } = desk, f = desk.figure!, e = enemy(ctx, f.id), again = () => void drawFigure(desk).catch((x) => ctx.log('error', x.message)), fail = (x: unknown) => ctx.log('error', x instanceof Error ? x.message : String(x));
@@ -31,6 +33,7 @@ export function figureCards(desk: Desk, card: (title: string, icon: string, ...b
     usual.has(f.id) || usual.set(f.id, patchOf(ctx, f.id).scale === undefined ? e.scale : e.scale); const size = numberInput({ get: () => Math.round(scaleOf(ctx, f.id) * 100), set: (v, p) => { if (p === 'end') patch('Größe', (q) => { const base = usual.get(f.id)!; if (v === 100) delete q.scale; else q.scale = Math.round(base * v) / 100; }, 'scale'); }, min: 20, max: 400, step: 5, unit: '%', label: 'Größe' }), p = patchOf(ctx, f.id), tone = colorInput(() => patchOf(ctx, f.id).coat?.[0] ?? '#808080', (v, ph) => { if (ph === 'end') patch('Einfärbung', (q) => { q.coat = [v, q.coat?.[1] || 0.45]; }, 'coat'); }, 'Einfärbung'), k = numberInput({ get: () => Math.round((patchOf(ctx, f.id).coat?.[1] ?? 0) * 100), set: (v, ph) => { if (ph === 'end') patch('Einfärbung', (q) => { if (v <= 0) delete q.coat; else q.coat = [q.coat?.[0] ?? '#808080', v / 100]; }, 'coat'); }, min: 0, max: 100, step: 5, unit: '%', label: 'Stärke' });
     out.push(card('Aussehen und Größe', 'material', h('p.ed-dim', `Gilt für jeden Gegner dieser Art: ${f.name}.`), row('Größe', size.el, 'Im Verhältnis zur Art im Spiel'), row('Einfärbung', tone.el), row('Stärke', k.el), p.scale !== undefined || p.coat ? button('Wie im Spiel', () => patch('wie im Spiel', (q) => { delete q.scale; delete q.coat; }, 'usual'), { icon: 'undo' }) : null, button('Farben und Stoffe einzeln …', () => { desk.close(); ctx.dock.open('materials'); }, { icon: 'material', title: 'Das Materialfenster ändert jedes Material dieser Figur' })));
   }
+  { list?.dispose(); list = partsList(ctx); out.push(card('Teile', 'cube', h('p.ed-dim', 'Klick im Bild oder hier auf ein Teil: verschieben, drehen, austauschen, anderer Figur geben. Gilt immer und für jede Figur dieser Art.'), list.el)); }
   if (f.hero) {
     const items = desk.part.items(), kindOf = (slot: string) => items.filter((i) => i.slot === slot);
     out.push(card('Ausrüstung', 'person', h('p.ed-dim', 'Zum Anprobieren: Im Spiel trägt der Held, was er findet. Ändern lässt sich jedes Stück mit dem Stift, dann sieht es überall so aus.'), ...SLOTS.flatMap(([slot, label]) => { const l = kindOf(slot); if (!l.length) return []; const pick = pickInput({ label, empty: 'wie zu Beginn', items: (): PickItem[] => [{ value: '', label: 'wie zu Beginn' }, ...l.map((i) => ({ value: i.id, label: i.name, group: i.kind }))], get: () => f.gear[slot] ?? '', set: (v) => { if (v) f.gear[slot] = v; else delete f.gear[slot]; again(); desk.bus.emit('view', undefined); } }), id = f.gear[slot]; return [row(label, h('span.ed-row', pick.el, id ? button('', () => void desk.start({ key: `item:${id}`, name: items.find((i) => i.id === id)?.name ?? id }).catch(fail), { icon: 'edit', title: 'Dieses Stück in der Werkstatt öffnen' }) : null))]; }),

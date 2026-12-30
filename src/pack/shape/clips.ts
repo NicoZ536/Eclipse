@@ -1,6 +1,7 @@
 import type { Shape } from '../section';
 import { type Key, checkKeys } from './keys';
 import { isKept } from './kept';
+import { type PartTrack, checkTracks, forbiddenParts } from './parts';
 
 /** Animierbare Eigenschaften und wie viele Teilwerte jede hat. Winkel in Grad, Längen in Metern, Farben 0..1. */
 export const PROPS = {
@@ -35,7 +36,7 @@ export interface ClipDoc {
   /** Länge in der Einheit von `clock` */ dur: number; fps: number; loop: boolean; /** Ein- und Ausblenden (s) */ fadeIn: number; fadeOut: number;
   /** Knochen (Füße, Hände), die ihren berechneten Ort behalten, während der Rest sich ändert */ pin: string[];
   tracks: Track[]; events: ClipEvent[];
-  /** Namen der Haltungen auf der Zeitleiste */ poses?: PoseMark[]; /** Stärke gegenüber der berechneten Bewegung, 0..1; ohne Angabe 1 */ weight?: number; /** Zusätze über der Bewegung, der Reihe nach */ layers?: ClipLayer[];
+  /** Namen der Haltungen auf der Zeitleiste */ poses?: PoseMark[]; /** Stärke gegenüber der berechneten Bewegung, 0..1; ohne Angabe 1 */ weight?: number; /** Zusätze über der Bewegung, der Reihe nach */ layers?: ClipLayer[]; /** Teile, die ihren eigenen Weg gehen: Schwert, Hut, Umhang … Zeiten in der Einheit von `clock` */ parts?: PartTrack[];
 }
 /** Benannte Haltung auf der Zeitleiste */ export interface PoseMark { t: number; name: string }
 /** Zusatz über einer Bewegung: Seine Spuren sind Abweichungen und wirken mit `weight` */ export interface ClipLayer { id: string; name: string; weight: number; mute?: boolean; tracks: Track[] }
@@ -49,9 +50,9 @@ export const blankClip = (name: string, target: ClipTarget): ClipDoc => ({ name,
 export const isCat = (figure: string) => /(^|_)cat_|kuschel|gizmo/i.test(figure);
 const HARM = /death|downed|stagger|stun|hit|spawn|freeze/i;
 /** Verständlicher Grund, warum das nicht geht, sonst null */
-export function forbidden(d: Pick<ClipDoc, 'target' | 'events' | 'tracks'>): string | null {
+export function forbidden(d: Pick<ClipDoc, 'target' | 'events' | 'tracks'> & Pick<Partial<ClipDoc>, 'parts'>): string | null {
   if (d.target.kind === 'object' && isKept(d.target.object.replace(/^thing:/, ''))) return 'Kuschel, Gizmo und ihr Holzschild bleiben, wie sie sind.';
-  const t = d.target, figure = t.kind === 'figure' ? t.figure : t.kind !== 'object' && t.when.on === 'move' ? t.when.figure : ''; if (!isCat(figure)) return null; if (t.kind === 'figure' && HARM.test(t.move ?? '')) return 'Den Katern stößt nichts zu: Diese Bewegung gibt es für sie nicht.'; if (d.events.some((e) => e.kind === 'hit')) return 'Den Katern stößt nichts zu: Schläge gibt es bei ihnen nicht.'; return null;
+  const t = d.target, figure = t.kind === 'figure' ? t.figure : t.kind !== 'object' && t.when.on === 'move' ? t.when.figure : ''; if (!isCat(figure)) return null; if (t.kind === 'figure' && HARM.test(t.move ?? '')) return 'Den Katern stößt nichts zu: Diese Bewegung gibt es für sie nicht.'; if (d.events.some((e) => e.kind === 'hit')) return 'Den Katern stößt nichts zu: Schläge gibt es bei ihnen nicht.'; return forbiddenParts(figure, d.parts);
 }
 
 const text = (x: unknown, where: string, max = 120): string => { if (typeof x !== 'string' || x.length > max) throw new Error(`${where}: Hier wird Text erwartet.`); return x; }, num = (x: unknown, where: string, lo: number, hi: number): number => { if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error(`${where}: Hier wird eine Zahl erwartet.`); return Math.min(hi, Math.max(lo, x)); }, one = <T extends string>(x: unknown, l: readonly T[], where: string): T => { if (x === undefined) throw new Error(`${where}: Eine Angabe fehlt (möglich sind ${l.join(', ')}).`); if (!l.includes(x as T)) throw new Error(`${where}: „${String(x)}“ ist hier nicht möglich.`); return x as T; };
@@ -62,7 +63,7 @@ export function checkClip(raw: unknown, where = 'Animation'): ClipDoc {
   if (!Array.isArray(d.tracks)) throw new Error(`${at}: Die Spuren fehlen.`); const readTracks = (l: readonly Track[]): Track[] => l.map((q): Track => { const prop = one(q?.prop, Object.keys(PROPS) as Prop[], at), bone = text(q.bone, at); return { bone, prop, keys: checkKeys(q.keys, PROPS[prop].n, `${at}, ${bone || PROPS[prop].label}`), ...(q.mute ? { mute: true } : {}), ...(q.lock ? { lock: true } : {}) }; }), tracks = readTracks(d.tracks);
   const layers = (Array.isArray(d.layers) ? d.layers : []).map((l, i): ClipLayer => { if (!Array.isArray(l?.tracks)) throw new Error(`${at}: Die Spuren einer Ebene fehlen.`); return { id: typeof l.id === 'string' ? l.id : `l${i}`, name: text(l.name, at), weight: num(l.weight ?? 1, at, 0, 1), ...(l.mute ? { mute: true } : {}), tracks: readTracks(l.tracks) }; }), poses = (Array.isArray(d.poses) ? d.poses : []).map((x): PoseMark => ({ t: num(x?.t, at, 0, 3600), name: text(x.name, at, 60) }));
   const events = (Array.isArray(d.events) ? d.events : []).map((e, i): ClipEvent => ({ id: typeof e?.id === 'string' ? e.id : `e${i}`, t: num(e?.t, at, 0, 3600), kind: one(e?.kind, Object.keys(EVENT_NAMES) as EventKind[], at), ...(e.name === undefined ? {} : { name: text(e.name, at) }), ...(e.gain === undefined ? {} : { gain: num(e.gain, at, 0, 4) }), ...(e.rate === undefined ? {} : { rate: num(e.rate, at, 0.1, 4) }) }));
-  const out: ClipDoc = { name, target, mode: one(d.mode ?? 'full', ['layer', 'full'] as const, at), clock: one(d.clock ?? 'sec', ['sec', 'move', 'gait'] as const, at), dur: num(d.dur ?? 1, at, 0.02, 3600), fps: num(d.fps ?? 30, at, 1, 240), loop: !!d.loop, fadeIn: num(d.fadeIn ?? 0, at, 0, 10), fadeOut: num(d.fadeOut ?? 0, at, 0, 10), pin: Array.isArray(d.pin) ? d.pin.map((p) => text(p, at)) : [], tracks, events, ...(poses.length ? { poses } : {}), ...(d.weight === undefined ? {} : { weight: num(d.weight, at, 0, 1) }), ...(layers.length ? { layers } : {}) };
+  const out: ClipDoc = { name, target, mode: one(d.mode ?? 'full', ['layer', 'full'] as const, at), clock: one(d.clock ?? 'sec', ['sec', 'move', 'gait'] as const, at), dur: num(d.dur ?? 1, at, 0.02, 3600), fps: num(d.fps ?? 30, at, 1, 240), loop: !!d.loop, fadeIn: num(d.fadeIn ?? 0, at, 0, 10), fadeOut: num(d.fadeOut ?? 0, at, 0, 10), pin: Array.isArray(d.pin) ? d.pin.map((p) => text(p, at)) : [], tracks, events, ...(poses.length ? { poses } : {}), ...(d.weight === undefined ? {} : { weight: num(d.weight, at, 0, 1) }), ...(layers.length ? { layers } : {}), ...(Array.isArray(d.parts) && d.parts.length ? { parts: checkTracks(d.parts, at) } : {}) };
   const why = forbidden(out); if (why) throw new Error(`${at}: ${why}`); return out;
 }
 /** Größte Länge eines Bibliotheksbilds: Es reist mit dem Projekt */ export const IMAGE_MAX = 24_000;

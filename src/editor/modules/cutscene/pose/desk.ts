@@ -8,11 +8,13 @@ import type { Ref } from '../../../ui/timemath';
 import type { Editor } from '../editor';
 import type { CutPart } from '../game';
 import type { PoseNews, Solo } from '../game/pose';
+import { joinParts } from './parts';
+import type { PartsDesk } from '../../parts/desk';
 import * as P from './model';
 
 export class Desk {
-  readonly bus = new Bus<{ /** auf, zu oder andere Figur */ mode: void; /** Inhalt geändert */ change: void; pick: void }>(); keys: Ref[] = []; /** Kopierte Haltungen */ clip: P.PoseClip | null = null; /** Füße bleiben stehen, wenn das Becken sich bewegt */ stand = true; busy = ''; tab: 'body' | 'face' | 'hands' | 'moves' = 'body'; private wired: CutPart | null = null; private fresh: string[] = []; private whole: P.Edit[] = []; private memo: { reel: Reel; rev: number; out: Reel } | null = null; private rev = 0;
-  constructor(readonly ed: Editor) { ed.bus.on('change', () => { this.wire(); this.memo = null; if (this.on && !ed.id) this.leave(); this.known(); this.bus.emit('change', undefined); }); ed.bus.on('time', () => { if (this.on) this.follow(); }); ed.bus.on('pick', () => { const w = ed.part?.who; if (this.on && w && w !== this.who && this.poses(w)) void this.start(w); else this.bus.emit('pick', undefined); }); }
+  readonly bus = new Bus<{ /** auf, zu oder andere Figur */ mode: void; /** Inhalt geändert */ change: void; pick: void }>(); keys: Ref[] = []; /** Kopierte Haltungen */ clip: P.PoseClip | null = null; /** Füße bleiben stehen, wenn das Becken sich bewegt */ stand = true; busy = ''; tab: 'body' | 'parts' | 'face' | 'hands' | 'moves' = 'body'; private wired: CutPart | null = null; private fresh: string[] = []; private whole: P.Edit[] = []; private memo: { reel: Reel; rev: number; out: Reel } | null = null; private rev = 0; /** Tisch für Teile: Schwert, Hut, Umhang … (./parts) */ readonly table: PartsDesk;
+  constructor(readonly ed: Editor) { ed.bus.on('change', () => { this.wire(); this.memo = null; if (this.on && !ed.id) this.leave(); this.known(); this.bus.emit('change', undefined); }); ed.bus.on('time', () => { if (this.on) this.follow(); }); ed.bus.on('pick', () => { const w = ed.part?.who; if (this.on && w && w !== this.who && this.poses(w)) void this.start(w); else this.bus.emit('pick', undefined); }); this.table = joinParts(this); }
   private wire() { const p = this.ed.part; if (!p || p === this.wired) return; this.wired = p; p.poser.on((n) => this.news(n)); }
   private known() { P.known.film = this.ed.id ?? ''; P.known.scan = this.ed.part?.poser.scan ?? null; }
   private news(n: PoseNews) { if (n === 'edit') this.fromView(); else if (n === 'scan') { this.rev++; this.known(); this.ed.bus.emit('change', undefined); } else if (n === 'closed') { this.keys = []; this.bus.emit('mode', undefined); } else this.bus.emit('pick', undefined); }
@@ -30,7 +32,7 @@ export class Desk {
   nameOf(who: string): string { const r = this.ed.reel; return (who.includes('|') ? r && P.partRole(r, who, this.ed.t)?.name : r?.roles.find((x) => x.id === who)?.name) || this.ed.part?.parts().find((x) => x.ref === who)?.name || 'Figur'; }
   get name() { return this.who ? this.nameOf(this.who) : ''; }
   /** Figuren im jetzigen Bild, zum Anschauen und Weitergeben */ others(): { who: string; name: string }[] { const p = this.ed.part; return (p?.seen() ?? []).filter((x) => x.figure && x.who !== this.who).map((x) => ({ who: x.who, name: x.name })); }
-  /** Kennung der Rolle zu einer Figur; sie entsteht, wenn es noch keine gibt */ private roleFor(r: Reel, who: string): string { if (!who.includes('|')) return who; return (P.partRole(r, who, this.ed.t) ?? this.adoptOther(r, who)).id; }
+  /** Kennung der Rolle zu einer Figur; sie entsteht, wenn es noch keine gibt */ roleFor(r: Reel, who: string): string { if (!who.includes('|')) return who; return (P.partRole(r, who, this.ed.t) ?? this.adoptOther(r, who)).id; }
   private adoptOther(r: Reel, who: string): RoleDoc { const s = this.scanOf(r, who, this.ed.t), x = s ? P.adoptFigure(r, this.ed.id!, s.f, s.cut) : this.plain(r, who); if (!x) throw new Error('Diese Figur ist hier nicht zu sehen.'); x.name = this.nameOf(who); return x; }
 
   // ---- Auf und zu

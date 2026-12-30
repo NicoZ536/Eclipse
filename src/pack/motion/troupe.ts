@@ -23,14 +23,16 @@ import { isOwn } from '../shape/effects';
 import { FilmFx } from '../view/effects/film';
 import { type LightId, type Reel, type RoleDoc, forbiddenRole, levelAt, saying, weightAt } from '../shape/cutscenes';
 import { valuesAt } from '../shape/keys';
-import { airShift, holdAt, isMoved, wayAt } from '../shape/poses';
+import { airShift, hasParts, holdAt, isMoved, wayAt } from '../shape/poses';
 import { readAir, writeAir } from './air';
 import type { Motion } from './clips';
+import type { PartRig } from './parts/play';
+import { nameOf } from '../../render/figures/anim/gaits';
 import { type Seen, layFace, layPoses } from './limbs';
 import { type Doll, Lead, leadFrom } from './lead';
 import type { Local } from './skeleton';
 import { Speech } from './speech';
-import { Subject } from './subject';
+import { Subject, loosen, settle } from './subject';
 
 const DEG = Math.PI / 180, LOOK: FigureLook = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' };
 /** Arten des Treibens */
@@ -89,7 +91,7 @@ export class Troupe {
 
   /** Vor dem Schauplatz: alles Verschobene steht wieder dort, wo er es kennt. */
   before() {
-    this.told = false; for (const s of this.lent.splice(0).reverse()) { s.o.position.copy(s.p); s.o.rotation.copy(s.q); s.o.scale.copy(s.s); s.o.visible = s.visible; } for (const f of this.worn.splice(0)) { this.motion.forced.delete(f); this.motion.late.delete(f); } for (const p of this.paced.values()) p.now = null; if (this.air) { writeAir(this.st, this.air); this.air = null; }
+    this.told = false; for (const s of this.lent.splice(0).reverse()) { s.o.position.copy(s.p); s.o.rotation.copy(s.q); s.o.scale.copy(s.s); s.o.visible = s.visible; } for (const f of this.worn.splice(0)) { this.motion.forced.delete(f); this.motion.late.delete(f); this.motion.staged.delete(f); } for (const p of this.paced.values()) p.now = null; if (this.air) { writeAir(this.st, this.air); this.air = null; }
     this.now = null;
   }
   /** Unmittelbar vor dem Schauplatz `key`: Wen führt der Film zur Zeit `t` selbst? */
@@ -99,16 +101,17 @@ export class Troupe {
   }
   /** … und was seine übrigen Darsteller in diesem Bild anders machen: Sie rechnen ihre Haltung gleich mit dem Schauplatz. */
   ready(r: Reel, key: string, set: FilmSet, t: number) {
-    this.now = { r, key, set }; const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
+    this.now = { r, key, set }; if (this.anew) { this.anew = false; for (const p of partsOf(set).figures) if (p.fig) { settle(p.fig); this.calmed.add(p.fig); } } /* Beim Nachrechnen wird nichts gezeichnet, und ungesehen rechnen Figuren nur jedes vierte Bild. Hier rechnen alle jedes: Sonst stünden sie bei jedem Mal etwas anders. */ for (const f of this.calmed) f.awake(); const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || hasParts(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
     for (const d of r.roles) { if (d.kind !== 'part' || !this.onStage(d, key, t) || this.leads.has(d.ref)) continue; const p = this.partOf(d.ref, set); if (!p?.fig || (isCat(p.key) && forbiddenRole(d, true))) continue; this.force(p.fig, d, t, isCat(p.key)); this.dress(p.fig, d, t, null); this.stride(p, d, t); }
   }
   private onStage(d: RoleDoc, key: string, t: number) { return !d.mute && t >= d.at && t < d.to && d.ref.slice(0, d.ref.lastIndexOf('|')) === key; }
   private partOf(ref: string, set: FilmSet): Part | undefined { const i = ref.lastIndexOf('|'), l = partsOf(set); return (ref[i + 1] === 'p' ? l.figures : l.things)[Number(ref.slice(i + 2))]; }
   /** Haltungen, Mimik und Blick; laufen nach allen Clips mit der Rechnung der Figur */
   private dress(fig: RiggedFigure, d: RoleDoc, t: number, l: Pick<Live, 'mix'> | null) {
-    this.worn.push(fig); const seen = this.probe?.id === d.id && this.probe.before.q.length === fig.S.n ? this.probe : null; if (!isMoved(d) && !seen && !l?.mix) { this.motion.late.delete(fig); return; }
+    this.worn.push(fig); if (d.parts?.length && !isCat(nameOf(fig.model.key))) { this.motion.staged.set(fig, { id: 'film', tracks: d.parts, t, w: 1, fixed: true }); this.motion.partsOf(fig, true).other = (who) => this.actor(who); } else this.motion.staged.delete(fig); const seen = this.probe?.id === d.id && this.probe.before.q.length === fig.S.n ? this.probe : null; if (!isMoved(d) && !seen && !l?.mix) { this.motion.late.delete(fig); return; }
     this.motion.late.set(fig, (L, f) => { if (l?.mix) blendIn(L, l.mix); layPoses(L, d.poses ?? [], t, seen); if (d.face?.length) layFace(L, f, d.face, t, (id) => this.place(id), this.speech.now(d.kind === 'part' ? d.ref : d.id)); });
   }
+  /** Figur einer Rolle, an der ein fremdes Teil hängt */ private actor(who: string): { fig: RiggedFigure; rig: PartRig } | null { const n = this.now, d = n?.r.roles.find((x) => x.id === who); if (!n || !d) return null; const fig = d.kind === 'part' ? this.partOf(d.ref, n.set)?.fig ?? null : this.figureOf(who); return fig ? { fig, rig: this.motion.partsOf(fig, true) } : null; }
   /** Ort eines Blickziels: die Kamera oder der Kopf einer Rolle */
   private place(id: string): THREE.Vector3 | null {
     if (id === 'camera') return vb.setFromMatrixPosition(this.st.camera.matrixWorld); const n = this.now, d = n?.r.roles.find((x) => x.id === id); if (!n || !d) return null; const part = d.kind === 'part' ? this.partOf(d.ref, n.set) : null, fig = part ? part.fig : this.figureOf(id), o = part ? part.o : this.live.get(id)?.root; if (!o) return null; o.updateWorldMatrix(true, false); const h = fig?.S.rig.index.get('head');
@@ -127,9 +130,9 @@ export class Troupe {
     for (const l of this.live.values()) { const d = r.roles.find((x) => x.id === l.doc.id); if (d) l.doc = d; const on = !!d && !d.mute && t >= d.at && t < d.to && !(l.cat && forbiddenRole(d, true)); if (!on) { l.root.visible = false; l.seen = false; continue; } const was = l.seen; l.seen = true; this.stand(l, t); if (l.act) this.play(l, t, jump || !was ? null : step); if (l.lamp) { const [cr, cg, cb2] = value(d, 'color', t, [1, 0.7, 0.36, 1]), k = value(d, 'opacity', t, [1])[0]!, size = value(d, 'scale', t, [1])[0]!; l.lamp.color.setRGB(cr!, cg!, cb2!, THREE.SRGBColorSpace); l.lamp.intensity = 14 * k; l.lamp.distance = d.reach ?? 9; if (halo < 12) st.lights.set(25 - halo++, l.root.position.x, l.root.position.y, l.root.position.z, 0.45 * size, `#${tint.copy(l.lamp.color).getHexString()}`, Math.min(1.4, k)); } }
     const extra: RoleDoc[] = this.trial && this.leads.has(this.trial.who) && !r.roles.some((d) => d.ref === this.trial!.who && t >= d.at && t < d.to) ? [{ id: '', kind: 'part', ref: this.trial.who, name: '', at: 0, to: Infinity, tracks: [], acts: [] }] : []; for (const d of [...r.roles, ...extra]) {
       if (d.kind !== 'part' || !this.onStage(d, key, t)) continue; const p = this.partOf(d.ref, set); if (!p || (isCat(p.key) && forbiddenRole(d, true))) continue; const { o } = p, lend = this.lend; lend(o, p.fig); o.updateMatrix(); const back = o.matrix.clone().invert();
-      const pos = value(d, 'pos', t, [0, 0, 0]).slice(), rot = value(d, 'rot', t, [0, 0, 0]), wp = wayAt(d, 'pos', t), wr = wayAt(d, 'rot', t); /* ein eigener Weg wirkt als Unterschied zu dem des Schauplatzes */ if (wp) wp.want.forEach((x, c) => { pos[c]! += x - wp.have[c]!; }); if (wr && wr.want.some((x, c) => Math.abs(x - wr.have[c]!) > 1e-6)) qb.setFromEuler(turnE(wr.have)).invert().multiply(q.setFromEuler(turnE(wr.want))); else qb.identity(); const size = value(d, 'scale', t, [1])[0]!; o.position.x += pos[0]!; o.position.y += pos[1]!; o.position.z += pos[2]!; o.quaternion.multiply(qb.multiply(q.setFromEuler(e.set(rot[0]! * DEG, rot[1]! * DEG, rot[2]! * DEG, 'YXZ')))); o.scale.multiplyScalar(Math.max(0.001, size)); if (value(d, 'visible', t, [1])[0]! < 0.5) o.visible = false; o.updateMatrix(); const lead = this.leads.get(d.ref); if (lead && p.fig) { for (const h of p.held) lend(h, null); lead.size(Math.max(0.001, size)); this.play({ doc: d, fig: p.fig, act: lead.act, cat: isCat(p.key), get doing() { return lead.doing; }, set doing(x) { lead.doing = x; }, get mix() { return lead.mix; }, set mix(x) { lead.mix = x; }, get u() { return lead.u; }, set u(x) { lead.u = x; } }, t, jump || lead.doing === -2 ? null : step); lead.carry(); if (!o.visible) for (const h of p.held) h.visible = false; continue; } if (p.held.length) { const by = back.premultiply(o.matrix); for (const h of p.held) { if (h.parent !== o.parent) continue; lend(h, null); h.updateMatrix(); h.matrix.premultiply(by).decompose(h.position, h.quaternion, h.scale); if (!o.visible) h.visible = false; } }
+      const pos = value(d, 'pos', t, [0, 0, 0]).slice(), rot = value(d, 'rot', t, [0, 0, 0]), wp = wayAt(d, 'pos', t), wr = wayAt(d, 'rot', t); /* ein eigener Weg wirkt als Unterschied zu dem des Schauplatzes */ if (wp) wp.want.forEach((x, c) => { pos[c]! += x - wp.have[c]!; }); if (wr && wr.want.some((x, c) => Math.abs(x - wr.have[c]!) > 1e-6)) qb.setFromEuler(turnE(wr.have)).invert().multiply(q.setFromEuler(turnE(wr.want))); else qb.identity(); const size = value(d, 'scale', t, [1])[0]!; o.position.x += pos[0]!; o.position.y += pos[1]!; o.position.z += pos[2]!; o.quaternion.multiply(qb.multiply(q.setFromEuler(e.set(rot[0]! * DEG, rot[1]! * DEG, rot[2]! * DEG, 'YXZ')))); o.scale.multiplyScalar(Math.max(0.001, size)); if (value(d, 'visible', t, [1])[0]! < 0.5) o.visible = false; o.updateMatrix(); const lead = this.leads.get(d.ref); if (lead && p.fig) { for (const h of p.held) lend(h, null); lead.size(Math.max(0.001, size)); this.play({ doc: d, fig: p.fig, act: lead.act, cat: isCat(p.key), get doing() { return lead.doing; }, set doing(x) { lead.doing = x; }, get mix() { return lead.mix; }, set mix(x) { lead.mix = x; }, get u() { return lead.u; }, set u(x) { lead.u = x; } }, t, jump || lead.doing === -2 ? null : step); lead.carry(); if (!o.visible) for (const h of p.held) h.visible = false; continue; } if (p.held.length) { const by = back.premultiply(o.matrix); for (const h of p.held) { if (h.parent !== o.parent) continue; lend(h, null); h.updateMatrix(); h.matrix.premultiply(by).decompose(h.position, h.quaternion, h.scale); if (!o.visible) h.visible = false; } } /* Freie Teile stehen im Raum: Hat der Film die Figur versetzt, rechnen sie noch einmal mit ihrem wirklichen Ort */ const was = this.lent.find((x) => x.o === o); if (p.fig && this.motion.staged.has(p.fig) && was && !(was.p.equals(o.position) && was.s.equals(o.scale) && was.q.equals(o.rotation))) this.motion.again(p.fig);
     }
-    this.hand(r, key, set, t);
+    for (const f of this.worn) if (this.motion.staged.has(f)) this.motion.partsOf(f)?.settle(); this.hand(r, key, set, t);
   }
   /** Gegenstände in Händen: nach allen Figuren, denn sie hängen an deren Haltung */
   private hand(r: Reel, key: string, set: FilmSet, t: number) {
@@ -170,7 +173,8 @@ export class Troupe {
   }
   /** Eigenes Licht der Einstellung: nur der Unterschied zu dem des Schauplatzes, und vor dem nächsten Bild wieder zurück */
   private shine(r: Reel, t: number) { const by = airShift(r.air, t); if (!by) return; this.air = readAir(this.st); writeAir(this.st, this.air.map((x, i) => x + by[i]!)); }
-  /** Nächstes Bild stellt alle frisch hin */ rewind() { this.t = NaN; this.sparks.rewind(); }
+  /** Nächstes Bild stellt alle frisch hin, auch die Figuren des Schauplatzes */ rewind() { this.t = NaN; this.sparks.rewind(); this.anew = true; } private anew = false; private calmed = new Set<RiggedFigure>();
+  /** Ab hier wird abgespielt: Kleine Gesten sind wieder erlaubt */ loosen() { for (const f of this.calmed) loosen(f); this.calmed.clear(); }
   dispose() { this.before(); if (this.hooked) this.motion.hook((this.hooked = false), this.tag); for (const [p, x] of this.paced) p.cast({ pace: x.own }); this.paced.clear(); this.gone = true; this.sparks.dispose(); for (const id of [...this.live.keys()]) this.drop(id); for (const l of this.leads.values()) l.free(); this.leads.clear(); this.lent.length = 0; }
 }
 type Pace = ((t: number) => number) | undefined;

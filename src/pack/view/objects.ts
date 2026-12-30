@@ -8,6 +8,7 @@ import { ExtraDefs, blends, importedProps, propCache } from '../../render/props'
 import { PropDefs } from '../../render/props/kit';
 import '../../render/props/imported';
 import { packFiles } from '../files';
+import { setOwnObjects } from '../motion/parts/own';
 import type { BufferGeometry } from 'three';
 import type { Theme } from '../../render/environment/theme';
 import type { Applier, ViewHost } from '../section';
@@ -69,6 +70,6 @@ export default { shape, view: true, mount(host: ViewHost) {
     const c = compile(e.doc, sources.get, theme, themeFor(e.doc.region), true); if (c.missing.length) return null; const g = toGeometry(c.mesh); for (const [k, old] of wholes) if (k.startsWith(`${e.id}/`) && !k.startsWith(`${e.id}/${e.rev}/`)) { old.dispose(); wholes.delete(k); } wholes.set(key, g); return g;
   };
   objectsView.now = { whole, hold(on) { held = Math.max(0, held + (on ? 1 : -1)); if (!held && dirty) { dirty = false; redraw(); } }, async settled() { for (let was; was !== work; ) { was = work; await was; await new Promise((r) => setTimeout(r, 300)); } }, get live() { return live.count; } };
-  return { set(d) { set(d); } };
+  return { set(d) { setOwnObjects(d.objects); set(d); } };
 } } satisfies Applier<ObjectsData>;
 /** Platzhalter einer Datei: Gezeichnet wird das Rezept */ const EMPTY = { kind: 'prop', looks: [], lists: [new Uint32Array(0), new Uint32Array(0), new Uint32Array(0)] };

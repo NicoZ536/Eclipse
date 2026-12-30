@@ -149,7 +149,7 @@ export default (kit: Kit): CutPart => {
   }
   const hush = () => tone()?.stop(0.12);
   function play(on: boolean) {
-    if (!deck) return; drop(); if (!on) { if (playing) hush(); playing = false; wait = 0; tell('state'); return; } const [a, b] = part.range ?? [0, deck.script.dur]; if (t >= b - 0.02 || t < a) { t = a; later(); } if (stale || job) { stale = false; const j = job ?? exact(t); job = null; wantLast = null; for (const _ of j) if (wantLast !== null) break; if (deck) deck.clock.seek(t); } playing = true;
+    if (!deck) return; drop(); if (!on) { if (playing) hush(); playing = false; wait = 0; tell('state'); return; } const [a, b] = part.range ?? [0, deck.script.dur]; if (t >= b - 0.02 || t < a) { t = a; later(); } if (stale || job) { stale = false; const j = job ?? exact(t); job = null; wantLast = null; for (const _ of j) if (wantLast !== null) break; if (deck) deck.clock.seek(t); } reels.troupeOf(stage())?.loosen(); playing = true;
     if (part.sound && part.speed === 1) { kit.audio.unlock(); const tn = tone(); tn?.stop(0); tn?.prepare(id as FilmId); wait = 1.5; } else hush(); tell('state');
   }
 

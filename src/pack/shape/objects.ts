@@ -10,7 +10,7 @@ export type V3 = [x: number, y: number, z: number];
 export type PartKind = 'mesh' | 'group' | 'light' | 'fire' | 'smoke' | 'sparks' | 'sound';
 /** Herkunft eines Netzes */
 export interface Source {
-  /** `form:box` · `prop:barrel/1` · `item:w_sword#side` · `asset:<Kennung>` · Modelldatei des Spiels · `text` */ from: string;
+  /** `form:box` · `prop:barrel/1` · `item:w_sword#side` · `asset:<Kennung>` · `figure:<Figur>/<Teil>` · Modelldatei des Spiels · `text` */ from: string;
   /** Zahl der Dreiecke der ganzen Vorlage, als das Teil entstand; passt sie nicht, gilt die Vorlage aus `region` des Gegenstands */ n?: number;
   /** nur diese Dreiecke, siehe `unpack`; fehlt = alle */ tris?: string;
   /** Schrift: geschlossene Umrisse [x, y, …], Grundlinie 0, Höhe 1 */ ink?: number[][];
@@ -52,9 +52,9 @@ export interface ObjectsData { objects: Record<string, ObjectDoc> }
 export const LIMITS = { objects: 300, parts: 400, ops: 400, indices: 60_000, strokes: 6000, one: 200_000, all: 360_000, forms: 40, lamps: 8, noises: 6, keys: 60 } as const;
 export const FORMS = { box: 'Würfel', sphere: 'Kugel', cylinder: 'Zylinder', cone: 'Kegel', wedge: 'Rampe', plane: 'Platte', ring: 'Ring', stone: 'Stein' } as const;
 export type FormId = keyof typeof FORMS;
-const ID = /^[a-z0-9][a-z0-9_]{2,39}$/, FROM = new RegExp(`^(form:(${Object.keys(FORMS).join('|')})|prop:[a-z0-9_]{1,60}/\\d{1,4}|item:[a-z0-9_]{1,60}(#(side|shoulder|back))?|asset:[a-z0-9][a-z0-9_-]{2,47}|src/render/imported/(data|close)/[\\w#-]{1,80}\\.bin|text)$`), COLOR = /^#[0-9a-f]{6}$/i, SET = /^(\*|\d{1,6}(-\d{1,6})?(,\d{1,6}(-\d{1,6})?)*|)$/, PAIRS = /^(\*|\d{1,6}:\d{1,6}(,\d{1,6}:\d{1,6})*|)$/;
+const ID = /^[a-z0-9][a-z0-9_]{2,39}$/, FROM = new RegExp(`^(form:(${Object.keys(FORMS).join('|')})|prop:[a-z0-9_]{1,60}/\\d{1,4}|item:[a-z0-9_]{1,60}(#(side|shoulder|back))?|asset:[a-z0-9][a-z0-9_-]{2,47}|figure:[a-z][a-z0-9_]{1,59}/[A-Za-z][\\w-]{0,59}|src/render/imported/(data|close)/[\\w#-]{1,80}\\.bin|text)$`), COLOR = /^#[0-9a-f]{6}$/i, SET = /^(\*|\d{1,6}(-\d{1,6})?(,\d{1,6}(-\d{1,6})?)*|)$/, PAIRS = /^(\*|\d{1,6}:\d{1,6}(,\d{1,6}:\d{1,6})*|)$/;
 /** Kuschel, Gizmo, ihr Körbchen und das Holzschild bleiben, wie sie sind: nicht öffnen, nicht ausleihen, nicht ersetzen. */
-export const locked = (from: string): boolean => /^(prop:)?(cat_|keepsake)/.test(from) || /imported\/(data|close)\/(cat_|keepsake)/.test(from) || /andenken|schild\.(webp|png)|kuschel|gizmo/i.test(from);
+export const locked = (from: string): boolean => /^(prop:)?(cat_|keepsake)/.test(from) || /^figure:(npc_)?cat_/.test(from) || /imported\/(data|close)\/(cat_|keepsake)/.test(from) || /andenken|schild\.(webp|png)|kuschel|gizmo/i.test(from);
 /** Art eines eigenen Gegenstands auf der Karte */ export const OWN = 'own_', kindOf = (id: string) => OWN + id;
 export const isOwnKind = (kind: string): boolean => kind.startsWith(OWN);
 
