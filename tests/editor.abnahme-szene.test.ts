@@ -45,6 +45,10 @@ describe('Figuren als Objekte', () => {
   it('eine Kopie sagt, dass sie mit der Szene endet und wie sie bleibt; Wiederholen schweigt', async () => {
     const b = bench(); b.src.duplicate!([b.foe()]); expect(b.said).toEqual(['Die Kopie bleibt, bis die Szene neu beginnt. Dauerhaft wird sie mit „Fest auf der Karte behalten“ (Rechtsklick oder Inspektor).']); await b.history.undo(); await b.history.redo(); expect(b.said).toHaveLength(1);
   });
+  it('Verschieben und Löschen eines Gegners der Karte sagt je Szene einmal, dass es nicht bleibt', () => {
+    const b = bench(), one = b.foe(), two = b.foe(); go(b, one, 20); go(b, two, 21); expect(b.said).toHaveLength(1); expect(b.said[0]).toMatch(/steht dort, bis die Szene neu beginnt.*Fest auf der Karte behalten/); b.src.remove!([one]); b.src.remove!([two]); expect(b.said).toHaveLength(2); expect(b.said[1]).toMatch(/ist fort, bis die Szene neu beginnt.*an ihrem Raum/);
+    b.other(); go(b, b.foe(), 20); expect(b.said).toHaveLength(3); b.said.length = 0; const c = b.foe(); b.kit.world.actor(Number(c.slice(6)))!.mem.packSpawn = 'x'; go(b, c, 22); b.src.remove!([c]); expect(b.said).toEqual([]);
+  });
   it('umbenennen, ausblenden, sperren, deaktivieren, alles zurück', async () => {
     const b = bench(), ref = b.foe(), id = Number(ref.slice(6)); b.src.rename!(ref, 'Wache'); b.src.setHidden!(ref, true); b.src.setLocked!(ref, true); expect(b.scene.get(ref)).toMatchObject({ name: 'Wache', hidden: true, locked: true }); expect(b.part.hidden.has(id) && b.part.locked.has(id)).toBe(true);
     b.src.setDisabled!(ref, true); expect(b.kit.world.actor(id)).toBeUndefined(); expect(b.scene.get(ref)).toMatchObject({ disabled: true }); while (b.history.canUndo) await b.history.undo(); expect(b.kit.world.actor(id)?.name).not.toBe('Wache'); expect(b.scene.get(ref)).not.toMatchObject({ hidden: true }); expect(b.part.hidden.size + b.part.locked.size).toBe(0);

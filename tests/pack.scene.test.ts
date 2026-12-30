@@ -35,6 +35,14 @@ const run = (w: World, s: number) => { for (let i = 0; i < s * 60; i++) w.step(1
 const print = (m: LevelMap) => JSON.stringify([m.props, m.lights, m.gates, m.rooms, m.spawn]) + m.solid.join('') + m.ground.join('') + m.fill.join('');
 beforeAll(() => { base = generateLevel(SPEC); });
 
+describe('Karte aus dem Kartenhelfer', () => {
+  it('auch in der Kopie leben Spawnpunkte, Auslöser und eigene Objekte', () => {
+    const at = { x: base.spawn.x, z: base.spawn.z }, p = pack(); p.set('scene', data({ made: { s: make('spawn', [at.x + 6, 0, at.z], { enemy: 'lost', count: 2 }), t: make('trigger', [at.x, 0, at.z], { text: 'Hallo' }), k: make('sound', [at.x, 0, at.z], { name: 'em_fire' }), b: make('shape', [at.x + 3, 0, at.z], { form: 'box' }) } }));
+    const built = fresh(); p.map(built, SPEC); const m = structuredClone(built), w = new World(SPEC, m); w.addPlayer(setupFor()); p.enter(w); p.enter(null); expect(stageOf(m).things.map((t) => t.id).sort()).toEqual(['b', 'k', 's', 't']); expect(stageOf(m)).toEqual(stageOf(built));
+    const seen: string[] = []; for (let i = 0; i < 60; i++) { w.step(1 / 60); for (const e of w.events) if (e.type === 'toast') seen.push(e.text); } expect(w.state.actors.filter((a) => a.mem.packSpawn === 's')).toHaveLength(2); expect(seen).toContain('Hallo');
+  });
+});
+
 describe('Abschnitt scene: Daten', () => {
   it('benennt Szenen nach Gebiet, Auftrag und Startwert', () => { expect(sceneKey(SPEC)).toBe('woods'); expect(sceneKey({ ...SPEC, quest: { id: 'woods.fog' } }, true)).toBe('woods/woods.fog#7'); expect(keysOf({ regionId: 'hub', seed: 3 })).toEqual(['hub']); });
   it('gibt gleichen Dingen am selben Ort eigene Schlüssel', () => { expect(keysFor([{ x: 1, z: 2 }, { x: 1.001, z: 2 }, { x: 3, z: 2 }], () => 'a')).toEqual(['a@1.00,2.00', 'a@1.00,2.00~2', 'a@3.00,2.00']); });

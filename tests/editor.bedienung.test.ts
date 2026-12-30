@@ -21,6 +21,10 @@ describe('Tastenkürzel', () => {
     const c = new Commands(), move = cmd('a.move', { key: 'W' }), load = cmd('a.load', { key: '1' }), keys = new Keys(c, () => {}); c.add(move, load); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
     press(keys, 'w', { target: field(false) }); expect(move.run).not.toHaveBeenCalled(); press(keys, 'w', { target: field(true) }); expect(move.run).toHaveBeenCalledTimes(1); press(keys, '1', { code: 'Digit1', target: field(true) }); expect(load.run).not.toHaveBeenCalled();
   });
+  it('Nach Enter nimmt Strg+Z die Zahl zurück, beim Tippen bleibt es beim Feld; Kopieren gehört immer dem Feld', () => {
+    const c = new Commands(), undo = cmd('a.undo', { key: 'Ctrl+Z' }), copy = cmd('a.copy', { key: 'Ctrl+C' }), keys = new Keys(c, () => {}); c.add(undo, copy); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
+    press(keys, 'z', { ctrlKey: true, target: field(false) }); expect(undo.run).not.toHaveBeenCalled(); press(keys, 'z', { ctrlKey: true, target: field(true) }); expect(undo.run).toHaveBeenCalledTimes(1); press(keys, 'c', { ctrlKey: true, target: field(true) }); expect(copy.run).not.toHaveBeenCalled();
+  });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
   it('Keine zwei Befehle teilen sich eine Taste, über alle Module; nur `local` darf es', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])), by = new Map<string, string[]>(); let n = 0;
