@@ -82,7 +82,7 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 `Applier.mount(host)` liefert `set(data, world)`: immer der vollständige Stand. Die Anwendung merkt sich die ursprünglichen Werte beim ersten Anfassen und stellt alles wieder her, was nicht mehr in `data` steht. Damit funktionieren Rückgängig, Projektwechsel und Neuladen ohne eigenen Code. `map` greift in neue Karten ein, `world` in neue Welten. `sim`-Abschnitte laufen auf allen Geräten einer Gruppe und müssen überall dasselbe ergeben (kein Zufall, keine Uhr, Winkelfunktionen aus `core/exact`).
 
-Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
+Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9) · `game` `menus` `controls` `texts` (H5). Fenster-IDs stehen in den Paketen (`pakete/`).
 
 ## Blaupausen (Paket H1): Besitzer, eigene Bausteine, Exemplare
 
@@ -127,6 +127,17 @@ setOwnerKind({ kind: 'item', find: (w, id) => … }); // Exemplare, die sich von
 Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bausteine). Änderungen am Projekt lassen betroffene Exemplare neu beginnen. Stand: `w.mem.skripte`, reines JSON. Grenzen: `RUN_LIMITS` in `scripting/state.ts`; ein Fehler (auch ein geworfener) hält nur diese Blaupause an und nennt den Grund am Baustein.
 
 **Prüfung:** `checkLinks(script, registry, data)` liefert Befunde mit Baustein, Fläche, Hinweis und Behebung (`fix`). **Funktionen und Vererbung** klappt `scripting/plan.ts` auf; `run` und `value` merken davon nichts.
+
+## Spielrahmen und eigene Spiele (Paket H5)
+
+Bericht: `engine-h5.md`. Abschnitte: `game` (Rahmen, Dinge, Spielfelder, Regelkarten, eigene Werte), `menus` (Fenster aus Bausteinen), `controls` (Tasten, Aktionen, Kamera), `texts` (Wortlaute, Sprachen). `game.kind` ist `eclipse` oder `own`; bei `own` wirkt in Eclipse keiner davon und auch keine Blaupause.
+
+- **Karten → Blaupausen:** `src/pack/shape/game/cards.ts`. Eine neue Karte ist ein Eintrag mit Feldern und `build(b, v)`; `eclipse: true` gibt sie auch dort.
+- **Bausteine der Regeln:** `src/pack/scripting/nodes/spiel.ts` (`g_…`). Sie fragen nur `Rules`; Eclipse liefert sie in `src/pack/scripting/rules.ts`, ein eigenes Spiel in `src/pack/game/world.ts`.
+- **Trennung:** `src/pack/scripting/realm.ts`. Ablauf, Plan, Besitzer und Bäume holen Bausteine und Verweise nur von dort, nie direkt aus `nodes.ts` oder `refs.ts`; sonst zieht jedes eigene Spiel Eclipse mit. Bausteine nur für eigene Spiele stehen in `src/pack/game/nodes.ts`.
+- **Ereignisse:** `{ type: 'script', what: 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende', … }`. Befehl des Spielers: `{ cmd: 'act', what: 'taste' | 'knopf', name, down }`.
+- **Programm eigener Spiele:** `src/pack/view/game/main.ts`, gebaut von `tools/editor/eigenes.ts` nach `editor/ausgabe/`. `tests/game.ausgabe.test.ts` prüft, dass nichts von Eclipse darin steckt.
+- **Fenster je Spielart:** `OWN_PANELS` in `src/editor/modules/game/model.ts`. Ein neues Fenster, das auch in eigenen Spielen Sinn hat, gehört dort hinein.
 
 ## Regeln
 

@@ -69,7 +69,7 @@ const menu = (id: string, name: string, role: Role, root: Block, more: Partial<M
 export function startMenus(name: string, help: string, hud: Block[], o: { players?: number; best?: string; back?: string } = {}): Menu[] {
   const best = o.best ? [label(`Bestwert: {${o.best}}`, 1)] : [];
   return [
-    menu('titel', 'Titelbild', 'title', page([label(name, 3.4, { bold: true }), label(help, 1, { text: 'center', w: 34 }), press('Spielen', 'start'), ...(o.players && o.players > 1 ? [press('Zu zweit spielen', 'players', { with: '2' })] : []), press('Einstellungen', 'open', { with: 'einstellungen' }), ...best]), { back: o.back ?? '#1c2230', veil: 1 }),
+    menu('titel', 'Titelbild', 'title', page([label(name, 3.4, { bold: true }), label(help, 1, { text: 'center', w: 46 }), press('Spielen', 'start'), ...(o.players && o.players > 1 ? [press('Zu zweit spielen', 'players', { with: '2' })] : []), press('Einstellungen', 'open', { with: 'einstellungen' }), ...best]), { back: o.back ?? '#1c2230', veil: 1 }),
     menu('laden', 'Ladebild', 'loading', page([label(name, 2.4, { bold: true }), block('bar', { value: 'laden', max: '100', style: { w: 22, h: 0.8 } })]), { back: o.back ?? '#1c2230', veil: 1 }),
     menu('anzeige', 'Anzeige', 'hud', block('box', { name: 'Seite', style: { dir: 'free' }, kids: hud }), { in: 'none', out: 'none' }),
     menu('pause', 'Pause', 'pause', page([block('box', { name: 'Tafel', style: { dir: 'column', align: 'center', gap: 0.8, pad: 2, radius: 1 }, kids: [label('Pause', 2, { bold: true }), press('Weiter', 'resume'), press('Noch einmal', 'again'), press('Einstellungen', 'open', { with: 'einstellungen' }), press('Zum Titelbild', 'title')] })])),
