@@ -40,7 +40,7 @@ export const WAYS: readonly Way[] = [
     { title: 'Anfang wählen', text: 'Wähle eine leere Bühne oder die Kopie eines Films aus dem Spiel. Danach öffnet er sich im Bild.', at: '[data-panel=cutscene]', watch: () => () => !!document.querySelector('[data-panel=cutscene] .tl-ruler') && !document.querySelector('dialog[open]') },
     { title: 'Abspielen', text: 'Die Leertaste spielt den Film ab. Ziehst du oben auf der Zeitleiste, springst du an jede Stelle.', at: '[data-panel=cutscene] .tl', keys: 'Leertaste' },
     { title: 'Kamera festhalten', text: 'Stelle im Bild den Blick ein: rechte Maustaste zum Umsehen, dazu W A S D zum Fliegen. K hält den Blick als Kamerapunkt an der Marke fest.', at: 'game', keys: 'K', watch: changed('cutscenes') },
-    { title: 'Text, Ton und Wirkung', text: 'Ein Rechtsklick auf eine Spur bietet an, was dort hingehört: Satz, Musik, Klang, Blende, Partikel oder Licht.', at: '[data-panel=cutscene] .tl-names' }, save,
+    { title: 'Text, Ton und Wirkung', text: 'Das Plus an einer Spur fügt hinzu, was dort hingehört: Satz, Musik, Klang, Blende, Partikel oder Licht.', at: '[data-panel=cutscene] .tl-names' }, save,
   ] },
   { id: 'values', title: 'Werte ändern', icon: 'grid', note: 'Leben, Schaden und Preise als Tabelle, sofort im Spiel', main: true, layout: 'scene', panel: 'balance', words: 'balancing schaden leben stärke tabelle klasse', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('balance'); }, steps: [
     { title: 'Tabelle wählen', text: 'Klassen, Gegner, Fähigkeiten, Gegenstände: Hier wechselst du, was du siehst.', at: '[data-panel=balance] .pk-btn' },
@@ -59,7 +59,7 @@ export const WAYS: readonly Way[] = [
     { title: 'Gelenk ziehen', text: 'Klicke im Bild ein Gelenk an und ziehe an den Ringen. Der Editor setzt dabei von selbst ein Schlüsselbild an der Marke.', at: 'game', watch: changed('clips') }, { title: 'Abspielen', text: 'Die Leertaste spielt ab und hält an. C zeigt statt der Zeitleiste die Kurven.', at: '[data-panel=animation] .tl', keys: 'Leertaste' }, save,
   ] },
   { id: 'sound', title: 'Klang tauschen', icon: 'audio', note: 'Anhören, ersetzen, lauter oder leiser', layout: 'scene', panel: 'audio', words: 'audio ton musik sound', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('audio'); }, steps: [
-    { title: 'Klang suchen', text: 'Tippe, was du hören willst: Feuer, Truhe, Schritt. Das Dreieck davor spielt es ab.', at: '[data-panel=audio] .au-split' }, { title: 'Klang ändern', text: 'Klicke einen Klang an. Hier stehen dann Lautstärke, Tonhöhe und Reichweite. Eine eigene Datei ziehst du einfach auf den Eintrag.', at: '[data-panel=audio] .au-detail', watch: changed('sounds') },
+    { title: 'Klang suchen', text: 'Tippe, was du hören willst: Feuer, Truhe, Schritt. Das Dreieck davor spielt es ab.', at: '[data-panel=audio] .au-split' }, { title: 'Klang ändern', text: 'Klicke einen Klang an. Hier stehen dann Lautstärke, Tonhöhe und Reichweite. Eine eigene Datei ziehst du einfach auf den Eintrag.', at: '[data-panel=audio]', watch: changed('sounds') },
     { title: 'Mischpult', text: 'Hier regelst du ganze Gruppen: Musik, Kampf, Stimmen, Umgebung.', at: '[data-panel=audio] .au-tabs' }, save,
   ] },
   { id: 'look', title: 'Aussehen ändern', icon: 'material', note: 'Farben und Texturen im Bild anklicken', layout: 'scene', panel: 'materials', words: 'material farbe textur shader', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('materials'); }, steps: [
