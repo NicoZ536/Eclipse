@@ -61,7 +61,7 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | Paket | Aufgabe | Stand |
 |---|---|---|
 | Ziehen | Anfasser folgen der Maus, Alt zieht zehnmal feiner, der Griff des Gewählten geht vor | fertig |
-| G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | in Arbeit |
+| G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | übernommen, Browserlauf und Bilder geprüft |
 | G2 | Figuren im Film einzeln animieren | übernommen, Browserlauf und Bilder geprüft |
 | G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | übernommen, Browserlauf und Bilder geprüft |
 | G4 | Objektwerkstatt | übernommen, Browserlauf und Bilder geprüft |
