@@ -13,7 +13,7 @@ Gemessen wird nur, solange das Fenster offen ist, eine Aufnahme läuft oder eine
 | Stufen | dieselbe Stelle in Niedrig, Mittel, Hoch; „Wie auf dem iPhone“ prüft Aufrufe und Dreiecke in dessen Bildgröße und Einstellung | stellt danach alles zurück |
 | Aufnahmen | gespeicherte Aufnahmen, Vergleich zweier (A gegen B), JSON, CSV für Excel, Laden aus Datei, dieselbe Szene starten | zwei anhaken = vergleichen |
 
-`Alt+P` beginnt und beendet eine Aufnahme (höchstens 36.000 Bilder, zehn Minuten bei 60 Bildern je Sekunde). Zahnrad: Grenzwerte. Vorgabe ist das iPhone: 150 Aufrufe, 250.000 Dreiecke, dazu 33,4 ms je Bild. Wer länger darüber liegt, bekommt eine Warnung in der Meldungszeile.
+`Alt+P` beginnt und beendet eine Aufnahme (höchstens 36.000 Bilder, zehn Minuten bei 60 Bildern je Sekunde). Unter „…“: Grenzwerte. Vorgabe ist das iPhone: 150 Aufrufe, 250.000 Dreiecke, dazu 33,4 ms je Bild. Wer länger darüber liegt, bekommt eine Warnung in der Meldungszeile.
 
 **Begriffe.** Die *Bildzeit* reicht vom Beginn eines Bildes bis zum Beginn des nächsten. Sie zerfällt restlos in *Rechenzeit Spiel*, *Editor* und *Browser, Grafikkarte, Warten*. Das 1-%-Tief ist das Mittel der langsamsten 1 % der Bilder als Bildrate; gibt es zu wenige Bilder, steht „–“. Ein *Ruckler* steht länger als 24 ms und länger als das 1,6-Fache der Bilder davor. Verschachtelte Abschnitte zählen nur innen.
 
@@ -69,7 +69,13 @@ const c = timeChart({ title: 'Schaden', unit: 'je s', span: 30, series: [{ label
 host.append(c.el); c.draw(); view.tidy.add(c);
 ```
 
-Überall gleich: Zeigen = Werte, Ziehen = Zeitraum, Klick = Stelle, Mausrad = Zoom, Umschalt + Ziehen = Verschieben, Doppelklick = zurück; mit der Tastatur Pfeile, `+`, `-`, Pos1, Ende, Eingabe, Esc. In der Legende blendet ein Klick eine Reihe aus, mit Strg nur sie ein. Die acht Farben sind gegen den Fenstergrund auf Unterscheidbarkeit bei Farbfehlsichtigkeit gerechnet; mehr als acht Reihen zusammenfassen.
+Überall gleich: Zeigen = Werte, Ziehen = Zeitraum, Klick = Stelle, Mausrad = Zoom, Umschalt + Ziehen = Verschieben, Doppelklick = zurück; mit der Tastatur Pfeile, `+`, `-`, Pos1, Ende, Eingabe, Esc. In der Legende blendet ein Klick eine Reihe aus, mit Strg nur sie ein. Die acht Farben sind gegen den Fenstergrund auf Unterscheidbarkeit bei Farbfehlsichtigkeit gerechnet; mehr als acht Reihen zusammenfassen. So zeigt „Rechenzeit nach Teilen“ acht Gruppen; „Alle Teile“ klappt die 15 Abschnitte auf.
+
+`ui/tabrow.ts` hält die Reiter einer Ansicht in einer Zeile; was nicht hineinpasst, steht unter „Mehr“.
+
+## Platz im Editor
+
+Beide Fenster öffnen unten im breiten Bereich. Breit und flach stehen Diagramme nebeneinander und die Mitspieler links; schmal rückt alles untereinander.
 
 ## Ablage
 
@@ -92,4 +98,4 @@ Ohne Wirkung im Spiel: `World.lap` (Marken der Abschnitte eines Simulationsschri
 
 ## Prüfen
 
-`npx vitest run tests/editor.` (Rechnung, Messstellen, Leitung, Prüfstand, Test) und, bei laufendem `npm run dev`, `node e2e/editor-messen-netz.mjs [--bilder ordner]`: bedient beide Fenster mit Maus und Tastatur, prüft die Wirkung im laufenden Spiel und jede Ansicht bei 320 px Breite. Es zeichnet ohne Grafikkarte nicht wirklich; mit `--zeichnen` schon, dann aber sehr langsam.
+`npx vitest run tests/editor.` (Rechnung, Messstellen, Leitung, Prüfstand, Test) und, bei laufendem `npm run dev`, `node e2e/editor-messen-netz.mjs [--bilder ordner]`: bedient beide Fenster mit Maus und Tastatur, prüft die Wirkung im laufenden Spiel und jede Ansicht bei 320, 350, 600 und 950 px Breite auf Überlauf, abgeschnittene Zahlen und umbrochene Leisten. Es zeichnet ohne Grafikkarte nicht wirklich; mit `--zeichnen` schon, dann aber sehr langsam.

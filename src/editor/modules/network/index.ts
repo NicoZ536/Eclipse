@@ -2,6 +2,8 @@ import './network.css';
 import type { EditorModule, PanelView } from '../../core/module';
 import { numberInput, selectInput } from '../../ui/controls';
 import { button, clear, h, iconButton } from '../../ui/dom';
+import { openMenu } from '../../ui/menu';
+import { tabRow } from '../../ui/tabrow';
 import type { NetworkPart } from './game';
 import { type LineSettings, PRESETS } from './line';
 import { type Desk, type TabId, type View, at, eventView, lineView, seatCards, streamView, syncView, testView } from './views';
@@ -35,24 +37,23 @@ export default { id: 'network', title: 'Netzwerk', setup(ctx) {
       { id: 'network.test', title: 'Synchronisationstest starten', group: 'Netzwerk', run: () => { ctx.dock.open('network'); tab = 'test'; told(); } },
       { id: 'network.summary', title: 'Kennwerte der Verbindungen', group: 'Netzwerk', run: () => need().summary() },
     ],
-    panels: [{ id: 'network', title: 'Netzwerk', icon: 'network', group: 'analyse', home: 'right', min: { w: 280, h: 240 }, mount }],
+    panels: [{ id: 'network', title: 'Netzwerk', icon: 'network', group: 'analyse', home: 'bottom', min: { w: 280, h: 240 }, mount }],
   };
 
   function mount(host: HTMLElement, view: PanelView) {
-    const root = h('div.nw'), top = h('div.nw-top'), tabs = h('nav.nw-tabs', { role: 'tablist', 'aria-label': 'Ansichten' }), cards = seatCards(desk), body = h('div.nw-view'), hello = h('div.ed-scroll'), o = { players: 2, foes: 6, line: 'wlan' }; host.append(root);
+    const root = h('div.nw'), top = h('div.nw-top'), tabs = tabRow('Ansichten', (id) => { tab = id as TabId; told(); }), cards = seatCards(desk), body = h('div.nw-view'), main = h('div.nw-main', tabs.el, body), hello = h('div.ed-scroll'), o = { players: 2, foes: 6, line: 'wlan' }; host.append(root);
     const make: Record<TabId, () => View> = { line: () => lineView(desk), stream: () => streamView(desk), sync: () => syncView(desk), events: () => eventView(desk), test: () => testView(desk) }, views = new Map<TabId, View>(), clockText = h('span.ed-dim'); let state = '';
     const begin = () => { need().start({ players: o.players, foes: o.foes }); const p = PRESETS.find((x) => x.id === o.line)!; for (const s of bench()!.seats) s.settings = { ...p.line }; told(); };
     const greet = () => { const row = (label: string, el: HTMLElement, hint?: string) => h('div.ed-field', { title: hint }, h('span.ed-lab', label), el); clear(hello, h('div.nw-hello', h('p', 'Hier spielen ein Host und bis zu drei Mitspieler über nachgebildete Leitungen miteinander, mit dem echten Netzwerkcode des Spiels. Alles läuft in diesem Fenster: Der Spielserver und andere Spieler bekommen nichts davon mit.'), row('Mitspieler', numberInput({ get: () => o.players, set: (v) => { o.players = v; }, min: 1, max: 3, step: 1, label: 'Mitspieler' }).el), row('Leitung', selectInput(PRESETS.map((p) => ({ value: p.id, label: p.label })), () => o.line, (v) => { o.line = v; }, 'Leitung').el, 'Lässt sich danach je Mitspieler ändern'), row('Gegner', numberInput({ get: () => o.foes, set: (v) => { o.foes = v; }, min: 0, max: 20, step: 1, label: 'Gegner' }).el), h('div.ed-row', { style: 'margin-top:12px;flex-wrap:wrap' }, button('Prüfstand starten', () => { try { begin(); } catch (e) { ctx.log('error', (e as Error).message); } }, { primary: true, icon: 'play', title: 'Alt+N startet mit den üblichen Vorgaben' }), button('Synchronisationstest', () => { tab = 'test'; told(); }, { icon: 'test', title: 'Prüft alle Vorlagen nacheinander und schreibt einen Bericht' })))); };
-    const speed = numberInput({ get: () => part()?.speed ?? 1, set: (v) => { const p = part(); if (p) p.speed = v; }, min: 0.1, max: 4, step: 0.1, unit: '×', label: 'Geschwindigkeit' }), foes = numberInput({ get: () => bench()?.foes ?? 0, set: (v) => { const b = bench(); if (b) b.foes = v; }, min: 0, max: 20, step: 1, label: 'Gegner' });
     const show = () => {
       const b = bench(), p = part(), on = !!b || tab === 'test'; if (!on) { if (state !== 'hello') { state = 'hello'; greet(); root.replaceChildren(hello); } return; }
       const now = `${!!b}/${tab}/${p?.paused}/${b?.seats.length}/${p?.shown}`; if (state !== now) {
-        state = now; clear(top, ...(b ? [iconButton(p!.paused ? 'play' : 'pause', p!.paused ? 'Prüfstand weiterlaufen lassen' : 'Prüfstand anhalten', () => run('network.togglePause'), { active: p!.paused }), iconButton('step', 'Ein Schritt (1/60 s)', () => run('network.step', 1)), h('label.ed-inline', { title: 'Geschwindigkeit des Prüfstands' }, 'Zeit', speed.el), h('label.ed-inline', { title: 'So viele Gegner stehen um die Gruppe' }, 'Gegner', foes.el), b.seats.length < 3 ? button('Mitspieler', () => run('network.addPlayer'), { icon: 'plus', title: 'Mitspieler dazuholen, auch mitten im Lauf' }) : null, h('span.ed-grow'), clockText, button('Beenden', () => run('network.stop'), { icon: 'stop', title: 'Prüfstand beenden (Alt+N)' })] : [button('Zurück', () => { tab = 'line'; told(); }, { icon: 'back' }), h('span', 'Synchronisationstest')]));
-        clear(tabs, ...TABS.map((t) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(t.id === tab), title: t.hint, onclick: () => { tab = t.id; told(); } }, t.label))); let v = views.get(tab); if (!v) views.set(tab, (v = make[tab]())); body.replaceChildren(v.el); root.replaceChildren(top, ...(b ? [cards.el, tabs] : []), body);
+        state = now; clear(top, ...(b ? [iconButton(p!.paused ? 'play' : 'pause', p!.paused ? 'Prüfstand weiterlaufen lassen' : 'Prüfstand anhalten', () => run('network.togglePause'), { active: p!.paused }), iconButton('step', 'Ein Schritt (1/60 s)', () => run('network.step', 1)), clockText, h('span.ed-grow'), iconButton('gear', 'Prüfstand: Geschwindigkeit und Gegner', (e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); openMenu([{ label: 'Geschwindigkeit', items: [0.25, 0.5, 1, 2, 4].map((v) => ({ label: `${String(v).replace('.', ',')}-fach`, checked: p!.speed === v, run: () => { p!.speed = v; } })) }, { label: 'Gegner', items: [0, 3, 6, 10, 15, 20].map((v) => ({ label: v ? String(v) : 'keine', checked: b.foes === v, run: () => { b.foes = v; } })) }], r.left, r.bottom + 2); }), b.seats.length < 3 ? iconButton('plus', 'Mitspieler dazuholen, auch mitten im Lauf', () => run('network.addPlayer')) : null, button('Beenden', () => run('network.stop'), { icon: 'stop', title: 'Prüfstand beenden (Alt+N)' })] : [button('Zurück', () => { tab = 'line'; told(); }, { icon: 'back' }), h('span', 'Synchronisationstest')]));
+        tabs.set(TABS, tab); let v = views.get(tab); if (!v) views.set(tab, (v = make[tab]())); body.replaceChildren(v.el); tabs.el.hidden = !b; cards.el.hidden = !b; if (root.firstChild !== top) root.replaceChildren(top, h('div.nw-split', cards.el, main));
       }
-      cards.draw(true); views.get(tab)?.draw(true); speed.refresh(); foes.refresh(); if (b) clockText.textContent = `${at(b.time)} s${p!.showing ? ' · Bild wechselt …' : ''}`;
+      cards.draw(true); views.get(tab)?.draw(true); if (b) clockText.textContent = `${at(b.time)} s${p!.showing ? ' · Bild wechselt …' : ''}`;
     };
-    ears.add(show); view.tidy.add(() => { ears.delete(show); for (const v of views.values()) v.dispose?.(); }); view.onVisible((v) => { if (v) show(); }); let n = 0;
+    ears.add(show); view.tidy.add(tabs); view.tidy.add(() => { ears.delete(show); for (const v of views.values()) v.dispose?.(); }); view.onVisible((v) => { if (v) show(); }); let n = 0;
     const timer = setInterval(() => { if (!view.visible) return; if (++n % 3 === 0 || !bench() !== (state === 'hello' || state.startsWith('false'))) show(); else if (bench()) views.get(tab)?.draw(false); }, 150); view.tidy.add(() => clearInterval(timer)); view.tidy.add(ctx.game.bus.on('ready', show)); show();
   }
 } } satisfies EditorModule;

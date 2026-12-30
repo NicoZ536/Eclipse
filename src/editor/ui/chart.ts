@@ -109,7 +109,7 @@ export function timeChart(o: TimeChartOptions): TimeChart {
     const limits = o.limits?.() ?? []; for (const l of limits) if (l.value > top && l.value < top * 2.2) top = l.value * 1.08; const y = (v: number) => pad.t + hh - (Math.min(v, top) / top) * hh;
     // Raster und Achsen
     g.textBaseline = 'middle'; g.textAlign = 'right'; for (const t of ticks(0, top, Math.max(2, Math.floor(hh / 26)))) { const py = Math.round(y(t)) + 0.5; line(g, pad.l, py, pad.l + w, py, t ? GRID : AXIS); g.fillStyle = DIM; g.fillText(fmt(t).replace(/,0+$/, ''), pad.l - 5, Math.max(6, py)); }
-    g.textBaseline = 'alphabetic'; g.textAlign = 'center'; const xt = ticks(now.from, now.to, Math.max(2, Math.floor(w / 90))); for (const t of xt) { const px = toX(t); if (px < pad.l + 14 || px > pad.l + w - 14) continue; g.fillStyle = DIM; g.fillText(xl(t).replace(/,0+(?=\D|$)/, ''), px, s.h - 4); line(g, Math.round(px) + 0.5, pad.t + hh, Math.round(px) + 0.5, pad.t + hh + 3, AXIS); }
+    g.textBaseline = 'alphabetic'; g.textAlign = 'center'; const xt = ticks(now.from, now.to, Math.max(2, Math.floor(w / 90))); let said = ''; for (const t of xt) { const px = toX(t), text = xl(t).replace(/,0+(?=\D|$)/, ''); if (px < pad.l + 14 || px > pad.l + w - 14 || t < Math.min(0, src.x(src.first)) || text === said) continue; said = text; g.fillStyle = DIM; g.fillText(text, px, s.h - 4); line(g, Math.round(px) + 0.5, pad.t + hh, Math.round(px) + 0.5, pad.t + hh + 3, AXIS); }
     if (link.range) { const a = Math.max(pad.l, toX(link.range.from)), b = Math.min(pad.l + w, toX(link.range.to)); if (b > a) { g.fillStyle = '#d9b36a26'; g.fillRect(a, pad.t, b - a, hh); line(g, a, pad.t, a, pad.t + hh, GOLD); line(g, b, pad.t, b, pad.t + hh, GOLD); } }
     g.save(); g.beginPath(); g.rect(pad.l, pad.t - 4, w, hh + 5); g.clip();
     if (pick) {
@@ -122,7 +122,7 @@ export function timeChart(o: TimeChartOptions): TimeChart {
     });
     g.restore();
     function peaks(v: Float64Array) { g.fillStyle = TONE.bad; let last = -9; for (let i = 0; i < n; i++) if (v[i]! > top * 1.0001 && i - last > 5) { last = i; const x = pad.l + i + 0.5; g.beginPath(); g.moveTo(x - 4, pad.t + 3); g.lineTo(x + 4, pad.t + 3); g.lineTo(x, pad.t - 4); g.fill(); } }
-    for (const l of limits) if (l.value <= top) { const py = Math.round(y(l.value)) + 0.5, c = TONE[l.tone ?? 'warn']; line(g, pad.l, py, pad.l + w, py, c, [5, 4]); g.textAlign = 'left'; const t = l.label, tw = g.measureText(t).width; g.fillStyle = '#1b1a21d0'; g.fillRect(pad.l + 3, py - 14, tw + 6, 13); g.fillStyle = INK; g.fillText(t, pad.l + 6, py - 4); }
+    let side = false; for (const l of limits) if (l.value <= top) { const right = side; side = !side; /* abwechselnd links und rechts, sonst überdecken sich nahe Grenzen */ const py = Math.round(y(l.value)) + 0.5, c = TONE[l.tone ?? 'warn']; line(g, pad.l, py, pad.l + w, py, c, [5, 4]); g.textAlign = 'left'; const t = l.label, tw = g.measureText(t).width, lx = right ? pad.l + w - tw - 9 : pad.l + 3; g.fillStyle = '#1b1a21d0'; g.fillRect(lx, py - 14, tw + 6, 13); g.fillStyle = INK; g.fillText(t, lx + 3, py - 4); }
     for (const m of o.marks?.() ?? []) { const px = toX(m.x); if (px < pad.l || px > pad.l + w) continue; line(g, px, pad.t, px, pad.t + hh, `${TONE[m.tone ?? 'info']}90`, [2, 3]); g.fillStyle = TONE[m.tone ?? 'info']; g.beginPath(); g.arc(px, pad.t + hh, 3.5, 0, 7); g.fill(); }
     if (link.cursor !== null) {
       const i = nearest(src, link.cursor), px = i < 0 ? -1 : toX(src.x(i)); if (px >= pad.l - 1 && px <= pad.l + w + 1) {
