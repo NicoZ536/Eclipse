@@ -1,5 +1,5 @@
 import './standIns';
-import type { Element, StatusId } from '../contracts/ids';
+import { classKin, type Element, type StatusId } from '../contracts/ids';
 import type { AbilityDef } from '../contracts/defs';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { Abilities, Classes, Synergies } from '../sim/registry';
@@ -68,7 +68,7 @@ export function kitOf(id: string): string[] {
 export function signsOf(id: string): string[] { const k = COMPILED.get(id), on = k?.on.filter((x) => !x.mine).map((x) => x.name) ?? []; if (k?.hang && k.say) on.push(...k.say.map((x) => x.name), ...Object.values(KIT_FX).filter((f) => f.of === id).map((f) => f.name)); return on.length ? on : [Object.values(KIT_FX).find((f) => f.of === id)?.name ?? EXTRA[id]?.[0]].filter((x): x is string => !!x); }
 const EXTRA: Record<string, string[]> = { soul_well: ['so_well_tick', 'zl_ward'], grave_grasp: ['so_grasp_tick'], arcane_missiles: ['ar_missile'], frost_nova: ['ar_frost_echo'], absolute_zero: ['ar_frost_echo', 'zl_frost'], flame_circle: ['zl_fire'], iron_charge: ['zl_fire'], bulwark: ['zl_ward'], warding_banner: ['zl_ward'], sp_smoke: ['sp_smoke_burst', 'zl_dark'], sp_firebomb: ['ex_small'], night_of_knives: ['sum_out'], spirit_guardian: ['sum_out'], army_of_lost: ['sum_out'] };
 const classOf = (id: string) => Classes.all().find((c) => c.abilities.some((a) => a.id === id) || c.ultimates.some((a) => a.id === id) || c.weapons.some((w) => w.heavy === id))?.id;
-const say = (d: AbilityDef, cls: string) => (d.slot === 'ultimate' ? `cs_${cls}_ult` : `cs_${cls}`);
+const say = (d: AbilityDef, cls: string) => (d.slot === 'ultimate' ? `cs_${classKin(cls)}_ult` : `cs_${classKin(cls)}`);
 
 /** Fast Stille zwischen Ansage und Entladung eines Ultimates */ const GAP = 0.08;
 const ALLY = -5; /** Luftschlag: getroffen, daneben, Geschoss */ const SWING = { hit: -1, miss: 4, shot: 1 } as const;

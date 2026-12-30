@@ -14,7 +14,7 @@ import { midbossCues } from './midbosses';
 import type { BossId, MidbossId, RegionId } from '../contracts/ids';
 import type { GameSession } from '../contracts/app';
 import type { Actor } from '../contracts/sim';
-import { EXPEDITION_REGIONS } from '../contracts/ids';
+import { classKin, EXPEDITION_REGIONS } from '../contracts/ids';
 import { disturber } from '../sim/ai/bosses/seals';
 import { Abilities, Classes, Enemies, Regions } from '../sim/registry';
 import type { Bank } from './bank';
@@ -106,7 +106,7 @@ export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = fa
  */
 export function kitSounds(a: Actor, mate = false): string[] {
   const c = Classes.find(a.defId), w = weaponOf(a), ids = a.setup ? [...a.setup.abilities, a.setup.ultimate, ...(a.setup.special ? [a.setup.special] : [])] : c && mate ? [...c.startAbilities, c.ultimate] : c ? [...c.abilities, ...c.ultimates].filter((x) => x.level <= a.level).map((x) => x.id) : [];
-  const light = w && Abilities.find(`${w}_l1`), own = mate ? [] : [touchOf(a), ...(c ? [`cs_${c.id}`, `cs_${c.id}_ult`] : [])], heavy = c?.weapons.find((x) => x.type === w)?.heavy, of = mate ? signsOf : kitOf;
+  const light = w && Abilities.find(`${w}_l1`), own = mate ? [] : [touchOf(a), ...(c ? [`cs_${classKin(c.id)}`, `cs_${classKin(c.id)}_ult`] : [])], heavy = c?.weapons.find((x) => x.type === w)?.heavy, of = mate ? signsOf : kitOf;
   return [...new Set([...own, ...(light ? [lightSound(light)] : []), ...(heavy ? of(heavy) : []), ...ids.flatMap(of)])];
 }
 
