@@ -84,6 +84,50 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
 
+## Blaupausen (Paket H1): Besitzer, eigene Bausteine, Exemplare
+
+Form: `src/pack/shape/scripts.ts` (`Script`, `Owner`, `ScriptFn`, `Machine`, `Tree`, `Part` …). `script.owner` sagt, wem die Blaupause gehört; fehlt es, gilt `{ kind: 'level' }` wie bisher. Alles Neue ist freiwillig, alte Projekte bleiben gleich.
+
+**Eigene Bausteinarten** stehen in einer Datei `src/pack/scripting/nodes/<paket>.ts` und werden von selbst gefunden. Sie benutzt nur `../kit`, `../refs` und die Regeln des Spiels, nie `../nodes` oder `../run`.
+
+```ts
+import { type NodePack, IN, OUT, CAUSER, gives, num, text, who } from '../kit';
+export default {
+  order: 20, groups: { kampf: 'Kampf' }, // eigene Überschrift in der Suche
+  lists: [{ id: 'eigene_waffen', items: ({ registry, sections }) => [{ id: 'x_axt', name: 'Axt' }] }], // Auswahl, zugleich geprüft
+  nodes: [
+    { type: 'k_wurf', title: 'Waffe werfen', group: 'kampf', hint: 'Wirft …', words: 'schleudern', say: 'Wirf {what} auf {who}', example: 'Die Axt fliegt …', owners: ['ability'],
+      in: [IN, who(), text('what', 'Was', '', { list: 'eigene_waffen', need: 'Hier fehlt die Waffe.' })], out: [OUT, gives('hit', 'getroffen', 'object')],
+      run: (r) => { for (const a of r.actors('who')) r.w.push(a, 0, 1); r.out('hit', r.objects('who')); return 'out'; } },
+    { type: 'k_treffer', title: 'Wurf trifft', group: 'event', signal: true, hint: '…', in: [], out: [OUT, CAUSER, gives('n', 'Schaden', 'number')] },
+  ],
+} satisfies NodePack;
+```
+
+Genau eins von `run` (Ablauf, erster Eingang `IN`), `value` (reiner Wert) oder Ereignis: `when` fragt in jedem Schritt selbst nach, `signal: true` wartet auf `signal(…)`; `match(r, out)` filtert. `r.later(s, 'out')` setzt später fort, `r.begin(job)` mit `step` arbeitet über mehrere Schritte. `r.self` ist, wem das Exemplar gehört, `r.by` der Auslöser, `r.data('x')` eine Angabe des Starts. Zufall nur aus `r.w.rng`, Winkel aus `core/exact`. Gemerktes nur in `r.mem`, als reines JSON. `tests/pack.scripts.test.ts` prüft jeden Baustein auf Vollständigkeit; seine Vorgaben müssen die eigene Prüfung bestehen.
+
+**Exemplare** (`src/pack/scripting/owners.ts`): Welt, Gebiet und `game` laufen einmal. Alle anderen Blaupausen laufen je Besitzer in einem eigenen Exemplar mit eigenen Variablen, Merkern und Wartezeiten; Verweis `x:<nr>`.
+
+| Besitzer | beginnt | endet |
+| --- | --- | --- |
+| `creature` (Gegnerart) | wenn der Gegner erscheint | wenn er fällt |
+| `object` (Art eines Dings) | solange es das Ding gibt | wenn es verschwindet |
+| `quest` | mit dem Auftrag | mit der Szene |
+| `ability` | beim Einsatz (`cast`, Augenblick der Wirkung) | von selbst, wenn nichts mehr wartet |
+| `type` (eigener Baustein) | gesetzt (`placed`) oder erzeugt | „Entfernen“, `stopOwner` |
+| `item`, `dialogue`, `menu` | nur über `startOwner` | `stopOwner`; `item` auch von selbst |
+
+```ts
+const [ref] = startOwner(w, { kind: 'menu', id: 'x_karte' }, { self: `a:${id}`, by: `a:${id}`, data: { seite: 2 } });
+signal(w, { ref }, 'm_geklickt', { by: `a:${id}`, out: { knopf: 'ok' } }); // stellt Ereignisbausteine zu, Ziel: ref, self oder owner
+stopOwner(w, { ref }); // „Ende“ läuft noch, danach ist alles fort
+setOwnerKind({ kind: 'item', find: (w, id) => … }); // Exemplare, die sich von selbst ergeben; ersetzt die Vorgabe
+```
+
+Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bausteine). Änderungen am Projekt lassen betroffene Exemplare neu beginnen. Stand: `w.mem.skripte`, reines JSON. Grenzen: `RUN_LIMITS` in `scripting/state.ts`; ein Fehler (auch ein geworfener) hält nur diese Blaupause an und nennt den Grund am Baustein.
+
+**Prüfung:** `checkLinks(script, registry, data)` liefert Befunde mit Baustein, Fläche, Hinweis und Behebung (`fix`). **Funktionen und Vererbung** klappt `scripting/plan.ts` auf; `run` und `value` merken davon nichts.
+
 ## Regeln
 
 - Nichts vortäuschen: kein Knopf ohne Wirkung, keine erfundenen Messwerte. Was der Browser nicht hergibt, heißt „nicht verfügbar“ mit Grund.

@@ -32,7 +32,7 @@ const flip = (v: ScriptValue): number => (typeof v === 'number' ? v : typeof v =
 
 export class OwnWorld {
   /** Form, die der gemeinsame Ablauf der Blaupausen erwartet */ readonly state: { time: number; tick: number; actors: Body[] } = { time: 0, tick: 0, actors: [] };
-  readonly mem: Record<string, unknown> = {}; events: OwnEvent[] = []; readonly rng: Rng; shots: Shot[] = []; level!: Level; phase: Phase = 'play'; /** Text zum Ende */ verdict = ''; values: Record<string, ScriptValue> = {}; inputs: PlayerIn[] = [];
+  readonly mem: Record<string, unknown> = {}; /** Blaupausen fragen danach wie in Eclipse */ get map(): null { return null; } events: OwnEvent[] = []; readonly rng: Rng; shots: Shot[] = []; level!: Level; phase: Phase = 'play'; /** Text zum Ende */ verdict = ''; values: Record<string, ScriptValue> = {}; inputs: PlayerIn[] = [];
   /** Figuren dürfen schlagen und schießen */ fights = true; /** Uhr: Richtung, 0 = steht */ clock: -1 | 0 | 1 = 0; readonly things: ReadonlyMap<string, Thing>; private nextId = 1; private byId = new Map<number, Body>(); private due: { do: 'level' | 'restart'; id: string } | null = null; /** Feste Körper, die sich nicht bewegen; der Rest wird einzeln gefragt */ private still: Body[] = []; private stale = true;
   /** Läuft nach jedem Schritt; hier hängen die Blaupausen */ scripts: ((w: OwnWorld, dt: number) => void) | null = null;
 
@@ -46,7 +46,7 @@ export class OwnWorld {
   /** Gespeicherte Werte für das nächste Mal */ keep(): Record<string, ScriptValue> { return Object.fromEntries(this.game.values.filter((v) => v.save).map((v) => [v.name, this.values[v.name]!])); }
   private enter(id: string) {
     const l = this.game.levels.find((x) => x.id === id); if (!l) return; this.level = l; this.state.actors = []; this.byId.clear(); this.shots = []; this.stale = true;
-    /* Stände der Exemplare und alles, was gerade wartet, gehören zum alten Spielfeld */ const kept = (this.mem.skripte as { state: Record<string, unknown> } | undefined)?.state; if (kept) for (const [k, st] of Object.entries(kept)) if (k.includes('#')) delete kept[k]; else Object.assign(st as object, { later: [], jobs: [], stack: [] });
+    /* Stände der Exemplare und alles, was gerade wartet, gehören zum alten Spielfeld */ const own = this.mem.skripte as { state: Record<string, unknown>; auto?: object } | undefined, kept = own?.state; if (own) delete own.auto; if (kept) for (const [k, st] of Object.entries(kept)) if (k.includes('#')) delete kept[k]; else Object.assign(st as object, { later: [], jobs: [], stack: [] });
     for (const i of l.items) this.place(i); for (let p = 0; p < this.players; p++) this.hero(p); this.emit({ what: 'level', name: l.id });
   }
   private hero(p: number) {
@@ -94,7 +94,7 @@ export class OwnWorld {
   heal(b: Body, n: number) { if (!b.dead && n > 0) { b.hp = Math.min(b.maxHp, b.hp + n); this.emit({ what: 'pop', name: 'heal', actorId: b.id, x: b.x, y: b.y + b.h, z: b.z, text: `+${Math.round(n)}` }); } }
   kill(b: Body, from: Body | null = null) { if (b.dead) return; b.dead = true; b.gone = 0; b.hp = 0; b.vx = b.vy = b.vz = 0; this.stale = true; this.emit({ what: 'died', name: b.thing, actorId: b.id, other: from?.id, x: b.x, y: b.y, z: b.z }); }
   /** Nimmt ein Ding ohne Tod aus der Welt */
-  remove(b: Body) { if (b.player >= 0 || !this.byId.has(b.id)) return; this.byId.delete(b.id); this.state.actors = this.state.actors.filter((x) => x !== b); this.stale = true; const st = (this.mem.skripte as { state: Record<string, unknown> } | undefined)?.state; if (st) for (const k of Object.keys(st)) if (k.endsWith(`#a:${b.id}`)) delete st[k]; }
+  remove(b: Body) { if (b.player >= 0 || !this.byId.has(b.id)) return; this.byId.delete(b.id); this.state.actors = this.state.actors.filter((x) => x !== b); this.stale = true; }
   respawn(b: Body) { Object.assign(b, { x: b.sx, y: b.sy, z: b.sz, px: b.sx, py: b.sy, pz: b.sz, vx: 0, vy: 0, vz: 0, hp: b.maxHp, dead: false, gone: 0, safe: Math.max(1, this.game.hero.safe), near: [] }); this.emit({ what: 'spawn', name: b.thing, actorId: b.id, x: b.x, y: b.y, z: b.z }); }
   teleport(b: Body, x: number, y: number, z: number) { b.x = b.px = x; b.y = b.py = y; b.z = b.pz = z; b.vx = b.vy = b.vz = 0; this.stale = true; /* Was am Ziel steht, hat sie nicht eben erst berührt: Sonst schickte ein Portal sie sofort zurück */ b.near = this.contacts(b); this.emit({ what: 'spawn', name: b.thing, actorId: b.id, x, y, z }); }
   fire(b: Body, o: { damage: number; speed: number; color: string; range: number; to?: { x: number; y: number; z: number } | null; turn?: number; team?: Body['team'] }) {

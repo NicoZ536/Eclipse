@@ -9,7 +9,7 @@ import { compileGame } from '../src/pack/shape/game/cards';
 import { TEMPLATES, templateById } from '../src/pack/shape/game/templates';
 import { shape as menus } from '../src/pack/shape/menus';
 import { checkScript } from '../src/pack/shape/scripts';
-import { stateOf } from '../src/pack/scripting/engine';
+import { stateOf } from '../src/pack/scripting/state';
 
 const world = (id: string, players = 1, change?: (g: GameData) => void): OwnWorld => { const g = structuredClone(templateById(id)!.make('Probe').game); change?.(g); const w = new OwnWorld(shape.check(g), players, 7); runGame(w, w.game); return w; };
 const dead = (w: OwnWorld) => Object.entries(stateOf(w as never).state).filter(([, s]) => s.dead).map(([k, s]) => `${k}: ${s.dead}`);
@@ -43,7 +43,7 @@ describe('Vorlagen', () => {
   });
   it('Hindernislauf: beide Strecken bis zur Fahne, mit Sprüngen, Platte und Feder', () => {
     const b = new Bot(world('lauf')), w = b.w, solid = (x: number, y: number) => w.state.actors.some((a) => a.solid && Math.abs(a.x - x) < a.w / 2 && a.y + a.h <= y + 0.2 && a.y + a.h > y - 1.2), spike = (x: number, y: number) => w.state.actors.some((a) => a.thing === 'x_stacheln' && Math.abs(a.x - x) < a.w / 2 + 0.3 && Math.abs(a.y - y) < 1); let last = 0;
-    b.play(() => { const m = b.me, up = w.state.time - last > 0.28 && ((m.ground >= 0 && (!solid(m.x + 0.9, m.y) || spike(m.x + 1.1, m.y))) || (m.ground < 0 && m.vy < 0 && m.hops < 2 && !w.state.actors.some((a) => a.solid && Math.abs(a.x - m.x) < a.w / 2 && a.y + a.h <= m.y + 0.3 && a.y + a.h > m.y - 2.5))); if (up) last = w.state.time; const p = w.state.actors.find((a) => a.thing === 'x_platte'); const hold = !!p && m.ground >= 0 && m.x > 15 && m.x < 16.2 && p.x > 18.5; return { mx: hold ? 0 : 1, ...(up && !hold ? { down: ['jump'] } : {}) }; }, 60 * 120);
+    b.play(() => { const m = b.me, goal = w.level.id === 'strecke2' ? 29.5 : 99, up = w.state.time - last > 0.28 && ((m.ground >= 0 && (!solid(m.x + 0.9, m.y) || spike(m.x + 1.1, m.y))) || (m.ground < 0 && m.vy < 0 && m.hops < 2 && !w.state.actors.some((a) => a.solid && Math.abs(a.x - m.x) < a.w / 2 && a.y + a.h <= m.y + 0.3 && a.y + a.h > m.y - 2.5))); if (up) last = w.state.time; const p = w.state.actors.find((a) => a.thing === 'x_platte'); const hold = !!p && m.ground >= 0 && m.x > 15 && m.x < 16.2 && p.x > 18.5; return { mx: hold ? 0 : Math.sign(goal - m.x), ...(up && !hold ? { down: ['jump'] } : {}) }; }, 60 * 120);
     expect([w.phase, w.level.id], JSON.stringify([w.values, b.me.x, dead(w)])).toEqual(['won', 'strecke2']); expect(Number(w.get('zeit'))).toBeGreaterThan(5);
   });
   it('Rätselraum: Kiste auf die Platte, Hebel, Schlüssel, Tür', () => {

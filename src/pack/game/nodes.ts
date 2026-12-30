@@ -2,9 +2,15 @@
  * Bausteine eines eigenen Spiels. Ablauf, Rechnen, Variablen und Spielregeln sind dieselben wie in Eclipse; hier kommen die dazu, die auf Figuren und Dinge der eigenen Welt wirken.
  * Wo es denselben Baustein in Eclipse gibt, trägt er denselben Namen und dieselben Anschlüsse.
  */
-import { CAUSER, type EventCtx, FLOW, type Follow, type Hit, IN, LOGIC, type NodeDef, OUT, type Run, VARIABLES, flow, num, pick, seconds, text, where, who, yes } from '../scripting/nodes/base';
-import { GAME_NODES } from '../scripting/nodes/spiel';
-import type { Ref } from '../scripting/refs';
+import { CAUSER, type EventCtx, type Follow, type Hit, IN, type ListDef, type NodeDef, OUT, type Ref, type Run, flow, num, pick, seconds, text, where, who, yes } from '../scripting/kit';
+import flowPack from '../scripting/nodes/ablauf';
+import treePack from '../scripting/nodes/baum';
+import ownPack from '../scripting/nodes/eigene';
+import logicPack from '../scripting/nodes/rechnen';
+import { GAME_LISTS, GAME_NODES, LISTENS } from '../scripting/nodes/spiel';
+import statePack from '../scripting/nodes/zustaende';
+import type { GameData } from '../shape/game';
+import type { AssetsData } from '../shape/assets';
 import type { ScriptValue } from '../shape/scripts';
 import { hypot } from '../../core/math';
 import type { Body, OwnEvent, OwnWorld } from './world';
@@ -21,16 +27,15 @@ const place = (p: { x: number; y: number; z: number }) => `@${r2(p.x)},${r2(p.z)
 
 const EVENTS: NodeDef[] = [
   { type: 'start', title: 'Spielstart', group: 'event', hint: 'Einmal zu Beginn. An einem Ding: sobald sein Exemplar da ist.', words: 'beginn anfang', in: [], out: [OUT], when: (c) => { if (c.mem.done) return []; c.mem.done = true; return [c.run.self || ref(own(c).heroes[0]?.id)]; } },
-  { type: 'level_start', title: 'Spielfeld beginnt', group: 'event', quiet: true, hint: 'Jedes Mal, wenn ein Spielfeld betreten wird, auch nach einem Neustart', words: 'level laden', in: [], out: [OUT], when: (c) => heard(c, 'level').map(() => ref(own(c).heroes[0]?.id)) },
-  { type: 'touched', title: 'Berührt', group: 'event', quiet: true, hint: 'Jemand berührt das Ding. Auslöser ist, wer es berührt.', words: 'treffen einsammeln betreten kontakt', in: [KIND(), pick('by', 'von', 'heroes', WHO), pick('when', 'Wann', 'touch', [['touch', 'zu Beginn'], ['hold', 'solange, jede halbe Sekunde'], ['leave', 'am Ende']])], out: [OUT, CAUSER, { id: 'thing', label: 'Ding', type: 'object' }], when: (c) => heard(c, c.run.text('when') === 'leave' ? 'leave' : 'touch').filter((e) => (!e.v || c.run.text('when') === 'hold') && mine(c, e.other, e.name) && matches(own(c).body(e.actorId!), c.run.text('by'))).map((e): Hit => ({ by: ref(e.actorId), out: { thing: [ref(e.other)] } })) },
-  { type: 'used', title: 'Benutzt', group: 'event', quiet: true, hint: 'Eine Figur steht daneben und drückt die Taste zum Benutzen', words: 'schalter hebel tür interaktion', in: [KIND()], out: [OUT, CAUSER, { id: 'thing', label: 'Ding', type: 'object' }], when: (c) => heard(c, 'used').filter((e) => mine(c, e.other, e.name)).map((e): Hit => ({ by: ref(e.actorId), out: { thing: [ref(e.other)] } })) },
-  { type: 'killed', title: 'Zerstört', group: 'event', quiet: true, hint: 'Ein Ding verliert sein letztes Leben. Auslöser ist, wer es getroffen hat.', words: 'gegner besiegt tod sterben', in: [KIND()], out: [OUT, CAUSER, { id: 'at', label: 'Ort', type: 'place' }], when: (c) => heard(c, 'died').filter((e) => e.name !== 'hero' && mine(c, e.actorId, e.name)).map((e): Hit => ({ by: ref(e.other), out: { at: place(e as never) } })) },
-  { type: 'downed', title: 'Figur verliert ihr Leben', group: 'event', quiet: true, hint: 'Eine Figur wurde besiegt oder ist hinuntergefallen. Kurz darauf steht sie wieder am letzten Platz.', words: 'sterben held tod fallen', in: [], out: [OUT, CAUSER], when: (c) => heard(c, 'died').filter((e) => e.name === 'hero').map((e) => ref(e.actorId)) },
-  { type: 'struck', title: 'Getroffen', group: 'event', quiet: true, hint: 'Jemand verliert Leben', words: 'schaden treffer', in: [KIND()], out: [OUT, CAUSER, { id: 'n', label: 'Schaden', type: 'number' }], when: (c) => heard(c, 'hurt').filter((e) => mine(c, e.actorId, e.name)).map((e): Hit => ({ by: ref(e.actorId), out: { n: e.v ?? 0 } })) },
-  { type: 'arrived', title: 'Am Ende des Wegs', group: 'event', quiet: true, hint: 'Ein Ding hat seinen Weg ganz abgelaufen', words: 'ziel pfad angekommen', in: [KIND()], out: [OUT, CAUSER], when: (c) => heard(c, 'arrived').filter((e) => mine(c, e.actorId, own(c).body(e.actorId!)?.thing ?? '')).map((e) => ref(e.actorId)) },
+  { type: 'level_start', title: 'Spielfeld beginnt', group: 'event', hint: 'Jedes Mal, wenn ein Spielfeld betreten wird, auch nach einem Neustart', words: 'level laden', in: [], out: [OUT], when: (c) => heard(c, 'level').map(() => ref(own(c).heroes[0]?.id)) },
+  { type: 'touched', title: 'Berührt', group: 'event', hint: 'Jemand berührt das Ding. Auslöser ist, wer es berührt.', words: 'treffen einsammeln betreten kontakt', in: [KIND(), pick('by', 'von', 'heroes', WHO), pick('when', 'Wann', 'touch', [['touch', 'zu Beginn'], ['hold', 'solange, jede halbe Sekunde'], ['leave', 'am Ende']])], out: [OUT, CAUSER, { id: 'thing', label: 'Ding', type: 'object' }], when: (c) => heard(c, c.run.text('when') === 'leave' ? 'leave' : 'touch').filter((e) => (!e.v || c.run.text('when') === 'hold') && mine(c, e.other, e.name) && matches(own(c).body(e.actorId!), c.run.text('by'))).map((e): Hit => ({ by: ref(e.actorId), out: { thing: [ref(e.other)] } })) },
+  { type: 'used', title: 'Benutzt', group: 'event', hint: 'Eine Figur steht daneben und drückt die Taste zum Benutzen', words: 'schalter hebel tür interaktion', in: [KIND()], out: [OUT, CAUSER, { id: 'thing', label: 'Ding', type: 'object' }], when: (c) => heard(c, 'used').filter((e) => mine(c, e.other, e.name)).map((e): Hit => ({ by: ref(e.actorId), out: { thing: [ref(e.other)] } })) },
+  { type: 'killed', title: 'Zerstört', group: 'event', hint: 'Ein Ding verliert sein letztes Leben. Auslöser ist, wer es getroffen hat.', words: 'gegner besiegt tod sterben', in: [KIND()], out: [OUT, CAUSER, { id: 'at', label: 'Ort', type: 'place' }], when: (c) => heard(c, 'died').filter((e) => e.name !== 'hero' && mine(c, e.actorId, e.name)).map((e): Hit => ({ by: ref(e.other), out: { at: place(e as never) } })) },
+  { type: 'downed', title: 'Figur verliert ihr Leben', group: 'event', hint: 'Eine Figur wurde besiegt oder ist hinuntergefallen. Kurz darauf steht sie wieder am letzten Platz.', words: 'sterben held tod fallen', in: [], out: [OUT, CAUSER], when: (c) => heard(c, 'died').filter((e) => e.name === 'hero').map((e) => ref(e.actorId)) },
+  { type: 'struck', title: 'Getroffen', group: 'event', hint: 'Jemand verliert Leben', words: 'schaden treffer', in: [KIND()], out: [OUT, CAUSER, { id: 'n', label: 'Schaden', type: 'number' }], when: (c) => heard(c, 'hurt').filter((e) => mine(c, e.actorId, e.name)).map((e): Hit => ({ by: ref(e.actorId), out: { n: e.v ?? 0 } })) },
+  { type: 'arrived', title: 'Am Ende des Wegs', group: 'event', hint: 'Ein Ding hat seinen Weg ganz abgelaufen', words: 'ziel pfad angekommen', in: [KIND()], out: [OUT, CAUSER], when: (c) => heard(c, 'arrived').filter((e) => mine(c, e.actorId, own(c).body(e.actorId!)?.thing ?? '')).map((e) => ref(e.actorId)) },
   { type: 'timer', title: 'Zeit', group: 'event', hint: 'Nach einer Weile, auf Wunsch immer wieder', words: 'uhr takt intervall sekunden', in: [seconds('after', 'Nach', 5, { min: 0.1 }), yes('repeat', 'immer wieder', true)], out: [OUT], when: (c) => { if (c.mem.over) return []; const at = Number(c.mem.t ?? 0) + c.dt, need = Math.max(0.1, c.run.num('after')); if (at + 1e-9 < need) { c.mem.t = at; return []; } c.mem.t = at - need; if (!c.run.bool('repeat')) c.mem.over = true; return [c.run.self]; } },
   { type: 'near', title: 'Figur in der Nähe', group: 'event', hint: 'Sobald eine Figur näher kommt; wieder, wenn sie dazwischen fort war', words: 'abstand umkreis annähern', in: [num('range', 'näher als', 3, { min: 0.5, max: 100, step: 0.5, unit: 'm' })], out: [OUT, CAUSER, flow('gone', 'wieder fort')], when: (c) => { const b = own(c).body(me(c)); if (!b) return []; const h = own(c).heroes.find((x) => !x.dead && hypot(x.x - b.x, x.z - b.z) < c.run.num('range')), was = !!c.mem.in; c.mem.in = !!h; return h && !was ? [ref(h.id)] : []; } },
-  { type: 'custom', title: 'Eigenes Ereignis', group: 'event', hint: 'Läuft, wenn irgendeine Blaupause dieses Ereignis auslöst', words: 'signal nachricht empfangen', in: [text('name', 'Name', 'signal')], out: [OUT, CAUSER], when: () => [] },
 ];
 
 const glide = (r: Run, job: Record<string, ScriptValue>, dt: number): Follow => { const w = own(r), t = Math.min(1, Number(job.t) + dt / Math.max(0.01, Number(job.s))), k = t * t * (3 - 2 * t); job.t = t; for (const one of String(job.who).split(';').filter(Boolean)) { const [id, x, y, z] = one.split('|').map(Number) as [number, number, number, number], b = w.body(id); if (!b) continue; b.x = x + (Number(job.x) - x) * k; b.y = y + (Number(job.y) - y) * k; b.z = z + (Number(job.z) - z) * k; b.vx = b.vy = b.vz = 0; } return t >= 1 ? 'out' : undefined; };
@@ -68,6 +73,17 @@ const VALUES: NodeDef[] = [
   { type: 'cause', title: 'Auslöser', group: 'value', hint: 'Wer diesen Ablauf in Gang gesetzt hat', in: [], out: [{ id: 'v', label: 'Auslöser', type: 'object' }], value: (r) => (r.by ? [r.by] : []) },
   { type: 'time', title: 'Laufzeit', group: 'value', hint: 'Sekunden seit Beginn', words: 'uhr', in: [], out: [{ id: 'v', label: 'Sekunden', type: 'number' }], value: (r) => own(r).state.time },
 ];
-export const OWN_NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...FLOW, ...LOGIC, ...VARIABLES, ...GAME_NODES, ...VALUES, ...ACTORS, ...WORLD, ...SHOW].map((d) => [d.type, d]));
+const READ: NodeDef = { type: 'getvar', title: 'Variable', group: 'value', hint: 'Liest eine Variable der Blaupause', words: 'lesen wert', in: [text('name', '', '', { list: 'vars' })], out: [{ id: 'v', label: 'Wert', type: 'any' }], value: (r) => r.getVar(r.text('name')) };
+/** Ereignisse, die nur auf Meldungen der Welt hören und keine Zeit zählen */
+export const QUIET: ReadonlySet<string> = new Set([...LISTENS, 'level_start', 'touched', 'used', 'killed', 'downed', 'struck', 'arrived', 'custom', 'begin', 'finish']);
+export const OWN_NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...flowPack.nodes, ...logicPack.nodes, READ, ...statePack.nodes, ...treePack.nodes, ...ownPack.nodes, ...GAME_NODES, ...VALUES, ...ACTORS, ...WORLD, ...SHOW].map((d) => [d.type, d.signal ? { when: () => [], ...d } : d]));
+/** Eingebaute Klänge (src/pack/view/game/sound) */
+export const TONES: Readonly<Record<string, string>> = { coin: 'Münze', heal: 'Heilung', jump: 'Sprung', click: 'Klick', door: 'Tür', build: 'Bauen', pop: 'Platzen', hit: 'Treffer', hurt: 'Schmerz', shoot: 'Schuss', strike: 'Schlag', win: 'Gewonnen', lose: 'Verloren', step: 'Schritt', magic: 'Zauber', alarm: 'Warnung' };
+const game = (s: Readonly<Record<string, unknown>>) => s.game as GameData | undefined;
+const LISTS: readonly ListDef[] = [...GAME_LISTS,
+  { id: 'kinds', items: ({ sections }) => (game(sections)?.things ?? []).map((t) => ({ id: t.id, name: t.name })) }, { id: 'levels', items: ({ sections }) => (game(sections)?.levels ?? []).map((l) => ({ id: l.id, name: l.name })) },
+  { id: 'tones', items: ({ sections }) => [...Object.entries(TONES).map(([id, name]) => ({ id, name, group: 'Eingebaut' })), ...Object.entries((sections.assets as AssetsData | undefined)?.files ?? {}).filter(([, f]) => f.kind === 'sound').map(([id, f]) => ({ id: `asset:${id}`, name: f.name, group: 'Eigene Klänge' }))] },
+];
+export const OWN_LISTS: ReadonlyMap<string, ListDef> = new Map(LISTS.map((l) => [l.id, l]));
 /** Feste Verweise für Auswahlfelder */
 export const OWN_TARGETS: readonly (readonly [string, string])[] = [['trigger', 'Auslöser'], ['self', 'dieses Ding'], ['linked', 'das verbundene Ding'], ['heroes', 'alle Figuren'], ['near_hero', 'nächste Figur'], ['foes', 'alle Gegner'], ['near_foe', 'nächster Gegner']];
