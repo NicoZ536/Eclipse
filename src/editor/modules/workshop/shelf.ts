@@ -23,7 +23,7 @@ export class Shelf {
     ];
   }
   pick(at: { x: number; y: number }, placeholder: string, figures: boolean): Promise<{ key: string; name: string } | null> { const l = this.items(figures); return new Promise((ok) => openPicker(at, l, (v) => ok({ key: v, name: l.find((i) => i.value === v)!.label }), { placeholder })); }
-  async openAny(at: { x: number; y: number }): Promise<void> { await this.ctx.game.ready(); const t = await this.pick(at, 'Truhe, Baum, Schwert, Figur …', true); if (t) await this.open(t.key, t.name); }
+  async openAny(at: { x: number; y: number }): Promise<void> { await this.ctx.game.ready(); await this.desk.part.whole(); const t = await this.pick(at, 'Truhe, Baum, Schwert, Figur …', true); if (t) await this.open(t.key, t.name); }
   /** Öffnet, was gemeint ist: Requisite, Ausrüstung, eigenes Modell, eigener Gegenstand oder Figur */
   async open(key: string, name?: string): Promise<void> {
     const { desk } = this; if (key.startsWith('figure:')) { const id = key.slice(7); return openFigure(desk, id, name ?? figureList(this.ctx).find((f) => f.id === id)?.name ?? id); }

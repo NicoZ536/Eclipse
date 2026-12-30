@@ -8,6 +8,7 @@ import { IMPORTED } from '../../../render/imported/table';
 import { findDef, propGeometry } from '../../../render/props';
 import { propFiles } from '../../../render/props/imported';
 import { plansOf, planSteps } from '../../../render/props/plans';
+import { theWorld } from '../../../render/world';
 import { packFiles } from '../../files';
 import type { FormId } from '../../shape/objects';
 import { assetId, isAssetRef } from '../../shape/sounds';
@@ -33,7 +34,7 @@ export class Sources {
     if (this.has(from, theme)) return Promise.resolve(); const key = this.key(from, theme); let p = this.asked.get(key); if (!p) this.asked.set(key, (p = this.fetch(from, theme).then(() => { this.loaded.add(key); }).catch((e) => { this.asked.delete(key); throw e; }))); return p;
   }
   private async fetch(from: string, theme: Theme): Promise<void> {
-    if (from.startsWith('prop:')) { const q = split(from); await run((function* (): Steps { yield* planSteps(plansOf([q as never])); })()); if (!findDef(q.kind)) throw new Error(`Die Requisite „${q.kind}“ gibt es nicht.`); await run((function* (): Steps { yield* propFiles([q], theme.id); })()); return; }
+    if (from.startsWith('prop:')) { const q = split(from); await run((function* (): Steps { yield* planSteps(plansOf([q as never])); })()); /* Modelle benutzbarer Dinge kommen erst mit der Spielwelt */ if (!findDef(q.kind)) await theWorld.whole(); if (!findDef(q.kind)) throw new Error(`Die Requisite „${q.kind}“ gibt es nicht.`); await run((function* (): Steps { yield* propFiles([q], theme.id); })()); return; }
     if (from.startsWith('item:')) { const id = from.slice(5), name = ITEMS[id]; if (!lookOfItem(id)) throw new Error(`Das Ausrüstungsstück „${id}“ gibt es nicht.`); if (!name) return; for (const end = performance.now() + 20_000; !importedFile(name) && !importedSettled(name) && performance.now() < end; ) await new Promise((r) => setTimeout(r, 40)); return; }
     const url = isAssetRef(from) ? packFiles.get(assetId(from)) : addressOfPath(from); if (!url) throw new Error('Diese Modelldatei fehlt im Projekt.'); const r = await fetch(url); if (!r.ok) throw new Error(`Die Modelldatei ließ sich nicht laden (${r.status}).`); this.files.set(from, decodeModel(await r.arrayBuffer()));
   }

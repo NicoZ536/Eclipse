@@ -20,6 +20,7 @@ import { filesOfFigure } from '../../../render/figures/imported';
 import { fetchFigures, figureReady, packFailed } from '../../../render/figures/packs';
 import { importedFile, importedSettled } from '../../../render/imported';
 import { ExtraDefs, findDef } from '../../../render/props';
+import { theWorld } from '../../../render/world';
 import { qualityFor } from '../../../render/quality';
 import type { Kit } from '../../game/kit';
 import { Bench, heroActor } from './game/bench';
@@ -49,7 +50,7 @@ function create(kit: Kit) {
   const native = (from: string): PartDoc | null => { if (!from.startsWith('prop:')) return null; const l = LIGHT[from.slice(5, from.lastIndexOf('/')) as keyof typeof LIGHT]; if (!l) return null; const at: V3 = [0, l.y, 0]; return { kind: 'light', name: 'Eigenes Licht', ...layAt(at), p: { color: l.color, intensity: l.intensity, range: l.range, flicker: l.flicker } }; };
   /** Frisches Rezept: der Gegenstand, wie er im Spiel steht, in Teile gegliedert */
   const begin = async (from: string, name: string, region: string, of: string | null): Promise<ObjectDoc> => {
-    const m = await load(from, region), n = faces(m), list = partsOf(from, pieces(m), boxOf(m), n), lamp = of ? native(from) : null; if (lamp) list.push([id(), lamp]); const kind = from.startsWith('prop:') ? from.slice(5, from.lastIndexOf('/')) : '', tall = kind ? !!findDef(kind)?.tall : boxOf(m).max[1] > 2.4; return { name, of, from, region, order: list.map(([k]) => k), parts: Object.fromEntries(list), ...(tall ? { tall } : {}) };
+    const m = await load(from, region), n = faces(m), list = partsOf(from, pieces(m), boxOf(m), n), lamp = of ? native(from) : null; if (lamp) list.push([id(), lamp]); if (list.length - (lamp ? 1 : 0) === 1) list[0]![1].name = name; const kind = from.startsWith('prop:') ? from.slice(5, from.lastIndexOf('/')) : '', tall = kind ? !!findDef(kind)?.tall : boxOf(m).max[1] > 2.4; return { name, of, from, region, order: list.map(([k]) => k), parts: Object.fromEntries(list), ...(tall ? { tall } : {}) };
   };
   const meshOf = (d: ObjectDoc, p: string): { raw: Mesh; own: Mesh } | null => { const q = d.parts[p]; if (q?.kind !== 'mesh') return null; const t = themeFor(d.region), raw = rawPart(q, sources.get, t, t); return raw && { raw, own: shapePart(raw, q) }; };
   /** Kleinste Einheiten, in die ein Teil zerfällt; `why` sagt, warum es nicht geht */
@@ -96,10 +97,11 @@ function create(kit: Kit) {
   };
   kit.on('world', untry);
   return {
-    tryOut, untry, bench, begin, split, finish, facts, make, figure, usualFloor, autoFloor, load: (from: string, region: string) => load(from, region).then(() => {}), newId: id,
+    /** Auch die Modelle benutzbarer Dinge holen; das Spiel lädt sie sonst erst mit der ersten Szene */ whole: () => theWorld.whole().then(() => {}), tryOut, untry, bench, begin, split, finish, facts, make, figure, usualFloor, autoFloor, load: (from: string, region: string) => load(from, region).then(() => {}), newId: id,
     /** Kennung und Spielarten einer Requisite */ variants: (kind: string) => findDef(kind)?.n ?? 1, /** Gehört es zu einem benutzbaren Ding? Das zeichnet das Spiel selbst, ohne eigene Bewegung, Licht oder Körper. */ usable: (kind: string) => kind in ExtraDefs, known: (kind: string) => { try { return !!findDef(kind) || isOwnKind(kind); } catch { return true; } }, sides: sidesOf,
     items: () => ITEM_BASES.filter((b) => b.look).map((b) => ({ id: b.id, name: b.name, slot: b.slot as string, kind: b.kind as string })), regions: () => [{ id: 'hub', name: 'Zuflucht' }, ...kit.catalog.regions] as { id: RegionId; name: string }[],
     /** Welt hinter der Bühne ruhen lassen */ hold: (on: boolean) => objectsView.now?.hold(on), settled: () => objectsView.now?.settled() ?? Promise.resolve(), get live() { return objectsView.now?.live ?? 0; },
+    /** Farbe, die ein Teil jetzt im Mittel hat */ meanColour: (d: ObjectDoc, key: string): string => { const m = meshOf(d, key)?.own; if (!m) return '#8a7a66'; const c = [0, 0, 0], n = points(m); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[k]! += m.col[i * 4 + k]! ** 2 / n; return `#${new kit.THREE.Color(...(c as V3)).getHexString()}`; },
     /** gebautes Netz des ganzen Gegenstands, für Prüfungen */ compiled: (d: ObjectDoc) => { const t = themeFor(d.region), c = compile(d, sources.get, t, t); return { tris: faces(whole(c)), live: c.live.length, box: boxOf(whole(c)), missing: c.missing }; },
   };
 }
