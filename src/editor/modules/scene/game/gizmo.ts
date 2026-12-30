@@ -22,12 +22,12 @@ export class Gizmo implements ViewTool, GripSeat {
   private turnOf(r: Vec3) { const { THREE } = this.kit; return new THREE.Quaternion().setFromEuler(new THREE.Euler(r.x * RAD, r.y * RAD, r.z * RAD, 'YXZ')); }
   private shape(f: Freedom, mode: Mode): GripShape { const move = mode === 'move' || mode === 'universal', size = mode === 'scale' || mode === 'universal'; return { move: move ? f.move : [], turn: mode === 'rotate' || mode === 'universal' ? f.rotate : [], size: size ? f.scale : 'none', free: 'floor', level: !f.move.includes('y') || (!f.rotate.includes('x') && !f.rotate.includes('z')) }; }
   private draw() {
-    const { kit, host, grip } = this, mode = host?.mode() ?? 'select', s = host && mode !== 'select' ? this.scope : null, on = !!s?.l.length && kit.gate.editing(); if (!on) { if (!this.pull) { grip.show(null, new kit.THREE.Quaternion(), { move: [], turn: [], size: 'none' }); if (kit.view.grip === this) kit.view.grip = null; } return; }
+    const { kit, host, grip } = this, mode = host?.mode() ?? 'select', s = host && mode !== 'select' ? this.scope : null, /* vor einer Bühne oder im Film ist die Szene nicht zu sehen */ away = this.kind === 'scene' && (!!kit.view.hub || kit.view.scope.startsWith('film')), on = !!s?.l.length && !away && kit.gate.editing(); if (!on) { if (!this.pull) { grip.show(null, new kit.THREE.Quaternion(), { move: [], turn: [], size: 'none' }); if (kit.view.grip === this) kit.view.grip = null; } return; }
     this.at.set(s!.pivot.x, s!.pivot.y, s!.pivot.z); grip.show(this.at, s!.own, this.shape(s!.f, mode), s!.space); kit.view.grip = this;
   }
 
   // ---- Greifen
-  private hit(p: ViewPointer): GripPart | null { return !this.host || this.host.mode() === 'select' ? null : this.grip.hit(p.x, p.y); }
+  private hit(p: ViewPointer): GripPart | null { return !this.host || !this.grip.frame || this.host.mode() === 'select' ? null : this.grip.hit(p.x, p.y); }
   down(p: ViewPointer): boolean {
     if (!this.host || p.shift) return false; let part = this.hit(p); const mode = this.host.mode(); if (!part && (mode === 'move' || mode === 'universal') && this.host.over(p)) part = { kind: 'free' }; if (!part) return false;
     const { pivot, f, l, space } = this.scope; if (part.kind === 'free' && !f.move.length) return false; const one = l.length === 1 ? l[0]!.t : null, axis = 'axis' in part ? part.axis : 'y', { THREE } = this.kit;

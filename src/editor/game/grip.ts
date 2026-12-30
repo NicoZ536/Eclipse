@@ -37,9 +37,9 @@ function toLine(x: number, y: number, a: { x: number; y: number }, b: { x: numbe
 function inside(x: number, y: number, c: { x: number; y: number }[]) { let on = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const u = c[i]!, v = c[j]!; if (u.y > y !== v.y > y && x < ((v.x - u.x) * (y - u.y)) / (v.y - u.y) + u.x) on = !on; } return on; }
 const onMac = (w: Window | undefined) => /Mac|iPhone|iPad/.test(w?.navigator?.platform ?? '');
 
-/** Winkel aus dem Mausweg an einem Ring. Von der Seite gesehen zählt der Weg längs des Rings, sonst folgt der Winkel der Maus um die Mitte, je Bildpunkt höchstens zwei Bogenlängen: Auch quer durch die Mitte dreht nichts ruckartig weg. */
+/** Winkel aus dem Mausweg an einem Ring. Von der Seite gesehen zählt der Weg längs des Rings, sonst folgt der Winkel der Maus um die Mitte. Ein Bildpunkt zählt nie viel mehr als ein Bildpunkt auf dem Ring: Auch quer durch die Mitte dreht nichts ruckartig weg, und derselbe Weg zurück führt zum selben Winkel. */
 export class RingPull {
-  private line: { x: number; y: number } | null = null; private su = { x: 1, y: 0 }; private sw = { x: 0, y: 1 }; private squash = 1; private want = 0; private last = 0; private m: { x: number; y: number }; angle = 0; /** Richtung des Rings, an der gegriffen wurde */ readonly from = new THREE.Vector3();
+  private line: { x: number; y: number } | null = null; private su = { x: 1, y: 0 }; private sw = { x: 0, y: 1 }; private squash = 1; private last = 0; private m: { x: number; y: number }; angle = 0; /** Richtung des Rings, an der gegriffen wurde */ readonly from = new THREE.Vector3();
   constructor(view: View, at: THREE.Vector3, axis: THREE.Vector3, p: { x: number; y: number }, private radius: number) {
     const eye = view.camera.position.clone().sub(at).normalize(), s = Math.abs(eye.dot(axis)), front = eye.clone().addScaledVector(axis, -eye.dot(axis)); if (front.lengthSq() < 1e-8) front.set(1, 0, 0).addScaledVector(axis, -axis.x); if (front.lengthSq() < 1e-8) front.set(0, 1, 0); front.normalize();
     const u = new THREE.Vector3().crossVectors(front, axis).normalize(), w = new THREE.Vector3().crossVectors(axis, u).normalize(), unit = (d: THREE.Vector3) => { const q = view.slope(at, d), l = Math.hypot(q.x, q.y) || 1; return { x: q.x / l, y: q.y / l }; }, c = view.project(at.x, at.y, at.z); this.m = { x: p.x - c.x, y: p.y - c.y };
@@ -50,8 +50,7 @@ export class RingPull {
   /** Weg der Maus seit dem letzten Mal */
   step(dx: number, dy: number): number {
     if (!dx && !dy) return this.angle; this.m.x += dx; this.m.y += dy; if (this.line) return (this.angle += (dx * this.line.x + dy * this.line.y) / this.radius);
-    /* mitten im Ring sagt die Richtung nichts: Dort bleibt der Winkel stehen */ if (Math.hypot(this.m.x, this.m.y) > this.radius * 0.3) { const now = this.face(); let d = now - this.last; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.want += d; this.last = now; }
-    const most = (Math.hypot(dx, dy) / this.radius) * 2, d = this.want - this.angle; return (this.angle += Math.max(-most, Math.min(most, d)));
+    const most = (Math.hypot(dx, dy) / this.radius) * 1.15; /* mitten im Ring sagt die Richtung nichts: Dort bleibt der Winkel stehen */ if (Math.hypot(this.m.x, this.m.y) > this.radius * 0.3) { const now = this.face(); let d = now - this.last; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.last = now; this.angle += Math.max(-most, Math.min(most, d)); } return this.angle;
   }
 }
 
@@ -63,7 +62,7 @@ export class Grip {
   private pieces: Piece[] = []; private shape: GripShape = { move: [], turn: [], size: 'none' }; private built = ''; private held: Held | null = null; private pie: THREE.Mesh; private rim: THREE.LineSegments; private tag: HTMLElement | null = null; private big!: HTMLElement; private small!: HTMLElement;
   constructor(private kit: Pick<Kit, 'view' | 'window'>, private layer: () => THREE.Group, readonly kind: () => GripKind) {
     this.root.name = 'grip'; this.root.visible = false; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(74 * 3), 3)); geo.setIndex(Array.from({ length: 72 }, (_, i) => [0, i + 1, i + 2]).flat());
-    this.pie = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOR.hot, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); this.rim = new THREE.LineSegments(line, new THREE.LineBasicMaterial({ color: COLOR.hot, transparent: true, depthTest: false })); for (const o of [this.pie, this.rim]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 13; this.root.add(o); }
+    this.pie = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOR.hot, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); this.rim = new THREE.LineSegments(line, new THREE.LineBasicMaterial({ color: COLOR.hot, transparent: true, depthTest: false })); for (const o of [this.pie, this.rim]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 13; this.root.add(o); }
     const doc = kit.window?.document; if (doc?.body) { this.tag = doc.createElement('div'); this.tag.className = 'ed-grip-tag'; this.tag.hidden = true; this.big = doc.createElement('b'); this.small = doc.createElement('small'); this.tag.append(this.big, this.small); doc.body.append(this.tag); }
   }
   get view() { return this.kit.view; } get dragging() { return !!this.held; } get part() { return this.held?.part ?? null; } get rules(): GripRules { return this.view.rules(this.kind()); }
