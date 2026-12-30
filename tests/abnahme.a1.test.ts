@@ -14,6 +14,12 @@ import { beforeArrival } from '../src/pack/motion/cues';
 import { figureOf, setOver } from '../src/data/npcs/book';
 import { withoutSpares } from '../src/editor/core/search';
 import { Graph, type Thing, joinProject } from '../src/editor/modules/dependencies/graph';
+import { Docs, memoryShelf } from '../src/editor/core/docs';
+import { History } from '../src/editor/core/history';
+import type { Ctx } from '../src/editor/core/module';
+import { Project } from '../src/editor/core/project';
+import { Desk, nameOfCard } from '../src/editor/modules/forge/model';
+import { TEMPLATES } from '../src/editor/modules/forge/templates';
 import { mount } from './forge.kit';
 
 const foe: CreatureCard = { name: 'Regenfürst', desc: '', family: 'boss', role: 'boss', figure: 'cursed_knight', coat: ['#4a7ab8', 0.5], hp: 100, power: 10, armor: 0, speed: 4, radius: 0.5, scale: 1.3, poise: 50, xp: 10, cost: 1, sense: 20, keep: 2, abilities: ['lost_claw'], mind: { k: 'first', kids: [] } } as unknown as CreatureCard;
@@ -46,5 +52,22 @@ describe('Suche und Abhängigkeiten im Projekt', () => {
     const thing = (key: string): Thing => ({ key, kind: 'project', id: key, name: key }), things = [thing('project/quests/x_q'), thing('project/regions/x_moor')], edges = ['regions/x_moor', 'dialogue/x_ida', 'dialogue/x_weg'].map((to) => ({ from: 'project/quests/x_q', to, what: '' }));
     joinProject(things, edges, new Map([['project/dialogue/x_ida', thing('project/dialogue/x_ida')], ['project/dialogue/x_still', thing('project/dialogue/x_still')]])); const g = new Graph(things, edges);
     expect(g.broken.map((b) => b.to)).toEqual(['dialogue/x_weg']); expect(g.users('project/dialogue/x_ida')).toHaveLength(1); expect(g.things.has('project/dialogue/x_still')).toBe(false);
+  });
+});
+
+describe('Umbenennen in der Werkbank', () => {
+  const desk = () => { const history = new History(); return new Desk({ project: new Project(new Docs(memoryShelf(), null), history), history } as unknown as Ctx); };
+  const make = (d: Desk, id: string) => TEMPLATES.find((t) => t.id === id)!.make({ card: () => null, put: (k, c, had) => { if (!had) return d.create(k, structuredClone(c) as never); d.put(k, had, structuredClone(c) as never, ''); return had; } });
+  const names = (d: Desk) => [...d.own('ability'), ...d.own('item')].map(([, c]) => nameOfCard(c)), rename = (d: Desk, kind: 'weapon' | 'boss', id: string, now: string) => { const was = nameOfCard(d.get(kind, id)!); d.edit(kind, id, 'Name', (c) => { c.name = now; }); d.renamed(id, was, now); };
+  it('Schläge und Fundstück heißen mit, auch bei der zweiten Waffe aus derselben Vorlage, und nur bei ihr', () => {
+    const d = desk(), first = make(d, 'weapon.axe'), second = make(d, 'weapon.axe'), all = names(d).length; rename(d, 'weapon', second, 'Nebelaxt');
+    expect(names(d).filter((n) => n.startsWith('Nebelaxt'))).toHaveLength(all / 2); expect(names(d).filter((n) => n.startsWith('Glutaxt'))).toHaveLength(all / 2); rename(d, 'weapon', first, 'Sturmsense'); expect(names(d).some((n) => n.startsWith('Glutaxt'))).toBe(false);
+  });
+  it('was ein anderer Eintrag mitbenutzt, behält seinen Namen', () => {
+    const d = desk(), id = make(d, 'weapon.axe'), copy = d.create('weapon', structuredClone(d.get('weapon', id)!)); rename(d, 'weapon', copy, 'Nebelaxt'); expect(names(d).some((n) => n.startsWith('Nebelaxt'))).toBe(false);
+  });
+  it('Löschen nimmt Fundstück und Schläge mit, lässt Mitbenutztes stehen und ist ein einziger Schritt', () => {
+    const d = desk(), id = make(d, 'weapon.axe'), shared = d.belongings(id).find((e) => e.kind === 'ability')!, all = names(d).length; expect(d.belongings(id)).toHaveLength(all); const copy = d.create('weapon', { ...structuredClone(d.get('weapon', id)!), chain: [shared.id], heavy: shared.id });
+    const steps = d.ctx.history.entries.length; d.remove('weapon', id, 'weg'); expect(d.own('ability').map(([x]) => x)).toEqual([shared.id]); expect(d.own('item')).toEqual([]); expect(d.get('weapon', copy)).not.toBeNull(); expect(d.ctx.history.entries.length).toBe(steps + 1);
   });
 });

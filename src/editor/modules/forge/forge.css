@@ -18,3 +18,4 @@
 .fg-words{margin:0 0 9px;padding-left:19px;line-height:1.5}.fg.narrow .fg-list{width:auto;flex:1 1 0;border:0}.fg.narrow.open .fg-list,.fg.narrow:not(.open) .fg-main{display:none}.fg:not(.narrow) .fg-back{display:none}.fg input[type=checkbox]{accent-color:var(--gold)}
 .fg-glyph .ic{fill:currentColor;fill-rule:evenodd;display:block;overflow:visible}.fg-glyph .ic .g2{opacity:.5}.fg-glyph .ic .gl{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.fg .ed-lab{white-space:normal;line-height:1.2;overflow:visible;overflow-wrap:break-word}
 .fg .ed-field:not(.tall,.act){grid-template-columns:minmax(72px,38%) minmax(0,1fr)}.fg .ed-lab{hyphens:auto}
+.fg .ed-field .ed-btn{max-width:100%;min-width:0;white-space:normal;text-align:left}

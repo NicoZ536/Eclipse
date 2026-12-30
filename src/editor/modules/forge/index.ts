@@ -52,7 +52,11 @@ export default { id: 'forge', title: 'Kampf und Figuren', setup(ctx) {
     if (!own) { if (k === 'status') c.also = [id]; if (k === 'talent' || k === 'boon') c.text = desk.part().words(k, id); if (k === 'item' && !c.look) c.look = { from: id }; if (k === 'affix') c.effects = []; if (k === 'boss') delete (c.boss as Card).stands; if (k === 'creature') c.regions ??= {}; }
     const made = desk.create(k, c); show(k, made); dialogs.toast('Die Kopie ist ein eigener Eintrag. Das Original bleibt, wie es ist.', 'good');
   });
-  const remove = async (k: KindId, id: string) => { const name = nameOf(k, id), users = desk.users(id); if (users.length && !(await dialogs.confirm({ title: `„${name}“ löschen?`, text: `${users.slice(0, 5).map((u) => `„${u.name}“`).join(', ')}${users.length > 5 ? ` und ${users.length - 5} weitere` : ''} ${users.length === 1 ? 'benutzt' : 'benutzen'} diesen Eintrag und ${users.length === 1 ? 'hat' : 'haben'} dann eine Lücke.`, ok: 'Löschen', danger: true }))) return; desk.drop(k, id, `„${name}“ löschen`); shown = null; surfaceOf?.open(); };
+  const remove = async (k: KindId, id: string) => {
+    const name = nameOf(k, id), parts = desk.belongings(id), users = desk.users(id).filter((u) => !parts.some((p) => p.id === u.id)), list = (l: readonly { name: string }[]) => `${l.slice(0, 5).map((u) => `„${u.name}“`).join(', ')}${l.length > 5 ? ` und ${l.length - 5} weitere` : ''}`;
+    const text = [users.length ? `${list(users)} ${users.length === 1 ? 'benutzt' : 'benutzen'} diesen Eintrag und ${users.length === 1 ? 'hat' : 'haben'} dann eine Lücke.` : '', parts.length ? `Nur dafür da und deshalb mit weg: ${list(parts.map((p) => ({ name: `${infoOf(p.kind).one} ${p.name}` })))}. Strg+Z holt alles zurück.` : ''].filter(Boolean).join(' ');
+    if (text && !(await dialogs.confirm({ title: `„${name}“ löschen?`, text, ok: 'Löschen', danger: true }))) return; desk.remove(k, id, `„${name}“ löschen`); shown = null; surfaceOf?.open();
+  };
   /** Vorführen: braucht das Bild daneben */
   const stage = (k: KindId, id: string) => guard(async () => { surfaceOf?.said('Die Arena wird aufgebaut …', true); await game.ready(); if (!dock.isShown('viewport')) dock.open('viewport'); const said = await desk.part().stage(k, id); game.need().clock.paused = false; surfaceOf?.said(said); game.mode = 'play'; });
 
