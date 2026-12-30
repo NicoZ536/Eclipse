@@ -1,5 +1,5 @@
 /**
- * Trennt Stege zwischen Hand und Leib in den groben Netzstufen fertiger Figuren (steg.ts). Innenseiten bleiben; `rueckseiten` ruft denselben Schritt selbst auf.
+ * Trennt Stege zwischen Hand und Leib in den groben Netzstufen fertiger Figuren (steg.ts). Innenseiten bleiben, passen in Spieldateien aber nicht mehr zu den umgesetzten Dreiecken: danach `rueckseiten` für diese Figuren, das denselben Schritt auch selbst aufruft.
  *   node tools/modelle/stege.mjs [name …] [--messen]     ohne Namen: alle Figuren außer `KEEP`; --messen: nur zählen, nichts schreiben
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';

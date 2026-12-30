@@ -9,6 +9,8 @@ import { written } from './innenseiten';
 const LEAST = 0.1;
 /** Grenzen beide Knochen auch im feinen Netz aneinander, darf die Kante der Hülle so viel länger sein als dort: An der Achsel zieht sich der Steg sonst bis zur Hüfte */
 const LONGER = 4;
+/** So viel Gewicht teilt die umgesetzte Ecke mit ihren Nachbarn, sonst zöge sich die neue Kante in Bewegung lang */
+const ALIKE = 0.35;
 /** Glieder, die sich vom Leib lösen. In Spieldateien nur die Arme: Dort sind die groben Stufen selbst der Körper, und ein Rock über Schienbein und Fuß bekäme Löcher. In Nahdateien (`hull`) dienen sie nur der Tuschehülle */
 const ARM = /^(arm|fore|hand)[LR]$/, LIMB = /^(arm|fore|hand|shin|foot|toe)[LR]$/;
 /** Knochen, die im Glied aufeinander folgen */
@@ -20,6 +22,12 @@ const LEAST_CLOTH = 0.2;
 export const KEEP: ReadonlySet<string> = new Set(['lodge_warden', 'npc_veyra']);
 
 const measure = (d: MeshData, a: number, b: number) => Math.hypot(...[0, 1, 2].map((k) => d.position[a * 3 + k]! - d.position[b * 3 + k]!));
+/** Anteil der Knochengewichte, den zwei Punkte gemeinsam haben (0 bis 1) */
+function shared(d: MeshData, a: number, b: number): number {
+  let sum = 0;
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) if (d.skinIndex[a * 4 + i] === d.skinIndex[b * 4 + k]) sum += Math.min(d.skinWeight[a * 4 + i]!, d.skinWeight[b * 4 + k]!);
+  return sum;
+}
 /** Knochen mit dem größten Anteil je Punkt */
 function mainBones(d: MeshData): Uint8Array {
   return Uint8Array.from({ length: d.n }, (_, v) => {
@@ -34,20 +42,20 @@ const joined = (a: string, b: string) => CHAINS.some((chain) => { const x = chai
 /** Liegen beide im selben Arm oder an seiner Schulter? */
 const sameArm = (a: string, b: string) => [a, b].every((n) => /^(chest|(sh|arm|fore|hand|wpn)[LR])$/.test(n)) && (a === 'chest' || b === 'chest' || a.slice(-1) === b.slice(-1));
 
-/** Prüft Punktpaare: Wäre eine Kante zwischen ihnen ein Steg? */
-function judge(d: MeshData, hull: boolean): (a: number, b: number) => boolean {
+/** Prüft Punktpaare: Wäre eine Kante zwischen ihnen ein Steg? Mit `fresh` (neue Kante) zählt jede zwischen Knochen, die im feinen Netz nirgends aneinandergrenzen, auch eine kurze */
+function judge(d: MeshData, hull: boolean): (a: number, b: number, fresh?: boolean) => boolean {
   const bones = d.bones!, main = mainBones(d), key = (a: number, b: number) => Math.min(a, b) * 256 + Math.max(a, b), known = new Map<number, number>(), fine = d.lists[0];
   for (let t = 0; t < fine.length; t += 3) for (let q = 0; q < 3; q++) { const a = fine[t + q]!, b = fine[t + ((q + 1) % 3)]!, k = key(main[a]!, main[b]!); known.set(k, Math.max(known.get(k) ?? 0, measure(d, a, b))); }
-  return (a, b) => {
+  return (a, b, fresh = false) => {
     const x = bones[main[a]!]!, y = bones[main[b]!]!; if (x === y || joined(x, y) || (!hull && sameArm(x, y))) return false;
-    const usual = known.get(key(main[a]!, main[b]!)), limb = [x, y].some((n) => (hull ? LIMB : ARM).test(n));
+    const usual = known.get(key(main[a]!, main[b]!)), limb = [x, y].some((n) => (hull ? LIMB : ARM).test(n)); if (fresh && usual === undefined) return true;
     return measure(d, a, b) > (limb && (hull || usual === undefined) ? Math.max(LEAST, LONGER * (usual ?? 0)) : hull && usual === undefined ? LEAST_CLOTH : Infinity);
   };
 }
 
 /** Findet die Stege einer Stufe: Anfang des Dreiecks in der Liste */
 export function bridges(d: MeshData, level: 1 | 2, hull: boolean): number[] {
-  if (!d.bones?.length) return [];
+  if (!d.bones?.length || d.cuts) return []; // zerlegte Figuren: Ihre Glieder sind schon getrennt und je für sich geschlossen
   const T = d.lists[level], bridge = judge(d, hull), out: number[] = [];
   for (let t = 0; t < T.length; t += 3) if ([0, 1, 2].some((q) => bridge(T[t + q]!, T[t + ((q + 1) % 3)]!))) out.push(t);
   return out;
@@ -55,7 +63,7 @@ export function bridges(d: MeshData, level: 1 | 2, hull: boolean): number[] {
 
 /** Trennt die Stege: Die fremde Ecke rückt auf den Punkt der eigenen Seite, der ihr in Ruhe am nächsten liegt. So bleibt die Fläche geschlossen, folgt aber nur noch einem Körperteil */
 export function unbridged(file: Uint8Array, hull: boolean): { file: Uint8Array; cut: number; lost: number } {
-  const d = decodeModel(file.slice().buffer); let cut = 0, lost = 0; if (!d.bones?.length) return { file, cut, lost };
+  const d = decodeModel(file.slice().buffer); let cut = 0, lost = 0; if (!d.bones?.length || d.cuts) return { file, cut, lost };
   const bridge = judge(d, hull), fine = [...new Set(d.lists[0])], lists = d.lists.map((T, level) => {
     const found = new Set(level ? bridges(d, level as 1 | 2, hull) : []); if (!found.size) return T; cut += found.size;
     const out: number[] = [];
@@ -65,7 +73,7 @@ export function unbridged(file: Uint8Array, hull: boolean): { file: Uint8Array; 
       for (let q = 0; q < 3; q++) {
         const a = tri[(q + 1) % 3]!, b = tri[(q + 2) % 3]!; if (bridge(a, b)) continue;
         for (const v of fine) {
-          const far = measure(d, v, tri[q]!); if (far >= best || d.place[v] === d.place[a] || d.place[v] === d.place[b] || bridge(v, a) || bridge(v, b)) continue;
+          const far = measure(d, v, tri[q]!); if (far >= best || d.place[v] === d.place[a] || d.place[v] === d.place[b] || bridge(v, a, true) || bridge(v, b, true) || shared(d, v, a) < ALIKE || shared(d, v, b) < ALIKE) continue;
           const next = tri.map((x, k) => (k === q ? v : x)), way = facing(d, next); if (way.reduce((s, x, k) => s + x * up[k]!, 0) > 0) { best = far; moved = next; }
         }
       }

@@ -1,0 +1,86 @@
+# Figurenreste: letzte sichtbare Fehler an Gesichtern, Kleidung, Händen und Geräten
+
+Auftrag: die bekannten Restmängel an Figuren im vergrößerten Bild nachweisen, beheben und nachprüfen, danach alle Figuren in Lauf, schwerem Schlag und Sturz von vier Seiten durchsehen. Stil und Aussehen bleiben.
+
+**Ergebnis:** Alle Punkte der Liste sind behoben oder als gewollt belegt; drei kleine Reste stehen unter „Offen“. Die eigene Durchsicht brachte vier weitere Fehler, darunter einen, der viele Figuren zugleich betraf (schwarze Häute zwischen Hand und Leib).
+
+![links vorher, rechts nachher](figuren-reste.jpg)
+
+## Gesichter
+
+| Punkt | Ursache | Lösung | Beleg | offen |
+|---|---|---|---|---|
+| alle: heller Spalt beim Lidschlag | Die Winkel des Lids lagen vor der Haut, der Rand schloss nicht bis zum Unterlid | `closeLids` schmiegt die Winkel an die Haut und zieht den Rand tiefer; 53 Spiel- und 29 Nahdateien (`nachbessern.mjs --lider`) | halb und ganz geschlossen aus drei Winkeln; `figures.blick` grün | – |
+| c_arcanist, Brauenende | rötliches Endstück, Braue stand über der Schläfe vor | Braue läuft flach und in gleicher Farbe aus (`fade`, `lift` in `fineface.ts`) | Bogen | – |
+| npc_albrecht, Pünktchen | gelbliche Tränensäcke, Knick auf der Wange, verwischte Mundpunkte | Farbinseln umgefärbt, Wange geglättet, Mund neu an die Kieferknochen gebunden | Bogen | – |
+| npc_woodcutter2, Fleck | ungleiche Punktierung einzelner Dreiecke | `dotted`: benachbarte Flächen gleicher Farbe erhalten dieselbe Punktierung | Bogen | – |
+| npc_guest_boathouse, graue Splitter | Zahnflächen durchstießen beim Sprechen die Lippe | `bite` und `corner`: Zahnreihe liegt hinter der Lippe, Winkel eingezogen | Bogen, sprechend | – |
+| Kind, Mundwinkel; Gunnar (npc_onno), Zahnkante | wie zuvor | wie zuvor | Bogen, lächelnd | Gunnar: Rest unter einem Millimeter, nur in stärkster Vergrößerung sichtbar |
+| Hirte, Punkt | dunkles Einzeldreieck am Bartrand | umgefärbt | Bogen | – |
+| chain_master, heller Bartfleck | – | keine Änderung | Die Figur hat eine leere Kapuze, weder Gesicht noch Bart. Aus keinem Blickwinkel ein heller Fleck | gegenstandslos |
+| Kettenmarschall, linke Braue | Braue durch Farbinsel zerteilt | Insel umgefärbt, Braue geschlossen | Bogen | – |
+| mill_warden, grünlicher Fleck | grüne Dreiecke der Mütze im Schnurrbart | umgefärbt | Bogen | – |
+
+Nebenfund: Der Schritt `entspannen` hatte bei rund 30 Figuren die Knochenanteile gezeichneter Münder verwischt. Die Züge sind neu gebunden (`rebindFace`), das Werkzeug lässt sie jetzt in Ruhe.
+
+## Kleidung und Körper
+
+| Punkt | Ursache | Lösung | Beleg | offen |
+|---|---|---|---|---|
+| bath_warden, Schuh am Saum | Schritt weiter als der Rock | Schrittweite 0,8 → 0,66, Hub 0,9 → 0,7 | Laufbogen, acht Bilder | Fußspitzen unter dem Saum sind gewollt |
+| boat_warden, Hose am Knie, Flecken | Schenkel dicker als der Platz unter dem Mantel | Beine schlanker (`thin`), Mantel hält mehr Abstand | Lauf und Hieb | – |
+| high_priest, Ärmelzipfel im Sturz | rosa Innenflächen des Ärmels unter dem Kragen | in Mantelfarbe umgefärbt, Datei nicht neu umgewandelt | Sturzbogen | – |
+| cap_ferryman, Zöpfe gedämpft | Kette zu steif | Steife, Schwere und Dämpfung neu | Lauf | – |
+| cap_quarter, Pelze | Säume hingen starr am Rumpf | Säume pendeln mit Feder nach | Lauf und Hieb von zwei Seiten | – |
+| Müller, dünner Strich | Zierstreifen des Sacks lag nicht auf der Fläche | Streifen folgt der Sackfläche | Nahbild | – |
+| sol_hook, orange Flecken | Farbinseln im Rock | umgefärbt | Lauf | – |
+| sol_medic, Schlitz | Knie stieß durch den Rock | Rock weicht weiter aus (`berth`), Beine schlanker | Lauf in 12 Bildern | – |
+| scarecrow, helle Risse | harter Knick der Gewichte zwischen Ärmel und Rücken | Gewichte geglättet (`ease`) | schwerer Schlag, Bild 2 und 3 | goldene Kanten sind das gewollte Kantenlicht |
+| npc_ysolde, Dutt | schwebte über dem Haar | sitzt auf | Nahbild | – |
+| npc_talla, Haarnaht | grobe Kopfschale ließ die Haut durch | feinere Schale, Ansatz überlappt | Nahbild | – |
+| c_hunter, Stulpen | lose Splitter an den Händen | entfernt | Nahbild | – |
+| Corvin, Zacken am Oberarm; Maera, Splitter | harte Gewichte; fremde Farbinseln | `ease`; umgefärbt | Nahbild | – |
+| Fernstufe ohne Beine | Vereinfachung ließ die Beine unter dem Rock weg | `footing` setzt sie aus der mittleren Stufe wieder ein: mill, boat, lodge, snow_warden, shadeling | Fernstufe im Bild | – |
+
+## Hände und Geräte
+
+| Punkt | Ursache | Lösung | Beleg | offen |
+|---|---|---|---|---|
+| tunnel_digger, linke Hand | Griffmitte lag am Handballen | Griffmitte in die Faust gelegt (`grip`) | Lauf und Hieb | – |
+| beam_carrier, offene Hände | Balken lag über den Fäusten | Balken liegt darunter in den Händen | Ruhe, Lauf, Hieb | – |
+| cave_bat | Flügelansatz riss von den Schultern | gleitender Übergang Leib–Flügel (`root`, `span`) | Ruhe, Lauf, Hieb | – |
+| lamp_moth | – | keine Änderung | Messung findet kein loses Teil, der Pelz ist geschlossen; die hellen Stellen sind Kantenlicht | gegenstandslos |
+| Handschuhe mit Schwebeteilen | abgerissene Splitter | an 22 Handschuh- und Armstücken Splitter bis 16 Dreiecke entfernt, Gepäckzeichen neu gerechnet | Messung vorher/nachher | größere Innenteile bleiben, sie sitzen getragen an |
+| w_soulstaff_wreath im Sturz | dicker Dornenkopf | keine Änderung | gemessen 9–12 cm in Bein und Gewand (Grenze des Tests 16, im Rumpf 10); andere Seelenstäbe 6–9 cm | siehe unten |
+| Sprengmeisterin, Doppelbrille | zweite Brille für Phase 2 lag über der ersten | nur noch eine Brille; ihre Gläser glühen in Phase 2 | Bild beider Phasen | – |
+
+## Eigene Durchsicht
+
+Alle 186 Figuren in Lauf, schwerem Schlag und Sturz, jede Bewegung in vier Bildern aus vier Richtungen.
+
+| Fund | Ursache | Lösung |
+|---|---|---|
+| Schwarze Häute zwischen Hand und Leib, am stärksten bei film_linn | Beim Vereinfachen wuchsen Hände, die in Ruhe am Kleid liegen, in den groben Stufen mit dem Leib zusammen. Aus einer groben Stufe entsteht auch die Umrisslinie, deshalb spannte sich beim Heben des Arms eine schwarze Haut | neues Werkzeug `stege.mjs`: Die fremde Ecke rückt auf den nächsten Punkt der eigenen Seite, die Fläche bleibt geschlossen. Rund 100 Dateien; `rueckseiten.mjs` ruft den Schritt selbst auf, `tests/modelle.stege.test.ts` wacht darüber |
+| sol_crossbow: Stiefel sticht beim Hocken und im Sturz durch den Rock | Rock wich dem Fuß zu wenig aus, Schaft und Fuß waren breit | `berth`, Stiefel unter dem Rock schlanker (`thin`) |
+| rime_walker: Knie sticht im Lauf durch den Mantel | wie zuvor | `berth` |
+| npc_talla: gefütterte Schulter stieß hinten durch den Halbmantel | Schulter dicker als der Mantelsitz | `shift`, hinten und oben am Grat |
+| schwebende Einzeldreiecke an zehn Figuren | Reste des Zuschnitts | `stray` |
+
+Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des soulcaller sitzt am Schultergestell, die Laterne des Händlers hängt am Haken.
+
+## Neue Angaben der Werkzeuge
+
+- `nachbessern.mjs`: `--lider`, dazu die Felder `dotted`, `bite`/`corner`, `thin`, `shift`, `berth`, `root`/`span`, `grip`, `stray`, `footing` (jeweils am Werkzeug beschrieben).
+- `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, npc_veyra; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
+- `figures.html`: `focus=augen` und `ort=x,y,z` für Nahaufnahmen.
+
+## Offen
+
+- **w_soulstaff_wreath:** Im Sturz berührt der Dornenkopf Bein und Gewand innerhalb der Testgrenze. Je nach Zufallswert lag er am Ende einmal 26 cm tief im Boden. Das betrifft die Sturzbewegung aller langen Stäbe, nicht dieses Modell.
+- **lodge_warden, Fernstufe:** Ärmel und Rücken hängen unter dem Umhang zusammen. Getrennt klaffte dort ein Loch, daher unverändert; aus der Spielentfernung nicht zu sehen.
+- **film_linn im Lauf:** An Rock und Haarspitzen bleiben kleine schwarze Ecken der Umrisshülle. Im Film liegt sie nur, dort sind Arme und Taille frei.
+- **npc_veyra:** hat dieselben Stege in den groben Stufen (Spiel- und Nahdatei). Auftragsgemäß nicht angefasst; nach der Bearbeitung `npc_veyra` aus `KEEP` nehmen und `node tools/modelle/stege.mjs npc_veyra` aufrufen.
+
+## Prüfungen
+
+PRUEFUNG
