@@ -15,7 +15,7 @@ export interface Mark { t: number; why: 'fault' | 'hand' | 'guard'; text: string
 /** Wer mitspielt: einmal je Figur */ export interface Cast { name: string; kind: string; def: string; team: string; r: number; hp: number }
 /** Orte aller Figuren zu einem Schritt: Kennung, x, z, Blick, Leben */ export interface Frame { t: number; a: number[] }
 export const FRAME_WIDTH = 5, FRAME_EVERY = 6;
-export interface Origin { start: Start; spec: MapSpec; /** Spielstand des Sandkastens beim Betreten */ profile: unknown; /** Projektabschnitte, die galten */ project: Record<string, unknown>; hero: { id: number; name: string; cls: string; level: number } }
+export interface Origin { start: Start; spec: MapSpec; /** Spielstand des Sandkastens beim Betreten */ profile: unknown; /** Projektabschnitte, die galten */ project: Record<string, unknown>; hero: { id: number; name: string; cls: string; level: number }; /** Die Szene begann nicht von vorn, sondern mit einem geladenen Testzustand: dessen Schritt und Inhalt */ base?: { t: number; file: unknown } }
 export interface Circumstance { build: string; browser: string; screen: string; gpu: string; at: number }
 export interface TapeFile {
   app: 'eclipse-recording'; format: 1; name: string; note: string; place: string; origin: Origin; made: Circumstance;
@@ -50,6 +50,7 @@ const STEP = 4096;
 export class Tape {
   name = ''; note = ''; place = ''; ticks = 0; /** Ereignisse ab hier */ from = 0;
   orders: Order[] = []; tools: Tool[] = []; events: Happening[] = []; frames: Frame[] = []; cast: Record<string, Cast> = {}; marks: Mark[] = []; picture?: string; logs: NonNullable<TapeFile['logs']> = [];
+  /** Bis zu diesem Schritt sind Ereignisse aus einer Wiedergabe nachgetragen; null = die Aufnahme bringt eigene mit */ filled: number | null = null;
   private move = new Float64Array(STEP * 4); private keys = new Float64Array(STEP * 2); private sums = new Uint16Array((STEP + 1) * PARTS.length);
   constructor(readonly origin: Origin, public made: Circumstance) {}
 
@@ -59,7 +60,8 @@ export class Tape {
     this.move = grow(this.move, new Float64Array(size * 4)); this.keys = grow(this.keys, new Float64Array(size * 2)); this.sums = grow(this.sums, new Uint16Array((size + 1) * PARTS.length));
   }
   /** Zustand vor dem ersten Schritt */
-  begin(s: WorldState, seed: number) { print(s, seed, this.sums, 0); }
+  begin(s: WorldState, seed: number) { const t = this.origin.base?.t ?? 0; this.room(t); this.ticks = this.from = t; print(s, seed, this.sums, t * PARTS.length); }
+  /** erster Schritt, zu dem es zurückgeht */ get first() { return this.origin.base?.t ?? 0; }
   /** Ein Schritt ist gerechnet: seine Eingabe und die Quersumme danach. Schritte kommen lückenlos ab 1. */
   step(i: PlayerInput, s: WorldState, seed: number) {
     const n = this.ticks++; this.room(n + 1);
@@ -78,6 +80,9 @@ export class Tape {
     if (t <= this.from) return; this.from = t; const cut = <T extends { t: number }>(l: T[]) => { let n = 0; while (n < l.length && l[n]!.t < t) n++; if (n) l.splice(0, n); };
     cut(this.events); cut(this.frames); this.marks = this.marks.filter((m) => m.t >= t);
   }
+
+  /** Spult auf den Stand nach Schritt `t` zurück; was danach kam, ist nie geschehen. */
+  rewind(t: number) { this.ticks = t; const keep = <T extends { t: number }>(l: T[], last: number) => l.filter((x) => x.t <= last); this.orders = keep(this.orders, t); this.tools = keep(this.tools, t); this.events = keep(this.events, t); this.frames = keep(this.frames, t); this.marks = keep(this.marks, t); this.from = Math.min(this.from, t); }
 
   toFile(from = this.from): TapeFile {
     const inputs: number[][] = []; let last: number[] | null = null;
