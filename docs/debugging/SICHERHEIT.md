@@ -33,3 +33,7 @@ Der Menüpunkt „Debugging-Modus“ erscheint nur bei angemeldetem Entwicklerko
 - Kein Weg aus dem Sandkasten: keine eigenen Netzaufrufe, kein Zugriff auf Schlüssel ohne den Vorsatz des Editors. Bilder, Klänge und Modelle kommen aus Dateien des Spiels oder aus Dateien, die der Benutzer selbst auswählt.
 - Kein `eval`, kein `new Function`: Konsole und visuelle Skripte führen nur angemeldete Befehle und Knoten aus.
 - Kein neuer Schalter im Spiel, der ein Verhalten nur für den Editor freigibt.
+- Dateien aus fremder Hand (Projekt, Aufzeichnung, Prüfung, Testzustand, Skript, Bild) sind Eingaben eines Angreifers: Erst ganz prüfen, dann Bestehendes ersetzen; Zahlen und Mengen begrenzen; Befehle daraus nur über `safeFromFile` (`src/editor/core/commands.ts`).
+- Neue Befehle, die Gespeichertes ersetzen oder löschen, Dateien ausgeben oder den Editor verlassen, gehören in die Sperrliste neben `safeFromFile`.
+
+Abnahme mit allen Angriffen, Funden und Messwerten: [abnahme/sicherheit.md](abnahme/sicherheit.md). Läufe: `node e2e/editor-zugang.mjs` und `node e2e/editor-trennung.mjs`.

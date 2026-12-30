@@ -38,12 +38,17 @@ export class Project {
   rename(name: string) { this.name = name.trim() || 'Unbenanntes Projekt'; this.touch(); }
 
   toJSON(): ProjectBody { return structuredClone(this.body); }
-  /** Übernimmt fremden Inhalt (Import, älterer Stand). Jeder Abschnitt wird geprüft; unbekannte Abschnitte bleiben erhalten. */
-  use(raw: unknown): void {
+  /** Prüft fremden Inhalt, ohne etwas zu ändern. Jeder Abschnitt wird geprüft; unbekannte Abschnitte bleiben erhalten. */
+  read(raw: unknown): ProjectBody {
     const b = raw as Partial<ProjectBody> | null; if (!b || b.format !== 1 || typeof b.sections !== 'object' || !b.sections) throw new Error('Das ist kein Projekt dieses Editors.'); const sections: Record<string, unknown> = {};
-    for (const [id, data] of Object.entries(b.sections)) { const d = this.defs.get(id); if (!d) { sections[id] = structuredClone(data); continue; } try { sections[id] = d.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { throw new Error(`Abschnitt „${d.def.title}“: ${e instanceof Error ? e.message : e}`); } }
+    for (const [id, data] of Object.entries(b.sections)) { if (id === '__proto__') throw new Error('Das Projekt enthält einen unzulässigen Abschnitt.'); const d = this.defs.get(id); if (!d) { sections[id] = structuredClone(data); continue; } try { sections[id] = d.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { throw new Error(`Abschnitt „${d.def.title}“: ${e instanceof Error ? e.message : e}`); } }
+    return { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections };
+  }
+  /** Übernimmt fremden Inhalt (Import, älterer Stand). */
+  use(raw: unknown): void {
+    const body = this.read(raw);
     for (const f of this.replacing) { try { f(); } catch (e) { console.error('Sicherung vor dem Ersetzen', e); } }
-    this.body = { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections }; this.history.clear(); this.touch(); for (const id of this.defs.keys()) this.bus.emit('section', { id, changes: null });
+    this.body = body; this.history.clear(); this.touch(); for (const id of this.defs.keys()) this.bus.emit('section', { id, changes: null });
   }
   create(name = 'Unbenanntes Projekt') { for (const f of this.replacing) { try { f(); } catch (e) { console.error('Sicherung vor dem Ersetzen', e); } } this.id = newDocId('project'); this.name = name; this.savedAt = 0; this.body = blank(); this.use({ ...blank(), sections: structuredClone(this.baseline()) }); this.dirty = false; this.bus.emit('state', undefined); }
   async open(id: string): Promise<void> { const d = await this.docs.read<ProjectBody>(id); if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); }
