@@ -53,3 +53,16 @@ export function keyPoses(s: Sampled, o: FitOptions): { tracks: Track[]; poses: n
 - Tests die Rechnung ohne Browser abdecken und alle vorhandenen Editor-Tests und Browserläufe des Bereichs grün sind,
 - eigene Bilder vergrößert geprüft und Mängel behoben sind,
 - `docs/debugging/werkstatt-<paket>.md` in höchstens zwei Seiten Bedienung, Grenzen und Prüfungen nennt.
+
+## G6: Teile einer Figur unabhängig bewegen (Nachtrag)
+
+Der Auftraggeber: „Außerdem will ich auch einzelne Objekte von Charakteren bewegen können, weil zum Beispiel bei Talla ist das Schwert komplett an die Hand gebunden, das soll ja aber nicht so sein. Ich will Sachen auch unabhängig voneinander bewegen können.“
+
+Heute hat die Waffe ein eigenes Gelenk (`weaponR`, `weaponL`), hängt aber immer an der Hand. Umhang, Horn, Tasche, Hut, Schulterstück sind oft nur Teil der Haut.
+
+- **Halt mit Zeit:** Jedes Teil hängt an etwas: rechte Hand, linke Hand, beide Hände, ein anderer Körperteil, ein anderes Teil, eine andere Figur, der Boden oder frei im Raum. Der Halt wechselt über Schlüssel; beim Wechsel springt nichts, das Teil bleibt genau, wo es war.
+- **Beide Richtungen:** Hand bewegen und Teil bleibt stehen; Teil bewegen und Hand bleibt; Teil bewegen und Hand (oder beide Hände) folgt. Ein sichtbarer Schalter am gewählten Teil: „Bewegt sich mit der Hand“ / „Bleibt, wo es ist“ / „Hand folgt“.
+- **Jedes sichtbare Teil ist wählbar:** im Bild anklicken, in einer Liste mit Klarnamen und Bild. Zusammenhängende Stücke der Haut werden als Teile erkannt und lassen sich lösen, verschieben, drehen, vergrößern, ausblenden, austauschen, an andere Figuren geben und als eigenes Objekt ablegen. Wo ein Stück am Körper festgewachsen ist, schneidet der Editor es sauber ab und schließt die Stelle.
+- **Überall gleich:** Animation Editor, Film (`HoldDoc` von G2), Objektwerkstatt (G4), Figuren in der Szene. Ein gemeinsamer Kern, nicht vier.
+- Ohne Änderung bleibt jede Figur und jede Bewegung Bild für Bild wie heute. Im Kampf trifft weiter, was das Spiel rechnet; der Editor sagt, wenn ein gelöstes Schwert nicht mehr dort ist, wo der Schlag zählt.
+- Eigene Dateien: `src/pack/motion/parts/**`, `src/pack/shape/parts.ts`, `src/editor/modules/parts/**`.

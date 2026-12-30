@@ -12,7 +12,7 @@ const WAYS: readonly Way[] = [
   { label: 'Prüfszene merken', note: 'Die ganze Lage sichern und jederzeit dorthin zurück', icon: 'pin', words: 'prüfszene testszene bookmark lesezeichen schnellspeichern quicksave zustand sichern', run: 'state.capture' },
   { label: 'Gemerkte Prüfszenen', note: 'Alle Testzustände ansehen und laden', icon: 'pin', words: 'prüfszene testszene laden zustand schnellplatz', open: 'states' },
   { label: 'Gegner aus Bausteinen bauen', note: 'Neue Art aus Körper, Werten, Verhalten und Fähigkeiten', icon: 'enemy', words: 'monster neu eigener gegner boss erstellen baukasten verhalten', open: 'ai', tab: 'kinds' },
-  { label: 'Gespräche und Aufträge', note: 'Personen, die antworten, und Aufträge mit mehreren Wegen', icon: 'person', words: 'dialog unterhaltung reden sprechen npc quest mission aufgabe entscheidung verzweigung geschichte', open: 'story' },
+  { label: 'Musik je Gebiet festlegen', note: 'Stück, Lautstärke und Übergang für Ruhe, Kampf und Boss', icon: 'audio', words: 'musik lied soundtrack hintergrundmusik kampfmusik bossmusik übergang stille gebiet', run: 'audio.tab.music' },
   { label: 'Vorher und nachher als Bild vergleichen', note: 'Zwei Stände nebeneinander, vom selben Standpunkt', icon: 'layout', words: 'vergleich nebeneinander unterschied schieber vorher nachher', run: 'editor.compare' },
   { label: 'Zwei Stände als Text vergleichen', note: 'Projekteinstellungen › Stände und Vergleich', icon: 'grid', words: 'unterschied diff stand vergleichen version', run: 'project.settings' },
   { label: 'Alles wie im Spiel', note: 'Änderungen einzeln oder ganz zurücknehmen', icon: 'undo', words: 'zurücksetzen original reset verwerfen', run: 'project.settings' },

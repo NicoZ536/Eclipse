@@ -81,7 +81,7 @@ async function play(copy) {
 try {
   let file = arg('--paket'), copy = arg('--kopie'); if (!copy) {
     file ??= await compose(); if (!has('--nur-editor')) {
-      copy = copyRepo(); file = withGesture(file); const said = run(copy, 'npm', ['run', '-s', 'editor:einspielen', file]); ok(`npm run editor:einspielen „${basename(file)}“`, said.status === 0 && /Skripte: 3/.test(said.stdout) && /Animationen: 1/.test(said.stdout), said.stdout + said.stderr);
+      copy = copyRepo(); file = withGesture(file); const said = run(copy, 'npm', ['run', '-s', 'editor:einspielen', file]); ok(`npm run editor:einspielen „${basename(file)}“`, said.status === 0 && /Blaupausen: 3/.test(said.stdout) && /Animationen: 1/.test(said.stdout), said.stdout + said.stderr);
       const t = Date.now(); ok('Spiel, Editor und Server lassen sich mit dem Inhalt bauen', run(copy, 'npm', ['run', '-s', 'build']).status === 0 && run(copy, 'npm', ['run', '-s', 'server:build']).status === 0); console.log(`     Bau in ${Math.round((Date.now() - t) / 1000)} s`);
     }
   }

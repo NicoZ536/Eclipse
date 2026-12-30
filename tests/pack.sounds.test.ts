@@ -9,6 +9,8 @@ import { swaps } from '../src/core/swap';
 import { packFiles } from '../src/pack/files';
 import type { ViewHost } from '../src/pack/section';
 import { LIMITS, type SoundsData, shape } from '../src/pack/shape/sounds';
+import type { ScoreState } from '../src/audio/score';
+import { lead } from '../src/pack/view/sound/engine';
 import applier from '../src/pack/view/sounds';
 
 const data = (d: Partial<SoundsData>): SoundsData => ({ ...shape.empty(), ...d });
@@ -43,6 +45,16 @@ describe('Abschnitt Klang: Anwendung', () => {
     expect(ROOMS.halle.rt[0]).toBeCloseTo(JSON.parse(before)[1].rt[0] * 2); expect(DUCKS.parry.hold).toBe(1); expect(DUCKS.parry.db.music).toBe(-20); set(shape.empty(), null); expect(JSON.stringify([PIECES.woods, ROOMS.halle, DUCKS.parry])).toBe(before);
   });
   it('ohne Änderung bleibt das Umleiten leer', () => { expect(swaps.has('audio/sfx/slam_1.mp3')).toBe(false); expect(addressOf('./audio/', 'sfx/slam_1.mp3')).toMatch(/audio\/sfx\/slam_1\.mp3$/); });
+});
+
+describe('Musikregie', () => {
+  const state = (s: Partial<ScoreState>): ScoreState => ({ piece: 'woods', section: 0, level: 0, cut: false, state: 'roam', bed: 0, at: 0, start: 0, jump: 0, dip: false, ...s }), at = { region: 'woods', screen: 'game' } as const;
+  it('prüft Pläne, alte Projekte bleiben unverändert', () => { expect(shape.check(shape.empty())).toEqual(shape.empty()); const d = shape.check({ music: { woods: { fight: { piece: 'ashlands', db: 99 }, calm: { piece: '' }, fade: 900 }, hub: {} } }); expect(d.music).toEqual({ woods: { fight: { piece: 'ashlands', db: LIMITS.db[1] }, calm: { piece: '' }, fade: LIMITS.fade[1] } }); expect(shape.count(d)).toBe(1); for (const bad of [{ woods: { calm: { piece: '../x' } } }, { woods: { calm: 'x' } }, [], { woods: { fade: 'lang' } }]) expect(() => shape.check({ music: bad })).toThrow(); });
+  it('tauscht das Stück nach Gebiet und Lage und lässt alles andere stehen', () => {
+    const plans = { woods: { fight: { piece: 'ashlands', db: -3 }, boss: { piece: '' }, fade: 4 }, title: { calm: { piece: 'hub' } } };
+    expect(lead(plans, state({ state: 'high', level: 2 }), at)).toMatchObject({ piece: 'ashlands', level: 2, db: -3, fade: 4 }); expect(lead(plans, state({}), at)).toMatchObject({ piece: 'woods', fade: 4 }); expect(lead(plans, state({ state: 'boss', piece: 'boss_ash_tyrant' }), at).piece).toBe(''); expect(lead(plans, state({ piece: '' }), at).piece).toBe('');
+    const other = state({}); expect(lead(plans, other, { region: 'ashlands', screen: 'game' })).toBe(other); expect(lead(plans, state({ piece: 'title', state: 'menu' }), { region: null, screen: 'title' }).piece).toBe('hub'); expect(lead({ woods: { calm: { piece: 'gibtesnicht' } } }, state({}), at).piece).toBe('woods'); expect(lead(plans, state({ piece: 'victory', state: 'end' }), at).piece).toBe('victory');
+  });
 });
 
 /** engine.ts greift auf private Teile zu. Wird einer umbenannt, fällt es hier auf und nicht erst im Editor. */

@@ -5,7 +5,7 @@ import type { ViewPointer, ViewTool } from '../../../game/view';
 export interface BandHost { /** Objekte, die ein Gummiband fassen kann, mit ihrer Mitte */ all(): { ref: string; x: number; y: number; z: number }[]; pick(refs: string[], add: boolean): void; click(p: ViewPointer): void; ready(): boolean }
 /** Gummiband: zieht man im Leeren, wählt es alles, dessen Mitte im Rahmen liegt. Ein Klick ohne Ziehen wählt wie gewohnt. */
 export class Band implements ViewTool {
-  host: BandHost | null = null; private from: ViewPointer | null = null; private box: HTMLElement; private on = false;
+  readonly exact = true;  host: BandHost | null = null; private from: ViewPointer | null = null; private box: HTMLElement; private on = false;
   constructor(private kit: Kit) { this.box = kit.window.document.createElement('div'); this.box.className = 'ed-band'; this.box.hidden = true; kit.window.document.body.append(this.box); }
   down(p: ViewPointer) { if (!this.host?.ready()) return false; this.from = p; this.on = false; return true; }
   move(p: ViewPointer, dragging: boolean) { const f = this.from; if (!dragging || !f) return; this.on = true; this.box.hidden = false; Object.assign(this.box.style, { left: `${Math.min(p.x, f.x)}px`, top: `${Math.min(p.y, f.y)}px`, width: `${Math.abs(p.x - f.x)}px`, height: `${Math.abs(p.y - f.y)}px` }); }
@@ -16,7 +16,7 @@ export class Band implements ViewTool {
 /** Pinsel im Bild: Der äußere Teil bekommt jede Stelle, der innere zeigt Umriss und bemalte Zellen. */
 export interface BrushHost { radius(): number; square?(): boolean; color(): string; /** Raster der Zellen statt frei */ cells?: boolean; down(p: ViewPointer): void; move(p: ViewPointer): void; /** Zeiger bewegt sich, ohne zu malen */ hover?(p: ViewPointer): void; up(): void; cancel(): void }
 export class Brush implements ViewTool {
-  host: BrushHost | null = null; private ring: T.LineLoop | null = null; private at: { x: number; z: number } | null = null; private held = false; private paint: T.InstancedMesh | null = null; private group: T.Group; private shape = '';
+  readonly exact = true;  host: BrushHost | null = null; private ring: T.LineLoop | null = null; private at: { x: number; z: number } | null = null; private held = false; private paint: T.InstancedMesh | null = null; private group: T.Group; private shape = '';
   constructor(private kit: Kit) { this.group = new kit.THREE.Group(); kit.on('frame', () => this.draw()); }
   down(p: ViewPointer) { if (!this.host || !p.ground) return false; this.held = true; this.at = p.ground; this.host.down(p); return true; }
   move(p: ViewPointer, dragging: boolean) { this.at = p.ground; if (dragging && this.held) { if (p.ground) this.host?.move(p); } else this.host?.hover?.(p); }

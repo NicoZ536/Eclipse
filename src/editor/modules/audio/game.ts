@@ -13,7 +13,7 @@ import { GROUP_OF, SLOTS } from '../../../audio/voices';
 import { addressOf } from '../../../audio/address';
 import { FILM_FILES } from '../../../audio/film';
 import { SOUND_BUSES, type SoundBus } from '../../../pack/shape/sounds';
-import { type DeckSide, type LoopRun, type Voice, gripOf } from '../../../pack/view/sound/engine';
+import { type DeckSide, type LoopRun, type Voice, gripOf, lead } from '../../../pack/view/sound/engine';
 import type { SimEvent } from '../../../contracts/sim';
 import type { Kit } from '../../game/kit';
 import { picture } from './game/picture';
@@ -58,7 +58,7 @@ function create(kit: Kit) {
   grip.whenOpen(() => {
     const l = e.loops, start = l.start; l.start = (r, hold) => { const had = !!r.live; start.call(l, r, hold); if (!had && r.live) during(cause || 'Dauerquelle', () => note(r.cue.name, r.cue.bus, r.cue.at ? distOf(r) : null, r.loud, null)); };
     const u = e.utter, begin = u.start; u.start = async (w) => { const before = u.playing, from = cause; await begin.call(u, w); if (u.playing && u.playing !== before) note(`laut/${w.person}/${w.tone}`, 'voice', w.at ? w.dist : null, u.playing.gain.gain.value, null, from || 'Gespräch'); };
-    const s = e.score as unknown as { update(i: ScoreInput): ScoreState }, real = s.update; s.update = (i) => { const danger = force.danger ?? i.danger, r = real.call(s, danger === i.danger ? i : { ...i, danger, ...(danger > 0.2 ? { foe: 5 } : {}) }); state = { ...forced(r, i), danger }; return state; };
+    const s = e.score as unknown as { update(i: ScoreInput): ScoreState }, real = s.update; s.update = (i) => { const danger = force.danger ?? i.danger, r = real.call(s, danger === i.danger ? i : { ...i, danger, ...(danger > 0.2 ? { foe: 5 } : {}) }); /* Von Hand gewählte Lagen spielen das festgelegte Stück, ein von Hand gewähltes Stück gilt selbst */ const by = forced(grip.plain ?? r, i); state = { ...(force.piece ? by : force.state ? lead(grip.music, by, i) : r), danger }; return state; };
     const rv = e.reverb, enter = rv.enter; rv.enter = (r) => { room = r; enter.call(rv, hall ?? r); }; const load = rv.load; /* neu gerechnete Räume der Karte werfen den gewählten Hall hinaus: wieder einsetzen */ rv.load = async (m) => { const was = rv.map; await load.call(rv, m); if (was !== rv.map && hall && !rv.halls.some((h) => h.room === hall)) await enterHall(hall); };
   });
   const forced = (r: ScoreState, i: ScoreInput): ScoreState => {

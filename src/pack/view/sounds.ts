@@ -71,7 +71,7 @@ export default {
     const set = (d: SoundsData) => {
       const before = last, running = grip.running(); last = d; for (const id of touched) restore(id); const now = new Set(Object.keys(d.sounds)); grip.edits = new Map(Object.entries(d.sounds)); grip.even.clear(); for (const [id, e] of grip.edits) put(id, e); names();
       const fresh = [...new Set([...touched, ...now])].filter((id) => JSON.stringify(before.sounds[id]?.files) !== JSON.stringify(d.sounds[id]?.files)); touched = now;
-      grip.buses = d.buses; grip.mix(); grip.squeeze = SQUEEZERS.map((k) => d.dynamics[k] ?? {}); grip.press(); ranges(); rooms(d); ducks(d); grip.follow(running); if (fresh.length) grip.reload(fresh.filter((id) => base.sfx[id]));
+      grip.buses = d.buses; grip.music = d.music ?? {}; grip.mix(); grip.squeeze = SQUEEZERS.map((k) => d.dynamics[k] ?? {}); grip.press(); ranges(); rooms(d); ducks(d); grip.follow(running); if (fresh.length) grip.reload(fresh.filter((id) => base.sfx[id]));
     };
     grip.whenOpen(() => { rooms(last); }); packFiles.on((id) => { if (Object.values(last.sounds).some((s) => s.files?.some((f) => f.ref === `asset:${id}`))) { const d = last; last = shape.empty(); set(d); } });
     return { set };

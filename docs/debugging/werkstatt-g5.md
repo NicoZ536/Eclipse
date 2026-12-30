@@ -8,8 +8,7 @@ Der Editor wurde dafür selbst bedient (Startseite, Menüs, Suche mit Alltagswö
 | Effekt-Editor (Partikel) | ✗ | Anordnung „Effekte“: alle Effekte des Spiels und eigene in Schichten |
 | Vorlagen mit Verbindung (Prefabs) | ✗ | Fenster „Vorlagen“ |
 | Mehrere Objekte zugleich ändern | ◐ | Inspektor zeigt gemeinsame Felder, Ungleiches heißt „verschieden“ |
-| Fähigkeiten und Waffen | ✗ (nur Zahlen) | Fenster „Fähigkeiten“ mit Waffen und Schlägen |
-| Gespräche und Aufträge mit Verzweigung | ✗ (nur einzelner Skriptbaustein) | Fenster „Gespräche und Aufträge“ |
+| Musik je Gebiet und Lage, Übergänge | ◐ (nur Probe von Hand) | Klang › Musik, „Musik festlegen“ |
 | Lichtstimmung je Raum | ✗ | Welt › Stimmung, „Nur dieser Raum“ |
 | Messen im Bild | ✗ | Umschalt+L: Strecke, Kreis, Fläche, Laufzeit |
 | Zwei Stände vergleichen | ◐ (nur Text) | zusätzlich als Bild nebeneinander mit Schieber |
@@ -21,25 +20,34 @@ Der Editor wurde dafür selbst bedient (Startseite, Menüs, Suche mit Alltagswö
 
 - **Effekte**: links Vorlage oder Spieleffekt anklicken, er läuft auf leerer Bühne mit Figur in Schleife. Unten Schichten mit Zeitachse, rechts alle Regler. „Einsetzen“ bringt ihn an eine Fähigkeit oder in die Szene; Animation, Film und Skript bieten ihn in ihren Listen an. „Zeit messen“ misst wirklich, statt zu schätzen.
 - **Vorlagen**: Auswahl › „Vorlage aus der Auswahl“. Jede Änderung an einer Stelle gilt für alle; einzelne Abweichungen bleiben und lassen sich zurücknehmen.
-- **Fähigkeiten und Waffen**: Vorlage wählen, Bausteine ändern, „Jetzt auslösen“, „Auf Platz 1 legen“, F5.
-- **Gespräche und Aufträge**: Texte stehen direkt im Baum. Der Knopf hinter jeder Antwort sagt, wie es weitergeht; „Folge“ beginnt Aufträge, setzt Merker, gibt Beute, ruft Gegner, öffnet Tore, spielt Filme. Ein Schritt kann mehrere Wege haben, jeder mit eigenem Ausgang. Der Schritt, der im Spiel gerade läuft, leuchtet. Was fehlt, steht rot an seiner Stelle und verhindert das Einspielen.
+- **Musik**: Klang › Musik › „Musik festlegen“: je Gebiet, Zuflucht und Titelbild ein Stück oder Stille für Ruhe, Kampf, Boss und danach, dazu Pegel und Übergang. Die Zustände darüber spielen es sofort zur Probe.
 - **Raumstimmung**: Raum wählen, „Nur dieser Raum“ oder alle dieser Art; beim Betreten blendet sie ein.
 
-Alles liegt im Projekt (Abschnitte `effects`, `skills`, `story`, dazu `scene.templates` und `environment.rooms`), ist rückgängig zu machen und lässt sich einspielen. Alte Projekte öffnen unverändert.
+Alles liegt im Projekt (Abschnitt `effects`, dazu `scene.templates`, `environment.rooms` und `sounds.music`), ist rückgängig zu machen und lässt sich einspielen. Alte Projekte öffnen unverändert.
 
 ## Entscheidungen
 
-- Gespräche und Aufträge werden in visuelle Skripte übersetzt (`src/pack/scripting/story.ts`). So gelten sie auch auf dem Spielserver, und beide Seiten hören dieselben Signale. Neue Skriptbausteine dafür: „Auftrag anzeigen“, „Steht im Bereich?“; „Gespräch“ kennt nun Sprecher und „nur einer“.
+- Fähigkeiten, Waffen, Gespräche und Aufträge waren hier schon gebaut (Stand `3c9cc813`). Seit H3 und H4 sie umfassender bauen, sind sie wieder heraus, damit es je Sache nur eine Fassung gibt.
 - Eigene Effekte schneiden mit, was das Spiel zeichnet, statt es nachzubauen. Dadurch bleiben Stil und Teilchengrenzen dieselben.
 - Bestehende Fenster blieben, wo sie waren; neue Wege kamen auf die Startseite und in die Suche.
 
 ## Grenzen
 
 - Effekte aus laufendem Zustand (Bodenflächen, Geschosse, Zeichen am Körper, Ladeleuchten) sind nicht in Schichten zerlegbar. Höchstens 700 Teilchen je Auslösung. Im Film ohne große Zeichnungen und Zusatzlicht.
+- Festgelegte Musik ändert nicht die Tonart der Akzente; die bleibt die des Gebiets. Eingeführte Stücke haben keine Kampfschichten.
 - Trefferbilder von Geschossen gehören zur Fähigkeit, die in den 2,5 s davor eingesetzt wurde.
-- Schläge gelten je Waffenart, nicht je einzelner Waffe. Gemessene Zeiten gelten nur für diesen Rechner.
+- Gemessene Zeiten gelten nur für diesen Rechner.
 - Raumstimmung ändert Licht, Nebel und Farben, nicht Wetter, Bewuchs oder Boden.
-- Aufträge und Merker gelten je Lauf, nicht darüber hinaus. Höchstens drei Antworten je Zeile. Ändert man eine Geschichte, beginnt sie in der laufenden Szene von vorn. Personen stehen wie jedes Objekt zuerst nur auf ihrer Karte; für jede gewürfelte Karte im Inspektor „Gilt für“ umstellen.
+
+## Lücken, die zu H1–H5 gehören
+
+| Paket | Fehlt beim Vergleich mit großen Engines |
+| --- | --- |
+| H1 | „Objekt benutzt“ mit einem Objekt, das es auf der Karte nicht gibt, reagiert auf jedes Objekt; leer und unbekannt müssen sich unterscheiden |
+| H2 | Zwei Personen am selben Projekt, Zusammenführen ihrer Änderungen |
+| H3 | Trefferbild eines Geschosses eindeutig seiner Fähigkeit zuordnen, damit eigene Effekte dort genau sitzen |
+| H4 | Personen und Gespräche für jede gewürfelte Karte; neue Dinge stehen zuerst nur auf ihrer einen |
+| H5 | Musik und Lichtstimmung auch für Menüs, Tasten je Projekt |
 
 ## Prüfungen
 

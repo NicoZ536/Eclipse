@@ -25,10 +25,13 @@ export interface SoundEdit {
 export interface RoomEdit { /** Nachhallzeit, Faktor */ length?: number; /** bis zur ersten Reflexion, ms */ pre?: number; /** Pegel, dB */ db?: number }
 export interface DuckEdit { /** dB je Bus */ db?: Partial<Record<(typeof DUCKED)[number], number>>; /** s */ in?: number; hold?: number; out?: number }
 export interface SqueezeEdit { /** dB */ threshold?: number; ratio?: number; /** s */ attack?: number; release?: number }
-export interface SoundsData { sounds: Record<string, SoundEdit>; /** dB je Bus */ buses: Partial<Record<SoundBus, number>>; rooms: Record<string, RoomEdit>; ducks: Record<string, DuckEdit>; dynamics: Partial<Record<(typeof SQUEEZERS)[number], SqueezeEdit>> }
+/** Lagen, für die sich ein Stück festlegen lässt */ export const MOMENTS = ['calm', 'fight', 'boss', 'after'] as const; export type Moment = (typeof MOMENTS)[number];
+/** Stück einer Lage; leer = Stille */ export interface MusicCue { piece: string; /** dB */ db?: number }
+/** Musik eines Gebiets, auch `hub` und `title` */ export interface MusicPlan extends Partial<Record<Moment, MusicCue>> { /** So lange verklingt das alte Stück, s */ fade?: number }
+export interface SoundsData { /** Musik je Gebiet und Lage; ohne Eintrag wählt das Spiel */ music?: Record<string, MusicPlan>; sounds: Record<string, SoundEdit>; /** dB je Bus */ buses: Partial<Record<SoundBus, number>>; rooms: Record<string, RoomEdit>; ducks: Record<string, DuckEdit>; dynamics: Partial<Record<(typeof SQUEEZERS)[number], SqueezeEdit>> }
 
 /** Grenzen aller Regler, für Prüfung und Oberfläche */
-export const LIMITS = {
+export const LIMITS = { /** Übergang der Musik, s */ fade: [0.2, 12] as const,
   db: [-40, 24], pitch: [-24, 24], swayPitch: [0, 12], swayDb: [0, 12], range: [1, 200], repeat: [1, 50], seconds: [0, 600], busDb: [-60, 12], length: [0.25, 4], pre: [0, 250], roomDb: [-30, 12], duckDb: [-40, 0], duckTime: [0.001, 10], threshold: [-60, 0], ratio: [1, 20], attack: [0, 1], release: [0, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 /** Aufnahmen der beiden Kater: Lautstärke darf sich ändern, die Aufnahmen selbst bleiben (docs/AUDIO.md) */
@@ -61,8 +64,9 @@ export const shape: Shape<SoundsData> = {
       sounds: table(o.sounds, 'Klänge', null, edit), buses: table(o.buses, 'Mischpult', one(SOUND_BUSES), (v, k) => num(v, LIMITS.busDb, k) || undefined),
       rooms: table(o.rooms, 'Hallräume', null, (v, k) => { const r = object(v, k); return slim<RoomEdit>({ length: num(r.length, LIMITS.length, k), pre: num(r.pre, LIMITS.pre, k), db: num(r.db, LIMITS.roomDb, k) }); }),
       ducks: table(o.ducks, 'Absenkungen', null, (v, k) => { const r = object(v, k), db = r.db === undefined ? undefined : (table(r.db, k, one(DUCKED), (x) => num(x, LIMITS.duckDb, k)) as DuckEdit['db']); return slim<DuckEdit>({ db: db && Object.keys(db).length ? db : undefined, in: num(r.in, LIMITS.duckTime, k), hold: num(r.hold, LIMITS.duckTime, k), out: num(r.out, LIMITS.duckTime, k) }); }),
+      ...(o.music === undefined ? {} : { music: table(o.music, 'Musik', null, (v, k) => { const r = object(v, k), out: MusicPlan = {}; for (const m of MOMENTS) if (r[m] !== undefined) { const c = object(r[m], k), piece = c.piece; if (typeof piece !== 'string' || (piece && !ID.test(piece))) throw new Error(`Musik „${k}“: Das Stück ist unlesbar.`); out[m] = slim<MusicCue>({ piece, db: num(c.db, LIMITS.db, `${k}, Lautstärke`) || undefined }); } const fade = num(r.fade, LIMITS.fade, `${k}, Übergang`); return fade === undefined ? out : { ...out, fade }; }) }),
       dynamics: table(o.dynamics, 'Verdichter', one(SQUEEZERS), (v, k) => { const r = object(v, k); return slim<SqueezeEdit>({ threshold: num(r.threshold, LIMITS.threshold, k), ratio: num(r.ratio, LIMITS.ratio, k), attack: num(r.attack, LIMITS.attack, k), release: num(r.release, LIMITS.release, k) }); }),
     };
   },
-  count: (d) => Object.keys(d.sounds).length + Object.keys(d.buses).length + Object.keys(d.rooms).length + Object.keys(d.ducks).length + Object.keys(d.dynamics).length,
+  count: (d) => Object.keys(d.sounds).length + Object.keys(d.buses).length + Object.keys(d.rooms).length + Object.keys(d.ducks).length + Object.keys(d.dynamics).length + Object.keys(d.music ?? {}).length,
 };
