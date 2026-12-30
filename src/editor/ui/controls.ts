@@ -7,7 +7,7 @@ import { whenFree } from './press';
 /** Bedienelement für einen Wert. `refresh` liest ihn neu ein, ohne eine laufende Eingabe zu stören. */
 export interface Control { el: HTMLElement; refresh(): void }
 /** `live` = noch mitten in der Bewegung (Regler, Ziehen), `end` = abgeschlossen */ export type Phase = 'live' | 'end';
-const tidyNumber = (v: number, step = 0.01) => { const d = Math.max(0, Math.min(6, Math.ceil(-Math.log10(step) - 1e-9) + 1)); return String(Number(v.toFixed(d))); };
+const tidyNumber = (v: number, step = 0.01) => { const d = Math.max(0, Math.min(6, Math.ceil(-Math.log10(step) - 1e-9) + 1)); return String(Number(v.toFixed(d))).replace('.', ','); }; // Komma wie in allen übrigen Anzeigen; `calc` versteht beides
 
 /** Kurzer Hinweis direkt am Feld, wenn eine Eingabe nicht passt */
 export function hint(at: HTMLElement, text: string): void { document.querySelector('.ed-hint:not(.ed-keytip)')?.remove(); const el = h('div.ed-hint', { role: 'alert' }, text), r = at.getBoundingClientRect(); (at.closest('dialog') ?? document.body).append(el); el.style.left = `${Math.max(6, Math.min(r.left, innerWidth - el.offsetWidth - 6))}px`; el.style.top = `${r.bottom + el.offsetHeight + 8 > innerHeight ? r.top - el.offsetHeight - 4 : r.bottom + 4}px`; setTimeout(() => el.remove(), 4000); }
