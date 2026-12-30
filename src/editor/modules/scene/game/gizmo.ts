@@ -1,7 +1,7 @@
 import type * as T from 'three';
 import type { Transform, Vec3 } from '../../../core/scene';
 import type { Kit } from '../../../game/kit';
-import type { ViewPointer, ViewTool } from '../../../game/view';
+import { STUB, type ViewPointer, type ViewTool } from '../../../game/view';
 import { type Axis, type Freedom, AXES, common, middle, moved, onAxis, onPlane, scaled, snapTo, toSegment, turned, wrap } from '../math';
 
 export type Mode = 'select' | 'move' | 'rotate' | 'scale' | 'universal';
@@ -35,14 +35,16 @@ export class Gizmo implements ViewTool {
   }
   private draw() {
     const { kit, host } = this, layer = kit.view.layer('gizmo'), mode = host?.mode() ?? 'select', s = host && mode !== 'select' ? this.scope : null, on = !!s?.l.length && kit.gate.editing(); if (this.root.parent !== layer) layer.add(this.root); this.root.visible = on; if (!on) { if (!this.pull) this.tag.hidden = true; return; }
-    this.build(s!.f, mode); const { pivot, yaw } = s!, k = kit.view.scaleAt(pivot.x, pivot.y, pivot.z); this.root.position.set(pivot.x, pivot.y, pivot.z); this.root.rotation.y = yaw * RAD; this.root.scale.setScalar(k); const hot = id(this.pull?.h ?? this.hot); for (const p of this.parts) { const h = id(p.h) === hot; p.mat.color.setHex(h ? COLOR.hot : p.color); p.o.visible = !this.pull || h; }
+    this.build(s!.f, mode); const { pivot, yaw } = s!, k = kit.view.scaleAt(pivot.x, pivot.y, pivot.z); this.root.position.set(pivot.x, pivot.y, pivot.z); this.root.rotation.y = yaw * RAD; this.root.scale.setScalar(k); const hot = id(this.pull?.h ?? this.hot); for (const p of this.parts) { const h = id(p.h) === hot; p.mat.color.setHex(h ? COLOR.hot : p.color); p.o.visible = this.pull ? h : !this.blunt(p.h, pivot, yaw); }
   }
 
   // ---- Greifen
+  /** Zeigt der Griff fast genau aufs Auge? Dann ist er weder zu sehen noch zu greifen. */ private blunt(h: Handle, at: Vec3, yaw: number) { return (h.kind === 'axis' || h.kind === 'size') && this.kit.view.slope(at, this.dir(h.axis, yaw)).share < STUB; }
   private hit(p: ViewPointer): Handle | null {
     if (!this.host || this.host.mode() === 'select') return null; const { l, pivot, yaw } = this.scope; if (!l.length) return null; const { view } = this.kit, k = view.scaleAt(pivot.x, pivot.y, pivot.z), at = (x: number, y: number, z: number) => { const c = Math.cos(yaw * RAD), s = Math.sin(yaw * RAD); return view.project(pivot.x + (x * c + z * s) * k, pivot.y + y * k, pivot.z + (z * c - x * s) * k); }, on = (a: Axis, d: number) => at(a === 'x' ? d : 0, a === 'y' ? d : 0, a === 'z' ? d : 0); let best: Handle | null = null, near = NEAR;
     const take = (h: Handle, d: number) => { if (d < near) { near = d; best = h; } };
     for (const { h } of this.parts) {
+      if (this.blunt(h, pivot, yaw)) continue;
       if (h.kind === 'free' || h.kind === 'all') { const c = at(0, 0, 0); if (Math.hypot(c.x - p.x, c.y - p.y) < 10) return h; }
       else if (h.kind === 'axis') take(h, toSegment(p, on(h.axis, 12), on(h.axis, LONG))); else if (h.kind === 'size') { const c = on(h.axis, this.host.mode() === 'scale' ? LONG - 6 : BOX); take(h, Math.hypot(c.x - p.x, c.y - p.y) - 3); if (this.host.mode() === 'scale') take(h, toSegment(p, on(h.axis, 12), c)); }
       else if (h.kind === 'plane') { const [a, b] = OTHER[h.axis], q = (u: number, v: number) => at(a === 'x' ? u : 0, a === 'y' ? u : b === 'y' ? v : 0, b === 'z' ? v : 0), c = [q(QUAD[0], QUAD[0]), q(QUAD[1], QUAD[0]), q(QUAD[1], QUAD[1]), q(QUAD[0], QUAD[1])]; let inside = false; for (let i = 0, j = 3; i < 4; j = i++) { const u = c[i]!, v = c[j]!; if (u.y > p.y !== v.y > p.y && p.x < ((v.x - u.x) * (p.y - u.y)) / (v.y - u.y) + u.x) inside = !inside; } if (inside) take(h, 1); }
@@ -61,16 +63,16 @@ export class Gizmo implements ViewTool {
   }
   move(p: ViewPointer, dragging: boolean) {
     if (!dragging || !this.pull) { const h = this.host ? this.hit(p) : null; if (id(h) !== id(this.hot)) { this.hot = h; this.kit.window.document.documentElement.style.cursor = h ? 'grab' : ''; } return; }
-    const d = this.pull, host = this.host!; if (!d.began) { d.began = true; host.begin(p.ctrl && d.h.kind !== 'turn' && d.h.kind !== 'size' && d.h.kind !== 'all'); d.from = host.targets(); } const s = host.snap(), snap = s.on !== p.ctrl, one = d.from.length === 1, { h, pivot, yaw } = d, f = common(d.from.map((x) => x.f)); let text = '', out = d.now;
+    const d = this.pull, host = this.host!; if (!d.began) { d.began = true; host.begin(p.ctrl && d.h.kind !== 'turn' && d.h.kind !== 'size' && d.h.kind !== 'all'); d.from = host.targets(); } const s = host.snap(), snap = s.on !== p.ctrl, one = d.from.length === 1, { h, pivot, yaw } = d, f = common(d.from.map((x) => x.f)), { view } = this.kit, dx = p.x - d.at.x, dy = p.y - d.at.y; let text = '', out = d.now;
     if (h.kind === 'turn') {
       const c = this.point(p, h, pivot, yaw); let deg: number;
       if (c && d.start) { const [a, b] = OTHER[h.axis], loc = (v: Vec3) => { const q = { x: v.x - pivot.x, y: v.y - pivot.y, z: v.z - pivot.z }; if (h.axis === 'y') return Math.atan2(q.x, q.z); const u = q.x * this.dir(a, yaw).x + q.y * this.dir(a, yaw).y + q.z * this.dir(a, yaw).z, w = q.x * this.dir(b, yaw).x + q.y * this.dir(b, yaw).y + q.z * this.dir(b, yaw).z; return h.axis === 'x' ? Math.atan2(w, u) : -Math.atan2(u, w); }; deg = wrap((loc(c) - loc(d.start)) / RAD); } else deg = p.x - d.at.x;
       if (snap) { const from = one ? d.from[0]!.t.rotation[h.axis] : 0; deg = snapTo(from + deg, s.turn) - from; } out = d.from.map((x) => ({ ref: x.ref, t: turned(x.t, h.axis, deg, one ? null : pivot, x.f) })); text = `${de.format(wrap(deg))}°`; d.label = 'Drehen';
     } else if (h.kind === 'size' || h.kind === 'all') {
-      let k = 1; if (h.kind === 'size') { const c = this.point(p, h, pivot, yaw), a = this.dir(h.axis, yaw), len = (v: Vec3) => (v.x - pivot.x) * a.x + (v.y - pivot.y) * a.y + (v.z - pivot.z) * a.z; if (c && d.start && Math.abs(len(d.start)) > 1e-4) k = len(c) / len(d.start); } else k = Math.exp((p.x - d.at.x - (p.y - d.at.y)) / 160);
+      let k = 1; if (h.kind === 'size') k = 1 + view.along(pivot, this.dir(h.axis, yaw), dx, dy) / (view.scaleAt(pivot.x, pivot.y, pivot.z) * LONG); else k = Math.exp((p.x - d.at.x - (p.y - d.at.y)) / 160);
       const base = d.from[0]!.t.scale, axis = h.kind === 'size' ? h.axis : 'x'; if (snap) k = Math.max(s.scale, snapTo(base[axis] * k, s.scale)) / base[axis]; k = Math.max(0.05, k); const v = h.kind === 'all' ? { x: k, y: k, z: k } : { x: 1, y: 1, z: 1, [h.axis]: k }; out = d.from.map((x) => ({ ref: x.ref, t: scaled(x.t, v, one ? null : pivot, x.f) })); text = one ? `${de.format(out[0]!.t.scale[axis])}` : `× ${de.format(k)}`; d.label = 'Größe ändern';
     } else {
-      const c = this.point(p, h, pivot, yaw); if (!c || !d.start) return; const m = { x: c.x - d.start.x, y: c.y - d.start.y, z: c.z - d.start.z }; if (h.kind === 'free') m.y = 0;
+      let m: Vec3; if (h.kind === 'axis') { const a = this.dir(h.axis, yaw), l = view.along(pivot, a, dx, dy); m = { x: a.x * l, y: a.y * l, z: a.z * l }; } else { const c = this.point(p, h, pivot, yaw); if (!c || !d.start) return; m = view.hold(pivot, { x: c.x - d.start.x, y: c.y - d.start.y, z: c.z - d.start.z }, dx, dy); if (h.kind === 'free') m.y = 0; }
       if (snap) { if (h.kind === 'axis' && yaw % 90) { const a = this.dir(h.axis, yaw), l = snapTo(m.x * a.x + m.y * a.y + m.z * a.z, s.move); m.x = a.x * l; m.y = a.y * l; m.z = a.z * l; } else for (const a of AXES) if (Math.abs(m[a]) > 1e-6) m[a] = snapTo(pivot[a] + m[a], s.move) - pivot[a]; }
       out = d.from.map((x) => ({ ref: x.ref, t: moved(x.t, m, x.f) })); const q = one ? out[0]!.t.position : m; text = `${one ? '' : 'Δ '}${f.move.map((a) => `${a.toUpperCase()} ${de.format(q[a])}`).join('  ')}`; d.label = 'Verschieben';
     }
