@@ -41,3 +41,17 @@ Sechs Sessions, die am Bau nicht beteiligt waren, prüfen jede Zeile des Auftrag
 ## Nicht gemessen
 
 - Bildraten auf einer echten Grafikkarte und Firefox: Geprüft wurde in Chromium ohne Grafikkarte.
+
+## Ausgeliefert (30.12.)
+
+- Fassung 83 läuft, der Zugang ist für das eine freigegebene Konto vergeben. Generalprobe des Umstiegs 19 von 19 Schritten, Zugang und Trennung grün.
+
+## Nächste Runde: Filmbearbeitung vereinfachen
+
+| Paket | Aufgabe | Stand |
+|---|---|---|
+| F1 | Rahmen, Bilderleiste, Ansicht „Genau“ aufräumen | in Arbeit |
+| F2 | Kamera und Figuren im Bild | in Arbeit |
+| F3 | Neuer Film, Text, Klang, Stimmung | in Arbeit |
+
+Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
