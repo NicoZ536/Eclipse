@@ -24,7 +24,7 @@ Das Spiel rechnet in der Bodenebene: Kreise, feste Zellen, Körper der Requisite
 | Alle auf einmal | An, Angehalten, Aus; daneben ein Einzelschritt (Alt+A, Alt+O) |
 | Im Bild zeigen | Zustand über dem Kopf, Ziel, Pfad, Wahrnehmung, Erkanntes, Wegenetz (Umschalt+I) |
 | **Wesen** | Liste mit Zustand und Leben. Darunter für die Auswahl: KI, Ziel (Alt+T), Gehen mit Wegpunkten (Alt+M), Versetzen (Alt+G), Heilen, Verdoppeln, Löschen, Freigeben. Dasselbe im Kontextmenü |
-| **Setzen** (N) | Art wählen und ins Bild klicken oder aus der Liste ins Bild ziehen. Stufe, Zahl, Seite, bis zu drei Elite-Eigenschaften, auf Wunsch mit stehender KI. Umschalt+Klick setzt weiter |
+| **Setzen** (N) | Art wählen und ins Bild klicken oder aus der Liste ins Bild ziehen. Stufe, Zahl, Seite, bis zu drei Elite-Eigenschaften, auf Wunsch mit stehender KI. *Fest auf der Karte* legt einen Spawnpunkt an, der im Projekt bleibt; *Bis zum Neustart* setzt nur eine Figur der laufenden Szene. Umschalt+Klick setzt weiter |
 | **Gedanken** | Zustand, Ziel, letzter Angriff mit Begründung, verworfene Fähigkeiten mit Zahlen („zu weit: 5,2 m, reicht 3,5 m“), Chancen der Bosse, wer bemerkt wird, Verlauf der letzten 80 Entscheidungen |
 | **Verhalten** | Fähigkeiten auslösen (sofort oder auf ein angeklicktes Ziel), Zustände, Werte. Hirn, Angriffslust, Wahrnehmung, Abstand, Verfolgung, Reichweite, Abklingzeiten, einzelne Fähigkeiten sperren oder ergänzen; für eine Figur oder die ganze Art |
 | **Arten** | Neue Gegnerart aus einer vorhandenen: Werte, Modell, Einfärbung, Größe, Widerstände, Verhalten, Fähigkeiten, Vorkommen je Gebiet. Vorhandene Arten lassen sich genauso ändern und mit einem Klick zurücksetzen |
