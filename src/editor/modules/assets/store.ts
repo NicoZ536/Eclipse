@@ -11,6 +11,8 @@ import { decode, waveOf } from './waves';
 export class ImportFault extends Error { constructor(m: string) { super(m); this.name = 'ImportFault'; } }
 export const MAX_IMAGE = 4096, MAX_SECONDS = 900;
 
+/** Schriften als `data:`: Die Inhaltsrichtlinie des Servers erlaubt sie nicht als `blob:`. */
+function dataUrl(b: Uint8Array, mime: string): string { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return `data:${mime};base64,${btoa(s)}`; }
 /** Eingeführte Dateien: prüfen, als Dokumente ablegen, dem Spiel ihre Adressen geben. Ein Speicher je Editor, geteilt von Audio und Asset Browser. */
 export class AssetStore {
   readonly section: Section<AssetsData>; readonly bus = new Bus<{ change: void }>(); /** nicht auffindbar: Kennung → Grund */ readonly lost = new Map<string, string>(); private blobs = new Map<string, { url: string; bytes: Uint8Array<ArrayBuffer> }>(); private running = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
@@ -18,7 +20,7 @@ export class AssetStore {
   get files(): Readonly<Record<string, AssetEntry>> { return this.section.data.files; }
   /** Adresse im Browser, sobald die Bytes da sind */ url(id: string): string | undefined { return this.blobs.get(id)?.url; }
   bytesNow(id: string) { return this.blobs.get(id)?.bytes; }
-  private keep(id: string, bytes: Uint8Array<ArrayBuffer>, mime: string) { const old = this.blobs.get(id); if (old) return; this.blobs.set(id, { bytes, url: URL.createObjectURL(new Blob([bytes], { type: mime })) }); this.lost.delete(id); }
+  private keep(id: string, bytes: Uint8Array<ArrayBuffer>, mime: string) { const old = this.blobs.get(id); if (old) return; this.blobs.set(id, { bytes, url: mime === 'font/woff2' ? dataUrl(bytes, mime) : URL.createObjectURL(new Blob([bytes], { type: mime })) }); this.lost.delete(id); }
   private part() { return this.ctx.game.kit?.part<AssetPart>('assets'); }
   /** Reicht dem laufenden Spiel die Adressen aller Dateien des Projekts. */
   private provide() { for (const [id, e] of Object.entries(this.files)) { const url = this.url(id); if (url) this.part()?.provide(id, url); else this.bytes(id, e).then(() => { this.part()?.provide(id, this.url(id)!); this.bus.emit('change', undefined); }, (x) => { if (this.lost.has(id)) return; this.lost.set(id, x.message); this.ctx.log('warn', `Die Datei „${e.name}“ ist nicht auffindbar: ${x.message}`); this.bus.emit('change', undefined); }); } }
