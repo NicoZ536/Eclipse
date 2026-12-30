@@ -4,7 +4,7 @@ Der Editor baut jetzt auch ganz andere Spiele: Name, Figur, Dinge, Spielfelder, 
 
 ## Bedienung
 
-**Neues Spiel:** Startseite oder „Projekt → Neues Spiel …“. Sechs Vorlagen, alle vollständig spielbar: Ganz leer, Action von oben (auch zu zweit), Sammelspiel, Hindernislauf von der Seite, Rätselraum, Turmverteidigung. Danach zeigt der Editor nur Fenster, die zu einem eigenen Spiel passen; „Neues Projekt“ führt zurück zu Eclipse.
+**Neues Spiel:** Startseite oder „Projekt → Neues Spiel …“. Sechs Vorlagen, alle vollständig spielbar: Ganz leer, Action von oben (auch zu zweit), Sammelspiel, Hindernislauf von der Seite, Rätselraum, Turmverteidigung. Danach zeigt der Editor nur Fenster, die zu einem eigenen Spiel passen; „Projekt → Zurück zu Eclipse“ führt zurück; Ungespeichertes lässt sich dabei gleich sichern.
 
 | Fenster | Was es tut |
 |---|---|
@@ -12,6 +12,7 @@ Der Editor baut jetzt auch ganz andere Spiele: Name, Figur, Dinge, Spielfelder, 
 | **Ding** | Aussehen (19 Formen oder eigenes Modell), Körper, Leben, Bewegung, Schießen und Verhalten als Karten („Lässt sich einsammeln“, „Druckplatte“, „Bauplatz“ …) |
 | **Regeln** | Karten für Leben, Zeit, Ziel, Punkte, Wellen, Bestwert, Ohne Kampf …, eigene Werte (auf Wunsch gemerkt), Figur, Spielerzahl, Name, Symbol und Farben |
 | **Menüs bauen** | Bausteine in die Vorschau ziehen; Computer, Telefon quer und Tablet stehen nebeneinander. Werte mit `{punkte}`, Bedingungen, eigenes Aussehen für das Telefon, Übergänge, Klänge. Titel, Ladebild, Pause, Einstellungen, Gewonnen und Verloren sind solche Fenster. |
+| **Bewegungen** | Eigene Bewegungen für Figur und Dinge: im Bild am Arm, Bein, Kopf oder Körper ziehen, Haltungen auf der Zeitleiste ordnen, sechs Anfänge. „Wann … das tut“ legt sie auf Stehen, Laufen, Luft, Schlag, Schuss oder Treffer; der Baustein „Bewegung abspielen“ zeigt sie auf Zuruf. |
 | **Steuerung** | Tasten, Maus, Gamepad, Fingertasten; eigene Aktionen; fünf Kameraarten mit allen Werten |
 | **Texte und Sprachen** | Jede Zeile suchen und ändern, Sprachen anlegen, Lücken zeigen, Tabelle ausgeben und einlesen |
 | **Ausgeben** | Prüft das Spiel und packt ein ZIP, das auf jeder einfachen Webseite und per Doppelklick läuft |
@@ -28,8 +29,8 @@ Jede Karte zeigt unter „Was passiert genau?“ ihren Ablauf. **„Als Blaupaus
 - Zusammenspiel über das Netz in eigenen Spielen. Es gibt nur Mitspieler am selben Gerät.
 - Körper sind gerade Kästen: keine Schrägen, kein Gelände, keine Fahrzeuge, keine Ketten, kein Wasser. Gedrehte Dinge stoßen mit dem Kasten, der sie umschließt.
 - Verfolger gehen um Hindernisse herum (`src/pack/game/ways.ts`, bis 24 m um das Ziel). Sie springen nicht und meiden keine Abgründe.
-- Eigene Modelle stehen starr; Animationen aus der Datei spielt ein eigenes Spiel nicht ab. Figuren bewegen sich mit eingebauten Bewegungen.
-- Filme, Partikel, Wetter und die Fenster für Material und Animation gehören zu Eclipse.
+- Animationen aus einer GLB-Datei laufen von selbst (Namen wie Idle, Walk, Jump) und lassen sich im Fenster „Bewegungen“ zuordnen. Ihre Knochen einzeln zu stellen geht nicht; das können nur die eingebaute Figur und der Körper eines Dings.
+- Filme, Partikel, Wetter und die Fenster für Material und Film gehören zu Eclipse.
 - Musik: drei eingebaute Stücke oder eine eigene Datei.
 - Kein Spielstand mitten im Spielfeld. Gemerkt werden Werte.
 - Eclipse: Übersetzt wird, was in der Oberfläche steht. Texte, die das Bild selbst zeichnet, sowie Sprachaufnahmen bleiben deutsch. Zusammengesetzte Sätze stehen in ihren Teilen im Verzeichnis.
