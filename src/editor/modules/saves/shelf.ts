@@ -17,7 +17,7 @@ export const LOCKED: ReadonlySet<Kind> = new Set<Kind>(['real', 'stored']);
  * beide nur lesend. Einen schreibenden Weg gibt es weder dort noch auf dem Server.
  */
 export class Saves {
-  copies: Entry[] = []; stored: Entry[] = []; real: Entry[] = []; /** warum keine echten Stände zu sehen sind */ realNote = ''; private bodies = new Map<string, SaveBody>(); private kept = new Map<string, ProfileSave>(); private timers = new Map<string, ReturnType<typeof setTimeout>>(); private ears = new Set<() => void>(); /** noch nicht abgelegt */ pending = new Set<string>();
+  copies: Entry[] = []; stored: Entry[] = []; real: Entry[] = []; /** warum keine echten Stände zu sehen sind */ realNote = ''; private bodies = new Map<string, SaveBody>(); private kept = new Map<string, ProfileSave>(); private timers = new Map<string, ReturnType<typeof setTimeout>>(); private ears = new Set<() => void>(); /** noch nicht abgelegt */ pending = new Set<string>(); /** gerade unterwegs zur Ablage */ private sending = new Map<string, Promise<unknown>>();
   private asked = 0; private listed = 0;
   constructor(private ctx: Ctx) {}
   on(fn: () => void) { this.ears.add(fn); return () => void this.ears.delete(fn); } tell() { for (const f of [...this.ears]) f(); }
@@ -47,9 +47,11 @@ export class Saves {
   async putBack(id: string, name: string, body: SaveBody) { this.bodies.set(id, body); await this.ctx.docs.save(id.slice(5), 'save', name, body, { force: true }); await this.refresh(); }
   /** Ändert eine Kopie. Abgelegt wird kurz danach, damit nicht jeder Tastendruck eine Fassung auf dem Server erzeugt. */
   write(id: string, part: Partial<SaveBody>) { if (!id.startsWith('copy:')) throw new Error('Geschützte Spielstände lassen sich nicht ändern.'); const b = this.bodies.get(id); if (!b) return; this.bodies.set(id, { ...b, ...part }); this.pending.add(id); clearTimeout(this.timers.get(id)); this.timers.set(id, setTimeout(() => void this.flush(id).catch((e) => this.ctx.log('error', e.message)), 900)); this.tell(); }
-  async flush(id: string) { clearTimeout(this.timers.get(id)); const b = this.bodies.get(id), e = this.copies.find((x) => x.id === id); if (!b || !e || !this.pending.has(id)) return; this.pending.delete(id); let h; try { h = await this.ctx.docs.save(id.slice(5), 'save', e.name, b, { force: true }); } catch (err) { this.pending.add(id); throw err; } e.savedAt = h.savedAt; this.tell(); }
-  async rename(id: string, name: string) { const b = await this.body(id); await this.ctx.docs.save(id.slice(5), 'save', name.slice(0, 80), b, { force: true }); await this.refresh(); }
-  async remove(id: string) { if (!id.startsWith('copy:')) throw new Error('Geschützte Spielstände lassen sich nicht löschen.'); clearTimeout(this.timers.get(id)); this.pending.delete(id); await this.ctx.docs.remove(id.slice(5)); this.bodies.delete(id); await this.refresh(); }
+  async flush(id: string) { clearTimeout(this.timers.get(id)); const b = this.bodies.get(id), e = this.copies.find((x) => x.id === id); if (!b || !e || !this.pending.has(id)) return; this.pending.delete(id); let h; const sent = this.ctx.docs.save(id.slice(5), 'save', e.name, b, { force: true }); this.sending.set(id, sent); try { h = await sent; } catch (err) { this.pending.add(id); throw err; } finally { if (this.sending.get(id) === sent) this.sending.delete(id); } e.savedAt = h.savedAt; this.tell(); }
+  /** Legt Namen und Stand zusammen ab; ein laufendes Ablegen brächte sonst den alten Namen zurück. */
+  async rename(id: string, name: string) { await this.sending.get(id)?.catch(() => {}); const b = await this.body(id); clearTimeout(this.timers.get(id)); this.pending.delete(id); await this.ctx.docs.save(id.slice(5), 'save', name.slice(0, 80), b, { force: true }); await this.refresh(); }
+  /** Wartet ein laufendes Ablegen ab: Käme es erst nach dem Löschen an, stünde die Kopie wieder da. */
+  async remove(id: string) { if (!id.startsWith('copy:')) throw new Error('Geschützte Spielstände lassen sich nicht löschen.'); clearTimeout(this.timers.get(id)); this.pending.delete(id); await this.sending.get(id)?.catch(() => {}); this.pending.delete(id); await this.ctx.docs.remove(id.slice(5)); this.bodies.delete(id); await this.refresh(); }
 
   /** Lädt einen Stand in den Sandkasten und beginnt am gewünschten Ort. */
   async play(profile: ProfileSave, place: Place | null) { const kit = this.ctx.game.need(); this.part().use(profile); if (!profile.characters.length) return; await kit.start(place?.start ?? { place: 'hub' }); if (place?.at) kit.part<GameplayPart>('gameplay').live.teleport(place.at.x, place.at.z); this.ctx.scene.changed(); this.tell(); }

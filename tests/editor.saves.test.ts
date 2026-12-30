@@ -34,6 +34,11 @@ describe('Spielstand-Editor: Kopien', () => {
     const src = k.part.fresh('Mira', 'guardian'), before = JSON.stringify(src), id = await k.saves.create('Probe', src, 'Test'), b = await k.saves.body(id); const next = structuredClone(b.profile); next.resources.gold = 777; k.saves.write(id, { profile: next }); await k.saves.flush(id); expect(JSON.stringify(src)).toBe(before);
     expect(((await k.docs.read<{ profile: ProfileSave; first: ProfileSave }>(id.slice(5)))!.body).profile.resources.gold).toBe(777); expect((await k.saves.body(id)).first).toEqual(JSON.parse(before)); await k.saves.rename(id, 'Neu'); expect(k.saves.find('neu').id).toBe(id); await k.saves.remove(id); expect(k.saves.copies).toEqual([]);
   });
+  it('bringt eine gelöschte oder umbenannte Kopie nicht durch ein noch laufendes Ablegen zurück', async () => {
+    const save = k.docs.save.bind(k.docs), id = await k.saves.create('Probe', k.part.fresh('Mira', 'guardian'), 'Test'); let go = () => {}; const slow = () => { const gate = new Promise<void>((ok) => { go = ok; }); k.docs.save = (async (...a: Parameters<typeof save>) => { k.docs.save = save; await gate; return save(...a); }) as typeof save; };
+    slow(); k.saves.write(id, { note: 'eins' }); let sent = k.saves.flush(id); const named = k.saves.rename(id, 'Neu'); go(); await Promise.all([sent, named]); expect(k.saves.copies.map((c) => c.name)).toEqual(['Neu']);
+    slow(); k.saves.write(id, { note: 'zwei' }); sent = k.saves.flush(id); const gone = k.saves.remove(id); go(); await Promise.all([sent, gone]); await k.saves.refresh(); expect(k.saves.copies).toEqual([]); expect(k.saves.pending.size).toBe(0);
+  });
   it('lässt geschützte Stände nicht ändern oder löschen', async () => { expect(() => k.saves.write('real:3', {})).toThrow('Geschützte'); expect(() => k.saves.write('stored:main', {})).toThrow('Geschützte'); await expect(k.saves.remove('real:3')).rejects.toThrow('Geschützte'); });
   it('spricht mit dem Server über echte Stände nur lesend und macht selbst keine Netzaufrufe', async () => {
     const src = ['game', 'shelf', 'index'].map((f) => readFileSync(new URL(`../src/editor/modules/saves/${f}.ts`, import.meta.url), 'utf8')).join('\n'); expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB/);
