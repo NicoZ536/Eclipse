@@ -39,6 +39,7 @@ const relLast = (keys: readonly PartKey[], t: number, h: Hold): Rel => { for (le
 /** Gibt ein Teil an einen anderen Halt. `snug`: in die Lage `at` hinein, sonst bleibt es, wo es ist */
 export function giveTo(l: PartTrack[], part: string, to: Hold, m: Meter, snug: Rel | null, hands: Hand[] = []): void {
   const t = open(l, part), was = nowKey(l, part, m.t), more = hands.length ? { hands } : {}; if (!snug) { put(t, { t: m.t, to, ...(m.rel(to) ?? REL), ...(sameHold(to, was.to) || m.timeless ? {} : { stay: true as const }), ...more }, m.near); return; }
+  /* Es liegt frei: Die Hand geht hin und holt es */ if (isFree(was.to) && !m.timeless && m.t > 0.02 && handOf(part, to)) { put(t, { t: m.t, to, ...snug, stay: true, back: m.grab ?? GRAB, glide: m.grab ?? GRAB, ...more }, m.near); return; }
   /* Am Anfang gibt es noch keinen Weg dorthin: Dann ist es von Beginn an da */ put(t, { t: m.t, to, ...snug, ...(m.timeless || m.t < 0.02 ? {} : { glide: Math.min(m.glide ?? GLIDE, m.t) }), ...more }, m.near);
 }
 /** Neue Lage aus dem Bild oder aus einem Zahlenfeld, am jetzigen Halt. `from`: So weit zurück beginnt der Weg dorthin, falls es noch keinen gibt */

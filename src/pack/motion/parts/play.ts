@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { RiggedFigure } from '../../../render/figures/figure';
-import { type FigureParts, type Hand, type Hold, type PartKey, type PartTrack, GLIDE, glideAt, handAt, holdAt, homeHand, isMoving, keyAt, pathAt, sameHold, trackOfLook, untouchable } from '../../shape/parts';
+import { type FigureParts, type Hand, type Hold, type PartKey, type PartTrack, GLIDE, glideAt, grabs, handAt, holdAt, homeHand, isMoving, keyAt, pathAt, sameHold, trackOfLook, untouchable } from '../../shape/parts';
 import { type Local, reach } from '../skeleton';
 import { Dress } from './dress';
 import { type FoundPart, type Parted, findPart, partsOf } from './find';
@@ -12,9 +12,12 @@ import { type Frame, against, alike, blend, copyOf, frame, ofMatrix, ofRel, turn
 
 /** Spuren einer Quelle zu einer Zeit. `fixed`: Freie Lagen zählen im Raum der Bühne, sonst gegen die Figur im Augenblick des Wechsels */
 export interface Course { id: string; tracks: readonly PartTrack[]; t: number; /** Gewicht 0..1 */ w: number; fixed?: boolean }
-interface State { /** Spuren, zu denen er gehört */ of: unknown; t: number; i: number; /** Lage am neuen Halt im Augenblick des Wechsels, je Schlüssel */ stuck: Map<number, Frame>; /** Figur in der Welt, als ein freier Weg begann */ roots: Map<number, Frame>; /** letzte Lage in der Welt */ last: Frame | null }
+interface State { /** Spuren, zu denen er gehört */ of: unknown; t: number; i: number; /** Lage am neuen Halt im Augenblick des Wechsels, je Schlüssel */ stuck: Map<number, Frame>; /** … und in der Welt */ stood: Map<number, Frame>; /** Figur in der Welt, als ein freier Weg begann */ roots: Map<number, Frame>; /** letzte Lage in der Welt */ last: Frame | null }
 const q = new THREE.Quaternion(), v = new THREE.Vector3(), ONE = frame();
+const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+/** So weit (rad) beugt sich der Rumpf nach einem Teil */ const LEAN = 0.62;
 /** Ab hier gilt eine Lage als unverändert */ const SAME = 1e-7;
+/** Der Editor reicht nach jeder Änderung eine Kopie herein; nur wenn sich an diesem Teil etwas geändert hat, zählt sie als neu. */ const texts = new WeakMap<object, string>(), textOf = (k: readonly PartKey[]) => { let s = texts.get(k); if (s === undefined) texts.set(k, (s = JSON.stringify(k))); return s; }, sameKeys = (a: readonly PartKey[], b: readonly PartKey[]) => a.length === b.length && textOf(a) === textOf(b);
 export interface Placed { part: FoundPart; /** jetzige Lage im Raum der Figur */ now: Frame; /** Lage ohne eigene Schlüssel */ home: Frame; hidden: boolean; /** führende Hände */ hands: Partial<Record<Hand, number>> }
 
 export class PartRig {
@@ -51,16 +54,18 @@ export class PartRig {
   /** erster Schlüssel des zusammenhängenden Wegs am selben Halt */ private runOf(keys: readonly PartKey[], i: number) { let n = i; while (n > 0 && sameHold(keys[n - 1]!.to, keys[i]!.to)) n--; return n; }
   /** Lage, die Schlüssel `i` dem Teil zur Zeit `t` gibt */
   private value(c: Course, st: State, keys: readonly PartKey[], i: number, t: number, home: Frame): Frame {
-    if (i < 0) return home; const run = this.runOf(keys, i), h = this.holder(keys[i]!.to, home, st, run, c); if (!h) return home; const first = st.stuck.get(run) ?? null, x = pathAt(keys, i, t, first && { p: first.p.toArray(), r: [0, 0, 0], s: first.s });
+    if (i < 0) return home; const run = this.runOf(keys, i), h = this.holder(keys[i]!.to, home, st, run, c); if (!h) return home;
+    /* Abholen: Der Weg führt durch den Raum. Am drehenden Leib gerechnet schwänge ein fernes Teil wie an einer langen Stange. */ const g = keys[run]!, stood = st.stood.get(run); if (stood && g.back) { const n = keys[run + 1], end = n && sameHold(n.to, g.to) && n.t < g.t + g.back ? n : null, to = end ? end.t : g.t + g.back; if (t < to) return blend(this.toFigure(stood), under(h, ofRel(end ?? g)), smooth((t - g.t) / (to - g.t))); }
+    const first = st.stuck.get(run) ?? null, x = pathAt(keys, i, t, first && { p: first.p.toArray(), r: [0, 0, 0], s: first.s });
     if (!first && x.s === 1 && !x.p.some(Boolean) && !x.a.some(Boolean) && !x.b.some(Boolean)) return h; /* genau dort: nichts zu rechnen, nichts zu runden */
     /* Die Drehung beim Wechsel steht als Quaternion fest: Über Winkel geführt verlöre sie Genauigkeit */ const turn = (r: PartKey['r'], here: boolean) => (here && first ? first.q.clone() : turnOf(r)), k = keys[run]!, split = !!first && t < (keys.length > run + 1 && sameHold(keys[run + 1]!.to, k.to) ? Math.min(keys[run + 1]!.t, k.t + (k.back ?? Infinity)) : k.t + (k.back ?? Infinity)), a = turn(x.a, split), b = split && x.a === x.b ? a : turn(x.b, false);
     return under(h, { p: new THREE.Vector3(...x.p), q: x.k > 0 ? a.slerp(b, x.k) : a, s: x.s });
   }
   private step(c: Course, track: PartTrack, home: Frame): { f: Frame; hide: boolean; hands: Partial<Record<Hand, { w: number; key: PartKey }>> } {
-    const { keys } = track, id = `${c.id}|${track.part}`; let st = this.states.get(id); if (st && (c.t < st.t - 1e-5 || st.of !== track.keys)) { this.states.delete(id); st = undefined; } const fresh = !st; if (!st) this.states.set(id, (st = { of: track.keys, t: c.t, i: -1, stuck: new Map(), roots: new Map(), last: null })); const i = keyAt(keys, c.t);
+    const { keys } = track, id = `${c.id}|${track.part}`; let st = this.states.get(id); if (st && st.of !== keys && sameKeys(st.of as readonly PartKey[], keys)) st.of = keys; if (st && (c.t < st.t - 1e-5 || st.of !== keys)) { this.states.delete(id); st = undefined; } const fresh = !st; if (!st) this.states.set(id, (st = { of: keys, t: c.t, i: -1, stuck: new Map(), stood: new Map(), roots: new Map(), last: null })); const i = keyAt(keys, c.t);
     for (let j = st.i + 1; j <= i; j++) {
       const k = keys[j]!; if (!k.stay || sameHold(k.to, holdAt(keys, j - 1).to)) continue; /* Mitten hineingesprungen: Dann gilt die gespeicherte Lage */ if (fresh && c.t - k.t > 0.06) continue;
-      let was = this.value(c, st, keys, j - 1, k.t, home); if (st.last && c.t > st.t) was = blend(this.toFigure(st.last), was, Math.min(1, Math.max(0, (k.t - st.t) / (c.t - st.t)))); const h = this.holder(k.to, home, st, j, c); if (h) st.stuck.set(j, against(h, was));
+      let was = this.value(c, st, keys, j - 1, k.t, home); if (st.last && c.t > st.t) was = blend(this.toFigure(st.last), was, Math.min(1, Math.max(0, (k.t - st.t) / (c.t - st.t)))); const h = this.holder(k.to, home, st, j, c); if (h) { st.stuck.set(j, against(h, was)); st.stood.set(j, this.toWorld(was)); }
     }
     let f = this.value(c, st, keys, i, c.t, home); const g = glideAt(keys, i, c.t); if (g > 0) f = blend(f, this.value(c, st, keys, i + 1, keys[i + 1]!.t, home), g); st.i = i; st.t = c.t; st.last = this.toWorld(f);
     const hands: Partial<Record<Hand, { w: number; key: PartKey }>> = {}; for (const h of ['R', 'L'] as const) { const x = handAt(track.part, keys, i, c.t, h); if (x) hands[h] = x; } return { f, hide: !!holdAt(keys, i).hide, hands };
@@ -87,10 +92,15 @@ export class PartRig {
     const inFist = against(this.boneFrame(w), palm); if (part.kind === 'weapon') { /* zweite Hand am Griff, ein Stück hinter der ersten */ const o = (this.fig as unknown as { opts?: { grip2?: number } }).opts; return under({ p: new THREE.Vector3(0, 0, o?.grip2 ?? -0.12), q: new THREE.Quaternion(), s: 1 }, inFist); }
     /* sonst fasst die Hand das Stück dort an, wo sie ihm am nächsten ist */ const near = against(now, palm), k = this.fig.S.s[h]! / (now.s || 1), half = part.hi.map((x, i) => Math.max(0.01, (x - part.lo[i]!) / 2)), c = part.hi.map((x, i) => (x + part.lo[i]!) / 2 - part.at[i]!); near.p.set(...([near.p.x, near.p.y, near.p.z].map((x, i) => Math.min(c[i]! + half[i]!, Math.max(c[i]! - half[i]!, x))) as [number, number, number])).addScaledVector(v.set(0, 1, 0).applyQuaternion(near.q), S.palm * k); return near;
   }
+  /** Fehlt dem Arm noch ein Stück, beugt sich der Rumpf hin, höchstens so weit, wie man es im Stehen tut */
+  private lean(L: Local, h: Hand, to: THREE.Vector3) {
+    const { S } = this.fig, r = S.rig, arm = r.index.get(`arm${h}`), hip = r.index.get('hips'), bones = ['spine', 'chest'].flatMap((n) => r.index.get(n) ?? []); if (arm === undefined || hip === undefined || !bones.length) return; const long = (S.p[r.id(`fore${h}`)]!.distanceTo(S.p[arm]!) + S.p[r.id(`hand${h}`)]!.distanceTo(S.p[r.id(`fore${h}`)]!)) * 0.985; let left = LEAN;
+    for (let n = 0; n < 4 && left > 1e-4; n++) { const gap = S.p[arm]!.distanceTo(to) - long; if (gap <= 0) return; const from = S.p[arm]!.clone().sub(S.p[hip]!), want = to.clone().sub(S.p[hip]!), axis = new THREE.Vector3().crossVectors(from, want); if (axis.lengthSq() < 1e-8) return; axis.normalize(); const by = Math.min(left, gap / Math.max(0.1, from.length())); left -= by; L.read(); for (const b of bones) { const up = r.parent[b]!; /* um die Achse im Raum der Figur, je Wirbel ein Teil */ q.setFromAxisAngle(v.copy(axis).applyQuaternion(S.q[up]!.clone().invert()), by / bones.length); L.q[b]!.premultiply(q); L.hot[b] = 1; } L.write(); L.hot.fill(0); }
+  }
   /** So weit (m) kam eine Hand zuletzt nicht an ihr Teil heran */ readonly missed: Partial<Record<Hand, number>> = {};
   /** Zieht die Hände an ihre Teile. Reicht der Arm nicht, streckt er sich, ohne länger zu werden. */
   private grab(L: Local, part: FoundPart, home: Frame, now: Frame, hands: Placed['hands'], lead: Partial<Record<Hand, PartKey>>) {
-    const { S } = this.fig; for (const h of ['R', 'L'] as const) { const w = hands[h] ?? 0, i = S.rig.index.get(`hand${h}`); if (w <= 0 || i === undefined || S.rig.kind !== 'biped') continue; const own = lead[h]?.grip?.[h], to = under(now, own ? { p: new THREE.Vector3(...own.p), q: turnOf(own.r), s: 1 } : this.gripOf(part, h, now, home)), p = S.p[i]!.clone().lerp(to.p, w), turn = S.q[i]!.clone().slerp(to.q, w); if (p.distanceTo(S.p[i]!) < SAME && 1 - Math.abs(turn.dot(S.q[i]!)) < 1e-12) continue; L.read(); reach(L, `hand${h}`, p, turn); L.hot.fill(0); this.missed[h] = S.p[i]!.distanceTo(p); }
+    const { S } = this.fig; for (const h of ['R', 'L'] as const) { const w = hands[h] ?? 0, i = S.rig.index.get(`hand${h}`); if (w <= 0 || i === undefined || S.rig.kind !== 'biped') continue; const key = lead[h], own = key?.grip?.[h], fist = key?.to.k === 'bone' && !key.to.who && grabs(part.id, key) === h ? S.rig.index.get(key.to.id!) : undefined, /* Holt sie es in ihre Faust, greift sie schon so, wie es dort liegen wird */ to = under(now, own ? { p: new THREE.Vector3(...own.p), q: turnOf(own.r), s: 1 } : fist !== undefined ? against(under(this.boneFrame(fist), ofRel(key!)), this.boneFrame(i)) : this.gripOf(part, h, now, home)), p = S.p[i]!.clone().lerp(to.p, w), turn = S.q[i]!.clone().slerp(to.q, w); if (p.distanceTo(S.p[i]!) < SAME && 1 - Math.abs(turn.dot(S.q[i]!)) < 1e-12) continue; this.lean(L, h, p); L.read(); reach(L, `hand${h}`, p, turn); L.hot.fill(0); this.missed[h] = S.p[i]!.distanceTo(p); }
   }
 
   // ---- Bild

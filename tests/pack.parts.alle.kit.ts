@@ -21,7 +21,7 @@ import { Abilities, Classes, Companions, Enemies, Summons } from '../src/sim/reg
 import '../src/sim/content';
 
 const Q = qualityFor('medium'), ids = [...Object.keys(HERO_MODELS), ...Object.keys(MODELS)], abilities = (id: string): string[] => (Classes.find(id) ? Abilities.all().filter((a) => a.classId === id).map((a) => a.id) : [...(Enemies.find(id)?.abilities ?? Companions.find(id)?.abilities ?? Summons.find(id)?.abilities ?? [])]);
-const make = (id: string) => createFigure({ ...IDLE_ACTOR, defId: id, look: CARRY_LOOK(id), stats: { maxHp: 1 } } as never, Q) as RiggedFigure, STEP = 1 / 60;
+const make = (id: string) => createFigure({ ...IDLE_ACTOR, defId: id, look: CARRY_LOOK(id), stats: { maxHp: 1 } } as never, Q) as RiggedFigure, STEP = 1 / 60, soft = (x: number) => { const k = Math.min(1, x); return k * k * (3 - 2 * k); };
 export function sweep(shard: number, of: number): void {
   describe(`Teile aller Figuren, Teil ${shard + 1}`, () => {
     for (const id of ids.filter((_, i) => i % of === shard)) it(id, () => {
@@ -40,7 +40,7 @@ export function sweep(shard: number, of: number): void {
           b.seek(t); const now = some.map((p) => both(p.id)); some.forEach((p, k) => {
             const [free, held] = now[k]!, [free0, held0] = was[k]!, d = apart(held, held0), own = apart(free, free0), name = `${move} ${p.id} bei ${t.toFixed(3)} s`; if (t <= off + 1e-6) { const e = apart(free, held); expect(e.m, `${name}: noch fest`).toBeLessThan(0.001); expect(e.deg, name).toBeLessThan(0.1); }
             else if (t - STEP < off) { /* im Bild des Lösens geht das Teil höchstens so weit wie ohne Lösen */ expect(d.m, `${name}: Lösen`).toBeLessThan(own.m + 0.001); expect(d.deg, name).toBeLessThan(own.deg + 0.1); } else if (t <= on + 1e-6) { expect(d.m, `${name}: steht`).toBeLessThan(0.001); expect(d.deg, name).toBeLessThan(0.1); }
-            else if (t - STEP < on) { expect(d.m, `${name}: Greifen`).toBeLessThan(own.m + 0.001 + 0.03 * apart(held0, free).m); } else if (t > on + len * 0.2 + STEP) { const e = apart(free, held); expect(e.m, `${name}: wieder da`).toBeLessThan(0.001); expect(e.deg, name).toBeLessThan(0.1); }
+            else if (t - STEP < on) { expect(d.m, `${name}: Greifen`)./* höchstens der weiche Anfang des Wegs zur Hand */ toBeLessThan(0.001 + soft(STEP / (len * 0.2)) * apart(held0, free).m); } else if (t > on + len * 0.2 + STEP) { const e = apart(free, held); expect(e.m, `${name}: wieder da`).toBeLessThan(0.001); expect(e.deg, name).toBeLessThan(0.1); }
           }); was = now;
         }
       } finally { m.set({ clips: {}, names: {} }); m.hook(false, 'lauf'); }

@@ -1,0 +1,57 @@
+/** Oberfläche von „Teile bewegen“: der Schalter mit drei Worten im Bild und die Liste der Teile. Beides ist in Bewegung, Film, Werkstatt und Szene dasselbe. */
+import './parts.css';
+import type { Hand, Hold } from '../../../pack/shape/parts';
+import type { Ctx } from '../../core/module';
+import { checkbox, numberInput } from './controls';
+import { button, clear, h, iconButton } from '../../ui/dom';
+import { icon } from '../../ui/icons';
+import { LINE, type MenuItem, openMenu } from '../../ui/menu';
+import { openPicker } from '../../ui/picker';
+import { type PartsDesk, partsDesk } from './desk';
+import type { Mode } from './model';
+import { SEATS } from './names';
+import { otherFigure, otherModel } from './shelf';
+
+const HANDS: Record<Hand, string> = { R: 'Rechte Hand', L: 'Linke Hand' };
+const fail = (ctx: Ctx, e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e));
+/** Führt etwas aus; geht es nicht, steht der Grund neben dem Bild */
+const go = (d: PartsDesk, f: () => unknown) => { const no = (e: unknown) => { d.ctx.dialogs.toast(e instanceof Error ? e.message : String(e)); fail(d.ctx, e); }; try { const r = f(); if (r instanceof Promise) r.catch(no); } catch (e) { no(e); } };
+
+/** Wohin sich das gewählte Teil geben lässt */
+export function giveMenu(d: PartsDesk): MenuItem[] {
+  const n = d.now(), p = d.part!, id = d.chosen!, home = p.found.find((x) => x.id === id), bones = new Set(p.bones()), seat = d.seat!, to = (h: Hold, how: 'snug' | 'there' = 'snug') => () => go(d, () => d.give(h, how)), at = (h: Hold) => !!n && n.key.to.k === h.k && (n.key.to.id ?? '') === (h.id ?? '') && !n.key.to.who, own = id === 'wpnR' ? 'R' : id === 'wpnL' ? 'L' : null;
+  const hand = (x: Hand): MenuItem => ({ label: HANDS[x], icon: 'hand', checked: own === x ? at({ k: 'home' }) : at({ k: 'bone', id: `wpn${x}` }), run: to(own === x ? { k: 'home' } : { k: 'bone', id: `wpn${x}` }) }), others = seat.others?.() ?? [], more = d.rows().filter((r) => r.id !== id && !r.small);
+  return [...(p.hands().length ? [hand('R'), hand('L'), { label: 'Beide Hände', icon: 'hand', hint: 'Beide Hände greifen das Teil und folgen ihm', run: () => go(d, () => d.lead(['R', 'L'])) }] : []), ...(own ? [] : [{ label: 'An seinen Platz', icon: 'undo', checked: at({ k: 'home' }), run: to({ k: 'home' }) }]), LINE,
+    { label: 'Körperteil', icon: 'person', items: SEATS.filter(([b]) => bones.has(b)).map(([b, name]) => ({ label: name.replace(/^./, (c) => c.toUpperCase()), checked: at({ k: 'bone', id: b }), hint: 'Bleibt, wo es gerade ist, und geht von hier an mit', run: to({ k: 'bone', id: b }, 'there') })) }, ...(more.length ? [{ label: 'Anderes Teil', icon: 'link', items: more.slice(0, 24).map((r) => ({ label: r.name, checked: at({ k: 'part', id: r.id }), run: to({ k: 'part', id: r.id }, 'there') })) }] : []),
+    ...(others.length ? [{ label: 'Andere Figur', icon: 'person', items: others.map((o) => ({ label: o.name, items: (['R', 'L'] as const).map((x) => ({ label: HANDS[x], run: to({ k: 'bone', id: `wpn${x}`, who: o.who }) })) })) }] : []), LINE, { label: 'Frei im Raum', icon: 'move', checked: at({ k: 'world' }), hint: 'Bleibt genau hier stehen', run: () => go(d, () => d.mode('stay')) }, ...(home || n?.extra ? [{ label: 'Geht mit der Figur, ohne Halt', run: to({ k: 'body' }, 'there') }] : [])];
+}
+function moreMenu(d: PartsDesk): MenuItem[] {
+  const n = d.now()!, { ctx } = d; return [{ label: n.key.hide ? 'Einblenden' : 'Ausblenden', icon: n.key.hide ? 'eye' : 'eyeoff', run: () => go(d, () => d.show(!!n.key.hide)) }, { label: 'Umbenennen …', icon: 'edit', run: () => go(d, async () => { const x = await ctx.dialogs.prompt({ title: 'Teil umbenennen', label: 'Name', value: d.name() }); if (x?.trim()) d.rename(x.trim()); }) }, ...(d.seat!.timeless || n.extra ? [] : [{ label: 'Schlüssel hier setzen', icon: 'plus', hint: 'Hält fest, wo das Teil gerade ist', run: () => go(d, () => d.key()) }]), LINE,
+    ...(n.extra ? [] : [{ label: 'Austauschen …', icon: 'reload', hint: 'Zeigt hier ein anderes Modell, überall im Spiel', run: () => go(d, async () => { const m = await otherModel(ctx, 'Wodurch? Schwert, Laterne, eigenes Modell …'); if (m) d.swap(m.from); }) }, ...(d.swapped ? [{ label: 'Eigenes Modell zurück', icon: 'undo', run: () => go(d, () => d.swap(null)) }] : []), { label: 'Anderer Figur geben …', icon: 'person', hint: 'Hängt eine Kopie an dieselbe Stelle einer anderen Figur, überall im Spiel', run: () => go(d, async () => { const f = await otherFigure(ctx, d.seat!.figure); if (!f) return; d.share(f.id); ctx.dialogs.toast(`${f.name} trägt jetzt auch: ${d.name()}. Zu sehen, sobald du ${f.name} öffnest, und überall im Spiel.`, 'good'); }) }]),
+    { label: 'Als eigenen Gegenstand ablegen …', icon: 'cube', hint: 'Legt eine Kopie in „Dateien“; in der Werkstatt lässt sie sich verändern', run: () => go(d, () => ctx.commands.run('parts.keep')) }, LINE, { label: n.extra ? 'Entfernen' : 'Wie im Spiel', icon: n.extra ? 'trash' : 'undo', danger: true, hint: n.extra ? 'Nimmt das zusätzliche Teil wieder ab' : 'Verwirft alles, was du hier mit diesem Teil gemacht hast', run: () => go(d, () => d.reset()) }];
+}
+
+/** Schalter im Bild: erscheint, sobald ein Teil gewählt ist */
+export function mountStrip(ctx: Ctx): void {
+  const d = partsDesk(ctx), el = h('div.pt-strip', { role: 'toolbar', 'aria-label': 'Gewähltes Teil', hidden: true }), foot = h('small.pt-state', { 'aria-live': 'polite' }), warn = h('small.pt-warn', { role: 'status' }); let key = '', placed = false;
+  const draw = () => {
+    const n = d.now(), id = d.chosen; el.hidden = !n; if (!n || !id) { key = ''; return; } if (!placed && ctx.viewport) { ctx.viewport.stage.append(el); placed = true; } const own = d.part!.hands().length > 0, now = JSON.stringify([id, d.name(), n.mode, n.word, n.key.hide, d.tool, d.seat!.key, own, n.extra]); foot.textContent = foot.title = n.hold; const w = d.warning(); warn.textContent = w; warn.hidden = !w; if (now === key) return; key = now;
+    const word = (m: Mode, label: string, hint: string) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(n.mode === m), title: hint, onclick: () => go(d, () => d.mode(m)) }, label), pic = n.extra ? null : d.part!.picture(id);
+    clear(el, h('div.pt-line', h('span.pt-who', pic ? h('img', { src: pic, alt: '' }) : icon('cube'), h('span.pt-name', h('b', { title: d.name() }, d.name()), foot)), h('span.pt-switch', { role: 'radiogroup', 'aria-label': 'Woran hängt das Teil?' }, word('with', n.word, 'Das Teil geht mit. Liegt es frei, holt die Hand es wieder ab.'), word('stay', 'Bleibt, wo es ist', 'Das Teil bleibt genau hier stehen, was die Figur auch tut'), own ? word('lead', 'Hand folgt', 'Zieh am Teil: Hand und Arm gehen mit') : null)),
+      h('div.pt-line', button('Geben an', (e) => openMenu(giveMenu(d), e.clientX, e.clientY), { icon: 'hand', title: 'In die andere Hand, an den Gürtel, an ein anderes Teil …' }), button('Boden', (e) => openMenu([{ label: 'In den Boden stecken', icon: 'pin', hint: 'Die Spitze steckt neben der Figur im Boden', run: () => go(d, () => d.ground('stick')) }, { label: 'Auf den Boden legen', icon: 'minus', hint: 'Liegt flach neben der Figur', run: () => go(d, () => d.ground('lay')) }], e.clientX, e.clientY), { title: 'In den Boden stecken oder hinlegen' }), h('span.ed-seg', ...(['pos', 'rot', 'size'] as const).map((t) => iconButton({ pos: 'move', rot: 'rotate', size: 'scale' }[t], { pos: 'Verschieben: an den Pfeilen ziehen', rot: 'Drehen: an den Ringen ziehen', size: 'Größe ändern' }[t], () => { d.tool = t; }, { active: d.tool === t }))), iconButton('more', 'Mehr: ausblenden, austauschen, weitergeben, zurücksetzen', (e) => openMenu(moreMenu(d), e.clientX, e.clientY)), iconButton('close', 'Teil loslassen (Esc)', () => d.choose(null))), warn);
+  };
+  let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; draw(); }); }; d.bus.on('change', soon); let n = 0; ctx.game.on('frame', () => { if (d.chosen && ++n % 12 === 0) soon(); });
+}
+
+/** Liste der Teile mit Bild und Namen, zum Einbauen in jede Seitenspalte. Rückgabe: Auffrischen und Aufräumen */
+export function partsList(ctx: Ctx, o: { intro?: string } = {}): { el: HTMLElement; draw(): void; dispose(): void } {
+  const d = partsDesk(ctx), grid = h('div.pt-list'), rest = h('details.pt-rest'), values = h('div.pt-values'), el = h('div.pt', o.intro ? h('p.pt-intro', o.intro) : null, grid, rest, values); let key = '', open = false, seen: IntersectionObserver | null = null;
+  const pics = () => { seen?.disconnect(); seen = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { const b = x.target as HTMLElement; seen!.unobserve(b); const src = b.dataset.part ? d.part?.picture(b.dataset.part) : null; if (src) b.querySelector('.pt-pic')?.replaceChildren(h('img', { src, alt: '' })); } }); for (const b of el.querySelectorAll('.pt-chip')) seen.observe(b); };
+  const nums = () => { const n = d.now(); if (!n) { clear(values); return; } const set = (k: 'p' | 'r', i: number) => (v: number) => go(d, () => { const r = structuredClone(d.values()); r[k][i] = v; d.set(r, k === 'p' ? 'Ort ändern' : 'Drehung ändern', `${k}${i}`); }), line = (label: string, k: 'p' | 'r', unit: string, step: number) => h('div.pt-num', h('span', label), ...[0, 1, 2].map((i) => numberInput({ get: () => d.values()[k][i]!, set: set(k, i), step, label: `${label} ${'XYZ'[i]}` })), h('small', unit)); clear(values, h('h4', `${d.name()}: ${n.hold}`), line('Ort', 'p', 'm', 0.01), line('Drehung', 'r', '°', 1), h('div.pt-num', h('span', 'Größe'), numberInput({ get: () => Math.round(d.values().s * 100), set: (v: number) => go(d, () => d.set({ ...d.values(), s: Math.max(1, v) / 100 }, 'Größe ändern', 's')), step: 1, label: 'Größe' }), h('small', '%')), checkbox('Sichtbar', !n.key.hide, (on) => go(d, () => d.show(on)))); };
+  const draw = () => {
+    const l = d.rows(), chosen = d.chosen, now = JSON.stringify([d.seat?.key, l, chosen]); if (now === key) return; key = now; const chip = (r: (typeof l)[number]) => h('button.pt-chip', { type: 'button', 'aria-pressed': String(r.id === chosen), title: `${r.name}${r.hidden ? ', ausgeblendet' : ''}. Klick wählt es, danach steht der Schalter im Bild.`, 'data-part': r.extra ? '' : r.id, onclick: () => d.choose(r.id === chosen ? null : r.id), class: `${r.away ? 'away' : ''} ${r.hidden ? 'off' : ''}` }, h('span.pt-pic', icon(r.extra ? 'plus' : 'cube')), h('span', r.name)), big = l.filter((r) => !r.small || r.own || r.id === chosen), small = l.filter((r) => !big.includes(r));
+    clear(grid, ...big.map(chip), l.length ? h('button.pt-chip.add', { type: 'button', title: 'Hängt einen Gegenstand, ein Ding der Karte oder ein eigenes Modell an die Figur', onclick: () => go(d, async () => { const m = await otherModel(ctx, 'Was kommt dazu?'); if (m) d.attach(m.from, m.name); }) }, h('span.pt-pic', icon('plus')), h('span', 'Teil anhängen …')) : h('p.pt-intro', d.seat ? 'Diese Figur besteht aus einem Stück.' : 'Öffne zuerst eine Figur.')); rest.hidden = !small.length; clear(rest, h('summary', `Kleine Stücke (${small.length})`), h('div.pt-list', ...small.map(chip))); (rest as HTMLDetailsElement).open = open; rest.ontoggle = () => { open = (rest as HTMLDetailsElement).open; }; nums(); pics();
+  };
+  const off = d.bus.on('change', draw); draw(); return { el, draw, dispose() { off(); seen?.disconnect(); } };
+}
+export { openPicker };

@@ -1,6 +1,7 @@
 import { type ClipDoc, type ClipEvent, type ClipLayer, type ClipTarget, type EventKind, type PoseDoc, type Prop, PROPS, blankClip, checkClip, forbidden, shape } from '../../../pack/shape/clips';
 import type { Ease } from '../../../pack/shape/keys';
-import { retimeParts } from '../../../pack/shape/parts';
+import { type PartTrack, retimeParts } from '../../../pack/shape/parts';
+import { isRow as isPart, picked as partKeys } from '../parts/model';
 import { Bus } from '../../core/bus';
 import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
@@ -67,9 +68,9 @@ export class Editor {
   // ---- Ändern
   /** Gibt den Stand an die Vorschau weiter: Projekt, dazu der gerade bearbeitete Clip. */
   sync() {
-    const p = this.part; if (p) { const d = this.doc, data = this.section.data; p.motion.set(this.draft && this.id ? { ...data, clips: { ...data.clips, [this.id]: this.draft } } : data); if (this.layer && !this.shown?.layers?.some((l) => l.id === this.layer)) this.layer = null; p.target = d && this.id ? { id: this.id, doc: d, ...(this.layer ? { layer: this.layer } : {}) } : null; { const w = this.shown; p.beats = w && !this.thing ? P.posesOf(w).map((x) => x.t) : []; if (w && w.clock === 'sec' && this.pick?.move === 'idle') p.stretch(w.dur); } p.editable = !!this.pick && !(d && d.tracks.length && d.tracks.every((t) => t.lock)); if (d && p.showing && !this.pick?.move && !this.thing) { if (Math.abs(p.showing.dur - d.dur) > 1e-6) p.free(this.id, d); } p.refresh(); if (this.thing && this.id) p.hold(this.id, this.objTime); } this.keys = this.still(this.keys); this.bus.emit('change', undefined);
+    const p = this.part; if (p) { const d = this.doc, data = this.section.data; p.motion.set(this.draft && this.id ? { ...data, clips: { ...data.clips, [this.id]: this.draft } } : data); if (this.layer && !this.shown?.layers?.some((l) => l.id === this.layer)) this.layer = null; p.target = d && this.id ? { id: this.id, doc: d, ...(this.layer ? { layer: this.layer } : {}) } : null; { const w = this.shown; p.beats = w && !this.thing ? P.posesOf(w).map((x) => x.t) : []; if (w && w.clock === 'sec' && this.pick?.move === 'idle') p.stretch(w.dur); } p.editable = !!this.pick && !(d && d.tracks.length && d.tracks.every((t) => t.lock)); if (d && p.showing && !this.pick?.move && !this.thing) { if (Math.abs(p.showing.dur - d.dur) > 1e-6) p.free(this.id, d); } p.refresh(); if (this.thing && this.id) p.hold(this.id, this.objTime); /* Teile bleiben beim Wechsel, wo sie dann wirklich sind: Hat sich davor etwas geändert, läuft die Bewegung noch einmal bis hierher */ else if (!this.draft && this.shown?.parts?.length) p.replay(); } this.keys = this.still(this.keys); this.bus.emit('change', undefined);
   }
-  /** Verweise, die es noch gibt */ private still(l: readonly Ref[]): Ref[] { const d = this.face; if (!d || !l.length) return []; return l.filter((k) => (k.row === M.EVENTS ? d.events.some((e) => e.id === k.id) : P.isSum(k.row) ? P.spread(d, [k]).length > 0 : M.pickKeys(d, [k]).length > 0)); }
+  /** Verweise, die es noch gibt */ private still(l: readonly Ref[]): Ref[] { const d = this.face; if (!d || !l.length) return []; return l.filter((k) => (isPart(k.row) ? partKeys(this.shown?.parts, [k]).length > 0 : k.row === M.EVENTS ? d.events.some((e) => e.id === k.id) : P.isSum(k.row) ? P.spread(d, [k]).length > 0 : M.pickKeys(d, [k]).length > 0)); }
   /** Nur Vorschau, noch kein Schritt im Verlauf */
   live(fn: (d: ClipDoc) => void) { this.ensure(); this.pending = null; fn = this.into(fn); const base = this.before ?? (this.before = structuredClone(this.doc)); if (!base) return; const d = structuredClone(base) as ClipDoc; fn(d); this.draft = d; this.sync(); }
   cancel() { this.before = null; this.draft = null; this.pending = null; if (this.id && !this.section.data.clips[this.id]) this.id = null; this.sync(); }
@@ -80,6 +81,8 @@ export class Editor {
   whole(label: string, fn: (d: ClipDoc) => void, merge?: string) {
     this.ensure(); this.pending = null; const id = this.id; if (!id) return; const base = this.before ?? this.section.data.clips[id]; if (!base) return; const d = structuredClone(base) as ClipDoc; fn(d); const why = forbidden(d); this.before = null; this.draft = null; if (why) { if (!this.section.data.clips[id]) this.id = null; this.sync(); throw new Error(why); } this.section.edit(`${d.name}: ${label}`, (s) => { s.clips[id] = d; }, merge && `${id}/${merge}`); this.sync();
   }
+  /** Teile der Figur (modules/parts): immer am Clip selbst, gleich welche Ebene bearbeitet wird. Danach läuft er noch einmal bis hierher, damit jeder Wechsel dort beginnt, wo das Teil dann wirklich ist. */
+  parts(label: string, fn: (l: PartTrack[]) => void, phase: 'live' | 'end', merge?: string, pin?: string) { const at = this.at, put = (d: ClipDoc) => { if (pin && d.mode === 'full' && d.tracks.length && at > P.near(d) && at < d.dur - P.near(d) && !P.posesOf(d).some((x) => Math.abs(x.t - at) <= P.near(d) * 1.5)) P.insertPose(d, at, pin); fn((d.parts ??= [])); if (!d.parts.length) delete d.parts; }; this.ensure(); this.pending = null; if (phase === 'end') { this.whole(label, put, merge); return; } const base = this.before ?? (this.before = structuredClone(this.doc)); if (!base) return; const d = structuredClone(base) as ClipDoc; put(d); this.draft = d; this.sync(); }
   newId() { let n = 1; while (this.section.data.clips[`clip_${n}`]) n++; return `clip_${n}`; } eventId = () => `e${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
   private add(d: ClipDoc, label: string): string { const why = forbidden(d); if (why) throw new Error(why); const id = this.newId(); this.section.edit(label, (s) => { s.clips[id] = d; }); return id; }
   /** Sorgt dafür, dass etwas Bearbeitbares da ist: Aus den Schlüsselposen einer berechneten Bewegung wird ein eigener Clip. Er gilt erst mit der ersten Änderung, beides ist ein Schritt im Verlauf. */

@@ -70,6 +70,7 @@ export class Handles implements ViewTool, GripSeat {
     else { const eye = view.camera.position.clone().sub(f.p).normalize(), dirs = ALL.map((a) => ({ a, dir: new THREE.Vector3(a === 'x' ? 1 : 0, a === 'y' ? 1 : 0, a === 'z' ? 1 : 0).applyQuaternion(axes) })), d = dirs.find((x) => x.a === this.ring) ?? dirs.reduce((b, x) => (Math.abs(x.dir.dot(eye)) > Math.abs(b.dir.dot(eye)) ? x : b)); /* rechts dreht im Uhrzeigersinn, wie man es sieht */ r = { ...base, kind: 'turn', dir: d.dir, deg: -(right || up) * (Math.sign(d.dir.dot(eye)) || 1) * (rules.snap ? rules.turn : STEP.deg) * k }; }
     this.host.begin(); this.give(this.bone ?? '', f, r); this.host.end(false); return true;
   }
+  /** Liegt hier ein Gelenk? */ near(x: number, y: number) { return this.hitJoint(x, y) !== null; }
   /** Liegt hier ein Pfeil oder Ring? */ over(x: number, y: number) { return !!this.hitGrip(x, y); }
   up() { const g = this.grab; this.grab = null; this.grip.release(); if (!g) return; if (g.kind === 'orbit') { if (!g.moved) { this.bone = null; this.host.pick(null); } return; } if (g.moved) this.host.end(false); }
   cancel() { const g = this.grab; this.grab = null; this.grip.cancel(); if (g?.moved && g.kind !== 'orbit') this.host.end(true); }

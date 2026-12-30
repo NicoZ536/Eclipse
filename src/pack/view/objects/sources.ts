@@ -26,7 +26,7 @@ function run<R>(s: Steps<R>): Promise<R> { return new Promise((ok, no) => { cons
 const split = (from: string) => { const cut = from.lastIndexOf('/'); return { kind: from.slice(5, cut), variant: Number(from.slice(cut + 1)) }; };
 
 export class Sources {
-  private files = new Map<string, MeshData>(); private meshes = new Map<string, Mesh>(); private asked = new Map<string, Promise<void>>(); private loaded = new Set<string>();
+  private files = new Map<string, MeshData>(); /** Teile von Figuren, schon als Netz */ private pieces = new Map<string, Mesh>(); private meshes = new Map<string, Mesh>(); private asked = new Map<string, Promise<void>>(); private loaded = new Set<string>();
   /** Schlüssel einer Vorlage: Requisiten sehen in jedem Gebiet anders aus, alles Übrige überall gleich */ private key(from: string, theme: Theme) { return from.startsWith('prop:') ? `${theme.id}|${from}` : from; }
   has(from: string, theme: Theme) { return /^(form:|text$)/.test(from) || this.loaded.has(this.key(from, theme)); }
   /** Lädt, was eine Vorlage braucht. Wirft verständlich, wenn es sie nicht gibt. */
@@ -36,13 +36,14 @@ export class Sources {
   private async fetch(from: string, theme: Theme): Promise<void> {
     if (from.startsWith('prop:')) { const q = split(from); await run((function* (): Steps { yield* planSteps(plansOf([q as never])); })()); /* Modelle benutzbarer Dinge kommen erst mit der Spielwelt */ if (!findDef(q.kind)) await theWorld.whole(); if (!findDef(q.kind)) throw new Error(`Die Requisite „${q.kind}“ gibt es nicht.`); await run((function* (): Steps { yield* propFiles([q], theme.id); })()); return; }
     if (from.startsWith('item:')) { const id = from.slice(5), name = ITEMS[id]; if (!lookOfItem(id)) throw new Error(`Das Ausrüstungsstück „${id}“ gibt es nicht.`); if (!name) return; for (const end = performance.now() + 20_000; !importedFile(name) && !importedSettled(name) && performance.now() < end; ) await new Promise((r) => setTimeout(r, 40)); return; }
+    if (from.startsWith('figure:')) { const m = await import('../../motion/parts/models'); this.pieces.set(from, m.meshOfFigure(await m.modelOf(from))); return; }
     const url = isAssetRef(from) ? packFiles.get(assetId(from)) : addressOfPath(from); if (!url) throw new Error('Diese Modelldatei fehlt im Projekt.'); const r = await fetch(url); if (!r.ok) throw new Error(`Die Modelldatei ließ sich nicht laden (${r.status}).`); this.files.set(from, decodeModel(await r.arrayBuffer()));
   }
   /** Netz der Vorlage oder null, wenn sie noch lädt */
   get = (from: string, theme: Theme, ink?: readonly number[][]): Mesh | null => {
     const key = from === 'text' ? `text|${JSON.stringify(ink)}` : this.key(from, theme), had = this.meshes.get(key); if (had) return had; if (!this.has(from, theme)) return null; let m: Mesh | null = null;
     if (from === 'text') m = readGeometry(inkGeometry(ink ?? [])); else if (from.startsWith('form:')) m = readGeometry(formGeometry(from.slice(5) as FormId)); else if (from.startsWith('prop:')) { const q = split(from); m = original(() => (findDef(q.kind) ? readGeometry(propGeometry(q.kind, q.variant, theme)) : null)); }
-    else if (from.startsWith('item:')) { const id = from.slice(5), name = ITEMS[id], file = name ? importedFile(name) : null; m = file ? readData(file.data, lookOfItem(id)) : solidMesh(id); } else { const d = this.files.get(from); m = d ? readData(d) : null; }
+    else if (from.startsWith('item:')) { const id = from.slice(5), name = ITEMS[id], file = name ? importedFile(name) : null; m = file ? readData(file.data, lookOfItem(id)) : solidMesh(id); } else if (from.startsWith('figure:')) m = this.pieces.get(from) ?? null; else { const d = this.files.get(from); m = d ? readData(d) : null; }
     if (m) this.meshes.set(key, m); return m;
   };
   /** Vergisst Vorlagen, deren Datei ausgetauscht wurde */
