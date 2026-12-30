@@ -26,7 +26,7 @@ export function lengthOf(f: RiggedFigure, key: string, take = 0): number | null 
 /** Zeiten eines Schlags ohne Fähigkeit dahinter */ const PLAIN = { windup: 0.3, active: 0.18, recover: 0.42 };
 
 /** Federn, Gang, Trägheit und Körper wie bei einer neuen Figur; der Zufall des Anfangs entfällt */
-function renew(f: Record<string, unknown>, key: string) { for (const [k, x] of Object.entries(f)) if (x instanceof Spring) x.set(['legW', 'upW', 'restW', 'stillW'].includes(k) ? 1 : 0); f.inertia = new Inertia(); f.loco = Object.assign(new Locomotion(), { phase: 0 }); f.gait4 = Object.assign(new QuadGait(), { phase: 0 }); f.pace = new Pace(); f.course = new Course(); f.body = Object.assign(new BodyDynamics(bodyOf(key)), { t: 3 }); f.pivot = 0; const F = f as unknown as { S: BoneState; model: { rig: ConstructorParameters<typeof BoneState>[0] }; stand(): void; _xc: unknown; chains: { t: number } }, stake = F.S.stake; F.S = new BoneState(F.model.rig); F.S.stake = stake; F._xc = undefined; F.stand(); F.chains.t = 5; }
+function renew(f: Record<string, unknown>, key: string) { for (const [k, x] of Object.entries(f)) if (x instanceof Spring) x.set(['legW', 'upW', 'restW', 'stillW'].includes(k) ? 1 : 0); f.inertia = new Inertia(); f.loco = Object.assign(new Locomotion(), { phase: 0, drift: 0 }); f.gait4 = Object.assign(new QuadGait(), { phase: 0 }); f.pace = new Pace(); f.course = new Course(); f.body = Object.assign(new BodyDynamics(bodyOf(key)), { t: 3 }); f.pivot = 0; const F = f as unknown as { S: BoneState; model: { rig: ConstructorParameters<typeof BoneState>[0] }; stand(): void; _xc: unknown; chains: { t: number } }, stake = F.S.stake; F.S = new BoneState(F.model.rig); F.S.stake = stake; F._xc = undefined; F.stand(); F.chains.t = 5; }
 
 export class Subject {
   readonly actor: Actor; private seq = 100; private inside: Inside; private move = 'idle'; private take = 0; timing: Timing = { dur: 4, u: [], marks: null, loops: true, end: 1 }; /** Lage in der Bewegung (s) */ t = 0; private speed = 0; /** Der Stand stammt nur aus Sprüngen, nicht aus dem Abspielen: Nur von ihm aus darf `seek` weiterrechnen. */ private exact = false;
@@ -71,7 +71,7 @@ export class Subject {
 
   /** Springt an eine Stelle. Kleine Schritte vorwärts laufen durch, alles andere beginnt neu und rechnet bis dorthin. Nach dem Abspielen auch: Dort klingt der vorige Durchlauf nach, und dieselbe Zeit zeigte sonst mal die eine, mal die andere Haltung. */
   seek(t: number, fresh = false) {
-    t = Math.min(this.timing.dur, Math.max(0, t)); if (fresh || !this.exact || t < this.t - 1e-6 || t - this.t > 0.6) { this.reset(); this.begin(); if (this.move in SPEED) this.align(); this.step(1e-4); this.t = 0; this.exact = true; } const n = Math.max(1, Math.ceil((t - this.t) / STEP - 1e-6)); if (t > this.t) { const h = (t - this.t) / n; for (let i = 0; i < n; i++) this.step(h); } this.t = t;
+    t = Math.min(this.timing.dur, Math.max(0, t)); if (fresh || !this.exact || t < this.t - 1e-6 || t - this.t > 0.6) { this.reset(); this.begin(); if (this.move in SPEED) this.align(); this.step(1e-4); this.t = 0; this.exact = true; } /* Immer dieselben ganzen Schritte und zuletzt der Rest: Füße entscheiden sich je nach Schrittweite anders, und dann sähe dieselbe Stelle mal so, mal so aus */ let left = t - this.t; for (; left > STEP + 1e-6; left -= STEP) this.step(STEP); if (left > 1e-9) this.step(left); this.t = t;
   }
   /** Laufen beginnt für die Zeitleiste immer am selben Punkt des Schritts */
   private align() { const { inside: f } = this, phase = () => (f.quad ? f.gait4.phase : f.loco.phase) % 1; for (let i = 0; i < 70; i++) this.step(STEP); let was = phase(); for (let n = 0; n < 300; n++) { this.step(STEP); const p = phase(); if (p < was - 0.5) break; was = p; } this.motion.restart(this.fig); }
@@ -84,9 +84,10 @@ export class Subject {
   place(move: string, take: number, t: number) { this.move = move; this.take = take; this.timing = { ...this.timing, dur: Infinity }; this.reset(); this.begin(); this.speed = 0; this.step(1e-4); this.t = 0; for (let left = Math.min(t, 12); left > 1e-6; left -= STEP) this.step(Math.min(left, STEP)); }
   /** Nächste Bewegung aus der jetzigen Haltung heraus */
   go(move: string, take: number) { if (this.move.startsWith('stir:') || this.move.startsWith('do:')) this.inside.gesture = null; this.move = move; this.take = take; this.begin(); this.speed = 0; }
+  /** Dauer der laufenden Bewegung (s); null = sie endet nicht von selbst */ get lasts(): number | null { return this.length; }
   /** Ein Bild weiter */
   advance(dt: number) { for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 1 / 40) this.step(Math.min(left, 1 / 40)); }
   /** Dieselbe Stelle noch einmal, nachdem sich ein Clip geändert hat */
-  refresh() { this.motion.eager.add(this.fig); try { this.step(1e-5); } finally { this.motion.eager.delete(this.fig); } }
+  refresh() { this.motion.eager.add(this.fig); try { if (!this.motion.again(this.fig, this.actor)) this.step(1e-5); } finally { this.motion.eager.delete(this.fig); } }
   dispose() { this.motion.silent.delete(this.fig); this.motion.forced.delete(this.fig); this.fig.rests = null; delete (this.fig as unknown as Partial<Inside>).pick; }
 }

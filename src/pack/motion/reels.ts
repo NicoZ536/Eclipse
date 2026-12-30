@@ -28,6 +28,7 @@ export function reelOf(s: Script, cam: (c: Cut) => CamPath | undefined = camOf):
 export class Reels {
   private data: Readonly<CutsceneData> = { films: {} }; private origs = new Map<string, Script | undefined>(); private made = new Map<string, { of: Script | undefined; doc: FilmDoc; now: Now | null }>(); private paths = new Map<CamPath, CamPath>(); private first = new Map<string, CamPath>(); private troupes = new WeakMap<FilmStage, Troupe>(); private off: (() => void)[] = []; private sets: Record<string, Make> | null = null; private plain: Record<string, Make> = {};
   /** Entwurf der Vorschau; geht dem Stand des Projekts vor */ private draft: { id: string; reel: Reel; now: Now | null } | null = null; readonly fades = new Fades();
+  /** Bühnen, die der Editor nur ausliest: Dort spielt allein der Schauplatz, und nach jedem Bild wird nachgesehen. */ readonly watch = new WeakMap<FilmStage, (c: CutDoc, key: string, set: FilmSet, t: number) => void>();
   constructor(readonly motion: Motion) {}
 
   // ---- Stand
@@ -63,7 +64,7 @@ export class Reels {
   // ---- Einhängen
   private install() {
     if (this.off.length) return; const self = this, F = FilmScene.prototype as unknown as { build(this: Inner): Generator<void | 'wait', void>; step(ms: number): boolean; finish(): void; show(k: unknown, dt: number, aspect: number): void; drawn(p: HTMLCanvasElement): void }, was = { build: F.build, step: F.step, finish: F.finish, show: F.show, drawn: F.drawn };
-    F.build = function* (this: Inner) { yield* was.build.call(this); const n = self.now(this.id); if (n && !this.gone) yield* self.troupe(this.st, this.cast).build(n.reel.roles); };
+    F.build = function* (this: Inner) { yield* was.build.call(this); const n = self.now(this.id); if (n && !this.gone && !self.watch.has(this.st)) yield* self.troupe(this.st, this.cast).build(n.reel.roles); };
     F.step = function (ms) { self.wrap(); return was.step.call(this, ms); }; F.finish = function () { self.wrap(); was.finish.call(this); }; F.show = function (k, dt, aspect) { was.show.call(this, k, dt, aspect); self.fades.show(self); }; F.drawn = function (p) { was.drawn.call(this, p); self.fades.keep(self, p); };
     this.off.push(() => Object.assign(F, was), () => { if (this.sets) { for (const k of Object.keys(this.sets)) if (this.plain[k]) this.sets[k] = this.plain[k]!; else delete this.sets[k]; } this.sets = null; this.plain = {}; }); filmSets.fetch(); this.wrap();
   }
@@ -85,8 +86,8 @@ export class Hull implements FilmSet {
   private cut(id: string): CutDoc | undefined { return this.reels.now(this.film)?.cuts.get(id); }
   enter(cut: string) { const t = this.reels.troupeOf(this.st); t?.before(); this.inner.enter(this.cut(cut)?.cut ?? cut); }
   update(s: Shot) {
-    const n = this.reels.now(this.film), c = n?.cuts.get(s.cut), k = c?.speed ?? 1, crew = n ? this.reels.troupe(this.st, this.cast) : this.reels.troupeOf(this.st); crew?.before(); if (n && c && crew) crew.guide(n.reel, this.key, this.inner, starts(n.reel.cuts)[n.reel.cuts.indexOf(c)]! + s.t); this.inner.update(c ? { cut: c.cut, t: (c.skip ?? 0) + s.t * k, dt: s.dt * k, live: s.live, lift: (c.skip ?? 0) + s.lift * k } : s);
-    if (n && c && crew) { const i = n.reel.cuts.indexOf(c); crew.after(n.reel, this.key, this.inner, starts(n.reel.cuts)[i]! + s.t, s.dt, s.live, c.bare); }
+    const n = this.reels.now(this.film), c = n?.cuts.get(s.cut), k = c?.speed ?? 1, look = this.reels.watch.get(this.st), crew = look ? null : n ? this.reels.troupe(this.st, this.cast) : this.reels.troupeOf(this.st), at = n && c ? starts(n.reel.cuts)[n.reel.cuts.indexOf(c)]! + s.t : 0;
+    crew?.before(); if (n && c && crew) { crew.guide(n.reel, this.key, this.inner, at); crew.ready(n.reel, this.key, this.inner, at); } this.inner.update(c ? { cut: c.cut, t: (c.skip ?? 0) + s.t * k, dt: s.dt * k, live: s.live, lift: (c.skip ?? 0) + s.lift * k } : s); if (n && c) { look?.(c, this.key, this.inner, s.t); crew?.after(n.reel, this.key, this.inner, at, s.dt, s.live, c.bare); }
   }
   dispose() { this.inner.dispose(); }
 }

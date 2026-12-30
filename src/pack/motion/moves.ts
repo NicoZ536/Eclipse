@@ -9,6 +9,7 @@ import { nameOf } from '../../render/figures/anim/gaits';
 import { quadVariants } from '../../render/figures/anim/quad';
 import { actsOf, stirsFor, type Act } from '../../render/figures/anim/stir';
 import type { FigureModel } from '../../render/figures/model';
+import { Abilities } from '../../sim/registry';
 
 /** `gait` und `idle` rechnet das Spiel laufend; alle übrigen haben Fassungen. */
 export type MoveKind = 'gait' | 'act' | 'state' | 'strike' | 'gesture';
@@ -22,7 +23,7 @@ export const GAITS = ['idle', 'walk', 'run', 'sprint'] as const;
 export function takesOf(m: FigureModel, key: string): readonly Move[] {
   const quad = m.rig.kind === 'quad', name = key.slice(key.indexOf(':') + 1);
   if (key.startsWith('clip:')) { const own = m.clips?.[name as AnimClip]; return once(SIDES.flatMap((s) => (own ? fan(own, s) : quad ? quadVariants(name as AnimClip, s) : variants(m.style, name as AnimClip, s, nameOf(m.key))))); }
-  if (key.startsWith('act:')) { const set = m.moves ?? signatureOf(m.key); if (!set) return []; return once([name, `${name}~`, `${name}@2`, `${name}@3`].flatMap((n) => { const o = set[n]; return o ? SIDES.flatMap((s) => fan(suited(o, m.style), s)) : []; })); }
+  if (key.startsWith('act:')) { const set = m.moves ?? signatureOf(m.key) ?? {}, own = once([name, `${name}~`, `${name}@2`, `${name}@3`].flatMap((n) => { const o = set[n]; return o ? SIDES.flatMap((s) => fan(suited(o, m.style), s)) : []; })); /* Ohne eigene Bewegung spielt die Figur den Clip ihrer Fähigkeit, und der hat selbst mehrere Fassungen */ const clip = name.split(':')[1] ?? Abilities.find(name)?.anim; return own.length || !clip ? own : takesOf(m, `clip:${clip}`); }
   if (key.startsWith('stir:')) return m.rest && name === 'calm' ? m.rest : stirsFor(m)[name as 'calm' | 'alert' | 'talk'] ?? []; if (key.startsWith('do:') && !quad) return actsOf(nameOf(m.key), m.style, name as Act, FREE); return [];
 }
 /** Nummer der Fassung, die als dieser Clip läuft; −1 = keine davon */

@@ -17,7 +17,7 @@ export function leadFrom(d: Pick<RoleDoc, 'acts' | 'tracks' | 'walk'>): number {
   let at = Infinity; for (const a of d.acts) if (a.move) at = Math.min(at, a.at); if (!d.walk) return at; const keys = d.tracks.find((x) => x.prop === 'pos' && !x.mute)?.keys ?? []; for (let i = 0; i + 1 < keys.length; i++) { const a = keys[i]!, b = keys[i + 1]!; if (a.e !== 'step' && Math.hypot(b.v[0]! - a.v[0]!, b.v[2]! - a.v[2]!) > 0.02) { at = Math.min(at, a.t); break; } } return at;
 }
 export class Lead {
-  readonly act: Subject; doing = -2; private rests: RiggedFigure['rests']; private play: unknown;
+  readonly act: Subject; doing = -2; /** Überblendung und Lage in der Bewegung, siehe Truppe */ mix: { q: THREE.Quaternion[]; p: THREE.Vector3[]; left: number; all: number } | null = null; u = 0; private rests: RiggedFigure['rests']; private play: unknown;
   constructor(private doll: Doll, motion: Motion) { const { fig } = doll; this.rests = fig.rests; fig.root.rotation.order = 'YXZ'; this.act = new Subject(fig, {}, motion); this.hold(); }
   /** vor jedem Bild: Der Schauplatz stellt ihn weiter hin, bewegt ihn aber nicht */
   hold() { const x = this.doll as unknown as { pose?: unknown; fig: { tick?: unknown } }; x.pose = idle; x.fig.tick = idle; if (this.doll.role.play) { this.play = this.doll.role.play; this.doll.role = { ...this.doll.role, play: undefined }; } }
