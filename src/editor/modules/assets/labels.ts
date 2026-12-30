@@ -42,9 +42,10 @@ export const IMAGES = table('apple-touch-180=App-Symbol für iPhone und iPad; em
 export const imageLabel = (stem: string): string | undefined => { const n = IMAGES[stem.replace(/@2x$/, '')]; return n && stem.endsWith('@2x') ? `${n}, doppelt so fein` : n; };
 export const plain = (id: string): string => id.replace(/_/g, ' ');
 
+/** Namen eigener Gegenstände aus der Werkstatt: Art auf der Karte → Name; gefüllt vom Modul `workshop` */ export const ownNames = new Map<string, string>();
 /** Requisite samt Spielart und Zustand: `i_apples_0` → „Äpfel 1“, `r_moonwood_x` → „Vorkommen: Mondholz, abgebaut“ */
 export function propLabel(id: string): string | undefined {
-  if (PROPS[id]) return PROPS[id]; const nr = /^(.+)_(\d+)$/.exec(id); if (nr) { const n = propLabel(nr[1]!); return n && `${n} ${Number(nr[2]) + 1}`; } if (id.endsWith('_x')) { const n = PROPS[id.slice(0, -2)]; return n && `${n}, ${id.startsWith('r_') ? 'abgebaut' : 'zerstört'}`; } return undefined;
+  const own = ownNames.get(id); if (own) return own; if (PROPS[id]) return PROPS[id]; const nr = /^(.+)_(\d+)$/.exec(id); if (nr) { const n = propLabel(nr[1]!); return n && `${n} ${Number(nr[2]) + 1}`; } if (id.endsWith('_x')) { const n = PROPS[id.slice(0, -2)]; return n && `${n}, ${id.startsWith('r_') ? 'abgebaut' : 'zerstört'}`; } return undefined;
 }
 const FOLK = table('woodcutter=Holzfäller; kid=Kind; mule=Maultier; nameless=Namenloser; cat=Katze; lore=Lore; scout=Kundschafter; trader=Händler; mason=Maurer; fisher=Fischer; pilgrim=Pilger; painter=Maler; courier=Bote; smith=Schmied; minstrel=Spielmann; cellar=im Keller; sit=sitzend; kuschel=Kuschel; gizmo=Gizmo');
 /** Leute ohne Eintrag in den Spieldaten: `npc_woodcutter_fisher2_sit` → „Fischer 3, sitzend“ */

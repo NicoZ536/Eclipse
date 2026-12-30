@@ -36,7 +36,7 @@ export class Welcome {
         hello, h('div.st-top', h('div', h('h1', 'Was möchtest du tun?'), h('p', 'Wähle eine Aufgabe: Der Editor öffnet das passende Werkzeug und zeigt dir die ersten Schritte.')), tour),
         h('div.st-ways', ...WAYS.filter((w) => w.main).map(card)), h('div.st-ways.more', ...WAYS.filter((w) => !w.main).map(card)),
         h('button.st-find', { type: 'button', onclick: run('editor.search') }, icon('search'), h('span', 'Oder suche: Gegner, Gegenstand, Befehl, Fenster …'), h('kbd', 'Strg+P')),
-        h('div.st-cols', h('section', h('h2', 'Szene'), h('ul.st-list', row('play', 'Szene starten …', 'Gebiet, Auftrag, Schwierigkeit', run('scene.choose')), row('world', 'Zuflucht öffnen', '', run('scene.hub')), row('plus', 'Neue leere Karte …', '', run('map.new')))), h('section', h('h2', 'Projekt'), recent)),
+        h('div.st-cols', h('section', h('h2', 'Szene'), h('ul.st-list', row('play', 'Szene starten …', 'Gebiet, Auftrag, Schwierigkeit', run('scene.choose')), row('world', 'Zuflucht öffnen', '', run('scene.hub')), row('plus', 'Neue leere Karte …', '', run('map.new')), row('cube', 'Gegenstand bearbeiten …', 'Werkstatt, ohne Spiel', run('workshop.choose')), row('plus', 'Neuer Gegenstand …', '', run('workshop.new')))), h('section', h('h2', 'Projekt'), recent)),
         h('label.st-foot', show, 'Beim Öffnen des Editors zeigen'))));
       const draw = async () => {
         show.checked = prefs.now.welcome; const l = await ctx.docs.list('project').catch(() => []), fresh = row('plus', 'Neues Projekt', '', run('project.new'));

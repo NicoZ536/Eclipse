@@ -5,7 +5,7 @@ import { button, clear, download, drag, h, iconButton } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { holdWhilePressed } from './calm';
 import type { Shelf } from './browser';
-import { CLIP, type Entry, refsOf } from './catalog';
+import { CLIP, type Entry, refsOf, workable } from './catalog';
 import { fmt } from './directory';
 import type { Looks, Shown, Subject, Viewer } from './game';
 import { standable } from './place';
@@ -54,7 +54,7 @@ export function detailPane(s: Shelf, view: PanelView) {
     const use = own && own.ext !== 'bin' || own ? [button('Einsetzen für …', () => void s.useFor(e), { icon: 'link', primary: true, title: 'Wähle, was diese Datei im Spiel ersetzen soll' })] : [];
     const placeable = standable(e.item) && !e.shy;
     clear(el, h('div.au-title', h('div', h('b', own ? own.name : e.name), h('small', e.sub)), iconButton('pin', s.favs.has(e.key) ? 'Aus den Favoriten nehmen' : 'Zu den Favoriten', () => { s.fav(e.key); draw(true); }, { active: s.favs.has(e.key) }), iconButton('more', 'Weitere Aktionen', (x) => s.menu(e, x.clientX, x.clientY))), stage,
-      replace.length || use.length || placeable ? h('div.as-actions', ...replace, ...use, placeable ? button('In die Szene stellen', () => void s.place(e.item, null), { icon: 'spawn', title: 'Neben den Helden. Du kannst die Kachel auch direkt ins Bild ziehen.' }) : null) : null,
+      replace.length || use.length || placeable || workable(e) ? h('div.as-actions', ...replace, ...use, workable(e) ? button('In der Werkstatt öffnen', () => void s.ctx.commands.run('workshop.open', workable(e)!, e.name).catch(fail), { icon: 'cube', title: 'Allein auf leerer Bühne bearbeiten' }) : null, placeable ? button('In die Szene stellen', () => void s.place(e.item, null), { icon: 'spawn', title: 'Neben den Helden. Du kannst die Kachel auch direkt ins Bild ziehen.' }) : null) : null,
       swap ? h('p.as-note', icon('info'), `Im Spiel steht dafür „${swap.startsWith('asset:') ? store.files[swap.slice(6)]?.name ?? 'eine fehlende Datei' : swap.slice(swap.lastIndexOf('/') + 1)}“.`) : null, e.own && store.lost.has(e.own) ? h('p.as-note.bad', icon('warn'), store.lost.get(e.own)!) : null,
       h('section', h('h4', 'Angaben'), row('Größe', e.bytes ? fmt.bytes(e.bytes) : null), row('Übertragen', e.bytes && e.sent !== e.bytes ? `${fmt.bytes(e.sent)} (gepackt)` : null, 'So viel lädt ein Spieler'), row('Maße', f?.i ? `${f.i[0]} × ${f.i[1]} Punkte` : own?.info.w ? `${own.info.w} × ${own.info.h} Punkte` : null), row('Dauer', f?.s ? fmt.seconds(f.s[0]) : own?.info.dur ? fmt.seconds(own.info.dur) : null), row('Lautheit', f?.s && f.s[1] !== null ? `${fmt.lufs(f.s[1])}, Spitze ${fmt.db(f.s[2]!)}` : own?.info.lufs !== undefined ? `${fmt.lufs(own.info.lufs)}, Spitze ${fmt.db(own.info.peak ?? 0)}` : null),
         row('Dreiecke', f?.m ? f.m.t.map((t) => fmt.int(t)).join(' · ') : own?.info.tris ? fmt.int(own.info.tris) : null, 'Nah, Spielansicht, fern'), row('Aufbau', f?.m ? `${fmt.int(f.m.v)} Punkte, ${f.m.l} Farbflächen${f.m.b ? `, ${f.m.b} Knochen` : ''}` : own?.info.bones ? `${own.info.bones} Knochen` : null), row('Höhe', f?.m ? `${fmt.num(f.m.y)} m` : own?.info.height ? `${fmt.num(own.info.height)} m in der Datei` : null), row('Art', e.group ?? null), row('Pfad', e.path ? h('code', e.path) : null), ...e.twins.map((t) => row('Gleicher Inhalt', h('button.au-file', { type: 'button', onclick: () => s.show(t) }, t)))),

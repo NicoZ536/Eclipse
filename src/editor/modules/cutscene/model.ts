@@ -5,6 +5,8 @@ import { type Key, putKey, valuesAt } from '../../../pack/shape/keys';
 import type { TimeItem, TimeRow } from '../../ui/timeline';
 import type { Placed, Ref } from '../../ui/timemath';
 import type { SoundUse } from '../audio/choose';
+import { retimeAir, retimeMore } from '../../../pack/shape/poses';
+import * as P from './pose/model';
 
 export const round = (x: number) => Math.round(x * 1000) / 1000, clampT = (x: number) => round(Math.max(0, x));
 export const VEIL_NAMES: Record<VeilColor, string> = { black: 'Schwarz', white: 'Weiß', gold: 'Gold' };
@@ -25,7 +27,7 @@ export function rowsOf(r: Reel, format: Format, flipped: ReadonlySet<string>, n:
   g(GROUP.pic, 'Bild und Licht', 'light'); for (const c of VEILS) out.push({ id: `veil/${c}`, parent: GROUP.pic, label: `Blende ${VEIL_NAMES[c]}`, color: COLOR[c], add: 'Schlüssel für die Deckung setzen', items: key(r.veils[c].map(([t, v]) => ({ t, hint: `Deckung ${Math.round(v * 100)} %` })), '', COLOR[c]) });
   for (const l of Object.keys(LIGHTS) as LightId[]) out.push({ id: `light/${l}`, parent: GROUP.pic, label: LIGHTS[l], color: COLOR.light, add: 'Schlüssel für die Helligkeit setzen', items: key(r.light[l].map(([t, v]) => ({ t, hint: `${Math.round(v * 100)} %` })), '', COLOR.light) }); out.push({ id: 'moods', parent: GROUP.pic, label: 'Lichtstimmung', color: COLOR.mood, add: 'Lichtstimmung einfügen', items: r.moods.map((m, i) => ({ id: String(i), t: m.at, dur: m.to - m.at, min: 0.1, label: n.mood(m.mood), color: COLOR.mood, fadeIn: m.fade, fadeOut: m.fade })) }, { id: 'drifts', parent: GROUP.pic, label: 'Partikel', color: COLOR.drift, add: 'Partikel einfügen', items: r.drifts.map((d, i) => ({ id: String(i), t: d.at, dur: d.to - d.at, min: 0.1, label: n.drift(d.kind), color: COLOR.drift })) });
   out.push({ id: GROUP.cast, label: 'Figuren und Objekte', icon: 'person', open: !flipped.has(GROUP.cast), add: 'Figur oder Objekt hinzufügen' });
-  for (const x of r.roles) { const id = `r/${x.id}`; out.push({ id, parent: GROUP.cast, label: x.name, icon: ROLE_ICON[x.kind], color: COLOR.role, open: flipped.has(id), mute: !!x.mute, lock: !!x.lock, items: [{ id: 'span', t: x.at, dur: Math.max(0.05, x.to - x.at), min: 0.1, label: x.name, color: COLOR.role, dull: !!x.mute }] }); if (!flipped.has(id)) continue;
+  for (const x of r.roles) { const id = `r/${x.id}`; out.push({ id, parent: GROUP.cast, label: x.name, icon: ROLE_ICON[x.kind], color: COLOR.role, open: flipped.has(id), mute: !!x.mute, lock: !!x.lock, items: [{ id: 'span', t: x.at, dur: Math.max(0.05, x.to - x.at), min: 0.1, label: x.name, color: COLOR.role, dull: !!x.mute }] }); /* auch zugeklappt: Ohne Unterspuren bekäme die Figur keinen Pfeil zum Aufklappen */
     if (x.kind === 'figure' || (x.kind === 'part' && /\|p\d+$/.test(x.ref))) out.push({ id: `a/${x.id}`, parent: id, label: 'Bewegungen', color: COLOR.act, add: 'Bewegung einfügen', items: x.acts.map((a, i) => ({ id: String(i), t: a.at, dur: a.dur, min: 0.1, label: n.move(x, a), color: COLOR.act })) }); for (const p of roleProps(x)) { const k = x.tracks.find((q) => q.prop === p); out.push({ id: `k/${x.id}/${p}`, parent: id, label: propLabel(x, p), color: COLOR.key, add: 'Schlüssel setzen', items: (k?.keys ?? []).map((q, i): TimeItem => ({ id: String(i), t: q.t, color: COLOR.key, shape: q.e === 'step' ? 'square' : q.e && q.e !== 'cubic' ? 'diamond' : 'round', hint: q.v.map(dez).join(' · ') })) }); } }
   return out;
 }
@@ -34,7 +36,7 @@ export const dez = (x: number) => String(Math.round(x * 100) / 100).replace('.',
 // ---- Ansprechen
 export const cutIndex = (r: Reel, t: number): number => { const at = starts(r.cuts); let i = 0; at.forEach((a, k) => { if (t >= a - 1e-6) i = k; }); return i; };
 const cutKey = (id: string): [string, number] => { const i = id.lastIndexOf('#'); return [id.slice(0, i), Number(id.slice(i + 1))]; };
-export const roleOf = (r: Reel, row: string): RoleDoc | undefined => { const m = /^[rak]\/([^/]+)/.exec(row); return m ? r.roles.find((x) => x.id === m[1]) : undefined; };
+export const roleOf = (r: Reel, row: string): RoleDoc | undefined => { const m = /^[rak]\/([^/]+)/.exec(row); return m ? r.roles.find((x) => x.id === m[1]) : P.roleOfRow(r, row); };
 const propOf = (row: string) => row.split('/')[2] as Prop;
 interface Slot { get(): number; set(t: number, dur?: number): void; copy(): unknown }
 /** Zugriff auf ein Ding der Zeitleiste; null = gibt es nicht mehr. Einstellungen selbst laufen über eigene Handlungen. */
@@ -46,10 +48,10 @@ function slot(r: Reel, ref: Ref, format: Format): Slot | null {
     case 'cues': { const x = r.cues[i]; return x ? { get: () => x.at, set: (t) => { x.at = clampT(t); }, copy: () => ({ ...x }) } : null; } case 'beds': return span(r.beds); case 'score': return span(r.score); case 'moods': return span(r.moods); case 'drifts': return span(r.drifts);
   }
   if (ref.row.startsWith('veil/')) return pair(r.veils[ref.row.slice(5) as VeilColor]); if (ref.row.startsWith('light/')) return pair(r.light[ref.row.slice(6) as LightId]); const x = roleOf(r, ref.row); if (!x) return null;
-  if (ref.row.startsWith('r/')) return { get: () => x.at, set: (t, d = x.to - x.at) => { const by = round(clampT(t) - x.at), whole = Math.abs(d - (x.to - x.at)) < 1e-6; x.at = clampT(t); x.to = round(x.at + d); /* Im Ganzen verschoben nimmt er seine Schlüssel und Bewegungen mit; wer nur zieht, wie lange er zu sehen ist, lässt sie stehen. */ if (whole) { for (const k of x.tracks) for (const q of k.keys) q.t = clampT(q.t + by); for (const a of x.acts) a.at = clampT(a.at + by); } }, copy: () => structuredClone(x) };
+  if (ref.row.startsWith('r/')) return { get: () => x.at, set: (t, d = x.to - x.at) => { const by = round(clampT(t) - x.at), whole = Math.abs(d - (x.to - x.at)) < 1e-6; x.at = clampT(t); x.to = round(x.at + d); /* Im Ganzen verschoben nimmt er seine Schlüssel und Bewegungen mit; wer nur zieht, wie lange er zu sehen ist, lässt sie stehen. */ if (whole) { for (const k of x.tracks) for (const q of k.keys) q.t = clampT(q.t + by); for (const a of x.acts) a.at = clampT(a.at + by); retimeMore(x, (q) => q + by); } }, copy: () => structuredClone(x) };
   if (ref.row.startsWith('a/')) { const a = x.acts[i]; return a ? { get: () => a.at, set: (t, d = a.dur) => { a.at = clampT(t); a.dur = round(d); }, copy: () => ({ ...a }) } : null; } const k = x.tracks.find((q) => q.prop === propOf(ref.row))?.keys[i]; return k ? { get: () => k.t, set: (t) => { k.t = clampT(t); }, copy: () => structuredClone(k) } : null;
 }
-export const timeOf = (r: Reel, ref: Ref, format: Format): number | null => { if (ref.row === 'cuts') { const i = r.cuts.findIndex((c) => c.id === ref.id); return i < 0 ? null : starts(r.cuts)[i]!; } return slot(r, ref, format)?.get() ?? null; };
+export const timeOf = (r: Reel, ref: Ref, format: Format): number | null => { if (ref.row === 'cuts') { const i = r.cuts.findIndex((c) => c.id === ref.id); return i < 0 ? null : starts(r.cuts)[i]!; } if (P.mine(ref.row)) return P.find(r, ref)?.t ?? null; return slot(r, ref, format)?.get() ?? null; };
 
 /** An einem Schnitt liegen der letzte Punkt der alten und der erste der neuen Einstellung übereinander. Bewegt wird der, der in die gezogene Richtung überhaupt kann. */
 function twin(r: Reel, i: Placed, format: Format): string {
@@ -58,7 +60,8 @@ function twin(r: Reel, i: Placed, format: Format): string {
 }
 /** Verschiebt und dehnt; `how` = `trim` ändert Anfang oder Ende. Schlüssel bleiben sortiert, die neuen Verweise kommen zurück. */
 export function move(r: Reel, items: readonly Placed[], format: Format, how: 'move' | 'stretch' | 'trim'): Ref[] {
-  items = items.map((i) => (i.row === 'cam' && how === 'move' && items.length === 1 ? { ...i, id: twin(r, i, format) } : i));
+  const own = P.adoptRefs(r, items), mine = own.filter((i) => P.mine(i.row)); if (mine.length) { const rest = own.filter((i) => !P.mine(i.row)); return [...(rest.length ? move(r, rest, format, how) : []), ...P.moveRows(r, mine)]; }
+  items = own.map((i) => (i.row === 'cam' && how === 'move' && items.length === 1 ? { ...i, id: twin(r, i, format) } : i));
   const out: Ref[] = [], cuts = items.filter((i) => i.row === 'cuts'), rest = items.filter((i) => i.row !== 'cuts');
   // Eine gewählte Rolle bewegt ihre eigenen Schlüssel schon mit
   const roles = new Set(rest.filter((i) => i.row.startsWith('r/')).map((i) => i.row.slice(2))), list = rest.filter((i) => i.row.startsWith('r/') || !roles.has(roleOf(r, i.row)?.id ?? '')), spots = list.map((i) => ({ i, s: slot(r, i, format) }));
@@ -77,7 +80,7 @@ export function tidy(r: Reel, refs: readonly Ref[], format: Format): Ref[] {
 /** Rechnet jede Zeit des Films um */
 export function remap(r: Reel, f: (t: number) => number): void {
   const g = (t: number) => clampT(f(t)); for (const v of r.voice) v.at = g(v.at); for (const c of r.captions) { const d = c.to - c.from; c.from = g(c.from); c.to = round(c.from + d); } for (const c of r.cues) c.at = g(c.at); for (const l of [r.beds, r.score, r.moods, r.drifts]) for (const x of l) { const to = g(x.to); x.at = g(x.at); x.to = Math.max(x.at + 0.05, to); } for (const l of [...Object.values(r.veils), ...Object.values(r.light)]) for (const k of l) k[0] = g(k[0]);
-  for (const x of r.roles) { x.at = g(x.at); x.to = Math.max(x.at + 0.05, g(x.to)); for (const k of x.tracks) for (const q of k.keys) q.t = g(q.t); for (const a of x.acts) a.at = g(a.at); }
+  for (const x of r.roles) { x.at = g(x.at); x.to = Math.max(x.at + 0.05, g(x.to)); for (const k of x.tracks) for (const q of k.keys) q.t = g(q.t); for (const a of x.acts) a.at = g(a.at); retimeMore(x, g); } retimeAir(r.air, g);
 }
 /** Alles ab `at` rückt um `d`; davor bleibt es. Haltepunkt, Übergabe und Ende gehen mit. */
 export function ripple(r: Reel, at: number, d: number): void { const f = (t: number) => (t >= at - 1e-4 ? t + d : t); remap(r, f); for (const k of ['hold', 'handover', 'dur'] as const) r[k] = clampT(f(r[k])); }
@@ -115,6 +118,7 @@ export function derive(p: CamPath, to: Format): CamKey[] { const from = to === '
 
 // ---- Löschen, Kopieren, Einfügen
 export function remove(r: Reel, refs: readonly Ref[], format: Format): number {
+  const own = P.adoptRefs(r, refs), mine = own.filter((x) => P.mine(x.row)); if (mine.length) P.removeRows(r, mine); refs = own.filter((x) => !P.mine(x.row));
   let kept = 0; const by = new Map<string, Set<string>>(); for (const x of refs) (by.get(x.row) ?? by.set(x.row, new Set()).get(x.row)!).add(x.id); const drop = <T,>(l: T[], ids: Set<string>, pre = '') => l.filter((_, i) => !ids.has(`${pre}${i}`));
   for (const [row, ids] of by) {
     if (row === 'cam') { for (const c of r.cuts) { const p = r.cams[c.id]; if (!p) continue; const l = drop(p[format], ids, `${c.id}#`); if (l.length) p[format] = l; else { /* Ein Punkt bleibt, sonst hätte die Einstellung kein Bild */ kept++; p[format] = p[format].slice(0, 1); } } } else if (row === 'jolts') { for (const c of r.cuts) if (c.jolts) { c.jolts = drop(c.jolts, ids, `${c.id}#`); if (!c.jolts.length) delete c.jolts; } } else if (row === 'cuts') { for (const id of ids) if (!removeCut(r, id)) kept++; }
@@ -123,16 +127,16 @@ export function remove(r: Reel, refs: readonly Ref[], format: Format): number {
   } return kept;
 }
 export interface Clipboard { at: number; items: { row: string; t: number; x: unknown; cam?: CamPath }[] }
-export function copy(r: Reel, refs: readonly Ref[], format: Format): Clipboard { const l = refs.flatMap((x) => { const t = timeOf(r, x, format); if (t === null) return []; if (x.row === 'cuts') { const c = r.cuts.find((y) => y.id === x.id)!; return [{ row: 'cuts', t, x: structuredClone(c), cam: structuredClone(r.cams[c.id]!) }]; } return [{ row: x.row, t, x: slot(r, x, format)!.copy() }]; }), at = Math.min(...l.map((x) => x.t)); return { at, items: l.map((x) => ({ ...x, t: round(x.t - at) })) }; }
+export function copy(r: Reel, refs: readonly Ref[], format: Format): Clipboard { if (refs.some((x) => x.row.startsWith('z/'))) { r = structuredClone(r); refs = P.adoptRefs(r, refs); } const l = refs.flatMap((x) => { const t = timeOf(r, x, format); if (t === null) return []; if (x.row === 'cuts') { const c = r.cuts.find((y) => y.id === x.id)!; return [{ row: 'cuts', t, x: structuredClone(c), cam: structuredClone(r.cams[c.id]!) }]; } return [{ row: x.row, t, x: P.mine(x.row) ? P.copyRow(r, x) : slot(r, x, format)!.copy() }]; }), at = Math.min(...l.map((x) => x.t)); return { at, items: l.map((x) => ({ ...x, t: round(x.t - at) })) }; }
 /** Fügt ab `t` ein. Einstellungen kommen hinter die an dieser Stelle, Schlüssel eines Darstellers auf den gewählten, falls einer gewählt ist. */
 export function paste(r: Reel, b: Clipboard, t: number, row: string | null, format: Format, newId: () => string): Ref[] {
   const out: Ref[] = [], to = row ? roleOf(r, row) : undefined; for (const c of b.items.filter((x) => x.row === 'cuts')) { const id = newId(); insertCut(r, cutIndex(r, t), { ...(c.x as CutDoc), id }, c.cam!); out.push({ row: 'cuts', id }); }
   for (const i of b.items) {
-    const at = clampT(t + i.t), x = structuredClone(i.x) as never; if (i.row === 'cuts') continue; const list = (r as unknown as Record<string, unknown[]>)[i.row];
+    const at = clampT(t + i.t), x = structuredClone(i.x) as never; if (i.row === 'cuts') continue; if (P.mine(i.row)) { const got = P.pasteRow(r, i.row, x, at, to, newId); if (got) out.push(got); continue; } const list = (r as unknown as Record<string, unknown[]>)[i.row];
     if (i.row === 'cam' || i.row === 'jolts') { const c = r.cuts[cutIndex(r, at)]!, a = round(at - starts(r.cuts)[cutIndex(r, at)]!); if (i.row === 'cam') out.push(putCam(r, c.id, format, { ...(x as CamKey), t: a })); else { (c.jolts ??= []).push({ ...(x as { k: number; dur: number }), t: a }); out.push({ row: 'jolts', id: `${c.id}#${c.jolts.length - 1}` }); } continue; }
     if (list) { const y = x as { at?: number; to?: number; from?: number }; if (i.row === 'captions') { const d = y.to! - y.from!; y.from = at; y.to = round(at + d); } else { const d = y.to === undefined ? 0 : y.to - y.at!; y.at = at; if (y.to !== undefined) y.to = round(at + d); } list.push(y); out.push({ row: i.row, id: String(list.length - 1) }); continue; }
     if (/^(veil|light)\//.test(i.row)) { const [k, c] = i.row.split('/') as ['veil' | 'light', string], l = (k === 'veil' ? r.veils : r.light)[c as never] as [number, number][], v = (x as [number, number])[1], there = l.findIndex((q) => Math.abs(q[0] - at) < 0.012); if (there >= 0) l[there]![1] = v; else l.push([at, v]); out.push({ row: i.row, id: String(there >= 0 ? there : l.length - 1) }); continue; }
-    if (i.row.startsWith('r/')) { const n = x as RoleDoc, by = round(at - n.at); n.id = newId(); n.at = at; n.to = round(n.to + by); for (const k of n.tracks) for (const q of k.keys) q.t = clampT(q.t + by); for (const a of n.acts) a.at = clampT(a.at + by); r.roles.push(n); out.push({ row: `r/${n.id}`, id: 'span' }); continue; }
+    if (i.row.startsWith('r/')) { const n = x as RoleDoc, by = round(at - n.at); n.id = newId(); n.at = at; n.to = round(n.to + by); for (const k of n.tracks) for (const q of k.keys) q.t = clampT(q.t + by); for (const a of n.acts) a.at = clampT(a.at + by); retimeMore(n, (q) => q + by); r.roles.push(n); out.push({ row: `r/${n.id}`, id: 'span' }); continue; }
     const who = to ?? roleOf(r, i.row); if (!who) continue; if (i.row.startsWith('a/')) { who.acts.push({ ...(x as ActDoc), at }); out.push({ row: `a/${who.id}`, id: String(who.acts.length - 1) }); } else { const prop = propOf(i.row); if (!roleProps(who).includes(prop)) continue; setKey(who, prop, at, (x as Key).v, (x as Key).e); const k = who.tracks.find((q) => q.prop === prop)!; out.push({ row: `k/${who.id}/${prop}`, id: String(k.keys.findIndex((q) => Math.abs(q.t - at) < 1e-3)) }); }
   } return tidy(r, out, format);
 }
@@ -141,6 +145,8 @@ export function paste(r: Reel, b: Clipboard, t: number, row: string | null, form
 export function setKey(x: RoleDoc, prop: Prop, t: number, v: readonly number[], e?: Key['e']): void { let k = x.tracks.find((q) => q.prop === prop); if (!k) x.tracks.push((k = { bone: '', prop, keys: [] })); k.keys = putKey(k.keys, { t: clampT(t), v: [...v], ...(e ? { e } : {}) }, 0.012); }
 /** Ändert einen Wert so, wie man es erwartet: Hat die Eigenschaft höchstens einen Schlüssel, gilt er überall; sonst entsteht am Abspielkopf einer. */
 export function setValue(x: RoleDoc, prop: Prop, t: number, v: readonly number[]): void { const k = x.tracks.find((q) => q.prop === prop); if (!k?.keys.length) setKey(x, prop, x.at, v); else if (k.keys.length === 1) k.keys[0]!.v = [...v]; else setKey(x, prop, t, v); }
+
+/** Wert einer Schlüsselreihe zur Zeit `t` */ export const valueOf = (keys: readonly Key[], t: number): number[] => valuesAt(keys, t);
 
 // ---- Neue Filme
 /** Leere Bühne mit Held und Begleiter, Blende und Musik: sofort etwas zu sehen, alles veränderbar */
