@@ -48,6 +48,7 @@ export function graph(o: GraphOptions): Graph {
   let mapScale = { x: 0, y: 0, k: 1 };
   const drawMap = () => {
     const c = map.getContext('2d'), b = bounds(); if (!c || el.clientWidth < 520) return; c.clearRect(0, 0, 300, 196); if (!b) return; const v = { x: -view.x / view.zoom, y: -view.y / view.zoom, w: el.clientWidth / view.zoom, h: el.clientHeight / view.zoom };
+    /* Ist alles zu sehen, hilft die Übersicht nicht und verdeckt nur Bausteine. */ map.hidden = b.x >= v.x && b.y >= v.y && b.x + b.w <= v.x + v.w && b.y + b.h <= v.y + v.h; if (map.hidden) return;
     const x = Math.min(b.x, v.x), y = Math.min(b.y, v.y), w = Math.max(b.x + b.w, v.x + v.w) - x, hh = Math.max(b.y + b.h, v.y + v.h) - y, k = Math.min(288 / w, 184 / hh); mapScale = { x: x - (300 / k - w) / 2, y: y - (196 / k - hh) / 2, k }; const r = (a: { x: number; y: number; w: number; h: number }) => [(a.x - mapScale.x) * k, (a.y - mapScale.y) * k, a.w * k, a.h * k] as const;
     for (const f of model.frames) { c.fillStyle = `${TONES[f.tone] ?? TONES.gold}33`; c.fillRect(...r(f)); } for (const n of model.nodes) { c.fillStyle = chosen.has(n.id) ? '#f2c766' : n.color; c.fillRect(...r({ x: n.x, y: n.y, ...size(n.id) })); } c.strokeStyle = '#e6e1d6'; c.lineWidth = 2; c.strokeRect(...r(v));
   };

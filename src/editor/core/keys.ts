@@ -17,8 +17,8 @@ export class Keys {
   /** Befehle, die sich ein Kürzel teilen */ clashes(): string[][] { const by = new Map<string, string[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k) by.set(k, [...(by.get(k) ?? []), c.id]); } return [...by.values()].filter((l) => l.length > 1); }
   handle = (e: KeyboardEvent): boolean => {
     const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); if (plain && typing(e.target)) return false;
-    // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
-    if ((e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys')?.split(' ').includes(k)) return false;
+    // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
+    const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
     if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k)) return false;
     const c = this.commands.all.find((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())); if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
