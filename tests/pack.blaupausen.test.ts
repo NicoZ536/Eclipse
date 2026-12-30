@@ -35,6 +35,10 @@ const toasts = (l: ReturnType<typeof go>) => l.flatMap((e) => (e.type === 'toast
 const errors = (s: Script, data: ScriptsData = { scripts: [s] }) => checkLinks(s, registry, data).filter((f) => f.level === 'error').map((f) => f.text);
 
 describe('Besitzer und Exemplare', () => {
+  it('„Objekt benutzt“ und „Tür bewegt sich“: leer hört auf jedes, ein fehlendes auf keines', () => {
+    const heard = (type: string, port: string, value: string) => { const { w, p } = world([script([[type, { [port]: value }], ['hint', { text: 'gehört' }]], ['0.out>1.in'])]); go(w, 0.1); const i = w.state.interactables[0]!, g = w.state.gates[0]!; w.emit(type === 'used' ? { type: 'interact', actorId: p.id, interactableId: i.id, kind: i.kind } : { type: 'gate', gateId: g.id, closed: false }); return toasts(go(w, 0.1)).includes('gehört'); };
+    for (const [type, port] of [['used', 'thing'], ['gate_moved', 'gate']] as const) expect([heard(type, port, ''), heard(type, port, 'place:gibt_es_nicht')], type).toEqual([true, false]);
+  });
   it('jeder Gegner einer Art hat eigene Variablen, vom Erscheinen bis zum Fall', () => {
     const s = script([['begin'], ['setvar', { name: 'n', v: 1 }], ['struck', { who: 'self', min: 0 }], ['addvar', { name: 'n' }], ['hint'], ['finish'], ['hint', { text: 'Ende' }]], ['0.out>1.in', '2.out>3.in', '3.out>4.in', '3.v>4.text', '5.out>6.in'], { owner: { kind: 'creature', id: 'lost' }, vars: [{ name: 'n', type: 'number', value: 0 }] });
     expect(errors(s)).toEqual([]); const { w, p } = world([s]), a = w.spawnEnemy('lost', p.x + 3, p.z), b = w.spawnEnemy('lost', p.x + 5, p.z); go(w, 0.1); expect(instances(w)).toHaveLength(2);

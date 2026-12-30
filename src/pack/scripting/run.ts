@@ -73,6 +73,7 @@ class Step implements Run {
   num(port: string) { return toNumber(this.raw(port)); } bool(port: string) { return toBool(this.raw(port)); } text(port: string) { return toText(this.w, this.raw(port)); }
   list(port: string): Data[] { const v = this.raw(port); return Array.isArray(v) ? v : isTable(v) ? Object.values(v) : v === '' ? [] : [v]; }
   table(port: string): Record<string, Data> { const v = this.raw(port); return isTable(v) ? v : {}; }
+  blank(port: string) { return !this.plan.from.has(`${this.node.id}.${port}`) && !String(this.node.values[port] ?? this.node.ports.in.find((x) => x.id === port)?.value ?? '').trim(); }
   objects(port: string): Ref[] { const v = this.raw(port); return Array.isArray(v) ? v.filter((x): x is Ref => typeof x === 'string') : typeof v === 'string' ? resolve(this.w, this.plan.script, stateOf(this.w).made, this.by, v, this.me) : []; }
   actors(port: string) { return this.objects(port).flatMap((r) => { const a = actorOf(this.w, r); return a ? [a] : []; }); }
   spot(port: string) { const v = this.raw(port); return resolveSpot(this.w, this.plan.script, stateOf(this.w).made, this.by, String(Array.isArray(v) ? v[0] ?? '' : v), this.me); }

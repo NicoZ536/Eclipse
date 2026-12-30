@@ -30,7 +30,7 @@ export interface Run {
   readonly owner: Owner; /** Kennung des Exemplars */ readonly key: string;
   /** eigener Speicher des Bausteins, bleibt über Schritte erhalten; nur reines JSON */ readonly mem: Record<string, ScriptValue | undefined>;
   /** Eingang beliebiger Art, Objekte bleiben Objekte */ raw(port: string): Data;
-  num(port: string): number; text(port: string): string; bool(port: string): boolean; objects(port: string): Ref[]; actors(port: string): Actor[]; spot(port: string): Spot | null; list(port: string): Data[]; table(port: string): Record<string, Data>;
+  num(port: string): number; text(port: string): string; bool(port: string): boolean; objects(port: string): Ref[]; /** steht dort gar nichts, auch keine Leitung? Anders als ein Verweis, den es hier nicht gibt */ blank(port: string): boolean; actors(port: string): Actor[]; spot(port: string): Spot | null; list(port: string): Data[]; table(port: string): Record<string, Data>;
   /** Schreibt einen Ausgang */ out(port: string, v: Data): void;
   /** Variable dieser Blaupause */ getVar(name: string): Data; setVar(name: string, v: Data): void;
   /** die ganze Blaupause samt Geerbtem, und der übrige Inhalt */ readonly script: Script; readonly content: ScriptsData; /** eingetragene Werte dieses Bausteins, unverändert */ readonly values: Readonly<Record<string, ScriptValue>>;
