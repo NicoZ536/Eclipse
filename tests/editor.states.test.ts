@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { NO_NAMES, type Names, build, pack, plain, sum } from '../src/editor/modules/states/game/graph';
 import { probe } from './editor.states.kit';
+import { World } from '../src/sim/World';
+import { Recorder, replay } from '../src/editor/modules/states/game/trace';
+import { putMap, putSim, simSum, takeMap, takeSim } from '../src/editor/modules/states/game/sim';
+import { input, setupFor } from './helpers';
+import { MISSIONS, specOf } from './missions.rules';
 
 describe('Geflecht als JSON', () => {
   class Dice { constructor(public s: number) {} next() { return ++this.s; } }
@@ -25,4 +30,12 @@ describe('Testzustände: sichern, weiterspielen, laden und dasselbe noch einmal'
   const same = (name: string, o: Parameters<typeof probe>[0], least = 2) => it.concurrent(name, () => { const r = probe({ fresh: true, ...o }); expect(r.faults).toEqual([]); expect(r.probes).toBeGreaterThanOrEqual(least); }, 60_000);
   same('freie Expedition im Wald', { region: 'woods' }); same('Zitadelle', { region: 'citadel', seed: 7, cls: 'arcanist' }); same('Kette hinauf', { region: 'skychain', cls: 'shade', every: 400 }); same('Nebelmeer', { region: 'mistsea', cls: 'soulcaller' });
   same('Turmlicht der Wüste', { quest: 'sands_mirrors' }); same('Kampf gegen den Boss des Waldes', { quest: 'woods_stag', every: 700, minutes: 5 }); same('Vereiste Tür', { quest: 'doors_kiln' }); same('Geleit', { quest: 'ash_caravan' }); same('Glockenträger der Unterstadt', { region: 'undercity' });
+});
+
+describe('Abläufe, die schon beim Bau der Welt offen sind', () => {
+  it('kommen aus einer Datei wieder, weil der Mitschnitt vor dem ersten Schritt beginnt', () => {
+    const w = new World(specOf(MISSIONS.find((m) => m.id === 'morning_lantern')!, 5)), me = w.addPlayer(setupFor('guardian')), id = typeof me === 'number' ? me : w.state.actors.find((a) => a.kind === 'player')!.id, r = new Recorder(w);
+    for (let t = 1; t <= 900; t++) { input(w, id, { seq: t, mx: Math.sin(t / 200), mz: Math.cos(t / 130) }); r.before(); w.step(); w.drain(); r.after(); } const s = takeSim(w); expect(s.loose.length).toBeGreaterThan(0); expect(r.copy).not.toBeNull();
+    const file = JSON.parse(JSON.stringify({ map: takeMap(w), sim: { graph: s.graph, nav: s.nav }, trace: r.copy })), g = replay(putMap(file.map), file.sim, file.trace); let x = g.next(); while (!x.done) x = g.next(); expect(x.value.missing).toEqual([]); expect(putSim(x.value.world, file.sim)).toEqual([]); expect(simSum(takeSim(x.value.world))).toBe(simSum(s));
+  });
 });

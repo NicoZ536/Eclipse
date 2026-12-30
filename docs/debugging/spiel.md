@@ -73,10 +73,11 @@ Der echte Stand kommt über `GET /api/dev/saves` und `GET /api/dev/save`, beide 
 ## Grenzen
 
 - **Spielstände enthalten keinen Ort.** Das Spiel beginnt immer in der Zuflucht. Die „Position“ einer Kopie ist eine Angabe des Editors und gilt nur beim Laden im Sandkasten. Eine offene Expedition des Stands wird dort ausgelassen, denn ihre Welt gibt es nicht mehr. Wer mitten in einer Lage weitermachen will, nimmt einen Testzustand.
-- **Mitschnitt:** Er reicht 54 000 Schritte (15 Minuten) zurück und beginnt in ruhigen Momenten neu. Dauert ein Kampf ohne Pause länger, fehlen nach dem Neuladen einzelne Abläufe; der Editor sagt das beim Sichern und beim Laden. In derselben Welt bleibt das Laden genau.
+- **Mitschnitt:** Er reicht 54 000 Schritte (15 Minuten) zurück und beginnt in ruhigen Momenten neu. Dauert ein Kampf ohne Pause länger, fehlen nach dem Neuladen einzelne Abläufe; der Editor sagt das beim Sichern und beim Laden. In zwei Aufträgen (`morning_lantern`, `morning_sleepless`) ist immer ein Ablauf offen, dort zählt die Zeit ab dem Start. In derselben Welt bleibt das Laden genau.
 - **Fassung des Spiels:** Ein Testzustand passt zum Bau, in dem er entstand. Ändern sich Regeln oder Karten, kann das Nachspielen abweichen; auch das wird gemeldet.
 - **Werte über dem Möglichen** bei Gegenständen gelten sofort, das Spiel begrenzt sie aber beim nächsten Laden des Spielstands. Der Editor weist am Gegenstand darauf hin.
 - **Kampfwerte** hält der Editor nur im Sandkasten fest; sie stehen in keinem Spielstand.
+- **Nur fürs Auge:** Funken, Schadenszahlen und Klänge gehören nicht zur Lage. In der Pause geladen, füllen sich Minikarte und Lebensbalken erst mit den nächsten Schritten.
 - **Prolog:** Testzustände sind in Expeditionen und der Zuflucht geprüft, nicht im Prolog.
 
 ## Geprüft
