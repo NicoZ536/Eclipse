@@ -37,7 +37,7 @@ export default { id: 'audio', title: 'Klang', setup(ctx) {
   ctx.menu('Ansicht/Klang', () => [{ label: 'Klangquellen im Bild zeigen', icon: 'audio', key: ctx.keys.of(ctx.commands.get('audio.showSources')!), checked: !!hub.part?.looks.on, run: () => void ctx.commands.run('audio.showSources').catch((e) => ctx.log('error', e.message)) }]);
   // Die Ansicht „Quellen im Bild“ übersteht das Neuladen des Spiels.
   let wanted = false; game.bus.on('gone', () => { wanted = !!hub.part?.looks.on; }); game.bus.on('ready', () => { if (wanted) hub.part?.looks.show(true); });
-  return { commands, panels: [{ id: 'audio', title: 'Klang', icon: 'audio', group: 'create', home: 'bottom', min: { w: 300, h: 180 }, mount(host, view) { open = panel(hub, host, view); view.tidy.add(() => { open = null; hub.part?.metering(false); }); void hub.start(); void scene; } }] };
+  return { commands, panels: [{ id: 'audio', title: 'Klang', icon: 'audio', group: 'create', home: 'bottom', tall: true, min: { w: 300, h: 180 }, mount(host, view) { open = panel(hub, host, view); view.tidy.add(() => { open = null; hub.part?.metering(false); }); void hub.start(); void scene; } }] };
 } } satisfies EditorModule;
 
 function panel(hub: Hub, host: HTMLElement, view: PanelView): (t: Tab) => void {

@@ -28,7 +28,7 @@ export class FakeExpedition implements Expedition {
   private name(id: string) { return this.seats.get(id)?.account.name; }
   lost(id: string) { this.log.push(`lost ${this.name(id)}`); const s = this.seats.get(id); if (s) { s.on = false; s.line = null; } } resume(id: string, line: Line) { this.log.push(`resume ${this.name(id)}`); const s = this.seats.get(id); if (s) { s.on = true; s.line = line; line.send({ t: 'notice', text: 'wieder da', tone: 'info' }); } }
   leave(id: string) { if (!this.seats.has(id)) return; this.log.push(`leave ${this.name(id)}`); this.seats.delete(id); this.members = this.members.filter((m) => m !== id); if (this.door === 'full') this.door = 'open'; if (this.members.length) this.all.env.events.changed(this); else this.end(); }
-  text(id: string, m: { t: string }) { this.log.push(`${m.t} ${this.name(id)}`); if (m.t === 'leave') this.leave(id); } input() { this.inputs++; } hero(id: string, h: Traveler['hero']) { this.log.push(`hero ${this.name(id)} ${h.setup.classId}`); }
+  text(id: string, m: { t: string }) { this.log.push(`${m.t} ${this.name(id)}`); if (m.t === 'leave') this.leave(id); } input() { this.inputs++; } film(id: string, name: string | null) { this.log.push(`film ${this.name(id)} ${name}`); } hero(id: string, h: Traveler['hero']) { this.log.push(`hero ${this.name(id)} ${h.setup.classId}`); }
   end() { this.all.list = this.all.list.filter((x) => x !== this); this.members = []; this.seats.clear(); this.all.env.events.ended(this); }
 }
 export class FakeExpeditions implements Expeditions {

@@ -2,7 +2,9 @@ import type * as T from 'three';
 import type { WorldUniforms } from '../../../render/core/world';
 import { worldMaterial } from '../../../render/core/world';
 import type { ViewHost } from '../../section';
+import { MODEL_FORM, isModelRef } from '../../shape/scene';
 import type { Thing } from '../../sim/scene/place';
+import { models } from './models';
 
 /** Aussehen eines eigenen Objekts. `lay` setzt nur die Lage neu, `update` läuft je Bild. */
 export interface Look { root: T.Object3D; key: string; lay(t: Pick<Thing, 'at' | 'rot' | 'size'>): void; update?(time: number): void; dispose(): void }
@@ -24,7 +26,13 @@ export function looks(host: ViewHost): (t: Thing) => Look | null {
   // Die Zahl der Figurenlichter steht fest im Shader: Ein neuer Grafikmodus braucht ein neues Material
   const material = () => { const skip = inner.lights.skip.value; if (!solid || tier !== skip) { tier = skip; solid = worldMaterial(inner.u, inner.lights.skip, { firm: true, dim: true, side: THREE.DoubleSide }); } return solid; };
   const turn = (o: T.Object3D, t: Pick<Thing, 'at' | 'rot'>) => { o.position.set(...t.at); o.rotation.set(t.rot[0] * RAD, t.rot[1] * RAD, t.rot[2] * RAD, 'YXZ'); };
-  const shapeLook = (t: Thing): Look => { const g = geometryOf(THREE, String(t.p.form)); paint(THREE, g, String(t.p.color), Number(t.p.glow), Number(t.p.gloss)); const m = new THREE.Mesh(g, material()); m.castShadow = m.receiveShadow = true; m.renderOrder = -5; const lay: Look['lay'] = (q) => { turn(m, q); m.scale.set(...q.size); }; lay(t); return { root: m, key: '', lay, dispose: () => g.dispose() }; };
+  const model = models(host);
+  const shapeLook = (t: Thing): Look => { if (t.p.form === MODEL_FORM && isModelRef(t.p.file)) return modelLook(t, t.p.file); const g = geometryOf(THREE, String(t.p.form)); paint(THREE, g, String(t.p.color), Number(t.p.glow), Number(t.p.gloss)); const m = new THREE.Mesh(g, material()); m.castShadow = m.receiveShadow = true; m.renderOrder = -5; const lay: Look['lay'] = (q) => { turn(m, q); m.scale.set(...q.size); }; lay(t); return { root: m, key: '', lay, dispose: () => g.dispose() }; };
+  /** Eigenes Netz: Bis die Datei da ist, steht dort nichts; ist sie unlesbar, zeigt ein schlichter Körper die Stelle. */
+  const modelLook = (t: Thing, file: string): Look => {
+    const root = new THREE.Group(); let own: T.BufferGeometry | null = null; const show = (g: T.BufferGeometry) => { root.clear(); const m = new THREE.Mesh(g, material()); m.castShadow = m.receiveShadow = true; m.renderOrder = -5; root.add(m); };
+    const stop = model(file, show, () => { own = geometryOf(THREE, 'box'); paint(THREE, own, String(t.p.color), 0, 0); show(own); }), lay: Look['lay'] = (q) => { turn(root, q); root.scale.set(...q.size); }; lay(t); return { root, key: '', lay, dispose: () => { stop(); own?.dispose(); } };
+  };
   const lamp = (t: Thing): Look | null => {
     if (t.p.type === 'point') return null; const root = new THREE.Group(), c = String(t.p.color), i = Number(t.p.intensity), sun = t.p.type === 'sun' ? new THREE.DirectionalLight(c, i * 0.12) : null, spot = sun ? null : new THREE.SpotLight(c, i * 6, Number(t.p.range), Math.min(1.5, (Number(t.p.angle) / 2) * RAD), Number(t.p.soft), 1.6), l = (sun ?? spot)!;
     root.add(l, l.target); l.target.position.set(0, -1, 0); const lay: Look['lay'] = (q) => turn(root, q); lay(t); return { root, key: '', lay, dispose: () => l.dispose() };

@@ -114,6 +114,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 | Inhaltspaket sichern und einspielen | geht | E |
 | Eingespielter Inhalt im normalen Spiel | geht, **lief dort nie** | Vorlagen und gesetzte Orte hingen an einem festen Startwert, Karten werden aber bei jedem Aufbruch gewürfelt. Sie richten sich jetzt nach Startplatz oder Bossarena; sonst warnt die Prüfung |
 | Zu zweit auf beiden Geräten gleich | geht, **Fehler behoben** | E. Wer eine Skript-Animation selbst auslöste, sah sie auf seinem Gerät nicht |
+| Film aus einem Skript zu zweit | geht, **fehlte** | E: beginnt bei beiden zugleich ohne Spielanzeige, die Welt auf dem Server steht still, endet erst, wenn beide überspringen, danach steuern beide wie zuvor. Eigene Filme aus dem Editor hatte der Server gar nicht als gemeinsame angenommen |
 
 ## Brüche zwischen den Fenstern
 
@@ -133,7 +134,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 
 - Kein Zugriff auf den echten Spielserver: Netzwerte betreffen den Prüfstand, das ist Absicht.
 - Ein Skript, das an einer festen Stelle fern von Startplatz und Bossarena hängt, gilt nur für diese eine Karte.
-- In der Gruppe hält ein Film aus einem Skript die Welt nicht an.
+- In der Gruppe läuft ein Film aus einem Skript gemeinsam, und die Welt auf dem Spielserver ruht, bis alle fertig sind: höchstens 10 s auf Nachzügler, insgesamt höchstens 4 Minuten, danach 1,5 s Schutz. Meldet kein Gerät den Film (Prüfstand, letzter Verbliebener einer Gruppe), ruht sie nur 3 s.
 - „Filmszene“ geht sofort weiter; allein ruht das Spiel währenddessen.
 - Die Prüfungen liefen ohne Grafikkarte: Grafikzeit auf echter Hardware ist hier nicht nachgemessen.
 
