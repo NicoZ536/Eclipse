@@ -33,7 +33,7 @@ export const DRIFTS: Record<string, { label: string; d: Drift }> = {
 };
 /** Stimmungen des Films und ihre Namen */
 const MOOD_NAMES: Record<string, string> = { DAWN: 'Goldener Morgen', DUSK: 'Abend', WINTER: 'Winter', WINTER_SUN: 'Wintersonne', FORGE: 'Schmiede', HEAVEN: 'Über den Wolken', TOWER: 'Turm im Glutlicht', BREAK: 'Sonnenbruch', BLACK: 'Schwärze', NEEDLES: 'Nadelwald', FIELD: 'Nachtfeld', GLADE: 'Lichtung', GATE: 'Tor bei Nacht', DEEP: 'Unter Wasser', THRONE: 'Thronsaal', DARK: 'Dunkel', ROAD: 'Straße bei Nacht', COURT: 'Hof bei Nacht', MORNING: 'Morgen im Hof', FROST_NIGHT: 'Frostnacht', FROST_DAY: 'Frosttag', SANDS_NIGHT: 'Wüstennacht', SANDS_DAWN: 'Wüstenmorgen', CELLAR_NIGHT: 'Keller bei Nacht', CELLAR_DAY: 'Keller bei Tag' };
-export const moods = (): { id: string; name: string }[] => Object.keys(MOODS).filter((k) => typeof (MOODS as Record<string, unknown>)[k] === 'object' && 'sky' in (MOODS as unknown as Record<string, object>)[k]!).map((k) => ({ id: k, name: MOOD_NAMES[k] ?? k }));
+/** `sky`: Himmel von oben nach unten und Hauptlicht, zum Zeigen als Farbfeld */ export const moods = (): { id: string; name: string; sky: string[] }[] => Object.keys(MOODS).filter((k) => typeof (MOODS as Record<string, unknown>)[k] === 'object' && 'sky' in (MOODS as unknown as Record<string, object>)[k]!).map((k) => { const m = (MOODS as unknown as Record<string, Mood>)[k]!; return { id: k, name: MOOD_NAMES[k] ?? k, sky: [m.sky.zen, m.sky.mid, m.sky.hor, m.keyC] }; });
 export const moodOf = (id: string): Mood | null => (Object.hasOwn(MOODS, id) ? (MOODS as unknown as Record<string, Mood>)[id]! : null);
 
 const ca = new THREE.Color(), cb = new THREE.Color();
