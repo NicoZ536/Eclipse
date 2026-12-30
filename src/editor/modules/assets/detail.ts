@@ -3,6 +3,7 @@ import type { PanelView } from '../../core/module';
 import { selectInput } from '../../ui/controls';
 import { button, clear, download, drag, h, iconButton } from '../../ui/dom';
 import { icon } from '../../ui/icons';
+import { holdWhilePressed } from './calm';
 import type { Shelf } from './browser';
 import { CLIP, type Entry, refsOf } from './catalog';
 import { fmt } from './directory';
@@ -45,8 +46,8 @@ export function detailPane(s: Shelf, view: PanelView) {
   let sound: HTMLAudioElement | null = null, looping = false; view.tidy.add(() => sound?.pause()); view.onVisible((on) => { if (!on) sound?.pause(); });
 
   const row = (k: string, v: string | HTMLElement | null, tip?: string) => (v ? h('div.as-info', { title: tip }, h('span', k), h('span.v', v)) : null);
-  const draw = (again = false) => {
-    if (!entry) { sig = ''; clear(el, h('div.ed-empty', h('p', 'Wähle links eine Datei.'), h('p.ed-dim', 'Eigene Dateien kannst du einfach in dieses Fenster ziehen.'))); return; } const e = entry, swap = e.path ? store.section.data.swaps[e.path] : undefined, key = JSON.stringify([e.key, swap, e.own ? [store.url(e.own) ? 1 : 0, store.files[e.own]?.name, store.usedBy(e.own)] : 0, mode, bare, s.favs.has(e.key)]); if (key === sig && !again) return; sig = key; preview(e);
+  const held = holdWhilePressed(el, () => draw(true)), draw = (again = false) => {
+    if (held()) return; if (!entry) { sig = ''; clear(el, h('div.ed-empty', h('p', 'Wähle links eine Datei.'), h('p.ed-dim', 'Eigene Dateien kannst du einfach in dieses Fenster ziehen.'))); return; } const e = entry, swap = e.path ? store.section.data.swaps[e.path] : undefined, key = JSON.stringify([e.key, swap, e.own ? [store.url(e.own) ? 1 : 0, store.files[e.own]?.name, store.usedBy(e.own)] : 0, mode, bare, s.favs.has(e.key)]); if (key === sig && !again) return; sig = key; preview(e);
     const f = e.path ? s.dir?.byPath.get(e.path) : undefined, own = e.own ? store.files[e.own] : undefined, target = e.path ? kindOfPath(e.path) : null, drop = target ?? (e.path?.endsWith('.mp3') && !e.path.includes('/sfx/cat_') ? 'sound' : null), refs = s.dir ? refsOf(s.dir, e) : [], by = new Map<string, number[]>(); for (const r of refs) by.set(r.file, [...(by.get(r.file) ?? []), r.line]);
     const replace = drop ? [button('Eigene Datei …', () => void s.replace(e), { icon: 'import', primary: !swap, title: 'Datei vom Rechner einsetzen; du kannst sie auch auf die Vorschau ziehen' }), button('Andere aus dem Spiel …', () => void s.replaceBy(e), { icon: 'copy' }), swap ? button('Original zurück', () => s.restore(e), { icon: 'undo' }) : null] : [];
     const use = own && own.ext !== 'bin' || own ? [button('Einsetzen für …', () => void s.useFor(e), { icon: 'link', primary: true, title: 'Wähle, was diese Datei im Spiel ersetzen soll' })] : [];
