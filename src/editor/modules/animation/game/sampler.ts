@@ -8,11 +8,11 @@ import { BoneState } from '../../../../render/figures/anim/biped';
 import { RiggedFigure } from '../../../../render/figures/figure';
 import type { FigureModel } from '../../../../render/figures/model';
 import type { QualitySettings } from '../../../../render/quality';
-import type { Motion } from '../../../../pack/motion/clips';
+import { type Motion, momentOf } from '../../../../pack/motion/clips';
 import { type Fit, fitting } from '../../../../pack/motion/keyfit';
 import { Subject, type Timing } from '../../../../pack/motion/subject';
 import { Local, ORDER, pose } from '../../../../pack/motion/skeleton';
-import type { ClipDoc, Track } from '../../../../pack/shape/clips';
+import { type ClipDoc, type Track, blankClip } from '../../../../pack/shape/clips';
 import type { Key } from '../../../../pack/shape/keys';
 
 const DEG = 180 / Math.PI, e = new THREE.Euler();
@@ -36,13 +36,14 @@ export class Sampler {
     const blind = () => { loose.chains.step = () => { this.shot?.(); }; }; loose.stand = function (this: Loose) { stand.call(this); blind(); }; blind(); this.subject = new Subject(f, base, motion);
   }
   *run(move: string, take: number): Generator<void, Reel> {
-    const s = this.subject, clock = clockOf(move), idle = move === 'idle', timing = { ...s.show(move, take) }; if (idle) s.timing = { ...timing, dur: IDLE[1] }; const dur = s.timing.dur, fps = dur > 2.6 ? 30 : 60, n = Math.max(2, Math.round(dur * fps)), r = this.fig.S.rig, out: Reel = { rig: r, move, take, clock, timing, fps, sec: [], u: [], q: [], p: [], s: [], at: [], steps: [] }; yield;
+    const s = this.subject, clock = clockOf(move), idle = move === 'idle', timing = { ...s.show(move, take) }; if (idle) s.timing = { ...timing, dur: IDLE[1] }; const dur = s.timing.dur, fps = dur > 2.6 ? 30 : 60, n = Math.max(2, Math.ceil(dur * fps - 1e-6)), r = this.fig.S.rig, out: Reel = { rig: r, move, take, clock, timing, fps, sec: [], u: [], q: [], p: [], s: [], at: [], steps: [] }; yield;
     let L: Local | null = null; const read = () => { const S = this.fig.S; if (L?.S !== S) L = new Local(S); L.read(); };
-    for (let k = 0; k <= n; k++) {
-      const t = (k / n) * dur; this.shot = read; s.seek(t, k === 0); this.shot = null; if (!L) read(); const l = L!, u = Math.round((clock === 'sec' ? t : s.uOf(t)) * 1e4) / 1e4; if (k % 6 === 5) yield; if (out.u.length && u <= out.u[out.u.length - 1]!) continue;
-      const N = r.names.length, q = new Float32Array(N * 4), p = new Float32Array(N * 3), at = new Float32Array(N * 3); l.q.forEach((x, i) => x.toArray(q, i * 4)); l.p.forEach((x, i) => x.toArray(p, i * 3)); l.S.p.forEach((x, i) => x.toArray(at, i * 3)); out.sec.push(t); out.u.push(u); out.q.push(q); out.p.push(p); out.s.push(l.s.slice()); out.at.push(at);
-    }
-    if (idle) { const n = seam(out); for (const l of [out.sec, out.u, out.q, out.p, out.s, out.at]) l.length = n + 1; timing.dur = out.sec[n]!; } out.steps = stepsIn(out); return out;
+    /* Die Zeit, wie sie der Clip im Spiel sieht: Zwischen zwei Bildern läuft sie bei schnellen Schlägen nicht gleichmäßig */ const own: ClipDoc = { ...blankClip('', { kind: 'figure', figure: '', move }), clock }, clockAt = (t: number) => { const x = clock === 'sec' ? -1 : momentOf(this.fig, s.actor, own); return Math.round((clock === 'sec' ? t : x !== null && x >= 0 ? x : s.uOf(t)) * 1e4) / 1e4; }, N = r.names.length;
+    const take_ = (t: number, fresh: boolean, at: number): boolean => { this.shot = read; s.seek(t, fresh); this.shot = null; if (!L) read(); const l = L!, u = clockAt(t); if (at > 0 && u <= out.u[at - 1]!) return false; if (at < out.u.length && u >= out.u[at]!) return false; const q = new Float32Array(N * 4), p = new Float32Array(N * 3), w = new Float32Array(N * 3); l.q.forEach((x, i) => x.toArray(q, i * 4)); l.p.forEach((x, i) => x.toArray(p, i * 3)); l.S.p.forEach((x, i) => x.toArray(w, i * 3)); out.sec.splice(at, 0, t); out.u.splice(at, 0, u); out.q.splice(at, 0, q); out.p.splice(at, 0, p); out.s.splice(at, 0, l.s.slice()); out.at.splice(at, 0, w); return true; };
+    for (let k = 0; k <= n; k++) { take_(Math.min(dur, k / fps), k === 0, out.u.length); if (k % 6 === 5) yield; }
+    /* Wo ein Glied von Bild zu Bild weit springt, genügt ein Bild je Sechzigstel nicht: dort noch die Stelle dazwischen, jede von vorn gerechnet, damit nichts anderes herauskommt als beim Abspielen */
+    if (!idle && fps === 60) for (const gap of [0.012, 0.006]) { const far = 0.055 * Math.max(1, this.fig.model.height / 1.8), wide: number[] = []; for (let k = 0; k + 1 < out.at.length; k++) { let d = 0; const a = out.at[k]!, b = out.at[k + 1]!; for (const i of bonesOf(r).ids) d = Math.max(d, Math.hypot(a[i * 3]! - b[i * 3]!, a[i * 3 + 1]! - b[i * 3 + 1]!, a[i * 3 + 2]! - b[i * 3 + 2]!)); if (d > far && out.sec[k + 1]! - out.sec[k]! > gap) wide.push(k); } for (const k of wide.slice(0, 40).reverse()) { take_((out.sec[k]! + out.sec[k + 1]!) / 2, true, k + 1); yield; } }
+    if (clock !== 'gait' && out.u[0]! < 0.02 * out.u[out.u.length - 1]!) out.u[0] = 0; if (idle) { const n = seam(out); for (const l of [out.sec, out.u, out.q, out.p, out.s, out.at]) l.length = n + 1; timing.dur = out.sec[n]!; } out.steps = stepsIn(out); return out;
   }
   dispose() { this.subject.dispose(); this.fig.dispose(); }
 }
@@ -56,10 +57,10 @@ function stepsIn(r: Reel): Step[] {
 }
 
 /** Dichte Spuren: ein Schlüssel je Bild */
-export function dense(r: Reel): Track[] {
+export function dense(r: Reel, seconds = false): Track[] {
   const { ids, body } = bonesOf(r.rig), q = new THREE.Quaternion(), out: Track[] = [], up = r.rig.parent, rest = r.rig.pos, cut = (x: number, k: number) => Math.round(x * k) / k;
   for (const i of ids) {
-    const rot: Key[] = [], pos: Key[] = [], j = up[i]!; r.u.forEach((t, k) => { rot.push({ t, v: angles(q.fromArray(r.q[k]!, i * 4), rot[k - 1]?.v).map((x) => cut(x, 1000)) }); pos.push({ t, v: [0, 1, 2].map((c) => cut(r.p[k]![i * 3 + c]! - (rest[i * 3 + c]! - (j < 0 ? 0 : rest[j * 3 + c]!)), 1e5)) }); });
+    const rot: Key[] = [], pos: Key[] = [], j = up[i]!; (seconds ? r.sec.map((t) => Math.round(t * 1e4) / 1e4) : r.u).forEach((t, k) => { rot.push({ t, v: angles(q.fromArray(r.q[k]!, i * 4), rot[k - 1]?.v).map((x) => cut(x, 1000)) }); pos.push({ t, v: [0, 1, 2].map((c) => cut(r.p[k]![i * 3 + c]! - (rest[i * 3 + c]! - (j < 0 ? 0 : rest[j * 3 + c]!)), 1e5)) }); });
     const still = (l: Key[]) => l.every((x) => x.v.every((y) => Math.abs(y) < 1e-3)), name = r.rig.names[i]!; if (i < body || !still(rot)) out.push({ bone: name, prop: 'rot', keys: rot }); if (!still(pos) && (i === 0 || i >= body || pos.some((x) => x.v.some((y) => Math.abs(y) > 0.004)))) out.push({ bone: name, prop: 'pos', keys: pos });
   } return out;
 }
@@ -69,7 +70,23 @@ const at = (r: Reel, sec: number) => { let k = 0; while (k < r.sec.length - 1 &&
 /** Von diesen Knochen hängt der ganze Leib ab: Schon ein halbes Grad wäre an Hand und Kopf zu sehen. */
 const STRICT: Record<string, number> = { hips: 0.5, spine: 0.6, chest: 0.6, shL: 0.8, shR: 0.8, armL: 0.9, armR: 0.9, legL: 0.6, legR: 0.6, shinL: 0.8, shinR: 0.8 };
 export const TOLERANCE = { deg: 1.2, m: 0.005 };
-export function* fitReel(r: Reel): Generator<void, Fit> { const tracks = dense(r); yield; const size = Math.max(0.6, r.rig.at('head')[1]); return yield* fitting({ dur: r.u[r.u.length - 1]!, tracks }, { fps: r.fps, min: r.clock === 'sec' ? 3 : Math.max(4, Math.min(12, Math.round(3 + r.timing.dur * 1.5))), deg: TOLERANCE.deg, m: TOLERANCE.m * Math.max(1, size / 1.6), must: musts(r), strict: STRICT, ...(r.timing.loops && r.clock !== 'move' ? { loop: true, dur: r.clock === 'gait' ? 1 : r.timing.dur } : {}) }); }
+/** `seconds`: Der Clip soll in Sekunden zählen, nicht in der Uhr der Bewegung */
+export function* fitReel(r: Reel, seconds = false): Generator<void, Fit> {
+  const tracks = dense(r, seconds); yield; const size = Math.max(0.6, r.rig.at('head')[1]), must = musts(r), sec = (u: number) => { let k = 0; while (k < r.u.length - 1 && r.u[k]! < u - 1e-6) k++; return r.sec[k]!; }, plain = seconds || r.clock === 'sec';
+  return yield* fitting({ dur: tracks[0]!.keys.at(-1)!.t, tracks }, { fps: r.fps, min: r.clock === 'sec' ? 3 : Math.max(4, Math.min(12, Math.round(3 + r.timing.dur * 1.5))), deg: TOLERANCE.deg, m: TOLERANCE.m * Math.max(1, size / 1.6), must: seconds ? must.map(sec) : must, strict: STRICT, ...(r.timing.loops && r.clock !== 'move' ? { loop: true, dur: plain ? r.timing.dur : 1 } : {}) });
+}
+
+/** Benennt die Haltungen nach dem, was in ihnen geschieht: Spannung, Treffer, Aufsetzen, höchster und tiefster Stand. `times` in der Uhr der Bewegung */
+export function nameAll(r: Reel, times: readonly number[], calls: boolean): string[] {
+  const { timing: t } = r, end = times[times.length - 1]!, span = Math.max(1e-6, end - times[0]!), names: string[] = [], hip = r.rig.id('hips') * 3 + 1, frame = (u: number) => { let k = 0; while (k < r.u.length - 1 && Math.abs(r.u[k + 1]! - u) <= Math.abs(r.u[k]! - u)) k++; return k; }, high = (u: number) => r.at[frame(u)]![hip]!, used = new Set<string>(), once = (s: string) => { if (used.has(s)) return ''; used.add(s); return s; };
+  const phased = t.marks && t.end > 1.5, hit = phased ? at(r, t.marks!.strike) : 0, hitAt = phased ? times.reduce((b, x) => (Math.abs(x - hit) < Math.abs(b - hit) ? x : b)) : -1, load = phased ? [...times].reverse().find((x) => x < hitAt - 0.05) : undefined, hs = times.map(high), top = Math.max(...hs), low = Math.min(...hs), whole = r.rig.pos[hip]!, moves = top - low > whole * 0.03;
+  times.forEach((u, i) => {
+    if (phased) { names.push(u === hitAt ? (calls ? 'Auslösen' : 'Treffer') : i === 0 ? 'Anfang' : u === end ? 'Ende' : u === load && u > hit * 0.6 ? 'Ausholen' : u < hitAt ? 'Ansatz' : u < 2 ? 'Durchziehen' : 'Zurück'); return; }
+    const step = r.clock === 'gait' ? r.steps.find((s) => Math.abs(s.u - u) < span * 0.05 || (i === 0 && s.u > 0.95)) : undefined; if (step) { const m = /([LR])/.exec(step.bone.replace(/^(foot|front|back)/, ''))![1] === 'L'; names.push(once(/^foot/.test(step.bone) ? `${m ? 'Linker' : 'Rechter'} Fuß setzt auf` : `${/^front/.test(step.bone) ? 'Vorn' : 'Hinten'} ${m ? 'links' : 'rechts'} setzt auf`) || 'Schritt'); return; }
+    names.push(i === 0 ? 'Anfang' : u === end ? (t.loops ? 'Wieder am Anfang' : 'Ende') : moves && hs[i] === top ? once('Höchster Punkt') || 'Mitte' : moves && hs[i] === low ? once('Tiefster Punkt') || 'Mitte' : r.clock === 'gait' ? 'Durchschwingen' : 'Mitte');
+  });
+  const count = new Map<string, number>(); for (const n of names) count.set(n, (count.get(n) ?? 0) + 1); const seen = new Map<string, number>(); return names.map((n) => { if (count.get(n) === 1) return n; const k = (seen.get(n) ?? 0) + 1; seen.set(n, k); return `${n} ${k}`; });
+}
 
 /** Werkbank: stellt abgetastete Haltungen wieder her, legt einen Clip darauf und liest Orte ab */
 export class Bench {
