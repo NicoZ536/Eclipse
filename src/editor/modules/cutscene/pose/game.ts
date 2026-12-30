@@ -14,6 +14,8 @@ import { type Hand, type PoseMode, wayOf } from '../../../../pack/shape/poses';
 import type { Steps } from '../../../../render/figures/core/tables';
 import { RiggedFigure } from '../../../../render/figures/figure';
 import type { Deps, FilmStage } from '../../../../render/film/stage';
+import { THEMES } from '../../../../render/environment/theme';
+import { propGeometry } from '../../../../render/props';
 import type { Kit } from '../../../game/kit';
 import type { ViewTool } from '../../../game/view';
 import { angles } from '../../animation/game';
@@ -31,7 +33,7 @@ export interface Poser {
   solo: Solo; /** Kamera frei um die Figur, mit `face` von vorn auf ihr Gesicht */ around(face?: boolean): void; film(): void; readonly free: boolean;
   readonly scan: P.FilmScan; /** noch nicht abgelesene Einstellungen */ readonly left: number; /** liest eine Einstellung sofort */ need(cut: string): P.CutScan | null;
   /** Bewegung des Spiels als Haltungen dieser Figur */ bake(who: string, move: string, take: number): { dur: number; tracks: Track[] }; /** alles, was die Figur in dieser Zeit tut, als Haltungen */ record(who: string, from: number, to: number): Track[];
-  /** Ort und Drehung eines Gegenstands jetzt */ placeOf(who: string): { p: number[]; rot: number[] } | null; /** Lage gegen eine Hand, so dass er bleibt, wo er ist */ gripFor(item: string, by: string, hand: Hand): { off: [number, number, number]; rot: [number, number, number] } | null; /** Abstand des Gegenstands zur Hand (m) */ far(item: string, by: string, hand: Hand): number; hands(who: string): Hand[]; /** Ort und Drehung der ganzen Figur auf ihrem Weg */ way(prop: 'pos' | 'rot'): number[];
+  /** Ort und Drehung eines Gegenstands jetzt */ placeOf(who: string): { p: number[]; rot: number[] } | null; /** Lage gegen eine Hand, so dass er bleibt, wo er ist */ gripFor(item: string, by: string, hand: Hand): { off: [number, number, number]; rot: [number, number, number] } | null; /** Abstand des Gegenstands zur Hand (m) */ far(item: string, by: string, hand: Hand): number; hands(who: string): Hand[]; /** Maßstab, in dem ein Kulissenteil in eine Hand passt */ handy(kind: string): number; /** Ort und Drehung der ganzen Figur auf ihrem Weg */ way(prop: 'pos' | 'rot'): number[];
 }
 /** Was der Film-Teil des Editors dafür bereitstellt */
 export interface PoseHost { reel(): Reel | null; id(): string | null; t(): number; stage(): FilmStage | null; crew(): Troupe | null; cast(): FilmCast; deps(): Deps; reels: Reels; figure(who: string): RiggedFigure | null; object(who: string): THREE.Object3D | null; /** Zeit steht, Bild fertig */ still(): boolean; /** … und auch nichts steht an */ calm(): boolean; stop(): void; /** spielt bis `to` durch und ruft nach jedem Bild ab `from` */ run(from: number, to: number, each: (t: number) => void): void; sky(): THREE.Object3D | null }
@@ -152,7 +154,7 @@ export function createPoser(kit: Kit, h: PoseHost): Poser & { readonly tools: Vi
     placeOf(x) { const o = h.object(x); if (!o) return null; const at = o.position.clone(); return { p: at.toArray().map(round), rot: angles(o.quaternion).map(round) }; },
     gripFor(item, by, hand) { const o = h.object(item), m = handAt(by, hand); if (!o || !m) return null; o.updateWorldMatrix(true, false); const p = new THREE.Vector3(), r = new THREE.Quaternion(), s = new THREE.Vector3(), hp = new THREE.Vector3(), hq = new THREE.Quaternion(), hs = new THREE.Vector3(); o.matrixWorld.decompose(p, r, s); m.decompose(hp, hq, hs); hq.invert(); const off = p.sub(hp).applyQuaternion(hq).divideScalar(hs.x || 1); return { off: off.toArray().map(round) as [number, number, number], rot: angles(hq.multiply(r)).map(round) as [number, number, number] }; },
     far(item, by, hand) { const o = h.object(item), m = handAt(by, hand); return o && m ? o.getWorldPosition(v).distanceTo(w.setFromMatrixPosition(m)) : Infinity; }, hands(x) { const f = fig(x); if (!f) return []; return f.S.rig.kind === 'quad' ? ['head'] : (['R', 'L'] as const).filter((s) => handBone(f, s) !== undefined); },
-    way: wayNow, tools, shown, idle, reset() { failed = false; work = null; },
+    handy(kind) { const g = propGeometry(kind, 0, THEMES.woods); if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingBox!.getSize(v), most = Math.max(s.x, s.y, s.z); return most > 0.7 ? Math.max(0.05, Math.round((0.55 / most) * 100) / 100) : 1; }, way: wayNow, tools, shown, idle, reset() { failed = false; work = null; },
     frame() {
       shown(); const c = h.crew(), f = fig(), x = role(); if (!who || !c) return; if (f) { const id = x?.id ?? '', rank = P.RANK[kind]; if (!c.probe || c.probe.id !== id || c.probe.rank !== rank || c.probe.before.q.length !== f.S.n) c.probe = { id, rank, before: newBefore(f.S.n), after: newBefore(f.S.n) }; } handles.visible = !!f && h.still(); handles.update(); glow(); hide();
     },
