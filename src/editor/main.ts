@@ -17,6 +17,7 @@ import { historyPanel, inspector } from './shell/panels';
 import { Welcome } from './shell/start';
 import { tips } from './shell/tips';
 import { toolbar } from './shell/toolbar';
+import { howTo, mac } from './shell/navigate/bar';
 import { Viewport } from './shell/viewport';
 import { WAYS } from './shell/ways';
 import { explained } from './shell/words';
@@ -50,7 +51,7 @@ async function start() {
     Projekt: () => [item('project.new', 'plus'), item('project.open', 'open'), item('project.save', 'save'), item('project.saveAs'), LINE, item('project.export', 'export'), item('project.import', 'import'), LINE, item('editor.leave', 'close')],
     Bearbeiten: () => [item('edit.undo', 'undo'), item('edit.redo', 'redo'), LINE, item('edit.deselect')],
     Szene: () => [item('scene.choose', 'open'), item('scene.hub'), LINE, item('scene.restart', 'reload'), item('scene.reload'), LINE, item('game.togglePause', 'pause'), item('game.step', 'step')],
-    Ansicht: () => [item('view.toggleMode', 'gameplay'), item('view.toggleFree', 'camera'), item('view.focus', 'search'), item('view.toggleUi', 'eye')], Objekt: () => [],
+    Ansicht: () => [item('view.toggleMode', 'gameplay'), item('view.toggleFree', 'camera'), item('view.focus', 'search'), item('view.all', 'all'), item('view.back', 'undo'), { label: 'Blick von …', icon: 'cube', items: () => [...['front', 'behind', 'left', 'right', 'top', 'bottom'].map((s) => item(`view.${s}`)), LINE, item('view.flat')] }, { label: 'Kamera und Anfasser', icon: 'settings', items: () => [item('view.saveView', 'star'), item('editor.camera', 'settings'), { ...item('view.navBar', 'eye'), label: 'Leiste und Würfel im Bild', checked: prefs.now.nav.bar }] }, item('view.toggleUi', 'eye')], Objekt: () => [],
     Fenster: () => [...Object.entries(GROUPS).flatMap(([g, label]): MenuItem[] => { const l = dock.panels.filter((p) => p.group === g); return l.length ? [{ label, items: l.map((p) => ({ label: p.title, icon: p.icon, hint: p.hint, checked: dock.isOpen(p.id), run: () => dock.toggle(p.id) })) }] : []; }), LINE, { label: 'Anordnung', icon: 'layout', items: () => layouts.menu() }, item('window.maximize', 'maximize'), item('window.reset')],
     Hilfe: () => [item('help.start', 'info'), item('help.tour', 'play'), { label: 'Anleitungen', icon: 'script', items: WAYS.map((w) => ({ label: w.title, icon: w.icon, hint: w.note, run: () => void welcome.go(w) })) }, LINE, item('editor.search', 'search'), { label: 'Tastenkürzel', icon: 'info', run: () => showKeys(ctx, run) }],
   };
@@ -77,7 +78,8 @@ async function start() {
 }
 function showKeys(ctx: Ctx, run: (id: string, ...a: unknown[]) => void) {
   const by = new Map<string, [string, string][]>(); for (const c of ctx.commands.all) { const k = ctx.keys.of(c); if (k) by.set(c.group, [...(by.get(c.group) ?? []), [chordText(k), c.title]]); }
-  by.set('Im Bild', [['Rechte Taste + ziehen', 'Umsehen, dabei WASD und QE zum Fliegen'], ['Mittlere Taste + ziehen', 'Verschieben'], ['Alt + linke Taste', 'Um die Auswahl kreisen'], ['Mausrad', 'Heran und zurück'], ['Umschalt + Klick', 'Zur Auswahl dazunehmen oder herausnehmen']]);
+  by.set('Im Bild', [...howTo(), ['Umschalt + Klick', 'Zur Auswahl dazunehmen oder herausnehmen']]);
+  by.set('Beim Ziehen an einem Anfasser', [[mac ? '⌥' : 'Alt', 'Zehnmal feiner'], [mac ? '⌘' : 'Strg', 'Am Raster einrasten, oder frei, wenn Einrasten an ist'], ['Zahl tippen', 'Genauer Weg, Winkel oder Faktor; Eingabe übernimmt, Rücktaste löscht'], ['Tab', 'Bei zwei Achsen zur nächsten Zahl'], ['Esc', 'Ziehen abbrechen']]);
   by.set('Fenster und Felder', [['Reiter ziehen', 'Fenster verschieben, teilen oder schweben lassen'], ['Doppelklick auf den Reiter', 'Fenster groß stellen'], ['← und → auf einem Reiter', 'Zum Nachbarn wechseln, Entf schließt'], ['Ziehen am Namen einer Zahl', 'Wert ändern, Umschalt grob, Alt fein'], ['Strg und +, Strg und −', 'Den ganzen Editor größer oder kleiner darstellen']]);
   const find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Kürzel suchen: Speichern, F5 …', 'aria-label': 'Kürzel suchen', autofocus: true }), list = h('div.ed-scroll', { style: 'height:60vh;margin-top:8px' }), draw = () => { const q = find.value.trim().toLowerCase(), hits = [...by].flatMap(([g, l]) => { const m = l.filter(([k, t]) => `${g} ${k} ${t}`.toLowerCase().includes(q)); return m.length ? [h('section', h('b', g), h('table.ed-table', ...m.map(([k, t]) => h('tr', h('td', { style: 'width:230px' }, h('kbd', k)), h('td', t)))))] : []; }); clear(list, hits.length ? hits : h('p.ed-empty', 'Kein Kürzel gefunden.')); }; find.addEventListener('input', draw); draw();
   void ctx.dialogs.show('Tastenkürzel', (close) => [find, list, h('div.ed-row.end', button('Kürzel ändern …', () => { close(); run('settings.keys'); }), h('span.ed-grow'), button('Schließen', close))], true);

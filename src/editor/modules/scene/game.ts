@@ -1,3 +1,4 @@
+import { isOwnKind } from '../../../pack/shape/objects';
 import type { Actor, LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { MANIFEST } from '../../../audio/manifest';
 import { infoOf } from '../../../audio/mix';
@@ -70,7 +71,7 @@ export default (kit: Kit): ScenePart => {
     height: (x, z) => field()?.heightAt(x, z) ?? 0, anchor: (name) => { const m = map(); return m && anchorAt(originOf(m), name); },
     cell(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const i = z * m.w + x; return { ground: m.ground[i]!, fill: m.solid[i] ? m.fill[i]! || 4 : 0 }; }, origin(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const o = originOf(m), i = z * m.w + x; return { ground: o.ground[i]!, fill: o.solid[i] ? o.fill[i]! || 4 : 0 }; },
     size(kind, variant) { const m = map(), g = m && modelOf(kind, variant, themeOf(m)); if (!g) return null; const b = g.geo.boundingBox!; return { center: [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2], size: [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z] }; },
-    stand: (p) => { const f = field(); return f ? propY(f, p) : 0; }, collide: (kind) => (COLLIDE as Record<string, number>)[kind] ?? (OPENWORK as Record<string, number>)[kind] ?? 0,
+    stand: (p) => { const f = field(); return f ? propY(f, p) : 0; }, collide: (kind) => isOwnKind(kind) ? 1 /* die Form kommt aus der Werkstatt */ : (COLLIDE as Record<string, number>)[kind] ?? (OPENWORK as Record<string, number>)[kind] ?? 0,
     pickable: () => [], bodies: () => [],
     nudge: (id, t) => sceneView.now?.nudge(id, t),
     look(cam) { view.director = cam && ((c) => { aimCamera(c, { at: cam.at, rot: cam.rot, p: { fov: cam.fov } }); return true; }); if (!cam) { const c = view.camera; if (!view.free && c.fov !== 35) { /* die Spielkamera setzt ihren Bildwinkel selbst nur beim Größenwechsel */ c.fov = 35; c.updateProjectionMatrix(); } } },

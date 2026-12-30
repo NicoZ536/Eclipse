@@ -11,7 +11,7 @@ import { plain, propLabel } from '../assets/labels';
 import { type Hub, hubOf } from '../audio/hub';
 import { soundLabel } from '../audio/choose';
 import * as M from './model';
-import { CLIPS, GESTURES } from '../animation/game/names';
+import { CLIPS, GESTURES } from '../animation/names';
 import { Desk } from './pose/desk';
 import { shift } from './simple/deeds';
 import { follow } from './simple/plan';

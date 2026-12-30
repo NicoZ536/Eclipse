@@ -56,6 +56,8 @@ function collect(all: readonly Solid[], at: Place, out: Piece[], swaps: readonly
     case 'group': collect(q.items, (p) => at(turn(p.scale(q.s ?? 1), q.rot ?? [0, 0, 0]).move(...q.at)), out, swaps); break;
   }
 }
+/** Körper eines Stücks in seiner wahren Größe mit Anstrich und Stoff, für die Objektwerkstatt */
+export function looseParts(items: readonly Solid[], look: ItemLook): [Part, Paint, Tone][] { const out: Piece[] = [], c = colorsOf(look); collect(items, (p) => p, out); return out.map(([p, m]) => [p, paint(c, m), m]); }
 /** Größte Ausdehnung am Boden in Metern */
 const SIZE = 1.18, SMALL = 0.82, /** Kleineres sieht am Boden niemand */ TINY = 0.075;
 /** Maßstab eines Stücks der Breite w und Höhe h; Langes wird etwas kräftiger, sonst bleibt vom Stab nur ein Strich */

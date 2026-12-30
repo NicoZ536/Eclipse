@@ -21,19 +21,17 @@
 - **Gefallener Wächter:** Der Boss in „Aufbruch zum Gefallenen Wächter“ hieß im Editor „Wache“ und trägt jetzt seinen Namen.
 
 ## Dateien
-- **Neu:** `cutscene/pose/**`, `pack/shape/poses.ts` (Daten und Prüfung), `pack/motion/limbs.ts` (Haltung, Mimik), `pack/motion/air.ts` (Licht).
+- **Neu:** `cutscene/pose/**` (Oberfläche und Rechnung), `cutscene/game/pose.ts` und `game/scan.ts` (Spielseite), `pack/shape/poses.ts` (Daten und Prüfung), `pack/motion/limbs.ts` (Haltung, Mimik), `pack/motion/air.ts` (Licht).
 - **Abspielen, geteilt mit dem Spiel:** `pack/shape/cutscenes.ts` (Rollen, Bewegungen und Licht erweitert), `pack/motion/troupe.ts`, `reels.ts`, `clips.ts`, `subject.ts`, `lead.ts`, `speech.ts`. Alle Felder sind freiwillig, alte Pakete gelten weiter.
 - **F1 und F2, Einhängepunkte:** `panel.ts` (Zeilen, Eigenschaften, Knöpfe), `editor.ts` (`desk`, `live`), `model.ts` (Weiterleitung eigener Zeilen), `index.ts` (Befehle), `game.ts` (Anfassen, Ablesen).
 - **Dabei in F2s `game.ts` behoben:** Animationen wirkten bei eingebauten Darstellern nicht. Übernommene Darsteller liefen nach großer Drehung rückwärts. Das Anklicken nimmt jetzt das nächste Gelenk. „Winterhof“ brach beim Auflisten der Teile ab.
-- **Eingemischt:** F1, F2, F3 und G1. Von Hand gelöst sind `clips.ts` (G1) und `game.ts` (F2: Vermessen und Vorschaubilder ruhen auch, solange eine Figur gezogen wird).
-- **Vorhandener Lauf angepasst:** `e2e/editor-animation.mjs`, Teile `dreh` und `runde`. Sie suchten im Dialog „Neuer Film“ die leere Bühne, seit F3 steht dort der Assistent. Sie legen die Bühne jetzt über den Befehl an, geprüft wird sonst dasselbe.
+- **Eingemischt:** F1 bis F3, G1, G3 und G4. Von Hand gelöst sind `clips.ts` (G1) und `game.ts` (F2: Vermessen und Vorschaubilder ruhen auch, solange eine Figur gezogen wird).
 
 ## Grenzen
 - Die eigene Mimik eingebauter Darsteller wird nicht als Schlüssel abgelesen. Sie lässt sich nur überschreiben; „Ab hier wieder das eigene Gesicht“ gibt sie zurück.
 - Eine Bewegung aus der Liste ersetzt bei eingebauten Darstellern das Spiel des Films für ihre Dauer.
 - Teilen geht auch bei schon geänderten Schlüsseln, sie bleiben bei ihrer Zeit. Nicht geprüft ist, danach nur eine der beiden Hälften umzustellen.
 - Beim erneuten Durchspielen setzt der Editor die Beine Gehender anders, auch ohne jede Änderung. Gemessen am Hirsch, war vorher schon so.
-- Die Umstellung auf G3s neue Anfasser ist nur mit der Typprüfung geprüft, nicht im Browser. G3 ist nicht eingemischt: In `viewport.ts` und `ways.ts` streiten sich F1/F2 und G3.
 
 ## Geprüft
 - **Rechnung:** `tests/editor.werkstatt-g2.test.ts` und `tests/editor.werkstatt-g2.scan.test.ts`. Der zweite übernimmt alle Darsteller und das Licht in vier Filmen und verlangt weniger als 1 mm Abweichung.
