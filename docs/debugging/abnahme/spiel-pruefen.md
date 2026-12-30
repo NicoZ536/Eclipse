@@ -11,7 +11,7 @@ Läufe: `node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|p
 | `editor-spiel.mjs`, vollständig | 95 von 95, keine Fehler im Browser |
 | `editor-konsole-pruefen.mjs`, vollständig | 80 von 80 |
 | `editor-abnahme-k3.mjs`, vollständig | 233 von 233 |
-| `vitest` (Editor, Paket, Entwicklerserver) | 564 Prüfungen bestanden |
+| `vitest` (Editor, Paket, Entwicklerserver) | 578 Prüfungen bestanden |
 | `tsc`, `npm run build` | ohne Fehler |
 
 Die drei Browserläufe liefen mit zwei bis drei Spielen zugleich auf vier Kernen ohne Grafikkarte. `DROSSEL=4` macht jeden Lauf auf Wunsch viermal so langsam. Wie viele Abschnitte zugleich laufen, richtet sich in den beiden letzten nach den Kernen.
