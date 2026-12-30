@@ -11,7 +11,8 @@ import { story } from '../../world/api';
 import { angleDiff, angleTo, clamp01, dist } from '../../../core/math';
 import { Abilities, Brains, Enemies } from '../../registry';
 import { canCast, setAction } from '../../combat/actions';
-import { stalk, sweep, turnTarget, type Boss, type BossMove } from '../bosses/core';
+import { poolOf, stalk, sweep, turnTarget, type Boss, type BossMove } from '../bosses/core';
+import { temper } from '../temper';
 import { bark } from '../kit';
 import { walkTo } from '../nav';
 import { pickTarget } from '../senses';
@@ -86,15 +87,14 @@ function think(s: MidbossSpec, w: World, a: Actor, dt: number) {
   // ---- Kette fortsetzen, sonst neuen Angriff wählen
   if (m.queue.length) { const id = m.queue.shift() as string, d = Abilities.get(id); if (b.gap < d.range + 3 && canCast(w, a, d) !== 'none') { delete a.cooldowns[id]; order(b, id, s); return; } }
   if (now >= m.next && Math.abs(angleDiff(a.facing, b.dir)) < 0.9) {
-    const pool: { w: number; v: BossMove }[] = [];
-    for (const mv of s.moves) { const d = Abilities.get(mv.id); if ((mv.phases && !mv.phases.includes(b.phase)) || b.gap < (mv.min ?? 0) || b.gap > (mv.max ?? d.range - a.radius) || canCast(w, a, d) !== 'ok' || (mv.when && !mv.when(b))) continue; pool.push({ w: mv.w * (m.last === mv.id ? 0.25 : 1), v: mv }); }
+    const pool = poolOf(b, s.moves);
     if (pool.length) { const mv = w.rng.weighted(pool); m.queue = [...((typeof mv.then === 'function' ? mv.then(b) : mv.then) ?? [])]; order(b, mv.id, s); return; }
   }
   if (s.move) s.move(b); else stalk(b, s.keep, s.speed[b.phase - 1] ?? 1);
 }
 function order(b: Boss, id: string, s: MidbossSpec) {
   const i = b.a.intent, d = Abilities.get(id), r = s.rest[b.phase - 1]!; i.cast = id; i.aimX = b.t.x; i.aimZ = b.t.z; i.targetId = b.t.id; i.mx = i.mz = 0; i.face = null; b.m.last = id; b.m.lastAt = b.now;
-  b.m.next = b.now + d.windup + d.active + d.recover + b.w.rng.range(r[0], r[1]) * partyOf(b.w).bossRest;
+  b.m.next = b.now + d.windup + d.active + d.recover + (b.w.rng.range(r[0], r[1]) * partyOf(b.w).bossRest) / (temper(b.a, 'aggression') ?? 1);
 }
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.midboss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
 

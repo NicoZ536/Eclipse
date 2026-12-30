@@ -29,6 +29,7 @@ export const Boons = new Registry<BoonDef>('Segen');
 export const Synergies = new Registry<SynergyDef>('Synergie');
 export const Statuses = new Registry<StatusDef>('Status');
 export const Enemies = new Registry<EnemyDef>('Gegner');
+/** Art, von der eine im Inhaltspaket abgeleitete Gegnerart ihre Eigenheiten hat; alle anderen sind sie selbst */ export const kinOf = (id: string): string => Enemies.find(id)?.kin ?? id;
 export const Companions = new Registry<CompanionDef>('Begleiter');
 export const Summons = new Registry<SummonDef>('Beschwörung');
 export const EliteMods = new Registry<EliteModDef>('Elite-Modifikator');

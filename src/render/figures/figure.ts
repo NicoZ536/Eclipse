@@ -11,6 +11,7 @@ import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { freeTwin, mixTwin, takeTwin, type Twin } from './core/blend';
 import { figureView, pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
+import { PLAIN, clothOf, type ClothRule } from '../../sim/rules';
 import { createFigureMaterial, type FigureKit, type FigureMaterial } from './core/material';
 import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
@@ -107,6 +108,7 @@ export class RiggedFigure implements Figure {
     const m = this.model, rig = m.rig; this.LL = this.quad ? m.quad!.spec.back[0] + m.quad!.spec.back[1] + m.quad!.spec.back[2] : rig.body.legU + rig.body.legL;
     if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); if (o.skirt) this.feet.twist = 0.15; } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), [...(m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : bipedCaps(rig))), ...(this.opts.bulk?.folk && this.opts.bulk.tail > LONG_TAIL ? [{ a: B.wpnR, b: B.wpnR, r: 0, tail: this.opts.bulk.tail }] : [])], !!this.opts.bulk?.folk); this.chains.wind = m.wind ?? 1; if (this.feet) this.feet.steps = !!this.opts.bulk?.folk;
   }
+  /** Stoff nur dieser Figur, gesetzt vom Debugging-Modus */ cloth: ClothRule | null = null;
   /** Hängendes, das am Boden liegen bleibt */ private hung: Hanging[] = [];
   /** Netz, mit dem die Figur zuletzt gebaut oder nachgezogen wurde */ private shape: THREE.BufferGeometry;
   /** Das Modell hat seine Netze getauscht, weil seine Datei erst jetzt kam (figures/index.ts, `refresh`) */
@@ -128,7 +130,7 @@ export class RiggedFigure implements Figure {
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.tune = this.cloth ?? clothOf(m.key) ?? PLAIN; this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }

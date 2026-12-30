@@ -1,4 +1,5 @@
 /** Brocken: kleine gestochene Körper (Stein, Platte, Splitter, Kristall, Dorn, Tropfen, Kralle) mit Tuschekontur und zwei flachen Lichtstufen. Ein Zeichenaufruf, Bewegung zustandslos auf der GPU. */
+import { RULES } from '../../sim/rules';
 import * as THREE from 'three';
 import type { Debris, FxCtx, Range, Rise } from './types';
 import { FX_LINE, FxPool, fxMaterial, glow, lin, type FxUniforms } from './pool';
@@ -59,7 +60,7 @@ export function createSolids(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
   const count = (n: number) => { const r = n <= 3 ? n : n * q; return Math.floor(r) + (Math.random() < r % 1 ? 1 : 0); };
   return { pool,
     debris(b: Debris) {
-      const now = time.value as number, n = count(b.n), g = b.gravity ?? 14, off = Math.random();
+      const now = time.value as number, n = count(b.n), g = (b.gravity ?? 14) * RULES.gravity, off = Math.random();
       for (let i = 0; i < n; i++) {
         const a = ((i + 0.15 + Math.random() * 0.7) / n + off) * TAU, rad = (b.r ?? 0) * (b.rim ? 1 : Math.sqrt(Math.random())), yaw = b.dir === undefined ? a : b.dir + (Math.random() * 2 - 1) * (b.spread ?? 0), sp = pick(b.speed, 2), up = pick(b.up, 4), size = pick(b.size, 0.2), t0 = now + pick(b.delay, 0), life = pick(b.life, 0.8);
         const x = b.x + Math.sin(a) * rad, z = b.z + Math.cos(a) * rad, y = b.y, o = pool.next(t0 + life); write(o, x, y, z, t0, life, SOLID[b.shape], b.color, b.lo, b.hdr ?? 1);

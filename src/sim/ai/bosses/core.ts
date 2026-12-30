@@ -15,7 +15,9 @@ import { aliveHeroes } from '../util';
 import { bark, blink } from '../kit';
 import { clearOrder } from '../orders';
 import { inTurn, isGroup, partyOf } from '../../party';
-import { LEASH, pickTarget, visibleHeroes } from '../senses';
+import { leashOf, pickTarget, visibleHeroes } from '../senses';
+import { insight, type Verdict } from '../insight';
+import { rangeOf, temper } from '../temper';
 
 export interface Boss {
   w: World; a: Actor; /** aktuelles Ziel */ t: Actor; /** Abstand Rand zu Rand */ gap: number; dir: number;
@@ -105,33 +107,47 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
   // ---- Kette fortsetzen, sonst neuen Angriff wählen
   if (m.queue.length) { const id = m.queue.shift() as string, d = Abilities.get(id); if (b.gap < d.range + 3 && canCast(w, a, d) !== 'none') { delete a.cooldowns[id]; aim(b, id); setRest(b, s, d.windup + d.active + d.recover); return; } }
   if (now >= m.next && Math.abs(angleDiff(a.facing, b.dir)) < 0.9) {
-    const pool: { w: number; v: BossMove }[] = []; for (const mv of s.moves) { const d = Abilities.get(mv.id); if ((mv.phases && !mv.phases.includes(b.phase)) || b.gap < (mv.min ?? 0) || b.gap > (mv.max ?? d.range - a.radius) || canCast(w, a, d) !== 'ok' || (mv.when && !mv.when(b))) continue; pool.push({ w: mv.w * (m.last === mv.id ? 0.25 : 1), v: mv }); }
+    const pool = poolOf(b, s.moves);
     if (pool.length) { const mv = w.rng.weighted(pool), d = Abilities.get(mv.id); m.queue = [...((typeof mv.then === 'function' ? mv.then(b) : mv.then) ?? [])]; aim(b, mv.id); setRest(b, s, d.windup + d.active + d.recover); return; }
   }
   if (s.move) s.move(b); else stalk(b, s.keep, s.speed[b.phase - 1] ?? 1);
 }
 /** In der Gruppe reihum: Keiner ist zweimal hintereinander dran, solange andere stehen. Ein Angriff samt Folgeschlägen zählt als eine Runde. */
 export function turnTarget(w: World, a: Actor): Actor | null {
-  const m = a.mem, l = visibleHeroes(w, a).filter((h) => dist(h.x, h.z, a.x, a.z) < LEASH), cur = l.find((h) => h.id === m.turnOf); if (!l.length) return null;
+  const m = a.mem, l = visibleHeroes(w, a).filter((h) => dist(h.x, h.z, a.x, a.z) < leashOf(a)), cur = l.find((h) => h.id === m.turnOf); if (!l.length) return null;
   const busy = !!a.action || !!m.queue?.length; if (cur && (busy || (m.lastAt === m.turnAt && w.state.time < m.turnUntil))) return cur;
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
 }
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
 function speak(w: World, a: Actor, id: BossId, when: BossMoment) { const l = w.state.run.bossId === a.id ? null : a.mem.den ? bossLine(w, id, when) : BOSS_LINES[id].first[when][0]; if (l) bark(w, a, l.text, 0, id, l.tone); }
-function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest; }
+function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + (b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest) / (temper(b.a, 'aggression') ?? 1); }
+/** Angriffe, die jetzt infrage kommen, mit ihrem Gewicht; der zuletzt benutzte zählt nur ein Viertel */
+export function poolOf(b: Boss, moves: readonly BossMove[]): { w: number; v: BossMove }[] {
+  const { w, a, m, gap } = b, pool: { w: number; v: BossMove }[] = [], ear = insight.ear;
+  for (const mv of moves) {
+    const d = Abilities.get(mv.id), min = mv.min ?? 0, max = mv.max ?? rangeOf(a, d) - a.radius;
+    if ((mv.phases && !mv.phases.includes(b.phase)) || gap < min || gap > max || canCast(w, a, d) !== 'ok' || (mv.when && !mv.when(b))) {
+      if (ear) { const c = canCast(w, a, d); if (mv.phases && !mv.phases.includes(b.phase)) ear.weigh(a, mv.id, 'phase', b.phase); else if (gap < min) ear.weigh(a, mv.id, 'near', gap, min); else if (gap > max) ear.weigh(a, mv.id, 'far', gap, max); else if (c !== 'ok') ear.weigh(a, mv.id, refused(c), a.cooldowns[mv.id]); else ear.weigh(a, mv.id, 'when'); }
+      continue;
+    }
+    const share = mv.w * (m.last === mv.id ? 0.25 : 1); pool.push({ w: share, v: mv }); ear?.weigh(a, mv.id, 'ok', gap, max, share);
+  }
+  return pool;
+}
+export const refused = (c: ReturnType<typeof canCast>): Verdict => (c === 'none' ? 'disabled' : c);
 const aim = (b: Boss, id: string) => order(b, id, b.t);
 const frame = (w: World, a: Actor, t: Actor, dt: number, now: number, arena: Boss['arena']): Boss => ({ w, a, t, dt, now, arena, phase: a.boss!.phase, m: a.mem, gap: t === a ? 99 : Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius), dir: t === a ? a.facing : angleTo(a.x, a.z, t.x, t.z) });
 function mood(w: World, s: BossSpec, phase: number) { w.state.mood.arena = s.arena[phase - 1] ?? 0; w.state.mood.eclipse = Math.max(w.state.mood.eclipse, s.eclipse[phase - 1] ?? 0); }
 
 /** Schwere Standardbewegung: aufrücken, im Nahbereich langsam umkreisen, Arena nicht verlassen. */
 export function stalk(b: Boss, keep: number, speed: number) {
-  const { w, a, t, m, arena } = b; a.intent.face = b.dir;
+  const { w, a, t, m, arena } = b; a.intent.face = b.dir; insight.ear?.does(a, b.gap > keep ? 'approach' : 'stalk', t);
   if (b.gap > keep) { let x = t.x, z = t.z; const d = dist(x, z, arena.x, arena.z), max = arena.r - a.radius - 0.3; if (d > max) { x = arena.x + ((x - arena.x) / d) * max; z = arena.z + ((z - arena.z) / d) * max; } if (dist(a.x, a.z, x, z) > 0.5) walkTo(w, a, x, z, speed, x === t.x ? t.id : 0); return; }
   if (b.now > (m.circleAt ?? 0)) { m.circleAt = b.now + w.rng.range(2, 4); m.circle = w.rng.chance(0.5) ? 1 : -1; }
   const vx = Math.cos(b.dir) * m.circle, vz = -Math.sin(b.dir) * m.circle; if (navOf(w).walkable(a.x, a.z, a.x + vx * 1.5, a.z + vz * 1.5, a.radius)) { a.intent.mx = vx; a.intent.mz = vz; a.intent.speed = speed * 0.45; } else m.circle = -m.circle;
 }
 /** Vom Akteurslauf nach dem Tod eines Bosses aufgerufen. */
 export function endBoss(w: World, a: Actor) {
-  const s = specs.get(a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, 'death'); s.onEnd?.(w, a);
+  const s = specs.get(a.boss?.id ?? a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, 'death'); s.onEnd?.(w, a);
   const m0 = a.mem.mood0; if (m0) { w.state.mood.arena = m0.arena; w.state.mood.eclipse = m0.eclipse; }
 }

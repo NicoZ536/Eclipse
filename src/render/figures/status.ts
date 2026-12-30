@@ -5,7 +5,7 @@ import type { EliteModId, StatusId } from '../../contracts/ids';
 import { lin } from '../core/colors';
 import { engraveUniforms } from '../style/engraving';
 import { damp } from '../../core/math';
-import { EliteMods } from '../../sim/registry';
+import { EliteMods, Enemies } from '../../sim/registry';
 import type { RiggedFigure } from './figure';
 
 const ELITE_COLOR: Record<EliteModId, string> = { volatile: '#ff7a2f', summoner: '#9a6bff', defiler: '#7fd13b', mender: '#4fe0a0', frenzied: '#ff7a3a', shielded: '#6fb7ff', swift: '#f4e06a', vampiric: '#c04a9a', frostbound: '#7fe3ff', stormcharged: '#a9b4ff' };
@@ -60,7 +60,7 @@ export class StatusVisuals {
   }
   /** `gone`: unsichtbarer Gegner, weder Umriss noch Flammen, Schild und Eis dürfen ihn verraten */
   update(a: Actor, dt: number, t: number, gone = false) {
-    const u = this.f.mat.u; let wash: [string, number] | null = null, rim: [string, number] | null = null, burn = 0, ice = 0;
+    const u = this.f.mat.u; let wash: [string, number] | null = a.kind === 'enemy' ? Enemies.find(a.defId)?.coat ?? null : null, rim: [string, number] | null = null, burn = 0, ice = 0;
     for (let i = 0; i < a.statuses.length; i++) { const s = a.statuses[i]!; wash = WASH[s.id] ?? wash; rim = RIM[s.id] ?? rim; if (s.id === 'burn') burn = 1; else if (s.id === 'freeze') ice = 1; } if (gone) { rim = null; burn = ice = 0; }
     const frozen = ice, rime = a.shield > 0 && !gone && !a.dead && ICED.has(a.defId) ? 0.55 + 0.45 * Math.min(1, a.shield / Math.max(1, (a.stats?.maxHp ?? 1) * 0.25)) : 0; if (rime) { rim ??= FROSTED; ice = Math.max(ice, rime * 0.62); }
     const armour = this.f.model.armour && a.shield > 0 && !gone && !a.dead ? this.f.model.armour : null; if (armour) { this.armWash ??= [armour, 0.12]; this.armRim ??= [armour, 2.6]; wash = this.armWash; rim = this.armRim; }
