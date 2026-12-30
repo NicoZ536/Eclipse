@@ -9,8 +9,10 @@ Beim Umwandeln standen Röcke, Umhänge und Haar in den Angaben unter `without`:
 ## Lösung
 
 - **`hang`** in `tools/modelle/nachbesserungen.mjs`, gerechnet in `tools/modelle/behang.mjs`: wählt Stoff oder Haar nach Farbe, Kasten und Knochen, rückt die Ketten an das Netz (`fit` in der Datei, das Netz bleibt, wie es ist) und verteilt die Anteile zwischen Nachbarbahnen und Gliedern. Beine unter dem Stoff bleiben an den Beinen.
-- **Reihenfolge je Figur:** `nachbessern` → `entspannen` → `nachbessern` (Borten folgen dem entspannten Stoff) → `bedecken` → `rueckseiten`. Zerlegte Figuren (Aschetyrann, Müller) ohne `entspannen` und `bedecken`. `hang` läuft je Datei nur einmal (Merker `hung`): Wer Angaben ändert, beginnt mit der Datei vor dem Nachbinden (Stand `70b2a712`).
-- **`bedecken.mjs`** behält jetzt die Feinheit der Datei (vorher rutschten gezeichnete Pupillen), bearbeitet auch die Nahdatei und hält die Grenze von 150 kB ein.
+- **Reihenfolge je Figur:** `nachbessern` → `entspannen` → `nachbessern` (Borten folgen dem entspannten Stoff) → `bedecken --duenn` → `rueckseiten`. Zerlegte Figuren (Aschetyrann, Müller) ohne `entspannen` und `bedecken`. `hang` läuft je Datei nur einmal (Merker `hung`): Wer Angaben ändert, beginnt mit der Datei vor dem Nachbinden (Stand `70b2a712`).
+- **`under`**, ebenfalls in `behang.mjs`: Beinflächen, die in Ruhe dicht unter einer Bahn liegen, nehmen deren Farbe an. Drückt sich im Ausfall ein Knie durch, sieht man Stoff statt eines dunklen Flecks. Genutzt bei Bannerträgerin, Sprengmeister, Müller, Jäger, Bootsmann, Schmied und Arnulf; Schmiedewärterin und Kesselwärter färben dasselbe über Kasten und Farbe.
+- **Abstand zum Bein (`pad`)** größer bei Schmiede-, Kessel-, Bade- und Bootswärter, Kettenträger, Schildträger und Hohepriester.
+- **`bedecken.mjs`** nimmt mit `--duenn` keine verdeckten Flächen mehr weg (im Schritt klafften dort Löcher), dünnt nur aus. Es behält jetzt die Feinheit der Datei (vorher rutschten gezeichnete Pupillen), bearbeitet auch die Nahdatei und hält die Grenze von 150 kB ein.
 - **Zählen:** `node tools/modelle/ketten.mjs <kennung …>` nennt je Kette Fläche und Fläche am letzten Glied.
 - **Dauertest:** `tests/figures.ketten.bosse.test.ts`. Ausnahmen stehen dort einzeln mit Grund.
 
@@ -64,13 +66,14 @@ Neue Ketten im Bauplan: Bart (Aschetyrann, Bootswärter, Jäger, Netzmeister, Sc
 
 ## Geprüft
 
-Jede Figur in Ruhe, Gang, zwei Angriffen, Taumeln und Sturz von vorn, seitlich und hinten; Hirsch, Schmied und Orakel zusätzlich vergrößert mit sechs Bildern je Bewegung. Erst dabei gefunden und behoben: Hosen vor dem Schurz (Schmied, Bootsmann), zackende Borte der Frostamme, falsch verteilte Rockbahnen, verrutschte Pupillen, offene Innenseiten bei Orakel, Jäger und Aschetyrann. Es rechnen nur Ketten, an denen etwas hängt (`anim/worn.ts`).
+Jede Figur in Ruhe, Gang, zwei Angriffen, Taumeln und Sturz von vorn, seitlich und hinten; Hirsch, Schmied und Orakel zusätzlich vergrößert mit sechs Bildern je Bewegung. Erst dabei gefunden und behoben: Hosen vor dem Schurz (Schmied, Bootsmann), zackende Borte der Frostamme, durchstoßende Knie, das Eisdreieck der Badewärterin, das gezogene Dreieck im Schurz des Kettenträgers, die im Sturz zu schmal zusammensinkende Robe des Hohepriesters, falsch verteilte Rockbahnen, verrutschte Pupillen, offene Innenseiten bei Orakel, Jäger und Aschetyrann. Es rechnen nur Ketten, an denen etwas hängt (`anim/worn.ts`).
 
 ## Offen
 
-- **bath_warden:** Im letzten Bild des Sturzes blitzt vor der Schürze kurz ein kleiner Splitter des eingeklappten Eises aus Phase 2 auf.
-- **forge_warden, bath_warden:** Beim weiten Schritt nach hinten steht der Stiefel kurz am Saum heraus.
-
+- **bath_warden:** Beim weiten Schritt schaut der hintere Schuh kurz seitlich am Saum heraus. Das eingeklappte Eis aus Phase 2 liegt jetzt hinter dem Rock und zieht sich nicht mehr auseinander.
+- **boat_warden:** Beim Ausholen zum ersten Angriff scheint am linken Knie ein handgroßes Stück Hose durch den offenen Mantel. Umfärben half nicht: Von vorn bekam die Hose gelbe Streifen.
+- **high_priest:** Im Sturz drückt von hinten ein Zipfel des Ärmels als kleiner Punkt durch die Robe.
+- **cloth_weaver:** Beim schweren Schlag taucht eine Franse des Webrahmens in einem Bild kurz durch den Rock.
 - **hollow_stag, Test `bosses.a` (hs_kick):** Der Tritt trifft laut Test zu ungenau. Das war schon auf dem Ausgangsstand `70b2a712` so.
 - **cap_ferryman:** Die Zöpfe sind in der Vorlage mit dem Hemd verwachsen. Sie schwingen deshalb nur zu gut einem Drittel mit, sonst zögen sich Fäden.
 - **cap_quarter:** Der Bauplan hat keine Ketten; die drei Pelze bewegt er über eigene Knochen. Sie wirken schwer und schwingen kaum. Nicht Teil dieses Auftrags.
