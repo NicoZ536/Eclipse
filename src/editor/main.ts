@@ -59,7 +59,7 @@ async function start() {
 
   // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
   const send = (id: string) => game.kit?.pack.set(id, project.raw<object>(id)); project.bus.on('section', (e) => send(e.id)); game.bus.on('ready', () => { for (const id of project.ids) send(id); });
-  game.on('fault', (f) => logs.add('error', f.message, 'Spiel', f.stack));
+  game.on('fault', (f) => /ResizeObserver/.test(f.message) || logs.add('error', f.message, 'Spiel', f.stack));
   addEventListener('beforeunload', (e) => { if (project.dirty) e.preventDefault(); });
   // Sicherung auf diesem Rechner, damit ein Absturz höchstens ein paar Sekunden kostet
   let saving = false, savedAt = Date.now(); setInterval(() => { if (project.dirty && !saving && Date.now() - savedAt >= prefs.now.backup * 1000) { saving = true; savedAt = Date.now(); project.save({ local: true }).catch((e) => logs.add('warn', `Sicherung auf diesem Rechner fehlgeschlagen: ${e.message}`, 'Editor')).finally(() => { saving = false; }); } }, 1000);
