@@ -186,9 +186,9 @@ export function glimpse(file: Uint8Array, rig: ArrayLike<number>, poses: readonl
   });
   return { most, mean: sum / count, at };
 }
-/** Löcher: Bildpunkte (Promille der Figur), an denen nur Rückseiten liegen. Das Spiel zeichnet sie nicht, man sähe dort durch die Figur hindurch. Mittel über alle Bilder und schlimmstes Bild. */
+/** Löcher: Bildpunkte (Promille der Figur), an denen nur Rückseiten liegen. Das Spiel zeichnet sie nicht, man sähe dort durch die Figur hindurch. Innenseiten aus `rueckseiten.mjs` stehen in einer eigenen Liste (`lining`), das Spiel zeichnet sie mit, also zählen sie hier als geschlossen. Mittel über alle Bilder und schlimmstes Bild. */
 export function holes(file: Uint8Array, rig: ArrayLike<number>, poses: readonly Pose[], every = 6): { most: number; mean: number } {
-  const { d, m, net, W0 } = opened(file, rig), { n, P } = net, T = Uint32Array.from(d.lists[0], (v) => net.node[d.place[v]!]!), back = Uint32Array.from(T, (_, i) => T[i - (i % 3) + [0, 2, 1][i % 3]!]!), Q = new Float32Array(n * 3); let most = 0, sum = 0, count = 0;
+  const { d, m, net, W0 } = opened(file, rig), { n, P } = net, T = Uint32Array.from([...d.lists[0], ...(d.lining?.[0] ?? [])], (v) => net.node[d.place[v]!]!), back = Uint32Array.from(T, (_, i) => T[i - (i % 3) + [0, 2, 1][i % 3]!]!), Q = new Float32Array(n * 3); let most = 0, sum = 0, count = 0;
   poses.forEach((M, p) => {
     if (p % every) return; bent(P, W0, m, M, Q); const inner = seenFrom(Q, back);
     seenFrom(Q, T).forEach((front, view) => { let all = 0, open = 0; front.forEach((t, i) => { if (t >= 0) all++; else if (inner[view]![i]! >= 0) open++; }); const share = (open / Math.max(1, all)) * 1000; most = Math.max(most, share); sum += share; count++; });

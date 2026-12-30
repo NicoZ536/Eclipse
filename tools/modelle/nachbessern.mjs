@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import { Quaternion, ShapeUtils, Triangle, Vector2, Vector3 } from 'three';
-import { hang, lining } from './behang.mjs';
+import { hang, lining, shedLining } from './behang.mjs';
 import { cloths, hang as drape } from './haengen.mjs';
 import { FIXES } from './nachbesserungen.mjs';
 import { ROOT, withTools } from './start.mjs';
@@ -461,6 +461,7 @@ await withTools(async (load) => {
     fill: (d, f) => fillUp(d, f),
     marks: (d, f) => restore(d, f),
     hem: (d, f) => seatHem(d, f),
+    shed: (d, f) => shedLining(d, f, { inBox }),
     under: (d, f) => lining(d, f, { inBox, holds }),
     hang: async (d, f, { name }) => { if (!joints.has(name)) joints.set(name, new Map()); return hang(d, f, await rigOf(name), joints.get(name), { hex, far, inBox, holds }); },
     drape: async (d, { drape: hang, ...f }, { name }) => drape(d, { ...f, hang }, await rigOf(name), name),

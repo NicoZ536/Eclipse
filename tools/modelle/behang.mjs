@@ -148,11 +148,12 @@ export function lining(d, f, tools) {
   const worn = (v) => { let sum = 0; for (let k = 0; k < 4; k++) if (cloth.has(d.skinIndex[v * 4 + k])) sum += d.skinWeight[v * 4 + k]; return sum; }, at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a, b) => a.map((x, k) => x - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const lists = d.lists.map((l) => Uint32Array.from(l)), copy = new Map(), from = Array.from({ length: d.n }, (_, i) => i), look = Array.from(d.look); let done = 0;
   for (const T of lists) {
-    const faces = Array.from({ length: T.length / 3 }, (_, t) => [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]), sheet = faces.filter((v) => v.every((q) => worn(q) > 0.3)).map((v) => ({ look: d.look[v[0]], a: at(v[0]), e: sub(at(v[1]), at(v[0])), g: sub(at(v[2]), at(v[0])) }));
+    const faces = Array.from({ length: T.length / 3 }, (_, t) => [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]), sheet = faces.filter((v) => v.every((q) => worn(q) > 0.3)).map((v) => ({ look: d.look[v[0]], a: at(v[0]), e: sub(at(v[1]), at(v[0])), g: sub(at(v[2]), at(v[0])) })).map((s) => ({ ...s, n: cross(s.e, s.g) }));
     /** Farbe des nächsten Stoffs in Richtung `dir` */
     const over = (p, dir) => {
       let best = gap, hit = -1;
       for (const s of sheet) {
+        if (dot(s.n, dir) <= 0) continue; // Futter
         const h = cross(dir, s.g), det = dot(s.e, h); if (Math.abs(det) < 1e-10) continue;
         const w = sub(p, s.a), u = dot(w, h) / det; if (u < 0 || u > 1) continue; const q = cross(w, s.e), v = dot(dir, q) / det; if (v < 0 || u + v > 1) continue;
         const t = dot(s.g, q) / det; if (t > 0 && t < best) { best = t; hit = s.look; }
@@ -167,5 +168,26 @@ export function lining(d, f, tools) {
   }
   if (!done) return 0; const pick = (a, n) => { const o = new a.constructor(from.length * n); from.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = a[v * n + k]; }); return o; };
   Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), normal: pick(d.normal, 3), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: pick(d.place, 1), position: pick(d.position, 3), look: Uint16Array.from(look), lists, n: from.length });
+  return done;
+}
+
+/** Doppelter Stoff: Futter dicht hinter der Außenlage fällt weg, `rueckseiten` legt die Innenseite danach genau auf die Außenlage. Sonst steht es in den gröberen Netzstufen vor ihr, sobald der Stoff schwingt.
+ *   shed     Ketten wie bei `hang`; gap: so weit liegen die Lagen höchstens auseinander (m); box: nur in diesem Kasten */
+export function shedLining(d, f, tools) {
+  const gap = f.gap ?? 0.16, P = d.position, cloth = new Set(d.bones.flatMap((b, i) => (f.shed.some((h) => (h.endsWith('*') ? b.startsWith(h.slice(0, -1)) : b.replace(/\d+$/, '') === h)) ? [i] : [])));
+  if (!cloth.size) throw new Error(`Keine Kette heißt ${f.shed.join()}`);
+  const hips = d.bones.indexOf('hips'), axis = f.axis ?? (hips < 0 ? [0, 0] : [d.rest[hips * 3], d.rest[hips * 3 + 2]]), inward = (q) => q.n[0] * (q.mid[0] - axis[0]) + q.n[2] * (q.mid[2] - axis[1]) < 0; // nur, was zur Mitte zeigt, ist Futter
+  const worn = (v) => { let sum = 0; for (let k = 0; k < 4; k++) if (cloth.has(d.skinIndex[v * 4 + k])) sum += d.skinWeight[v * 4 + k]; return sum; }, sub = (a, b) => a.map((x, k) => x - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let done = 0;
+  d.lists = d.lists.map((T) => {
+    const faces = Array.from({ length: T.length / 3 }, (_, t) => { const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], [a, b, c] = v.map((q) => [P[q * 3], P[q * 3 + 1], P[q * 3 + 2]]), e = sub(b, a), g = sub(c, a), n = cross(e, g), l = Math.hypot(...n) || 1; return { v, a, e, g, n: n.map((x) => x / l), mid: a.map((x, k) => (x + b[k] + c[k]) / 3), hung: v.reduce((s, q) => s + worn(q), 0) / 3 }; }), sheet = faces.filter((q) => q.hung > 0.2);
+    const covered = (q) => {
+      const dir = q.n.map((x) => -x);
+      return sheet.some((s) => {
+        if (s === q || dot(s.n, dir) < 0.2) return false; const h = cross(dir, s.g), det = dot(s.e, h); if (Math.abs(det) < 1e-12) return false;
+        const w = sub(q.mid, s.a), u = dot(w, h) / det; if (u < 0 || u > 1) return false; const x = cross(w, s.e), v = dot(dir, x) / det; if (v < 0 || u + v > 1) return false; const t = dot(s.g, x) / det; return t > -0.02 && t < gap;
+      });
+    };
+    return Uint32Array.from(faces.flatMap((q) => { if (q.hung > 0.3 && inward(q) && tools.inBox(q.mid, f.box) && Math.abs(q.n[1]) < 0.8 && covered(q)) { done++; return []; } return q.v; }));
+  });
   return done;
 }
