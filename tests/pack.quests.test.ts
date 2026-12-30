@@ -3,6 +3,7 @@ import type { DialogSpec, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questText } from '../src/data/chapters';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { chapterView, questAt, questFor } from '../src/meta/chapters';
+import '../src/pack/scripting/nodes';
 import { runScripts, stateOf } from '../src/pack/scripting/run';
 import { checkScript } from '../src/pack/shape/scripts';
 import { live as scripts } from '../src/pack/scripting/state';

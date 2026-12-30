@@ -13,7 +13,7 @@ export async function buildOwn(root: string, only: readonly (keyof typeof ENTRIE
   const out: Built = { files: {}, modules: {} };
   await Promise.all(only.map(async (name) => {
     const r = await build({ root, configFile: false, logLevel: 'error', publicDir: false, base: './', build: { write: false, minify, target: 'es2022', reportCompressedSize: false, modulePreload: false, rolldownOptions: { input: join(root, ENTRIES[name]), output: { format: 'iife', entryFileNames: name, codeSplitting: false } } } });
-    const chunks = (Array.isArray(r) ? r : [r]).flatMap((x) => ('output' in x ? x.output : [])); if (chunks.length !== 1 || chunks[0]!.type !== 'chunk') throw new Error(`${name}: Das Programm ist nicht in einer Datei (${chunks.map((c) => c.fileName).join(', ')}).`); out.files[name] = chunks[0]!.code; out.modules[name] = Object.keys(chunks[0]!.modules).filter((m) => !m.startsWith('\0')).map((m) => m.slice(root.length + 1));
+    const chunks = (Array.isArray(r) ? r : [r]).flatMap((x) => ('output' in x ? x.output : [])); if (chunks.length !== 1 || chunks[0]!.type !== 'chunk') throw new Error(`${name}: Das Programm ist nicht in einer Datei (${chunks.map((c) => c.fileName).join(', ')}).`); out.files[name] = chunks[0]!.code; out.modules[name] = Object.keys(chunks[0]!.modules).filter((m) => !m.startsWith('\0')).map((m) => (m.includes('/node_modules/') ? m.slice(m.lastIndexOf('/node_modules/') + 1) : m.slice(root.length + 1)));
   }));
   if (out.files['werkstatt.js']) out.files['werkstatt.html'] = pageOf(PLAIN, 'de', ['werkstatt.js']).replace('<meta name="viewport"', '<meta name="robots" content="noindex">\n<meta name="viewport"').replace(/<p id="start">[^<]*<\/p>/, ''); return out;
 }

@@ -13,7 +13,7 @@ import { RiggedFigure } from '../../render/figures/figure';
 import type { ViewHost } from '../section';
 import { type ClipData, type ClipDoc, type When, forbidden } from '../shape/clips';
 import { valuesAt } from '../shape/keys';
-import { isKept } from '../shape/things';
+import { isKept } from '../shape/kept';
 import { takeIndex } from './moves';
 import { Local, ORDER, pose } from './skeleton';
 

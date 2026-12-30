@@ -7,7 +7,7 @@ import type { World } from '../../sim/World';
 import { cos, sin } from '../../core/exact';
 import type { Part, Script, ScriptPlace } from '../shape/scripts';
 import { type Thing, stageOf } from '../sim/scene/place';
-import { isKept } from '../shape/things';
+import { isKept } from '../shape/kept';
 import { useOf } from '../sim/scene/things';
 
 import { within } from '../sim/scene/play';

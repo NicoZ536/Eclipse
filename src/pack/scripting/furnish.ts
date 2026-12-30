@@ -1,5 +1,5 @@
 /** Was Blaupausen in der Welt stehen haben: Tore und Schalter ihrer Orte, Bestandteile ihrer Exemplare. */
-import { isKept } from '../shape/things';
+import { isKept } from '../shape/kept';
 import type { EnemyId } from '../../contracts/ids';
 import type { Gate, Interactable } from '../../contracts/sim';
 import { InteractableHandlers } from '../../sim/registry';

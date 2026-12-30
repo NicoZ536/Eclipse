@@ -7,7 +7,7 @@
  *   stopOwner(w, { self: 'a:12' })                                                                             beendet sie; vorher läuft noch „Ende“
  *   setOwnerKind({ kind: 'item', find: … })                                                                    Exemplare, die sich von selbst ergeben
  */
-import { isKept } from '../shape/things';
+import { isKept } from '../shape/kept';
 import type { SimEvent } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { type Data, type Owner, ownerId, type OwnerKindId, ownerOf, type Script, type ScriptPlace } from '../shape/scripts';

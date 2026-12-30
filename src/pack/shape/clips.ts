@@ -1,6 +1,6 @@
 import type { Shape } from '../section';
 import { type Key, checkKeys } from './keys';
-import { isKept } from './things';
+import { isKept } from './kept';
 
 /** Animierbare Eigenschaften und wie viele Teilwerte jede hat. Winkel in Grad, Längen in Metern, Farben 0..1. */
 export const PROPS = {
