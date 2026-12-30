@@ -1,0 +1,25 @@
+import type { Command, Commands } from './commands';
+
+/** Einheitliche Schreibweise: `Ctrl+Shift+Z`. Cmd auf dem Mac zählt als Ctrl. */
+export function chord(e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'key' | 'code'>): string {
+  const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  return [e.ctrlKey || e.metaKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', k].filter(Boolean).join('+');
+}
+/** Auf deutscher Tastatur liegt Z auf KeyY: Maßgeblich ist der Buchstabe, nicht die Lage. */
+export function chordOf(e: KeyboardEvent): string { return /^[a-z]$/i.test(e.key) ? chord({ ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey, key: e.key, code: '' }) : chord(e); }
+const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el?.closest && !!el.closest('input:not([type=checkbox]):not([type=range]), textarea, select, [contenteditable=true]'); };
+
+/** Tastenkürzel für Befehle. Belegungen lassen sich in den Projekteinstellungen ändern. */
+export class Keys {
+  /** eigene Belegung: Befehl → Kürzel, leer = keines */ custom: Record<string, string> = {}; /** bekommt das Spiel gerade die Tasten? */ playing: () => boolean = () => false;
+  constructor(private commands: Commands, private failed: (e: unknown) => void) {}
+  of(c: Command): string { return this.custom[c.id] ?? c.key ?? ''; }
+  /** Befehle, die sich ein Kürzel teilen */ clashes(): string[][] { const by = new Map<string, string[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k) by.set(k, [...(by.get(k) ?? []), c.id]); } return [...by.values()].filter((l) => l.length > 1); }
+  handle = (e: KeyboardEvent): boolean => {
+    const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); if (plain && typing(e.target)) return false;
+    // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
+    if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k)) return false;
+    const c = this.commands.all.find((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())); if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
+  };
+  attach(w: Window): () => void { w.addEventListener('keydown', this.handle, true); return () => w.removeEventListener('keydown', this.handle, true); }
+}

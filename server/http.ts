@@ -1,6 +1,7 @@
 import { type IncomingMessage, type Server, type ServerResponse, createServer } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { SOCKET_PATH } from '../src/contracts/net';
+import { isDesk, isDevPath } from './auth/dev';
 import { TOKEN, sha256 } from './auth/password';
 import { Window, sender } from './auth/throttle';
 import type { Config } from './config';
@@ -83,11 +84,23 @@ export function createHttp(d: HttpDeps): Server {
     const p = locate(req.url, config.base); if (p.kind === 'bad') { res.writeHead(400).end(); return; } if (p.kind === 'redirect') { res.setHeader('Location', p.to); res.setHeader('Cache-Control', 'no-cache'); res.writeHead(308).end(); return; }
     if (p.path.startsWith('api/')) { void api(p.path.slice(4), p.query, req, res); return; }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); res.writeHead(405).end(); return; }
-    if (p.path === '' || p.path.endsWith('.html')) { res.setHeader('Content-Security-Policy', csp); res.setHeader('X-Frame-Options', 'DENY'); }
-    try { if (site.serve(p.path, req, res, /[?&]h=([\w-]+)/.exec(req.url ?? '')?.[1] ?? null)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
+    if (isDevPath(p.path)) { void devOnly(p.path, req, res); return; }
+    page(p.path, req, res);
+  });
+  function page(path: string, req: IncomingMessage, res: ServerResponse, /** nur für dieses Konto: Kein Zwischenspeicher unterwegs darf es behalten */ own = false) {
+    if (path === '' || path.endsWith('.html')) {
+      // Der Editor zeigt das Spiel in einem Rahmen; nur diese beiden Seiten dürfen das, und nur unter der eigenen Adresse.
+      const game = own && path === 'editor-spiel.html'; res.setHeader('Content-Security-Policy', game ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : own ? `${csp}; frame-src 'self'` : csp); res.setHeader('X-Frame-Options', game ? 'SAMEORIGIN' : 'DENY');
+    }
+    try { if (site.serve(path, req, res, /[?&]h=([\w-]+)/.exec(req.url ?? '')?.[1] ?? null, own)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
     // Nie zwischenspeichern: Eine Datei kann mit der nächsten Fassung entstehen.
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.');
-  });
+  }
+  /** Seite und Programm des Editors: nur mit gültiger Anmeldung des Entwicklers und am Rechner. Allen anderen antwortet der Dienst wie bei einer Datei, die es nicht gibt. */
+  async function devOnly(path: string, req: IncomingMessage, res: ServerResponse) {
+    let ok = false; try { const { login } = await who(req); ok = !!login && isDesk(deviceOf(req.headers['user-agent'])) && (await helper.devIs(login.accountId)); } catch (e) { log.error('editor', e); }
+    if (res.destroyed) return; if (!ok) { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.'); return; } page(path, req, res, true);
+  }
   // Offene Leitungen zählen mit (server/socket.ts, bis 500); der Rest bleibt für Seite und Spielstände.
   server.maxConnections = 1000; server.on('clientError', refuse);
   /** WebSocket: Pfad, Ursprung und Sitzung werden geprüft, bevor der Raumteil die Verbindung annimmt. */

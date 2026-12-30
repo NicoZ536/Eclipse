@@ -1,0 +1,69 @@
+import type { PanelView } from '../core/module';
+import type { Ctx } from '../core/module';
+import type { Kit, Start } from '../game/kit';
+import type { ViewPointer, ViewTool } from '../game/view';
+import { clear, h, iconButton } from '../ui/dom';
+import { numberInput, selectInput } from '../ui/controls';
+
+/** Bildgrößen zum Prüfen der Oberfläche; `null` = so groß wie das Fenster */
+export const SIZES: Record<string, { label: string; w: number; h: number } | null> = { frei: null, iphone: { label: 'iPhone 15 Pro quer', w: 852, h: 393 }, ipad: { label: 'iPad quer', w: 1180, h: 820 }, laptop: { label: '1440 × 900', w: 1440, h: 900 }, hd: { label: '1920 × 1080', w: 1920, h: 1080 }, wide: { label: '2560 × 1080', w: 2560, h: 1080 } };
+
+/** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
+export class Viewport {
+  size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, keys: new Set() }; private zoom = 1;
+  /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
+  constructor(private ctx: Ctx) {
+    const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
+  }
+  mount(host: HTMLElement, view: PanelView) {
+    const bar = h('div.ed-viewbar'), place = h('div.ed-place'); host.append(bar, place); this.place = place; this.bar(bar, view); view.onVisible((on) => { this.stage.style.visibility = on ? 'visible' : 'hidden'; this.fit(); }); view.onResize(() => this.fit()); const again = () => this.fit(); this.ctx.dock.changed.add(again); view.tidy.add(() => { this.ctx.dock.changed.delete(again); this.stage.style.visibility = 'hidden'; this.place = null; });
+  }
+  /** Legt den Rahmen genau über seinen Platz und verkleinert feste Bildgrößen auf das, was hineinpasst. */
+  fit() {
+    const p = this.place; if (!p?.isConnected) return; const r = p.getBoundingClientRect(), s = SIZES[this.size] ?? null, w = s?.w ?? Math.max(1, Math.round(r.width)), hh = s?.h ?? Math.max(1, Math.round(r.height)); this.zoom = s ? Math.min(1, r.width / w, r.height / hh) : 1; const f = this.ctx.game.frame.style;
+    Object.assign(this.stage.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: this.ctx.dock.floating('viewport') ? '30' : '1' }); f.width = `${w}px`; f.height = `${hh}px`; f.transform = `translate(${Math.max(0, (r.width - w * this.zoom) / 2)}px, ${Math.max(0, (r.height - hh * this.zoom) / 2)}px) scale(${this.zoom})`;
+  }
+
+  private bar(el: HTMLElement, view: PanelView) {
+    const { game, commands } = this.ctx, run = (id: string, ...a: unknown[]) => commands.run(id, ...a).catch((e) => this.ctx.log('error', e.message)); let drawn = '';
+    const scale = numberInput({ get: () => game.kit?.clock.scale ?? 1, set: (v) => void run('game.setTimeScale', v), min: 0, max: 8, step: 0.1, unit: '×', label: 'Zeitfaktor' }), size = selectInput(Object.entries(SIZES).map(([value, s]) => ({ value, label: s?.label ?? 'Fenstergröße' })), () => this.size, (v) => { this.size = v; this.fit(); }, 'Bildgröße'), clockText = h('span.ed-dim');
+    const draw = () => {
+      const k = game.kit, w = k?.world, key = [game.mode, k?.clock.paused, k?.view.free, !!w, this.ui].join(); clockText.textContent = !k ? 'lädt …' : w ? `${w.map.regionId} · Schritt ${w.state.tick}` : 'keine Szene'; if (key === drawn) return; drawn = key;
+      clear(el, h('div.ed-seg', iconButton('gameplay', 'Spielen: Maus und Tasten steuern das Spiel (F5)', () => run('view.play'), { active: game.mode === 'play' }), iconButton('select', 'Bearbeiten: Maus und Tasten steuern den Editor (F5)', () => run('view.edit'), { active: game.mode === 'edit' })),
+        iconButton('open', 'Szene starten …', () => run('scene.choose')), iconButton('reload', 'Szene neu starten (Strg+R)', () => run('scene.restart'), { disabled: !w }),
+        h('div.ed-seg', iconButton(k?.clock.paused ? 'play' : 'pause', k?.clock.paused ? 'Weiterlaufen lassen (F6)' : 'Anhalten (F6)', () => run('game.togglePause'), { active: !!k?.clock.paused }), iconButton('step', 'Einzelschritt, 1/60 Sekunde (F7)', () => run('game.step'))), h('label.ed-inline', 'Zeit', scale.el),
+        h('div.ed-seg', iconButton('camera', 'Freie Kamera (F8)', () => run('view.toggleFree'), { active: !!k?.view.free }), iconButton('search', 'Auswahl ins Bild rücken (F)', () => run('view.focus')), iconButton(this.ui ? 'eye' : 'eyeoff', 'Spieloberfläche ein- und ausblenden (F9)', () => run('view.toggleUi'), { active: this.ui })), size.el, h('span.ed-grow'), clockText); scale.refresh();
+    };
+    draw(); const t = setInterval(() => { if (view.visible) draw(); }, 200); view.tidy.add(() => clearInterval(t)); view.tidy.add(game.bus.on('mode', draw));
+  }
+  ui = true; toggleUi() { this.ui = !this.ui; this.ctx.game.frame.contentDocument?.documentElement.classList.toggle('no-ui', !this.ui); }
+
+  // ---- Zeiger und Tasten im Bearbeiten-Betrieb
+  private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); this.fit(); if (!this.ui) this.ctx.game.frame.contentDocument?.documentElement.classList.add('no-ui'); }
+  private pointer(k: Kit, e: PointerEvent): ViewPointer { return { x: e.clientX, y: e.clientY, button: e.button, buttons: e.buttons, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, ray: k.view.rayAt(e.clientX, e.clientY).clone(), ground: k.view.groundAt(e.clientX, e.clientY) }; }
+  private event(k: Kit, e: Event) {
+    const d = this.held, v = k.view; if (e instanceof (k.window.KeyboardEvent as typeof KeyboardEvent)) { if (e.type === 'keydown') { if (d.button === 2 && /^Key[WASDQE]$/.test(e.code)) { d.keys.add(e.code); return; } if (e.key === 'Escape' && d.tool) { d.tool.cancel?.(); d.tool = null; return; } this.ctx.keys.handle(e); } else d.keys.delete(e.code); return; }
+    if (e.type === 'wheel') { const w = e as WheelEvent; if (!v.free) v.takeOver(); const far = Math.max(1, Math.abs(v.pose.y) / Math.max(0.2, Math.sin(Math.max(0.2, v.pose.pitch)))); v.move(0, 0, -Math.sign(w.deltaY) * Math.min(12, far * 0.12)); return; }
+    const p = this.pointer(k, e as PointerEvent);
+    if (e.type === 'pointerdown') {
+      k.window.focus(); document.querySelectorAll('.ed-menu').forEach((m) => m.remove()); if (d.button >= 0) return; Object.assign(d, { button: p.button, x: p.x, y: p.y, moved: false, tool: null }); try { (e.target as Element).setPointerCapture?.((e as PointerEvent).pointerId); } catch { /* Zeiger schon fort */ }
+      if (p.button === 0 && !p.alt) d.tool = v.tools.find((t) => t.down(p)) ?? null; return;
+    }
+    if (e.type === 'pointermove') {
+      if (d.button < 0) { for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true; if (d.tool) { d.tool.move?.(p, true); return; }
+      d.x = p.x; d.y = p.y; const pan = d.button === 1 || (d.button === 0 && p.alt && p.shift), orbit = d.button === 0 && p.alt; if (d.button === 0 && !p.alt) return; if (!v.free) v.takeOver(); if (pan) { const s = Math.max(0.004, Math.abs(v.pose.y) * 0.0016); v.move(-dx * s, dy * s, 0); } else if (orbit) { const c = this.center(k); v.orbit(c, -dx * 0.006, dy * 0.006); } else v.look(-dx * 0.0035, dy * 0.0035); return;
+    }
+    if (e.type === 'pointerup' || e.type === 'pointercancel') {
+      if (p.button !== d.button && e.type === 'pointerup') return; const { tool, moved, button } = d; d.button = -1; d.tool = null; d.keys.clear(); if (tool) { if (e.type === 'pointerup') tool.up?.(p); else tool.cancel?.(); return; } if (moved || e.type === 'pointercancel') return;
+      const hit = button === 0 || button === 2 ? v.pick(p.x, p.y) : null, sel = this.ctx.selection; if (button === 0) { if (p.shift || p.ctrl) { if (hit) sel.toggle(hit.ref); } else sel.set(hit?.ref ?? null); } else if (button === 2) { if (hit && !sel.has(hit.ref)) sel.set(hit.ref); const r = this.ctx.game.frame.getBoundingClientRect(); this.onMenu?.({ x: r.left + p.x * this.zoom, y: r.top + p.y * this.zoom, ref: hit?.ref ?? null, ground: p.ground }); }
+    }
+  }
+  /** Mitte der Auswahl, sonst die Stelle am Boden in der Bildmitte */
+  private center(k: Kit) { const ref = this.ctx.selection.main, b = ref ? this.ctx.scene.source(ref)?.bounds?.(ref) : null; if (b) return b.center; const s = k.view.size, g = k.view.groundAt(s.w / 2, s.h / 2); return g ? { x: g.x, y: 0, z: g.z } : { x: k.view.pose.x, y: 0, z: k.view.pose.z }; }
+  /** Fliegen mit WASD und QE, solange die rechte Taste gehalten wird */
+  private fly(dt: number) { const { keys, button } = this.held, k = this.ctx.game.kit; if (!k || button !== 2 || !keys.size) return; const s = 14 * dt, on = (c: string) => (keys.has(c) ? 1 : 0); this.held.moved = true; if (!k.view.free) k.view.takeOver(); k.view.move((on('KeyD') - on('KeyA')) * s, (on('KeyE') - on('KeyQ')) * s, (on('KeyW') - on('KeyS')) * s); }
+
+  /** Rückt die Auswahl ins Bild. */
+  focus() { const { selection, scene, game } = this.ctx, k = game.need(); for (const ref of [...selection.all].reverse()) { const b = scene.source(ref)?.bounds?.(ref); if (b) { k.view.focus(b.center.x, b.center.y, b.center.z, b.radius); return; } } const p = k.world?.actor(k.session!.localId); if (p) k.view.focus(p.x, 1, p.z, 4); }
+}
+export type { Start };

@@ -1,5 +1,5 @@
 import type { GameSession } from '../contracts/app';
-import type { Actor, GameCommand, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
+import type { Actor, GameCommand, LevelMap, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
@@ -9,11 +9,13 @@ import { newId } from '../meta/common';
 
 /** Lokal simulierte Welt: Solo mit KI-Begleiter. */
 export class LocalSession implements GameSession {
+  /** Nur für den Editor (src/editor): letzter Griff an die fertige Karte, bevor die Welt daraus entsteht. Im Spiel immer null. */ static prepare: ((map: LevelMap, spec: MapSpec) => LevelMap) | null = null;
   readonly role = 'solo' as const; readonly world: World; readonly localId: number;
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; /** Gebiete, in die es von hier aus weitergehen kann */ reach?: RegionId[]; /** andere in der eigenen Zuflucht, setzt die App */ visitors?: readonly Actor[]; private acc = 0; private out: SimEvent[] = [];
   constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
-    this.world = new World(spec, settleChart(charts.take(spec) ?? chart(spec)));
+    const map = settleChart(charts.take(spec) ?? chart(spec));
+    this.world = new World(spec, LocalSession.prepare ? LocalSession.prepare(map, spec) : map);
     this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
     this.collect();

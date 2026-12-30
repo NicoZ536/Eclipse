@@ -1,0 +1,98 @@
+import './sandbox';
+import '../../sim/content';
+import * as THREE from 'three';
+import { App } from '../../app/App';
+import { LocalSession } from '../../app/LocalSession';
+import { createFilm } from '../../app/film';
+import { createAudio } from '../../audio/Audio';
+import type { DifficultyId, RegionId } from '../../contracts/ids';
+import type { MapSpec, QuestSpec, SimEvent } from '../../contracts/sim';
+import { NPCS } from '../../data/npcs';
+import { emptyInput, type World } from '../../sim/World';
+import { createInput } from '../../input/Input';
+import { watchViewport } from '../../input/viewport';
+import { newProfile } from '../../meta/profile';
+import { createSaveStore } from '../../meta/save';
+import { browserBackends } from '../../meta/saving/backends';
+import { Renderer } from '../../render/Renderer';
+import * as registry from '../../sim/registry';
+import { mountUI } from '../../ui/UI';
+import { createCatalog, type Catalog } from './catalog';
+import { Clock } from './clock';
+import { Gate } from './gate';
+import type { GamePart, Kit, KitEvents, RenderParts } from './kit';
+import { View } from './view';
+
+/** Spielteile aller Module; jedes liegt in seinem eigenen Ordner */
+const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { eager: true });
+/** Eigene Ablage neben der des Gasts und der Konten */ const OWNER = 'editor-sandkasten';
+
+async function boot(): Promise<Kit> {
+  const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
+  const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
+  const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());
+  const render = new Renderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw); render.onStir((n) => audio.stir?.(n));
+  const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
+  let app!: App, seed: number | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
+
+  let catalog: Catalog | null = null;
+  const kit: Kit = {
+    THREE, registry, render, parts: inner, input, audio, film: createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => false, crew: () => null }), window, ui: root, clock, view, gate,
+    get app() { return app; }, get session() { return app.session instanceof LocalSession ? app.session : null; }, get world() { return kit.session?.world ?? null; },
+    part: <T>(id: string) => { const p = parts.get(id); if (p === undefined) throw new Error(`Das Modul „${id}“ hat keinen Spielteil.`); return p as T; },
+    on(type, fn) { let l = ears.get(type); if (!l) ears.set(type, (l = new Set())); l.add(fn as never); return () => { l.delete(fn as never); }; },
+    emit(type, e) { const l = ears.get(type); if (l) for (const fn of [...l]) { try { (fn as (e: unknown) => void)(e); } catch (x) { console.error(`Editor, Ereignis ${type}`, x); } } },
+    mapEdits: new Map(), inputFilter: null,
+    folk: (id) => NPCS.find((n) => n.id === id)?.name,
+    get catalog() { return (catalog ??= createCatalog()); },
+    where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.quest ? { quest: s.quest.id } : {}) }; },
+    async start(s) {
+      const begin = (region: RegionId, d: DifficultyId) => (app as unknown as { begin(r: RegionId, d: DifficultyId): void }).begin(region, d); if (s.place === 'title') { app.quitToTitle(); return; }
+      const q = s.place === 'run' && s.quest ? kit.catalog.quests.find((x) => x.id === s.quest) : null; if (s.place === 'run' && s.quest && !q) throw new Error(`Den Auftrag „${s.quest}“ gibt es nicht.`); if (q && s.place === 'run' && q.region !== s.region) throw new Error(`„${q.name}“ spielt in einem anderen Gebiet.`);
+      if (!app.character) kit.hero('Prüfer', 'guardian'); app.prolog?.stop(); if (app.session) app.quitToTitle();
+      // Direkt aufbrechen: Im Sandkasten zählt kein Fortschritt, jedes Gebiet und jeder Auftrag ist offen.
+      seed = s.place === 'run' ? s.seed ?? null : null; quest = s.place === 'run' ? q?.spec ?? null : undefined; try { if (s.place === 'hub') { app.prolog?.passed(); begin('hub', 'wanderer'); } else begin(s.region, s.difficulty ?? 'wanderer'); await settled(); } finally { seed = null; quest = undefined; }
+    },
+    restart: () => kit.start(kit.where()),
+    useProfile: (p) => { app.quitToTitle(); app.useProfile(structuredClone(p)); },
+    hero: (name, cls, level = 1) => { app.createCharacter(name, cls); const c = app.character; if (c && level > 1) c.level = level; },
+  };
+  /** Wartet, bis die Welt steht und das Ladebild fort ist. */
+  const settled = () => new Promise<void>((ok, no) => { const from = performance.now(), t = setInterval(() => { if (app.screen === 'game' && kit.world) { clearInterval(t); ok(); } else if (performance.now() - from > 60_000) { clearInterval(t); no(new Error('Die Szene wurde nicht rechtzeitig fertig.')); } }, 50); });
+
+  LocalSession.prepare = (map, spec) => { for (const [id, edit] of kit.mapEdits) { try { edit(map, spec); } catch (e) { fault(e, `Kartenänderung „${id}“: `); } } return map; };
+  const fault = (e: unknown, before = '') => { const x = e instanceof Error ? e : new Error(String(e)); console.error(x); kit.emit('fault', { message: before + x.message, stack: x.stack, at: Date.now() }); };
+  addEventListener('error', (e) => kit.emit('fault', { message: e.message, stack: e.error?.stack, at: Date.now() })); addEventListener('unhandledrejection', (e) => kit.emit('fault', { message: String(e.reason?.message ?? e.reason), stack: e.reason?.stack, at: Date.now() }));
+
+  // Die App bekommt dieselben Teilsysteme wie im Spiel; dazwischen liegen nur die Lauscher des Editors.
+  const picture = new Proxy(render, { get: (r, k) => { if (k === 'frame') return (s: never, dt: number) => { if (drawing) r.frame(s, dt); }; if (k === 'handle') return (e: SimEvent, s: never) => { r.handle(e, s); kit.emit('sim', e); }; const v = Reflect.get(r, k, r); return typeof v === 'function' ? v.bind(r) : v; }, set: (r, k, v) => Reflect.set(r, k, v, r) });
+  const hands = new Proxy(input, { get: (i, k) => { if (k === 'sample') return (...a: Parameters<typeof input.sample>) => { const p = gate.editing() ? emptyInput() : i.sample(...a); return kit.inputFilter ? kit.inputFilter(p) : p; }; const v = Reflect.get(i, k, i); return typeof v === 'function' ? v.bind(i) : v; }, set: (i, k, v) => Reflect.set(i, k, v, i) });
+  app = new App(profile, store, picture, hands, audio, undefined, undefined, kit.film); render.seats = () => app.seats; render.aiming = () => input.aiming;
+  // Ein gewünschter Zufallsstand gilt für die nächste Karte: So lässt sich jede Lage genau wiederholen.
+  const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed } : m; };
+  mountUI(root, app, input, picture, audio); addEventListener('resize', () => render.resize());
+  for (const t of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
+
+  const watch = (w: World | null) => {
+    if (w === seen) return; seen = w;
+    if (w) { const step = w.step.bind(w), command = w.command.bind(w); w.step = (dt) => { kit.emit('before', w); step(dt); kit.emit('after', w); }; w.command = (id, c) => { if (id === kit.session?.localId) kit.emit('command', c); command(id, c); }; }
+    kit.emit('world', w);
+  };
+  app.on('session', () => watch(kit.world));
+  const parts = new Map<string, unknown>(); for (const [path, m] of Object.entries(PARTS)) { const id = /modules\/([^/]+)\//.exec(path)![1]!; try { parts.set(id, m.default(kit)); } catch (e) { fault(e, `Spielteil „${id}“: `); } }
+
+  document.getElementById('boot')?.remove(); app.go('title');
+  const loop = (now: number) => {
+    requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
+    // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.
+    const live = app.screen === 'game' || app.screen === 'film', plan = live ? clock.plan(dt) : [dt];
+    try { plan.forEach((d, i) => { drawing = i === plan.length - 1; app.frame(d); }); drawing = true; view.drawOverlay(); } catch (e) { drawing = true; fault(e); }
+    const ms = performance.now() - t; render.load(ms); kit.emit('frame', { dt, ms });
+  };
+  requestAnimationFrame(loop); return kit;
+}
+
+/** Treffpunkt mit dem Editor im äußeren Fenster */
+declare global { interface Window { eclipseKit?: Promise<Kit> } }
+window.eclipseKit = boot();
+window.eclipseKit.catch((e) => { console.error(e); const s = document.querySelector('#boot span'); if (s) s.textContent = `Das Spiel startet nicht: ${e instanceof Error ? e.message : e}`; });

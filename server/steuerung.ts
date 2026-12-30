@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { askAdmin } from './admin';
+import { DEV_NAME } from './auth/dev';
 import { cleanBase } from './config';
 import { probe } from './selbsttest';
 import { prepareRestore, unpack } from './worker/backup';
@@ -30,6 +31,11 @@ async function main(): Promise<number> {
       for (const r of l) console.log([`Nr. ${r.id} · ${when(r.at)} · ${plain(r.name)} (${REASON[r.reason] ?? plain(r.reason)}, insgesamt ${r.total}) · gemeldet von ${plain(r.by)}${r.mutedUntil ? ` · stumm bis ${when(r.mutedUntil)}` : ''}`, ...(r.lines.length ? r.lines.map((x) => `    ${when(x.at)} [${CHANNEL[x.ch] ?? plain(x.ch)}] ${plain(x.text)}`) : ['    (keine Nachrichten)'])].join('\n')); return 0;
     }
     case 'stumm': { if (args.length !== 2) throw new Error('Aufruf: eclipse stumm <Name> <Stunden>, 0 hebt es auf'); const { until } = await askAdmin<{ until: number }>(at.socket, { cmd: 'stumm', name: args[0]!, stunden: Number(args[1]) }); console.log(until ? `Darf bis ${when(until)} nichts schreiben. Schnellnachrichten gehen weiterhin.` : 'Darf wieder schreiben.'); return 0; }
+    /** Entwicklerrolle für den Debugging-Modus: ohne Angabe nur nachsehen */
+    case 'entwickler': {
+      if (args.length > 1 || (args[0] !== undefined && args[0] !== 'an' && args[0] !== 'aus')) throw new Error('Aufruf: eclipse entwickler [an|aus]'); const r = await askAdmin<{ account: boolean; createdAt: number; granted: boolean }>(at.socket, { cmd: 'entwickler', ...(args[0] ? { an: args[0] === 'an' } : {}) });
+      console.log(r.account ? `Konto ${DEV_NAME}, angelegt ${when(r.createdAt)}: Entwicklerrolle ${r.granted ? 'vergeben' : 'nicht vergeben'}.` : `Es gibt kein Konto mit dem Namen ${DEV_NAME}.`); return 0;
+    }
     case 'leerlaufen': { console.log((await askAdmin<{ runs: number }>(at.socket, { cmd: 'leerlaufen', an: args[0] !== 'aus' })).runs); return 0; }
     /** wartet höchstens args[0] Sekunden auf einen Moment ohne Expedition; `halten` sperrt solange neue und gibt sie frei, wenn daraus nichts wird */
     case 'ruhe': {

@@ -15,6 +15,7 @@ Der Gesamtstil bleibt, wie `GRAFIKSTIL.md` ihn festlegt. Neu gebaut wird in dies
 Der 3D-Generator (Tripo) soll Arbeit abnehmen. Charaktere, Items, Objekte und Karten-Bausteine entstehen dort direkt im Stil des Spiels und werden möglichst fertig übernommen, nicht nachgebaut:
 
 - Bei allem außer den Katern bekommt Tripo keine Referenzbilder. Die Modelle entstehen von Grund auf aus einer Textbeschreibung, die den Stil des Spiels vorgibt: vereinfachte Formen, ruhige Farbflächen, Farbsätze aus `GRAFIKSTIL.md`.
+- **Neue Figuren in Einzelteilen bestellen** (`generate_parts: true`, `segmentation_granularity` nach Figur, nur HD-Modell): Teile lassen sich leichter bearbeiten, riggen und animieren. Tripo liefert sie ohne Textur (`texture: false`); die Textur kommt danach in einem eigenen Schritt (`tripo_texture_model`). Laut Tripos Preisliste 30 Credits zusätzlich je Modell. **Objekte, Waffen und Gegenstände weiter in einem Stück mit Textur.**
 - Erlaubt sind Bilder, die selbst aus dem Spiel stammen (etwa das gerenderte bisherige Item) oder die der Generator selbst erzeugt hat, wenn sie Form und Farbe besser treffen als Text allein. Vorher an einem Stück vergleichen; die Kosten zählen in die feste Obergrenze. Fremde Bilder und Fotos bleiben ausgeschlossen.
 - Auch die Texturen kommen vom Generator: Bei Bewohnern, Gegnern, Bossen, Items und Objekten wird seine Farbgebung übernommen und nicht neu gemalt.
 - Ausnahme Reesa: Nur ihr Kopf richtet sich nach der bestehenden Vorlage der Figur. Körper und Kleidung entstehen wie bei allen anderen frei im Stil des Spiels.

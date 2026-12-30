@@ -1,0 +1,22 @@
+import type { Field, ValueField } from '../core/fields';
+import type { History } from '../core/history';
+import { same } from '../core/diff';
+import { type Control, type Phase, control } from './controls';
+import { clear, h } from './dom';
+import { icon } from './icons';
+
+export interface FieldList { el: HTMLElement; set(fields: Field[], about?: string): void; refresh(): void }
+/** Zeichnet Felder nach Gruppen und schreibt jede Änderung in den Verlauf. `scope` benennt das Modul in der Verlaufsliste. */
+export function fieldList(history: History, o: { scope: string; nameOf?(ref: string): string; closed?: Set<string>; changed?(): void }): FieldList {
+  const el = h('div.ed-fields'), closed = o.closed ?? new Set<string>(); let list: Control[] = [], fields: Field[] = [], about = ''; const start = new Map<string, unknown>();
+  const write = (f: ValueField, v: unknown, p: Phase) => {
+    const set = f.set as (v: unknown) => void, now = structuredClone(f.get()); if (f.own) { set(v); refresh(); o.changed?.(); return; } if (p === 'live') { if (!start.has(f.key)) start.set(f.key, now); set(v); o.changed?.(); return; }
+    const from = start.has(f.key) ? start.get(f.key) : now; start.delete(f.key); set(v); const to = structuredClone(f.get()); if (!same(from, to)) history.record({ label: `${about ? `${about}: ` : ''}${f.label}`, scope: o.scope, merge: f.kind === 'number' ? `${o.scope}/${about}/${f.key}` : undefined, redo: () => { set(structuredClone(to)); refresh(); o.changed?.(); }, undo: () => { set(structuredClone(from)); refresh(); o.changed?.(); } }); refresh(); o.changed?.();
+  };
+  const refresh = () => { for (const c of list) { try { c.refresh(); } catch { /* das Objekt ist gerade verschwunden; die Liste wird gleich ersetzt */ } } };
+  const draw = () => {
+    list = []; const by = new Map<string, Field[]>(); for (const f of fields) { const g = f.group ?? ''; by.set(g, [...(by.get(g) ?? []), f]); }
+    clear(el, ...[...by].map(([g, l]) => { const shut = closed.has(g), body = shut ? [] : l.map((f) => { const c = control(f, write, { nameOf: o.nameOf }); list.push(c); return c.el; }); return h('section', g ? h('button.ed-sec', { type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (!closed.delete(g)) closed.add(g); draw(); } }, icon(shut ? 'right' : 'down'), g) : null, ...body); }));
+  };
+  return { el, set(f, name = '') { fields = f; about = name; start.clear(); draw(); }, refresh };
+}

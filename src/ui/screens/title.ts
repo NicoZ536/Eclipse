@@ -1,4 +1,5 @@
 import type { AccountStatus } from '../../contracts/app';
+import { isDesk } from '../../app/desk';
 import type { ClassId } from '../../contracts/ids';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw, stencil } from '../core/dom';
@@ -89,10 +90,10 @@ export function eclipseEmblem(cls = ''): HTMLElement {
 }
 
 // ---- Einträge des Menüs (reine Logik, geprüft in tests/ui.menu.test.ts)
-export type EntryId = 'invite' | 'resume' | 'new' | 'friends' | 'load' | 'heroes' | 'settings' | 'guide';
+export type EntryId = 'invite' | 'resume' | 'new' | 'friends' | 'load' | 'heroes' | 'settings' | 'guide' | 'dev';
 /** `hero`: Name des Wanderers vor `sub`; nur er darf bei Platzmangel gekürzt werden */
 export interface Entry { id: EntryId; label: string; glyph: string; sub: string; hero?: string; main?: boolean; closed?: boolean; /** wartet auf dich */ count?: number }
-export interface MenuState { hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean; /** Freunde, die gerade da sind */ present?: number; /** Anfragen, Einladungen, Ungelesenes */ waiting?: number }
+export interface MenuState { /** Entwicklerkonto an einem Rechner, vom Server bestätigt */ dev?: boolean; hero: { name: string; classId: ClassId; level: number } | null; count: number; invite: string | null; status: AccountStatus; /** vom Home-Bildschirm gestartet */ app: boolean; /** Freunde, die gerade da sind */ present?: number; /** Anfragen, Einladungen, Ungelesenes */ waiting?: number }
 /** Oben stehen immer zwei oder drei Einträge, unten eine Zeile mit zwei oder drei: So bleibt der Aufbau in jeder Lage derselbe. */
 export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   const closed = s.status === 'unavailable', invited = !!s.invite && !closed, c = s.hero, big: Entry[] = [], small: Entry[] = [];
@@ -104,6 +105,7 @@ export function menuEntries(s: MenuState): { big: Entry[]; small: Entry[] } {
   if (s.app && !s.count) big.push({ id: 'load', label: 'Spielstand laden', glyph: 'save', sub: 'Kopierten Stand einfügen' });
   if (s.count) small.push({ id: 'heroes', label: 'Spielstände', glyph: 'character', sub: '' });
   small.push({ id: 'settings', label: 'Einstellungen', glyph: 'gear', sub: '' }, { id: 'guide', label: 'Wegweiser', glyph: 'book', sub: '' });
+  if (s.dev && s.status === 'active') small.push({ id: 'dev', label: 'Debugging-Modus', glyph: 'gear', sub: '' });
   return { big, small };
 }
 
@@ -119,12 +121,13 @@ export function titleScreen(ui: Ui): View {
     /** Mit Einladung: Wer noch keinen Wanderer hat, erstellt erst einen; danach löst jene Ansicht den Link ein. */
     invite: () => (app.profile.characters.length ? void followInvite(ui) : app.go('create')), friends: () => ui.open('friends'),
     resume: () => app.setOut(), new: () => app.go('create'), load: () => ui.open('settings', 'save'), heroes: () => app.go('select'), settings: () => ui.open('settings'), guide: () => ui.open('guide'),
+    /** Eigene Seite mit eigenem Speicher; der Server liefert sie nur diesem Konto aus. */ dev: () => { void Promise.resolve(app.flush?.()).finally(() => { location.href = 'editor.html'; }); },
   };
   const entry = (e: Entry) => h('button.menu-entry', { type: 'button', class: `${e.main ? 'main' : ''}${e.closed ? ' acc-locked' : ''}`, disabled: e.closed, 'data-autofocus': !!e.main, 'data-fk': e.label, onclick: () => { ui.click(); act[e.id](); } },
     icon(e.glyph), h('span', h('b', e.label), e.hero ? h('small.menu-hero', h('span', e.hero), h('span', `\u00a0· ${e.sub}`)) : e.sub ? h('small', e.sub) : null), e.count ? h('b.badge', { 'aria-label': `${e.count} neu` }, e.count > 99 ? '99' : e.count) : null);
   let drawn = '';
   const draw = () => {
-    const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
+    const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, dev: !!app.account.state.dev && isDesk(), invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
     redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
   };
   draw(); const offSocial = app.social.on('change', draw);

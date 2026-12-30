@@ -153,6 +153,10 @@ export function chapterView(p: World, region: ChapterId): ChapterView | null {
 export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
   /* Der freie Aufstieg beginnt erst nach dem Kapitel; auf höheren Graden steht er wie überall offen */ const first = region === 'skychain' && difficulty === 'wanderer' && !climbOpen(p); if ((id === FREE && !first) || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
 }
+/** Ein Auftrag für sich, ohne Fortschritt: so, wie er beim ersten Mal ansteht. Für den Editor und Prüfläufe. */
+export function questAt(id: string): { region: RegionId; spec: QuestSpec } | null {
+  for (const c of Object.values(CHAPTERS)) { const t = questsOf(c).find((q) => q.id === id); if (!t) continue; const at = c.stages.findIndex((g) => g.story.id === id), step = at >= 0 ? 'story' : t === c.boss ? 'boss' : 'free', site = ownSite(t) ?? t.sites[0]!; return { region: regionOf(site, c), spec: spec({ story: {} } as World, c, { ...fresh(), stage: at >= 0 ? at : step === 'boss' ? c.stages.length : 0 }, t, step, site) }; } return null;
+}
 /** Freier Aufstieg und Kette des Tages: sobald Arnulf und Frauke im eigenen Kapitel besiegt sind */
 export const climbOpen = (p: World): boolean => chapterView(p, 'skychain')?.done ?? true;
 /** Wahl am Portal: trotz angenommener Jagd frei durch das ganze Gebiet */ export const FREE = 'free';

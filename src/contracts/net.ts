@@ -37,7 +37,7 @@ export type SaveSource = 'client' | 'adopt' | 'resolve' | 'run' | 'restore' | 'c
 export interface SaveVersion extends SaveBrief { rev: number; source: SaveSource; /** aktuelle Fassung */ current: boolean }
 
 export interface ServerInfo { ok: true; /** Kennung des ausgelieferten Baus */ build: string; protocol: number; saveVersion: number; registration: boolean; /** wartet auf das Ende laufender Expeditionen, um sich zu erneuern */ draining: boolean; rooms: { open: number; max: number } }
-export interface AccountInfo { /** öffentliche Kennung, trennt die lokale Ablage je Konto */ id: string; name: string; createdAt: number; /** 0 = noch kein Stand */ saveRev: number; save: SaveBrief | null; /** noch nicht gezeigte Abrechnungen */ unseenRuns: number; /** Kennzeichen der Datenbank: Hat es gewechselt, wurde eine Sicherung zurückgespielt, und was dieses Gerät über den Server weiß, gilt nicht mehr */ line?: string }
+export interface AccountInfo { /** Entwicklerkonto: Der Debugging-Modus steht offen */ dev?: true; /** öffentliche Kennung, trennt die lokale Ablage je Konto */ id: string; name: string; createdAt: number; /** 0 = noch kein Stand */ saveRev: number; save: SaveBrief | null; /** noch nicht gezeigte Abrechnungen */ unseenRuns: number; /** Kennzeichen der Datenbank: Hat es gewechselt, wurde eine Sicherung zurückgespielt, und was dieses Gerät über den Server weiß, gilt nicht mehr */ line?: string }
 export interface DeviceInfo { id: string; label: string; createdAt: number; lastSeen: number; current: boolean }
 export interface RunReceipt { runId: string; endedAt: number; characterId: string; /** Fassung, in der der Lauf verbucht ist */ rev: number; summary: RunSummary }
 

@@ -134,7 +134,7 @@ export class Account implements AccountApi, RoomSave {
         if (gone) await this.drop(was!, kept); if (this.store_.report.message) h.toast(this.store_.report.message, 'info');
       }
       if (this.guest === null) { const g = this.d.stores(this.left), p = await g.load().catch(() => null); this.guest = p; }
-      this.write(WHO, JSON.stringify({ id: a.id, name: a.name })); this.s.name = a.name; this.set({ status: 'active', sync: 'pending' }); /* gesichert heißt es erst nach dem Abgleich */ await this.compare(a, quiet);
+      this.write(WHO, JSON.stringify({ id: a.id, name: a.name })); this.s.name = a.name; this.s.dev = a.dev === true; this.set({ status: 'active', sync: 'pending' }); /* gesichert heißt es erst nach dem Abgleich */ await this.compare(a, quiet);
     });
     if (!this.s.choice) this.offerMoved(); if (!this.s.choice && !this.note.asked) this.offerLocal();
   }
@@ -273,7 +273,7 @@ export class Account implements AccountApi, RoomSave {
   }
   /** `own`: Der laufende Stand ist der Gaststand (schon geschrieben, siehe `asGuest`); sonst gilt der, der auf dem Gerät liegt */
   private async toGuest(own = false): Promise<void> {
-    this.turn++; await this.exclusive(async () => { this.halt(); this.stale = false; this.write(WHO, null); this.owner = null; this.store_ = this.d.stores(this.left); const g = await this.store_.load(); this.guest = null; this.latest = null; this.rival = null; this.settled = false; this.later = null; this.note = { base: 0, sum: '', local: '', at: 0 }; Object.assign(this.s, { status: 'guest', name: null, sync: 'saved', syncedAt: 0, choice: null });
+    this.turn++; await this.exclusive(async () => { this.halt(); this.stale = false; this.write(WHO, null); this.owner = null; this.store_ = this.d.stores(this.left); const g = await this.store_.load(); this.guest = null; this.latest = null; this.rival = null; this.settled = false; this.later = null; this.note = { base: 0, sum: '', local: '', at: 0 }; Object.assign(this.s, { status: 'guest', name: null, dev: false, sync: 'saved', syncedAt: 0, choice: null });
       this.host!.useProfile(own ? this.host!.profile : g); await this.host!.flush(); this.set({}); });
   }
   async logoutAll(): Promise<AccountResult<{ ended: number }>> { try { return { ok: true, ...(await this.mine(() => this.d.api.call('POST logout-all'))) }; } catch (e) { return this.asked(e); } }

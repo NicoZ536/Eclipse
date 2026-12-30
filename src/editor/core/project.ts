@@ -1,0 +1,48 @@
+import { Bus } from './bus';
+import { type Change, diff, invert, patch } from './diff';
+import { type DocHead, type Docs, newDocId } from './docs';
+import type { History } from './history';
+
+/** Projekt: alle Änderungen am Spiel, nach Modulen getrennt. Es ist reines JSON und beschreibt nur Abweichungen; das Spiel selbst bleibt unverändert. */
+export interface ProjectBody { format: 1; note: string; createdAt: number; sections: Record<string, unknown> }
+/** Abschnitt eines Moduls. `empty` liefert den Anfangszustand, `check` weist Unbrauchbares ab (Import). */
+export interface SectionDef<T> { id: string; title: string; empty(): T; check?(raw: unknown): T; /** Wie viele Änderungen stecken darin? Für die Übersicht */ count?(data: T): number }
+export class Section<T extends object> {
+  constructor(readonly def: SectionDef<T>, private home: Project) {}
+  /** Nur lesen; ändern ausschließlich über `edit`. */ get data(): Readonly<T> { return this.home.raw<T>(this.def.id); }
+  /** Ändert den Abschnitt als einen Schritt im Verlauf. `fn` arbeitet auf einer Kopie. `merge` fasst schnelle Folgen zusammen (Regler). */
+  edit(label: string, fn: (draft: T) => void, merge?: string): void { this.home.edit(this.def.id, label, fn as (d: object) => void, merge); }
+  /** Meldet jede Änderung, auch durch Rückgängig oder das Öffnen eines Projekts. */
+  watch(fn: (data: Readonly<T>, changes: Change[] | null) => void): () => void { return this.home.bus.on('section', (e) => { if (e.id === this.def.id) fn(this.data, e.changes); }); }
+}
+
+export class Project {
+  readonly bus = new Bus<{ /** `changes` null = ganz neuer Inhalt */ section: { id: string; changes: Change[] | null }; state: void }>();
+  id = newDocId('project'); name = 'Unbenanntes Projekt'; private body: ProjectBody = blank(); private defs = new Map<string, Section<object>>(); /** seit dem letzten Speichern geändert */ dirty = false; savedAt = 0;
+  constructor(private docs: Docs, private history: History) {}
+
+  section<T extends object>(def: SectionDef<T>): Section<T> { if (this.defs.has(def.id)) throw new Error(`Der Projektabschnitt „${def.id}“ ist schon vergeben.`); const s = new Section(def, this); this.defs.set(def.id, s as unknown as Section<object>); return s; }
+  get sections(): { id: string; title: string; count: number }[] { return [...this.defs.values()].map((s) => ({ id: s.def.id, title: s.def.title, count: s.def.count?.(s.data) ?? 0 })); }
+  raw<T>(id: string): T { const d = this.defs.get(id); return (this.body.sections[id] ??= d!.def.empty()) as T; }
+  edit(id: string, label: string, fn: (d: object) => void, merge?: string): void {
+    const before = structuredClone(this.raw<object>(id)), draft = structuredClone(before); fn(draft); const changes = diff(before, draft); if (!changes.length) return; const back = merge ? diff(draft, before) : invert(changes);
+    const to = draft, put = (v: object, l: Change[]) => { this.body.sections[id] = structuredClone(v); this.touch(); this.bus.emit('section', { id, changes: l }); };
+    // Verschmelzbare Schritte müssen den Endzustand ganz setzen, die übrigen merken sich nur den Unterschied.
+    const go = (l: Change[]) => put(patch(structuredClone(this.raw<object>(id)), l), l); this.history.record({ label, scope: id, merge: merge && `${id}:${merge}`, redo: () => (merge ? put(to, changes) : go(changes)), undo: () => (merge ? put(before, back) : go(back)) }); put(draft, changes);
+  }
+  private touch() { this.dirty = true; this.bus.emit('state', undefined); }
+  get note() { return this.body.note; } set note(v: string) { this.body.note = v; this.touch(); }
+  rename(name: string) { this.name = name.trim() || 'Unbenanntes Projekt'; this.touch(); }
+
+  toJSON(): ProjectBody { return structuredClone(this.body); }
+  /** Übernimmt fremden Inhalt (Import, älterer Stand). Jeder Abschnitt wird geprüft; unbekannte Abschnitte bleiben erhalten. */
+  use(raw: unknown): void {
+    const b = raw as Partial<ProjectBody> | null; if (!b || b.format !== 1 || typeof b.sections !== 'object' || !b.sections) throw new Error('Das ist kein Projekt dieses Editors.'); const sections: Record<string, unknown> = {};
+    for (const [id, data] of Object.entries(b.sections)) { const d = this.defs.get(id); if (!d) { sections[id] = structuredClone(data); continue; } try { sections[id] = d.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { throw new Error(`Abschnitt „${d.def.title}“: ${e instanceof Error ? e.message : e}`); } }
+    this.body = { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections }; this.history.clear(); this.touch(); for (const id of this.defs.keys()) this.bus.emit('section', { id, changes: null });
+  }
+  create(name = 'Unbenanntes Projekt') { this.id = newDocId('project'); this.name = name; this.savedAt = 0; this.use(blank()); this.dirty = false; this.bus.emit('state', undefined); }
+  async open(id: string): Promise<void> { const d = await this.docs.read<ProjectBody>(id); if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); }
+  async save(o: { local?: boolean; force?: boolean } = {}): Promise<DocHead> { const at = JSON.stringify(this.body), h = await this.docs.save(this.id, 'project', this.name, this.toJSON(), o); this.savedAt = h.savedAt; if (!o.local && JSON.stringify(this.body) === at) this.dirty = false; this.bus.emit('state', undefined); return h; }
+}
+function blank(): ProjectBody { return { format: 1, note: '', createdAt: Date.now(), sections: {} }; }

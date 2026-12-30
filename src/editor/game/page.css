@@ -1,0 +1,10 @@
+/* Seite des Spiels im Editor: dieselben Grundregeln wie in index.html, ohne Startbild */
+@font-face { font-family: Cinzel; font-weight: 700 900; font-display: block; src: url(../../ui/fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; background: #0b0a10; color: #efe6cf; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#boot { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #0b0a10; font: 400 16px/1.4 system-ui, sans-serif; color: #c0b5a2; }
+/* Im Bearbeiten-Betrieb gehört der Zeiger dem Editor; die Oberfläche bleibt sichtbar */
+html.editing #ui, html.editing #ui * { pointer-events: none !important; }
+html.editing { cursor: default; }
+html.editing.no-ui #ui { visibility: hidden; }

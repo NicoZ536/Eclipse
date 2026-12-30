@@ -38,6 +38,7 @@ export interface SaveChoice {
   local: SaveBrief; /** null = im Konto liegt noch nichts */ server: SaveBrief | null;
 }
 export interface AccountState {
+  /** Entwicklerkonto, vom Server bestätigt */ readonly dev?: boolean;
   readonly status: AccountStatus; readonly name: string | null; /** Registrierung offen */ readonly registration: boolean; readonly sync: SyncStatus; /** letzter bestätigter Upload, 0 = nie */ readonly syncedAt: number;
   /** offene Entscheidung; solange sie steht, wird nichts übertragen und nichts überschrieben */ readonly choice: SaveChoice | null;
 }
@@ -82,6 +83,7 @@ export interface Curtain {
 
 /** Einziger Zugang der UI zum Spiel. */
 export interface AppApi {
+  /** Sichert den Spielstand sofort und wartet darauf */ flush?(): Promise<boolean>;
   readonly screen: ScreenId; readonly profile: ProfileSave; readonly character: CharacterSave | null;
   readonly session: GameSession | null; readonly summary: RunSummary | null; readonly settings: SettingsSave;
   readonly paused: boolean; readonly account: AccountApi; /** Freunde, Gruppe, gemeinsame Zuflucht, Chat */ readonly social: SocialApi;

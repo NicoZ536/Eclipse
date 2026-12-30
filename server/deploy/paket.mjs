@@ -26,7 +26,7 @@ async function node() {
 /** ELF, 64 Bit, x86-64 */
 const linuxX64 = (b) => b.readUInt32BE(0) === 0x7f454c46 && b[4] === 2 && b.readUInt16LE(18) === 62;
 
-if (!args.includes('--ohne-bau')) { run('npx', ['vite', 'build']); run('npx', ['vite', 'build', '-c', 'vite.server.config.ts']); }
+if (!args.includes('--ohne-bau')) { run('npx', ['vite', 'build']); run('npx', ['vite', 'build', '-c', 'vite.editor.config.ts']); run('npx', ['vite', 'build', '-c', 'vite.server.config.ts']); }
 rmSync(stage, { recursive: true, force: true }); mkdirSync(work, { recursive: true });
 copy(join(root, 'dist'), join(work, 'web')); copy(join(root, 'dist-server'), join(work, 'server')); mkdirSync(join(work, 'deploy'));
 for (const f of ['eclipse', 'einrichten.sh', 'gemeinsam.sh', 'start', 'schranke.mjs', 'eclipse.service', 'webserver']) copy(join(root, 'server/deploy', f), join(work, 'deploy', f));

@@ -4,6 +4,7 @@ import { existsSync, mkdirSync } from 'node:fs';
 import { ROOM_PROTOCOL, type ServerInfo } from '../src/contracts/net';
 import { SAVE_VERSION } from '../src/contracts/meta';
 import { accountRoutes } from './api/account';
+import { devRoutes } from './api/dev';
 import { saveRoutes } from './api/save';
 import type { Clock } from './auth/throttle';
 import { newRecoveryCode, recoveryHash } from './auth/password';
@@ -27,7 +28,7 @@ export async function startService(d: ServiceDeps): Promise<Service> {
   const open = () => config.registration === 'open' && !tight, routes = new Map<string, Route>();
   const info = (): ServerInfo => { const r = rooms.status(); return { ok: true, build: site.build, protocol: ROOM_PROTOCOL, saveVersion: SAVE_VERSION, registration: open(), draining, rooms: { open: r.open, max: r.max } }; };
   routes.set('GET status', async () => info());
-  for (const [k, v] of [...accountRoutes({ helper, registration: open, perDay: config.newAccounts, ended: (ids) => { if (ids.length) rooms.sessionsEnded(ids); }, removed: (id) => rooms.accountGone?.(id), now: d.now }), ...saveRoutes(helper, d.now)]) routes.set(k, v);
+  for (const [k, v] of [...accountRoutes({ helper, registration: open, perDay: config.newAccounts, ended: (ids) => { if (ids.length) rooms.sessionsEnded(ids); }, removed: (id) => rooms.accountGone?.(id), now: d.now }), ...saveRoutes(helper, d.now), ...devRoutes(helper, () => site.build)]) routes.set(k, v);
   const server: Server = createHttp({ config, log, site, helper, routes, rooms: () => rooms, perMinute: d.perMinute });
   // Zuerst der Port: Ist er belegt, soll dieser Start nichts verändern (auch keine offenen Läufe verbuchen).
   await new Promise<void>((ok, no) => { server.once('error', no); server.listen({ port: config.port, host: '127.0.0.1', exclusive: true }, () => { server.off('error', no); ok(); }); });

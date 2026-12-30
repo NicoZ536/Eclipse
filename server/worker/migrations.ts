@@ -1,3 +1,4 @@
+import { DEV_STEP } from './dev';
 import { LADDER_STEP } from './ladder';
 
 /**
@@ -47,4 +48,6 @@ export const MIGRATIONS: string[] = [
    CREATE TABLE mutes (account_id INTEGER PRIMARY KEY REFERENCES accounts(id) ON DELETE CASCADE, until INTEGER NOT NULL, created_at INTEGER NOT NULL) STRICT;`,
   // 3: Bestenliste der Kette des Tages
   LADDER_STEP,
+  // 4: Entwicklerrolle und Dokumente des Editors
+  DEV_STEP,
 ];
