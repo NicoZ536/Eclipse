@@ -9,10 +9,10 @@ import type { Ref, Spot } from '../refs';
 
 /** flow = Ablauf, any = nimmt jede Art */ export type PortType = 'flow' | 'number' | 'bool' | 'text' | 'object' | 'place' | 'any';
 /** Auswahllisten: `sim` prüft auch das Einspielen, die übrigen kennt nur der Editor */
-export type ListId = 'enemies' | 'elites' | 'statuses' | 'elements' | 'resources' | 'rarities' | 'clips' | 'regions' | 'vars' | 'places' | 'zones' | 'sounds' | 'music' | 'fx' | 'films' | 'speakers' | 'things' | 'scenes' | 'abilities';
+export type ListId = 'enemies' | 'elites' | 'statuses' | 'elements' | 'resources' | 'rarities' | 'clips' | 'regions' | 'vars' | 'places' | 'zones' | 'sounds' | 'music' | 'fx' | 'films' | 'speakers' | 'things' | 'scenes' | 'abilities' | /** Spielrahmen: Werte, Aktionen, Fenster, Knöpfe */ 'values' | 'actions' | 'menus' | 'buttons' | /** eigenes Spiel: Dinge, Spielfelder, Wege, eigene Klänge */ 'kinds' | 'levels' | 'paths' | 'tones';
 export interface Port { id: string; label: string; type: PortType; /** Vorgabe, solange nichts eingetragen ist */ value?: ScriptValue; list?: ListId; options?: readonly (readonly [string, string])[]; min?: number; max?: number; step?: number; unit?: string; hint?: string; long?: boolean }
-export type Group = 'event' | 'flow' | 'logic' | 'value' | 'world' | 'actor' | 'show' | 'reward';
-export const GROUPS: Record<Group, string> = { event: 'Ereignisse', flow: 'Ablauf', logic: 'Bedingung und Rechnen', value: 'Werte lesen', actor: 'Wesen', world: 'Welt und Objekte', show: 'Bild, Klang, Text', reward: 'Belohnung' };
+export type Group = 'event' | 'flow' | 'logic' | 'value' | 'world' | 'actor' | 'show' | 'reward' | 'game';
+export const GROUPS: Record<Group, string> = { event: 'Ereignisse', flow: 'Ablauf', logic: 'Bedingung und Rechnen', value: 'Werte lesen', actor: 'Wesen', world: 'Welt und Objekte', show: 'Bild, Klang, Text', reward: 'Belohnung', game: 'Spielregeln' };
 
 /** Zugriff eines Bausteins auf seine Eingänge, seinen Speicher und die Welt */
 export interface Run {

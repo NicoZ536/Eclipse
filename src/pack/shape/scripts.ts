@@ -17,7 +17,9 @@ export interface ScriptPlace {
 }
 /** Rahmen mit Titel hinter den Bausteinen; ohne Größe ein Zettel */ export interface ScriptFrame { id: string; title: string; x: number; y: number; w: number; h: number; tone: string }
 /** Wo das Skript läuft. Leer = überall. */ export interface ScriptScope { region?: string; quest?: string; /** nur genau diese Karte */ seed?: number }
-export interface Script { id: string; name: string; on: boolean; scope: ScriptScope; nodes: ScriptNode[]; wires: ScriptWire[]; vars: ScriptVar[]; places: ScriptPlace[]; frames: ScriptFrame[] }
+/** Wem die Blaupause gehört. Fehlt er, gilt sie wie bisher für Welt oder Gebiet. */
+export type Owner = { kind: 'level' } | { /** Spielregeln, läuft immer */ kind: 'game' } | { /** eigener Baustein, von dem Exemplare gesetzt werden */ kind: 'type'; id: string } | { kind: 'ability' | 'item' | 'creature' | 'object' | 'quest' | 'dialogue' | 'menu'; id: string };
+export interface Script { id: string; name: string; on: boolean; scope: ScriptScope; owner?: Owner; nodes: ScriptNode[]; wires: ScriptWire[]; vars: ScriptVar[]; places: ScriptPlace[]; frames: ScriptFrame[] }
 export interface ScriptsData { scripts: Script[] }
 
 export const SCRIPT_LIMITS = { scripts: 100, nodes: 400, wires: 1200, vars: 60, places: 60, frames: 60, text: 600 } as const;
@@ -31,11 +33,17 @@ const list = <T>(v: unknown, what: string, max: number, one: (x: Record<string, 
 const unique = <T extends { id: string }>(l: T[], what: string): T[] => { if (new Set(l.map((x) => x.id)).size !== l.length) bad(`${what}: Eine Kennung kommt doppelt vor.`); return l; };
 const maybe = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
 
+const OWNERS = ['type', 'ability', 'item', 'creature', 'object', 'quest', 'dialogue', 'menu'] as const;
+function checkOwner(v: unknown, what: string): Owner | undefined {
+  if (v === undefined) return undefined; const o = obj(v, what); if (o.kind === 'level' || o.kind === 'game') return { kind: o.kind };
+  const kind = OWNERS.find((k) => k === o.kind) ?? bad(`${what} ist unbekannt.`); return { kind, id: id(o.id, what) } as Owner;
+}
 export function checkScript(raw: unknown): Script {
   const s = obj(raw, 'Ein Skript'), name = text(s.name, 'Der Name eines Skripts', 80), at = (t: string) => `„${name}“: ${t}`, scope = obj(s.scope ?? {}, at('Der Geltungsbereich'));
   const nodes = unique(list(s.nodes, at('Bausteine'), SCRIPT_LIMITS.nodes, (n): ScriptNode => maybe({ id: id(n.id, at('Ein Baustein')), type: id(n.type, at('Die Art eines Bausteins')), x: num(n.x, at('Die Lage eines Bausteins')), y: num(n.y, at('Die Lage eines Bausteins')), values: n.values === undefined ? undefined : Object.fromEntries(Object.entries(obj(n.values, at('Die Werte eines Bausteins'))).map(([k, v]) => [id(k, at('Ein Eingang')), value(v, at(`Der Wert „${k}“`))])), note: n.note === undefined ? undefined : text(n.note, at('Ein Kommentar')) })), at('Bausteine')), known = new Set(nodes.map((n) => n.id));
+  const owner = checkOwner(s.owner, at('Der Besitzer'));
   return {
-    id: id(s.id, 'Ein Skript'), name, on: s.on !== false,
+    id: id(s.id, 'Ein Skript'), name, on: s.on !== false, ...(owner ? { owner } : {}),
     scope: maybe({ region: scope.region ? id(scope.region, at('Das Gebiet')) : undefined, quest: scope.quest ? id(scope.quest, at('Der Auftrag')) : undefined, seed: scope.seed === undefined ? undefined : num(scope.seed, at('Der Startwert'), 0, 2 ** 32) }),
     nodes, wires: list(s.wires, at('Leitungen'), SCRIPT_LIMITS.wires, (w): ScriptWire => { const o = { a: id(w.a, at('Eine Leitung')), ap: id(w.ap, at('Eine Leitung')), b: id(w.b, at('Eine Leitung')), bp: id(w.bp, at('Eine Leitung')) }; if (!known.has(o.a) || !known.has(o.b)) bad(at('Eine Leitung führt ins Leere.')); return o; }),
     vars: list(s.vars, at('Variablen'), SCRIPT_LIMITS.vars, (v): ScriptVar => ({ name: text(v.name, at('Der Name einer Variable'), 40), type: (['number', 'text', 'bool', 'object'] as const).find((t) => t === v.type) ?? bad(at('Eine Variable hat keine brauchbare Art.')), value: value(v.value, at('Eine Variable')) })),

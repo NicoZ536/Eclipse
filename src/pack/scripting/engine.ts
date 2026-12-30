@@ -14,6 +14,7 @@ import { type EventCtx, type Follow, type NodeDef, type Outs, type Run, toBool, 
 export interface ScriptHost {
   node(type: string): NodeDef | undefined; /** Gilt die Blaupause in dieser Welt? */ applies(s: Script, w: World): boolean;
   /** Worauf eine feste Angabe gerade zeigt */ resolve(w: World, s: Script, made: Made, by: Ref, text: string): Ref[]; resolveSpot(w: World, s: Script, made: Made, by: Ref, text: string): Spot | null; actorOf(w: World, r: Ref): Actor | undefined;
+  /** Womit ein Exemplar verbunden ist (`linked`) */ linked?(w: World, self: Ref): Ref[];
   /** Exemplare, für die die Blaupause je einmal läuft (`self`); null = einmal für die ganze Welt */ owners?(w: World, s: Script): readonly Ref[] | null;
 }
 const ALONE: readonly Ref[] = [''];
@@ -55,7 +56,7 @@ class Call implements Run {
     const wire = this.plan.from.get(`${this.node.id}.${port}`); if (wire) return this.read(wire.a, wire.ap);
     const p = this.def.in.find((x) => x.id === port), v = this.node.values?.[port] ?? p?.value ?? ''; return p?.type === 'object' ? this.find(String(v)) : v;
   }
-  private find(text: string): Ref[] { return text === 'self' ? (this.self ? [this.self] : []) : this.plan.host.resolve(this.w, this.plan.script, this.home.made, this.by, text); }
+  private find(text: string): Ref[] { return text === 'self' ? (this.self ? [this.self] : []) : text === 'linked' ? this.plan.host.linked?.(this.w, this.self) ?? [] : this.plan.host.resolve(this.w, this.plan.script, this.home.made, this.by, text); }
   private read(id: string, port: string): ScriptValue | Ref[] {
     const n = this.plan.nodes.get(id), d = n && this.plan.host.node(n.type); if (!n || !d) return ''; const kept = this.env?.[id]?.[port] ?? this.st.out[id]?.[port]; if (!d.value || (this.look && d.random)) return kept ?? '';
     if (this.depth > DEPTH) throw new Error('Diese Werte hängen im Kreis voneinander ab.'); const v = d.value(new Call(this.w, this.plan, this.st, this.home, n, d, this.by, this.env, this.depth + 1, this.look, this.self), port); if (!this.look) (this.st.out[id] ??= {})[port] = v; return v;
@@ -63,7 +64,7 @@ class Call implements Run {
   num(port: string) { return toNumber(this.raw(port)); } bool(port: string) { return toBool(this.raw(port)); } text(port: string) { return toText(this.w, this.raw(port)); }
   objects(port: string): Ref[] { const v = this.raw(port); return Array.isArray(v) ? v : typeof v === 'string' ? this.find(v) : []; }
   actors(port: string) { return this.objects(port).flatMap((r) => { const a = this.plan.host.actorOf(this.w, r); return a ? [a] : []; }); }
-  spot(port: string) { const v = this.raw(port); const t = Array.isArray(v) ? v[0] ?? '' : String(v); return this.plan.host.resolveSpot(this.w, this.plan.script, this.home.made, this.by, t === 'self' ? this.self : t); }
+  spot(port: string) { const v = this.raw(port); const t = Array.isArray(v) ? v[0] ?? '' : String(v); return this.plan.host.resolveSpot(this.w, this.plan.script, this.home.made, this.by, t === 'self' ? this.self : t === 'linked' ? this.find(t)[0] ?? '' : t); }
   out(port: string, v: ScriptValue | Ref[]) { (this.got ??= {})[port] = v; (this.st.out[this.node.id] ??= {})[port] = v; }
   getVar(name: string) { return this.st.vars[name] ?? 0; }
   setVar(name: string, v: ScriptValue | Ref[]) { const d = this.plan.script.vars.find((x) => x.name === name); if (!d) throw new Error(`Die Variable „${name}“ gibt es nicht.`); this.st.vars[name] = d.type === 'number' ? toNumber(v) : d.type === 'bool' ? toBool(v) : d.type === 'text' ? toText(this.w, v) : Array.isArray(v) ? v : this.find(String(v)); }

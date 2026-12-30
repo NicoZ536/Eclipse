@@ -44,6 +44,7 @@ const applier: Applier<ScriptsData> = {
       if (e.type !== 'script') return;
       if (e.what === 'sound') { const a = sounds(); if (!a.ctx || !MANIFEST.sfx[e.name]) return; const cue: Cue = { name: e.name, bus: 'world', prio: PRIO.key, db: e.v ?? 0, limits: [], ...(e.x !== undefined ? { at: { x: e.x, z: e.z! } } : {}) }; if (a.bank.has(e.name)) a.play(cue); else void a.bank.load(e.name).then(() => a.play(cue), () => {}); }
       else if (e.what === 'music') music(e.name); else if (e.what === 'camera') camera(e.x ?? 0, e.z ?? 0, e.v ?? 3); else if (e.what === 'film') void film(e.name); else if (e.what === 'pose') poseOwn(host.app.session as unknown as Foresight | null, e.actorId, e.name as AnimClip, e.v ?? 1);
+      else if (e.what !== 'clip') return; /* gehört dem Spielrahmen (./game) */
       else if (e.actorId === undefined) motionOf(host).call(e.name); else motionOf(host).perform(e.actorId, e.name, e.v ?? 1);
     };
     host.on('world', () => { piece = ''; pan.t = pan.s = 0; });

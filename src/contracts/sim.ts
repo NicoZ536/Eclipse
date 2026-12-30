@@ -391,7 +391,7 @@ export type SimEvent =
   /** Stichwort einer eigenen Szene aus dem Inhaltspaket (src/pack): Kamera, Klang und Funken dazu kennt nur das Bild */
   | { type: 'cue'; id: string; x: number; z: number }
   /** Ansage eines Skripts an Klang und Bild (src/pack/view/scripts): name = Klang, Stück, Film, eigene Animation (clip) oder Bewegung (pose), v = Pegel in dB oder Dauer in s, actorId = wer sich bewegt */
-  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film' | 'clip' | 'pose'; name: string; x?: number; z?: number; v?: number; actorId?: number }
+  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film' | 'clip' | 'pose' | /** Spielrahmen (src/pack/scripting/nodes/spiel.ts): Taste, Knopf, Wert, Fenster, Runde, Ende */ 'taste' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende'; name: string; x?: number; z?: number; v?: number; actorId?: number; text?: string }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
@@ -399,4 +399,6 @@ export type GameCommand =
   | { cmd: 'setup'; setup: PlayerSetup; /** Klassenwechsel am Altar: Die Figur tauscht erst im Leuchten (sim/world/pathAltar.ts) */ turn?: true }
   | { cmd: 'dialog'; dialogId: string; option: string }
   | { cmd: 'ping'; x: number; z: number }
+  /** Eigene Aktion oder Knopf eines eigenen Fensters. Bewirkt nur etwas, wenn eine Blaupause darauf hört (src/pack/sim/game.ts). */
+  | { cmd: 'act'; what: 'taste' | 'knopf'; name: string; down: boolean }
   | { cmd: 'abandon' };
