@@ -12,7 +12,7 @@ import { Ground, groundTab } from './ground';
 import { Ways, waysTab } from './ways';
 import './world.css';
 
-const TABS = [['objects', 'Objekte', 'cube'], ['ground', 'Gelände', 'grid'], ['air', 'Licht & Wetter', 'light'], ['ways', 'Prüfen', 'check']] as const;
+const TABS = [['objects', 'Objekte', 'cube'], ['ground', 'Gelände', 'grid'], ['air', 'Licht', 'light'], ['ways', 'Prüfen', 'check']] as const;
 type Tab = (typeof TABS)[number][0];
 /** Welt-Editor: Requisiten platzieren und streuen, Gelände malen, Licht und Wetter einstellen, Wege prüfen. */
 export default { id: 'world', title: 'Welt', setup(ctx) {
@@ -30,9 +30,9 @@ export default { id: 'world', title: 'Welt', setup(ctx) {
   ];
   ctx.tool({ id: 'place', title: 'Requisiten platzieren', icon: 'plus', group: 'world', command: 'world.objects', active: () => placer.active }); ctx.tool({ id: 'paint', title: 'Gelände bearbeiten', icon: 'grid', group: 'world', command: 'world.ground', active: () => ground.active });
   ctx.menu('Szene/Welt', () => TABS.map(([t, label, i]) => ({ label, icon: i, run: () => open(t) })));
-  return { commands, panels: [{ id: 'world', title: 'Welt', icon: 'world', group: 'create', home: 'right', min: { w: 300, h: 220 }, mount(host, view) {
+  return { commands, panels: [{ id: 'world', title: 'Welt', icon: 'world', group: 'create', home: 'right', min: { w: 240, h: 220 }, mount(host, view) {
     const bar = h('div.wo-tabs', { role: 'tablist' }), body = h('div.wo-body'); host.append(bar, body); const pages = new Map<Tab, HTMLElement>(), build: Record<Tab, (el: HTMLElement, v: PanelView) => void> = { objects: (el, v) => objectsTab(el, v, ctx, store, lib, placer), ground: (el, v) => groundTab(el, v, ctx, ground), air: (el, v) => airTab(el, v, ctx, air), ways: (el, v) => waysTab(el, v, ctx, store, ways) };
-    const draw = (t: Tab) => { if (t !== 'objects') placer.stop(); if (t !== 'ground') ground.stop(); tab = t; clear(bar, ...TABS.map(([id, label, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === t), title: label, onclick: () => draw(id) }, icon(i), h('span', label)))); let p = pages.get(t); if (!p) { p = h('div.wo-page'); pages.set(t, p); body.append(p); build[t](p, view); } for (const [id, el] of pages) el.hidden = id !== t; };
+    const draw = (t: Tab) => { if (t !== 'objects') placer.stop(); if (t !== 'ground') ground.stop(); tab = t; clear(bar, ...TABS.map(([id, label, i]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(id === t), title: id === 'air' ? 'Licht, Himmel und Wetter' : label, onclick: () => draw(id) }, icon(i), h('span', label)))); let p = pages.get(t); if (!p) { p = h('div.wo-page'); pages.set(t, p); body.append(p); build[t](p, view); } for (const [id, el] of pages) el.hidden = id !== t; };
     show = draw; draw(tab); view.tidy.add(() => { show = null; placer.stop(); ground.stop(); }); view.onVisible((on) => { if (!on) { placer.stop(); ground.stop(); } });
   } }] };
 } } satisfies EditorModule;

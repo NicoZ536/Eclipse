@@ -8,4 +8,4 @@
 .wo-note{margin:8px 10px;color:var(--dim);line-height:1.4}.wo-pad{padding:4px 10px 10px}.wo-moods{display:flex;flex-wrap:wrap;gap:4px}.wo-moods .ed-btn{padding:2px 8px}.wo-day input{flex:1 1 0;min-width:0;accent-color:var(--gold)}.wo-clock{min-width:74px;text-align:right;font-variant-numeric:tabular-nums}.wo-how select{width:auto}
 .wo-lost{display:flex;align-items:center;gap:8px;width:100%;padding:4px 10px;border:0;background:none;text-align:left;cursor:pointer;color:var(--text)}.wo-lost:hover{background:var(--hover)}.wo-lost span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wo-lost small{color:var(--dim)}.wo-lost .ed-icon,.wo-bad .ed-icon{color:var(--bad)}.wo-bad,.wo-good{display:flex;gap:8px;align-items:center;margin:6px 10px}.wo-good .ed-icon{color:var(--good)}
 .wo-scope label{display:flex;gap:8px;align-items:flex-start;padding:4px 10px;cursor:pointer}.wo-scope small{display:block;color:var(--dim)}
-@container (max-width:350px){.wo-tabs button span{display:none}}
+@container (max-width:350px){.wo-tabs button .ed-icon{display:none}}

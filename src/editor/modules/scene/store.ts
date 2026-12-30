@@ -41,7 +41,8 @@ export class Store {
   /** Verankerte Objekte stehen auf dieser Karte an ihrem Ort, nicht an den gespeicherten Koordinaten */
   placed(m: Made): Vec { if (!m.anchor || !m.from) return m.at; const a = this.part.anchor(m.anchor); return a ? [m.at[0] - m.from[0] + a.x, m.at[1], m.at[2] - m.from[1] + a.z] : m.at; }
   freedom(ref: string): Freedom { const [s, k] = split(ref); if (ref === 'spot:arena') return { ...FREEDOM.room }; return freedomOf(s, s === 'made' ? this.made(k) : undefined); }
-  kids(ref: string): string[] { return below(childrenOf(this.edits), ref); }
+  kids(ref: string): string[] { const e = this.edits; if (this.draft) return below(childrenOf(e), ref); if (this.tree?.e !== e) this.tree = { e, kids: childrenOf(e) }; return this.tree.kids.has(ref) ? below(this.tree.kids, ref) : []; }
+  private tree: { e: SceneEdits; kids: Map<string, string[]> } | null = null;
 
   // ---- Schreiben
   /** Mehrere Änderungen als eine: ein Schritt im Verlauf, ein Nachbau der Karte */
