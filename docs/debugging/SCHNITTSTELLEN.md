@@ -130,7 +130,7 @@ Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bauste
 
 **Prüfung:** `checkLinks(script, registry, data)` liefert Befunde mit Baustein, Fläche, Hinweis und Behebung (`fix`). **Funktionen und Vererbung** klappt `scripting/plan.ts` auf; `run` und `value` merken davon nichts.
 
-## Welt und Geschichte (Paket H4)
+## Geschichte und Gebiete (Paket H4)
 
 Vier Projektabschnitte, Form in `src/pack/shape/<id>.ts`, Wirkung in `src/pack/sim/<id>.ts` und `src/pack/view/<id>.ts`, gemeinsame Bedingungen und Wirkungen in `shape/kit/story.ts` (`Cond`, `Effect`):
 

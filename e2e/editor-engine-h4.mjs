@@ -1,5 +1,5 @@
 /**
- * Welt und Geschichte mit echter Maus: neues Gebiet von Hand, neues gewürfeltes Gebiet, Auftrag mit Entscheidung, verzweigtes Gespräch, neuer Bewohner mit Laden, neues Kapitel, jeweils bis ins Spiel.
+ * Geschichte und Gebiete mit echter Maus: neues Gebiet von Hand, neues gewürfeltes Gebiet, Auftrag mit Entscheidung, verzweigtes Gespräch, neuer Bewohner mit Laden, neues Kapitel, jeweils bis ins Spiel.
  * Danach das Inhaltspaket in einer Wegwerf-Kopie einspielen, bauen und zu zweit auf dem Spielserver spielen.
  * node e2e/editor-engine-h4.mjs [--nur-editor] [--paket datei.json: Editorteil überspringen] [--kopie ordner: vorhandene, schon gebaute Kopie] [--bilder ordner] [--behalten]     Der Editorteil braucht `npm run dev`.
  */

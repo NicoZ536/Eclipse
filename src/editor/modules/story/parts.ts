@@ -7,7 +7,7 @@ import { type PickItem, openPicker, pickInput } from '../../ui/picker';
 import { whenFree } from '../../ui/press';
 import type { Desk, List } from './desk';
 
-/** Bedienteile der Reiter von „Welt und Geschichte“: Formulare, Bedingungen, Wirkungen, Orte, Listen. Jede Eingabe ist genau ein Schritt im Verlauf (`Section.edit`). */
+/** Bedienteile der Reiter von „Geschichte und Gebiete“: Formulare, Bedingungen, Wirkungen, Orte, Listen. Jede Eingabe ist genau ein Schritt im Verlauf (`Section.edit`). */
 export interface Piece { el: HTMLElement; refresh(): void }
 export type Options = readonly (readonly [value: string, label: string])[];
 interface Base { label: string; hint?: string; key?: string; /** weicht vom Spiel ab: Knopf zurück */ reset?: { on(): boolean; run(): void } }

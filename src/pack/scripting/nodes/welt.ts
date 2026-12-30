@@ -1,4 +1,4 @@
-/** Welt und Objekte: Türen, Dinge, Auslöser, Ende des Laufs. Dazu die Geschichte: Aufträge, Gespräche, Läden, Merker (Editor „Welt und Geschichte“). */
+/** Welt und Objekte: Türen, Dinge, Auslöser, Ende des Laufs. Dazu die Geschichte: Aufträge, Gespräche, Läden, Merker (Editor „Geschichte und Gebiete“). */
 import { allNpcs, npcById } from '../../../data/npcs/book';
 import { SHOPS } from '../../../data/shops';
 import { story, storyOf } from '../../../sim/world/api';

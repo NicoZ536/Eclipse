@@ -1,6 +1,6 @@
-# Welt und Geschichte (Paket H4)
+# Geschichte und Gebiete (Paket H4)
 
-Fenster „Welt und Geschichte“ (Menü Fenster, Anordnung „Welt und Geschichte“, Suche Strg+P). Alles steht im Projekt, ist je ein Schritt im Verlauf (Strg+Z) und wird mit „Inhaltspaket sichern“ und `npm run editor:einspielen` Teil des Spiels, allein und zu zweit.
+Fenster „Geschichte und Gebiete“ (Menü Fenster, Anordnung „Geschichte und Gebiete“, Suche Strg+P). Alles steht im Projekt, ist je ein Schritt im Verlauf (Strg+Z) und wird mit „Inhaltspaket sichern“ und `npm run editor:einspielen` Teil des Spiels, allein und zu zweit.
 
 In jedem Reiter gilt dasselbe: links wählen, rechts ändern. **Ausprobieren** startet sofort, **Als Kopie weiterentwickeln** lässt das Original in Ruhe, **Original wiederherstellen** nimmt eine Anpassung zurück, **Neu …** fragt nach einer Vorlage. Eigenes steht oben in der Liste.
 
