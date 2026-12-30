@@ -65,7 +65,7 @@ export class Deck {
   /** Ohne Bild gerechnete Läufe bringen nur Eingaben mit. Beim Nachspielen kommen Ereignisse und Orte dazu. */
   private fill(into: Tape, from: Tape, seen: number, shots: number, t: number) { if (into.filled === null && !into.events.length && !into.frames.length && t === 1) into.filled = 0; if (into.filled === null || t <= into.filled) return; into.filled = t; into.events.push(...from.events.slice(seen)); into.frames.push(...from.frames.slice(shots)); into.cast = from.cast; }
   get recording() { return this.since !== null; }
-  start() { if (!this.tape) throw new Error(this.settings.on ? 'Dafür muss eine Szene laufen. Starte oben eine.' : 'Der Recorder ist ausgeschaltet.'); this.since = this.world!.state.tick; this.tell('state'); }
+  start() { if (!this.tape) throw new Error(this.settings.on ? 'Dafür muss eine Szene laufen. Starte oben eine.' : 'Das Mitschreiben ist ausgeschaltet.'); this.since = this.world!.state.tick; this.tell('state'); }
   /** Beendet die Aufnahme und legt sie ab. */
   async stop(): Promise<string | null> { const { tape, since } = this; if (!tape || since === null) return null; this.since = null; this.tell('state'); return this.keep(tape, `${tape.place}, ${timeText(tape.ticks - since)} min`, since); }
 
@@ -75,9 +75,9 @@ export class Deck {
     this.tape.marks.push(mark); this.tape.events.push({ t: mark.t, k: 'fault', text: m.text, ...(m.stack ? { d: { stapel: m.stack } } : {}) }); this.tell('state');
     if (save && !this.due && this.saves < SAVES && !this.replay) this.due = { at: mark.t + 60, mark };
   }
-  private async autosave() { const { due, tape } = this; this.due = null; if (!due || !tape) return; this.saves++; await this.keep(tape, `Fehler: ${due.mark.text.slice(0, 60)}`, Math.max(tape.from, due.mark.t - this.settings.back * 60)).then(() => due.mark.why === 'guard' || this.ctx.dialogs.toast('Ein Fehler ist aufgetreten. Die Sekunden davor liegen im Recorder.', 'info')).catch(() => {}); }
+  private async autosave() { const { due, tape } = this; this.due = null; if (!due || !tape) return; this.saves++; await this.keep(tape, `Fehler: ${due.mark.text.slice(0, 60)}`, Math.max(tape.from, due.mark.t - this.settings.back * 60)).then(() => due.mark.why === 'guard' || this.ctx.dialogs.toast('Ein Fehler ist aufgetreten. Die Sekunden davor liegen im Fenster „Aufzeichnung“.', 'info')).catch(() => {}); }
   /** „Das war ein Fehler“: sichert die letzten Sekunden sofort. */
-  async catchIt(text = 'Von Hand gemeldet'): Promise<string> { if (!this.tape || !this.world) throw new Error('Es läuft keine Szene, die der Recorder mitschreibt.'); const tape = this.tape, t = this.world.state.tick; this.mark({ why: 'hand', text }, false); return this.keep(tape, `${text} · ${tape.place}`, Math.max(tape.from, t - this.settings.back * 60)); }
+  async catchIt(text = 'Von Hand gemeldet'): Promise<string> { if (!this.tape || !this.world) throw new Error('Es läuft keine Szene, die mitgeschrieben wird.'); const tape = this.tape, t = this.world.state.tick; this.mark({ why: 'hand', text }, false); return this.keep(tape, `${text} · ${tape.place}`, Math.max(tape.from, t - this.settings.back * 60)); }
   private async keep(tape: Tape, name: string, from: number): Promise<string> {
     tape.picture = await this.shot(); tape.logs = this.ctx.logs.lines.slice(-60).map(({ at, level, from: f, text, count }) => ({ at, level, from: f, text: text.slice(0, 500), count }));
     const file = tape.toFile(from); file.name = name; return this.store(file);

@@ -12,7 +12,7 @@ export function reportHtml(f: TapeFile): string {
 ${mark ? `<h2>Fehler bei ${timeText(mark.t)}</h2><pre>${esc(mark.text)}${mark.stack ? `\n\n${esc(mark.stack)}` : ''}</pre>` : ''}
 <h2>Letzte Meldungen</h2><table>${(f.logs ?? []).slice(-40).map((l) => `<tr class="${l.level === 'error' ? 'fault' : ''}"><th>${new Date(l.at).toLocaleTimeString('de-DE')}</th><td>${esc(l.from)}</td><td>${esc(l.text)}${l.count > 1 ? ` (${l.count}×)` : ''}</td></tr>`).join('') || '<tr><td>keine</td></tr>'}</table>
 <h2>Letzte Ereignisse</h2><table>${last.map((e) => `<tr class="${e.k === 'fault' ? 'fault' : ''}"><th>${timeText(e.t)}</th><td>${KINDS[e.k]}</td><td>${esc(e.text)}</td></tr>`).join('')}</table>
-<p>Zum Nachspielen: im Debugging-Modus Recorder öffnen, „Aus Datei laden“ und diese Datei wählen.</p>
+<p>Zum Nachspielen: im Debugging-Modus das Fenster „Aufzeichnung“ öffnen, „Aus Datei laden“ und diese Datei wählen.</p>
 <script type="application/json" id="eclipse-recording">${JSON.stringify(f).replace(/</g, '\\u003c')}</script></html>`;
 }
 /** Liest eine Aufzeichnung aus einer Datei: reine Daten oder ein Fehlerbericht. */
