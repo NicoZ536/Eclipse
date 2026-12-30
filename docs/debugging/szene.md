@@ -6,7 +6,7 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 
 | Was | Wie |
 |---|---|
-| Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, T alles zugleich; auch in der Leiste links |
+| Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, Y alles zugleich; auch in der Leiste links |
 | Weitere Werkzeuge | links in Gruppen (Hilfen, Welt, Figuren, Aussehen); das Schild unten beschriftet die Leiste |
 | Symbole im Bild | Umschalt+O blendet alle ein und aus, einzeln unter Ansicht › Symbole |
 | Verschieben | Pfeil = eine Achse, Quadrat = Ebene, Mitte oder das gewählte Objekt selbst = frei am Boden |
@@ -57,7 +57,7 @@ Rechtsklick › *Hier erstellen › Benutzbares* oder die Palette im Fenster „
 
 ### Eigene leere Karten
 
-Strg+Umschalt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Boden, Umgebung, ganze Fläche oder nur ein Startraum. Die Karte startet sofort und gehört zum Projekt. Im selben Menü lässt sie sich starten, einstellen, kopieren und löschen; auch *Szene auswählen* führt sie auf. Solange kein Boss- oder Siegelraum darauf steht, hat sie kein Ziel und kein Ende.
+Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Boden, Umgebung, ganze Fläche oder nur ein Startraum. Die Karte startet sofort und gehört zum Projekt. Im selben Menü lässt sie sich starten, einstellen, kopieren und löschen; auch *Szene auswählen* führt sie auf. Solange kein Boss- oder Siegelraum darauf steht, hat sie kein Ziel und kein Ende.
 
 ### Fenster „Welt“
 
