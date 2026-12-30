@@ -59,7 +59,7 @@ function create(kit: Kit) {
     const l = e.loops, start = l.start; l.start = (r, hold) => { const had = !!r.live; start.call(l, r, hold); if (!had && r.live) during(cause || 'Dauerquelle', () => note(r.cue.name, r.cue.bus, r.cue.at ? distOf(r) : null, r.loud, null)); };
     const u = e.utter, begin = u.start; u.start = async (w) => { const before = u.playing, from = cause; await begin.call(u, w); if (u.playing && u.playing !== before) note(`laut/${w.person}/${w.tone}`, 'voice', w.at ? w.dist : null, u.playing.gain.gain.value, null, from || 'Gespräch'); };
     const s = e.score as unknown as { update(i: ScoreInput): ScoreState }, real = s.update; s.update = (i) => { const danger = force.danger ?? i.danger, r = real.call(s, danger === i.danger ? i : { ...i, danger, ...(danger > 0.2 ? { foe: 5 } : {}) }); state = { ...forced(r, i), danger }; return state; };
-    const rv = e.reverb, enter = rv.enter; rv.enter = (r) => { room = r; enter.call(rv, hall ?? r); };
+    const rv = e.reverb, enter = rv.enter; rv.enter = (r) => { room = r; enter.call(rv, hall ?? r); }; const load = rv.load; /* neu gerechnete Räume der Karte werfen den gewählten Hall hinaus: wieder einsetzen */ rv.load = async (m) => { const was = rv.map; await load.call(rv, m); if (was !== rv.map && hall && !rv.halls.some((h) => h.room === hall)) await enterHall(hall); };
   });
   const forced = (r: ScoreState, i: ScoreInput): ScoreState => {
     const { state: st } = force; if (!st && !force.piece) return r; const boss = st === 'boss', piece = force.piece ?? (boss ? (r.piece.startsWith('boss_') ? r.piece : 'boss_hollow_stag') : r.piece.startsWith('boss_') || !PIECES[r.piece] ? i.region ?? 'woods' : r.piece), quiet = st === 'still' || st === 'gate';

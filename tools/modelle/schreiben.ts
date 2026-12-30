@@ -90,8 +90,8 @@ export function encodeModel(m: Plain): Uint8Array {
   };
 
   const round = (x: number) => Math.round(x * 1e4) / 1e4, { lining: _inner, ...own } = m.head as typeof m.head & { lining?: unknown }, head: ModelHead = { ...own, charts: m.head.charts.map(({ o, x, y, z, r }) => ({ o: o.map(round), x: x.map(round), y: y.map(round), z: z.map(round), r: round(r) }) as Chart), looks: shortened(rank.filter((l) => uses[l]).map((i) => m.head.looks[i]!).map((l) => ({ ...l, c: l.c.map(round) as [number, number, number] }))), ...(m.head.rest ? { rest: m.head.rest.map((x) => Math.round(x * 1e5) / 1e5) } : {}), n, places: spots.length, origin, step };
-  const text = new TextEncoder().encode(JSON.stringify(head)), size = 8 + text.length + FIELDS.reduce((s, f) => s + 4 + fields[f].length, 0), out = Buffer.alloc(size);
-  out.writeUInt32LE(MAGIC); out.writeUInt32LE(text.length, 4); out.set(text, 8);
-  let at = 8 + text.length; for (const f of FIELDS) { out.writeUInt32LE(fields[f].length, at); out.set(fields[f], at + 4); at += 4 + fields[f].length; }
-  return new Uint8Array(out);
+  const text = new TextEncoder().encode(JSON.stringify(head)), size = 8 + text.length + FIELDS.reduce((s, f) => s + 4 + fields[f].length, 0), out = new Uint8Array(size), view = new DataView(out.buffer); // ohne Node-Buffer: der Editor schreibt im Browser
+  view.setUint32(0, MAGIC, true); view.setUint32(4, text.length, true); out.set(text, 8);
+  let at = 8 + text.length; for (const f of FIELDS) { view.setUint32(at, fields[f].length, true); out.set(fields[f], at + 4); at += 4 + fields[f].length; }
+  return out;
 }
