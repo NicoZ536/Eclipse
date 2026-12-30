@@ -34,7 +34,7 @@ export function addSources(s: Store, lib: Library): void {
     const kind = (ref: string) => s.made(keyOf(ref))?.kind, base: NodeSource = {
       id: src, list, get: (ref) => (s.base ? node(ref) : null), fields: (ref) => (s.exists(ref) ? fieldsOf(s, lib, ref) : []), transform: (ref) => (s.exists(ref) ? s.transform(ref) : null), freedom: (ref) => s.freedom(ref), bounds: (ref) => boundsOf(s, ref),
       setTransform(ref, t, phase) { if (phase === 'live') { preview(s, ref, t); return; } s.put([{ ref, t }], `${nameOf(s, ref)} bewegen`, `put/${ref}`); },
-      rename: (ref, name) => (src === 'room' ? s.change([ref], 'Raum umbenennen', { name }) : s.tell([ref], 'Umbenennen', { name: name === plainName(s, ref) ? undefined : name })), setLocked: (ref, on) => s.tell([ref], on ? 'Sperren' : 'Entsperren', { locked: on }), setParent: (ref, to) => s.parent([ref], to && ['prop', 'light', 'gate', 'spot', 'use', 'made'].includes(split(to)[0]) ? to : null), together: (label, work) => s.together(label, work),
+      rename: (ref, name) => (src === 'room' ? s.change([ref], 'Raum umbenennen', { name }) : s.tell([ref], 'Umbenennen', { name: name === plainName(s, ref) ? undefined : name })), setLocked: (ref, on) => s.tell([ref], on ? 'Sperren' : 'Entsperren', { locked: on }), setParent: (ref, to) => { if (to && !s.exists(to)) { ctx.dialogs.toast('Dinge der Karte bleiben im Projekt und können deshalb nicht an einer Figur hängen. Andersherum geht es.', 'bad'); return; } s.parent([ref], to); }, together: (label, work) => s.together(label, work),
       actions: (ref) => actionsOf(s, ref),
     };
     if (src === 'prop' || src === 'light' || src === 'made') base.setHidden = (ref, on) => s.tell([ref], on ? 'Ausblenden' : 'Einblenden', { hidden: on });

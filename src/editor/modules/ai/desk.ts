@@ -4,6 +4,7 @@ import type { Section } from '../../core/project';
 import { shape as behaviourShape, type BehaviourData, type TemperPatch } from '../../../pack/shape/behaviour';
 import { newId, shape as entitiesShape, type EntitiesData, type KindPatch, type NewKind } from '../../../pack/shape/entities';
 import { onlyHere } from '../physics/controls';
+import type { EntityPart } from '../entities/game';
 import type { AiPart, AiTool, SpawnSpec } from './game';
 import type { Mode } from './game/leash';
 import { type Usual, usualKinds } from './kinds';
@@ -49,8 +50,8 @@ export class AiDesk {
   choose(id: string) { const R = this.ctx.game.need().registry, kind = R.Enemies.find(id) ? 'enemy' : R.Companions.find(id) ? 'companion' : R.Summons.find(id) ? 'summon' : null; if (!kind) throw new Error(`Die Art „${id}“ gibt es nicht.`); this.spawnSpec = { ...this.spawnSpec, kind, defId: id, ...(kind === 'enemy' ? {} : { elite: [] }) }; this.haunt(); }
   levelHere(): number { const w = this.ctx.game.kit?.world; return Math.max(1, Math.round((w?.mem.level as number | undefined) ?? w?.players[0]?.level ?? 1)); }
   spawn(x: number, z: number, spec = this.spawnSpec): number[] {
-    const { ctx } = this, s = { ...spec, level: spec.level || this.levelHere() }; ctx.game.needWorld(); let made: number[] = []; const name = this.nameOf(s.defId);
-    this.act({ label: s.count > 1 ? `${s.count} × ${name} setzen` : `${name} setzen`, scope: 'ai', redo: () => { made = this.part().spawn(s, x, z); ctx.scene.changed(); }, undo: () => { const w = ctx.game.kit?.world; for (const id of made) if (w?.actor(id)) w.removeActor(id); ctx.scene.changed(); } }); if (made.length) ctx.selection.set(made.map((i) => `actor:${i}`)); return made;
+    const { ctx } = this, s = { ...spec, level: spec.level || this.levelHere() }; ctx.game.needWorld(); let made: number[] = [], back: (() => void)[] | null = null; const name = this.nameOf(s.defId), folk = () => this.ctx.game.need().part<EntityPart>('entities');
+    this.act({ label: s.count > 1 ? `${s.count} × ${name} setzen` : `${name} setzen`, scope: 'ai', redo: () => { /* Wiederholen setzt dieselben Figuren ein, sonst fänden spätere Schritte sie nicht */ if (back) for (const b of back.reverse()) b(); else made = this.part().spawn(s, x, z); back = null; ctx.scene.changed(); }, undo: () => { back = made.filter((id) => folk().actor(id)).map((id) => folk().take(id)); ctx.scene.changed(); } }); if (made.length) ctx.selection.set(made.map((i) => `actor:${i}`)); return made;
   }
   nameOf(id: string): string { const R = this.ctx.game.kit?.registry; return R?.Enemies.find(id)?.name ?? R?.Companions.find(id)?.name ?? R?.Summons.find(id)?.name ?? id; }
   teleport(ids: readonly number[], x: number, z: number) {
