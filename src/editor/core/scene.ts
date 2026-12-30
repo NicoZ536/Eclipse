@@ -7,7 +7,7 @@ export interface Vec3 { x: number; y: number; z: number }
 export const BRANCHES = { environment: 'Umgebung', terrain: 'Gelände', buildings: 'Gebäude', decorations: 'Requisiten', entities: 'Wesen', player: 'Spieler', npcs: 'Bewohner', enemies: 'Gegner', lights: 'Lichter', cameras: 'Kameras', effects: 'Effekte', triggers: 'Auslöser', audio: 'Klangquellen', helpers: 'Hilfsobjekte' } as const;
 export type Branch = keyof typeof BRANCHES;
 /** Ein Objekt der Szene. `ref` ist `<quelle>:<kennung>` und bleibt gleich, solange es das Objekt gibt. */
-export interface SceneNode { ref: string; name: string; branch: Branch; /** übergeordnetes Objekt, sonst null */ parent: string | null; icon?: string; /** Kurzangabe neben dem Namen */ note?: string; hidden?: boolean; locked?: boolean; disabled?: boolean; tags?: readonly string[] }
+export interface SceneNode { ref: string; name: string; branch: Branch; /** übergeordnetes Objekt, sonst null */ parent: string | null; icon?: string; /** Kurzangabe neben dem Namen */ note?: string; /** Unterordner im Zweig, damit viele gleiche Dinge die Liste nicht fluten */ folder?: string; hidden?: boolean; locked?: boolean; disabled?: boolean; tags?: readonly string[] }
 /**
  * Was eine Quelle mit einem Objekt kann; Fehlendes zeigt die Oberfläche gar nicht erst an.
  * Jede Änderung hier schreibt die Quelle selbst in den Verlauf (nur sie weiß, wie es zurückgeht) und meldet sie mit `SceneIndex.changed`.
@@ -20,10 +20,11 @@ export interface NodeSource {
   transform?(ref: string): Transform | null;
   /** `phase`: Während des Ziehens nur Vorschau, `end` schreibt einen Schritt in den Verlauf */ setTransform?(ref: string, t: Transform, phase: 'live' | 'end'): void;
   /** welche Achsen und Arten es wirklich gibt (Figuren: keine Höhe, nur Drehung um Y) */ freedom?(ref: string): { move: readonly ('x' | 'y' | 'z')[]; rotate: readonly ('x' | 'y' | 'z')[]; scale: 'none' | 'uniform' | 'free' };
-  /** Mitte und Größe im Raum, für „Ins Bild rücken“ */ bounds?(ref: string): { center: Vec3; radius: number } | null;
+  /** Mitte und Größe im Raum, für „Ins Bild rücken“ */ bounds?(ref: string): { center: Vec3; radius: number; /** genaue Maße und Drehung (Grad) für den Auswahlrahmen */ size?: Vec3; yaw?: number } | null;
   rename?(ref: string, name: string): void; remove?(refs: readonly string[]): void; duplicate?(refs: readonly string[]): string[];
   setHidden?(ref: string, on: boolean): void; setLocked?(ref: string, on: boolean): void; setDisabled?(ref: string, on: boolean): void; setParent?(ref: string, parent: string | null): void;
   /** JSON-Fassung für Kopieren und Einfügen, auch in eine andere Szene */ copy?(ref: string): unknown; paste?(data: unknown, at: Vec3 | null): string | null;
+  /** Fasst alles, was `work` an dieser Quelle ändert, zu einer einzigen Änderung zusammen (viele Objekte auf einmal) */ together?(label: string, work: () => void): void;
   /** zusätzliche Einträge im Kontextmenü */ actions?(ref: string): { label: string; danger?: boolean; run(): void }[];
 }
 export const sourceOf = (ref: string) => ref.slice(0, ref.indexOf(':'));

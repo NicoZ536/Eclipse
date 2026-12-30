@@ -3,7 +3,7 @@ import { icon } from './icons';
 
 /** Eine Zeile; `kids` nur bei Knoten, die sich aufklappen lassen */
 export interface TreeRow { id: string; label: string; icon?: string; note?: string; kids?: TreeRow[]; cls?: string; draggable?: boolean; /** Knöpfe rechts in der Zeile */ tail?(): HTMLElement[] }
-export interface TreeOptions { select(ids: string[], main: string): void; open?(id: string): void; menu?(id: string, e: MouseEvent): void; rename?(id: string, name: string): void; /** `where` null = auf den Knoten selbst */ drop?(ids: string[], onto: string, where: 'before' | 'into' | 'after'): boolean; canDrop?(ids: string[], onto: string): boolean; /** Datentyp beim Ziehen nach außen */ mime?: string; expanded?: Set<string>; key?(e: KeyboardEvent, id: string | null): boolean }
+export interface TreeOptions { select(ids: string[], main: string): void; open?(id: string): void; menu?(id: string, e: MouseEvent): void; rename?(id: string, name: string): void; /** `where` null = auf den Knoten selbst */ drop?(ids: string[], onto: string, where: 'before' | 'into' | 'after'): boolean; canDrop?(ids: string[], onto: string): boolean; /** Datentyp beim Ziehen nach außen */ mime?: string; /** auf- oder zugeklappt: Wer Kinder erst bei Bedarf baut, liefert sie jetzt */ toggled?(id: string): void; expanded?: Set<string>; key?(e: KeyboardEvent, id: string | null): boolean }
 export interface Tree { el: HTMLElement; set(rows: TreeRow[]): void; mark(ids: readonly string[], reveal?: boolean): void; rename(id: string): void; readonly expanded: Set<string> }
 const ROW = 22;
 
@@ -18,7 +18,7 @@ export function tree(o: TreeOptions): Tree {
   const at = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('.ed-tr')?.dataset.id ?? null, choose = (id: string, add: boolean, range: boolean) => {
     let ids: string[]; if (range && anchor) { const a = flat.findIndex((f) => f.r.id === anchor), b = flat.findIndex((f) => f.r.id === id); ids = flat.slice(Math.min(a, b), Math.max(a, b) + 1).map((f) => f.r.id); } else if (add) { ids = chosen.has(id) ? [...chosen].filter((x) => x !== id) : [...chosen, id]; anchor = id; } else { ids = [id]; anchor = id; } chosen = new Set(ids); main = ids.includes(id) ? id : ids[ids.length - 1] ?? null; draw(); o.select(ids, id);
   };
-  const flip = (id: string) => { if (!expanded.delete(id)) expanded.add(id); lay(); };
+  const flip = (id: string) => { if (!expanded.delete(id)) expanded.add(id); if (o.toggled) o.toggled(id); else lay(); };
   el.addEventListener('scroll', draw, { passive: true }); new ResizeObserver(draw).observe(el);
   el.addEventListener('click', (e) => { if ((e.target as Element).closest('button, input')) return; const id = at(e); if (!id) { chosen = new Set(); main = null; draw(); o.select([], ''); return; } if ((e.target as Element).closest('.tw svg')) return flip(id); choose(id, e.ctrlKey || e.metaKey, e.shiftKey); });
   el.addEventListener('dblclick', (e) => { const id = at(e); if (id && !(e.target as Element).closest('button')) { const r = flat.find((f) => f.r.id === id)?.r; if (r?.kids && !o.open) flip(id); else o.open?.(id); } });

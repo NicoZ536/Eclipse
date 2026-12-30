@@ -1,0 +1,4 @@
+/* Im Bild des Spiels, über allem anderen */
+.ed-gizmo-tag,.ed-band{position:fixed;z-index:2147483000;pointer-events:none}.ed-gizmo-tag[hidden],.ed-band[hidden]{display:none}
+.ed-gizmo-tag{padding:3px 8px;border-radius:4px;background:#15131cee;color:#f2e6c8;font:700 13px/1.3 'Alegreya Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid #d9b36a88}
+.ed-band{border:1.5px solid #f2c766;background:#f2c76622}
