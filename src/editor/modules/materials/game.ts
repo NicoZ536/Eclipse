@@ -66,21 +66,19 @@ export default (kit: Kit): MaterialsPart => {
   /** Ruhegestalt einer Figur an ihrem Platz; die bewegte zu messen kostete jeden Punkt einzeln */
   const bodyOf = (m: T.Mesh) => { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!, s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); return { center: (m.parent ?? m).localToWorld(c), radius: Math.max(0.5, s.length() / 2) }; };
   const preview: MaterialsPart['preview'] = (key, o) => {
-    const l = list(key), s = l.find((x) => x.meshes.some((m) => m.visible)) ?? l[0]; if (!s) return null; const { scene, camera } = live.view(), rt = floats(o.w, o.h), bypass = live.bypass; if (o.before) live.bypass = true;
-    try {
-      return aside(o.w, o.h, () => {
+    const l = list(key), s = l.find((x) => x.meshes.some((m) => m.visible)) ?? l[0]; if (!s) return null; const { scene, camera } = live.view(), rt = floats(o.w, o.h), shoot = () => aside(o.w, o.h, () => {
         const g = gl(); g.setRenderTarget(rt); g.setClearColor(0x000000, 0); g.autoClear = true;
         if (o.shape === 'sphere') {
           if (!roundable(s.material)) return null; const m = sphere(s.name.kind === 'figur' || /\bvStip\b/.test(live.patch(s.material).source(g).fragment)), cam = new THREE.PerspectiveCamera(28, o.w / o.h, 0.1, 50), main = camera as T.PerspectiveCamera, dir = main.getWorldDirection(new THREE.Vector3()), at = main.position.clone().addScaledVector(dir, 6); m.material = s.material; m.position.copy(at); m.updateMatrixWorld(true); cam.position.copy(at).addScaledVector(dir, -4.7); cam.quaternion.copy(main.quaternion); cam.updateMatrixWorld(true);
           scene.add(m); try { masked(scene, (x) => x === m, () => g.render(scene, cam)); } finally { scene.remove(m); }
         } else {
           const cam = (camera as T.PerspectiveCamera).clone(), size = kit.view.size, mine = new Set(l.flatMap((x) => x.meshes)); let cx = size.w / 2, cy = size.h / 2, w = size.w; const zoom = 0.34;
-          if (spot?.key === key) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else { const b = key.startsWith('figur.') ? bodyOf(s.meshes[0]!) : null; if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; } }
+          if (spot?.key === key) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else { const b = (s.meshes[0] as T.SkinnedMesh).isSkinnedMesh ? bodyOf(s.meshes[0]!) : null; if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; } }
           if (w) { const h = (w * o.h) / o.w; cam.aspect = size.w / size.h; cam.setViewOffset(size.w, size.h, cx - w / 2, cy - h / 2, w, h); } masked(scene, (x) => mine.has(x), () => g.render(scene, cam));
         }
         const p = picture(rt); return o.shape === 'sphere' && !p.data.some((v, i) => i % 4 === 3 && v > 0) ? null : p; // Gras zieht sich zur Wurzel zusammen: keine Kugel
       });
-    } finally { if (o.before) live.bypass = bypass; rt.dispose(); }
+    try { return o.before ? live.without(shoot) : shoot(); } finally { rt.dispose(); }
   };
 
   // ---- Shader

@@ -30,7 +30,7 @@ async function start() {
   const menus: { path: string; items: () => MenuItem[] }[] = [], tools: ToolButton[] = [];
   const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; keys.custom = prefs.now.keys;
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
-  addEventListener('error', (e) => logs.add('error', e.message, 'Editor', e.error)); addEventListener('unhandledrejection', (e) => failed(e.reason));
+  addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) /* nur ein Hinweis des Browsers: Er misst im nächsten Bild weiter */ logs.add('error', e.message, 'Editor', e.error); }); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
   const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx);
   dock.add({ id: 'viewport', title: 'Spiel', icon: 'gameplay', group: 'scene', home: 'center', min: { w: 320, h: 200 }, mount: (el, v) => viewport.mount(el, v) }); dock.add(inspector(ctx)); dock.add(historyPanel(ctx)); commands.add(...shellCommands(ctx, viewport, layouts));

@@ -24,7 +24,7 @@ export const ACTIONS: Record<string, { label: string; group: string }> = {
 
 const PROP = /^-?-?[a-z][a-z0-9-]{0,60}$/, VAR = /^--[\w-]{1,60}$/, ID = /^[\w-]{1,60}$/, IMAGE = /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i, IMAGE_MAX = 2_000_000;
 /** Werte dürfen die Regel nicht verlassen und nichts aus dem Netz laden. */
-export const safeValue = (v: string): boolean => v.length > 0 && v.length <= 400 && !/[{};<>\\]|\/\*|@import|expression\s*\(/i.test(v) && !/url\s*\(\s*(?!["']?data:image\/(?:png|jpeg|webp|svg\+xml)[;,])/i.test(v);
+export const safeValue = (v: string): boolean => v.length > 0 && v.length <= 400 && !/[{};<>\\]|\/\*|@import|expression\s*\(/i.test(v) && !/(?:url|image-set|image|src)\s*\(/i.test(v);
 export const safeSelector = (s: string): boolean => s.length > 0 && s.length <= 600 && !/[{}<;@\\]|\/\*/.test(s) && !topComma(s);
 /** Eine Liste gälte nur zum Teil innerhalb der Spieloberfläche. */ const topComma = (s: string) => { let depth = 0, quote = ''; for (const c of s) { if (quote) { if (c === quote) quote = ''; } else if (c === '"' || c === "'") quote = c; else if (c === '(' || c === '[') depth++; else if (c === ')' || c === ']') depth--; else if (c === ',' && !depth) return true; } return false; };
 type Raw = Record<string, unknown>; const fail = (t: string): never => { throw new Error(t); };
