@@ -21,7 +21,7 @@ export const SIGNS: readonly [room: RegExp, name: string][] = [
 ];
 export const signOf = (room: string): string | null => SIGNS.find(([r]) => r.test(room))?.[1] ?? null;
 const FAR_BOSS: Record<BossId, string> = { house_steward: 'far_fallen_guardian', cloth_weaver: 'far_drowned_oracle', hollow_stag: 'far_hollow_stag', fallen_guardian: 'far_fallen_guardian', drowned_oracle: 'far_drowned_oracle', ash_tyrant: 'far_ash_tyrant', eclipse_heart: 'far_eclipse_heart', frost_nurse: 'far_drowned_oracle', snow_warden: 'far_fallen_guardian', light_keeper: 'far_drowned_oracle', chain_marshal: 'far_fallen_guardian', councilman: 'far_fallen_guardian', town_crier: 'far_fallen_guardian', ...byKin((k) => `far_${k}`) };
-const SC: Record<RegionId, Record<'near' | 'mid' | 'far', string>> = {
+export const SC: Record<RegionId, Record<'near' | 'mid' | 'far', string>> = {
   hub: { near: 'sc_hub_near', mid: 'sc_hub_mid', far: 'sc_hub_far' }, woods: { near: 'sc_woods_near', mid: 'sc_woods_mid', far: 'sc_woods_far' }, valtheris: { near: 'sc_valtheris_near', mid: 'sc_valtheris_mid', far: 'sc_valtheris_far' },
   sanctum: { near: 'sc_sanctum_near', mid: 'sc_sanctum_mid', far: 'sc_sanctum_far' }, ashlands: { near: 'sc_ashlands_near', mid: 'sc_ashlands_mid', far: 'sc_ashlands_far' }, citadel: { near: 'sc_citadel_near', mid: 'sc_citadel_mid', far: 'sc_citadel_far' },
   skychain: { near: 'sc_skychain_near', mid: 'sc_skychain_mid', far: 'sc_skychain_far' },

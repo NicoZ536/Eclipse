@@ -6,6 +6,7 @@ import type { CharacterSave, ItemInstance, ProfileSave, RunSummary } from '../co
 import type { RunPlayerLoot, RunState } from '../contracts/sim';
 import { generateItem, rank } from '../data/items';
 import { REGION_GATE } from '../data/regions';
+import { LANDS } from '../data/lands';
 import { SPECIALS } from '../data/specials';
 import { CHAPTERS, isLast } from '../data/chapters';
 import { pace, xpForLevel } from '../data/pace';
@@ -35,7 +36,7 @@ const DIFFICULTY_GATE: Record<Exclude<DifficultyId, 'wanderer'>, { boss: BossId;
 };
 /** Höchstes Level einer Welt: Gebiete gehören allen, die in ihr leben. */
 export const topLevel = (crew: readonly { level: number }[]) => Math.max(1, ...crew.map((c) => c.level));
-const topHere = (p: ProfileSave) => topLevel(housemates(p, p));
+export const topHere = (p: ProfileSave) => topLevel(housemates(p, p));
 /** Gebiet, dessen Boss davor schon besiegt ist, dem aber noch Level fehlen. */
 export const waitingRegion = (p: Pick<ProfileSave, 'story'>, top: number): { id: RegionId; from: number } | null => { const i = EXPEDITION_REGIONS.findIndex((r) => !p.story.unlockedRegions.includes(r)), id = EXPEDITION_REGIONS[i], from = id && pace().regionFrom[id]; return id && from && beaten(p, Regions.get(EXPEDITION_REGIONS[i - 1]!).boss, 'wanderer') && top < from ? { id, from } : null; };
 /** dasselbe für die offene Welt */
@@ -46,10 +47,10 @@ const beaten = (p: Pick<ProfileSave, 'story'>, boss: BossId | null | undefined, 
 
 export const canEnter = (p: ProfileSave, r: RegionId, d: DifficultyId): boolean => p.story.unlockedRegions.includes(r) && p.story.unlockedDifficulties.includes(d);
 /** Ist erfüllt, was ein Nebengebiet öffnet? */
-const gateMet = (p: Pick<ProfileSave, 'story'>, r: RegionId): boolean => { const g = REGION_GATE[r]; return !!g && (typeof g === 'string' ? beaten(p, g, 'wanderer') : g.flags.every((f) => !!p.story.flags[f])); };
+const gateMet = (p: Pick<ProfileSave, 'story'>, r: RegionId, top: number): boolean => { const g = REGION_GATE[r]; return !!g && (typeof g === 'string' ? beaten(p, g, 'wanderer') : g.flags.every((f) => !!p.story.flags[f]) && top >= (g.level ?? 1)); };
 /** Hinweis für versiegelte Portalziele; null = offen. */
 export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string | null {
-  if (!p.story.unlockedRegions.includes(r)) { const gate = REGION_GATE[r]; if (gate && typeof gate !== 'string') return gate.text; const before = gate ? Regions.all().find((x) => x.boss === gate)?.id : STORY_REGIONS[STORY_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
+  if (!p.story.unlockedRegions.includes(r)) { const gate = REGION_GATE[r]; if (gate && typeof gate !== 'string') return gate.text || 'Noch versiegelt'; const before = gate ? Regions.all().find((x) => x.boss === gate)?.id : STORY_REGIONS[STORY_REGIONS.indexOf(r) - 1]; return !before ? 'Noch versiegelt' : waitingHere(p)?.id === r ? `Öffnet sich ab Level ${pace().regionFrom[r]}` : `Besiege zuerst den Boss: ${Regions.get(before).name}`; }
   if (p.story.unlockedDifficulties.includes(d) || d === 'wanderer') return null;
   const next = (DIFFICULTY_IDS.find((x) => !p.story.unlockedDifficulties.includes(x)) ?? d) as keyof typeof DIFFICULTY_GATE, gate = DIFFICULTY_GATE[next]; return beaten(p, gate.boss, gate.on) && topHere(p) < (pace().difficultyFrom[next] ?? 1) ? `Öffnet sich ab Level ${pace().difficultyFrom[next]}` : gate.text; // zuerst den nächsten offenen Schritt nennen
 }
@@ -57,7 +58,7 @@ export function entryHint(p: ProfileSave, r: RegionId, d: DifficultyId): string 
 export function updateUnlocks(p: Pick<ProfileSave, 'story'>, top: number): string[] {
   const out: string[] = [], s = p.story;
   STORY_REGIONS.forEach((r, i) => { const prev = STORY_REGIONS[i - 1]; if (!s.unlockedRegions.includes(r) && (!prev || (s.unlockedRegions.includes(prev) && beaten(p, Regions.get(prev).boss, 'wanderer') && top >= (pace().regionFrom[r] ?? 1)))) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); } });
-  for (const r of EXPEDITION_REGIONS) if (!s.unlockedRegions.includes(r) && gateMet(p, r)) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); }
+  for (const r of EXPEDITION_REGIONS) if (!s.unlockedRegions.includes(r) && gateMet(p, r, top)) { s.unlockedRegions.push(r); out.push(`Neues Gebiet: ${Regions.get(r).name}`); }
   s.unlockedRegions.sort((a, b) => EXPEDITION_REGIONS.indexOf(a) - EXPEDITION_REGIONS.indexOf(b));
   for (const d of DIFFICULTY_IDS) if (d !== 'wanderer' && !s.unlockedDifficulties.includes(d) && s.unlockedDifficulties.includes(previous(d)) && beaten(p, DIFFICULTY_GATE[d].boss, DIFFICULTY_GATE[d].on) && top >= (pace().difficultyFrom[d] ?? 1)) { s.unlockedDifficulties.push(d); out.push(`Neue Schwierigkeit: ${DIFFICULTY_NAME[d]}`); }
   return out;
@@ -75,6 +76,7 @@ const byValue = (a: ItemInstance, b: ItemInstance) => rank(b.rarity) - rank(a.ra
 
 /** Ist der Boss des Gebiets in diesem Lauf gefallen? Ohne `bossDown` verrät es das Geschichts-Flag, solange noch kein Sieg verbucht ist. */
 function bossFell(p: ProfileSave, run: RunState, victory: boolean): { boss: Exclude<BossId, MiniBossId>; on: DifficultyId } | null {
+  if (LANDS.has(run.regionId)) return null; // Eigene Gebiete merken sich ihren Sieg selbst; der Boss des Spiels, der dort vielleicht steht, bleibt im Spiel zu besiegen
   const boss = Regions.find(run.regionId)?.boss; if (!boss) return null;
   if ((victory && !run.quest && !huntOnly(run)) || run.bossDown) return { boss, on: run.difficulty };
   return p.story.bosses[boss] === undefined && p.story.flags[`boss_${boss}`] ? { boss, on: 'wanderer' } : null; // das Flag nennt keinen Grad

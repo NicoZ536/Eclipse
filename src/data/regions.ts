@@ -5,7 +5,7 @@ import { CHAIN, CHAIN_READY, FROST, FROST_READY, LIGHT, LIGHT_READY, MORNING, MO
 type Pal = RegionDef['palette'];
 const pal = (sky: string, fog: string, ambient: string, key: string, keyIntensity: number, accent: string, ground: string, fogNear = 22, fogFar = 62): Pal => ({ sky, fog, ambient, key, keyIntensity, accent, ground, fogNear, fogFar });
 /** Bedingung aus Merkern der Geschichte; `text` nennt sie auf der Karte in Klartext */
-export interface FlagGate { flags: readonly string[]; text: string }
+export interface FlagGate { flags: readonly string[]; text: string; /** erst ab diesem Level (Inhaltspaket) */ level?: number }
 /** Nebengebiete öffnen sich mit einem bestimmten Boss oder mit Merkern der Geschichte statt mit dem Gebiet davor. */
 export const REGION_GATE: Partial<Record<RegionId, BossId | FlagGate>> = {
   ...(FROST_READY ? { frostcrown: 'eclipse_heart' as const } : {}),

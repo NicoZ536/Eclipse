@@ -7,7 +7,7 @@ import type { QuestSpec } from '../../../contracts/sim';
 import { HUNT_PERKS } from '../../../data/hunts/perks';
 import { pickName, pickOf, pickRegion } from '../../../data/hunts/quests';
 import { siteOf } from '../../../sim/world/gen/sites';
-import { chapterView, type ChapterView, type QuestOffer } from '../../../meta/chapters';
+import { FREE, chapterView, type ChapterView, type QuestOffer } from '../../../meta/chapters';
 import { h, type Child } from '../../core/dom';
 import { icon } from '../../icons/icon';
 import type { Miles } from '../buildings/realm';
@@ -20,7 +20,7 @@ export const openChapter = (p: ProfileSave, r: RegionId): ChapterView | null => 
 /** Der gewählte Auftrag; steht er nicht mehr zur Wahl, der erste */
 export const chosen = (v: ChapterView, id: string | undefined): QuestOffer => v.offers.find((o) => o.spec.id === id) ?? v.offers[0]!;
 /** Zeile unter dem Gebietsnamen */
-export const stageLine = (v: ChapterView): string => (v.region === 'doors' ? (v.stage < v.stages.length ? `${v.stage} von 8 Türen sind offen` : v.done ? 'Alle Türen sind offen' : 'Nur eine Zeile im Buch ist noch übrig') : v.stage < v.stages.length ? `Etappe ${v.stage + 1} von ${v.stages.length}: ${v.stages[v.stage]!.name}` : 'Der Weg zum Boss ist frei');
+export const stageLine = (v: ChapterView): string => (v.done && !v.stages.length ? 'Hier warten Aufträge' : v.region === 'doors' ? (v.stage < v.stages.length ? `${v.stage} von 8 Türen sind offen` : v.done ? 'Alle Türen sind offen' : 'Nur eine Zeile im Buch ist noch übrig') : v.stage < v.stages.length ? `Etappe ${v.stage + 1} von ${v.stages.length}: ${v.stages[v.stage]!.name}` : 'Der Weg zum Boss ist frei');
 export const stageDots = (v: ChapterView): Child => h('ol.rm-stages', { 'aria-label': `Etappen: ${v.stage} von ${v.stages.length} geschafft` }, v.stages.map((s, i) => h('li', { class: s.done ? 'done' : i === v.stage ? 'now' : '' }, h('span.sr', `${s.name}${s.done ? ', geschafft' : i === v.stage ? ', hier bist du' : ''}`))), h('li', { class: `boss${v.stage >= v.stages.length ? ' now' : ''}` }, icon('crown')));
 
 /** Der Hauptauftrag, solange er noch auf freie Aufträge wartet: Name und wie viele fehlen. Steht er an, führt er die Liste selbst an. */
@@ -37,16 +37,16 @@ export function perkCard(p: ProfileSave, r: RegionId): Child {
 const rank = (o: QuestOffer, v: ChapterView): string => (o.spec.step !== 'free' ? (v.choice ? 'Eine Tür zur Wahl' : 'Hauptauftrag') : o.wish ? 'Ein Wunsch' : o.extra ? 'Freiwillig' : '');
 /** Karten der Aufträge mit dem Bild dessen, der darum bittet. Die gewählte ist aufgeschlagen und nennt Grund, Ablauf und Lohn. */
 export function questList(v: ChapterView, own: number, id: string | undefined, pick: (id: string) => void): Child {
-  const on = chosen(v, id);
+  const on = id === FREE ? null : chosen(v, id), roam = id === FREE;
   const row = (o: QuestOffer) => {
     const text = questText(o.spec.id), k = signOf(o.spec.kind, text), away = o.region !== v.region ? Regions.get(o.region).name : '', open = o === on, /** Vorfreude: was es für den Schritt gibt */ perk = o.perk, j = judge(own, o.spec.level), tag = rank(o, v), /** nicht jeder Auftrag nennt, wer ihn gibt */ who = o.by ? face('npc_' + o.by) : null;
     return h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(open), 'data-fk': 'q-' + o.spec.id, class: o.spec.step === 'free' ? '' : 'story', onclick: () => { if (!open) pick(o.spec.id); } },
-      h('span.rq-who', { class: who ? '' : 'alone' }, who, icon(k.icon)), h('span.rq-head', tag ? h('em', tag) : null, h('b', o.name), h('small', `${k.name} · ${v.region === 'doors' ? `${away}, ${o.place.replace(/^(\p{Lu})/u, (x) => x.toLowerCase())}` : away || o.place}`)),
+      h('span.rq-who', { class: who ? '' : 'alone' }, who, icon(k.icon)), h('span.rq-head', tag ? h('em', tag) : null, h('b', o.name), h('small', [k.name, v.region === 'doors' ? `${away}, ${o.place.replace(/^(\p{Lu})/u, (x) => x.toLowerCase())}` : away || o.place].filter(Boolean).join(' · '))),
       open ? h('span.rq-more', h('span.rq-why', o.why), h('span.rq-how', howOf(o.spec.kind, text)), away && v.region !== 'doors' ? h('span.rq-have', 'Dafür geht es zurück in ein früheres Gebiet. Die Gegner dort sind jetzt so stark wie hier.') : null, o.spec.have ? h('span.rq-have', `Schon geschafft: ${o.spec.have} von 3. Das bleibt erledigt.`) : null, o.spec.help ? h('span.rq-have', 'Reesa hilft: ein Level leichter, dazu ein Trank und ein Segen.') : null,
         perk ? h('span.rq-perk', icon(perk.icon), h('span', h('b', perk.name), h('span', perk.text))) : null,
-        h('span.rq-facts', h('span', h('small', 'Zusatzlohn'), ' ', h('b', giftText(o.spec.kind, o.region, o.spec.level))), o.spec.long ? h('span', h('small', 'Weg'), ' ', h('b', 'weit')) : null, h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
+        h('span.rq-facts', text?.pay === '' ? null : h('span', h('small', 'Zusatzlohn'), ' ', h('b', text?.pay ?? giftText(o.spec.kind, o.region, o.spec.level))), o.spec.long ? h('span', h('small', 'Weg'), ' ', h('b', 'weit')) : null, h('span', h('small', `Level ${o.spec.level}`), ' ', h('b', { class: 'j-' + j.tone }, j.text)))) : null);
   };
-  return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row));
+  return h('div.rm-quests', { role: 'radiogroup', 'aria-label': 'Auftrag wählen' }, v.offers.map(row), !v.done || v.region === 'doors' ? null : h('button.rm-quest', { type: 'button', role: 'radio', 'aria-checked': String(roam), 'data-fk': 'q-free', onclick: () => { if (!roam) pick(FREE); } }, h('span.rq-who.alone', icon('map')), h('span.rq-head', h('b', 'Freie Expedition'), h('small', 'Durch das ganze Gebiet')), roam ? h('span.rq-more', h('span.rq-how', 'Ohne Auftrag, so lange ihr wollt.')) : null));
 }
 /** Vom Jagdbrett führt eine Jagd hierher: Sie ist vorgewählt, daneben steht die Reise durch das ganze Gebiet. */
 export function huntList(q: QuestSpec, own: number, roam: boolean, pick: (roam: boolean) => void): Child {

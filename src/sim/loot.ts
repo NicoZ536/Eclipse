@@ -3,6 +3,7 @@ import type { World } from './World';
 import type { Actor, Pickup } from '../contracts/sim';
 import type { DifficultyId, Rarity, ResourceId } from '../contracts/ids';
 import { DIFFICULTY_IDS, REGION_RESOURCE } from '../contracts/ids';
+import { LANDS } from '../data/lands';
 import type { ItemSlotType } from '../contracts/meta';
 import { dist } from '../core/math';
 import type { generateItem, rank } from '../data/items';
@@ -45,7 +46,7 @@ export const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4'
 
 /** Fundorte eines Gebiets. Truhen gehören zu jedem; der Boss nur zu seinem eigenen Fall und seiner Truhe. */
 export const sourcesOf = (region: RegionId): Source[] => (region === 'hub' ? [] : [region, 'chest', ...(Regions.find(region)?.boss ? [Regions.get(region).boss!] : [])]);
-const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const r = w.state.spec.regionId, boss = Regions.find(r)?.boss; if (r === 'hub') return []; if (w.mem.door) return ['doors', r]; return [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
+const spotsOf = (w: World, kind: LootRank | 'chest', bossChest = false): Source[] => { const id = w.state.spec.regionId, r = LANDS.get(id)?.base ?? id /* eigene Gebiete geben her, was ihr Vorbild hat */, boss = Regions.find(id)?.boss; if (r === 'hub') return []; if (w.mem.door) return ['doors', r]; return [r, ...(kind === 'chest' ? ['chest' as const] : []), ...(boss && (kind === 'boss' || bossChest) ? [boss] : [])]; };
 /** Gegnerlevel des laufenden Gebiets. */
 export const areaLevel = (w: World): number => (w.mem.door || w.mem.huntLevel || w.mem.earlyLevel ? ((w.mem.huntLevel ?? w.mem.level) as number) : (w.state.spec.quest?.level ?? Regions.find(w.state.spec.regionId)?.level ?? 1) + DIFFICULTY[w.state.spec.difficulty].level);
 export const regionResource = (w: World): ResourceId | null => { const r = w.state.spec.regionId; return r === 'hub' ? null : REGION_RESOURCE[r]; };

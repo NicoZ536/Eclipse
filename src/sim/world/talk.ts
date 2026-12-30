@@ -4,6 +4,7 @@ import type { DialogSpec, Interactable, PanelId } from '../../contracts/sim';
 import { hash2, hashString } from '../../core/rng';
 import { LORE, loreOf } from '../../data/lore';
 import { allNpcs, npcById } from '../../data/npcs/book';
+import { rootQuest } from '../../data/chapters';
 import { ARRIVAL } from '../../data/story/arrival';
 import { doorsArrival } from '../../data/story/chapters/doors';
 import { sandsArrival } from '../../data/story/chapters/lightsands';
@@ -24,10 +25,13 @@ import { DialogHandlers } from '../registry';
 import type { World } from '../World';
 import { isGroup } from '../party';
 import { story, storyOf } from './api';
-import { showDialog } from './dialogs';
+import { talkMods } from './talkMods';
+import { openOf, showDialog } from './dialogs';
 
 let talks: Map<string, TalkDef> | undefined; /** erst beim ersten Gespräch, dann sind alle Bewohner geladen */
-const talkById = (id: string) => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH, SEA_TRUTH, HOMECOMING, UNDER_TRUTH, MORNING_TRUTH].map((t) => [t.id, t]))).get(id);
+/** Das Inhaltspaket hat Gespräche geändert */ export const renewTalks = (): void => { talks = undefined; };
+/** Jedes Gespräch, das ein Bewohner führt oder eine Vision zeigt */ export const allTalks = (): Map<string, TalkDef> => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH, SEA_TRUTH, HOMECOMING, UNDER_TRUTH, MORNING_TRUTH].map((t) => [t.id, t])));
+const talkById = (id: string) => talkMods.now?.find(id) ?? allTalks().get(id);
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
@@ -41,7 +45,7 @@ function flagsBefore(w: World, playerId: number): Set<string> {
   return (m[playerId] ??= new Set(w.actor(playerId)?.setup?.story ?? []));
 }
 const open = (w: World, playerId: number, g: TalkGate) => gateOpen(g, storyOf(w, playerId), flagsBefore(w, playerId));
-const nextTalk = (w: World, playerId: number, list: TalkDef[]) => { const known = storyOf(w, playerId); return list.find((t) => !known.has(t.id) && open(w, playerId, t)); };
+const nextTalk = (w: World, playerId: number, list: TalkDef[]) => { const known = storyOf(w, playerId); return list.find((t) => !known.has(t.id) && open(w, playerId, t) && (talkMods.now?.fits(w, playerId, t) ?? true)); };
 /** Reihum durch die passenden Zeilen; der Einstieg hängt am Startwert der Karte. */
 function turn<T>(w: World, playerId: number, key: string, list: T[]): T {
   const m = (w.mem.talkTurn ??= {}) as Record<string, number>, k = `${playerId}:${key}`, n = (m[k] ??= hash2(w.state.spec.seed, hashString(key)) % list.length);
@@ -56,19 +60,23 @@ DialogHandlers.add('story_line', () => {});
 
 // ------------------------------------------------------------ Mehrstufige Gespräche
 function openStep(w: World, playerId: number, data: TalkData) {
-  const s = talkById(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId), alt = s.alt?.find((a) => known.has(a[0])), who = s.who === undefined ? data.who : s.sound;
+  const s = talkById(data.talk)!.steps[data.step]!, g = isGroup(w) ? s.group : undefined, known = storyOf(w, playerId), alt = s.alt?.find((a) => known.has(a[0])), who = s.who === undefined ? data.who : s.sound, mods = talkMods.now; mods?.shown(w, playerId, s);
+  const options = s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label: g?.labels?.[k] ?? label })), free = mods ? options.filter((_, k) => mods.allows(w, playerId, s, k)) : options;
   showDialog(w, playerId, {
     id: dialogId(w, data.talk), kind: 'talk', title: data.title, speaker: (s.who ?? data.speaker) || undefined, text: alt?.[1] ?? g?.text ?? s.text,
     ...(who ? { who, tone: (alt ? alt[2] : g?.tone) ?? s.tone ?? 'neutral' } : {}),
-    options: s.options.map(([label, to], k) => ({ id: to === 'close' ? 'close' : `o${k}`, label: g?.labels?.[k] ?? label })),
+    options: free.length ? free : [{ id: 'close', label: 'Weiter' }],
   }, 'story_talk', data, SCENES.has(data.talk));
 }
+/** Beginnt ein bestimmtes Gespräch, auch ein schon gelesenes (Inhaltspaket, src/pack/sim/story) */ export const startTalk = (w: World, playerId: number, id: string, npcId?: string): boolean => { const t = talkById(id), n = npcId ? npcById(npcId) : undefined; if (!t) return false; begin(w, playerId, t, n?.role ?? t.title ?? '', n?.name, n?.id); return true; };
+/** Gespräch, das dieser Spieler gerade offen hat */ export const talkOpen = (w: World, playerId: number): string | undefined => { const o = openOf(w, playerId); return o?.handler === 'story_talk' ? (o.data as TalkData).talk : undefined; };
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string, who?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, who, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
-  const d = raw as TalkData, t = talkById(d.talk)!, step = t.steps[d.step]!, o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
+  const d = raw as TalkData, t = talkById(d.talk), step = t?.steps[d.step]; if (!t || !step) return; /* im Editor inzwischen entfernt */ const o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
   const read = d.read || isCore(step), marks = o?.[2] ? [...d.marks, o[2]] : d.marks;
   // Dasselbe Gespräch kann doppelt offen sein: Nur der erste Abschluss zählt.
   if (read && t !== ENDING_AGAIN && (d.read || !storyOf(w, playerId).has(t.id))) { story(w, playerId, t.id); for (const m of marks) story(w, playerId, m); }
+  talkMods.now?.picked(w, playerId, t, step, option === 'close' ? step.options.findIndex((x) => x[1] === 'close') : Number(option.slice(1)), !o?.[1], read);
   if (o?.[1]) return openStep(w, playerId, { ...d, step: o[1], marks: read ? [] : marks, read });
   const p = read && !isGroup(w) && storyOf(w, playerId).has('prolog_done') ? LEADS[t.id] : undefined; if (p) w.emit({ type: 'panel', playerId, panel: p });
 });
@@ -78,7 +86,7 @@ DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
 export function openTalk(w: World, playerId: number, npcId: string, _i?: Interactable): void {
   if (npcId === 'fire') return openVision(w, playerId);
   const n = npcById(npcId); if (!n) return;
-  const t = nextTalk(w, playerId, n.talks); if (t) return begin(w, playerId, t, n.role, n.name, n.id);
+  const t = nextTalk(w, playerId, n.talks); if (t) return begin(w, playerId, t, n.role, n.name, n.id); if (talkMods.now?.idle(w, playerId, n)) return;
   const line = turn(w, playerId, n.id, n.idle.filter((l) => open(w, playerId, l)));
   say(w, playerId, `idle_${n.id}`, { kind: 'talk', title: n.role, speaker: n.name, text: line.text, who: n.id, tone: line.tone ?? 'neutral' }, n.bye);
 }
@@ -110,7 +118,7 @@ function reesaOwes(w: World, playerId: number, line: TalkLine): boolean {
   const talks = npcById('veyra')?.talks ?? [], known = storyOf(w, playerId), won = line.needs?.at(-1); return talks.some((t) => !known.has(t.id) && (won ? !!t.needs?.includes(won) && !t.later : t === talks[0]));
 }
 /** Hat dieser Auftrag einen eigenen Ankunftssatz, der auch beim zweiten Besuch des Gebiets neu ist? */
-const byQuest = (id = ''): TalkLine | undefined => sandsArrival[id] ?? seaArrival[id] ?? cellarArrival[id] ?? morningArrival[id];
+const byQuest = (own = ''): TalkLine | undefined => { const id = rootQuest(own); return sandsArrival[id] ?? seaArrival[id] ?? cellarArrival[id] ?? morningArrival[id]; };
 export const ownArrival = (w: World): boolean => !!byQuest(w.state.spec.quest?.id);
 /** Ein Satz beim Betreten der Region; ein Begleiter hat eigene Worte. Es zählt nur, was alle Spieler schon erlebt haben. */
 export function arrivalLine(w: World, companion?: CompanionId): TalkLine | null {

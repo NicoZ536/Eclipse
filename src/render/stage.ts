@@ -1,3 +1,4 @@
+import { figureOf } from '../data/npcs/book';
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
@@ -58,7 +59,7 @@ function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e 
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
 /** Bewohner, die auf dieser Karte schon stehen */
-function peopleOf(s: GameSession | null): string[] { const l: string[] = []; for (const a of s?.state.actors ?? []) l.push(figureId(a)); for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') l.push('npc_' + i.data.npc); return l; }
+function peopleOf(s: GameSession | null): string[] { const l: string[] = []; for (const a of s?.state.actors ?? []) l.push(figureId(a)); for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') l.push('npc_' + figureOf(i.data.npc)); return l; }
 const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra', 'npc_cat_kuschel', 'npc_cat_gizmo'];
 /** Soldaten und Hauptleute gibt es erst, wenn in der Gruppe das Jagdbrett hängt. Von wem der Gast nichts weiß, der zählt mit. */
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
@@ -135,7 +136,7 @@ export class FigureStage {
   /** Vor dem Aufbau einer Karte: Pakete aller Figuren holen, die dort stehen oder auftauchen können. Dauert es zu lange, geht es ohne sie weiter; dann erscheinen sie, sobald sie da sind. */
   *arriving(region: RegionId, s?: GameSession): Steps {
     const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a));
-    for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + i.data.npc);
+    for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + figureOf(i.data.npc));
     /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures(LATER[region] ?? []);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
@@ -171,7 +172,7 @@ export class FigureStage {
    * Kommt später jemand dazu, baut die Bühne in Scheiben, und die Figur erscheint, sobald ihr Modell steht (`Awaited` in figures/index.ts).
    */
   private freed(s: GameSession, first: boolean) {
-    const q = this.q(); let ids: string[] | null = null; const want = (id: unknown) => { if (typeof id === 'string' && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
+    const q = this.q(); let ids: string[] | null = null; const want = (who: unknown) => { const id = typeof who === 'string' ? figureOf(who) : ''; if (id && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); };
     for (const i of s.state.interactables ?? []) if (i.kind === 'npc') want(i.data.npc); if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
     if (!ids) return; if (first) finishSteps(this.gather(ids, q)); else this.urgent ??= this.prepare(ids, q);
   }

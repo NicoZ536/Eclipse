@@ -7,5 +7,6 @@ export { archivePanel } from './archive';
 export { sanctuaryPanel } from './sanctuary';
 export { marketPanel } from './market';
 export { trainingPanel } from './training';
+export { shopPanel } from './shop';
 export { portalPanel } from './portal';
 export { guidePanel } from './guide';

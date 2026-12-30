@@ -12,6 +12,7 @@ import { updateDialogs } from './dialogs';
 import { keepRunEffects } from './effects';
 import { compose, fightIn, gatherHeroes, fightsOf, inRoom, lockRoom, roomById, setRoomGates, startFight, updateFights, waveBudget, type Spawn } from './encounters';
 import { giveXp, healOrb, offerBoons, spawnChest, story, storyAll, storyOf } from './api';
+import { LANDS, landFlag } from '../../data/lands';
 import { GRIT, GUARD_FLOOR, HUNT, QUEST_GRIT, easeFlag, gritFor } from '../../data/stages';
 import { easeOf, questScale } from '../../data/pace';
 import { COMPANION_LINES } from '../../data/story/companions';
@@ -174,7 +175,7 @@ function updateBoss(w: World, dt: number) {
 function say(w: World, b: Actor, when: BossMoment, delay: number) { if (b.mem.ownLines) return; const l = bossLine(w, b.boss!.id, when); if (l) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text: l.text, tone: l.tone, voice: b.boss!.id }); }
 function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const def = Enemies.get(e.defId).boss!, room = bossRoom(w), x = room?.x ?? e.x, z = room?.z ?? e.z, s = w.state;
-  const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
+  const body = w.actor(e.actorId), won = LANDS.has(s.spec.regionId) ? landFlag(s.spec.regionId) : `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
   // Wer den Splitter zum ersten Mal gewinnt, hört, wie es weitergeht; spätere Siege klingen anders.
   w.mem.firstWin = !w.players.length || w.players.some((p) => !storyOf(w, p.id).has(won)); const text = REGION_TEXT[s.spec.regionId]!, mate = mateOf(w); if (w.mem.firstWin) s.run.firstWin = true;
   const said = mate && COMPANION_LINES[mate.defId as CompanionId], words = said && (def.id === 'fleet_captain' ? said.sea : said.won[s.spec.regionId] ?? (STORY_BOSSES.includes(def.id) && def.id !== 'eclipse_heart' ? said.shard : null)); if (w.mem.firstWin && words) w.mem.lines.push({ t: 10, actorId: mate!.id, ...words });
@@ -184,7 +185,7 @@ function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   raiseFallen(w, room ?? { x, z }); for (const p of w.players) { if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4); w.toast(p.id, w.mem.firstWin ? text.bossDown : text.again.bossDown, 'epic'); }
   if (room) { setRoomGates(w, room.id, false); if (!s.run.cleared.includes(room.id)) s.run.cleared.push(room.id); w.emit({ type: 'room', roomId: room.id, what: 'cleared' }); }
   spawnChest(w, room?.id ?? -1, x - 2.5, z + 1, 4); w.mem.exit = { t: EXIT_DELAY, x: x + 2.5, z: z + 1, roomId: room?.id ?? -1 };
-  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (s.run.quest) { s.run.quest.complete = true; s.run.quest.done = s.run.quest.need; } if (tellsAfter(w, def.id)) w.mem.endingT = 6; updateObjective(w);
+  healOrb(w, x, z + 3, 0.5); w.mem.bossDown = s.run.bossDown = true; if (s.run.quest && s.run.quest.kind !== 'own' /* zählt dort höchstens als Schritt */) { s.run.quest.complete = true; s.run.quest.done = s.run.quest.need; } if (!LANDS.has(s.spec.regionId) && tellsAfter(w, def.id)) w.mem.endingT = 6; updateObjective(w);
 }
 
 /** Kasimirs Kettenglied, das zwölfte: Brannoc gießt daraus den Klöppel der Glocke. */
@@ -199,7 +200,7 @@ function readEvents(w: World) {
     const d = Enemies.get(e.defId), lvl = w.mem.level as number;
     /** Ein Schmied, um den es im ganzen Auftrag geht, zählt wie ein Gebietsboss */ const lord = e.boss && w.state.spec.quest?.kind === 'boss' && w.state.run.bossId === e.actorId;
     if (d.xp > 0 && w.state.run.phase === 'active') { for (const p of w.players) giveXp(w, p.id, d.xp * (1 + (lvl - 1) * 0.14) * (e.elite ? 2.5 : 1) * (e.boss || d.midboss ? 1 : partyXp(w.players.length) / alike(w))); if (d.midboss) midbossReward(w, e); else rollDrops(w, e.defId, e.x, e.z, e.boss && (lord || !isMini(e.defId)) ? 'boss' : e.elite || e.boss ? 'elite' : 'normal'); }
-    if (e.boss && d.boss) { if (isMini(d.boss.id) && !lord) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
+    if (e.boss && d.boss && !w.actor(e.actorId)?.mem.visitor /* steht nur für einen Schritt eines eigenen Auftrags da */) { if (isMini(d.boss.id) && !lord) { storyAll(w, `boss_${d.boss.id}`); if (d.boss.id === 'chain_marshal') lastLink(w); } else bossFallen(w, e); }
   }
 }
 

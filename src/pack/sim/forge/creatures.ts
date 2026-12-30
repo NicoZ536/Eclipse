@@ -1,6 +1,7 @@
 import type { AbilityDef, EnemyDef } from '../../../contracts/defs';
 import type { BossId, Element, EnemyId, Rarity, ResourceId } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
+import { foesAt } from '../story/foes';
 import { findBase } from '../../../data/items';
 import { LEGENDARIES } from '../../../data/legendaryIds';
 import { SETS } from '../../../data/legendaries';
@@ -77,7 +78,7 @@ export default { shape, mount({ registry: r }) {
         if (c.boss) { const s = specOf(id, c.boss, c.boss.like ? bossSpecs.get(c.boss.like) : undefined), was = bossSpecs.get(id); brain = `boss_${id}`; swaps.do(() => bossSpecs.set(id, s), () => { if (was) bossSpecs.set(id, was); else bossSpecs.delete(id); }); swaps.put(r.Brains, brain, bossBrain(s)); if (c.boss.stands) { const reg = r.Regions.find(c.boss.stands)?.boss; if (reg) stand.set(reg, id); c = { ...c, boss: { ...c.boss, stands: reg ?? undefined } }; } }
         else if (c.mind.k === 'do' && c.mind.what === 'orig' && c.mind.id && r.Brains.find(c.mind.id)) brain = c.mind.id; else swaps.add(r.Brains, brain, brainOf(c.mind));
         const d = build(id, c, brain); if (known?.midboss) d.midboss = known.midboss; if (own) swaps.add(r.Enemies, id, d); else swaps.put(r.Enemies, id, d);
-        for (const [g, w] of Object.entries(c.regions ?? {})) { const reg = r.Regions.find(g); if (reg) swaps.push(reg.enemies, { id: id as EnemyId, w }); }
+        for (const [g, w] of Object.entries(c.regions ?? {})) { const l = foesAt(g); if (l) swaps.push(l, { id: id as EnemyId, w }); }
         live.set(id, { card: c, flow: c.flow ? provideFlow('creature', id, c.name, c.flow) : null });
       }
       };
@@ -95,7 +96,7 @@ export default { shape, mount({ registry: r }) {
     for (const m of c.boss?.moves ?? []) for (const x of [m.id, ...(m.then ?? [])]) if (!skill(x)) gone.add(x); for (const x of gone) say('error', `Die Fähigkeit „${x}“ gibt es nicht.`);
     if (!c.boss && c.mind.k !== 'do' && ![...walkMind(c.mind)].some((m) => m.k === 'do' && (m.what === 'use' || m.what === 'orig'))) say('warn', 'Das Verhalten enthält keinen Angriff.'); if (c.boss) c.boss.phases.forEach((_p, i) => { if (!c.boss!.moves.some((m) => !m.phases?.length || m.phases.includes(i + 1))) say('error', `In Phase ${i + 1} hat er keinen Angriff.`); });
     if (c.boss?.stands) { if (!r.Regions.find(c.boss.stands)?.boss) say('error', 'Dieses Gebiet hat keinen Boss, den er vertreten könnte.'); const other = stands.get(c.boss.stands); if (other) say('error', `Dasselbe Gebiet vertritt schon „${other}“.`); stands.set(c.boss.stands, c.name); }
-    for (const g of Object.keys(c.regions ?? {})) if (!r.Regions.find(g)) say('warn', `Das Gebiet „${g}“ gibt es nicht.`); for (const d of c.loot ?? []) { const [k, x] = d.what.includes(':') ? d.what.split(':') as [string, string] : ['base', d.what]; if (k === 'base' ? !findBase(x) && !x.startsWith('x_') : k === 'legend' ? !LEGENDARIES.some((l) => l.id === x) && !x.startsWith('x_') : k === 'set' ? !SETS.some((l) => l.id === x) && !x.startsWith('x_') : false) say('error', `Den Fund „${x}“ gibt es nicht.`); }
+    for (const g of Object.keys(c.regions ?? {})) if (!g.startsWith('x_') && !r.Regions.find(g)) say('warn', `Das Gebiet „${g}“ gibt es nicht.`); for (const d of c.loot ?? []) { const [k, x] = d.what.includes(':') ? d.what.split(':') as [string, string] : ['base', d.what]; if (k === 'base' ? !findBase(x) && !x.startsWith('x_') : k === 'legend' ? !LEGENDARIES.some((l) => l.id === x) && !x.startsWith('x_') : k === 'set' ? !SETS.some((l) => l.id === x) && !x.startsWith('x_') : false) say('error', `Den Fund „${x}“ gibt es nicht.`); }
     if (c.flow) out.push(...checkFlowLinks(c.flow, `„${c.name}“`, r));
   }
   return out;

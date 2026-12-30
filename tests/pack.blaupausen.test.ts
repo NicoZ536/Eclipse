@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
+import '../src/data/npcs';
 import type { LevelMap, MapSpec } from '../src/contracts/sim';
 import { Pack } from '../src/pack/pack';
 import type { Applier, SimHost } from '../src/pack/section';
@@ -10,12 +11,15 @@ import { checkForeign, checkProject } from '../src/pack/scripting/links';
 import { checkFunction, checkScript, type Script, type ScriptFn, type ScriptGraph, type ScriptNode, type ScriptsData, type ScriptValue, shape, usedNodes } from '../src/pack/shape/scripts';
 import applier, { checkLinks } from '../src/pack/sim/scripts';
 import * as registry from '../src/sim/registry';
+import { npcById } from '../src/data/npcs/book';
+import { SHOPS } from '../src/data/shops';
 import { World } from '../src/sim/World';
+import { allTalks, startTalk } from '../src/sim/world/talk';
 import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { setupFor, spec } from './helpers';
 
 const pack = new Pack<SimHost>({ registry }, [applier as unknown as Applier<object, SimHost>], (e) => { throw e; });
-afterEach(() => { debug.watch = null; pack.enter(null); pack.set('scripts', { scripts: [] }); vi.restoreAllMocks(); });
+afterEach(() => { debug.watch = null; pack.enter(null); pack.set('scripts', { scripts: [] }); SHOPS.clear(); vi.restoreAllMocks(); });
 type N = [type: string, values?: Record<string, ScriptValue>];
 /** Kurzschrift: Bausteine n0, n1 …; Leitungen als `0.out>1.in` */
 const graph = (nodes: N[], wires: string[]): ScriptGraph => ({ frames: [], nodes: nodes.map(([type, values], i): ScriptNode => ({ id: `n${i}`, type, x: i * 200, y: 0, ...(values ? { values } : {}) })), wires: wires.map((t) => { const [, a, ap, b, bp] = /^(\d+)\.(\w+)>(\d+)\.(\w+)$/.exec(t)!; return { a: `n${a}`, ap: ap!, b: `n${b}`, bp: bp! }; }) });
@@ -95,9 +99,18 @@ describe('Beschreibung', () => {
   it('Suchwörter finden die Bausteine in Alltagssprache', () => { const has = (word: string, type: string) => { const d = NODES.get(type)!; return `${d.title} ${d.words} ${d.hint}`.toLowerCase().includes(word); }; for (const [w, t] of [['töten', 'fell'], ['laufen', 'walk'], ['münzen', 'owns'], ['schwarz', 'fade'], ['speichern', 'save_set'], ['regen', 'weather'], ['springen', 'dash']] as const) expect(has(w, t), w).toBe(true); });
 });
 
+describe('Blaupause eines Gesprächs', () => {
+  it('beginnt mit dem Gespräch für den, der spricht, und endet mit ihm', () => {
+    const talk = npcById('veyra')!.talks[0]!.id, s = script([['begin'], ['hint', { text: 'los' }], ['finish'], ['hint', { text: 'vorbei' }]], ['0.out>1.in', '2.out>3.in'], { owner: { kind: 'dialogue', id: talk } }), { w, p } = world([s]);
+    expect(toasts(go(w, 0.2))).toEqual([]); startTalk(w, p.id, talk, 'veyra'); const seen = go(w, 0.2); expect(toasts(seen)).toEqual(['los']); expect(instances(w)).toHaveLength(1);
+    const open = Object.keys(w.mem.dialogs as object)[0]!; w.command(p.id, { cmd: 'dialog', dialogId: open.slice(open.indexOf(':') + 1), option: 'close' }); expect(toasts(go(w, 0.2))).toEqual(['vorbei']); expect(instances(w)).toHaveLength(0);
+  });
+});
+
 describe('Jeder Baustein läuft', () => {
-  const skip = new Set(['end', 'fn_out', 'call', 'bt_root', 'film', /* braucht den Szenen-Editor: pack.scripts */ 'scene']), PICK: Record<string, ScriptValue> = { ability: 'lost_claw', type: 'x_a', spirit: 'spirit_wolf', npc: 'brannoc', boon: '', tree: 'baum', line: 'linie', state: 'm/a', machine: 'm', struct: 'st', v: '' };
+  const skip = new Set(['end', 'fn_out', 'call', 'bt_root', 'film', /* braucht den Szenen-Editor: pack.scripts */ 'scene']), PICK: Record<string, ScriptValue> = { ability: 'lost_claw', type: 'x_a', spirit: 'spirit_wolf', npc: 'brannoc', talk: [...allTalks().keys()][0]!, shop: 'x_laden', boon: '', tree: 'baum', line: 'linie', state: 'm/a', machine: 'm', struct: 'st', v: '' };
   it('mit seinen Vorgaben, ohne Fehler und ohne das Spiel zu stören', () => {
+    /* Läden gibt es nur aus dem Inhaltspaket */ SHOPS.set('x_laden', { id: 'x_laden', name: 'Laden', hello: '', keeper: '', wares: [] });
     const fault: string[] = []; debug.watch = { before: () => false, passed() {}, fault: (_s, _n, t) => fault.push(t) };
     const types = [...NODES.values()].filter((d) => d.run && !skip.has(d.type) && !d.type.startsWith('bt_')); expect(types.length).toBeGreaterThan(110);
     for (const d of types) {

@@ -17,6 +17,7 @@ const lineOf = (w: World, playerId: number): Line => ((w.mem.dialogLines ??= {})
 const answered = (w: World, playerId: number, id: string) => !w.mem.dialogs?.[`${playerId}:${id}`];
 const send = (w: World, playerId: number, l: Line, i: Item) => { l.open = { ...i, since: w.state.time }; w.openDialog(playerId, i.spec, i.handler, i.data); };
 
+/** Offener, noch nicht beantworteter Dialog; ändert nichts */ export const openOf = (w: World, playerId: number): { handler: string; data: unknown } | null => { const o = (w.mem.dialogLines as Record<number, Line> | undefined)?.[playerId]?.open; return o && !answered(w, playerId, o.spec.id) ? o : null; };
 export function showDialog(w: World, playerId: number, spec: DialogSpec, handler: string, data: unknown = {}, must = false) {
   const l = lineOf(w, playerId), i: Item = { spec, handler, data, must, at: must ? clearAt(w) : 0 }; if (l.open && answered(w, playerId, l.open.spec.id)) l.open = null;
   if (i.at > w.state.time || l.open && (must || l.open.must)) { l.queue.push(i); return; }

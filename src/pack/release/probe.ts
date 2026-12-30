@@ -22,6 +22,8 @@ const print = (m: LevelMap) => JSON.stringify(m, (_k, v: unknown) => (v instance
 /** Karten des unveränderten Spiels: Von ihnen zählt nur eine kurze Summe, sonst lägen zwanzig Karten als Text im Speicher. */ let plain: number[] | null = null;
 /** FNV-1a über den Text der Karte */ const mark = (s: string) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return h ^ s.length; };
 
+/** Abschnitte der Geschichte: Sie legen Gebiete, Aufträge und Bewohner erst an */ const STORY = ['regions', 'quests', 'dialogue', 'campaign'];
+
 export interface ProbeSection { id: string; title: string; data: object }
 export interface Probe { findings: Finding[]; maps: string[] }
 export interface ProbeOptions { /** Schritte je Gebiet mit einem Helden darin; 0 = nur kurz ohne Spieler */ play?: number; /** nach jedem Teilschritt, für die Fortschrittsanzeige */ tick?(done: number, of: number): void; /** Uhr (ms) für die Messung der Rechenzeit; ohne sie wird nicht gemessen */ now?(): number }
@@ -39,15 +41,17 @@ export function probeSections(sections: readonly ProbeSection[], o: ProbeOptions
   if (!sim.length) return { findings: refs(), maps }; takeBack(); // was hier sonst gilt, verfälschte den Vergleich
   const host: SimHost = { registry }, blame = (e: unknown, id: string) => findings.push({ level: 'error', section: id, text: `Abschnitt „${sections.find((s) => s.id === id)?.title ?? id}“ lässt sich nicht anwenden: ${e instanceof Error ? e.message : e}` });
   // Erst alle prüfen: `verify` soll die ursprünglichen Register sehen, nicht die schon veränderten.
-  for (const s of sim) { try { findings.push(...(simAppliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ level: f.level, section: s.id, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } }
+  // Blaupausen dürfen eigene Gebiete, Aufträge und Gespräche nennen: Für ihre Prüfung liegt die Geschichte schon darunter.
+  const tale = sim.filter((s) => STORY.includes(s.id)), base = tale.length ? fill<SimHost>(host, tale.map((s) => [simAppliers.get(s.id)!, s.data as never] as const), () => { /* meldet unten die eigentliche Probe */ }) : null, bare = () => { for (const s of tale) base?.set(s.id, simAppliers.get(s.id)!.shape.empty()); }; bare();
+  for (const s of sim) { const told = s.id === 'scripts' && base; if (told) for (const q of tale) base.set(q.id, q.data); try { findings.push(...(simAppliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ level: f.level, section: s.id, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } finally { if (told) bare(); } }
   findings.push(...refs());
   // Mit kaputten Verweisen sagen Karten nichts aus: gleich melden, statt lange zu rechnen.
-  if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const steps = SPECS.length * 2; let done = 0; const tick = () => o.tick?.(++done, steps), before = (plain ??= SPECS.map((s) => mark(print(makeLevel(s)))));
+  if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); /** eigene Gebiete, im gebauten Spiel gibt es sie nicht */ const own = Object.keys((sections.find((s) => s.id === 'regions')?.data as { own?: object } | undefined)?.own ?? {}).map((r) => spec(r as MapSpec['regionId'], 5)), steps = (SPECS.length + own.length) * 2; let done = 0; const tick = () => o.tick?.(++done, steps), before = (plain ??= SPECS.map((s) => mark(print(makeLevel(s)))));
   const pack = fill<SimHost>(host, sim.map((s) => [simAppliers.get(s.id)!, s.data as never] as const), blame); setTouch((map, sp) => pack.map(map, sp)); if (findings.some((f) => f.level === 'error')) { undo(); return { findings, maps }; }
   function undo() { setTouch(null); for (const s of sim) pack.set(s.id, simAppliers.get(s.id)!.shape.empty()); useRules(null); }
   try {
     const classes = registry.Classes.all().map((c) => c.id as ClassId); let spent = 0, ran = 0;
-    SPECS.forEach((s, i) => {
+    [...SPECS, ...own].forEach((s, i) => {
       let one: number, map: LevelMap; try { map = makeLevel(s); one = mark(print(map)); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); tick(); tick(); return; }
       /* unverändert heißt schon zweimal gleich gerechnet */ if (one !== before[i] && one !== mark(print(makeLevel(s)))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId); tick();
       const cls = classes[i % classes.length]!; let n = 0;

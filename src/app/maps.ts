@@ -15,7 +15,7 @@ const PARTS: Record<PartId, Late<unknown>> = {
   mistsea: late('Nebelmeer, Aufträge', () => import('../sim/world/gen/parts/map_mistsea')), sea: late('Nebelmeer', () => import('../sim/world/gen/parts/map_sea')),
   undercity: late('Unterstadt', () => import('../sim/world/gen/parts/map_undercity')), morningland: late('Land im Morgen', () => import('../sim/world/gen/parts/map_morningland')),
   doors: late('Türen', () => import('../sim/world/gen/parts/map_doors')), hunts: late('Jagden', () => import('../sim/world/gen/parts/map_hunts')),
-  sections: late('Abschnitte', () => import('../sim/world/gen/parts/map_sections')),
+  lands: late('Eigene Gebiete', () => import('../sim/world/gen/parts/map_lands')), sections: late('Abschnitte', () => import('../sim/world/gen/parts/map_sections')),
 };
 const missing = (spec: MapSpec) => partsOf(spec).filter((id) => !hasPart(id));
 /** Ist alles für diese Karte da? Holt sonst, was fehlt; nach einem Fehlschlag beim nächsten Fragen nach einer Pause wieder. */

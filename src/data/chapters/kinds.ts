@@ -22,6 +22,7 @@ export const QUEST_KIND: Record<QuestKind, QuestKindText> = {
   dawn: { name: 'Morgenzug', icon: 'daylit', how: 'Geht mit einer Laterne durch das dunkle Tal und holt drei Verlorene ab. Sie geht nur weiter, solange ihr in ihrem Licht steht.', gift: 'essence' },
   door: { name: 'Vereiste Tür', icon: 'ice', how: 'Schafft auf dem Weg drei Ziele und taut dann mit Linns Laterne die Tür auf. Dahinter wartet ein Wärter in einem Raum mit eigener Regel.', gift: 'find' },
   captain: { name: 'Hauptmannsjagd', icon: 'markprey', how: 'Lest zwei Spuren und stürmt das Lager. Von dort flieht eure Beute, und ihr stellt sie in ihrem Versteck.', gift: null },
+  own: { name: 'Auftrag', icon: 'flag', how: 'Erfüllt die Schritte der Reihe nach. Oben im Bild steht immer, was gerade zu tun ist.', gift: null },
   boss: { name: 'Bosskampf', icon: 'crown', how: 'Geht zum Boss des Gebiets und besiegt ihn.', gift: null },
 };
 /** Name der Art auf der Karte: Nicht jeder Auftrag dieser Art hat ein Feuer. */

@@ -44,6 +44,8 @@ export function relay(w: World): void {
   raws.set(next, rawOf(old)); origins.set(next, o); assemble(next, w.state.spec, o); refresh(next, old); w.map = next;
   for (const fn of joined) fn(w, old, next); hook(w); waiting.set(w, w.state.tick + CALM);
 }
+/** Gibt der laufenden Karte eine neue Urfassung (gezeichnete Gebiete) und setzt alles Übrige wieder darauf */
+export function rebase(w: World, fresh: LevelMap): void { raws.set(w.map, rawOf(fresh)); relay(w); }
 const joined = new Set<(w: World, old: LevelMap, next: LevelMap) => void>();
 /** Gleicht den Zustand der laufenden Welt an die neue Karte an (Tore, Benutzbares) */
 export const onRelay = (fn: (w: World, old: LevelMap, next: LevelMap) => void) => { joined.add(fn); };

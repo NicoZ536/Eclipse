@@ -3,6 +3,7 @@
  * Sie laufen neben Auftragsart und Abläufen her und entscheiden nichts: Fällt einer aus, lässt sich der Auftrag trotzdem zu Ende spielen.
  * `mem` zieht nicht mit um. Was vor einem Umzug oder früheren Versuch erledigt war, löst nichts mehr aus.
  */
+import { rootQuest } from '../../../data/chapters';
 import type { World } from '../../World';
 import { Registry } from '../../registry';
 
@@ -30,8 +31,8 @@ export const updateSteps = (w: World, dt: number) => { for (const f of Steps) f(
 export const addMoment = (quest: string, d: MomentDef) => Moments.add(quest, d);
 
 export function updateMoments(w: World, dt: number) {
-  const q = w.state.run.quest; if (!q) return; const scene = Scenes.find(q.id); if (scene && !(q.complete && q.done >= q.need)) updateScene(w, scene, dt);
-  const d = Moments.find(q.id); if (!d) return;
+  const q = w.state.run.quest; if (!q) return; const scene = Scenes.find(rootQuest(q.id)); if (scene && !(q.complete && q.done >= q.need)) updateScene(w, scene, dt);
+  const d = Moments.find(rootQuest(q.id)); if (!d) return;
   const m: MomentMem = (w.mem.moment ??= { seen: q.marks.map((k) => k.done), t: 0, over: q.complete }); m.t += dt;
   q.marks.forEach((k, n) => { if (k.done && !m.seen[n]) { m.seen[n] = true; d.mark?.(w, n, m); } });
   d.always?.(w, dt, m); if (m.over) return; if (q.complete) { m.over = true; d.won?.(w, m); return; } d.tick?.(w, dt, m);

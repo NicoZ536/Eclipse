@@ -5,6 +5,8 @@
 import type { NodeFinding } from '../sim/scripts';
 import { type Script, type ScriptsData, usedNodes } from '../shape/scripts';
 import type { Finding } from '../section';
+import * as registry from '../../sim/registry';
+import { checkStory } from '../sim/story/faults';
 import { MANIFEST } from '../../audio/manifest';
 import { isOwn } from './check';
 import { NODES, OWN_CLIP } from './nodes';
@@ -40,5 +42,5 @@ export function checkForeign(script: Script, sections: Sections): NodeFinding[] 
   }
   return out;
 }
-/** Alle Blaupausen eines Projekts und die Funktionen der Sammlung */
-export const checkProject = (sections: Sections): Finding[] => [...checkForge(sections), ...[...((sections.scripts as ScriptsData | undefined)?.scripts ?? []), ...((sections.scripts as ScriptsData | undefined)?.library ?? []).map((f) => ({ ...f, name: `Sammlung: ${f.name}` }) as unknown as Script)].flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })))];
+/** Alle Blaupausen eines Projekts und die Funktionen der Sammlung, dazu Werkbank und Geschichte: Gebiete, Aufträge, Gespräche und Kapitel verweisen aufeinander */
+export const checkProject = (sections: Sections): Finding[] => [...checkForge(sections), ...checkStory(sections, registry), ...[...((sections.scripts as ScriptsData | undefined)?.scripts ?? []), ...((sections.scripts as ScriptsData | undefined)?.library ?? []).map((f) => ({ ...f, name: `Sammlung: ${f.name}` }) as unknown as Script)].flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })))];

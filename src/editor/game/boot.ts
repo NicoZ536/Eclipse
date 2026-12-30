@@ -11,7 +11,8 @@ import { createFilm } from '../../app/film';
 import { createAudio } from '../../audio/Audio';
 import type { DifficultyId, RegionId } from '../../contracts/ids';
 import type { MapSpec, QuestSpec, SimEvent } from '../../contracts/sim';
-import { NPCS } from '../../data/npcs';
+import '../../data/npcs';
+import { npcById } from '../../data/npcs/book';
 import { emptyInput, type World } from '../../sim/World';
 import { createInput } from '../../input/Input';
 import { watchViewport } from '../../input/viewport';
@@ -22,6 +23,7 @@ import { Renderer } from '../../render/Renderer';
 import * as registry from '../../sim/registry';
 import { mountUI } from '../../ui/UI';
 import { Pack } from '../../pack/pack';
+import { stock } from '../../pack/sim/story/stock';
 import type { Applier, ViewHost } from '../../pack/section';
 import { patiently } from '../core/patience';
 import { createCatalog, type Catalog } from './catalog';
@@ -42,7 +44,7 @@ async function boot(): Promise<Kit> {
   // Die Spieloberfläche holt sich den Fokus, sobald ein Bild erscheint. Im Rahmen nähme sie ihn dem Editor weg, mitten im Tippen: Sie bekommt ihn nur, wenn der Rahmen ihn schon hat.
   const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (document.hasFocus()) focus.call(this, o); };
   // Das Projekt enthält den eingespielten Inhalt schon (Modul settings): Karten kommen hier ohne ihn, sonst gälte er doppelt.
-  charts.spawn = () => browserWorker(() => new Worker(new URL('./maps.worker.ts', import.meta.url), { type: 'module' }));
+  charts.spawn = () => browserWorker(() => { const w = new Worker(new URL('./maps.worker.ts', import.meta.url), { type: 'module' }); w.postMessage({ regions: stock.regions, quests: stock.quests }); return w; });
   const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());
@@ -52,7 +54,7 @@ async function boot(): Promise<Kit> {
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
   let steps = 0, failures = 0, lastFailure = ''; let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
 
-  let catalog: Catalog | null = null, pack!: Pack<ViewHost>;
+  let /** Fassung, für die die Auswahl gilt: Eigene Gebiete, Aufträge und Kapitel stehen gleich mit zur Wahl */ listed = -1, catalog: Catalog | null = null, pack!: Pack<ViewHost>;
   const kit: Kit = {
     THREE, registry, render, parts: inner, input, audio, film: createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => false, crew: () => null }), window, ui: root, clock, view, gate,
     get app() { return app; }, get session() { return app.session instanceof LocalSession ? app.session : null; }, get world() { return kit.session?.world ?? null; },
@@ -60,8 +62,8 @@ async function boot(): Promise<Kit> {
     on(type, fn) { let l = ears.get(type); if (!l) ears.set(type, (l = new Set())); l.add(fn as never); return () => { l.delete(fn as never); }; },
     emit(type, e) { const l = ears.get(type); if (l) for (const fn of [...l]) { try { (fn as (e: unknown) => void)(e); } catch (x) { console.error(`Editor, Ereignis ${type}`, x); } } },
     get pack() { return pack; }, mapEdits: new Map(), inputFilter: null,
-    folk: (id) => NPCS.find((n) => n.id === id)?.name,
-    get catalog() { return (catalog ??= createCatalog()); },
+    folk: (id) => npcById(id)?.name,
+    get catalog() { if (!catalog || listed !== stock.stamp) { catalog = createCatalog(); listed = stock.stamp; } return catalog; },
     where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.door ? { door: s.door } : {}), ...(s.quest ? { quest: s.quest.id } : {}) }; },
     async start(s) {
       const begin = (region: RegionId, d: DifficultyId) => (app as unknown as { begin(r: RegionId, d: DifficultyId): void }).begin(region, d); if (s.place === 'title') { app.quitToTitle(); return; }

@@ -1,0 +1,27 @@
+import type { BuildingId } from '../../../contracts/ids';
+import type { Desk } from './desk';
+import { type Item, type Piece, alive, button, clear, form, h, head, icon, iconButton, pick, section } from './parts';
+import { numberInput } from '../../ui/controls';
+
+/** Reiter „Zuflucht“: Stationen, Ausbaustufen und Preise; Wege zu Aufbau, Bewohnern und Läden */
+export function homeTab(desk: Desk): Piece {
+  const { regions, ctx } = desk, el = h('div.wg-detail.ed-scroll'), grid = h('div.wg-grid'), top = h('div');
+  const facts = (id: BuildingId) => (desk.ready ? desk.part.buildings().find((b) => b.id === id) : undefined), patch = (id: BuildingId) => regions.data.buildings[id] ?? {}, clean = (d: { buildings: Partial<Record<BuildingId, object>> }, id: BuildingId) => { if (!Object.keys(d.buildings[id] ?? {}).length) delete d.buildings[id]; };
+  const station = (id: BuildingId): Piece => {
+    const name = () => facts(id)?.name ?? id, f = form(desk, [{ t: 'text', label: 'Name', get: name, set: (v) => regions.edit(`${name()}: Name`, (d) => { const b = (d.buildings[id] ??= {}); if (v) b.name = v; else delete b.name; clean(d, id); }), max: 40, reset: { on: () => !!patch(id).name, run: () => regions.edit(`${name()}: Name zurück`, (d) => { delete d.buildings[id]?.name; clean(d, id); }) } }], `b/${id}`);
+    const level = (n: number): Piece => {
+      const cost = () => (facts(id)?.cost[n - 1] ?? {}) as Record<string, number>, setCost = (label: string, c: Record<string, number>) => regions.edit(`${name()}: ${label}`, (d) => { const b = (d.buildings[id] ??= {}), l = b.cost ?? [null, null, null]; while (l.length < 3) l.push(null); l[n - 1] = c; b.cost = l; }), host = h('div.wg-rows');
+      const text: Piece = form(desk, [{ t: 'text', label: 'Wirkung in Worten', get: () => facts(id)?.effect[n] ?? '', set: (v) => regions.edit(`${name()}: Text der Stufe ${n}`, (d) => { const b = (d.buildings[id] ??= {}), l = b.effect ?? ['', '', '', '']; while (l.length < 4) l.push(''); l[n] = v; if (l.some(Boolean)) b.effect = l; else delete b.effect; clean(d, id); }), max: 200, lines: 2, reset: { on: () => !!patch(id).effect?.[n], run: () => regions.edit(`${name()}: Text zurück`, (d) => { const b = d.buildings[id]; if (!b?.effect) return; b.effect[n] = ''; if (!b.effect.some(Boolean)) delete b.effect; clean(d, id); }) } } satisfies Item], `b/${id}/${n}`);
+      const prices = alive(host, () => [Object.keys(cost()), !!patch(id).cost?.[n - 1]], () => [...Object.keys(cost()).map((r): Piece => { const i = numberInput({ get: () => cost()[r] ?? 0, set: (v, p) => { if (p !== 'end') return; const c = { ...cost() }; if (v > 0) c[r] = v; else delete c[r]; setCost(`Preis der Stufe ${n}`, c); }, min: 0, max: 1e6, step: 10, label: 'Preis' }); i.el.classList.add('wg-n'); return { el: h('div.wg-row', i.el, h('span', desk.nameOf('resources', r)), iconButton('close', 'Entfernen', () => { const c = { ...cost() }; delete c[r]; setCost(`Preis der Stufe ${n}`, c); }, { cls: 'small' })), refresh: i.refresh }; }), { el: h('div.ed-row', pick(desk, () => desk.items('resources').filter((r) => !(r.value in cost())), () => '', (v) => { if (v) setCost(`Preis der Stufe ${n}`, { ...cost(), [v]: 10 }); }, 'Rohstoff', `b/${id}/${n}/add`, 'Rohstoff dazu …').el, patch(id).cost?.[n - 1] ? iconButton('undo', 'Preis wie im Spiel', () => regions.edit(`${name()}: Preis zurück`, (d) => { const b = d.buildings[id]; if (!b?.cost) return; b.cost[n - 1] = null; if (b.cost.every((c) => !c)) delete b.cost; clean(d, id); }), { cls: 'small' }) : null), refresh() {} }]);
+      return { el: h('div.wg-card', h('b', `Stufe ${n}`), host, text.el), refresh: () => { prices.refresh(); text.refresh(); } };
+    };
+    const l = [1, 2, 3].map(level), at = h('div'), title = h('h4', name()); return { el: section('', title, f.el, ...l.map((x) => x.el), at), refresh: () => { title.textContent = name(); f.refresh(); for (const x of l) x.refresh(); } };
+  };
+  const inner = alive(grid, () => desk.ready, () => (desk.ready ? desk.part.buildings().map((b) => station(b.id)) : []));
+  const way = (glyph: string, title: string, note: string, run: () => void) => h('button.wg-way', { type: 'button', onclick: run }, icon(glyph), h('b', title), h('small', note));
+  const redraw = () => {
+    clear(top, head('Zuflucht', 'Stationen, Ausbaustufen und Preise', button('Ausprobieren', () => desk.try(() => desk.play(() => ctx.game.start({ place: 'hub' }))), { icon: 'play', primary: true }), Object.keys(regions.data.buildings).length ? button('Original wiederherstellen', () => regions.edit('Zuflucht: Original wiederherstellen', (d) => { d.buildings = {}; }), { icon: 'undo' }) : null),
+      h('div.wg-ways', way('move', 'Aufbau verändern', 'Dinge, Wege und Plätze im laufenden Bild verschieben, löschen, dazusetzen', () => desk.try(async () => { await ctx.game.start({ place: 'hub' }); ctx.dock.open('viewport'); ctx.dock.open('world'); })), way('person', 'Neuer Bewohner', 'Mit Aussehen, Platz, Tagesablauf und Gespräch', () => desk.go('people')), way('chest', 'Neuer Laden', 'Eigene Waren und Preise', () => desk.go('shops')), way('scene', 'Eigener Ort dieser Art', 'Ein ruhiges Gebiet ohne Gegner, Vorlage „Dorfplatz“', () => desk.go('regions'))), h('p.ed-dim', 'Was eine Ausbaustufe im Spiel bewirkt, ist fest: Du änderst hier Namen, Preise und den Text dazu. Neue Wirkungen baust du mit einer Blaupause. Kuschel, Gizmo und das Holzschild bleiben an ihrem Platz.')); inner.refresh();
+  };
+  el.append(top, grid); redraw(); return { el, refresh: redraw };
+}

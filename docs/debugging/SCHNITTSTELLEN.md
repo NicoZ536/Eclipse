@@ -117,7 +117,8 @@ Genau eins von `run` (Ablauf, erster Eingang `IN`), `value` (reiner Wert) oder E
 | `quest` | mit dem Auftrag | mit der Szene |
 | `ability` | beim Einsatz (`cast`, Augenblick der Wirkung) | von selbst, wenn nichts mehr wartet |
 | `type` (eigener Baustein) | gesetzt (`placed`) oder erzeugt | „Entfernen“, `stopOwner` |
-| `item`, `dialogue`, `menu` | nur über `startOwner` | `stopOwner`; `item` auch von selbst |
+| `dialogue` | je Spieler, sobald er das Gespräch offen hat | wenn es zu Ende ist |
+| `item`, `menu` | nur über `startOwner` | `stopOwner`; `item` auch von selbst |
 
 ```ts
 const [ref] = startOwner(w, { kind: 'menu', id: 'x_karte' }, { self: `a:${id}`, by: `a:${id}`, data: { seite: 2 } });
@@ -130,6 +131,26 @@ setOwnerKind({ kind: 'menu' }); // nur anmelden, wenn das Paket `startOwner` sel
 Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bausteine). Änderungen am Projekt lassen betroffene Exemplare neu beginnen. Stand: `w.mem.skripte`, reines JSON. Grenzen: `RUN_LIMITS` in `scripting/state.ts`; ein Fehler (auch ein geworfener) hält nur diese Blaupause an und nennt den Grund am Baustein.
 
 **Prüfung:** `checkLinks(script, registry, data)` liefert Befunde mit Baustein, Fläche, Hinweis und Behebung (`fix`). **Funktionen und Vererbung** klappt `scripting/plan.ts` auf; `run` und `value` merken davon nichts.
+
+## Geschichte und Gebiete (Paket H4)
+
+Vier Projektabschnitte, Form in `src/pack/shape/<id>.ts`, Wirkung in `src/pack/sim/<id>.ts` und `src/pack/view/<id>.ts`, gemeinsame Bedingungen und Wirkungen in `shape/kit/story.ts` (`Cond`, `Effect`):
+
+| Abschnitt | Inhalt |
+| --- | --- |
+| `regions` | `own` eigene Gebiete (gezeichnet `hand` oder gewürfelt `rolled`), `changed` Anpassungen, `buildings` Ausbaustufen |
+| `quests` | `own` Aufträge als Kette von Schritten oder Kopie (`copy`), `changed` |
+| `dialogue` | `talks`, `changed`, `people` eigene Bewohner, `folk` Anpassungen, `shops`, `papers` |
+| `campaign` | `chapters` eigene Kapitel, `changed`, `films` dazwischen, `pace` Tempo |
+
+- Eigenes heißt überall `x_<name>`. In der Welt steht die Kennung des Gebiets in `w.state.spec.regionId`; `w.map.regionId` nennt das **Vorbild** (Aussehen, Klang). Wer nach dem Gebiet fragt, nimmt `spec`.
+- Merker im Spielstand: `boss_<gebiet>`, `won_<auftrag>`, eigene `x_…`.
+- Karten: `src/sim/world/gen/lands.ts`, nur `core/exact`; Zellen als Text über `contracts/cells.ts`.
+- Neue Wirkung: Art in `shape/kit/story.ts`, Ausführung in `sim/story/act.ts` (`run`), Eingabe in `modules/story/parts.ts` (`EFFECTS`). Dann steht sie in Aufträgen, Gesprächen und Schritten zugleich.
+- `desk` (`sim/story/act.ts`): laufender Schritt, Sprung, Laden öffnen. `checkStory` (`sim/story/faults.ts`) prüft über alle Abschnitte, auch beim Einspielen.
+- Ansagen an Bild und Klang (`script`-Ereignisse) hört `cuesOf(host)` in `view/cue/cues.ts` für Blaupausen, Geschichte und die Abläufe der Werkbank gemeinsam: `want('<abschnitt>', true)`. Auch eigene Aufnahmen (`asset:…`) laufen dort.
+- Gegner eines Gebiets: Wer sich selbst einträgt („Kommt vor in“), nimmt `foesAt(gebiet)` aus `sim/story/foes.ts`, nie `Regions.get(id).enemies`. Die Liste dort entsteht bei jedem Lesen neu aus Gebiet und Eigenen.
+- Editor: `story.open <reiter> [kennung]`, Reiter `map`, `regions`, `quests`, `talks`, `people`, `shops`, `papers`, `home`; `story.check`.
 
 ## Werkbank (Paket H3): Kampf und Figuren als Inhalt
 

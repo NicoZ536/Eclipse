@@ -6,8 +6,10 @@ import type { DoorId, RegionId } from '../../../contracts/ids';
 import type { MapSpec } from '../../../contracts/sim';
 import { questText } from '../../../data/chapters';
 import { DOORS_READY, doorsOf } from '../../../data/doors';
+import { LANDS } from '../../../data/lands';
 import type { withDoor } from './annex';
 import type { generateHub } from './hub';
+import type { baseSpec, handLevel, rollLayout, rolledGen } from './lands';
 import type { generateProlog, generateRoad } from './prolog';
 import type { RegionGen } from './regions/types';
 import type { generateSea } from './sea';
@@ -18,6 +20,7 @@ interface Special {
   /** freie Fahrt durchs Nebelmeer; dessen Aufträge baut der Teil `mistsea` */ sea: typeof generateSea;
   doors: typeof withDoor; hunts: (site: string, whole: RegionGen) => RegionGen | undefined;
   /** alle eigenen Abschnitte der Aufträge und die Szenen an ihren Zielen, angemeldet über `addSite` und `setDress` */ sections: true;
+  /** eigene Gebiete des Inhaltspakets */ lands: { baseSpec: typeof baseSpec; handLevel: typeof handLevel; rollLayout: typeof rollLayout; rolledGen: typeof rolledGen };
 }
 type Bag = Record<Exclude<RegionId, 'hub'>, RegionGen> & Special;
 export type PartId = keyof Bag;
@@ -35,7 +38,7 @@ export const doorOf = (spec: MapSpec): DoorId | undefined => (spec.quest?.kind =
 export const withDoorOf = (spec: MapSpec): boolean => DOORS_READY && !spec.scene && spec.regionId !== 'hub' && spec.regionId !== 'mistsea' && (!!spec.door || !spec.quest || spec.quest.kind === 'door') && (!!doorOf(spec) || doorsOf(spec.regionId).length > 0);
 /** Was der Bau dieser Karte braucht. Folgt denselben Fragen wie `bareLevel` und `draft` im Kern; `tests/world.parts.test.ts` baut jede Karte nur mit diesen Teilen. */
 export function partsOf(spec: MapSpec): PartId[] {
-  if (spec.scene === 'prolog') return ['prolog']; if (spec.regionId === 'hub') return ['hub'];
+  if (spec.scene === 'prolog') return ['prolog']; const land = LANDS.get(spec.regionId); if (land) return [land.base, 'lands']; if (spec.quest?.kind === 'own') { const { quest: _, ...free } = spec; return partsOf(free); } if (spec.regionId === 'hub') return ['hub'];
   const q = spec.quest, l: PartId[] = q ? ['sections'] : [];
   if (q && siteOf(q.site)?.road) l.push('prolog'); else if (spec.regionId === 'mistsea' && !q) l.push('sea'); else { l.push(spec.regionId); if (q && isHunt(q.site)) l.push('hunts'); }
   if (withDoorOf(spec)) l.push('doors'); return l;

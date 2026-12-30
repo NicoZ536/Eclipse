@@ -11,6 +11,7 @@ import './map_lightsands';
 import './map_skychain';
 import './map_mistsea';
 import './map_sea';
+import './map_lands';
 import './map_undercity';
 import './map_morningland';
 import './map_doors';

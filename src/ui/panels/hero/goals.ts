@@ -1,5 +1,5 @@
 /** Blatt „Ziele“: Weg durch die Regionen und alle Ziele nach Kategorie. */
-import { knownRegions } from '../../../meta/aside';
+import { knownRegions, wonOn } from '../../../meta/aside';
 import { EXPEDITION_REGIONS, STORY_REGIONS } from '../../../contracts/ids';
 import { DIFFICULTY_NAME, goalList, waitingHere, type GoalEntry } from '../../../meta/actions';
 import { Regions } from '../../../sim/registry';
@@ -19,7 +19,7 @@ const card = (g: GoalEntry) => h('li.quest', { class: g.done ? 'done' : '', tabi
 export function goalsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui;
   const road = () => { const s = app.profile.story, wait = waitingHere(app.profile); return h('ol.road', knownRegions(app.profile).map((id, i) => {
-    const r = Regions.find(id), open = s.unlockedRegions.includes(id), won = r?.boss ? s.bosses[r.boss] : undefined;
+    const r = Regions.find(id), open = s.unlockedRegions.includes(id), won = wonOn(app.profile, id);
     return h('li', { class: won ? 'won' : open ? 'open' : 'far' }, h('span.road-mark', STORY_REGIONS.includes(id) ? ROMAN[i] : '✦'), h('div', h('b', open || won || !STORY_REGIONS.includes(id) ? r?.name ?? id : 'Noch unbekannt'), h('small', won ? `Besiegt, ${DIFFICULTY_NAME[won]}` : open ? 'Freigeschaltet' : wait?.id === id ? `Öffnet sich ab Level ${wait.from}` : 'Noch gesperrt')));
   })); };
   const view = () => {

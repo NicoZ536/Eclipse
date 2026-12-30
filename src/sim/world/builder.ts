@@ -22,6 +22,7 @@ import { finalize } from './gen/validate';
 import { withCloths } from './early';
 import './gen/outlineData';
 import { firm } from './gen/firm';
+import { LANDS, type Land } from '../../data/lands';
 import { ashore } from './gen/ashore';
 import { dryFeet } from './gen/shore';
 import { trim } from './gen/trim';
@@ -36,6 +37,8 @@ import { openView, placeMark, planQuest, questSite } from './quests/map';
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
 export const generateLevel = (spec: MapSpec): LevelMap => touched(rawLevel(spec), spec);
 function rawLevel(spec: MapSpec): LevelMap {
+  const land = LANDS.get(spec.regionId); if (land) return landLevel(spec, land);
+  if (spec.quest?.kind === 'own') { const { quest: _, ...free } = spec; return rawLevel(free); } // eigene Aufträge spielen auf der ganzen Karte und stellen ihre Dinge erst in der Welt auf
   if (spec.regionId === 'hub') {
     // Wechselnde Bilder eines Dings liegen auf demselben Körper: Rückt nur das Bild, stößt man daneben an
     const m = assemble(spec, bareLevel(spec)), firm = (p: LevelMap['props'][number]) => p.collide > 0 && !p.soft, at = (p: { x: number; z: number }) => `${p.x} ${p.z}`, bodies = new Set(m.props.filter(firm).map(at));
@@ -47,6 +50,8 @@ function rawLevel(spec: MapSpec): LevelMap {
   /* Die Tür hängt auch am Tag dort: Um sie herum läuft alles wie im einzigen Gang der Tageskarte */ const doors = fresh.filter((i) => i.kind === 'ice_door');
   return finish(map, { only: (p) => p.z >= day.h || fresh.some((i) => hypot(i.x - p.x, i.z - p.z) < 5), settled: (q) => had.has(key(q)) && !doors.some((i) => hypot(i.x - q.x, i.z - q.z) < 8) });
 }
+/** Karte eines eigenen Gebiets (gen/lands); ohne Regeln und ohne Zeichnung sieht es aus wie sein Vorbild */
+function landLevel(spec: MapSpec, land: Land): LevelMap { const own = part('lands'); if (land.hand) return own.handLevel(land, land.hand, spec.seed); const plain = own.baseSpec(spec, land); return finish(sealed(plain, land)); }
 /** Letzte Handgriffe an jeder Karte außer der Zuflucht: Nachlese, feste Körper, trockene Füße, Spuren um alles herum */
 export const finish = (m: LevelMap, o: Parameters<typeof trim>[1] = {}): LevelMap => trodden(dryFeet(ashore(firm(trim(m, o)), o.only)));
 const assemble = (spec: MapSpec, bare: LevelMap): LevelMap => { const map = spec.early ? withCloths(bare) : bare; if (spec.early) map.early = true; return withDoorOf(spec) ? part('doors')(map, doorOf(spec), { empty: spec.door?.empty, shut: spec.door?.shut ?? (!!spec.quest && spec.quest.kind !== 'door'), goal: spec.quest?.kind === 'door' }) : map; };
@@ -56,8 +61,11 @@ export function bareLevel(spec: MapSpec): LevelMap {
   if (spec.regionId === 'hub') return part('hub')(spec);
   if (spec.regionId === 'mistsea' && !spec.quest) return part('sea')(spec);
   if (spec.quest && questSite(spec.quest).road) return part('prolog').generateRoad(spec, questSite(spec.quest));
-  // Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen.
-  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub'>, attempt); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
+  return sealed(spec);
+}
+/** Lässt sich ein Boss- oder Siegelraum nicht abschließen, wird der Entwurf verworfen und derselbe Startwert neu gezogen. */
+function sealed(spec: MapSpec, land?: Land): LevelMap {
+  let map!: LevelMap; for (let attempt = 0; attempt < 5; attempt++) { map = draft(spec, spec.regionId as Exclude<RegionId, 'hub'>, attempt, land); if (!map.rooms.some((r) => r.tags.includes('leaky') && (r.type === 'boss' || r.type === 'elite' || r.tags.includes('key')))) break; }
   return map;
 }
 /** Fester, freier Platz für das Ziel eines Auftrags; hinten im Bild zuerst */
@@ -76,10 +84,10 @@ function placeOf(x: RoomCtx): Stage {
 }
 /** Abschnitte legen ihre Wege selbst fest */
 const charted = (g: RegionGen, p: Plan): Plan => { g.chart?.(p); return p; };
-function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number): LevelMap {
-  const site = spec.quest && questSite(spec.quest), whole = part(region), g = (site && (whole.sections?.[site.id] ?? (isHunt(site.id) ? part('hunts')(site.id, whole) : undefined))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
+function draft(spec: MapSpec, region: Exclude<RegionId, 'hub'>, attempt: number, land?: Land): LevelMap {
+  const rules = land?.rolled, own = rules && part('lands').rollLayout(rules, land.boss, hash2(spec.seed, attempt)), site = spec.quest && questSite(spec.quest), whole = rules ? part('lands').rolledGen(part(region), rules) : part(region), g = (site && (whole.sections?.[site.id] ?? (isHunt(site.id) ? part('hunts')(site.id, whole) : undefined))) ?? whole, rng = new Rng(hash2(spec.seed, 0x3c1d + attempt));
   if (site && isSection(site) && !site.layout) throw new Error(`Abschnitt ohne Grundriss: ${site.id}`); // sonst entstünde still ein ganz anderer Ort
-  const plan = charted(g, { ...makePlan(site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground); c.railed = region === 'skychain';
+  const plan = charted(g, { ...makePlan(own ?? site?.layout ?? rng.pick(LAYOUTS[region as Exclude<RegionId, 'hub' | 'mistsea'>].filter((l) => !l.quest)), rng, site?.layout?.route ?? g.route), ...(site ? {} : { free: true as const }) }), marks = site ? planQuest(spec.quest!, plan, site) : [], c = new MapCanvas(plan.w, plan.h, rng.fork(1), g.base, g.ground); c.railed = region === 'skychain';
   c.stages = plan.rooms; const sides = planSides(c, plan, region);
   const ctx = new Map(plan.rooms.map((r) => [r.id, new RoomCtx(c, plan, r, c.rng)]));
 
