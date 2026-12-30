@@ -52,6 +52,8 @@ export class Charts {
   take(spec: MapSpec): Chart | null {
     const k = keyOf(spec), r = this.ready.get(k); if (!r) return null; if (spec.regionId === 'hub') return structuredClone(r.e.data); this.ready.delete(k); return r.e.data;
   }
+  /** Der Inhalt hat sich geändert: Fertige Karten gelten nicht mehr (Editor) */
+  renew() { this.stop(); this.ready.clear(); this.known.clear(); }
   /** Im Gefecht gehört die Rechenleistung dem Spiel. */
   stop() { this.todo = []; this.ahead = []; this.end(); }
   private end() { const w = this.worker; clearTimeout(this.again); this.worker = null; this.busy = null; this.fetching = false; if (w) { w.onmessage = w.onahead = w.onerror = null; w.terminate(); } }

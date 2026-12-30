@@ -3,7 +3,7 @@ import type { Actor, DialogOption, Interactable, SimEvent } from '../../../contr
 import { exact } from '../../../core/exact';
 import { hypot } from '../../../core/math';
 import { landFlag } from '../../../data/lands';
-import { npcById, voiceOf } from '../../../data/npcs/book';
+import { npcById } from '../../../data/npcs/book';
 import { SPARE, helpUp, lure, raiseWard, tendWard, wardOf, type Ward } from '../../../data/quests/ward';
 import { DialogHandlers } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
@@ -129,7 +129,7 @@ ears.push((w, playerId, talk) => { const s = w.state.spec.quest?.kind === 'own' 
 /** Alle sehen die Frage, die erste Antwort gilt für die ganze Gruppe */
 function ask(w: World, s: QuestStep): void {
   const n = npcById(s.npc), options: DialogOption[] = s.options.map((o, k) => ({ id: `o${k}`, label: o.label, ...(o.desc ? { desc: o.desc } : {}) })); if (!options.length) { complete(w); return; }
-  for (const p of w.players) showDialog(w, p.id, { id: `wahl_${s.id}_${(w.mem.packDialog = (w.mem.packDialog ?? 0) + 1)}`, kind: 'choice', title: defOf(w)?.name ?? '', ...(n ? { speaker: n.name, who: voiceOf(n.id), tone: 'think' as const } : {}), text: s.text || 'Was wollt ihr tun?', options }, EVENT, { step: s.id }, true);
+  for (const p of w.players) showDialog(w, p.id, { id: `wahl_${s.id}_${(w.mem.packDialog = (w.mem.packDialog ?? 0) + 1)}`, kind: 'choice', title: defOf(w)?.name ?? '', ...(n ? { speaker: n.name, who: n.id, tone: 'think' as const } : {}), text: s.text || 'Was wollt ihr tun?', options }, EVENT, { step: s.id }, true);
 }
 if (!DialogHandlers.find(EVENT)) DialogHandlers.add(EVENT, (w, playerId, option, d: { step: string }) => {
   const s = stepOf(w), k = option === 'close' ? 0 : Number(option.slice(1)); if (!s || s.id !== d.step || !s.options[k]) return;

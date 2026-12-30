@@ -1,3 +1,4 @@
+import { voiceOf } from '../data/npcs/book';
 import { BOSS_IDS, EXPEDITION_REGIONS, STORY_BOSSES, type RegionId } from '../contracts/ids';
 import type { Tone } from '../contracts/sim';
 import { Regions } from '../sim/registry';
@@ -33,7 +34,7 @@ export const WEIGHT: Record<Tone, number> = { neutral: 0, happy: 0, laugh: 0, sa
 /** Sprechernamen aus der Zeit vor `DialogSpec.who`. Obelisk, Bücher und Erzähler bleiben stumm. */
 const NAMES: Record<string, string> = { Reesa: 'veyra', Brannoc: 'brannoc', Talla: 'talla', Maera: 'maera', Corvin: 'corvin', Ysolde: 'ysolde', Wanderhändler: 'merchant', 'Händler ohne Gesicht': 'merchant', 'Verlorene Seele': 'lost_soul', Aldric: 'c_guardian', Ilvara: 'c_arcanist', Renn: 'c_hunter', Seraphe: 'c_healer', 'Eure eigenen Stimmen': 'eclipse_heart', 'Die Sonnenhüter': 'eclipse_heart' };
 /** Wer den Laut macht; null = niemand */
-export const personOf = (who: string | undefined, speaker?: string): string | null => (who && MANIFEST.voice[who] ? who : who && LENT_VOICE[who] ? LENT_VOICE[who]! : speaker !== undefined && NAMES[speaker] ? NAMES[speaker]! : null);
+export const personOf = (id: string | undefined, speaker?: string): string | null => { const who = id && voiceOf(id); return who && MANIFEST.voice[who] ? who : who && LENT_VOICE[who] ? LENT_VOICE[who]! : speaker !== undefined && NAMES[speaker] ? NAMES[speaker]! : null; };
 /** Fassungen einer Stimmung, notfalls der nächstliegenden */
 export function takesOf(person: string, tone: Tone): readonly string[] {
   const own = MANIFEST.voice[person]; if (!own) return []; for (const t of [tone, ...NEAREST[tone]]) if (own[t]?.length) return own[t]!; return Object.values(own)[0] ?? [];

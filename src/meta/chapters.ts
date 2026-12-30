@@ -170,7 +170,7 @@ function bookView(p: World, region: ChapterId): ChapterView | null {
  * Hängt am Jagdbrett eine Jagd für dieses Gebiet, geht sie vor, und zwar auf jeder Schwierigkeit.
  */
 export function questFor(p: World, region: RegionId, difficulty: DifficultyId, id?: string): QuestSpec | null {
-  /* Der freie Aufstieg beginnt erst nach dem Kapitel; auf höheren Graden steht er wie überall offen */ const first = region === 'skychain' && difficulty === 'wanderer' && !climbOpen(p); if ((id === FREE && !first) || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter) ?? null;
+  /* Der freie Aufstieg beginnt erst nach dem Kapitel; auf höheren Graden steht er wie überall offen */ const first = region === 'skychain' && difficulty === 'wanderer' && !climbOpen(p); if ((id === FREE && !first) || id === EARLY) return null; const l = onGrade(questsIn(p, region), difficulty); return l.find((q) => q.id === id) ?? l.find((q) => !q.chapter && !loose(q.id)) ?? null;
 }
 /** Ein Auftrag für sich, ohne Fortschritt: so, wie er beim ersten Mal ansteht. Für den Editor und Prüfläufe. */
 export function questAt(id: string): { region: RegionId; spec: QuestSpec } | null {
@@ -180,8 +180,8 @@ export function questAt(id: string): { region: RegionId; spec: QuestSpec } | nul
 /** Freier Aufstieg und Kette des Tages: sobald Arnulf und Frauke im eigenen Kapitel besiegt sind */
 export const climbOpen = (p: World): boolean => chapterView(p, 'skychain')?.done ?? true;
 /** Wahl am Portal: trotz angenommener Jagd frei durch das ganze Gebiet */ export const FREE = 'free';
-/** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad, auch eigene */
-export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id) || !!OWN_OFFERS.get(q.id)?.hunt));
+/** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad */
+export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id)));
 /** Alle Aufträge, mit denen man in dieses Gebiet aufbrechen kann: die des eigenen Kapitels, dann die späterer Kapitel (`QuestSpec.chapter`) */
 export const questsIn = (p: World, region: RegionId): QuestSpec[] => { const hunt = huntSpec(p, region); return [...(hunt ? [hunt] : []), ...offersIn(p, region)]; };
 const offersIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r)), 'doors' as const].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);

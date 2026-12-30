@@ -94,6 +94,6 @@ function campaign(): void {
 }
 /** Trägt den ganzen Stand neu ein */
 export function settle(): void {
-  while (undo.length) undo.pop()!(); missing.length = 0;
+  while (undo.length) undo.pop()!(); missing.length = 0; stock.stamp++;
   try { regions(); quests(); if (Object.values(stock.dialogue).some((s) => Object.keys(s).length) || Object.keys(stock.quests.own).length) dialogue(); campaign(); } finally { renewChapters(); }
 }

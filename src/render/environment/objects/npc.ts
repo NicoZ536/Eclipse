@@ -2,6 +2,7 @@ import type * as THREE from 'three';
 import type { Actor, StatBlock } from '../../../contracts/sim';
 import type { GameSession } from '../../../contracts/app';
 import type { QualitySettings } from '../../quality';
+import { figureOf } from '../../../data/npcs/book';
 
 type NpcFigure = { root: THREE.Object3D; update(a: Actor, dt: number, s: GameSession): void; dispose?(): void; soften?(lamp: number, hatch: number): void; bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null; /** feinstes Netz vorbereiten, siehe figures/nearby.ts */ prepare?(now?: boolean): boolean; face?(dir: number | null): void };
 /** Woher die Gestalten kommen. Der Helfer für Requisiten stellt keine Bewohner auf und braucht darum weder Modelle noch Bewegungen; das Bild trägt sie hier ein (environment/index.ts). */
@@ -9,7 +10,7 @@ export interface NpcSource { has(id: string): boolean; make(npcId: string, q: Qu
 let source: NpcSource | null = null; export const useNpcs = (s: NpcSource) => { source = s; };
 /** Figur eines Ansässigen, sofern das Figurenpaket ein Modell dafür kennt; sonst null → Baukastengestalt. */
 export function npcFigure(npcId: string, q: QualitySettings, /** Feinheit des Netzes statt der üblichen für Bewohner */ detail?: number): NpcFigure | null {
-  if (!source || !(source.has(npcId) || source.has(`npc_${npcId}`))) return null; try { return source.make(npcId, q, detail); } catch (e) { console.info('NPC-Figur nicht verfügbar:', npcId, e); return null; }
+  npcId = figureOf(npcId); if (!source || !(source.has(npcId) || source.has(`npc_${npcId}`))) return null; try { return source.make(npcId, q, detail); } catch (e) { console.info('NPC-Figur nicht verfügbar:', npcId, e); return null; }
 }
 /** Ruhender Akteur, der einer Figur genügt */
 export function idleActor(npcId: string): Actor {

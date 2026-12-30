@@ -27,19 +27,23 @@ const print = (m: LevelMap) => JSON.stringify(m, (_k, v: unknown) => (v instance
 
 /** Karten des unveränderten Spiels, einmal gerechnet */ let plain: string[] | null = null;
 
+/** Abschnitte der Geschichte: Sie legen Gebiete, Aufträge und Bewohner erst an */ const STORY = ['regions', 'quests', 'dialogue', 'campaign'];
 export interface Probe { findings: Finding[]; maps: string[] }
 /** Wendet die Regeln an, vergleicht Karten mit dem unveränderten Spiel und nimmt alles wieder zurück. */
 export function probe(p: ReadProject): Probe {
   const findings: Finding[] = [], maps: string[] = [], sim = p.sections.filter((s) => s.sides.includes('sim')); if (!sim.length) return { findings, maps };
   const host: SimHost = { registry }, blame = (e: unknown, id: string) => findings.push({ level: 'error', text: `Abschnitt „${p.sections.find((s) => s.id === id)?.title ?? id}“ lässt sich nicht anwenden: ${e instanceof Error ? e.message : e}` });
   // Erst alle prüfen: `verify` soll die ursprünglichen Register sehen, nicht die schon veränderten.
-  for (const s of sim) { try { findings.push(...(appliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ ...f, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } }
+  // Blaupausen dürfen eigene Gebiete, Aufträge und Gespräche nennen: Für ihre Prüfung liegt die Geschichte schon darunter.
+  const tale = sim.filter((s) => STORY.includes(s.id)), base = tale.length ? fill<SimHost>(host, tale.map((s) => [appliers.get(s.id)!, s.data] as const), () => { /* meldet unten die eigentliche Probe */ }) : null, bare = () => { for (const s of tale) base?.set(s.id, appliers.get(s.id)!.shape.empty()); }; bare();
+  for (const s of sim) { const told = s.id === 'scripts' && base; if (told) for (const t of tale) base.set(t.id, t.data); try { findings.push(...(appliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ ...f, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } finally { if (told) bare(); } }
   findings.push(...checkProject(Object.fromEntries(p.sections.map((s) => [s.id, s.data]))));
   // Mit kaputten Verweisen sagen Karten nichts aus: gleich melden, statt lange zu rechnen.
   if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const before = (plain ??= SPECS.map((s) => print(makeLevel(s))));
   const pack = fill<SimHost>(host, sim.map((s) => [appliers.get(s.id)!, s.data] as const), blame); setTouch((map, sp) => pack.map(map, sp));
   try {
-    SPECS.forEach((s, i) => { let one: string, map: LevelMap; try { map = makeLevel(s); one = print(map); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); return; } /* unverändert heißt schon zweimal gleich gerechnet */ if (one !== before[i] && one !== print(makeLevel(s))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId);
+    const own = Object.keys((p.sections.find((s) => s.id === 'regions')?.data as { own?: object } | undefined)?.own ?? {}).map((r) => spec(r as MapSpec['regionId'], 5));
+    [...SPECS, ...own].forEach((s, i) => { let one: string, map: LevelMap; try { map = makeLevel(s); one = print(map); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); return; } /* unverändert heißt schon zweimal gleich gerechnet */ if (one !== before[i] && one !== print(makeLevel(s))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId);
       try { const w = new World(s, map); pack.enter(w); pack.enter(null); for (let n = 0; n < 30; n++) w.step(); } catch (e) { findings.push({ level: 'error', text: `Im Gebiet „${s.regionId}“ hält die Welt an: ${e instanceof Error ? e.message : e}` }); } });
   } finally { setTouch(null); for (const s of sim) pack.set(s.id, appliers.get(s.id)!.shape.empty()); }
   return { findings, maps };

@@ -1,5 +1,4 @@
 import type { World } from '../../sim/World';
-import type { MapSpec } from '../../contracts/sim';
 import { LANDS } from '../../data/lands';
 import { makeLevel } from '../../sim/world/maker';
 import type { Applier, Finding, SimHost } from '../section';
@@ -16,11 +15,9 @@ export default {
   shape, mount: () => ({
     set(data, w: World | null) {
       const id = w?.state.spec.regionId ?? '', was = landOf(stock.regions, id); stock.regions = data; settle(); if (!w) return;
-      /* Wird an der laufenden Karte gezeichnet, entsteht sie an Ort und Stelle neu */ if (LANDS.has(id) && was && landOf(data, id) !== was) rebase(w, rawOf(w.state.spec)); hook(w);
+      /* Wird an der laufenden Karte gezeichnet, entsteht sie an Ort und Stelle neu; Szene und Gelände legen sich wieder darüber. Gewürfelte beginnt der Editor neu. */ if (LANDS.get(id)?.hand && was && landOf(data, id) !== was) rebase(w, makeLevel(w.state.spec)); hook(w);
     },
     world: hook,
   }),
   verify: (data): Finding[] => Object.entries(data.own).flatMap(([, r]) => landFaults(r).map((f) => ({ level: f.level, text: `„${r.name}“: ${f.text}` }))),
 } satisfies Applier<RegionsData, SimHost>;
-/** Die Karte ohne die Eingriffe von Szene und Gelände: Die kommen gleich danach wieder darüber */
-const rawOf = (spec: MapSpec) => makeLevel(spec);

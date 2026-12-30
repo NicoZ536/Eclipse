@@ -1,7 +1,7 @@
 import type { Actor, DialogOption, Interactable } from '../../../contracts/sim';
 import { RESOURCE_NAME, type ResourceId } from '../../../contracts/ids';
 import { SHOPS, type ShopDef, type WareDef } from '../../../data/shops';
-import { npcById, voiceOf } from '../../../data/npcs/book';
+import { npcById } from '../../../data/npcs/book';
 import { dist } from '../../../core/math';
 import { DialogHandlers } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
@@ -17,7 +17,7 @@ const lack = (w: World, p: Actor, g: WareDef): string => { const r = w.lootOf(p.
 function show(w: World, playerId: number, s: ShopDef, i?: Interactable): void {
   const p = w.actor(playerId); if (!p) return; const options: DialogOption[] = []; s.wares.forEach((g, n) => { if (!meets(w, p, g.wants)) return; const left = g.stock ? g.stock - sold(w, p, s, n) : 1, why = left <= 0 ? 'ausverkauft' : lack(w, p, g); options.push({ id: `w${n}`, label: g.name, desc: `Preis: ${priceText(g)}${g.stock > 1 && left > 0 ? `, noch ${left}` : ''}${why ? ` (${why})` : ''}`, ...(why ? { disabled: true } : {}) }); });
   options.push({ id: 'close', label: 'Weitergehen', tone: 'neutral' }); const keeper = s.keeper ? npcById(s.keeper) : undefined;
-  showDialog(w, playerId, { id: `shop_${(w.mem.packDialog = (w.mem.packDialog ?? 0) + 1)}`, kind: 'merchant', title: s.name, ...(keeper ? { speaker: keeper.name, who: voiceOf(keeper.id), tone: 'happy' as const } : {}), text: options.length > 1 ? s.hello || 'Seht euch in Ruhe um.' : 'Heute habe ich leider nichts für euch.', options }, HANDLER, { shop: s.id, ...(i ? { i: i.id } : {}) } satisfies Deal);
+  showDialog(w, playerId, { id: `shop_${(w.mem.packDialog = (w.mem.packDialog ?? 0) + 1)}`, kind: 'merchant', title: s.name, ...(keeper ? { speaker: keeper.name, who: keeper.id, tone: 'happy' as const } : {}), text: options.length > 1 ? s.hello || 'Seht euch in Ruhe um.' : 'Heute habe ich leider nichts für euch.', options }, HANDLER, { shop: s.id, ...(i ? { i: i.id } : {}) } satisfies Deal);
 }
 desk.shop = (w, playerId, id, i) => { const s = SHOPS.get(id); if (!s) return; if (w.state.run.phase === 'hub') w.emit({ type: 'panel', playerId, panel: `shop:${id}` }); else show(w, playerId, s, i); };
 if (!DialogHandlers.find(HANDLER)) DialogHandlers.add(HANDLER, (w, playerId, option, d: Deal) => {

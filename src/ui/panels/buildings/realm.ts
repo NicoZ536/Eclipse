@@ -75,7 +75,7 @@ export const PLACES: RegionId[] = [...ROUTE, ...(Object.keys(BRANCH) as RegionId
 /** Ort davor */
 const before = (r: RegionId): RegionId | undefined => BRANCH[r] ?? ROUTE[ROUTE.indexOf(r) - 1];
 /** Gebiete, durch die der Weg zum Ziel führt */
-export const marchTo = (target: RegionId): RegionId[] => { const out: RegionId[] = []; for (let r: RegionId | undefined = target; r && r !== 'hub'; r = before(r)) out.unshift(r); return out; };
+export const marchTo = (target: RegionId): RegionId[] => { const out: RegionId[] = []; for (let r: RegionId | undefined = target; r && r !== 'hub' && !out.includes(r); r = before(r)) out.unshift(r); return out; };
 /** Gebiete mit einem Splitter der Sonne; mit allen vieren öffnet sich die Zitadelle */
 export const SHARDS: RegionId[] = ROUTE.slice(1, 5);
 
@@ -142,6 +142,22 @@ function ground(l: RealmLayout): string {
   compass(night, l.compass, 24); ship(night, l.ship, 1); return pl.raw(night.svg).svg;
 }
 const grounds = new Map<RealmLayout, string>();
+/** Eigene Gebiete aus dem Inhaltspaket: Ort im Maß des Kernblatts, Ursprung des Wegs und Gebiet, dem Boden und Kleinkram gleichen */
+export interface OwnPlace { id: RegionId; x: number; y: number; from: RegionId; like: RegionId }
+const plain = { w: WIDE.w, h: WIDE.h, isles: WIDE.isles }, ORIGIN: Pt = [WIDE.places.hub.x - WIDE_CORE.places.hub!.x, WIDE.places.hub.y - WIDE_CORE.places.hub!.y], likes = new Map<string, RegionId>(); let own: OwnPlace[] = [];
+/** Umrechnung für den Editor: Kernblatt → fertiges Blatt */ export const sheetAt = (x: number, y: number): Pt => [Math.max(130, Math.min(plain.w - 130, x + ORIGIN[0])), Math.max(170, Math.min(plain.h - 40, y + ORIGIN[1]))];
+let stampMore = '';
+export function setOwnPlaces(list: readonly OwnPlace[], /** ändert sich mit nachgeladenen Bildern */ stamp = ''): void {
+  stampMore = stamp;
+  for (const o of own) { delete (WIDE.places as Partial<Record<RegionId, Place>>)[o.id]; delete WIDE.via[o.id]; delete WIDE.lands[o.id]; delete SOIL[o.id]; delete BRANCH[o.id]; likes.delete(o.id); const i = PLACES.indexOf(o.id); if (i >= 0) PLACES.splice(i, 1); } own = [...list]; const isles: typeof WIDE.isles = [];
+  for (const o of list) {
+    const [x, y] = sheetAt(o.x, o.y); WIDE.places[o.id] = { x, y, k: 0.72 }; WIDE.lands[o.id] = [x, y - 22, 96, 64]; SOIL[o.id] = SOIL[o.like] ?? ['#a3b297', '#7fa8a0']; BRANCH[o.id] = o.from; likes.set(o.id, o.like); PLACES.push(o.id);
+    /* Im Wasser bekommt es seine eigene Insel */ if (crossings(WIDE.coast, y).filter((c) => c < x).length % 2 === 0) { isles.push([x, y - 14, 118]); delete WIDE.lands[o.id]; }
+  }
+  for (const o of list) { const a = WIDE.places[BRANCH[o.id]!] ?? WIDE.places.hub, b = WIDE.places[o.id], dx = b.x - a.x, dy = b.y - a.y, bend = Math.min(60, Math.hypot(dx, dy) * 0.16) * (o.x % 2 ? 1 : -1), n = Math.hypot(dx, dy) || 1; if (!WIDE.places[o.from]) BRANCH[o.id] = 'hub'; WIDE.via[o.id] = [[a.x + dx * 0.35 - (dy / n) * bend, a.y + dy * 0.35 + (dx / n) * bend], [a.x + dx * 0.68 - (dy / n) * bend, a.y + dy * 0.68 + (dx / n) * bend]]; }
+  WIDE.isles = [...plain.isles, ...isles]; grounds.delete(WIDE);
+}
+/** Ändert sich mit den eigenen Orten; Bilder der Karte merken sich danach ihre Fassung */ export const ownStamp = (): string => own.map((o) => `${o.id}:${o.x},${o.y},${o.from},${o.like}`).join(';') + stampMore;
 /** Tuschezeichnung ohne Farbe: So steht auf der Karte, was noch niemand bereist hat */
 const uncoloured = (svg: string) => svg.replace(/#[0-9a-f]{6}([0-9a-f]{2})?/g, (c) => (c === INK ? c : c.length > 7 ? 'none' : LAND));
 
@@ -152,7 +168,7 @@ export function realmSvg(l: RealmLayout, open: readonly RegionId[], /** was übe
   pl.raw(`<clipPath id="rm-land"><path d="${clip}"/></clipPath><g clip-path="url(#rm-land)">`);
   for (const r of places) { const a = l.lands[r], c = SOIL[r]; if (!a || !c || !known(r)) continue; const [x, y, rx, ry] = a; for (const k of [0, 1] as const) pl.shape(ragged(oval(x, y, rx * (1 - k * 0.2), ry * (1 - k * 0.2), 0, 360, 11), 7, x + k), c[k], 0); }
   pl.raw('</g>'); for (const [i, [x, y, h]] of [...l.hills].sort((a, b) => a[1] - b[1]).entries()) hill(pl, x, y, h, i + 3); for (const [i, [x, y, h]] of l.trees.entries()) pine(pl, x, y, h, '#96986c', i + 5);
-  for (const r of places) if (l.lands[r] && known(r)) litter(pl, r, l.lands[r]!);
+  for (const r of places) if (l.lands[r] && known(r)) litter(pl, likes.get(r) ?? r, l.lands[r]!);
   for (const r of places.slice(1)) { const d = pathOf(legPoints(l, r), false), on = known(r); pl.raw(`<path d="${d}" fill="none" stroke="${LAND}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${pl.ink}" stroke-width="${on ? 2.6 : 1.8}" stroke-dasharray="${on ? '9 6' : '2 8'}" stroke-linecap="round" opacity="${on ? 0.9 : 0.6}"/>`); }
   for (const r of [...places].sort((a, b) => l.places[a].y - l.places[b].y)) {
     const p = l.places[r]; if (known(r)) { pl.put(vignette(r), p.x, p.y, p.k); continue; }

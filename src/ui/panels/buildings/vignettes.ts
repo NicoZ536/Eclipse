@@ -273,7 +273,12 @@ function lightsands() {
 const DRAW: Record<RegionId, () => Plate> = { hub, woods, valtheris, sanctum, ashlands, citadel, frostcrown, lightsands, skychain, mistsea, morningland, undercity };
 const cache = new Map<RegionId, Plate>();
 /** Zeichnung einer Region; einmal berechnet, dann wiederverwendet. */
-export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = DRAW[id]())); return p; }
+export function vignette(id: RegionId): Plate { let p = cache.get(id); if (!p) cache.set(id, (p = (PICTURES.get(id) ?? DRAW[id] ?? woods)())); return p; }
+/** Bilder eigener Gebiete aus dem Inhaltspaket */ const PICTURES = new Map<string, () => Plate>();
+/** `like`: Zeichnung dieses Gebiets; `src`: eigenes Bild als Daten-Adresse, in einem gestochenen Rahmen. null = wieder fort */
+export function setPicture(id: string, o: { like: RegionId; src?: string } | null): void {
+  cache.delete(id as RegionId); if (!o) { PICTURES.delete(id); return; } const { like, src } = o; PICTURES.set(id, () => { if (!src) return DRAW[like](); const pl = new Plate(); return pl.shape(box(-100, -130, 200, 134), pl.paper, 3).raw(`<image href="${src.replace(/["<>&]/g, '')}" x="-95" y="-125" width="190" height="124" preserveAspectRatio="xMidYMid slice"/>`).line([[-95, -125], [95, -125], [95, -1], [-95, -1], [-95, -125]], 1.4); });
+}
 const GLOWING = new Set([EMBER, SOUL, CORONA, AMBER, RIFT, '#ffd58a']);
 /** Umkehrung für dunkle Tafeln: Tusche wird zur hellen Stichlinie, Farbflächen sinken in die Nacht, Leuchtendes bleibt. */
 export const nightInk = (svg: string) => svg.replace(/#([0-9a-f]{6})([0-9a-f]{2})?/g, (all, c: string, a = '') => {

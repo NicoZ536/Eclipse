@@ -16,6 +16,7 @@ export const LOUDNESS = { title: -22.5, hub: -25, region: -25, fight: -23.9, bos
 export const KEY: Record<RegionId, 'd' | 'e' | 'f' | 'g'> = { morningland: 'e', hub: 'd', woods: 'e', valtheris: 'g', sanctum: 'g', ashlands: 'f', citadel: 'd', frostcrown: 'g', lightsands: 'f', skychain: 'd', mistsea: 'g', undercity: 'g' };
 export const BOSS_KEY: Record<BossId, 'c' | 'd' | 'f'> = { house_steward: 'd', cloth_weaver: 'c', hollow_stag: 'd', fallen_guardian: 'c', drowned_oracle: 'c', ash_tyrant: 'f', eclipse_heart: 'd', frost_nurse: 'c', snow_warden: 'c', light_keeper: 'c', chain_marshal: 'c', councilman: 'c', town_crier: 'c', ...byKin((k) => (({ fallen_guardian: 'c', drowned_oracle: 'c', ash_tyrant: 'f', hollow_stag: 'd' }) as const)[k]) };
 /** Der Puls hängt am Tempo: Zwei Gebiete in einer Tonart haben je einen eigenen. */ const PULSE: Partial<Record<RegionId, string>> = { valtheris: 'valtheris', sanctum: 'sanctum', frostcrown: 'valtheris', mistsea: 'sanctum', morningland: 'woods', undercity: 'valtheris' };
+/** Ein Gebiet des Inhaltspakets klingt wie `like`; zurück kommt die Rücknahme */ export const pulseAs = (id: string, like: RegionId): (() => void) => { const t = PULSE as Record<string, string>; t[id] = PULSE[like] ?? KEY[like]; return () => { delete t[id]; }; };
 export const pulseOf = (id: RegionId): string => `ak_puls_${PULSE[id] ?? KEY[id]}`;
 
 /** Verstärkung in dB für ein Stück. `level` 0..2: Bett, mit Schlagwerk, mit Blech – jede Schicht macht das Ganze lauter, das gleicht der Regler aus. */

@@ -36,7 +36,7 @@ const DIFFICULTY_GATE: Record<Exclude<DifficultyId, 'wanderer'>, { boss: BossId;
 };
 /** Höchstes Level einer Welt: Gebiete gehören allen, die in ihr leben. */
 export const topLevel = (crew: readonly { level: number }[]) => Math.max(1, ...crew.map((c) => c.level));
-const topHere = (p: ProfileSave) => topLevel(housemates(p, p));
+export const topHere = (p: ProfileSave) => topLevel(housemates(p, p));
 /** Gebiet, dessen Boss davor schon besiegt ist, dem aber noch Level fehlen. */
 export const waitingRegion = (p: Pick<ProfileSave, 'story'>, top: number): { id: RegionId; from: number } | null => { const i = EXPEDITION_REGIONS.findIndex((r) => !p.story.unlockedRegions.includes(r)), id = EXPEDITION_REGIONS[i], from = id && pace().regionFrom[id]; return id && from && beaten(p, Regions.get(EXPEDITION_REGIONS[i - 1]!).boss, 'wanderer') && top < from ? { id, from } : null; };
 /** dasselbe für die offene Welt */
