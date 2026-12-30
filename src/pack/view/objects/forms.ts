@@ -1,18 +1,21 @@
 /** Eigene Körper der Werkstatt, gebaut mit dem Baukasten des Spiels: gleiche gebrochene Kanten, gleicher Farbverlauf, gleiche Schraffur. */
 import * as THREE from 'three';
 import { Geo, SURF, type Paint } from '../../../render/geo/Geo';
-import { type V3, Part, box, ico, lathe, rock, tube } from '../../../render/geo/Part';
+import { Part, box, ico, lathe, rock } from '../../../render/geo/Part';
 import type { FormId } from '../../shape/objects';
 
 const PLAIN: Paint = { c: '#b8a688', lo: '#5a4e42', vary: 0.1, edge: 0.5, surf: SURF.plain };
+/** Gedrehter Körper mit geschlossenem Boden */
+function turned(profile: [number, number][], sides = 20): Part { const p = lathe(profile, sides, 0, true), c = p.vert(0, 0, 0), R = profile[0]![0], uv = (i: number) => { const a = (i / sides) * Math.PI * 2; return [Math.sin(a) * R, Math.cos(a) * R]; }; for (let i = 0; i < sides; i++) { const n = (i + 1) % sides; p.tri(n, i, c, [...uv(n), ...uv(i), 0, 0]); } return p; }
 /** Körper von 1 m, Fuß bei y = 0 */
 function body(id: FormId): [Part, Partial<Paint>] {
   switch (id) {
     case 'sphere': return [ico(0.5, 2).move(0, 0.5, 0), { smooth: true }];
-    case 'cylinder': return [lathe([[0.004, 0], [0.46, 0], [0.5, 0.03], [0.5, 0.97], [0.46, 1]], 20, 0, true), {}];
-    case 'cone': return [lathe([[0.004, 0], [0.5, 0], [0.5, 0.03], [0.012, 1]], 20, 0, true), {}];
+    case 'cylinder': return [turned([[0.46, 0], [0.5, 0.03], [0.5, 0.97], [0.46, 1]]), {}];
+    case 'cone': return [turned([[0.5, 0], [0.5, 0.03], [0.012, 1]]), {}];
     case 'plane': return [box(1, 0.06, 1, 0.012).move(0, 0, 0), {}];
-    case 'ring': { const n = 24, path: V3[] = Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI * 2; return [Math.cos(a) * 0.42, 0.5 + Math.sin(a) * 0.42, 0]; }); return [tube(path, [0.08], 8), { smooth: true }]; }
+    case 'ring': { const p = new Part(), n = 24, k = 8, R = 0.42, r = 0.08; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = (i / n) * Math.PI * 2, b = (j / k) * Math.PI * 2, q = R + Math.cos(b) * r; p.vert(Math.cos(a) * q, 0.5 + Math.sin(a) * q, Math.sin(b) * r); }
+      const u = (Math.PI * 2 * R) / n, v = (Math.PI * 2 * r) / k, at = (i: number, j: number) => (i % n) * k + (j % k); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) p.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), [i * u, j * v, (i + 1) * u, j * v, (i + 1) * u, (j + 1) * v, i * u, (j + 1) * v]); return [p, { smooth: true }]; }
     case 'wedge': { const p = new Part(), [a, b, c, d, e, f] = [[-0.5, 0, 0.5], [0.5, 0, 0.5], [-0.5, 0, -0.5], [0.5, 0, -0.5], [-0.5, 1, -0.5], [0.5, 1, -0.5]].map(([x, y, z]) => p.vert(x!, y!, z!)) as [number, number, number, number, number, number]; p.quad(a, b, f, e); p.quad(d, c, e, f); p.quad(c, d, b, a); p.tri(a, e, c); p.tri(b, d, f); return [p, {}]; }
     case 'stone': return [rock(0.55, 0.5, 0.5, 5, 2, 7).move(0, 0.45, 0), { surf: SURF.stone, c: '#8e8878', lo: '#3e3a42', vary: 0.16 }];
     default: return [box(1, 1, 1, 0.04), {}];

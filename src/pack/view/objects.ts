@@ -8,6 +8,8 @@ import { ExtraDefs, blends, importedProps, propCache } from '../../render/props'
 import { PropDefs } from '../../render/props/kit';
 import '../../render/props/imported';
 import { packFiles } from '../files';
+import type { BufferGeometry } from 'three';
+import type { Theme } from '../../render/environment/theme';
 import type { Applier, ViewHost } from '../section';
 import { type ObjectDoc, type ObjectsData, isOwnKind, kindOf, shape } from '../shape/objects';
 import { rebuildLevel } from './assets';
@@ -17,7 +19,8 @@ import { LiveParts } from './objects/live';
 import { plain, sources, themeFor } from './objects/sources';
 
 /** Zugriff der Werkstatt auf den laufenden Abschnitt */
-export interface ObjectsView { /** Solange > 0, wird die Welt hinter der Bühne nicht neu gebaut */ hold(on: boolean): void; /** wartet, bis alles geladen und die Welt nachgezogen ist */ settled(): Promise<void>; /** Zahl der sichtbaren beweglichen Stücke, für Prüfungen */ readonly live: number }
+export interface ObjectsView { /** Solange > 0, wird die Welt hinter der Bühne nicht neu gebaut */ hold(on: boolean): void; /** wartet, bis alles geladen und die Welt nachgezogen ist */ settled(): Promise<void>; /** Zahl der sichtbaren beweglichen Stücke, für Prüfungen */ readonly live: number;
+  /** Ganzes Modell in einem Netz, mit beweglichen und bebilderten Teilen in Ruhelage: für Vorschau, Umriss und Anklicken. `null` = das gewöhnliche Modell genügt */ whole(kind: string, variant: number, theme: Theme): BufferGeometry | null }
 export const objectsView: { now: ObjectsView | null } = { now: null };
 
 interface Entry { id: string; doc: ObjectDoc; /** Fassung, Teil des Schlüssels im Modellspeicher */ rev: string; ready: boolean }
@@ -61,7 +64,11 @@ export default { shape, view: true, mount(host: ViewHost) {
   packFiles.on((id) => { const l = [...entries.values()].filter((e) => !e.ready && JSON.stringify(e.doc.parts).includes(`asset:${id}`)); if (!l.length) return; for (const e of l) entries.delete(e.id); set({ objects: Object.fromEntries([...entries.values(), ...l].map((e) => [e.id, e.doc])) }); });
   // In einem neuen Gebiet sehen Vorlagen anders aus: nachladen, ehe die Karte steht
   host.on('world', (w) => { if (w) for (const e of entries.values()) void fetchAll(e.doc).catch(() => {}); });
-  objectsView.now = { hold(on) { held = Math.max(0, held + (on ? 1 : -1)); if (!held && dirty) { dirty = false; redraw(); } }, async settled() { for (let was; was !== work; ) { was = work; await was; await new Promise((r) => setTimeout(r, 300)); } }, get live() { return live.count; } };
+  const wholes = new Map<string, BufferGeometry>(), whole = (kind: string, variant: number, theme: Theme): BufferGeometry | null => {
+    const e = entryOf(kind, variant); if (!e || !e.doc.order.some((k) => { const p = e.doc.parts[k]!; return p.move || p.look?.picture; })) return null; const key = `${e.id}/${e.rev}/${theme.id}`, had = wholes.get(key); if (had) return had;
+    const c = compile(e.doc, sources.get, theme, themeFor(e.doc.region), true); if (c.missing.length) return null; const g = toGeometry(c.mesh); for (const [k, old] of wholes) if (k.startsWith(`${e.id}/`) && !k.startsWith(`${e.id}/${e.rev}/`)) { old.dispose(); wholes.delete(k); } wholes.set(key, g); return g;
+  };
+  objectsView.now = { whole, hold(on) { held = Math.max(0, held + (on ? 1 : -1)); if (!held && dirty) { dirty = false; redraw(); } }, async settled() { for (let was; was !== work; ) { was = work; await was; await new Promise((r) => setTimeout(r, 300)); } }, get live() { return live.count; } };
   return { set(d) { set(d); } };
 } } satisfies Applier<ObjectsData>;
 /** Platzhalter einer Datei: Gezeichnet wird das Rezept */ const EMPTY = { kind: 'prop', looks: [], lists: [new Uint32Array(0), new Uint32Array(0), new Uint32Array(0)] };
