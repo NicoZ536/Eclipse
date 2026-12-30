@@ -20,7 +20,7 @@ export function openMenu(items: MenuItem[], x: number, y: number, level = 0, sid
     const b: HTMLElement = h('button', { type: 'button', role: 'menuitem', disabled: it.disabled, title: it.hint, class: it.danger ? 'danger' : '', 'data-sub': sub ? '' : undefined, onclick: () => { if (sub) return show(); closeMenus(); it.run?.(); } }, h('i', it.checked ? icon('check') : it.icon ? icon(it.icon) : null), h('span', it.label), it.key ? h('kbd', chordText(it.key)) : null, sub ? icon('right') : null);
     const show = () => { b.focus({ preventScroll: true }); const r = b.getBoundingClientRect(); openMenu(typeof sub === 'function' ? sub() : sub ?? [], r.right - 2, r.top - 4, level + 1); }; b.addEventListener('pointerenter', () => { if (sub) show(); else closeMenus(level + 1); }); return b;
   }));
-  document.body.append(el); open.push(el); const r = el.getBoundingClientRect(); el.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`; el.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
+  document.body.append(el); open.push(el); const r = el.getBoundingClientRect(), parent = open[level - 1]; /* rechts kein Platz: links neben das Menü davor, sonst verdeckte es dessen Einträge */ if (parent && x + r.width > innerWidth - 4) x = Math.max(4, parent.getBoundingClientRect().left - r.width + 2); el.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`; el.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;
   if (!level) { addEventListener('pointerdown', away, true); addEventListener('keydown', keys, true); addEventListener('blur', all); } el.querySelector<HTMLElement>('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 /** Kontextmenü eines Elements */

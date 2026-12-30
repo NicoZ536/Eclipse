@@ -27,6 +27,8 @@ export function importedSettled(name: string): boolean {
 }
 /** Die Datei wurde ausgetauscht (core/swap): beim nächsten Bedarf neu holen */
 export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); }
+/** Fertig gebautes Modell des Inhaltspakets unter eigenem Namen (pack/view/objects); null nimmt es zurück */
+export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
 /** Wartet in Schritten auf alle Dateien; am Stück Gebautes wartet nie. */
 export function* awaitImported(names: readonly string[]): Steps {
   if (!names.length) return;

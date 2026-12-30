@@ -11,6 +11,7 @@ import { fetchFigures, figureReady, packFailed } from '../../../../render/figure
 import { importedFile, importedSettled } from '../../../../render/imported';
 import { type MeshData, decodeModel } from '../../../../render/imported/format';
 import { filesOfFigure } from '../../../../render/figures/imported';
+import { objectsView } from '../../../../pack/view/objects';
 import { fetchPlan, propFiles, propGeometry } from './props';
 import { qualityFor } from '../../../../render/quality';
 import { engraveUniforms } from '../../../../render/style/engraving';
@@ -63,7 +64,7 @@ async function figureScene(id: string): Promise<Scene> {
   }, free() { f.dispose(); lines.geometry.dispose(); joints.geometry.dispose(); } };
 }
 async function propScene(s: Extract<Subject, { type: 'prop' }>): Promise<Scene> {
-  const region = s.region ?? 'woods', theme = THEMES[region]; await fetchPlan(s.id); await propFiles(s.id, s.variant ?? 0, region); const g = propGeometry(s.id, s.variant ?? 0, theme), st = theStage(), root = new THREE.Group(), mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(g, st.material), clay = new THREE.MeshLambertMaterial({ color: '#c9bfae', side: THREE.DoubleSide }), wire = new THREE.MeshBasicMaterial({ color: '#7fd0ff', wireframe: true }); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); if (!g.boundingBox) g.computeBoundingBox(); const size = g.boundingBox!.getSize(new THREE.Vector3());
+  const region = s.region ?? 'woods', theme = THEMES[region]; await fetchPlan(s.id); await propFiles(s.id, s.variant ?? 0, region); const g = objectsView.now?.whole(s.id, s.variant ?? 0, theme) ?? propGeometry(s.id, s.variant ?? 0, theme), st = theStage(), root = new THREE.Group(), mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material>(g, st.material), clay = new THREE.MeshLambertMaterial({ color: '#c9bfae', side: THREE.DoubleSide }), wire = new THREE.MeshBasicMaterial({ color: '#7fd0ff', wireframe: true }); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); if (!g.boundingBox) g.computeBoundingBox(); const size = g.boundingBox!.getSize(new THREE.Vector3());
   const shown: Shown = { tris: (g.index?.count ?? g.getAttribute('position').count) / 3, points: g.getAttribute('position').count, bones: [], height: size.y, width: Math.max(size.x, size.z), clips: [], moves: [], level: 0 }; return { root, shown, step(dt, l) { st.world.uTime.value += dt; mesh.material = l.wire ? wire : l.clay ? clay : st.material; }, free() { clay.dispose(); wire.dispose(); } };
 }
 async function sceneOf(s: Subject): Promise<Scene> {

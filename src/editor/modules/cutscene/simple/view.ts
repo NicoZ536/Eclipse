@@ -44,7 +44,7 @@ export function shell(ed: Editor, o: ShellOptions): Shell {
   // ---- Karten
   const tools: CardTools = { go, prompt, show: (id) => col.show(id) }, col = column(ed, tools); let carded = '';
   const home = () => { const to = slot.host?.isConnected ? slot.host : el; if (col.el.parentElement !== to) to.append(col.el); el.classList.toggle('beside', to === el && cards().length > 0); slot.host?.classList.toggle('used', !!ed.id && kept.look === 'einfach'); };
-  const drawCards = () => { const id = kept.look === 'einfach' ? ed.id : null; home(); col.el.hidden = !id; if (!ed.id) { if (carded) { carded = ''; prompt(null); col.close(); } return; } if (!id || ed.busy) return; if (carded !== id) { carded = id; go(() => col.open()); } else col.draw(); };
+  const drawCards = () => { const id = kept.look === 'einfach' ? ed.id : null; home(); col.el.hidden = !id; /* In „Genau“ gehört das Bild wieder den Griffen dort: offene Karten hielten es sonst fest */ if (!id) { if (carded) { carded = ''; prompt(null); col.close(); } return; } if (ed.busy) return; if (carded !== id) { carded = id; go(() => col.open()); } else col.draw(); };
 
   // ---- Umschalter
   const set = (look: Look) => { if (look === kept.look) return; sizes(); kept.look = look; write(kept); const p = ed.part; if (p && ed.id && look === 'einfach') { /* Was es nur in „Genau“ einzustellen gibt, darf hier nicht unsichtbar weiterwirken */ p.range = null; p.loop = false; p.speed = 1; p.sound = p.frame = true; p.free = false; if (p.format !== 'wide') o.wide(); } o.changed(); };
