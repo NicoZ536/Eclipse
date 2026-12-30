@@ -28,7 +28,7 @@ interface Row { id: number; sum: string; name: string; lines: string; state: Rel
 const COLS = 'id, sum, name, lines, state, findings, counts, maps, files, bytes, created_at, created_by, build, checked_at, first_at, last_at, ended_at, note_nr, note_on';
 const brief = (r: Row): ReleaseBrief => ({ id: r.id, sum: r.sum, name: r.name, lines: JSON.parse(r.lines), state: r.state, findings: JSON.parse(r.findings), sections: JSON.parse(r.counts), files: (JSON.parse(r.files) as unknown[]).length, bytes: r.bytes, createdAt: r.created_at, by: r.created_by, build: r.build, checkedAt: r.checked_at, maps: JSON.parse(r.maps), firstAt: r.first_at, lastAt: r.last_at });
 export interface ReleaseStand { active: number | null; before: number | null; probe: number | null; plan: { id: number; at: number } | null; off: boolean }
-/** Was der Hauptfaden braucht, um eine Fassung auszuliefern */ export interface Served { id: number; sum: string; body: Uint8Array; build: string; state: ReleaseState; files: string[]; nr: number; lines: string[] }
+/** Was der Hauptfaden braucht, um eine Fassung auszuliefern */ export interface Served { id: number; sum: string; body: Uint8Array; build: string; state: ReleaseState; files: string[]; nr: number; lines: string[]; will?: number }
 export interface Verdict { sum: string; body: Uint8Array | null; findings: ReleaseFinding[]; counts: Record<string, number>; files: ReleaseFile[]; bytes: number; maps: string[] }
 
 export class Releases {
@@ -74,7 +74,8 @@ export class Releases {
   content(id: number): { sections: Record<string, object>; files: ReleaseFile[] } { const r = this.db.get<{ body: Uint8Array | null; files: string }>('SELECT body, files FROM releases WHERE id=?', id); if (!r?.body) throw FAULT.missing(); return { sections: (JSON.parse(gunzipSync(r.body).toString('utf8')) as ContentFile).sections, files: JSON.parse(r.files) }; }
   /** Regeln einer Summe, für den Helfer und die Hallen; null = gibt es nicht (mehr) */
   sections(sum: string): Record<string, object> | null { const r = this.db.get<{ body: Uint8Array | null }>('SELECT body FROM releases WHERE sum=? AND body IS NOT NULL ORDER BY id DESC LIMIT 1', sum); return r?.body ? (JSON.parse(gunzipSync(r.body).toString('utf8')) as ContentFile).sections : null; }
-  served(id: number): Served { const r = this.row(id), b = this.db.get<{ body: Uint8Array | null }>('SELECT body FROM releases WHERE id=?', id)!.body; if (!b) throw FAULT.missing(); return { id, sum: r.sum, body: b, build: r.build, state: r.state, files: this.names(r), nr: r.note_nr, lines: JSON.parse(r.lines) }; }
+  /** `base`: nennt zugleich die Nummer, die sie beim Veröffentlichen bekäme (`will`) */
+  served(id: number, base?: number): Served { const r = this.row(id), b = this.db.get<{ body: Uint8Array | null }>('SELECT body FROM releases WHERE id=?', id)!.body; if (!b) throw FAULT.missing(); return { id, sum: r.sum, body: b, build: r.build, state: r.state, files: this.names(r), nr: r.note_nr, lines: JSON.parse(r.lines), ...(base === undefined ? {} : { will: this.numberFor(r, base) }) }; }
   private names(r: Row): string[] { return (JSON.parse(r.files) as ReleaseFile[]).map((f) => { const t = this.db.get<{ type: string }>('SELECT type FROM release_files WHERE sha=?', f.sha); return `${f.sha}.${t?.type ?? 'bin'}`; }); }
   /** Abgelöste Fassungen, die offene Seiten noch spielen: Summe → Dateien und bis wann */
   lingering(): { sum: string; body: Uint8Array; files: string[]; until: number }[] { const active = this.stand().active; return this.db.all<Row & { body: Uint8Array }>(`SELECT ${COLS}, body FROM releases WHERE ended_at>? AND body IS NOT NULL ORDER BY ended_at DESC LIMIT 5`, this.now() - LINGER).filter((r) => r.id !== active).map((r) => ({ sum: r.sum, body: r.body, files: this.names(r), until: r.ended_at + LINGER })); }
@@ -84,12 +85,14 @@ export class Releases {
 
   // ------------------------------------------------------------ Wechsel
   private set(what: string, ...a: (number | null)[]) { this.db.run(`UPDATE release_state SET ${what} WHERE slot=1`, ...a); }
+  /** Nummer, unter der diese Fassung in den Patchnotes steht oder beim Veröffentlichen stehen wird */
+  private numberFor(r: Row, base: number): number { const last = this.db.get<{ n: number | null }>('SELECT max(note_nr) n FROM releases WHERE note_nr>=? AND note_nr<?', base, base + 1)!.n ?? base; return r.note_nr || Math.round(last * 100 + 1) / 100; }
   /** Macht diese Fassung zur laufenden. `base`: jüngste Nummer der Patchnotes dieses Programms */
   publish(id: number, who: string, base: number): void {
     this.db.tx(() => {
       const r = this.row(id), t = this.now(), s = this.stand(); if (r.state !== 'good') throw FAULT.request(); if (s.active === id) return;
       // 83 → 83,01 → 83,02: Die Nummern eines Programms steigen immer, auch über Zurückgenommenes hinweg
-      const last = this.db.get<{ n: number | null }>('SELECT max(note_nr) n FROM releases WHERE note_nr>=? AND note_nr<?', base, base + 1)!.n ?? base, nr = r.note_nr || Math.round(last * 100 + 1) / 100;
+      const nr = this.numberFor(r, base);
       if (s.active !== null) this.db.run('UPDATE releases SET ended_at=? WHERE id=?', t, s.active); this.db.run('UPDATE releases SET first_at=CASE WHEN first_at=0 THEN ? ELSE first_at END, last_at=?, note_nr=?, note_on=1 WHERE id=?', t, t, nr, id);
       // Eine Fassung steht nur einmal auf dem Weg: Wird eine frühere erneut veröffentlicht, führt „Zurücknehmen“ zu der, die eben noch lief.
       this.db.run('DELETE FROM release_path WHERE release=?', id); this.db.run('INSERT INTO release_path (release) VALUES (?)', id); this.set('active=?, off=0, starts=0', id); if (s.plan?.id === id) this.set('plan=NULL, plan_at=0'); if (s.probe === id) this.set('probe=NULL'); this.note(who, 'veröffentlicht', id, r.name);

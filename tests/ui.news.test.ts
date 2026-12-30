@@ -4,7 +4,7 @@ import '../src/sim/content';
 import { LATEST_NOTE, PATCH_NOTES as RECENT, olderNotes, unreadNotes } from '../src/data/patchnotes';
 import { trueHeight, type Glass } from '../src/input/viewport';
 import { defaultSettings, newProfile } from '../src/meta/profile';
-import { newsDue, noteDate } from '../src/ui/panels/news';
+import { newsDue, noteDate, noteTitle } from '../src/ui/panels/news';
 
 const PATCH_NOTES = [...RECENT, ...(await olderNotes.whole())];
 
@@ -38,4 +38,8 @@ describe('Höhe der Spielfläche auf dem iPhone', () => {
     expect(trueHeight(g({}))).toBeNull(); expect(trueHeight(g({ w: 852, h: 393 }))).toBeNull(); /* Tastatur */ expect(trueHeight(g({ h: 520 }))).toBeNull(); /* Safari mit Leisten */ expect(trueHeight(g({ app: false, h: 745 }))).toBeNull();
     /* anderes Gerät */ expect(trueHeight(g({ ios: false, h: 793 }))).toBeNull(); /* geteiltes iPad */ expect(trueHeight(g({ w: 507, h: 980, screenW: 820, screenH: 1180 }))).toBeNull();
   });
+});
+
+describe('Überschrift eines Updates', () => {
+  it('eine Testfassung nennt die Nummer, unter der sie erscheinen wird', () => { const mark = { nr: 85.99, probe: 'a', will: 85.01 }; expect(noteTitle(85.99, mark)).toBe('Testfassung zu Update 85,01'); expect(noteTitle(85, mark)).toBe('Update 85'); expect(noteTitle(85.01, { nr: 85.01 })).toBe('Update 85,01'); expect(noteTitle(85.01, null)).toBe('Update 85,01'); });
 });

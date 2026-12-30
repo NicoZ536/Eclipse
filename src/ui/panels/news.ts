@@ -1,4 +1,6 @@
 import type { AppApi } from '../../contracts/app';
+import type { ContentMark } from '../../contracts/release';
+import { pageMark } from '../../pack/release/mark';
 import { LATEST_NOTE, PATCH_NOTES, olderNotes, unreadNotes, type PatchNote } from '../../data/patchnotes';
 import type { Ui, View } from '../core/ctx';
 import { h } from '../core/dom';
@@ -9,7 +11,10 @@ import '../styles/news.css';
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 /** „2026-12-23“ → „23. Dezember 2026“, unabhängig von Zeitzone und Sprache des Geräts */
 export const noteDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return `${d}. ${MONTHS[m! - 1]} ${y}`; };
-const article = (n: PatchNote) => h('article.news-note', h('header', h('h3', `Update ${String(n.nr).replace('.', ',')}`), h('time', { datetime: n.date }, noteDate(n.date))), h('ul', n.lines.map((l) => h('li', l))));
+const told = (nr: number) => String(nr).replace('.', ',');
+/** Eine Testfassung trägt eine eigene hohe Nummer, damit ihre Neuigkeiten bei jedem Test erscheinen. Zu lesen ist, wozu sie gehört. */
+export const noteTitle = (nr: number, mark: Pick<ContentMark, 'nr' | 'probe' | 'will'> | null = pageMark()) => (mark?.probe && mark.nr === nr && mark.will ? `Testfassung zu Update ${told(mark.will)}` : `Update ${told(nr)}`);
+const article = (n: PatchNote) => h('article.news-note', h('header', h('h3', noteTitle(n.nr)), h('time', { datetime: n.date }, noteDate(n.date))), h('ul', n.lines.map((l) => h('li', l))));
 /** `older` wählt aus den nachgeladenen Fassungen; bis sie da sind, steht darunter ein Hinweis */
 function sheet(list: readonly PatchNote[], older?: (all: readonly PatchNote[]) => readonly PatchNote[]): HTMLElement {
   const el = h('div.news', list.map(article)); if (!older) return el;
