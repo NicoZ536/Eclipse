@@ -2,6 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { plainName, refuse, sniff, svgFault } from '../src/editor/modules/assets/check';
 import { boxOf, convertGlb, palette, readGlb } from '../src/editor/modules/assets/game/convert';
+import { catalogue } from '../src/editor/modules/assets/catalog';
+import { Dir } from '../src/editor/modules/assets/directory';
+import { EFFECTS, folkLabel, PROPS, propLabel, SYMBOLS } from '../src/editor/modules/assets/labels';
+import type { AssetStore } from '../src/editor/modules/assets/store';
+import { Thumbs } from '../src/editor/modules/assets/thumbs';
 import { parseAssets } from '../src/editor/modules/assets/transfer';
 import { decodeModel } from '../src/render/imported/format';
 
@@ -31,4 +36,10 @@ describe('Modelle umrechnen', () => {
     const w = out.skinWeight!; for (let i = 0; i < w.length; i += 4) expect(w[i]! + w[i + 1]! + w[i + 2]! + w[i + 3]!).toBeGreaterThan(0.98);
   });
   it('weist fremde und alte Fassungen ab', async () => { await expect(readGlb(text('kein GLB, nur Text hier drin'))).rejects.toThrow(/keine GLB/); const v1 = new Uint8Array(24); new DataView(v1.buffer).setUint32(0, 0x46546c67, true); v1[4] = 1; await expect(readGlb(v1)).rejects.toThrow(/2\.0/); });
+});
+describe('Bestand', () => {
+  const store = { files: {}, usedBy: () => [] } as unknown as AssetStore, file = (p: string) => ({ p, n: 10, h: p }), list = catalogue(new Dir({ files: [file('public/andenken/bild_1.webp'), file('public/icons/emblem.svg'), file('public/audio/sfx/slam_2.mp3'), file('public/audio/music/woods_kampf.mp3'), file('src/ui/panels/stations/portraits/hero_shade.webp')], sources: [], words: {}, patterns: [], texts: {}, effects: {} } as unknown as ConstructorParameters<typeof Dir>[0]), store, null), of = (p: string) => list.find((e) => e.path?.includes(p))!;
+  it('nennt gesperrte Aufnahmen nur als gesperrt: kein Verweis zum Ziehen, keine Adresse', () => { const e = of('andenken'); expect(e).toMatchObject({ shy: true, cat: 'other', name: 'Private Aufnahme' }); expect(e.item.ref).toBe(''); expect(Thumbs.prototype.url.call({ store }, e)).toBeUndefined(); });
+  it('gibt Dateien deutsche Namen und behält die Kennung zum Suchen', () => { expect(of('slam').name).toBe('Wuchtschlag auf den Boden 2'); expect(of('slam').find).toContain('slam'); expect(of('emblem').name).toBe('Emblem'); expect(of('hero_shade').name).toBe('Held: Schattenläufer'); });
+  it('Requisiten, Leute, Symbole, Effekte', () => { expect(propLabel('i_apples_0')).toBe('Äpfel 1'); expect(propLabel('r_moonwood_x')).toBe('Vorkommen: Mondholz, abgebaut'); expect(propLabel('quatsch')).toBeUndefined(); expect(folkLabel('npc_woodcutter_fisher2_sit')).toBe('Fischer 3, sitzend'); expect(folkLabel('npc_berta')).toBe('Berta'); for (const t of [PROPS, SYMBOLS, EFFECTS]) for (const [k, v] of Object.entries(t)) { expect(k).toMatch(/^[a-z0-9_]+$/); expect(v.length, k).toBeGreaterThan(2); } });
 });

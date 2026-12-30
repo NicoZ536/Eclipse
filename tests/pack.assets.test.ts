@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ASSET_PART, type AssetEntry, joinAsset, kindOfPath, neededFiles, shape, splitAsset } from '../src/pack/shape/assets';
+import { ASSET_PART, type AssetEntry, joinAsset, isPrivatePath, kindOfPath, neededFiles, shape, splitAsset } from '../src/pack/shape/assets';
+import { addressOfPath } from '../src/pack/view/assets';
 
 const entry = (id: string, kind: AssetEntry['kind'] = 'image'): AssetEntry => ({ name: id, kind, mime: 'x/y', ext: 'png', bytes: 3, parts: [id], info: {} });
 const TALLA = 'src/ui/panels/stations/portraits/npc_talla.webp', LOST = 'src/render/imported/data/lost.bin';
@@ -20,5 +21,9 @@ describe('Abschnitt Dateien', () => {
     const files = { 'bild-1': entry('bild-1'), 'ton-1': { ...entry('ton-1', 'sound'), parts: ['ton-1', 'ton-1-1'] }, 'frei-1': entry('frei-1'), 'stoff-1': entry('stoff-1') };
     const r = neededFiles({ assets: { files, swaps: { [TALLA]: 'asset:bild-1' } }, sounds: { ...{ buses: {}, rooms: {}, ducks: {}, dynamics: {} }, sounds: { slam: { files: [{ ref: 'asset:ton-1' }, { ref: 'sfx/slam_1.mp3' }] }, bow: { files: [{ ref: 'asset:weg-1' }] } } }, materials: { wand: { bild: 'asset:stoff-1' } } });
     expect(r.files.map((f) => f.id).sort()).toEqual(['bild-1', 'stoff-1', 'ton-1']); expect(r.files.find((f) => f.id === 'ton-1')).toMatchObject({ docs: ['ton-1', 'ton-1-1'], usedBy: ['slam'] }); expect(r.missing).toEqual([{ id: 'weg-1', usedBy: ['bow'] }]); expect(neededFiles({})).toEqual({ files: [], missing: [] });
+  });
+  it('hält private Aufnahmen gesperrt: nicht austauschen, nicht als Ersatz, nicht ins Projekt', () => {
+    for (const p of ['public/andenken/bild_1.webp', 'andenken/x.png', 'public/andenken']) { expect(isPrivatePath(p), p).toBe(true); expect(kindOfPath(p), p).toBeNull(); expect(addressOfPath(p), p).toBeUndefined(); } expect(isPrivatePath('public/icons/emblem.svg')).toBe(false);
+    expect(() => shape.check({ files: { 'bild-1': entry('bild-1') }, swaps: { 'public/andenken/bild_1.webp': 'asset:bild-1' } })).toThrow(/nicht austauschen/); expect(() => shape.check({ files: {}, swaps: { 'public/icons/emblem.svg': 'public/andenken/bild_1.webp' } })).toThrow(/fehlt/);
   });
 });

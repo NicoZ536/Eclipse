@@ -24,6 +24,8 @@ Die Aufnahmen von Kuschel und Gizmo (`cat_*`) lassen sich anhören und in der La
 ### Dateien
 Links Arten und Favoriten (schmal: Auswahlliste), in der Mitte Kacheln oder Liste, rechts Vorschau und Angaben. Suche über Namen, Kennung und Pfad; Filter für unbenutzte und ausgetauschte Dateien.
 
+- **Namen:** Bauteile, Symbole, Effekte und Klänge tragen deutsche Namen, die Kennung steht darunter; die Suche findet beides (`labels.ts`, `audio/names.ts`).
+- **Gesperrt:** Private Aufnahmen (`public/andenken`) stehen ganz am Ende und nur als Schloss. Der Editor zeigt sie nicht, tauscht sie nicht, gibt sie nicht aus; der Abschnitt `assets` lehnt solche Pfade ab.
 - **Vorschau:** Modelle ziehen zum Drehen, Rad zum Nähern, Drahtgitter, Knochen, Bewegungen; *Im Spiel* (mit Stich und Linien) oder rohe *Datei*. Klänge mit Wellenform, Schriften mit Probetext.
 - **Angaben:** Größe roh und übertragen, Maße, Dreiecke, Länge, Lautheit; Verwendung mit Datei und Zeile. Klick auf eine Quelltextdatei zeigt umgekehrt, was sie benutzt.
 - **Ersetzen:** *Eigene Datei …*, *Andere aus dem Spiel …* oder Datei auf die Vorschau ziehen. *Original zurück* stellt sie wieder her.
