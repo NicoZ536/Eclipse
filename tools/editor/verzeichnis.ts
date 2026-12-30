@@ -14,7 +14,7 @@ export interface DirFile {
   /** Bild: Maße */ i?: [w: number, h: number]; /** Klang: Dauer s, Lautheit LUFS, Spitze dBTP, Hauptton Hz; null = nicht gemessen */ s?: [dur: number, lufs: number | null, peak: number | null, tone: number | null];
   /** Modell: Dreiecke nah, Spielansicht, fern; Punkte, Knochen, Farbflächen, Höhe in m */ m?: { t: [number, number, number]; v: number; b: number; l: number; y: number; k: string };
 }
-export interface Directory { files: DirFile[]; /** Quelltexte */ sources: string[]; /** Name → Fundstellen als Paare aus Nummer des Quelltexts und Zeile; `*` vorn: aus einem zusammengesetzten Namen */ words: Record<string, number[]>; patterns: Record<string, number[]> }
+export interface Directory { files: DirFile[]; /** Quelltexte */ sources: string[]; /** Name → Fundstellen als Paare aus Nummer des Quelltexts und Zeile; `*` vorn: aus einem zusammengesetzten Namen */ words: Record<string, number[]>; patterns: Record<string, number[]>; /** Klang → wozu er da ist und was ihn auslöst, aus tools/audio */ texts: Record<string, [what: string, trigger: string]> }
 export const VIRTUAL = 'virtual:editor-verzeichnis';
 
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -68,7 +68,9 @@ export function buildDirectory(root: string): Directory {
     for (const [w, l] of found.words) if (names.has(w)) { note(words, w, s, l); any = true; }
     if (p.startsWith('src/audio/') || p.startsWith('src/film/')) for (const [t, l] of found.templates) { const re = patternOf(t); if (re) for (const n of sounds) if (re.test(n)) { note(patterns, n, s, l); any = true; } } if (any) sources.push(p); else for (const o of [words, patterns]) for (const k in o) if (o[k]![o[k]!.length - 2] === s) delete o[k];
   }
-  return { files, sources, words, patterns };
+  const texts: Record<string, [string, string]> = {}; for (const f of readdirSync(join(root, 'tools/audio/listen')).sort()) for (const [n, v] of Object.entries(JSON.parse(readFileSync(join(root, 'tools/audio/listen', f), 'utf8')) as Record<string, { zweck?: string; ausloeser?: string }>)) if (v?.zweck) texts[n] = [v.zweck, v.ausloeser ?? ''];
+  const film = JSON.parse(readFileSync(join(root, 'tools/audio/film.json'), 'utf8')) as { takes: { speaker: string; segments: [string, number, string][] }[] }; for (const t of film.takes) for (const [file, , text] of t.segments) texts[file] = [text.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(), `Film, gesprochen von ${t.speaker}`];
+  return { files, sources, words, patterns, texts };
 }
 
 export function assetDirectory(): Plugin {
