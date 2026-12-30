@@ -9,11 +9,12 @@ import { propCategory, propName } from '../scene/names';
 import { applies, debug, fire, forget, peek, resumeScript, stateOf, stepScript, type Task } from '../../../pack/scripting/run';
 import { GATE_LOOKS, SWITCH_LOOKS } from '../../../pack/scripting/furnish';
 import { nameOfRef, spotOf } from '../../../pack/scripting/refs';
+import { startable } from '../../../pack/scripting/owners';
 import { checkForeign } from '../../../pack/scripting/links';
 import { stageOf } from '../../../pack/sim/scene/place';
 import { MADE } from '../../../pack/shape/scene';
 import { checkLinks, type NodeFinding } from '../../../pack/sim/scripts';
-import type { Script, ScriptFn, ScriptNode, ScriptPlace, ScriptsData } from '../../../pack/shape/scripts';
+import type { OwnerKindId, Script, ScriptFn, ScriptNode, ScriptPlace, ScriptsData } from '../../../pack/shape/scripts';
 import { recipeIds } from '../../../render/fx/recipes/named';
 import type { Kit } from '../../game/kit';
 import { ALLTAG } from './alltag';
@@ -25,9 +26,10 @@ export interface NodeMeta { type: string; title: string; group: Group; hint: str
 export interface Choice { value: string; label: string }
 /** Objekt des Szenen-Editors in der laufenden Szene */ export interface SceneChoice extends Choice { kind: string; note: string }
 /** `graph`: Funktion, Baum oder leer für den Hauptablauf */
-export type Trace = { kind: 'wire'; script: string; wire: number; graph: string; key: string } | { kind: 'halt'; script: string; node: string; graph: string; flat: string; key: string } | { kind: 'note'; script: string; key: string; node: string; graph: string; text: string; time: number } | { kind: 'step'; script: string; graph: string; node: string; key: string } | { kind: 'fault'; script: string; node: string; text: string };
+export type Trace = { kind: 'wire'; /** Baustein oder Ast, bei dem sie ankommt */ to: string; script: string; wire: number; graph: string; key: string } | { kind: 'halt'; script: string; node: string; graph: string; flat: string; key: string } | { kind: 'note'; script: string; key: string; node: string; graph: string; text: string; time: number } | { kind: 'step'; script: string; graph: string; node: string; key: string } | { kind: 'fault'; script: string; node: string; text: string };
 export interface ScriptStatus { /** gilt in dieser Welt */ here: boolean; running: boolean; dead: string | null; /** steht vor diesem Baustein */ at: string | null; /** wartende Abläufe */ waiting: number; vars: Record<string, string> }
 export interface ScriptingPart {
+  /** Beginnt eine Blaupause für diese Art Besitzer von selbst? */ startable(kind: OwnerKindId): boolean;
   readonly nodes: readonly NodeMeta[]; readonly groups: Record<string, string>; readonly gateLooks: readonly (readonly [string, string])[]; readonly switchLooks: readonly (readonly [string, string])[];
   list(id: ListId): Choice[]; /** `sections`: der übrige Inhalt des Projekts, für Verweise dorthin */ check(s: Script, sections: Record<string, unknown>, data?: ScriptsData): NodeFinding[];
   /** Anschlüsse eines Bausteins, auch veränderliche; `fn` = Funktion, in der er steht */ ports(n: Pick<ScriptNode, 'type' | 'values'>, s: Script, data: ScriptsData, fn?: ScriptFn): Ports | null; /** Liste eines Pakets oder dieser Blaupause */ choices(id: string, s: Script, data: ScriptsData): ListItem[] | null;
@@ -53,7 +55,7 @@ export default (kit: Kit): ScriptingPart => {
   const FILMS: Choice[] = [['kette', 'Anfangsfilm'], ['laterne', 'Rettung mit der Laterne'], ['k_woods', 'Ende der Wälder'], ['k_valtheris', 'Ende von Valtheris'], ['k_sanctum', 'Ende des Heiligtums'], ['k_ashlands', 'Ende der Aschelande'], ['k_citadel', 'Schlussfilm'], ['f_open', 'Auftakt der Frostkrone'], ['f_close', 'Abschluss der Frostkrone'], ['f_sands', 'Ende der Wüste'], ['u_close', 'Abschluss der Unterstadt'], ['m_close', 'Schlussbild im Morgen'], ...LATE_FILMS.map((f) => [f, `Zwischenfilm ${f}`] as const)].map(([value, text]) => ({ value: value!, label: text! }));
   const cache = new Map<ListId, Choice[]>(), make = (id: ListId): Choice[] => { switch (id) { case 'enemies': return named(r.Enemies.all()); case 'elites': return named(r.EliteMods.all()); case 'statuses': return named(r.Statuses.all()); case 'abilities': return named(r.Abilities.all()); case 'regions': return [{ value: 'hub', label: 'Zuflucht' }, ...named(r.Regions.all())]; case 'elements': return ELEMENTS.map((e) => ({ value: e, label: ELEMENT[e] ?? e })); case 'resources': return RESOURCE_IDS.map((e) => ({ value: e, label: RESOURCE[e] ?? label(e) })); case 'rarities': return Object.entries(RARITY).map(([value, text]) => ({ value, label: text })); case 'sounds': return plain(Object.keys(MANIFEST.sfx)); case 'music': return plain(Object.keys(MANIFEST.music)); case 'fx': return plain(recipeIds()); case 'films': return FILMS; case 'speakers': return NPCS.map((n) => ({ value: n.id, label: n.name })); default: return []; } };
   const listen = () => { debug.watch = ear || stops.size ? { before(script, t: Task, place, key) { if (trail) ear?.({ kind: 'step', script: place.script || script, graph: place.graph, node: place.node, key }); if (!stops.has(`${place.script || script}/${place.node}`)) return false; kit.clock.paused = true; ear?.({ kind: 'halt', script, node: place.node, graph: place.graph, flat: t.n, key }); return true; },
-    passed(script, _wire, place, key) { ear?.({ kind: 'wire', script: place.script || script, wire: place.wire, graph: place.graph, key }); }, fault(script, node, text) { ear?.({ kind: 'fault', script, node, text }); },
+    passed(script, _wire, place, key, to) { ear?.({ kind: 'wire', to, script: place.script || script, wire: place.wire, graph: place.graph, key }); }, fault(script, node, text) { ear?.({ kind: 'fault', script, node, text }); },
     note(script, key, place, text) { ear?.({ kind: 'note', script, key, node: place.node, graph: place.graph, text, time: kit.world?.state.time ?? 0 }); },
     spent(script, _key, ms, nodes) { let c = spent.get(script); if (!c) spent.set(script, (c = { ms: 0, nodes: 0, most: 0, steps: 0 })); c.ms += ms; c.nodes += nodes; c.most = Math.max(c.most, nodes); } } : null; };
   /** Bei angehaltener Uhr holt niemand die Ereignisse ab: Was ein Einzelschritt auslöst, soll trotzdem gleich zu sehen und zu hören sein. */ const deliver = () => (kit.session as unknown as { collect(): void } | null)?.collect();
@@ -86,7 +88,7 @@ export default (kit: Kit): ScriptingPart => {
   const cm = (v: number) => Math.round(v * 100) / 100, LOOK = new Map(GATE_LOOKS);
   const FIXED: Record<string, string> = { '': 'niemand', trigger: 'Auslöser', self: 'dieses hier (ich)', owner: 'mein Besitzer', players: 'alle Spieler', companions: 'Begleiter', enemies: 'alle Gegner', boss: 'der Boss', near_enemy: 'nächster Gegner', near_player: 'nächster anderer Spieler', near_gate: 'nächstes Tor', near_thing: 'nächstes Objekt', start: 'Startplatz', arena: 'Bossarena', goal: 'Ziel des Wegweisers' };
   return {
-    nodes, groups: GROUPS, gateLooks: GATE_LOOKS, switchLooks: SWITCH_LOOKS, stops,
+    startable, nodes, groups: GROUPS, gateLooks: GATE_LOOKS, switchLooks: SWITCH_LOOKS, stops,
     list(id) { let l = cache.get(id); if (!l) cache.set(id, (l = make(id))); return l; }, ports: (n, s, data, fn) => portsOf(n, { script: inherit(s, data.scripts), data, ...(fn ? { fn } : {}) }),
     choices(id, own, data) {
       const s = inherit(own, data.scripts), fns = (l: readonly ScriptFn[] | undefined, group: string) => (l ?? []).map((f) => ({ id: f.id, name: f.name, group, ...(f.hint ? { note: f.hint } : {}) })); switch (id) {
