@@ -19,7 +19,7 @@ export interface NetworkPart {
   /** Synchronisationstest: eigener Prüfstand je Leitung, unabhängig vom laufenden */ test(o?: Partial<Pick<TestOptions, 'players' | 'foes' | 'seconds' | 'seed' | 'progress'>> & { lines?: { label: string; line: LineSettings }[] }): Promise<SyncReport>; cancel(): void; readonly testing: boolean;
   /** Kennwerte je Mitspieler, für Prüfungen */ summary(): { name: string; status: string; ping: number; lag: number; own: number; others: number; up: number; down: number; drops: number; bad: number }[];
 }
-interface AppInner { session: unknown; screen: string; prolog?: { stop(): void }; line: { world: ClientSession | null }; quitToTitle(): void; enterRoom(s: ClientSession): void }
+interface AppInner { session: unknown; screen: string; prolog?: { stop(): void }; line: { world: ClientSession | null; status: string; ping: number }; quitToTitle(): void; enterRoom(s: ClientSession): void }
 /** So viel Rechenzeit je Bild darf der Prüfstand höchstens nehmen, ms */ const BUDGET = 14;
 
 /** Netzwerk-Prüfstand im Spielrahmen. Er läuft neben dem Spiel und hat keinerlei Verbindung nach außen: Beide Enden jeder Leitung liegen in diesem Fenster. */
@@ -29,11 +29,11 @@ export default (kit: Kit): NetworkPart => {
   const kinds = (r: RegionId) => kit.registry.Regions.find(r)?.enemies.map((e) => e.id as string), prepare: Bench['o']['prepare'] = (map, spec) => { kit.pack.map(map, spec); for (const edit of kit.mapEdits.values()) edit(map, spec); };
   const live = () => shown?.client && app().session === shown.client;
   const frame = ({ dt }: { dt: number }) => {
-    if (!bench) return; for (const s of bench.seats) s.shown = s === shown && !!live(); if (shown && !moving && !live()) { leave(); return; } // die Szene wurde von anderer Stelle gewechselt
+    if (!bench) return; for (const s of bench.seats) s.shown = s === shown && !!live(); if (shown) { const l = app().line; l.status = shown.status; l.ping = shown.line.ping; /* die Verbindungsanzeige des Spiels gilt dem gezeigten Mitspieler */ } if (shown && !moving && !live()) { leave(); return; } // die Szene wurde von anderer Stelle gewechselt
     const held = part.paused || (live() && kit.clock.paused); if (held) { acc = 0; for (; owed > 0; owed--) bench.step(); return; } acc = Math.min(acc + dt * part.speed, 0.25 * Math.max(1, part.speed)); const from = performance.now(); while (acc >= TICK) { acc -= TICK; bench.step(); if (performance.now() - from > BUDGET) { acc = 0; break; } }
   };
   /** Nimmt die Umleitung an der gezeigten Welt wieder weg */
-  const leave = () => { const c = shown?.client as (ClientSession & Record<string, unknown>) | null | undefined; if (c) for (const k of ['update', 'drain', 'dispose', 'command']) delete c[k]; if (shown) { shown.shown = false; shown.out = []; } app().line.world = null; shown = null; };
+  const leave = () => { const c = shown?.client as (ClientSession & Record<string, unknown>) | null | undefined; if (c) for (const k of ['update', 'drain', 'command']) delete c[k]; /* `dispose` bleibt stumm: Gleich verabschiedet sich das Spiel von dieser Welt, sie gehört aber weiter dem Prüfstand */ if (shown) { shown.shown = false; shown.out = []; } const l = app().line; l.world = null; l.status = 'off'; l.ping = 0; shown = null; };
   const until = (ok: () => boolean) => new Promise<void>((done, no) => { const from = performance.now(), t = setInterval(() => { if (ok()) { clearInterval(t); done(); } else if (performance.now() - from > 60_000) { clearInterval(t); no(new Error('Die Welt des Mitspielers wurde nicht rechtzeitig fertig.')); } }, 50); });
 
   const part: NetworkPart = {

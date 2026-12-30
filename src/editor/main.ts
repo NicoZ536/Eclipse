@@ -54,7 +54,7 @@ async function start() {
   const status = h('footer.ed-status'), last = h('button', { type: 'button', title: 'In der Konsole ansehen', onclick: () => { if (dock.has('console')) dock.open('console'); } }), about = h('span'), store = h('span.ed-dim'); status.append(about, store, h('span.ed-grow'), last);
   const drawStatus = () => { about.textContent = `${project.name}${project.dirty ? ' •' : ''}`; about.title = project.dirty ? 'Ungespeicherte Änderungen' : 'Gespeichert'; document.title = `${project.dirty ? '• ' : ''}${project.name} · Debugging-Modus`; }; project.bus.on('state', drawStatus); drawStatus(); store.textContent = access.remote ? 'Ablage: Server und dieser Rechner' : 'Ablage: nur dieser Rechner';
   logs.on((l) => { last.textContent = l ? l.text : ''; last.className = l?.level ?? ''; });
-  clear(root, bar, toolbar, dock.el, status); drawTools(); layouts.start(); keys.attach(window); game.bus.on('mode', drawTools);
+  clear(root, bar, toolbar, dock.el, status); root.append(viewport.stage); /* in derselben Ebene wie die Fenster: Sonst läge das Bild des Spiels über jedem schwebenden */ drawTools(); layouts.start(); keys.attach(window); game.bus.on('mode', drawTools);
 
   // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
   const send = (id: string) => game.kit?.pack.set(id, project.raw<object>(id)); project.bus.on('section', (e) => send(e.id)); game.bus.on('ready', () => { for (const id of project.ids) send(id); });
