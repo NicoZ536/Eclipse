@@ -3,6 +3,7 @@ import type { Tone } from '../../../contracts/sim';
 import type { Bank } from '../../../audio/bank';
 import type { BusName, Cue, LoopCue, Part, Point } from '../../../audio/desk';
 import type { Ducking } from '../../../audio/ducking';
+import { infoOf } from '../../../audio/mix';
 import type { Reverb } from '../../../audio/reverb';
 import type { RoomClass, RoomMap } from '../../../audio/rooms';
 import type { Score } from '../../../audio/score';
@@ -21,7 +22,7 @@ export interface Engine {
   ctx: AudioContext | null; bank: Pick<Bank, 'has' | 'hasFile' | 'duration' | 'failed' | 'load' | 'pick' | 'bytes' | 'takes'> & { known: Map<string, unknown> }; desk: { duck: Ducking }; parts: Part[]; score: Score; rooms: RoomMap | null; lot: string; tape: { place(p: FilmPiece, b: AudioBuffer): void; live: Set<{ src: AudioBufferSourceNode }>; on: boolean } | null;
   mixer: { inputs: Record<BusName, GainNode>; bed: AudioNode; sliders: { air: GainNode }; music: GainNode; voice: GainNode; hall: GainNode; hallReturn: GainNode; duck: Ducking };
   player: { voices: Voice[]; again: boolean; play(c: Cue): boolean; ear: Point; stop(id: string, fade?: number): void; crowded(now: number, prio: number): boolean };
-  loops: { all: Map<string, LoopRun>; want(id: string, c: LoopCue): void; start(l: LoopRun, hold: boolean): void };
+  loops: { all: Map<string, LoopRun>; want(id: string, c: LoopCue): void; start(l: LoopRun, hold: boolean): void; stop(l: LoopRun): void };
   reverb: Omit<Reverb, 'load' | 'fit' | 'enter'> & { halls: { room: RoomClass; send: GainNode; out: GainNode }[]; done: { room: RoomClass; buffer: AudioBuffer }[]; now: { room: RoomClass } | null; map: unknown; free(h: unknown): void; load(m: RoomMap): Promise<void>; fit(r: RoomClass): void; enter(r: RoomClass): void };
   utter: UtterRun; preload: { key: string; ask(name: string, vital?: boolean): void; soon(name: string): boolean }; decks: { music?: DeckSide; ambience?: DeckSide };
   open(c: AudioContext): void; film(): unknown; unlock(): void; handle(e: unknown, g: GameSession): void; update(g: GameSession | null, s: ScreenId, dt: number): void; ui(n: string, v?: number): void; stir(n: { who?: string; what?: string }): void;
@@ -59,6 +60,15 @@ export class Grip {
   }
   private loops() {
     const l = this.e.loops, { want, start } = l; l.want = (id, c) => want.call(l, id, this.tune(c)); l.start = (r, hold) => { start.call(l, r, hold); if (r.live && this.edits.get(r.cue.name)?.loop === false) r.live.src.loop = false; };
+  }
+  /** Stand der laufenden Dauerklänge vor einer Änderung, für `follow` */
+  running(): { l: LoopRun; level: number; loop: readonly [number, number][]; edit: SoundEdit }[] { return this.wired ? [...this.e.loops.all.values()].filter((l) => l.live).map((l) => { const s = infoOf(l.cue.name); return { l, level: s.level, loop: s.loop ?? [], edit: this.edits.get(l.cue.name) ?? {} }; }) : []; }
+  /** Laufende Dauerklänge übernehmen eine Änderung sofort. Lautstärke und Schleife gehen im Lauf, ohne Aussetzer beim Ziehen; anderer Bus, andere Aufnahme und eine wieder eingeschaltete Schleife brauchen einen neuen Beginn. */
+  follow(was: ReturnType<Grip['running']>) {
+    for (const { l, level, loop, edit } of was) {
+      const v = l.live, now = this.edits.get(l.cue.name) ?? {}, s = infoOf(l.cue.name); if (!v) continue; if (now.bus !== edit.bus || JSON.stringify(now.files) !== JSON.stringify(edit.files) || (edit.loop === false && now.loop !== false)) { this.e.loops.stop(l); continue; }
+      v.base *= dbToGain(s.level - level); v.src.loop = now.loop !== false; const at = loop.findIndex(([a, b]) => Math.abs(a - v.src.loopStart) < 1e-3 && Math.abs(b - v.src.loopEnd) < 1e-3), next = s.loop?.[Math.max(0, at)]; if (next) [v.src.loopStart, v.src.loopEnd] = next;
+    }
   }
   private utter() {
     const u = this.e.utter, { pick, start } = u; let file: string | undefined;

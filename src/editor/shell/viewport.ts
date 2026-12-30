@@ -29,6 +29,8 @@ export class Viewport {
   }
   /** Verdeckt heißt durchsichtig, nicht `visibility: hidden`: Sonst hielte der Browser das Spiel an, und eine Szene, die hinter einem anderen Reiter startet, würde nie fertig. */
   private show(on: boolean) { const s = this.stage; s.style.visibility = 'visible'; s.style.opacity = on ? '1' : '0'; s.style.pointerEvents = on ? '' : 'none'; s.inert = !on; s.classList.toggle('away', !on); }
+  /** Holt das Bild nach vorn, wenn es verdeckt ist, etwa hinter der Startseite. Das Fenster `from`, in dem gerade gearbeitet wird, bleibt dabei sichtbar; ist es groß gestellt oder teilt es sich den Platz mit dem Bild, geht es vor. */
+  reveal(from: string) { const { dock } = this.ctx, seen = (id: string) => !!document.querySelector(`[data-panel="${id}"]`)?.isConnected; if (dock.big || seen('viewport')) return; const was = seen(from); dock.open('viewport'); if (was && !seen(from)) dock.open(from); }
   /** Legt den Rahmen genau über seinen Platz und verkleinert feste Bildgrößen auf das, was hineinpasst. */
   fit() {
     const p = this.place; if (!p?.isConnected) return; const own = p.getBoundingClientRect(), seen = p.closest('.ed-body')?.getBoundingClientRect() ?? own, /* nie über das Nachbarfenster hinaus */ r = { left: own.left, top: own.top, width: Math.max(0, Math.min(own.right, seen.right) - own.left), height: Math.max(0, Math.min(own.bottom, seen.bottom) - own.top) }, s = SIZES[this.size] ?? null, slim = !s && r.width > 0 && r.width < NARROW && r.height > r.width ? r.width / NARROW : 1, w = s?.w ?? Math.max(1, Math.round(r.width / slim)), hh = s?.h ?? Math.max(1, Math.round(r.height / slim)); this.zoom = s ? Math.min(1, r.width / w, r.height / hh) : slim; const f = this.ctx.game.frame.style;
