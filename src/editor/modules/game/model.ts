@@ -20,7 +20,8 @@ export const OWN_PANELS: ReadonlySet<string> = new Set(['start', 'game', 'game.t
 /** Gemeinsamer Stand der Fenster für Spielrahmen, Oberfläche, Steuerung, Texte und Ausgabe */
 export class Desk {
   readonly game: Section<GameData>; readonly menus: Section<MenusData>; readonly controls: Section<ControlsData>; readonly texts: Section<TextsData>;
-  readonly bus = new Bus<{ /** irgendein Abschnitt hat sich geändert */ data: void; /** Auswahl im Spielfeld oder Ding */ pick: void; /** eigenes Spiel ↔ Eclipse */ kind: boolean }>();
+  readonly bus = new Bus<{ /** irgendein Abschnitt hat sich geändert */ data: void; /** Auswahl im Spielfeld oder Ding */ pick: void; /** eigenes Spiel ↔ Eclipse */ kind: boolean; /** zeigt den Kopf des Spiels */ head: void }>();
+  /** Holt die innere Seite, die sonst erst mit dem Spielfeld entsteht (./index) */ open: () => Promise<Workshop> = () => Promise.reject(new Error('Die Werkstatt fehlt.')); /** Gibt das Spiel aus, sobald das Fenster dafür offen ist (./export) */ export: (() => Promise<void>) | null = null; /** Spielt oder bearbeitet (./field) */ play: ((how: 'edit' | 'level' | 'game') => Promise<void>) | null = null;
   level = ''; picked: readonly string[] = []; /** gewähltes Ding */ thing = ''; menu = ''; block: string | null = null; /** Innere Seite der Werkstatt, sobald eines ihrer Fenster offen war */ shop: Workshop | null = null; /** zweite innere Seite für den Fensterbaukasten */ shop2: Workshop | null = null; private was = false;
   constructor(readonly ctx: Ctx) {
     const { project } = ctx; this.game = project.section(gameShape); this.menus = project.section(menusShape); this.controls = project.section(controlsShape); this.texts = project.section(textsShape);

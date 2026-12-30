@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { OWN_LISTS, OWN_NODES, OWN_TARGETS, TONES } from '../../../../pack/game/nodes';
 import { OwnWorld } from '../../../../pack/game/world';
-import { checkOwnScript } from '../../../../pack/game/check';
+import { checkOwnGame, checkOwnScript } from '../../../../pack/game/check';
 import { presetCamera } from '../../../../pack/shape/controls';
 import type { Level } from '../../../../pack/shape/game';
 import { type Anchor, type Block, type Menu, type MenusData, blocksOf } from '../../../../pack/shape/menus';
@@ -13,6 +13,8 @@ import { MENU_CSS, MenuView, type MenuHost } from '../../../../pack/view/game/me
 import { type OwnPack, checkPack } from '../../../../pack/view/game/pack';
 import { PLAY_CSS, Player } from '../../../../pack/view/game/player';
 import { Stage } from '../../../../pack/view/game/stage';
+import type { ScriptingPart } from '../../scripting/game';
+import { ownPart } from './blocks';
 
 /** Kennung eines gewählten Exemplars; `start` = Startplatz, `path:<weg>:<punkt>` = Punkt eines Wegs */ export type Pick = string;
 export interface Moved { id: Pick; x: number; y: number; z: number }
@@ -25,7 +27,7 @@ export interface Workshop {
   play(pack: unknown, o: { level?: string; straight?: boolean; tell(e: { kind: string; text?: string; name?: string; won?: boolean }): void }): void; /** Inhalt im laufenden Spiel austauschen */ swap(pack: unknown): void; restart(): void; freeze(on: boolean): void; readonly player: Player | null;
   field(pack: unknown, level: string, ears: FieldEars): void; select(ids: readonly Pick[]): void; focus(): void; /** Geisterbild eines Dings unter dem Zeiger; null = fort */ hover(kind: string | null, x: number, y: number): { x: number; y: number; z: number } | null; snap: number;
   menus(pack: { menus: MenusData; colors: OwnPack['game']['info']['colors']; values: Record<string, string | number>; eclipse: boolean }, menu: string, devices: readonly Device[], ears: MenuEars): void; chosen(id: string | null): void; aim(x: number, y: number, what: Block | null): Drop | null; /** Übergang vorführen */ show(): void;
-  readonly nodes: typeof OWN_NODES; readonly lists: typeof OWN_LISTS; readonly targets: typeof OWN_TARGETS; readonly tones: typeof TONES; check: typeof checkOwnScript; stop(): void; tone(name: string): void;
+  readonly nodes: typeof OWN_NODES; readonly lists: typeof OWN_LISTS; readonly targets: typeof OWN_TARGETS; readonly tones: typeof TONES; check: typeof checkOwnScript; checkGame: typeof checkOwnGame; /** Bausteine und Fehlersuche für das Blaupausen-Fenster */ blocks(sections: () => Readonly<Record<string, unknown>>): ScriptingPart; stop(): void; tone(name: string): void;
 }
 const root = document.getElementById('spiel')!, RAD = Math.PI / 180, round = (v: number, s: number) => (s ? Math.round(v / s) * s : Math.round(v * 100) / 100);
 let off: (() => void) | null = null, player: Player | null = null, field: Field | null = null, sheet: Sheet | null = null;
@@ -35,13 +37,13 @@ const clear = () => { off?.(); off = null; player?.dispose(); player = null; fie
 class Field {
   readonly stage: Stage; private world!: OwnWorld; private cam = new THREE.PerspectiveCamera(45, 1, 0.1, 500); private orbit = { yaw: 0.6, pitch: 0.95, far: 26, x: 0, y: 0, z: 0 }; private raf = 0; private last = 0; private marks = new THREE.Group(); private chosen: readonly Pick[] = []; private ghost: { kind: string; node: THREE.Object3D } | null = null; snap = 0.5; private canvas = document.createElement('canvas'); private boxes: { id: Pick; o: THREE.Object3D }[] = [];
   constructor(private pack: OwnPack, private level: string, public ears: FieldEars) {
-    root.append(this.canvas); root.className = 'field'; this.canvas.tabIndex = 0; this.stage = new Stage(this.canvas, pack.game, pack.controls.camera ?? presetCamera('iso'), async (id) => { const f = this.pack.files[id]; return f ? Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)).buffer : null; }); this.stage.free = () => this.look(); this.stage.scene.add(this.marks); this.rebuild(true); this.wire(); const loop = (t: number) => { this.raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t; this.stage.frame(this.world, 1, dt, true); }; this.raf = requestAnimationFrame(loop);
+    this.canvas.style.cssText = 'display:block;width:100%;height:100%;outline:0'; root.append(this.canvas); root.className = 'field'; this.canvas.tabIndex = 0; this.stage = new Stage(this.canvas, pack.game, pack.controls.camera ?? presetCamera('iso'), async (id) => { const f = this.pack.files[id]; return f ? Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0)).buffer : null; }); this.stage.free = () => this.look(); this.stage.scene.add(this.marks); this.rebuild(true); this.wire(); const loop = (t: number) => { this.raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t; this.stage.frame(this.world, 1, dt, true); }; this.raf = requestAnimationFrame(loop);
     const size = new ResizeObserver(() => this.stage.resize()); size.observe(root); off = () => { cancelAnimationFrame(this.raf); size.disconnect(); this.stage.dispose(); };
   }
   get lv(): Level { return this.pack.game.levels.find((l) => l.id === this.level) ?? this.pack.game.levels[0]!; }
   use(pack: OwnPack, level: string) { const other = level !== this.level; this.pack = pack; this.level = level; this.rebuild(other); }
   private rebuild(fresh: boolean) { this.stage.use(this.pack.game, this.pack.controls.camera ?? presetCamera('iso')); this.world = new OwnWorld(this.pack.game, 1, 1, {}, this.level); this.stage.lines(!this.lv.flat); if (fresh) this.home(); this.mark(); }
-  home() { const l = this.lv, xs = [l.start.x, ...l.items.map((i) => i.x)], ys = [l.start.y, ...l.items.map((i) => i.y)], x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2, wide = Math.max(12, l.w, l.d, Math.max(...xs) - Math.min(...xs)); this.orbit = l.flat ? { yaw: 0, pitch: 0.12, far: Math.min(70, wide * 0.95), x, y: y + 1, z: 0 } : { yaw: 0.6, pitch: 0.95, far: Math.min(80, wide * 1.25), x: l.w ? 0 : x, y: 0, z: 0 }; }
+  home() { const l = this.lv, xs = [l.start.x, ...l.items.map((i) => i.x)], ys = [l.start.y, ...l.items.map((i) => i.y)], x = (Math.min(...xs) + Math.max(...xs)) / 2, y = (Math.min(...ys) + Math.max(...ys)) / 2, wide = Math.max(12, l.w, l.d, Math.max(...xs) - Math.min(...xs)); this.orbit = l.flat ? { yaw: 0, pitch: 0.12, far: Math.min(90, Math.max(12, (wide + 6) / (2 * Math.tan(22.5 * RAD) * Math.max(0.5, this.stage.cam.aspect)))), x, y: y + 1, z: 0 } : { yaw: 0.6, pitch: 0.95, far: Math.min(80, wide * 1.25), x: l.w ? 0 : x, y: 0, z: 0 }; }
   focus() { const b = this.boxes.filter((m) => this.chosen.includes(m.id)).map((m) => m.o.position)[0] ?? this.bodyAt(this.chosen[0]); if (b) { Object.assign(this.orbit, { x: b.x, y: this.lv.flat ? b.y : 0, z: this.lv.flat ? 0 : b.z, far: 14 }); } else this.home(); }
   private bodyAt(id: Pick | undefined) { const b = id ? this.world.itemBody(id) : undefined; return b && { x: b.x, y: b.y, z: b.z }; }
   private look(): THREE.Camera { const o = this.orbit, c = this.cam; c.aspect = this.stage.cam.aspect; c.position.set(o.x + Math.sin(o.yaw) * Math.cos(o.pitch) * o.far, o.y + Math.sin(o.pitch) * o.far, o.z + Math.cos(o.yaw) * Math.cos(o.pitch) * o.far); c.lookAt(o.x, o.y, o.z); c.updateProjectionMatrix(); c.updateMatrixWorld(); return c; }
@@ -128,7 +130,7 @@ const api: Workshop = {
   play(pack, o) { clear(); const p = new Player(root, checkPack(pack), { store: null, seed: 7, straight: o.straight ? { level: o.level ?? '' } : null, tell: o.tell }); player = p; void p.start(); }, swap: (pack) => player?.use(checkPack(pack)), restart() { player?.begin(player.players, player.world?.level.id); }, freeze(on) { if (player) player.frozen = on; }, get player() { return player; },
   field(pack, level, ears) { const p = checkPack(pack); if (field) { field.ears = ears; field.use(p, level); return; } clear(); field = new Field(p, level, ears); }, select: (ids) => field?.select(ids), focus: () => field?.focus(), hover: (kind, x, y) => field?.hover(kind, x, y) ?? null, get snap() { return field?.snap ?? 0.5; }, set snap(v) { if (field) field.snap = v; },
   menus(pack, menu, devices, ears) { if (sheet) { sheet.ears = ears; sheet.use(pack, menu, devices); return; } clear(); sheet = new Sheet(pack, menu, devices, ears); }, chosen: (id) => sheet?.select(id), aim: (x, y, what) => sheet?.aim(x, y, what) ?? null, show: () => sheet?.show(),
-  nodes: OWN_NODES, lists: OWN_LISTS, targets: OWN_TARGETS, tones: TONES, check: checkOwnScript, stop: clear, tone() {},
+  nodes: OWN_NODES, lists: OWN_LISTS, targets: OWN_TARGETS, tones: TONES, check: checkOwnScript, checkGame: checkOwnGame, blocks: (sections) => ownPart(() => (player?.screen === 'game' ? player.world : null), (on) => { if (player) player.frozen = on; }, sections), stop: clear, tone() {},
 };
 void RAD; void PLAY_CSS;
 declare global { interface Window { werkstatt?: Workshop } }

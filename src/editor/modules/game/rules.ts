@@ -11,7 +11,7 @@ import { lookFields } from './thing';
 type Tab = 'rules' | 'hero' | 'levels' | 'info';
 const TABS: Record<Tab, string> = { rules: 'Regeln', hero: 'Figur', levels: 'Spielfeld', info: 'Kopf' };
 /** Fenster „Spielregeln“: Karten für Leben, Zeit, Ziel …, eigene Werte, die Figur und der Kopf des Spiels */
-export const rulesPanel = (d: Desk): PanelDef => ({ id: 'game.rules', title: 'Spielregeln', icon: 'gameplay', group: 'create', home: 'right', min: { w: 250, h: 200 }, hint: 'Spielregeln (Game Mode): Leben, Punkte, Zeit, Runden, Gewinnen und Verlieren', mount(host, view) {
+export const rulesPanel = (d: Desk): PanelDef => ({ id: 'game.rules', title: 'Regeln', icon: 'gameplay', group: 'create', home: 'right', min: { w: 250, h: 200 }, hint: 'Spielregeln (Game Mode): Leben, Punkte, Zeit, Runden, Gewinnen und Verlieren', mount(host, view) {
   let tab: Tab = 'rules', sig = ''; const nav = h('div.ed-bar-row.gm-tabs', { role: 'tablist' }), body = h('div.ed-scroll.gm-form'); host.append(nav, body);
   const { game } = d, num = (label: string, get: () => number, set: (v: number) => void, o: { min?: number; max?: number; step?: number; unit?: string; hint?: string } = {}) => { const n = numberInput({ get, set, step: 0.5, ...o, label }), r = row(label, n.el, o.hint); n.handle(r.firstChild as HTMLElement); return r; };
   const hero = (label: string, fn: (x: Hero) => void) => game.edit(label, (g) => fn(g.hero), `hero/${label}`), level = (label: string, fn: (l: Level) => void) => d.editLevel(label, fn, label);
@@ -32,5 +32,5 @@ export const rulesPanel = (d: Desk): PanelDef => ({ id: 'game.rules', title: 'Sp
     if (!view.visible) return; const tabs = d.own ? (Object.keys(TABS) as Tab[]) : (['rules'] as Tab[]); if (!tabs.includes(tab)) tab = 'rules'; const key = JSON.stringify([tab, d.level, d.own, game.data, d.controls.data.actions.length, d.scripts.length]); if (key === sig || (body.contains(document.activeElement) && document.activeElement?.matches('input[type=color]'))) return; sig = key; const top = body.scrollTop, open = [...body.querySelectorAll('details')].map((x) => x.open);
     clear(nav, ...tabs.map((t) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(t === tab), onclick: () => { tab = t; sig = ''; draw(); body.scrollTop = 0; } }, TABS[t]))); nav.hidden = tabs.length < 2; clear(body, ...pages[tab]()); const l = [...body.querySelectorAll('details')]; if (l.length === open.length) l.forEach((x, i) => { x.open = open[i]!; }); body.scrollTop = top;
   };
-  view.tidy.add(d.bus.on('data', draw)); view.tidy.add(d.bus.on('kind', () => { sig = ''; draw(); })); view.onVisible((on) => { if (on) { sig = ''; draw(); } }); void freshId;
+  view.tidy.add(d.bus.on('data', draw)); view.tidy.add(d.bus.on('head', () => { tab = 'info'; sig = ''; draw(); })); view.tidy.add(d.bus.on('kind', () => { sig = ''; draw(); })); view.onVisible((on) => { if (on) { sig = ''; draw(); } }); void freshId;
 } });

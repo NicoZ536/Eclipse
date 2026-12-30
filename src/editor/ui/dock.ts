@@ -12,12 +12,13 @@ export class Dock {
   /** Reiterleisten im Bild; jede wird neu eingeteilt, wenn sich ihre Breite ändert */ private heads = new ResizeObserver((l) => { for (const e of l) this.fitTabs(e.target as HTMLElement); });
   private hint = h('div.ed-drop'); readonly changed = new Set<() => void>(); private sizes = new ResizeObserver((l) => { for (const e of l) for (const p of this.live.values()) if (p.el === e.target) { const { width, height } = e.contentRect; if (width && height) for (const f of p.size) f(width, height); } });
   add(d: PanelDef) { if (this.defs.has(d.id)) throw new Error(`Das Fenster „${d.id}“ gibt es schon.`); this.defs.set(d.id, d); }
-  get panels(): PanelDef[] { return [...this.defs.values()]; } has(id: string) { return this.defs.has(id); } isOpen(id: string) { return L.isOpen(this.layout, id); }
+  /** Nur diese Fenster gibt es gerade (eigenes Spiel); null = alle */ only: ((id: string) => boolean) | null = null;
+  get panels(): PanelDef[] { return [...this.defs.values()].filter((d) => this.has(d.id)); } has(id: string) { return this.defs.has(id) && (!this.only || this.only(id)); } isOpen(id: string) { return L.isOpen(this.layout, id); }
   /** Steckt es in einem schwebenden Fenster? */ floating(id: string) { return this.layout.floats.some((f) => f.tabs.tabs.includes(id)); }
   use(l: L.Layout) { this.layout = L.inside(l, innerWidth, innerHeight); this.big = null; this.draw(); }
   /** Ein Fenster wurde ausdrücklich geöffnet oder nach vorn geholt */ readonly opened = new Set<(d: PanelDef) => void>();
   /** Öffnet ein Fenster oder holt es nach vorn. */
-  open(id: string) { const d = this.defs.get(id); if (!d) throw new Error(`Das Fenster „${id}“ gibt es nicht.`); if (this.big && this.big !== id) this.big = null; this.set(this.isOpen(id) ? L.activate(this.layout, id) : L.inside(L.placeAtEdge(this.layout, id, d.home), innerWidth, innerHeight)); for (const f of this.opened) f(d); }
+  open(id: string) { const d = this.defs.get(id); if (!d) throw new Error(`Das Fenster „${id}“ gibt es nicht.`); if (!this.has(id)) throw new Error(`„${d.title}“ gehört zu Eclipse und ändert an einem eigenen Spiel nichts.`); if (this.big && this.big !== id) this.big = null; this.set(this.isOpen(id) ? L.activate(this.layout, id) : L.inside(L.placeAtEdge(this.layout, id, d.home), innerWidth, innerHeight)); for (const f of this.opened) f(d); }
   close(id: string) { const p = this.live.get(id); if (this.big === id) this.big = null; this.set(L.tidy(L.without(this.layout, id))); if (p) { for (const f of p.watch) f(false); p.tidy.dispose(); this.sizes.unobserve(p.el); p.el.remove(); this.live.delete(id); } }
   /** Schließt nur, was man sieht; ein Fenster hinter einem anderen Reiter kommt nach vorn. */
   toggle(id: string) { if (this.live.get(id)?.visible) this.close(id); else this.open(id); }

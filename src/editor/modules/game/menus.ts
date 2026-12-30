@@ -21,7 +21,7 @@ const SAMPLE: Record<string, string | number> = { punkte: 120, leben: 3, zeit: '
 
 /** Fenster „Fenster bauen“: Baukasten für Menüs, Anzeigen und ganze Bildschirme mit Vorschau auf mehreren Bildschirmgrößen */
 export function menusPanel(d: Desk, glass: Glass): PanelDef {
-  return { id: 'game.menus', title: 'Fenster bauen', icon: 'ui', group: 'create', home: 'center', min: { w: 520, h: 280 }, hint: 'Fenster bauen (Widget Editor, Menu Builder): Menüs, Anzeigen und Bildschirme aus Bausteinen', mount(host, view) {
+  return { id: 'game.menus', title: 'Menüs bauen', icon: 'ui', group: 'create', home: 'center', min: { w: 520, h: 280 }, hint: 'Fenster bauen (Widget Editor, Menu Builder): Menüs, Anzeigen und Bildschirme aus Bausteinen', mount(host, view) {
     const { ctx, menus: section } = d, bar = h('div.ed-bar-row.gm-bar'), left = h('div.gm-palette'), place = h('div.gm-place'), right = h('div.gm-props'), main = h('div.gm-main', left, place, right); host.classList.add('gm'); host.append(bar, main); glass.mount(place, view);
     let shown = ['desk', 'phone', 'tablet'], sig = '', shopReady = false, only = false; const fail = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e)), menuOf = () => d.mn, all = () => (menuOf() ? [...blocksOf(menuOf()!.root)] : []), find = (id: string | null) => all().find((x) => x.block.id === id);
     const edit = (label: string, fn: (m: Menu) => void, merge?: string) => { const id = d.menu; section.edit(label, (x) => { const m = x.menus.find((y) => y.id === id); if (m) fn(m); }, merge && `${id}/${merge}`); }, inside = (m: Menu, id: string | null) => [...blocksOf(m.root)].find((x) => x.block.id === id);

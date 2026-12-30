@@ -28,6 +28,13 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   materials: { term: 'Material Editor', what: 'Farben, Schraffur und Texturen von Figuren und Welt ändern', also: 'farbe textur bildstil' },
   'materials.shader': { term: 'Shader Editor', what: 'den Grafikcode eines Materials bearbeiten', also: 'glsl' },
   balance: { term: 'Game Balancing', what: 'Werte aller Klassen, Gegner und Gegenstände als Tabelle, dazu Kampfrechnung', also: 'balance schaden leben tabelle' },
+  game: { term: 'Level Editor, Scene View', what: 'das Spielfeld deines eigenen Spiels bauen und sofort ausprobieren', also: 'neues spiel eigenes spiel level vorlage engine' },
+  'game.thing': { term: 'Prefab, Object Type', what: 'Aussehen, Körper, Bewegung und Verhalten eines Dings', also: 'objekt vorlage eigenschaften gegner münze' },
+  'game.rules': { term: 'Game Mode, Game Rules', what: 'Leben, Punkte, Zeit, Runden, Gewinnen und Verlieren', also: 'spielregeln figur spielerzahl werte neustart' },
+  'game.menus': { term: 'UI Designer, Widget Blueprint', what: 'eigene Fenster, Anzeigen und Menüs aus Bausteinen bauen', also: 'titelbild hauptmenü ladebild einstellungen knopf balken dialog hud' },
+  'game.controls': { term: 'Input Mapping, Camera Rig', what: 'Tasten, Maus, Touch und Gamepad belegen, Kamera einstellen', also: 'steuerung tasten gamepad kamera blickwinkel' },
+  'game.texts': { term: 'Localization', what: 'jede Zeile des Spiels suchen, ändern und übersetzen', also: 'sprache übersetzung texte csv tabelle' },
+  'game.export': { term: 'Build, Package Project', what: 'das eigene Spiel als ZIP für jede einfache Webseite', also: 'veröffentlichen zip paket ausgeben export' },
   settings: { term: 'Project Settings', what: 'Projekt, Stände, Tastenkürzel, Vorlieben und Einspielen', also: 'einstellungen optionen snapshot' },
   dependencies: { term: 'Dependency Viewer, Reference Viewer', what: 'was womit verbunden ist und was kaputt oder unbenutzt ist', also: 'verweise' },
 };
