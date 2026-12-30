@@ -6,7 +6,7 @@ import { setMien } from '../../render/figures/parts/fineface';
 
 export class Speech {
   /** Darsteller → wie weit der Mund gerade offen steht */ private open = new Map<string, number>(); private taught = new WeakSet<RiggedFigure>();
-  say(role: string, k: number) { this.open.set(role, k); }
+  say(role: string, k: number) { this.open.set(role, k); } /** wie weit der Mund gerade offen steht */ now(role: string) { return this.open.get(role) ?? 0; }
   private wrap(role: string, m: Pick<FigureModel, 'life' | 'extra'>): Pick<FigureModel, 'life' | 'extra'> {
     const { life, extra } = m, now = () => this.open.get(role) ?? 0;
     return { life: (c) => { life?.(c); const k = now(); if (k > 0) c.P[C.jaw] = Math.max(c.P[C.jaw]!, k * 0.7); }, extra: (c) => { extra?.(c); const k = now(); if (k > 0) setMien(c, { talk: k }); } };

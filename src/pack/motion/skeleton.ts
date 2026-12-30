@@ -49,8 +49,9 @@ export function reach(L: Local, bone: string, target: THREE.Vector3, hold: THREE
   L.hot[up] = L.hot[low] = L.hot[end] = 1; L.write(); return true;
 }
 
-/** Wendet einen Clip an. `at` in der Zeit des Clips, `w` = Gewicht 0..1 */
-export function pose(L: Local, doc: ClipDoc, at: number, w: number): void {
-  if (w <= 0) return; const { S } = L; L.read(); const pins = doc.pin.flatMap((p) => { const i = S.rig.index.get(p); return i === undefined ? [] : [{ p, at: S.p[i]!.clone(), q: S.q[i]!.clone() }]; });
-  for (const t of doc.tracks) if (!t.mute && (t.prop === 'rot' || t.prop === 'pos' || t.prop === 'scale')) lay(L, t, at, w, doc.mode === 'full' && t.bone !== ''); L.write(); for (const p of pins) reach(L, p.p, p.at, p.q);
+/** Wendet einen Clip an. `at` in der Zeit des Clips, `w` = Gewicht 0..1. `stop`: meldet die Haltung in `L`, ehe diese Ebene darüberkommt */
+export function pose(L: Local, doc: ClipDoc, at: number, w: number, stop?: { layer: string; look(): void }): void {
+  w *= doc.weight ?? 1; if (w <= 0 && !stop) return; const { S } = L; L.read(); const pins = doc.pin.flatMap((p) => { const i = S.rig.index.get(p); return i === undefined ? [] : [{ p, at: S.p[i]!.clone(), q: S.q[i]!.clone() }]; });
+  for (const t of doc.tracks) if (!t.mute && (t.prop === 'rot' || t.prop === 'pos' || t.prop === 'scale')) lay(L, t, at, w, doc.mode === 'full' && t.bone !== '');
+  for (const x of doc.layers ?? []) { if (stop?.layer === x.id) stop.look(); if (!x.mute && x.weight > 0) for (const t of x.tracks) if (!t.mute && (t.prop === 'rot' || t.prop === 'pos' || t.prop === 'scale')) lay(L, t, at, w * x.weight, false); } L.write(); for (const p of pins) reach(L, p.p, p.at, p.q);
 }
