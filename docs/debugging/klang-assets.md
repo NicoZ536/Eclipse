@@ -48,6 +48,9 @@ Links Arten und Favoriten (schmal: Auswahlliste), in der Mitte Kacheln oder List
 ### Eingriffe im Spielcode
 Ohne Paket leer und ohne Wirkung: `src/core/swap.ts` (Umleitung, leere Tabelle), abgefragt in `audio/address.ts` und `render/imported/loader.ts`; `Cue.range` in `audio/desk.ts` und `player.ts`; `SWAYS`/`swayOf` in `audio/mix.ts`; `forgetImported` und `forgetFigures` in `render/`. Der ausgelieferte Spielcode wächst dadurch um 206 Byte. `tools/modelle/schreiben.ts` schreibt ohne Nodes `Buffer`, damit der Editor es im Browser nutzen kann; die Bytes bleiben gleich.
 
+### Inhaltsrichtlinie
+Der Dienst erlaubt weder WebAssembly noch Schriften als `blob:`, und das bleibt so. Eingeführte Schriften liegen darum als `data:` vor, und `game/simplify.ts` vereinfacht Netze in reinem TypeScript.
+
 ## Projektabschnitte
 
 **`sounds`**
@@ -86,10 +89,11 @@ Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, it
 ## Grenzen
 - Im Programm gezeichnete Symbole und Texturen haben keine Datei und lassen sich hier ansehen, nicht ersetzen (Materialien und Oberfläche: E6). Im Programm gebaute Requisiten ebenso.
 - Tonhöhe wirkt bei Einzel- und Dauerklängen, nicht bei Musikstücken in Schichten.
-- GLB: Texturen werden zu höchstens 20 Farbflächen, wie der Stil es verlangt; Bewegungen und Knochen der Datei zählen nicht. Draco-gepackte Dateien werden abgelehnt.
+- GLB: Texturen werden zu höchstens 20 Farbflächen, wie der Stil es verlangt; Bewegungen und Knochen der Datei zählen nicht. Netze mit Draco- oder Meshopt-Kompression werden abgelehnt.
 - Der Austausch eines Modells baut die Szene neu auf.
 - Stumm, Solo, gewählter Hall und Musikzustand dienen nur dem Prüfen und werden nicht gespeichert.
 
 ## Geprüft
 - `tests/pack.sounds.test.ts`, `pack.assets.test.ts`, `editor.klang.test.ts`, `editor.dateien.test.ts`, `editor.verzeichnis.test.ts`: Prüfung, Grenzen, Anwenden und Zurücknehmen, Zerlegen, Messung gegen Referenzwerte, Erkennung und Ablehnung, Umrechnung. Benennt jemand private Teile der Klangausgabe um, schlägt `pack.sounds.test.ts` an.
-- `node e2e/editor-klang-assets.mjs [teil …]` bei laufendem `npm run dev`: bedient beide Fenster mit Maus und Tastatur und misst die Wirkung im laufenden Spiel. Teile: `klang austausch pult quellen musik raum dateien modell ziehen schmal`. Je Teil rund eine Minute; `BILDER=<Ordner>` legt Bilder ab, `URL=` prüft einen gebauten Stand.
+- `node e2e/editor-klang-assets.mjs [teil …]` bei laufendem `npm run dev`: bedient beide Fenster mit Maus und Tastatur und misst die Wirkung im laufenden Spiel. Teile: `klang austausch pult quellen musik raum dateien modell ziehen schmal`. Je Teil rund eine Minute; `BILDER=<Ordner>` legt Bilder ab.
+- `node e2e/editor-klang-assets-bau.mjs` nach `npm run build && npm run server:build`: Schrift, Bild, Klang und GLB im fertigen Bau hinter dem örtlichen Dienst, ohne Verstoß gegen dessen Inhaltsrichtlinie.
