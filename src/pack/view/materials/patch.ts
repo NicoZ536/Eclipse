@@ -69,6 +69,7 @@ export class Patch {
   constructor(readonly m: THREE.Material) {
     const s = m as THREE.ShaderMaterial, c = m as Coloured; this.was = { compile: m.onBeforeCompile, made: m.customProgramCacheKey, vertex: s.vertexShader, fragment: s.fragmentShader, props: { side: m.side, blending: m.blending, depthWrite: m.depthWrite, depthTest: m.depthTest, visible: m.visible, transparent: m.transparent, premultipliedAlpha: m.premultipliedAlpha, wireframe: c.wireframe }, color: c.color?.clone(), emissive: c.emissive?.clone() };
   }
+  /** Einstellungen, wie das Spiel sie vorgibt */ get game(): Readonly<{ props: Props; color?: THREE.Color; emissive?: THREE.Color }> { return this.was; }
   /** Quelltext des Spiels, ohne Änderungen */
   source(gl: THREE.WebGLRenderer): Source {
     const { m, was } = this, made = was.made.call(m), known = sources.get(m); if (known?.made === made) return known.src; const s = m as THREE.ShaderMaterial; let t: ShaderText;

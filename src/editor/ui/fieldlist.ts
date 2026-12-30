@@ -2,7 +2,7 @@ import type { Field, ValueField } from '../core/fields';
 import type { History } from '../core/history';
 import { same } from '../core/diff';
 import { type Control, type Phase, control } from './controls';
-import { clear, h } from './dom';
+import { clear, h, iconButton } from './dom';
 import { icon } from './icons';
 
 export interface FieldList { el: HTMLElement; set(fields: Field[], about?: string): void; refresh(): void }
@@ -16,7 +16,11 @@ export function fieldList(history: History, o: { scope: string; nameOf?(ref: str
   const refresh = () => { for (const c of list) { try { c.refresh(); } catch { /* das Objekt ist gerade verschwunden; die Liste wird gleich ersetzt */ } } };
   const draw = () => {
     list = []; const by = new Map<string, Field[]>(); for (const f of fields) { const g = f.group ?? ''; by.set(g, [...(by.get(g) ?? []), f]); }
-    clear(el, ...[...by].map(([g, l]) => { const shut = closed.has(g), body = shut ? [] : l.map((f) => { const c = control(f, write, { nameOf: o.nameOf }); list.push(c); return c.el; }); return h('section', g ? h('button.ed-sec', { type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (!closed.delete(g)) closed.add(g); draw(); } }, icon(shut ? 'right' : 'down'), g) : null, ...body); }));
+    clear(el, ...[...by].map(([g, l]) => { const shut = closed.has(g), body = shut ? [] : l.map((f) => { const c = resettable(f, control(f, write, { nameOf: o.nameOf }), () => { refresh(); o.changed?.(); }); list.push(c); return c.el; }); return h('section', g ? h('button.ed-sec', { type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (!closed.delete(g)) closed.add(g); draw(); } }, icon(shut ? 'right' : 'down'), g) : null, ...body); }));
   };
   return { el, set(f, name = '') { fields = f; about = name; start.clear(); draw(); }, refresh };
+}
+/** Markiert Abweichendes und bietet daneben den Weg zurück. */
+function resettable(f: Field, c: Control, after: () => void): Control {
+  const r = f.kind === 'action' ? undefined : f.reset; if (!r) return c; const b = iconButton('undo', `${f.label}: zurück zum Wert des Spiels`, () => { r.run(); after(); }, { cls: 'small back' }), mark = () => { c.el.classList.toggle('mod', r.on()); }; c.el.append(b); mark(); return { el: c.el, refresh: () => { c.refresh(); mark(); } };
 }

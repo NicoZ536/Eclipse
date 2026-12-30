@@ -12,7 +12,7 @@ interface Inside { gl: THREE.WebGLRenderer; scene: THREE.Scene; rig: { cam: THRE
 export interface Seen { name: MatName; material: THREE.Material; patch: Patch | null; meshes: THREE.Mesh[] }
 export interface MaterialsApplied extends Applied<MaterialsData> {
   /** Materialien der gezeigten Szene mit ihren Netzen */ seen(): Map<string, Seen[]>;
-  name(m: THREE.Material): MatName; patch(m: THREE.Material): Patch; view(): { scene: THREE.Scene; camera: THREE.Camera }; readonly inside: Inside;
+  /** eigenes Material, das noch kein Netz trägt, für die Vorschau */ spare(key: string): Seen | null; name(m: THREE.Material): MatName; patch(m: THREE.Material): Patch; view(): { scene: THREE.Scene; camera: THREE.Camera }; readonly inside: Inside;
   /** gescheiterte Shader je Material und Fassung */ readonly faults: Map<string, ShaderFault[]>; /** Austausche, die auf ein Netz nicht passen */ readonly misfits: Map<string, string>;
   /** Shader probeweise einsetzen, ohne ihn ins Projekt zu schreiben; null nimmt ihn weg */ trial(key: string, id: string, text: ShaderText | null): void;
   /** Wert einer Stellgröße des Bildstils, wie ihn das Spiel gerade vorgibt */ styleNow(id: string): ParamValue | null; /** Gebiet, für das der Stil gilt */ place(): string;
@@ -60,7 +60,7 @@ export default {
     };
     // ---- Eigene und ausgetauschte Materialien
     const DECLARED = /\battribute\s+\w+\s+([^;]+);/g;
-    const lacks = (mesh: THREE.Mesh, m: THREE.Material): string[] => { const src = patch(m).activeText(patch(m).source(inside.gl).vertex), has = mesh.geometry.attributes; return [...src.matchAll(DECLARED)].flatMap((x) => x[1]!.split(',').map((s) => s.trim())).filter((a) => !(a in has) && a !== 'tangent'); };
+    const lacks = (mesh: THREE.Mesh, m: THREE.Material): string[] => { const src = activeText(patch(m).source(inside.gl).vertex), has = mesh.geometry.attributes; return [...src.matchAll(DECLARED)].flatMap((x) => x[1]!.split(',').map((s) => s.trim())).filter((a) => !(a in has) && a !== 'tangent'); };
     const makeOwn = (id: string, key: string): THREE.Material | null => {
       const def = data.own[id]; if (!def) return null; let l = ownBy.get(id); if (!l) ownBy.set(id, (l = new Map())); const from = def.of ? origin.get(def.of) : null; if (def.of && !from) return [...l.values()][0] ?? null; const base = from ?? PLAIN; let m = l.get(base); if (m) return m;
       m = from ? patch(from).twin() : engravedMaterial({ vertexColors: false, color: '#b9ae98' }, { space: 'world' }); names.set(m, { key, label: def.name, kind: 'eigen' }); l.set(base, m); own.set(m, base); return m;
@@ -69,6 +69,7 @@ export default {
     const goal = (key: string, from: THREE.Material): THREE.Material | null => { const to = data.swaps[key]; if (!to || to === key) return null; if (to.startsWith('eigen.')) return makeOwn(to.slice(6), to); const m = origin.get(to); return m && m !== from ? m : null; };
     const unswap = (mesh: THREE.Mesh, s: { game: THREE.Material; ours: THREE.Material }) => { if (mesh.material === s.ours) mesh.material = s.game; swapped.delete(mesh); };
 
+    const spare = (key: string): Seen | null => { if (!key.startsWith('eigen.')) return null; seen(); const m = makeOwn(key.slice(6), key), of = data.own[key.slice(6)]?.of; if (!m) return null; const p = patch(m), e = editFor(data, key) ?? {}; p.set(e, null, inside.gl); p.frame({ gl: inside.gl, texture, inverse, size }); return { name: names.get(m)!, material: m, patch: p, meshes: of ? seen().get(of)?.[0]?.meshes ?? [] : [] }; };
     // ---- Shader: nur übersetzbare kommen ins Bild
     const shaderFor = (key: string, e: MatEdit, m: THREE.Material, mesh: THREE.Mesh): ShaderText | null => {
       if (!e.shaders && !trials.size) return null; const id = patch(m).source(inside.gl).id, trial = trials.get(`${key}/${id}`); if (trial) return trial; const t = e.shaders?.[id]; if (!t) return null; const stamp = `${key}/${id}/${sum(`${t.vertex}\n${t.fragment}`)}`; let ok = checked.get(stamp);
@@ -115,7 +116,7 @@ export default {
         if (empty) { if (!idle) { clearAll(); for (const [s, fn] of hooked) s.onBeforeRender = fn; hooked.clear(); off?.(); off = null; } idle = true; return; }
         if (idle) { idle = false; hook(); off = host.on('frame', hook); }
       },
-      seen: () => { pass = false; return seen(); }, name, patch, view, inside, faults, misfits, styleNow, place, texture, lacks,
+      seen: () => { pass = false; return seen(); }, spare, name, patch, view, inside, faults, misfits, styleNow, place, texture, lacks,
       trial(key, id, text) { const k = `${key}/${id}`; if (text) trials.set(k, text); else trials.delete(k); applied.set(data as MaterialsData, host.world); },
       get bypass() { return bypass; }, set bypass(v) { bypass = v; version++; if (v) for (const [m, s] of [...swapped]) unswap(m, s); },
     };
