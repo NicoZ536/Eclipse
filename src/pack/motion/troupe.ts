@@ -18,6 +18,8 @@ import { propGeometry } from '../../render/props';
 import { planOf, planSteps } from '../../render/props/plans';
 import { Classes, Companions } from '../../sim/registry';
 import { isCat } from '../shape/clips';
+import { isOwn } from '../shape/effects';
+import { FilmFx } from '../view/effects/film';
 import { type LightId, type Reel, type RoleDoc, forbiddenRole, levelAt, weightAt } from '../shape/cutscenes';
 import { valuesAt } from '../shape/keys';
 import type { Motion } from './clips';
@@ -52,8 +54,9 @@ interface Shift { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: T
 const e = new THREE.Euler(), q = new THREE.Quaternion(), tint = new THREE.Color();
 
 export class Troupe {
-  private live = new Map<string, Live>(); private lent: Shift[] = []; private asked: [Mood, Mood, number] | null = null; private told = false; private plain: FilmStage['mood']; private outs = new Map<string, { base: number; out: number }>(); private t = NaN; /** Rollen, die sich nicht bauen ließen, mit dem Grund */ readonly failed = new Map<string, string>(); gone = false;
+  private live = new Map<string, Live>(); private lent: Shift[] = []; private asked: [Mood, Mood, number] | null = null; private told = false; private plain: FilmStage['mood']; private outs = new Map<string, { base: number; out: number }>(); private t = NaN; /** Rollen, die sich nicht bauen ließen, mit dem Grund */ readonly failed = new Map<string, string>(); gone = false; /** eigene Effekte */ private sparks: FilmFx;
   constructor(readonly st: FilmStage, private cast: FilmCast, private motion: Motion) {
+    this.sparks = new FilmFx(st);
     this.plain = st.mood.bind(st); st.mood = (a, b = a, k = 0) => { this.asked = [a, b, k]; this.told = true; this.plain(a, b, k); }; st.own(this);
   }
   /** Baut, was die Rollen brauchen, und räumt weg, was keine mehr braucht. */
@@ -100,10 +103,10 @@ export class Troupe {
     const { st } = this, m = r.moods.filter((x) => t >= x.at && t < x.to), last = this.asked, on = !!last && m.length > 0, dim = (Object.keys(r.light) as LightId[]).some((k) => r.light[k].length); if (!on && !dim && !this.outs.size && !r.drifts.length) return; if (last && (!this.told || on)) { let now = blend(last[0], last[1], last[2]); for (const x of m) { const to = moodOf(x.mood); if (to) now = blend(now, to, weightAt(x, t)); } if (on) this.plain(now); else this.plain(...last); }
     const f = (k: LightId) => Math.max(0, levelAt(r.light[k], t, 1)), set = (o: object, key: string, id: string, k: number) => { const x = o as Record<string, number>, had = this.outs.get(id), base = had && x[key] === had.out ? had.base : x[key]!; if (k === 1) { if (had) { x[key] = base; this.outs.delete(id); } return; } this.outs.set(id, { base, out: (x[key] = base * k) }); };
     set(st.sun, 'intensity', 'sun', f('sun')); set(st.hemi, 'intensity', 'hemi', f('amb')); set(st.lampA, 'intensity', 'lampA', f('lamps')); set(st.lampB, 'intensity', 'lampB', f('lamps')); set(st.theme, 'exposure', 'exposure', f('exposure'));
-    const d = r.drifts.filter((x) => t >= x.at && t < x.to).pop(), kind = d && DRIFTS[d.kind]?.d; if (d && kind) st.flakes.set(d.k <= 0 ? null : { ...kind, vel: kind.vel.map((v) => v * d.speed) as Drift['vel'], color: d.color ?? kind.color, n: Math.min(1, kind.n * d.k), k: Math.min(1, kind.k * Math.min(1, 0.4 + d.k * 0.6)) }); else if (r.drifts.length && last && !this.told && !on) this.plain(...last);
+    this.sparks.show(r.drifts, t); const d = r.drifts.filter((x) => t >= x.at && t < x.to && !isOwn(x.kind)).pop(), kind = d && DRIFTS[d.kind]?.d; if (d && kind) st.flakes.set(d.k <= 0 ? null : { ...kind, vel: kind.vel.map((v) => v * d.speed) as Drift['vel'], color: d.color ?? kind.color, n: Math.min(1, kind.n * d.k), k: Math.min(1, kind.k * Math.min(1, 0.4 + d.k * 0.6)) }); else if (r.drifts.length && last && !this.told && !on) this.plain(...last);
   }
-  /** Nächstes Bild stellt alle frisch hin */ rewind() { this.t = NaN; }
-  dispose() { this.gone = true; for (const id of [...this.live.keys()]) this.drop(id); this.lent.length = 0; }
+  /** Nächstes Bild stellt alle frisch hin */ rewind() { this.t = NaN; this.sparks.rewind(); }
+  dispose() { this.gone = true; this.sparks.dispose(); for (const id of [...this.live.keys()]) this.drop(id); this.lent.length = 0; }
 }
 const sigOf = (r: RoleDoc) => JSON.stringify([r.kind, r.ref, r.variant ?? 0, r.theme ?? '']);
 const themeOf = (id: string | undefined): Theme => (id && Object.hasOwn(THEMES, id) ? THEMES[id as keyof typeof THEMES] : THEMES.woods);

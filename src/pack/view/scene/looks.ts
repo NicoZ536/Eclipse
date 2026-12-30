@@ -2,7 +2,8 @@ import type * as T from 'three';
 import type { WorldUniforms } from '../../../render/core/world';
 import { worldMaterial } from '../../../render/core/world';
 import type { ViewHost } from '../../section';
-import { MODEL_FORM, isModelRef } from '../../shape/scene';
+import { MODEL_FORM, OWN_EFFECT, isModelRef } from '../../shape/scene';
+import { effectsView } from '../effects';
 import type { Thing } from '../../sim/scene/place';
 import { models } from './models';
 
@@ -33,11 +34,13 @@ export function looks(host: ViewHost): (t: Thing) => Look | null {
     const root = new THREE.Group(); let own: T.BufferGeometry | null = null; const show = (g: T.BufferGeometry) => { root.clear(); const m = new THREE.Mesh(g, material()); m.castShadow = m.receiveShadow = true; m.renderOrder = -5; root.add(m); };
     const stop = model(file, show, () => { own = geometryOf(THREE, 'box'); paint(THREE, own, String(t.p.color), 0, 0); show(own); }), lay: Look['lay'] = (q) => { turn(root, q); root.scale.set(...q.size); }; lay(t); return { root, key: '', lay, dispose: () => { stop(); own?.dispose(); } };
   };
+  /** Eigener Effekt an fester Stelle: beginnt von vorn, sobald seine Runde um ist. Wer näher kommt, sieht ihn; weit weg entsteht nichts. */
+  const effectLook = (t: Thing): Look => { const root = new THREE.Group(); let next = 0, q: Pick<Thing, 'at' | 'rot' | 'size'> = t; const id = String(t.p.effect ?? ''), k = Number(t.p.scale ?? 1); return { root, key: '', lay: (n) => { q = n; root.position.set(...n.at); }, update: (time) => { const v = effectsView.now; if (!id || !v || time < next) return; next = time + v.every(id) + Number(t.p.pause ?? 0); v.play(id, { x: q.at[0], y: q.at[1], z: q.at[2], dir: q.rot[1] * RAD, size: k }); }, dispose: () => {} }; };
   const lamp = (t: Thing): Look | null => {
     if (t.p.type === 'point') return null; const root = new THREE.Group(), c = String(t.p.color), i = Number(t.p.intensity), sun = t.p.type === 'sun' ? new THREE.DirectionalLight(c, i * 0.12) : null, spot = sun ? null : new THREE.SpotLight(c, i * 6, Number(t.p.range), Math.min(1.5, (Number(t.p.angle) / 2) * RAD), Number(t.p.soft), 1.6), l = (sun ?? spot)!;
     root.add(l, l.target); l.target.position.set(0, -1, 0); const lay: Look['lay'] = (q) => turn(root, q); lay(t); return { root, key: '', lay, dispose: () => l.dispose() };
   };
-  return (t) => (t.kind === 'shape' ? shapeLook(t) : t.kind === 'light' ? lamp(t) : t.kind === 'particles' ? particles(THREE, t) : null);
+  return (t) => (t.kind === 'shape' ? shapeLook(t) : t.kind === 'light' ? lamp(t) : t.kind === 'particles' ? (t.p.style === OWN_EFFECT ? effectLook(t) : particles(THREE, t)) : null);
 }
 
 /** Bewegung je Art: Flattern, Schlingern, weicher Rand, additiv */
