@@ -5,6 +5,8 @@
 import type { NodeFinding } from '../sim/scripts';
 import type { Script, ScriptsData } from '../shape/scripts';
 import type { Finding } from '../section';
+import type { StoryData } from '../shape/story';
+import { compile } from './story';
 import { MANIFEST } from '../../audio/manifest';
 import { NODES, OWN_CLIP } from './nodes';
 
@@ -24,5 +26,9 @@ export function checkForeign(script: Script, sections: Sections): NodeFinding[] 
   }
   return out;
 }
-/** Alle Skripte eines Projekts */
-export const checkProject = (sections: Sections): Finding[] => ((sections.scripts as ScriptsData | undefined)?.scripts ?? []).flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })));
+/** Alle Skripte eines Projekts, auch die aus Gesprächen und Aufträgen */
+export const checkProject = (sections: Sections): Finding[] => [...((sections.scripts as ScriptsData | undefined)?.scripts ?? []).flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` }))), ...checkStory(sections)];
+export function checkStory(sections: Sections): Finding[] {
+  const d = sections.story as StoryData | undefined; if (!d) return []; const out = new Map<string, Finding>(), one = (name: string, part: StoryData) => { for (const g of new Set(['', ...Object.values({ ...part.talks, ...part.quests }).map((x) => x.region)])) { const s = compile({ ...part, flags: d.flags }, g); if (s) for (const f of checkForeign(s, sections)) { /* ohne den Namen des Bausteins: Den sieht hier niemand */ const text = `„${name}“: ${f.text.replace(/^[^:]*: /, '')}`; out.set(text, { level: f.level, text }); }; } };
+  for (const [k, t] of Object.entries(d.talks)) one(t.name, { talks: { [k]: t }, quests: {}, flags: {} }); for (const [k, q] of Object.entries(d.quests)) one(q.name, { talks: {}, quests: { [k]: q }, flags: {} }); return [...out.values()];
+}

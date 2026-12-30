@@ -7,9 +7,16 @@ import { resting } from '../scripting/rest';
 import { type Script, type ScriptsData, shape } from '../shape/scripts';
 
 /** Skripte des laufenden Spiels: Sie hängen sich an den Schritt jeder Welt, in der eines gilt. */
-let scripts: readonly Script[] = [];
+let scripts: readonly Script[] = [], own: readonly Script[] = [], /** aus Gesprächen und Aufträgen übersetzt (./story) */ told: readonly Script[] = [];
+/** Skripte, die ein anderer Abschnitt beisteuert. Sie laufen im selben Takt und hören dieselben Signale. */
+export function lend(list: readonly Script[], world: World | null): void { told = list; swap(own, world); }
+function swap(mine: readonly Script[], world: World | null): void {
+  own = mine; const before = scripts; scripts = [...own, ...told]; register(() => scripts); if (!world) return; hook(world);
+  // Geänderte Skripte beginnen neu; bloß verschobene Bausteine und Rahmen stören keinen laufenden Ablauf.
+  for (const s of before) { const now = scripts.find((x) => x.id === s.id); if (!now || (now !== s && meaning(now) !== meaning(s))) forget(world, s.id); }
+}
 const hooked = new WeakSet<World>();
-function hook(w: World): void {
+export function hook(w: World): void {
   furnish(w, scripts); if (hooked.has(w) || !scripts.some((s) => applies(s, w))) return; hooked.add(w);
   const step = w.step.bind(w), catchUp = w.catchUp.bind(w); w.step = (dt = 1 / 60) => { if (resting(w, stateOf(w), dt)) return; step(dt); runScripts(w, scripts, dt); };
   /* Eingaben während der Ruhe sind verbraucht, bewirken aber nichts */ w.catchUp = (a, dt) => { if (!stateOf(w).rest) catchUp(a, dt); };
@@ -19,11 +26,7 @@ const applier: Applier<ScriptsData, SimHost> = {
   mount() {
     register(() => scripts);
     return {
-      set(data, world) {
-        const before = scripts; scripts = data.scripts; if (!world) return; hook(world);
-        // Geänderte Skripte beginnen neu; bloß verschobene Bausteine und Rahmen stören keinen laufenden Ablauf.
-        for (const s of before) { const now = scripts.find((x) => x.id === s.id); if (!now || meaning(now) !== meaning(s)) forget(world, s.id); }
-      },
+      set: (data, world) => swap(data.scripts, world),
       world: hook,
     };
   },

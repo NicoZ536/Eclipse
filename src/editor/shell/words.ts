@@ -16,6 +16,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   'effects.values': { term: 'Emitter Properties', what: 'Menge, Dauer, Größe, Farben, Richtung und Einsatz eines Effekts', also: 'partikel einstellungen' },
   physics: { term: 'Physics Editor', what: 'Körper, Treffer und Stöße sichtbar machen und ändern', also: 'collider hitbox kollision' },
   ai: { term: 'AI & Entity Editor', what: 'Gegner setzen, steuern und ihre Entscheidungen verstehen', also: 'gegner wesen verhalten npc' },
+  story: { term: 'Dialogue and Quest Editor', what: 'Gespräche mit Antworten und Aufträge mit mehreren Wegen schreiben', also: 'dialog quest mission aufgabe npc reden entscheidung verzweigung geschichte' },
   skills: { term: 'Ability Editor, Weapon Editor', what: 'eigene Fähigkeiten aus Bausteinen und eigene Waffen bauen', also: 'skill zauber angriff schlag waffe bauen erstellen' },
   gameplay: { term: 'Gameplay Editor', what: 'Held, Gepäck, Können, Aufträge und Fortschritt im laufenden Spiel ändern', also: 'cheats inventar talente quest god' },
   audio: { term: 'Audio Editor', what: 'Klänge anhören, tauschen, mischen und Musik steuern', also: 'ton sound musik mischpult' },

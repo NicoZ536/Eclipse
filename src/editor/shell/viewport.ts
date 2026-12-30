@@ -57,7 +57,7 @@ export class Viewport {
   private dress() { const c = this.ctx.game.frame.contentDocument?.documentElement.classList; if (!c) return; c.toggle('no-ui', !prefs.now.uiEdit); c.toggle('no-ui-play', !prefs.now.uiPlay); c.toggle('with-ui', this.forced); }
 
   // ---- Zeiger und Tasten im Bearbeiten-Betrieb
-  private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); this.fit(); this.dress(); }
+  private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); /* Das Spiel hält Klicks fest, und der Browser gäbe ihm nach einem Ausflug in ein anderes Fenster die Tasten nicht zurück */ k.window.addEventListener('pointerdown', () => k.window.focus(), true); this.fit(); this.dress(); }
   private pointer(k: Kit, e: PointerEvent): ViewPointer { return { x: e.clientX, y: e.clientY, button: e.button, buttons: e.buttons, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, ray: k.view.rayAt(e.clientX, e.clientY).clone(), ground: k.view.groundAt(e.clientX, e.clientY) }; }
   private seen(k: Kit, p: ViewPointer): ViewPointer { const { x, y } = this.held.at; return { ...p, x, y, ray: k.view.rayAt(x, y).clone(), ground: k.view.groundAt(x, y) }; }
   private event(k: Kit, e: Event) {

@@ -19,6 +19,7 @@ function poseOwn(s: Foresight | null, id: number | undefined, clip: AnimClip, se
   const me = s?.me; if (!me || !s.hostNow || id !== s.localId || me.dead || me.downed) return; const ac = s.state.actors.find((a) => a.id === id)?.mem.ac as { id: string; start: number } | undefined, t = ac?.id === 'interact' ? Math.max(0, s.hostNow() - ac.start) : 0; if (t >= sec) return;
   setAction(me, 'interact', 0, sec, 0, clip); me.action!.t = me.anim.t = t;
 }
+/** Auch Gespräche und Aufträge laufen als Skripte (./story) und brauchen dasselbe Gehör, je Umgebung */ export const storyHears = new WeakMap<object, (on: boolean) => void>();
 /** Ansagen der Skripte an Klang, Musik, Kamera und Film. Solange kein Skript läuft, ist nichts davon angemeldet. */
 const applier: Applier<ScriptsData> = {
   shape, view: true,
@@ -41,13 +42,15 @@ const applier: Applier<ScriptsData> = {
       try { if (app.prolog) { app.prolog.interlude(id as FilmId, cast); while (host.film.playing) await new Promise((ok) => { setTimeout(ok, 200); }); } else await host.film.play(id as FilmId, cast); } finally { shown = ''; }
     };
     const hear = (e: SimEvent) => {
-      if (e.type !== 'script') return;
+      if (e.type !== 'script' || e.what === 'task' /* zeigt ./story */) return;
       if (e.what === 'sound') { const a = sounds(); if (!a.ctx || !MANIFEST.sfx[e.name]) return; const cue: Cue = { name: e.name, bus: 'world', prio: PRIO.key, db: e.v ?? 0, limits: [], ...(e.x !== undefined ? { at: { x: e.x, z: e.z! } } : {}) }; if (a.bank.has(e.name)) a.play(cue); else void a.bank.load(e.name).then(() => a.play(cue), () => {}); }
       else if (e.what === 'music') music(e.name); else if (e.what === 'camera') camera(e.x ?? 0, e.z ?? 0, e.v ?? 3); else if (e.what === 'film') void film(e.name); else if (e.what === 'pose') poseOwn(host.app.session as unknown as Foresight | null, e.actorId, e.name as AnimClip, e.v ?? 1);
       else if (e.actorId === undefined) motionOf(host).call(e.name); else motionOf(host).perform(e.actorId, e.name, e.v ?? 1);
     };
     host.on('world', () => { piece = ''; pan.t = pan.s = 0; });
-    return { set(data) { /* Wer am Skript arbeitet, will nicht den Film von eben zu Ende sehen */ if (shown && host.film.playing === shown) host.film.stop(); const need = data.scripts.some((s) => s.on); if (need && !off) off = host.on('sim', hear); else if (!need && off) { off(); off = null; piece = ''; pan.s = 0; } } };
+    let mine = false, story = false; const tune = () => { const need = mine || story; if (need && !off) off = host.on('sim', hear); else if (!need && off) { off(); off = null; piece = ''; pan.s = 0; } };
+    storyHears.set(host, (on) => { story = on; tune(); });
+    return { set(data) { /* Wer am Skript arbeitet, will nicht den Film von eben zu Ende sehen */ if (shown && host.film.playing === shown) host.film.stop(); mine = data.scripts.some((s) => s.on); tune(); } };
   },
 };
 export default applier;
