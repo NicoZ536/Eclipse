@@ -18,7 +18,7 @@ export class Keys {
   of(c: Command): string { return this.custom[c.id] ?? c.key ?? ''; }
   /** Befehle, die sich ein Kürzel teilen, sodass nur einer zum Zug kommt */ clashes(): string[][] { const by = new Map<string, string[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k && !c.local) by.set(k, [...(by.get(k) ?? []), c.id]); } return [...by.values()].filter((l) => l.length > 1); }
   handle = (e: KeyboardEvent): boolean => {
-    const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); if (plain && typing(e.target)) return false;
+    const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug, statt im Feld zu landen. */ const settled = /^(Shift\+)?[A-Z]$/.test(k) && !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'); if (plain && typing(e.target) && !settled) return false;
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.

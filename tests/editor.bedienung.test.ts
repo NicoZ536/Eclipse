@@ -17,6 +17,10 @@ describe('Tastenkürzel', () => {
     let on = false; const c = new Commands(), all = cmd('a.all', { key: 'R' }), own = cmd('z.own', { key: 'R', local: true, when: () => on }); c.add(all, own); const keys = new Keys(c, () => {}); expect(keys.clashes()).toEqual([]);
     press(keys, 'r'); expect(all.run).toHaveBeenCalledTimes(1); on = true; press(keys, 'r'); expect(own.run).toHaveBeenCalledTimes(1); expect(all.run).toHaveBeenCalledTimes(1); c.add(cmd('b.other', { key: 'R' })); expect(keys.clashes()).toEqual([['a.all', 'b.other']]);
   });
+  it('Nach Enter gehören Buchstaben wieder den Werkzeugen, Ziffern weiter dem Zahlenfeld', () => {
+    const c = new Commands(), move = cmd('a.move', { key: 'W' }), load = cmd('a.load', { key: '1' }), keys = new Keys(c, () => {}); c.add(move, load); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
+    press(keys, 'w', { target: field(false) }); expect(move.run).not.toHaveBeenCalled(); press(keys, 'w', { target: field(true) }); expect(move.run).toHaveBeenCalledTimes(1); press(keys, '1', { code: 'Digit1', target: field(true) }); expect(load.run).not.toHaveBeenCalled();
+  });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
   it('Kein Befehl liegt auf einem Kürzel, das der Browser behält', () => {
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])); let n = 0;

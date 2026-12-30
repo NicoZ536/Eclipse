@@ -109,7 +109,7 @@ Klicks und Tastendrücke ab laufender Szene, Suchwort als Öffnen und Bestätige
 | Strg+Umschalt+N öffnete ein privates Browserfenster | Neue Karte: Strg+Alt+N. Eigene Belegung lehnt solche Kürzel mit Hinweis ab |
 | Suche: „laden“ fand „Ladenwehr“, „unverwundbar“ einen Zustand statt des Befehls | Fenster, Anleitungen und Befehle zuerst, ganze Wörter vor Wortteilen |
 | Befehle mit Angaben fehlten in der Suche | sie fragen die Angaben in einem Formular ab. „… erstellen“ für alles, was man setzen kann |
-| Nach Enter blieb man im Zahlenfeld, die Werkzeugtasten landeten als Text | Enter und Escape verlassen das Feld |
+| Nach Enter blieb man im Zahlenfeld, die Werkzeugtasten landeten als Text | nach Enter wählen Buchstaben wieder das Werkzeug, Ziffern beginnen die nächste Zahl, Tab geht weiter, Escape verlässt das Feld |
 | Falsche Zahl verschwand wortlos | Hinweis am Feld, bei Grenzen mit den erlaubten Werten |
 | Nach 20 Sekunden selbsttätiger Sicherung fragte Strg+S nicht mehr nach dem Namen | fragt, bis das Projekt einen hat |
 | „Schweben lassen“ am unteren Rand: Ecke zum Ziehen außerhalb des Bildschirms | schwebende Fenster kommen ganz ins Bild, auch auf kleinerem Bildschirm |
