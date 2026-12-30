@@ -8,6 +8,7 @@ import type { MapSpec } from '../contracts/sim';
 import { LOST, type Chart } from './chart';
 import { Late } from '../core/late';
 import { canMake } from '../sim/world/maker';
+import type { ContentFile } from '../contracts/release';
 
 /** Wovon die Karte abhängt: Gebiet, Startwert, Auftrag und vereiste Tür, in der Zuflucht Ausbau und abgeschlossene Kapitel. */
 const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId === 'hub' ? `hub|${s.seed}|${s.life ?? 0}${s.dawn ? '|tag' : ''}|${JSON.stringify(Object.entries(s.buildings).sort())}` : `${s.regionId}|${s.seed}${s.early ? '|frueh' : ''}${s.quest ? `|${s.quest.id}|${s.quest.site}${s.quest.long ? '|lang' : ''}` : ''}${s.door ? `|${s.door.id}${s.door.empty ? '|leer' : ''}` : ''}`);
@@ -16,12 +17,14 @@ const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId ===
 /** Eine fertige Karte; `pack` ist dieselbe Karte als Speicherstück für den Requisitenhelfer (./mapPack) */ interface Made { data: Chart; pack?: ArrayBuffer }
 /** Was der Helfer können muss; Tests setzen einen eigenen ein. */
 export interface ChartWorker { postMessage(s: MapSpec | ChartsAhead): void; terminate(): void; onmessage: ((e: Made) => void) | null; /** Die vorab gewünschten Teile sind da */ onahead?: (() => void) | null; onerror: ((e: unknown) => void) | null }
+/** Regeln der veröffentlichten Fassung: Jeder neue Helfer bekommt sie vor seiner ersten Karte, damit sie dort genauso entsteht wie auf dem Spielserver. */
+let charted: ContentFile['sections'] | null = null; export const chartWith = (sections: ContentFile['sections'] | null): void => { charted = sections; };
 /** Fügt zusammen, was der Helfer nacheinander schickt. Gelesen wird nur das Speicherstück: Die Karte selbst bleibt verpackt, bis jemand `data` anfasst. */
 export function browserWorker(make = () => new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' })): ChartWorker | null {
   if (typeof Worker === 'undefined') return null; const w = make(); let pack: ArrayBuffer | null = null;
   const own: ChartWorker = { postMessage: (m) => w.postMessage(m), terminate: () => { w.onmessage = w.onerror = null; w.terminate(); }, onmessage: null, onahead: null, onerror: null };
   w.onmessage = (e: MessageEvent) => { if (pack) { const made: Made = { get data() { return e.data as Chart; }, pack }; pack = null; own.onmessage?.(made); } else if (e.data === 'voraus') own.onahead?.(); else pack = e.data as ArrayBuffer; };
-  w.onerror = (e) => own.onerror?.(e); return own;
+  w.onerror = (e) => own.onerror?.(e); if (charted) w.postMessage({ inhalt: charted }); return own;
 }
 /** Dem Helfer fehlte nur die Leitung: Er ist nicht kaputt und versucht es nach dieser Pause frisch, ms */ const AGAIN = 4000;
 const lineLost = (e: unknown) => String((e as { message?: unknown } | null)?.message ?? '').includes(LOST);

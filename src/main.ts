@@ -18,10 +18,11 @@ import { previewMidboss } from './app/midbossPreview';
 import { chaptersByAddress } from './app/kapitel';
 import { theDeck } from './film/deck';
 import { filmsByAddress } from './film/live';
-import { Updater, browserEnv } from './app/update';
+import { Updater, browserEnv, pageBuild } from './app/update';
 import { startFault } from './app/startFault';
 import { updateSign } from './ui/updateSign';
 import { startView } from './pack/content/view';
+import { pageMark } from './pack/release/mark';
 
 async function boot() {
   filmsByAddress(); chaptersByAddress(); // vor dem Laden des Spielstands
@@ -29,6 +30,8 @@ async function boot() {
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
   let moved: string | null = null, movedFault = ''; if (location.hash) { try { moved = await readMove(location.hash); } catch (e) { movedFault = e instanceof Error ? e.message : String(e); } if (location.hash.startsWith('#umzug=')) history.replaceState(null, '', location.pathname + location.search); }
+  // Veröffentlichter Inhalt gilt vor dem Spielstand: Der wird mit den Regeln geprüft, die gleich gelten. Ohne Vermerk in der Startseite geschieht hier nichts.
+  pageBuild(); const mark = pageMark(), release = mark ? await (await import('./pack/release/load')).startRelease(mark) : null;
   let app!: App, local: Storage | null = null; try { local = localStorage; } catch { /* gesperrt */ }
   const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner), { onConflict: () => app?.conflict() }), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
@@ -36,7 +39,7 @@ async function boot() {
   const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => root.classList.contains('turning'), crew: () => app?.social.films ?? null });
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
-  mountUI(root, app, input, render, audio); if (startView) await startView({ app, render, audio, film, ui: root }).catch((e: unknown) => console.error('Eingespielter Inhalt', e));
+  mountUI(root, app, input, render, audio); const view = release ?? startView; if (view) await view({ app, render, audio, film, ui: root }).catch((e: unknown) => console.error('Eingespielter Inhalt', e));
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
   // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });

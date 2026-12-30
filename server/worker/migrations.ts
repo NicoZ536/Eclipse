@@ -1,5 +1,6 @@
 import { DEV_STEP } from './dev';
 import { LADDER_STEP } from './ladder';
+import { RELEASE_STEP } from '../release/store';
 
 /**
  * Schritt n hebt das Schema von n auf n + 1. Nur anhängen, nie ändern. Ein Schritt darf nur ergänzen (Tabellen, Spalten mit Vorgabe, Verzeichnisse),

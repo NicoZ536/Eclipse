@@ -90,16 +90,16 @@ export class Booking {
    * Beim Start des Dienstes: Läufe, die ein Absturz offen ließ, mit dem letzten Zwischenstand verbuchen. Ohne Zwischenstand gibt es nichts zu holen.
    * Scheitert einer (etwa Stand aus neuerer Fassung nach dem Zurückrollen), bleibt er offen und kommt beim nächsten Start wieder dran.
    */
-  recover(): { booked: number; failed: number } {
+  recover(with_: (runId: string, work: () => void) => void = (_r, work) => work(), /** nur diese Läufe */ only: (runId: string) => boolean = () => true): { booked: number; failed: number } {
     let booked = 0, failed = 0;
     for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE state='open'")) {
-      try { if (r.payload) { const { final, ...s } = JSON.parse(r.payload) as KeptShare; this.book(r.run_id, r.account_id, { ...s, outcome: final || s.outcome === 'victory' || s.outcome === 'failed' ? s.outcome : 'disconnected' }); booked++; } else this.cancel(r.run_id, r.account_id); } catch { failed++; }
+      if (!only(r.run_id)) continue; try { with_(r.run_id, () => { if (r.payload) { const { final, ...s } = JSON.parse(r.payload) as KeptShare; this.book(r.run_id, r.account_id, { ...s, outcome: final || s.outcome === 'victory' || s.outcome === 'failed' ? s.outcome : 'disconnected' }); booked++; } else this.cancel(r.run_id, r.account_id); }); } catch { failed++; }
     }
     return { booked, failed };
   }
   /** Holt gescheiterte Buchungen eines Kontos nach. Nur festgehaltene Endstände: Ein Lauf mit bloßem Zwischenstand wird vielleicht gerade gespielt. */
-  retry(accountId: number) {
-    for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE account_id=? AND state='open' AND json_extract(payload,'$.final')=1", accountId)) { try { const { final: _f, ...s } = JSON.parse(r.payload!) as KeptShare; this.book(r.run_id, accountId, s); } catch { /* bleibt offen bis zum nächsten Mal */ } }
+  retry(accountId: number, with_: (runId: string, work: () => void) => void = (_r, work) => work()) {
+    for (const r of this.db.all<ResultRow>("SELECT * FROM run_results WHERE account_id=? AND state='open' AND json_extract(payload,'$.final')=1", accountId)) { try { const { final: _f, ...s } = JSON.parse(r.payload!) as KeptShare; with_(r.run_id, () => { this.book(r.run_id, accountId, s); }); } catch { /* bleibt offen bis zum nächsten Mal */ } }
   }
   /** Der Lauf kam nicht zustande: gibt den Charakter frei, ohne etwas zu verbuchen. */
   cancel(runId: string, accountId?: number) { this.db.tx(() => { if (accountId === undefined) this.db.run("DELETE FROM run_results WHERE run_id=? AND state='open'", runId); else this.db.run("DELETE FROM run_results WHERE run_id=? AND account_id=? AND state='open'", runId, accountId); this.db.run('DELETE FROM runs WHERE id=? AND id NOT IN (SELECT run_id FROM run_results)', runId); }); }
