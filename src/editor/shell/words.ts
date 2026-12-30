@@ -42,6 +42,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   'game.rules': { term: 'Game Mode, Game Rules', what: 'Leben, Punkte, Zeit, Runden, Gewinnen und Verlieren', also: 'spielregeln figur spielerzahl werte neustart' },
   'game.menus': { term: 'UI Designer, Widget Blueprint', what: 'eigene Fenster, Anzeigen und Menüs aus Bausteinen bauen', also: 'titelbild hauptmenü ladebild einstellungen knopf balken dialog hud' },
   'game.controls': { term: 'Input Mapping, Camera Rig', what: 'Tasten, Maus, Touch und Gamepad belegen, Kamera einstellen', also: 'steuerung tasten gamepad kamera blickwinkel' },
+  'game.motions': { term: 'Animation Editor', what: 'eigene Bewegungen für Figur und Dinge, Haltung für Haltung', also: 'animation keyframe pose winken gehen schlagen eigene bewegung' },
   'game.texts': { term: 'Localization', what: 'jede Zeile des Spiels suchen, ändern und übersetzen', also: 'sprache übersetzung texte csv tabelle' },
   'game.export': { term: 'Build, Package Project', what: 'das eigene Spiel als ZIP für jede einfache Webseite', also: 'veröffentlichen zip paket ausgeben export' },
   settings: { term: 'Project Settings', what: 'Projekt, Stände, Tastenkürzel, Vorlieben und Einspielen', also: 'einstellungen optionen snapshot' },

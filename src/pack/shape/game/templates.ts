@@ -22,7 +22,7 @@ const value = (name: string, label: string, v: number, save = false): GameValue 
 function sections(o: { from: string; name: string; help: string; hero?: Partial<Hero>; things: Thing[]; levels: Level[]; cards?: Card[]; values?: GameValue[]; hud: Block[]; actions: ('jump' | 'attack' | 'use')[]; camera: Parameters<typeof presetCamera>[0]; cameraMore?: Partial<ReturnType<typeof presetCamera>>; players?: number; music?: string; colors?: Partial<GameData['info']['colors']>; best?: string }): Sections {
   const info = blankInfo(); info.name = o.name; info.music = o.music ?? 'ruhig'; Object.assign(info.colors, o.colors);
   /* geprüft und damit in der Reihenfolge, in der auch ein geladenes Projekt steht */ const all: Sections = {
-    game: { kind: 'own', from: o.from, info, players: o.players ?? 1, hero: { ...blankHero(), ...o.hero }, things: o.things, levels: o.levels, cards: o.cards ?? [], values: o.values ?? [] },
+    game: { kind: 'own', from: o.from, info, players: o.players ?? 1, hero: { ...blankHero(), ...o.hero }, things: o.things, levels: o.levels, cards: o.cards ?? [], values: o.values ?? [], moves: [] },
     menus: { menus: startMenus(o.name, o.help, o.hud, { players: o.players, best: o.best, back: info.colors.back }), images: {} }, controls: { keys: {}, actions: presetActions(o.actions), camera: { ...presetCamera(o.camera), ...o.cameraMore } }, scripts: { scripts: [] },
   };
   return { game: game.check(all.game), menus: menus.check(all.menus), controls: controls.check(all.controls), scripts: all.scripts };

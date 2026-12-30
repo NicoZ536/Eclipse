@@ -44,7 +44,7 @@ export interface Kit {
   emit<K extends keyof KitEvents>(type: K, e: KitEvents[K]): void;
   /** Abschnitte des Projekts, angewandt auf das laufende Spiel (`src/pack`); der Editor hält sie von selbst auf dem Stand */ readonly pack: Pack<ViewHost>;
   /** Eingriffe in jede neue Karte, der Reihe nach, bevor die Welt daraus entsteht */ readonly mapEdits: Map<string, (map: LevelMap, spec: MapSpec) => void>;
-  /** Ersetzt oder verändert die Eingabe des Spielers (Wiedergabe, Prüfläufe); null = unverändert */ inputFilter: ((input: PlayerInput) => PlayerInput) | null;
+  /** Ersetzt oder verändert die Eingabe des Spielers (Wiedergabe, Prüfläufe); null = unverändert */ inputFilter: ((input: PlayerInput) => PlayerInput) | null; /** Ein eigenes Spiel ist offen: Das Bild von Eclipse ruht */ asleep: boolean;
   /** Gebiete, Aufträge, Klassen, Gegner */ readonly catalog: Catalog; /** Name eines Bewohners */ folk(id: string): string | undefined; /** Die laufende Szene, so dass `start` sie genau wiederholt */ where(): Start;
   /** Startet eine Szene mit dem Wanderer des Sandkastens; ohne Wanderer entsteht einer. */ start(s: Start): Promise<void>;
   /** Dieselbe Szene von vorn, mit demselben Zufallsstand */ restart(): Promise<void>;

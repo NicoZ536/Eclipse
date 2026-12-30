@@ -1,12 +1,13 @@
 import { TEMPLATES } from '../../../pack/shape/game/templates';
 import type { ProjectBody } from '../../core/project';
+import { spare } from '../../core/spare';
 import { button, h } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import type { Desk } from './model';
 
 /** Dialog „Neues Spiel“: Vorlage und Name wählen; danach steht ein vollständig spielbares Spiel im Editor. */
 export async function newGame(d: Desk): Promise<boolean> {
-  const { ctx } = d, { project, dialogs, history } = ctx; if (project.dirty && !(await dialogs.confirm({ title: 'Ungespeicherte Änderungen', text: `„${project.name}“ hat ungespeicherte Änderungen. Ein neues Spiel beginnt ein neues Projekt und verwirft sie.`, ok: 'Verwerfen', danger: true }))) return false;
+  const { ctx } = d, { project, dialogs, history } = ctx; if (!(await spare(ctx, 'Ein neues Spiel beginnt ein neues Projekt.'))) return false;
   let chosen = 'sammeln', done = false; if (!TEMPLATES.some((t) => t.id === chosen)) chosen = TEMPLATES[0]!.id; const names = new Map(TEMPLATES.map((t) => [t.id, t.title]));
   await dialogs.show('Neues Spiel', (close) => {
     const name = h<HTMLInputElement>('input.ed-in', { type: 'text', maxlength: '60', 'aria-label': 'Name des Spiels', placeholder: 'Mein Spiel' }), cards = h('div.gm-templates', { role: 'radiogroup', 'aria-label': 'Vorlage' }), go = () => { done = true; make(d, chosen, name.value.trim() || (chosen === 'leer' ? 'Mein Spiel' : names.get(chosen)!)); close(); };

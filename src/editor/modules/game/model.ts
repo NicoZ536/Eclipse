@@ -1,9 +1,9 @@
 import type { AssetsData } from '../../../pack/shape/assets';
 import { neededFiles } from '../../../pack/shape/assets';
 import { type ControlsData, shape as controlsShape } from '../../../pack/shape/controls';
-import { type Card, type GameData, type Level, type Thing, shape as gameShape } from '../../../pack/shape/game';
+import { BUILT_IN, type Card, GAME_LIMITS, type GameData, type Level, type Thing, shape as gameShape, validName } from '../../../pack/shape/game';
 import { compileCard } from '../../../pack/shape/game/cards';
-import { type Menu, type MenusData, shape as menusShape } from '../../../pack/shape/menus';
+import { type Block, type Menu, type MenusData, block, blocksOf, counter, shape as menusShape } from '../../../pack/shape/menus';
 import { type Script, type ScriptsData, checkScript } from '../../../pack/shape/scripts';
 import { type TextsData, shape as textsShape } from '../../../pack/shape/texts';
 import { Bus } from '../../core/bus';
@@ -15,14 +15,17 @@ import type { Workshop } from './game/werkstatt';
 
 let nr = 0; /** Kennung, auch bei mehreren im selben Augenblick eindeutig */ export const freshId = (p: string): string => `${p}${Date.now().toString(36)}${(nr = (nr + 1) % 1296).toString(36)}`;
 /** Fenster, die auch in einem eigenen Spiel ihren Sinn haben. Alles andere gehört zu Eclipse und ist dort nicht zu sehen. */
-export const OWN_PANELS: ReadonlySet<string> = new Set(['start', 'game', 'game.thing', 'game.rules', 'game.menus', 'game.controls', 'game.texts', 'game.export', 'scripting', 'assets', 'history', 'console', 'settings', 'release']);
+export const OWN_PANELS: ReadonlySet<string> = new Set(['start', 'game', 'game.thing', 'game.rules', 'game.menus', 'game.controls', 'game.texts', 'game.motions', 'game.export', 'scripting', 'assets', 'history', 'console', 'settings', 'release']);
+
+/** Befehle, die in einem eigenen Spiel etwas bewirken: für Suche und Kürzel */ export const OWN_COMMANDS = /^(edit\.(undo|redo)|editor\.(search|leave)|project\.|window\.|help\.(start|what)|game\.(new|play|playAll|newScript|export|leave)|script\.|settings\.|assets\.(import|show|refresh)|console\.|release\.)/;
 
 /** Gemeinsamer Stand der Fenster für Spielrahmen, Oberfläche, Steuerung, Texte und Ausgabe */
 export class Desk {
   readonly game: Section<GameData>; readonly menus: Section<MenusData>; readonly controls: Section<ControlsData>; readonly texts: Section<TextsData>;
   readonly bus = new Bus<{ /** irgendein Abschnitt hat sich geändert */ data: void; /** Auswahl im Spielfeld oder Ding */ pick: void; /** eigenes Spiel ↔ Eclipse */ kind: boolean; /** zeigt den Kopf des Spiels */ head: void }>();
   /** Holt die innere Seite, die sonst erst mit dem Spielfeld entsteht (./index) */ open: () => Promise<Workshop> = () => Promise.reject(new Error('Die Werkstatt fehlt.')); /** Gibt das Spiel aus, sobald das Fenster dafür offen ist (./export) */ export: (() => Promise<void>) | null = null; /** Spielt oder bearbeitet (./field) */ play: ((how: 'edit' | 'level' | 'game') => Promise<void>) | null = null;
-  level = ''; picked: readonly string[] = []; /** gewähltes Ding */ thing = ''; menu = ''; block: string | null = null; /** Innere Seite der Werkstatt, sobald eines ihrer Fenster offen war */ shop: Workshop | null = null; /** zweite innere Seite für den Fensterbaukasten */ shop2: Workshop | null = null; private was = false;
+  level = ''; picked: readonly string[] = []; /** gewähltes Ding */ thing = ''; menu = ''; block: string | null = null; /** Innere Seite der Werkstatt, sobald eines ihrer Fenster offen war */ shop: Workshop | null = null; /** zweite innere Seite für den Fensterbaukasten */ shop2: Workshop | null = null; /** dritte für das Fenster „Bewegungen“ */ shop3: Workshop | null = null; /** gewählte Bewegung */ move = ''; /** Zeigt eine Bewegung in ihrem Fenster (./motions) */ showMove: (id: string, who?: string) => void = (id, who) => { this.move = id; this.shownAt = who ?? ''; this.ctx.dock.open('game.motions'); }; /** Figur oder Ding, an dem das Fenster beim Öffnen beginnt */ shownAt = ''; private was = false;
+  private get history() { return this.ctx.history; }
   constructor(readonly ctx: Ctx) {
     const { project } = ctx; this.game = project.section(gameShape); this.menus = project.section(menusShape); this.controls = project.section(controlsShape); this.texts = project.section(textsShape);
     project.bus.on('section', () => { this.settle(); this.bus.emit('data', undefined); });
@@ -33,6 +36,30 @@ export class Desk {
   /** Ändert das offene Spielfeld */ editLevel(label: string, fn: (l: Level) => void, merge?: string) { const { level } = this; this.game.edit(label, (d) => { const l = d.levels.find((x) => x.id === level); if (l) fn(l); }, merge && `${level}/${merge}`); }
   editThing(label: string, fn: (t: Thing) => void, merge?: string, id = this.thing) { this.game.edit(label, (d) => { const t = d.things.find((x) => x.id === id); if (t) fn(t); }, merge && `${id}/${merge}`); }
   pick(ids: readonly string[]) { this.picked = ids; const i = this.lv?.items.find((x) => x.id === ids[0]); if (i) this.thing = i.thing; this.shop?.select(ids); this.bus.emit('pick', undefined); }
+  /** Ein Ding aus der Liste wählen. Ein gewähltes Exemplar eines anderen Dings gilt dann nicht mehr: Sonst stünde sein Platz unter fremdem Namen. */
+  choose(thing: string) { const keep = this.picked.length > 0 && this.picked.every((p) => this.lv?.items.find((i) => i.id === p)?.thing === thing); this.thing = thing; if (keep) this.bus.emit('pick', undefined); else if (this.picked.length) { this.pick([]); } else this.bus.emit('pick', undefined); }
+  // ---- Eigene Werte und die Anzeige im Spiel
+  valueName(name: string): string { return (BUILT_IN as Record<string, string>)[name] ?? this.game.data.values.find((v) => v.name === name)?.label ?? name; }
+  /** Warum dieser Name für einen eigenen Wert nicht geht; null = geht */
+  valueFault(text: string): string | null { const name = text.trim().toLowerCase(); return !validName(name) ? 'Buchstaben, Ziffern und Leerzeichen, höchstens 30. Punkte, Leben, Zeit und Runde gibt es schon.' : this.game.data.values.some((x) => x.name === name) ? 'Diesen Wert gibt es schon.' : this.game.data.values.length >= GAME_LIMITS.values ? `Mehr als ${GAME_LIMITS.values} Werte sind nicht möglich.` : null; }
+  /** Legt einen eigenen Wert an und gibt seinen Namen zurück; geht es nicht, sagt eine Meldung warum */
+  newValue(text: string): string | null { const no = this.valueFault(text); if (no) { this.ctx.dialogs.toast(no, 'bad'); return null; } const label = text.trim(), name = label.toLowerCase(); this.game.edit(`Wert „${label}“ anlegen`, (g) => { g.values.push({ name, label, type: 'number', value: 0, save: false }); }); return name; }
+  private get hud(): Menu | undefined { return this.menus.data.menus.find((m) => m.role === 'hud'); }
+  /** Nennt die Anzeige im Spiel diesen Wert schon? */
+  onScreen(name: string): boolean { const m = this.hud; return !!m && [...blocksOf(m.root)].some(({ block: b }) => b.value === name || `${b.text ?? ''}\n${b.items ?? ''}`.includes(`{${name}}`)); }
+  /** Setzt einen Zähler in die Anzeige, an die erste freie Ecke */
+  showValue(name: string): void {
+    const label = this.valueName(name), { hud } = this; if (!hud) { this.ctx.dialogs.toast('Dieses Spiel hat kein Fenster „Anzeige“. Lege es unter „Menüs bauen → Neues Fenster“ an.', 'bad'); return; }
+    this.menus.edit(`„${label}“ anzeigen`, (d) => { const root = d.menus.find((m) => m.id === hud.id)!.root, used = new Set((root.kids ?? []).map((k) => k.style.anchor)), free = (['top-left', 'top-right', 'top', 'bottom-left', 'bottom-right', 'bottom'] as const).find((a) => !used.has(a)) ?? 'top-left', b = counter(`${label}: {${name}}`, free), ids = new Set([...blocksOf(root)].map((x) => x.block.id)); let id = `z_${freshId('b')}`; while (ids.has(id)) id += 'x'; (root.kids ??= []).push({ ...b, id }); }); this.ctx.dialogs.toast(`„${label}“ steht jetzt im Spiel. Aussehen und Platz änderst du unter „Menüs bauen“.`, 'good');
+  }
+  /** Mitspieler an einem Gerät. Ohne Knopf auf dem Titelbild käme niemand an das Spiel zu zweit, darum entsteht er gleich mit. */
+  setPlayers(n: number): void {
+    const { history, game, menus } = this, title = this.menus.data.menus.find((m) => m.role === 'title'), has = title && [...blocksOf(title.root)].some(({ block: b }) => b.task === 'players'); let made = false;
+    history.batch('Spielerzahl', () => {
+      game.edit('Spielerzahl', (g) => { g.players = n; }); if (n < 2 || !title || has) return;
+      menus.edit('Knopf „Zu zweit spielen“', (d) => { const m = d.menus.find((x) => x.id === title.id)!, start = [...blocksOf(m.root)].find(({ block: b }) => b.task === 'start'), into = start?.up ?? m.root, kids = (into.kids ??= []), b: Block = { ...(start ? structuredClone(start.block) : block('button')), id: freshId('b'), name: 'Zu zweit spielen', text: 'Zu zweit spielen', task: 'players', with: '2' }; kids.splice(start ? kids.indexOf(start.block) + 1 : kids.length, 0, b); made = true; });
+    }, 'game'); if (made) this.ctx.dialogs.toast('Auf dem Titelbild steht jetzt der Knopf „Zu zweit spielen“.', 'good');
+  }
   sections(): Record<string, unknown> { const s = this.ctx.project.toJSON().sections; for (const x of [this.game, this.menus, this.controls, this.texts]) s[x.def.id] = structuredClone(x.data); return s; }
   get scripts(): readonly Script[] { return (this.ctx.project.toJSON().sections.scripts as ScriptsData | undefined)?.scripts ?? []; }
 

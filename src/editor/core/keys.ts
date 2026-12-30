@@ -30,7 +30,7 @@ export class Keys {
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
     /* Nach Enter gilt Strg+Z der Änderung, nicht mehr dem Text im Feld */ if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k) && !(done && /[ZY]$/.test(k))) return false;
-    const fits = this.commands.all.filter((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())), c = fits.find((x) => x.local) ?? fits[0]; if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
+    const find = (key: string) => this.commands.listed.filter((x) => this.of(x) === key && (x.always || !this.playing()) && (!x.when || x.when())); /* Strg+Y ist unter Windows das gewohnte Wiederholen */ let fits = find(k); if (!fits.length && k === 'Ctrl+Y') fits = find('Ctrl+Shift+Z'); const c = fits.find((x) => x.local) ?? fits[0]; if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
   };
   attach(w: Window): () => void { w.addEventListener('keydown', this.handle, true); return () => w.removeEventListener('keydown', this.handle, true); }
 }

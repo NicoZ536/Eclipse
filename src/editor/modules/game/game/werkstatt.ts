@@ -14,7 +14,10 @@ import { type OwnPack, checkPack } from '../../../../pack/view/game/pack';
 import { PLAY_CSS, Player } from '../../../../pack/view/game/player';
 import { Stage } from '../../../../pack/view/game/stage';
 import type { ScriptingPart } from '../../scripting/game';
+import type { Look } from '../../../../pack/shape/game';
+import type { Limb, Pose } from '../../../../pack/shape/motions';
 import { ownPart } from './blocks';
+import { Dummy, type DummyEars } from './dummy';
 
 /** Kennung eines gewählten Exemplars; `start` = Startplatz, `path:<weg>:<punkt>` = Punkt eines Wegs */ export type Pick = string;
 export interface Moved { id: Pick; x: number; y: number; z: number }
@@ -27,11 +30,12 @@ export interface Workshop {
   play(pack: unknown, o: { level?: string; straight?: boolean; tell(e: { kind: string; text?: string; name?: string; won?: boolean }): void }): void; /** Inhalt im laufenden Spiel austauschen */ swap(pack: unknown): void; restart(): void; freeze(on: boolean): void; readonly player: Player | null;
   field(pack: unknown, level: string, ears: FieldEars): void; select(ids: readonly Pick[]): void; focus(): void; /** Geisterbild eines Dings unter dem Zeiger; null = fort */ hover(kind: string | null, x: number, y: number): { x: number; y: number; z: number } | null; snap: number;
   menus(pack: { menus: MenusData; colors: OwnPack['game']['info']['colors']; values: Record<string, string | number>; eclipse: boolean }, menu: string, devices: readonly Device[], ears: MenuEars): void; chosen(id: string | null): void; aim(x: number, y: number, what: Block | null): Drop | null; /** Übergang vorführen */ show(): void;
+  /** Eine Figur allein, zum Stellen von Haltungen */ dummy(pack: unknown, look: Look, ears: DummyEars): void; pose(pose: Pose, limb: Limb): void; /** Stelle eines Glieds im Bild (Prüfläufe) */ limbAt(l: Limb): { x: number; y: number } | null;
   readonly nodes: typeof OWN_NODES; readonly lists: typeof OWN_LISTS; readonly targets: typeof OWN_TARGETS; readonly tones: typeof TONES; check: typeof checkOwnScript; checkGame: typeof checkOwnGame; /** Bausteine und Fehlersuche für das Blaupausen-Fenster */ blocks(sections: () => Readonly<Record<string, unknown>>): ScriptingPart; stop(): void; tone(name: string): void;
 }
 const root = document.getElementById('spiel')!, RAD = Math.PI / 180, round = (v: number, s: number) => (s ? Math.round(v / s) * s : Math.round(v * 100) / 100);
-let off: (() => void) | null = null, player: Player | null = null, field: Field | null = null, sheet: Sheet | null = null;
-const clear = () => { off?.(); off = null; player?.dispose(); player = null; field = null; sheet = null; root.replaceChildren(); root.className = ''; root.removeAttribute('style'); };
+let off: (() => void) | null = null, player: Player | null = null, field: Field | null = null, sheet: Sheet | null = null, dummy: Dummy | null = null;
+const clear = () => { off?.(); off = null; player?.dispose(); player = null; field = null; sheet = null; dummy = null; root.replaceChildren(); root.className = ''; root.removeAttribute('style'); };
 
 // ---------------------------------------------------------------- Spielfeld
 class Field {
@@ -130,6 +134,7 @@ const api: Workshop = {
   play(pack, o) { clear(); const p = new Player(root, checkPack(pack), { store: null, seed: 7, straight: o.straight ? { level: o.level ?? '' } : null, tell: o.tell }); player = p; void p.start(); }, swap: (pack) => player?.use(checkPack(pack)), restart() { player?.begin(player.players, player.world?.level.id); }, freeze(on) { if (player) player.frozen = on; }, get player() { return player; },
   field(pack, level, ears) { const p = checkPack(pack); if (field) { field.ears = ears; field.use(p, level); return; } clear(); field = new Field(p, level, ears); }, select: (ids) => field?.select(ids), focus: () => field?.focus(), hover: (kind, x, y) => field?.hover(kind, x, y) ?? null, get snap() { return field?.snap ?? 0.5; }, set snap(v) { if (field) field.snap = v; },
   menus(pack, menu, devices, ears) { if (sheet) { sheet.ears = ears; sheet.use(pack, menu, devices); return; } clear(); sheet = new Sheet(pack, menu, devices, ears); }, chosen: (id) => sheet?.select(id), aim: (x, y, what) => sheet?.aim(x, y, what) ?? null, show: () => sheet?.show(),
+  dummy(pack, look, ears) { const p = checkPack(pack); if (dummy) { dummy.ears = ears; dummy.use(p, look); return; } clear(); dummy = new Dummy(root, p, look, ears, (fn) => { off = fn; }); }, pose: (pose, limb) => dummy?.show(pose, limb), limbAt: (l) => dummy?.spot(l) ?? null,
   nodes: OWN_NODES, lists: OWN_LISTS, targets: OWN_TARGETS, tones: TONES, check: checkOwnScript, checkGame: checkOwnGame, blocks: (sections) => ownPart(() => (player?.screen === 'game' ? player.world : null), (on) => { if (player) player.frozen = on; }, sections), stop: clear, tone() {},
 };
 void RAD; void PLAY_CSS;

@@ -1,6 +1,7 @@
 import type { Ctx } from '../core/module';
 import type { Command } from '../core/commands';
 import { prefs } from '../core/prefs';
+import { spare as ask } from '../core/spare';
 import type { Start } from '../game/kit';
 import { selectInput } from '../ui/controls';
 import { button, chooseFile, download, h } from '../ui/dom';
@@ -16,8 +17,7 @@ export function shellCommands(ctx: Ctx, viewport: Viewport, layouts: Layouts): C
     const file = () => download(`${project.name.replace(/[^\p{L}\p{N} _-]/gu, '_')} beschädigte Teile.json`, JSON.stringify({ app: 'eclipse', kind: 'damaged', name: project.name, damaged: l }, null, 1)); for (const d of l) ctx.log('warn', `Projekt „${project.name}“, Abschnitt „${d.title}“ ist beschädigt: ${d.why}`);
     void dialogs.show('Ein Teil des Projekts ist beschädigt', (close) => [h('p', `„${project.name}“ ist offen, aber nicht vollständig. ${l.length === 1 ? 'Dieser Abschnitt ließ' : 'Diese Abschnitte ließen'} sich nicht lesen und ${l.length === 1 ? 'beginnt' : 'beginnen'} leer:`), h('ul', ...l.map((d) => h('li', h('b', d.title), ` ${d.why}`))), h('p.ed-dim', 'Der beschädigte Teil geht nicht verloren: Er bleibt unverändert im Projekt liegen, auch beim Speichern. Als Datei kannst du ihn ansehen oder reparieren lassen.'), h('div.ed-row.end', button('Als Datei sichern', file, { icon: 'export', primary: true }), button('Weiter', () => close()))]);
   });
-  /** Gibt es etwas zu verlieren? Dann erst fragen. */
-  const spare = async (what: string) => !project.dirty || (await dialogs.confirm({ title: 'Ungespeicherte Änderungen', text: `„${project.name}“ hat ungespeicherte Änderungen. ${what}`, ok: 'Verwerfen', danger: true }));
+  const spare = (what: string) => ask(ctx, what);
   const open = async (id: string) => { await project.open(id); history.clear(); if (game.kit?.world) await game.need().restart(); else if (!project.raw<{ start?: unknown }>('settings').start && commands.get('scene.resume')?.when?.()) await commands.run('scene.resume'); };
   return [
     { id: 'view.play', title: 'Spielen', group: 'Ansicht', run: () => { game.mode = 'play'; } }, { id: 'view.edit', title: 'Bearbeiten', group: 'Ansicht', run: () => { game.mode = 'edit'; } },

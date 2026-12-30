@@ -61,6 +61,7 @@ const SHOW: NodeDef[] = [
   { type: 'sound', title: 'Klang abspielen', group: 'show', hint: 'Ein eingebauter oder eingeführter Klang', words: 'geräusch ton', in: [IN, text('name', 'Klang', 'coin', { list: 'tones' })], out: [OUT], run: (r) => { own(r).emit({ what: 'sound', name: r.text('name') }); return 'out'; } },
   { type: 'hint', title: 'Hinweis', group: 'show', hint: 'Kurze Meldung oben im Bild', words: 'text nachricht', in: [IN, text('text', 'Text', 'Gut gemacht!', { long: true })], out: [OUT], run: (r) => { own(r).emit({ what: 'text', name: 'hint', text: r.text('text') || written(r) }); return 'out'; } },
   { type: 'say', title: 'Gespräch', group: 'show', hint: 'Zeigt ein Gesprächsfenster; das Spiel wartet so lange', words: 'dialog tafel reden', in: [IN, text('title', 'Wer', ''), text('text', 'Text', 'Willkommen!', { long: true })], out: [OUT], run: (r) => { own(r).emit({ what: 'talk', name: r.text('title'), text: r.text('text') || written(r), actorId: r.by ? Number(r.by.slice(2)) : 0 }); return 'out'; } },
+  { type: 'motion', title: 'Bewegung abspielen', group: 'show', hint: 'Eine eigene Bewegung aus dem Fenster „Bewegungen“', words: 'animation winken jubeln pose', in: [IN, who(), text('name', 'Bewegung', '', { list: 'motions', need: 'Hier fehlt die Angabe, welche Bewegung laufen soll.' }), pick('how', '', 'once', [['once', 'einmal'], ['loop', 'immer weiter'], ['stop', 'beenden']])], out: [OUT], run: (r) => { for (const b of bodies(r, 'who')) own(r).emit({ what: 'motion', name: r.text('how') === 'stop' ? '' : r.text('name'), actorId: b.id, v: r.text('how') === 'loop' ? 1 : 0 }); return 'out'; } },
   { type: 'shake', title: 'Beben', group: 'show', hint: 'Erschüttert das Bild', words: 'kamera wackeln', in: [IN, num('power', 'Stärke', 0.5, { min: 0.05, max: 1.5, step: 0.05 })], out: [OUT], run: (r) => { own(r).emit({ what: 'shake', name: '', v: r.num('power') }); return 'out'; } },
 ];
 const VALUES: NodeDef[] = [
@@ -82,6 +83,7 @@ export const TONES: Readonly<Record<string, string>> = { coin: 'Münze', heal: '
 const game = (s: Readonly<Record<string, unknown>>) => s.game as GameData | undefined;
 const LISTS: readonly ListDef[] = [...GAME_LISTS,
   { id: 'kinds', items: ({ sections }) => (game(sections)?.things ?? []).map((t) => ({ id: t.id, name: t.name })) }, { id: 'levels', items: ({ sections }) => (game(sections)?.levels ?? []).map((l) => ({ id: l.id, name: l.name })) },
+  { id: 'motions', items: ({ sections }) => (game(sections)?.moves ?? []).map((m) => ({ id: m.id, name: m.name })) },
   { id: 'tones', items: ({ sections }) => [...Object.entries(TONES).map(([id, name]) => ({ id, name, group: 'Eingebaut' })), ...Object.entries((sections.assets as AssetsData | undefined)?.files ?? {}).filter(([, f]) => f.kind === 'sound').map(([id, f]) => ({ id: `asset:${id}`, name: f.name, group: 'Eigene Klänge' }))] },
 ];
 export const OWN_LISTS: ReadonlyMap<string, ListDef> = new Map(LISTS.map((l) => [l.id, l]));
