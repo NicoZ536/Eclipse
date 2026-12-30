@@ -5,6 +5,7 @@ import type { Drive, Framing, ShotPlan, Side } from '../src/editor/modules/cutsc
 import * as D from '../src/editor/modules/cutscene/simple/deeds';
 import * as P from '../src/editor/modules/cutscene/simple/plan';
 import { cameraAt } from '../src/film/camera';
+import { barsFor } from '../src/film/frame';
 import { leadFrom } from '../src/pack/motion/lead';
 import { type CamPath, type P3, type Reel, type RoleDoc, DRIVES, FRAMINGS, SIDES, checkFilm, compile } from '../src/pack/shape/cutscenes';
 import { valuesAt } from '../src/pack/shape/keys';
@@ -19,8 +20,9 @@ const wall = (x0: number, z0: number, x1: number, z1: number, h = 5) => quad([x0
 const space = (...tris: number[][]) => new Room([new Solid(new Float32Array(tris.flat()))]), PLAIN = space(floor(() => 0));
 const person = (who: string, size: Size, at: (t: number) => P3, yaw = 0, dur = 6): P.Person => ({ who, name: who, poses: Array.from({ length: Math.round(dur / 0.166) + 1 }, (_, i): P.Pose => ({ t: i * 0.166, p: at(i * 0.166), yaw, k: 1, ...size, seen: true })) });
 const plan = (o: Partial<ShotPlan> = {}): ShotPlan => ({ who: '', framing: 'full', side: 'front', drive: 'still', amount: 0.5, ...o });
+const visible = (aspect: number) => { const b = barsFor(aspect); return 1 - b.top - b.bottom; };
 /** Lage eines Punkts im sichtbaren Teil des Bildes: beide Werte zwischen −1 und 1 = zu sehen */
-function seenAt(path: CamPath, t: number, aspect: number, v: P3): [number, number, number] { const c = cameraAt(path, t, aspect, true), f = [0, 1, 2].map((k) => c.l[k]! - c.p[k]!), n = Math.hypot(...f), F = f.map((x) => x / n), w = Math.hypot(F[0]!, F[2]!), R = [-F[2]! / w, 0, F[0]! / w], U = [R[1]! * F[2]! - R[2]! * F[1]!, R[2]! * F[0]! - R[0]! * F[2]!, R[0]! * F[1]! - R[1]! * F[0]!], d = v.map((x, k) => x - c.p[k]!), z = d.reduce((s, x, k) => s + x * F[k]!, 0), h = Math.tan((c.fov * Math.PI) / 360); return [d.reduce((s, x, k) => s + x * R[k]!, 0) / z / h / aspect, d.reduce((s, x, k) => s + x * U[k]!, 0) / z / h / P.visible(aspect), z]; }
+function seenAt(path: CamPath, t: number, aspect: number, v: P3): [number, number, number] { const c = cameraAt(path, t, aspect, true), f = [0, 1, 2].map((k) => c.l[k]! - c.p[k]!), n = Math.hypot(...f), F = f.map((x) => x / n), w = Math.hypot(F[0]!, F[2]!), R = [-F[2]! / w, 0, F[0]! / w], U = [R[1]! * F[2]! - R[2]! * F[1]!, R[2]! * F[0]! - R[0]! * F[2]!, R[0]! * F[1]! - R[1]! * F[0]!], d = v.map((x, k) => x - c.p[k]!), z = d.reduce((s, x, k) => s + x * F[k]!, 0), h = Math.tan((c.fov * Math.PI) / 360); return [d.reduce((s, x, k) => s + x * R[k]!, 0) / z / h / aspect, d.reduce((s, x, k) => s + x * U[k]!, 0) / z / h / visible(aspect), z]; }
 const headIn = (path: CamPath, p: P.Person, dur: number, aspect: number, why: string) => { for (let t = 0; t <= dur; t += 0.25) { const q = P.poseAt(p.poses, t); for (const v of P.corners(q, q.head)) { const [x, y, z] = seenAt(path, t, aspect, v); expect(z > 0.05 && Math.abs(x) <= 1.001 && Math.abs(y) <= 1.001, `${why} t=${t.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)}`).toBe(true); } } };
 
 describe('Film einfach: Kamera', () => {

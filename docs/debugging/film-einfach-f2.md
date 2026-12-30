@@ -62,6 +62,7 @@ Zwei Karten nach `simple/contract.ts`: `cameraCard` (`simple/camera.ts`) und `ca
 - `tests/pack.film-einfach-f2.test.ts` (4): Führen eines Darstellers im echten Filmsystem und Freigeben danach, Größe, Blickrichtung, Maße echter Figuren, Vorschau.
 - `node e2e/editor-film-f2.mjs [karte|figur|dazu|teil|sicht|merken|schmal]` mit echter Maus, samt Rückgängig, Speichern und Neuladen.
 - `node e2e/editor-film-f2.mjs bogen:<Figur>[:hoch]` zeichnet jede Nähe × jede Seite auf einen Bogen (`BILDER=<Ordner>`). Angesehen: `guardian`, `npc_kid`, `ash_tyrant`, `hollow_stag`, `war_hound` quer; `npc_kid`, `ash_tyrant`, `hollow_stag` hochkant.
+- Unverändert grün: alle Tests `editor.*` und `pack.*`, dazu `node e2e/editor-animation.mjs film`, `dreh`, `teile`, `runde` und `einsatz`, jeder Teil für sich. `film` und `teile` in einem gemeinsamen Aufruf stören einander schon im Ausgangsstand.
 
 ## Grenzen
 
