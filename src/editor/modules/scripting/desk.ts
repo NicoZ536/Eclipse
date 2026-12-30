@@ -22,8 +22,8 @@ export interface Desk {
 }
 export const PORT: Record<Port['type'], string> = { flow: '#f4efe2', number: '#8fd0a0', bool: '#e08b7d', text: '#d79ad8', object: '#79b0f0', place: '#f0c766', any: '#b7b1bf', color: '#f08fc0', enum: '#b9d36a', item: '#e0a35c', list: '#6fd0d0', table: '#8fa4e0', struct: '#c9a0ff' };
 export const TYPE_NAME: Record<Port['type'], string> = { flow: 'Ablauf', number: 'Zahl', bool: 'Ja/Nein', text: 'Text', object: 'Figur oder Objekt', place: 'Ort', any: 'egal was', color: 'Farbe', enum: 'Auswahlliste', item: 'Gegenstand', list: 'Liste', table: 'Tabelle', struct: 'Struktur' };
-export const GROUP: Record<string, string> = { event: '#c0483a', flow: '#8b8595', logic: '#5e9c6e', value: '#4f8f8a', data: '#3f94a8', actor: '#4a77bd', world: '#a8763a', show: '#8a5cb0', reward: '#c09a3e', own: '#b0568f' };
-export const ICONS: Record<string, string> = { event: 'record', flow: 'script', logic: 'check', value: 'tag', data: 'folder', actor: 'person', world: 'cube', show: 'effect', reward: 'chest', own: 'gear' };
+export const GROUP: Record<string, string> = { event: '#c0483a', flow: '#8b8595', logic: '#5e9c6e', value: '#4f8f8a', data: '#3f94a8', actor: '#4a77bd', world: '#a8763a', show: '#8a5cb0', reward: '#c09a3e', own: '#b0568f', fight: '#c96a3a' };
+export const ICONS: Record<string, string> = { event: 'record', flow: 'script', logic: 'check', value: 'tag', data: 'folder', actor: 'person', world: 'cube', show: 'effect', reward: 'chest', own: 'gear', fight: 'cut' };
 export const same = (a: Page, b: Page): boolean => a.kind === b.kind && ('id' in a ? a.id : '') === ('id' in b ? b.id : '');
 /** Vorgabe für neue Variablen und Felder */
 export const blank = (t: string): ScriptValue | [] | Record<string, never> => (t === 'number' ? 0 : t === 'bool' ? false : t === 'color' ? '#f2c766' : t === 'list' ? [] : t === 'table' || t === 'struct' ? {} : '');

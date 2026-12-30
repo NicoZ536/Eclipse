@@ -18,13 +18,13 @@ Fenster „Kampf und Figuren“ (`forge`): Fenster → Gestalten, Anordnung „K
 
 | Bereich | geht | geht nicht |
 |---|---|---|
-| Fähigkeiten | Treffer, Geschosse, Flächen, Wellen, Sprung, Teleport, Beschwörung, Kette, Heilung, Schild, Zustände, Sog, dazu alle Bausteine der Blaupausen | Gespräche in einem Ablauf. Manche Programmteile lassen sich nur als „Originalablauf“ benutzen: Das Zerlegen misst einen Lauf und nennt seine Lücken |
+| Fähigkeiten | Treffer, Geschosse, Flächen, Wellen, Sprung, Teleport, Beschwörung, Kette, Heilung, Schild, Zustände, Sog, dazu alle Bausteine der Blaupausen | Gespräche, eigene Funktionen und Zeitleisten in einem Ablauf: Sie gehören in eine Blaupause. Manche Programmteile lassen sich nur als „Originalablauf“ benutzen: Das Zerlegen misst einen Lauf und nennt seine Lücken |
 | Wirkungen | Werte, Schadensfaktoren mit Bedingungen, Ablauf bei 14 Anlässen | die 779 Wirkungen des Spiels von innen ansehen: Man verleiht sie, sieht aber nur Name und Text |
 | Zustände | Schaden, Tempo, erlittener und verursachter Schaden, Ablauf | das eingebaute Verhalten der Zustände des Spiels ändern; man kann nur etwas dazugeben |
 | Gegner | Aussehen, Werte, Verhalten, Beute, Gebiete | das Verhalten des Spiels in Zweige zerlegen: Es steht als ein Baustein im Baum, den man ersetzt |
 | Bosse | Phasen, Angriffe, Folgen, Ansagen, Ereignisse | Sonderregeln wie Kristalle oder Spiegelbilder neu erfinden; man leiht sie über „Eigenheiten von“ ganz |
 | Klassen | Werte, Fähigkeiten, Waffen, Talentbaum, Merkmal | eigener Körper und eigene Heldenstimme: beides kommt vom Vorbild |
-| Gegenstände | alle Plätze, Werte, Fundort, Farben, Größe, eigenes Modell | mit eigenem Modell folgt das Zeichen in der Tasche weiter dem Bauplan |
+| Gegenstände | alle Plätze, Werte, Fundort, Farben, Größe, eigenes Modell | mit eigenem Modell folgt das Zeichen in der Tasche weiter dem Bauplan. Einzelne Teile formt man in der Werkstatt, ein Knopf führt dorthin |
 | Modelle | Umrechnung auf Knochen des Spiels | das eigene Skelett und die Animationen einer GLB-Datei |
 
 **Weitere Grenzen.** Spielwerte (`balance`) gelten nur für Originale; eine angepasste Fassung steht für sich. Der Prüfstand misst Schaden und Kämpfe, nicht den Nutzen von Heilung oder Schutz. Je Abschnitt 400 Fähigkeiten, 300 Gegner, 1200 Gegenstände, je Ablauf 120 Bausteine. Eigene Spielerklassen brauchen Spiel und Spielserver mit demselben Inhalt; das Einspielen liefert beides.
@@ -43,4 +43,4 @@ Fenster „Kampf und Figuren“ (`forge`): Fenster → Gestalten, Anordnung „K
 - **Vorlagen:** Jede ist gültig, ohne Lücken, anwendbar; jede Fähigkeit wirkt, jeder Gegner und Boss greift an (`tests/forge.templates.test.ts`).
 - **Mauslauf** `node e2e/editor-engine-h3.mjs`: Waffe mit eigenem Schlag, Gegner, Boss mit zwei Phasen und Klasse bauen, in der Arena spielen, Original anpassen und wiederherstellen, Prüfstand, 1180 × 640, speichern, neu laden, sichern, einspielen, bauen, allein und zu zweit auf dem Spielserver spielen.
 - **Von Hand im Browser:** 18 Vorführungen quer durch die Arten, eigenes Modell an Gegner und Waffe, eigenes Zeichen, eigener Klang.
-@@TESTS@@
+- **Tests** auf dem mit H1 zusammengeführten Stand: `npm run typecheck` sauber. pack, editor, forge, laden, regeln, game, film 1038, ui, audio, render, net, server, meta, app, figures, loot, combat 6595, ai und bosses 1703, alle bestanden. party, missions, quests, social, handover, core, expeditions 1190, ebenso bestanden. `npm run build` läuft durch.
