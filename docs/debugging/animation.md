@@ -7,14 +7,16 @@ Zwei Fenster und eine gemeinsame Zeitleiste. Beide arbeiten am laufenden Spiel u
 **Was es gibt**
 - Alle Bewegungen aller Figuren mit Suche: Fortbewegung, Fähigkeiten, Grundschläge, Zustände, Gesten, jeweils mit allen Fassungen.
 - Ansehen auf einer leeren Bühne oder an einer Figur der Szene: Tempo, Schleife, Einzelbild, Spulen, drehbare Kamera.
-- Bewegungen des Spiels verändern (Abweichung) oder in Schlüsselbilder umwandeln. Eigene Clips für Figuren, Objekte der Karte und die Spielkamera.
+- Jede eingebaute Bewegung steht beim Öffnen mit ihren Schlüsselposen auf der Zeitleiste (Anfang, Ausholen, Treffer …). Die erste Änderung macht daraus einen eigenen Clip, bis dahin läuft die berechnete Bewegung. Einzelheiten: [`werkstatt-g1.md`](werkstatt-g1.md).
+- Ganze Haltungen verschieben, kopieren, spiegeln, löschen, einfügen; Übergangsvorlagen, Tempo je Abschnitt, Ebenen mit Stärke, Mischen zweier Bewegungen, Gesicht, Haltungsbibliothek, Geisterbilder, Bahn eines Gelenks, Füße am Boden.
+- Eigene Clips für Figuren, Objekte der Karte und die Spielkamera.
 - Position, Drehung, Größe, Farbe, Deckkraft, Sichtbarkeit, Bildwinkel und Neigung; Ereignisse für Klang, Schritt, Schlag, Effekt und Notiz; sieben Übergänge samt Bézier-Griffen.
 - Anlegen, duplizieren, umbenennen, löschen, spiegeln, auf andere Figuren übertragen, als Datei sichern und laden.
 
 **Bedienung kurz**
 1. Links eine Bewegung anklicken: Sie läuft sofort.
-2. Im Bild an einem Gelenk ziehen. Hände und Füße ziehen Arm oder Bein mit, `R` dreht, `V` verschiebt.
-3. `K` setzt einen Schlüssel, `C` zeigt Kurven, `B` blendet die Knochen ein und aus.
+2. Auf der Zeitleiste eine Haltung anklicken, im Bild an einem Gelenk ziehen. Hände und Füße ziehen Arm oder Bein mit, `R` dreht, `V` verschiebt.
+3. `K` hält den gewählten Knochen oder die ganze Haltung fest, `C` zeigt Kurven, `B` blendet die Knochen ein und aus.
 
 ## Cutscene Editor
 
@@ -49,6 +51,7 @@ Für alle Module nutzbar: Schlüssel und Blöcke, Gruppen, Gummiband, Einrasten,
 | `src/pack/shape/clips.ts`, `cutscenes.ts` | Form und Prüfung der Daten, Zusammensetzen und Vergleichen mit dem Original |
 | `src/pack/view/clips.ts`, `cutscenes.ts` | Anwendung im Spiel |
 | `src/pack/motion/clips.ts` | Clips zwischen gelöster Haltung und Stoff: Haar und Umhang schwingen weiter |
+| `src/pack/motion/keyfit.ts` | macht aus einer dicht abgetasteten Bewegung wenige gemeinsame Haltungen |
 | `src/pack/motion/subject.ts` | führt eine Figur reproduzierbar durch jede Bewegung |
 | `src/pack/motion/reels.ts` | veränderte Drehbücher, Kamerafahrten, Schauplätze und Überblendungen im echten Filmsystem |
 | `src/pack/motion/troupe.ts`, `grounds.ts` | zusätzliche Darsteller, Licht, Partikel; leere Bühnen |
@@ -59,7 +62,7 @@ Die Anwendung hängt sich zur Laufzeit an `RiggedFigure`, `ChainSim`, `FilmScene
 
 ## Projektabschnitte
 
-- `clips`: `clips` (Kennung → Clip mit Ziel, Uhr, Spuren, Ereignissen) und `names` (eigene Namen vorhandener Bewegungen).
+- `clips`: `clips` (Kennung → Clip mit Ziel, Uhr, Spuren, Ereignissen, Namen der Haltungen, Ebenen, Stärke), `names` (eigene Namen vorhandener Bewegungen) und `library` (Haltungen mit Bild).
 - `cutscenes`: `films` (Kennung → Film). Bei Filmen des Spiels stehen nur geänderte Listen, Kamerafahrten je Einstellung und Blenden je Farbe. Eigene Filme beginnen mit `x_` und sind vollständig.
 
 ## Kuschel und Gizmo
@@ -78,6 +81,6 @@ Ihnen stößt nichts zu. `forbidden` und `forbiddenRole` weisen Treffer, Fallen,
 
 ## Geprüft
 
-- Reine Rechnung und Anwendung: `tests/editor.timeline`, `editor.animation`, `editor.cutscene`, `pack.clips`, `pack.cutscenes`.
-- Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|runde|einsatz]`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.
+- Reine Rechnung und Anwendung: `tests/editor.timeline`, `editor.animation*`, `editor.cutscene`, `pack.clips`, `pack.cutscenes`.
+- Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|runde|einsatz]`. Die Haltungen prüft `node e2e/editor-werkstatt-g1.mjs`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.
 - Abnahme Zeile für Zeile: [`abnahme/gestalten.md`](abnahme/gestalten.md), dazu `node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|start|werte]`.
