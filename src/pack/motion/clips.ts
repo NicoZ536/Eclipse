@@ -43,8 +43,9 @@ export class Motion {
   /** Zeit der freien Clips (Objekte, Kamera) */ private clocks = new Map<string, Live>(); private called = new Map<string, number>(); private roots = new Map<string, { o: THREE.Object3D; base: Base }[]>(); private looked = 0; private rigged: { update: (...a: never[]) => void } | null = null;
   constructor(private host: ViewHost, private noise: (e: { name: string; gain: number; rate: number; x: number; z: number }) => void) {}
 
+  /** alle Clips des Projekts, auch die nur auf Zuruf laufen */ docs: Readonly<ClipData['clips']> = {};
   set(data: Readonly<ClipData>): void {
-    this.byFigure.clear(); this.free = []; for (const [id, d] of Object.entries(data.clips)) { if (forbidden(d)) continue; if (d.target.kind === 'figure') { if (!d.target.move) continue; const l = this.byFigure.get(d.target.figure); if (l) l.push([id, d]); else this.byFigure.set(d.target.figure, [[id, d]]); } else this.free.push([id, d]); }
+    this.docs = data.clips; this.byFigure.clear(); this.free = []; for (const [id, d] of Object.entries(data.clips)) { if (forbidden(d)) continue; if (d.target.kind === 'figure') { if (!d.target.move) continue; const l = this.byFigure.get(d.target.figure); if (l) l.push([id, d]); else this.byFigure.set(d.target.figure, [[id, d]]); } else this.free.push([id, d]); }
     for (const id of [...this.clocks.keys()]) if (!this.free.some(([i]) => i === id)) this.clocks.delete(id); this.release(); this.hook(this.byFigure.size > 0 || this.free.length > 0, 'data');
   }
   private wants = new Set<string>();

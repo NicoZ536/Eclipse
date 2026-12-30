@@ -21,7 +21,7 @@ import type { Kit } from '../../game/kit';
 import { type Frame, Handles, type Tool } from './game/handles';
 import { CLIPS, GESTURES, SCENES, boneName } from './game/names';
 import { Stage } from './game/stage';
-import { Subject } from './game/subject';
+import { Subject } from '../../../pack/motion/subject';
 
 export interface FigureInfo { id: string; name: string; group: string }
 export interface MoveInfo { key: string; kind: MoveKind; name: string; takes: number }

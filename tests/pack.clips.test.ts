@@ -1,6 +1,6 @@
 import { Vector3, Quaternion } from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Subject } from '../src/editor/modules/animation/game/subject';
+import { Subject } from '../src/pack/motion/subject';
 import { Motion } from '../src/pack/motion/clips';
 import { movesOf } from '../src/pack/motion/moves';
 import { Local, reach, turnOf } from '../src/pack/motion/skeleton';

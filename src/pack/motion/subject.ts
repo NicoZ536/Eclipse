@@ -1,20 +1,20 @@
 /** Führt eine Figur wie die Simulation durch eine Bewegung: abspielen, an jede Stelle springen, immer mit demselben Ergebnis. */
 import * as THREE from 'three';
-import type { AnimClip } from '../../../../contracts/ids';
-import type { Actor } from '../../../../contracts/sim';
-import type { Motion } from '../../../../pack/motion/clips';
-import { STRIKES, takesOf } from '../../../../pack/motion/moves';
-import { bakeMove, getClip } from '../../../../render/figures/anim/clips';
-import type { Clip, Pose } from '../../../../render/figures/anim/pose';
-import { bodyOf } from '../../../../render/figures/anim/gaits';
-import { BoneState } from '../../../../render/figures/anim/biped';
-import { BodyDynamics } from '../../../../render/figures/anim/body';
-import { Locomotion, Pace } from '../../../../render/figures/anim/locomotion';
-import { Course, Inertia, Spring } from '../../../../render/figures/anim/motion';
-import { QuadGait } from '../../../../render/figures/anim/quad';
-import type { Move } from '../../../../render/figures/anim/strikes';
-import { IDLE_ACTOR, RiggedFigure } from '../../../../render/figures/figure';
-import { Abilities } from '../../../../sim/registry';
+import type { AnimClip } from '../../contracts/ids';
+import type { Actor } from '../../contracts/sim';
+import type { Motion } from './clips';
+import { STRIKES, takesOf } from './moves';
+import { bakeMove, getClip } from '../../render/figures/anim/clips';
+import type { Clip, Pose } from '../../render/figures/anim/pose';
+import { bodyOf } from '../../render/figures/anim/gaits';
+import { BoneState } from '../../render/figures/anim/biped';
+import { BodyDynamics } from '../../render/figures/anim/body';
+import { Locomotion, Pace } from '../../render/figures/anim/locomotion';
+import { Course, Inertia, Spring } from '../../render/figures/anim/motion';
+import { QuadGait } from '../../render/figures/anim/quad';
+import type { Move } from '../../render/figures/anim/strikes';
+import { IDLE_ACTOR, RiggedFigure } from '../../render/figures/figure';
+import { Abilities } from '../../sim/registry';
 
 /** Zeitverlauf einer Bewegung: Clipzeit zu jedem Sechzigstel und die Grenzen von Ausholen und Wirkung (s) */
 export interface Timing { dur: number; /** Clipzeit je 1/60 s; leer = die Bewegung zählt in Sekunden */ u: number[]; /** Ende des Ausholens = Schlag der Spielregel, Ende der Wirkung */ marks: { strike: number; over: number } | null; loops: boolean; /** Ende der Clipzeit: 3 bei Angriffen, sonst 1 */ end: number }
@@ -77,6 +77,13 @@ export class Subject {
   play(dt: number, loop: boolean): boolean {
     let left = Math.min(dt, 0.1); while (left > 1e-6) { const h = Math.min(left, 1 / 40), room = this.timing.dur - this.t; if (h >= room) { this.step(room); left -= room; if (!loop) { this.t = this.timing.dur; return false; } this.t = 0; if (!(this.move in SPEED) && this.move !== 'idle' && !this.inside.clip?.loop) { this.begin(); this.motion.restart(this.fig); } else if (this.move === 'idle') this.motion.restart(this.fig); if (room <= 0) this.step(1e-4); } else { this.step(h); this.t += h; left -= h; } } return true;
   }
+  // ---- Darsteller im Film: Er steht nicht auf einem Laufband, sein Ort kommt von außen, und Bewegungen gehen ineinander über.
+  /** Stellt ihn mitten in eine Bewegung, `t` Sekunden nach ihrem Beginn. `fig.root` steht schon richtig. */
+  place(move: string, take: number, t: number) { this.move = move; this.take = take; this.timing = { ...this.timing, dur: Infinity }; this.reset(); this.begin(); this.speed = 0; this.step(1e-4); this.t = 0; for (let left = Math.min(t, 12); left > 1e-6; left -= STEP) this.step(Math.min(left, STEP)); }
+  /** Nächste Bewegung aus der jetzigen Haltung heraus */
+  go(move: string, take: number) { if (this.move.startsWith('stir:') || this.move.startsWith('do:')) this.inside.gesture = null; this.move = move; this.take = take; this.begin(); this.speed = 0; }
+  /** Ein Bild weiter */
+  advance(dt: number) { for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 1 / 40) this.step(Math.min(left, 1 / 40)); }
   /** Dieselbe Stelle noch einmal, nachdem sich ein Clip geändert hat */
   refresh() { this.motion.eager.add(this.fig); try { this.step(1e-5); } finally { this.motion.eager.delete(this.fig); } }
   dispose() { this.motion.silent.delete(this.fig); this.motion.forced.delete(this.fig); this.fig.rests = null; delete (this.fig as unknown as Partial<Inside>).pick; }
