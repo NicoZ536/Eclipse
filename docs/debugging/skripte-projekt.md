@@ -22,6 +22,8 @@ Eigene Animationen und Filme stehen in den Auswahlen von „Animation abspielen�
 
 **Projekt.** „Änderungen“ zeigt jeden Eintrag mit eigenem Knopf zum Zurücknehmen. „Stände und Vergleich“ vergleicht mit festgehaltenen Ständen, gespeicherten Fassungen, anderen Projekten, einer Datei, dem eingespielten Inhalt und dem unveränderten Spiel; übernommen wird ganz, je Abschnitt oder je Eintrag. Strg+Alt+S hält einen Stand fest. Selbsttätig entsteht einer, bevor ein Projekt mit ungespeicherten Änderungen ersetzt oder ein ganzer Stand oder Abschnitt übernommen oder zurückgenommen wird. Das zuletzt gespeicherte Projekt und seine Startszene gehen beim Start von selbst auf (abschaltbar).
 
+**Zu den Spielern.** Üblich ist das Fenster „Veröffentlichen“ ([engine-h2.md](engine-h2.md)), ganz ohne Quelltext.
+
 **Einspielen.** „Prüfen und Einspielen“ nennt Fehler und Hinweise und sichert die Datei. Danach im Quelltext:
 
 ```

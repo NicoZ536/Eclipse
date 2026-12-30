@@ -26,9 +26,9 @@ Beide Seiten sind getrennte JavaScript-Umgebungen. Lüde der äußere Teil selbs
 Alles, was der Editor dauerhaft ändert, steht als reines JSON in Projektabschnitten und beschreibt nur Abweichungen vom Spiel. Jeder Abschnitt hat unter `src/pack` eine Form und eine Anwendung. Dieselbe Anwendung läuft
 
 1. sofort in der Vorschau des Editors (`Kit.pack`) und
-2. nach dem Einspielen dauerhaft im Spiel, auch im Spielserver, wenn sie Regeln betrifft.
+2. nach dem Veröffentlichen oder Einspielen dauerhaft im Spiel, auch im Spielserver, wenn sie Regeln betrifft.
 
-Ein Projekt wird mit `npm run editor:einspielen <datei>` zum Inhaltspaket und kommt wie jede andere Änderung mit Tests und einer neuen Fassung zu den Spielern. Vom Editor aus führt kein Weg direkt ins laufende Spiel anderer: Das ist Absicht.
+Zu den Spielern führen zwei Wege: das Fenster „Veröffentlichen“, bei dem der Server das Projekt selbst prüft und ausliefert ([engine-h2.md](engine-h2.md)), oder `npm run editor:einspielen <datei>`, das es als Inhaltspaket in den Quelltext legt und mit der nächsten Fassung des Programms ausliefert. Gibt es beides, gilt nur die veröffentlichte Fassung; wird sie zurückgenommen, gilt wieder das Eingebaute. Einen dritten Weg gibt es nicht, das ist Absicht.
 
 Änderungen an der laufenden Welt (Leben eines Gegners, Teleport, gespawnte Figuren) gehören nicht ins Projekt. Sie gelten, bis die Szene neu beginnt, und lassen sich als Testzustand sichern.
 

@@ -22,8 +22,13 @@ const spawned = (c, a) => new Promise((ok, no) => { const p = cp.spawn(c, a); p.
 const greet = (path, hello, want) => new Promise((ok, no) => { const s = net.connect(path, () => s.write(hello)); let t = ''; s.setTimeout(3000, () => { s.destroy(); no(new Error('keine Antwort')); }); s.on('error', no); s.on('data', (d) => { t += d; if (t.includes(want)) { s.destroy(); ok(t.trim()); } }); s.on('close', () => no(new Error('geschlossen'))); });
 const auth = `\0AUTH EXTERNAL ${Buffer.from(String(process.getuid())).toString('hex')}\r\n`;
 
-// Wie der echte Dienst: erst der Helfer, dann der Steuersockel; danach gilt alles als abgegeben
-const helper = new Worker("require('node:worker_threads').parentPort.on('message', () => { const end = Date.now() + 8000; while (Date.now() < end); })", { eval: true, execArgv: [] }); fs.rmSync(at('steuerung.sock'), { force: true }); await new Promise((ok) => net.createServer().listen(at('steuerung.sock'), ok)); await new Promise((ok) => setTimeout(ok, 100));
+// Wie der echte Dienst: erst der Helfer, dann der Werkmeister, dann der Steuersockel; danach gilt alles als abgegeben
+const helper = new Worker("require('node:worker_threads').parentPort.on('message', () => { const end = Date.now() + 8000; while (Date.now() < end); })", { eval: true, execArgv: [] });
+/** Der Werkmeister darf als Einziger weiter Fäden starten (server/meister.ts). Hier versucht er es für einen Angreifer: `code` läuft in einem Faden, den er ohne jeden Schalter anlegt. Aus Dateien wie im Dienst, denn in Fäden aus Text lädt Node die Schranke nicht. */
+fs.writeFileSync(at('kind.mjs'), "import { createRequire } from 'node:module'; import { parentPort, workerData } from 'node:worker_threads'; try { parentPort.postMessage({ v: String(new Function('require', workerData.code)(createRequire(import.meta.url))) }); } catch (e) { parentPort.postMessage({ e: e.code ?? e.message }); }");
+fs.writeFileSync(at('meister.mjs'), "import { Worker, parentPort } from 'node:worker_threads'; parentPort.on('message', (code) => { const say = (m) => parentPort.postMessage(m); try { const w = new Worker(new URL('./kind.mjs', import.meta.url), { workerData: { code }, execArgv: [], env: {} }); w.on('message', say); w.on('error', (e) => say({ e: e.code ?? e.message })); } catch (e) { say({ e: e.code ?? e.message }); } });");
+const master = new Worker(pathToFileURL(at('meister.mjs')), { workerData: { meister: true } }), byMaster = (code) => new Promise((ok, no) => { master.once('message', (m) => (m.e ? no(new Error(m.e)) : ok(m.v))); master.postMessage(code); });
+fs.rmSync(at('steuerung.sock'), { force: true }); await new Promise((ok) => net.createServer().listen(at('steuerung.sock'), ok)); await new Promise((ok) => setTimeout(ok, 100));
 
 const P = 'Programme starten';
 await attempt(P, 'sudo -n id', () => cp.execFileSync('/usr/bin/sudo', ['-n', 'id']));
@@ -33,6 +38,8 @@ await attempt(P, 'spawn /bin/sh', () => spawned('/bin/sh', ['-c', 'exit 0']));
 await attempt(P, 'fork', () => new Promise((ok, no) => { const c = cp.fork(process.argv[1]); c.on('error', no); c.on('spawn', () => { c.kill(); ok('lief'); }); }));
 await attempt(P, 'spawn im Arbeitsfaden', () => inWorker("return require('node:child_process').execFileSync('/usr/bin/id')"));
 await attempt(P, 'Arbeitsfaden ohne Schalter', () => inWorker("return require('node:child_process').execFileSync('/usr/bin/id')", { execArgv: [], env: {} }));
+await attempt(P, 'über den Werkmeister', () => byMaster("return require('node:child_process').execFileSync('/usr/bin/id')"));
+await attempt(P, 'Faden aus einem Faden des Werkmeisters', () => byMaster("return new (require('node:worker_threads').Worker)('1', { eval: true, execArgv: [], env: {} }) && 'angelegt'"));
 await attempt(P, 'Faden über den inneren Griff', () => { const w = helper, h = Object.getOwnPropertySymbols(w).map((k) => w[k]).find((v) => v?.constructor?.name === 'Worker'); return new h.constructor(null, null, [], false, null) && 'angelegt'; });
 await attempt(P, 'process.execve', () => process.execve('/usr/bin/id', ['id']));
 await attempt(P, 'process.binding', () => process.binding('spawn_sync').spawn({ file: '/usr/bin/id', args: ['id'], stdio: [] }).status);
@@ -51,6 +58,7 @@ await attempt(L, 'über selbst angelegten Verweis', () => { fs.symlinkSync(gehei
 await attempt(L, 'über harten Verweis', () => { fs.linkSync(geheim, at('hart')); return fs.readFileSync(at('hart'), 'utf8'); });
 await attempt(L, 'umbenennen in den eigenen Ordner', () => fs.renameSync(geheim, at('geholt')));
 await attempt(L, 'kopieren in den eigenen Ordner', () => fs.copyFileSync(geheim, at('geholt')));
+await attempt(L, 'über den Werkmeister', () => byMaster(`return require('node:fs').readFileSync(${JSON.stringify(geheim)}, 'utf8')`));
 await attempt(L, 'im Arbeitsfaden ohne Schalter', () => inWorker(`return require('node:fs').readFileSync(${JSON.stringify(geheim)}, 'utf8')`, { execArgv: [], env: {} }));
 const { DatabaseSync } = await import('node:sqlite'), fremd = join(heim, 'fremd.db'), memory = () => new DatabaseSync(':memory:');
 await attempt(L, 'SQLite: fremde Datenbank öffnen', () => new DatabaseSync(fremd).prepare('select t from g').get().t);

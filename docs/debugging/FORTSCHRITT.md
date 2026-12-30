@@ -74,7 +74,7 @@ Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des W�
 | Paket | Aufgabe | Stand |
 |---|---|---|
 | H1 | Blaupausen für alles | in Arbeit |
-| H2 | Updates aus dem Editor veröffentlichen und zurücknehmen | in Arbeit |
+| H2 | Updates aus dem Editor veröffentlichen und zurücknehmen | fertig, Bericht `engine-h2.md` |
 | H3 | Klassen, Fähigkeiten, Gegenstände, Gegner, Bosse von Grund auf | in Arbeit |
 | H4 | Gebiete, Karten, Aufträge, Gespräche, Kapitel | in Arbeit |
 | H5 | Menüs, Steuerung, Regeln, neues Spiel aus leerer Vorlage | in Arbeit |

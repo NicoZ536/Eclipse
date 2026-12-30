@@ -82,6 +82,8 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 `Applier.mount(host)` liefert `set(data, world)`: immer der vollständige Stand. Die Anwendung merkt sich die ursprünglichen Werte beim ersten Anfassen und stellt alles wieder her, was nicht mehr in `data` steht. Damit funktionieren Rückgängig, Projektwechsel und Neuladen ohne eigenen Code. `map` greift in neue Karten ein, `world` in neue Welten. `sim`-Abschnitte laufen auf allen Geräten einer Gruppe und müssen überall dasselbe ergeben (kein Zufall, keine Uhr, Winkelfunktionen aus `core/exact`).
 
+Veröffentlicht wird jeder Abschnitt ohne weitere Anmeldung, der als Datei in `shape` und `sim` oder `view` liegt. Dafür gilt: `check` begrenzt Zahlen und Mengen, denn der Server prüft damit fremde Eingaben; `own: true` an der Form hält persönliche Vorgaben des Editors heraus; three kommt aus `host.THREE` und steht im Quelltext als `THREE.Name`; Dateien nur als `asset:<kennung>`. Kuschel, Gizmo und das Holzschild sperrt `isKept` (`shape/things.ts`).
+
 Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
 
 ## Regeln
