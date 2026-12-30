@@ -452,7 +452,7 @@ const LOOSE_HAIR = {
 };
 for (const [name, list] of [...Object.entries(LOOSE_FOLK), ...Object.entries(LOOSE_HAIR)]) FIXES[name] = [...(FIXES[name] ?? []), ...list]; // neue Liste: manche teilen sich zwei Figuren
 /** Letzte Reste im Gesicht (docs/befunde/figuren-reste.md). Zuerst Punktierung der Haut dort, wo alte Züge ohne `dots` überdeckt wurden: Die Strichlage der Vorlage stand als Kratzer an Lidern und Mundwinkeln */
-const SKIN = { c_guardian: ['d09d82', 'b09b8c'], cap_shield: 'e7c8ac', npc_corvin: 'e5bc9b', npc_greta: 'e0b89d', npc_guest_archive: 'e7c6ac', npc_guest_belfry: 'e5bfa4', npc_guest_boathouse: 'c8946e', npc_guest_mill: 'ddaf92', npc_guest_shepherd: 'd6ab8c', npc_jost: 'd9aa8e', npc_kid: 'e6bfa3', npc_lore: 'deb394', npc_nameless: 'd0a183', npc_tarik: 'c08a64', npc_woodcutter: 'c89978', npc_woodcutter1: 'd6aa8d', npc_woodcutter2: 'ddb398' };
+const SKIN = { npc_berta: 'dbae92', c_guardian: ['d09d82', 'b09b8c'], cap_shield: 'e7c8ac', npc_corvin: 'e5bc9b', npc_greta: 'e0b89d', npc_guest_archive: 'e7c6ac', npc_guest_belfry: 'e5bfa4', npc_guest_boathouse: 'c8946e', npc_guest_mill: 'ddaf92', npc_guest_shepherd: 'd6ab8c', npc_jost: 'd9aa8e', npc_kid: 'e6bfa3', npc_lore: 'deb394', npc_nameless: 'd0a183', npc_tarik: 'c08a64', npc_woodcutter: 'c89978', npc_woodcutter1: 'd6aa8d', npc_woodcutter2: 'ddb398' };
 const REST = {
   npc_woodcutter2: [{ from: ['c9a994', 'c0927b'], to: 'ddb398', box: [[-0.12, 0.12], [1.53, 1.665], [0.04, 0.2]], dots: true }], // dunkler Fleck auf der Stirn und an der Wange
   npc_guest_boathouse: [{ from: 'ab8362', to: 'c8946e', box: [[-0.09, 0.09], [1.63, 1.7], [0.055, 0.15]], dots: true }, { from: 'a1894a', to: '64483c', box: [[-0.12, 0.12], [1.64, 1.691], [0, 0.11]], dots: true }, { from: ['a1894a', 'c8946e'], to: 'b08f5e', box: [[-0.15, 0.13], [1.7, 1.76], [-0.14, 0.18]], dots: true }], // Splitter um die Brauen, Haut auf der Mütze
@@ -476,6 +476,8 @@ const REST = {
   npc_talla: [{ shift: [0.035, -0.01, 0.055], fade: 0.02, box: [[-0.4, -0.1], [1.12, 1.52], [-0.2, 0.0]] }, { shift: [0.012, -0.035, 0.03], fade: 0.02, on: ['shR', 'armR'], box: [[-0.4, -0.05], [1.3, 1.56], [-0.2, 0.08]] }], // gefütterte Schulter stieß hinten durch den Halbmantel
   tunnel_digger: [{ grip: { L: [0.367, 0.592, -0.077], R: [-0.368, 0.6, -0.075] } }],
 };
+/** Münder, die im Profil vor Bart oder Haut standen (m) */
+for (const [name, inset] of Object.entries({ npc_guest_shepherd: 0.008, npc_corvin: 0.006 })) FIXES[name] = [...(FIXES[name] ?? []), { inset }];
 for (const [name, dotted] of Object.entries(SKIN)) FIXES[name] = [...(FIXES[name] ?? []), { dotted }];
 for (const [name, list] of Object.entries(REST)) FIXES[name] = [...(FIXES[name] ?? []), ...list];
 for (const name of ['boat_warden', 'cap_banner', 'cap_surgeon', 'cap_twins', 'chain_master', 'forge_warden', 'mill_warden', 'snow_lurker', 'sol_crossbow', 'twin_image']) FIXES[name] = [...(FIXES[name] ?? []), { stray: 0.012 }]; // einzelne Dreiecke, die nach dem Nachbinden frei in der Luft standen

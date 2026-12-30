@@ -36,7 +36,7 @@ export const ARM_OUT = 0.32;
 export class Rig {
   names: string[] = []; parent: number[] = []; pos: number[] = [];
   chains: ChainDef[] = [];
-  /** Neigung des Lidwegs: Vorschub je Meter abwärts, siehe setMien (parts/fineface.ts) */ lidLean?: number;
+  /** Neigung des Lidwegs: Vorschub je Meter abwärts, siehe setMien (parts/fineface.ts) */ lidLean?: number; /** Lidweg aus der Modelldatei, ersetzt `lidLean`: Vorschub je Meter abwärts und wie weit (Kopfhöhen) das Lid am Ende an das Auge zurücksinkt */ lidWay?: [lean: number, tuck: number];
   readonly index = new Map<string, number>();
   constructor(public body: Body, readonly kind: 'biped' | 'quad' = 'biped') {}
   bone(name: string, parent: string | null, p: V3): number {

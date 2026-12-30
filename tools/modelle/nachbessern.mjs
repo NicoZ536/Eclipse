@@ -527,6 +527,19 @@ function biteIn(d, { bite, jump = 0.004, corner = 0 }, shapes) {
   if (corner) { const seen = new Set(); for (const s of own) for (const row of rows.get(s)) row.forEach((v, i) => { if (v < 0 || seen.has(d.place[v])) return; seen.add(d.place[v]); put(v, 2, P[v * 3 + 2] + corner * Math.abs(s.us[i]) ** 3); }); }
   return done;
 }
+/**
+ * Lässt einen gezeichneten Mund in Bart oder Haut ein, der im Profil davor steht: Seine Mitte rückt um `inset` (m) zurück, zu den Winkeln läuft es aus. Was unter ihm liegt, weicht, auch dort, wohin die Unterlippe beim Sprechen sinkt.
+ * Merker `inlaid` im Kopf der Datei
+ */
+function inlay(d, { inset }) {
+  if (d.inlaid) return 0; d.inlaid = inset; const P = d.position, lips = new Set(d.bones.flatMap((b, i) => (/^x_(mouth|jaw|teeth)/.test(b) ? [i] : []))), sheet = [], under = []; let done = 0;
+  for (let v = 0; v < d.n; v++) { let on = 0; for (let k = 0; k < 4; k++) if (lips.has(d.skinIndex[v * 4 + k])) on += d.skinWeight[v * 4 + k]; (on > 0.01 ? sheet : under).push(v); } if (!sheet.length) throw new Error('Kein gezeichneter Mund');
+  const [x0, x1, y0, y1] = [0, 1].flatMap((k) => { const all = sheet.map((v) => P[v * 3 + k]); return [Math.min(...all), Math.max(...all)]; }), mid = (x0 + x1) / 2, half = (x1 - x0) / 2; for (const v of sheet) { P[v * 3 + 2] -= inset * Math.max(0, 1 - ((P[v * 3] - mid) / half) ** 2); done++; }
+  // Tiefe des Munds je Spalte, daran weicht der Grund; am Rand des Felds läuft es über 6 mm aus
+  const depth = (x) => { let z = 0, sum = 0; for (const v of sheet) { const w = Math.exp(-(((P[v * 3] - x) / 0.004) ** 2)) + 1e-9; z += w * P[v * 3 + 2]; sum += w; } return z / sum; }, DROP = 0.014, FADE = 0.006;
+  for (const v of under) { const [x, y, z] = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], out = Math.max(x0 - x, x - x1, y0 - DROP - y, y - y1 - 0.003, 0); if (out > FADE || z < depth(x) - 0.05) continue; const goal = depth(x) - 0.003, by = (z - goal) * (1 - out / FADE); if (by > 1e-5) { P[v * 3 + 2] = z - by; done++; } }
+  return done;
+}
 /** Rückt die Iris um `by` Meter vor */
 function nudge(d, by) { const eye = d.bones.indexOf('x_gaze'); if (by) for (let v = 0; v < d.n; v++) for (let k = 0; k < 4; k++) if (d.skinIndex[v * 4 + k] === eye) d.position[v * 3 + 2] += by * d.skinWeight[v * 4 + k]; }
 /**
@@ -578,6 +591,7 @@ await withTools(async (load) => {
     level: (d, f) => level(d, f),
     clear: (d, f) => clearUp(d, f),
     bite: (d, f, { name }) => biteIn(d, f, FIXES[name].flatMap((x) => x.draw ?? [])),
+    inset: (d, f) => inlay(d, f),
     dotted: (d, f) => evenOut(d, f),
     flat: (d, f) => flatten(d, f),
     cling: (d, f) => cling(d, f),
