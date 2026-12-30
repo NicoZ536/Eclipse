@@ -45,6 +45,7 @@ import { movesOf } from '../../../pack/motion/moves';
 import { lengthOf } from '../../../pack/motion/subject';
 import { type Grip, PathView } from './game/path';
 import { type Poser, createPoser } from './pose/game';
+import { castName } from './pose/names';
 
 export interface FilmInfo { id: string; name: string; when: string }
 export interface CutSource { film: string; cut: string; set: string; dur: number; name: string }
@@ -208,11 +209,11 @@ export default (kit: Kit): CutPart => {
     up(p) { if (posing) { posing = false; poser.tools.up!(p); return; } if (pull) return simply.up(p); if (passed) { passed = false; handles.up(); return; } const m = mine; mine = null; if (m?.moved) send('end', edits.list); }, cancel() { if (posing) { posing = false; poser.tools.cancel!(); return; } if (pull) return simply.cancel(); if (passed) { passed = false; handles.cancel(); return; } const m = mine; mine = null; if (m?.moved) send('cancel', []); },
   };
   let posing = false; const poser = createPoser(kit, {
-    reel: () => reel, id: () => id, t: () => t, stage: () => scene?.st ?? null, crew: () => (scene ? reels.troupeOf(scene.st) : null), cast: party, deps: () => host.deps, reels, figure: (who) => figOf(who), object: (who) => objectOf(who), still: () => !playing && !job, sky: () => (scene?.st as unknown as { skyMesh?: THREE.Object3D } | undefined)?.skyMesh ?? null,
+    reel: () => reel, id: () => id, t: () => t, stage: () => scene?.st ?? null, crew: () => (scene ? reels.troupeOf(scene.st) : null), cast: party, deps: () => host.deps, reels, figure: (who) => figOf(who), object: (who) => objectOf(who), still: () => !playing && !job, calm: () => !playing && !job && !stale && !builder && !busy, sky: () => (scene?.st as unknown as { skyMesh?: THREE.Object3D } | undefined)?.skyMesh ?? null,
     stop() { if (playing) play(false); if (job || stale) { stale = false; const j = job ?? exact(t); job = null; wantLast = null; for (const _ of j) if (wantLast !== null) break; wantLast = null; if (deck) deckAt(t); } },
     run(from, to, each) { const k = deck!; for (const _ of exact(from)) { /* am Stück */ } each(from); for (let a = from + STEP; a <= to + 1e-6; a += STEP) { k.clock.seek(a); scene!.show(k, STEP, aspect); each(a); } k.clock.seek(t); later(); quietFor = 1; },
   });
-  const nice = (key: string) => (key ? FACES[key] ?? (key.startsWith('film_girl') ? 'Runa als Kind' : anim().figures().find((f) => f.id === key)?.name ?? key.replace(/^(film|npc)_/, '').replace(/_/g, ' ')) : '');
+  const nice = (key: string) => (key ? castName(key, (x) => anim().figures().find((f) => f.id === x)?.name) ?? FACES[key] ?? (key.startsWith('film_girl') ? 'Runa als Kind' : anim().figures().find((f) => f.id === key)?.name ?? key.replace(/^(film|npc)_/, '').replace(/_/g, ' ')) : '');
   const kinds = [...new Set([...Object.keys(PropDefs), ...PLAN_PARTS.flatMap(kindsOf)])].sort(), lengths = new Map<string, number>(); for (const s of Object.values(SCRIPTS)) for (const x of s?.voice ?? []) lengths.set(x.name, x.dur);
   const srcOf = (name: string) => (name.startsWith('asset:') ? packFiles.get(name.slice(6)) : null) ?? `${(import.meta.env?.BASE_URL as string | undefined) ?? './'}audio/film/${name}.mp3`; let probe: HTMLAudioElement | null = null;
 
