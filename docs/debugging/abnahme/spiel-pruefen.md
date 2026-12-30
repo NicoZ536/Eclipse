@@ -4,6 +4,18 @@ Abschnitte 11, 15, 18, 21, 22 und 23. Geprüft im echten Browser (Chromium) mit 
 
 Läufe: `node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|arten|brueche|druck]` (A), `node e2e/editor-spiel.mjs` (S), `node e2e/editor-konsole-pruefen.mjs` (K). Vorher `npm run dev`. „Lauf“ nennt, wo die Zeile bedient wird.
 
+## Ergebnis auf dem gemeinsamen Stand
+
+| Lauf | Ergebnis |
+|---|---|
+| `editor-spiel.mjs`, vollständig | 95 von 95, keine Fehler im Browser |
+| `editor-konsole-pruefen.mjs`, vollständig | 80 von 80 |
+| `editor-abnahme-k3.mjs`, vollständig | 233 von 233 |
+| `vitest` (Editor, Paket, Entwicklerserver) | 564 Prüfungen bestanden |
+| `tsc`, `npm run build` | ohne Fehler |
+
+Die drei Browserläufe liefen mit zwei bis drei Spielen zugleich auf vier Kernen ohne Grafikkarte. `DROSSEL=4` macht jeden Lauf auf Wunsch viermal so langsam. Wie viele Abschnitte zugleich laufen, richtet sich in den beiden letzten nach den Kernen.
+
 ## 11 Gameplay Editor
 
 | Zeile | Stand | Ausgelöst | Wirkung erkannt an | Lauf |
@@ -125,6 +137,7 @@ Vor den Läufen `spielstaende` und `probe` entstehen Spielstände des normalen S
 - **Eingriffe von Hand** ließen sich nicht nachspielen; eigene Schalter wie Unverwundbar verfälschten fremde Wiedergaben und blieben nach Prüfungen an.
 - **Wiedergabe überschrieb Schnellplätze**, wenn während der Aufnahme gesichert worden war.
 - **Aufnahme nach dem Laden eines Zustands** ging verloren oder ließ sich nicht starten.
+- **Sofort nach „Beenden“ abspielen:** Lieferte der Server die gesicherte Aufnahme erst danach, zeigte das Fenster nichts mehr von der laufenden Wiedergabe und nie ein Ergebnis.
 - **Anhalten** rechnete bei hohem Tempo bis zu vier Schritte weiter; Wiedergaben endeten dadurch hinter der Aufnahme.
 - **Berichtsvergleich** wertete von zehn Wiederholungen nur die erste.
 - **Schmales Spielbild** (unter 500 px, hochkant) hielt das Spiel an und ragte über das Nachbarfenster.
