@@ -70,8 +70,8 @@ function spawn(w: World, m: Memory, t: Thing) {
 function patrol(w: World, t: Thing, ids: readonly number[]) {
   const stage = stageOf(w.map), way = stage.paths.get(String(t.p.path)); if (!way?.length) return; const back = stage.things.find((q) => q.ref === t.p.path)?.p.loop === 'back';
   for (const id of ids) {
-    const a = w.actor(id); if (!a || a.mem.alert || a.action) continue; const m = a.mem; m.leg ??= 0; m.step ??= 1; const at = way[m.leg % way.length]!;
-    if (hypot(a.x - at.x, a.z - at.z) < 1.4) { m.rest ??= w.state.time + at.wait; if (w.state.time >= m.rest) { m.rest = undefined; if (way.length > 1) { if (back) { if (m.leg + m.step < 0 || m.leg + m.step >= way.length) m.step = -m.step; m.leg += m.step; } else m.leg = (m.leg + 1) % way.length; } } }
-    const to = way[m.leg % way.length]!; m.homeX = m.strollX = to.x; m.homeZ = m.strollZ = to.z; m.strolling = m.rest === undefined; m.strollAt = w.state.time + 5;
+    const a = w.actor(id); if (!a || a.mem.alert || a.action) continue; const m = a.mem, walk = (m.packWalk ??= { leg: 0, step: 1, until: -1 }) as { leg: number; step: number; /** Ende der Rast, -1 = unterwegs */ until: number }, at = way[walk.leg % way.length]!;
+    if (hypot(a.x - at.x, a.z - at.z) < 1.4) { if (walk.until < 0) walk.until = w.state.time + at.wait; if (w.state.time >= walk.until) { walk.until = -1; if (way.length > 1) { if (back) { if (walk.leg + walk.step < 0 || walk.leg + walk.step >= way.length) walk.step = -walk.step; walk.leg += walk.step; } else walk.leg = (walk.leg + 1) % way.length; } } }
+    const to = way[walk.leg % way.length]!; m.homeX = m.strollX = to.x; m.homeZ = m.strollZ = to.z; m.strolling = walk.until < 0; m.strollAt = w.state.time + 5;
   }
 }

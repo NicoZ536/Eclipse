@@ -53,7 +53,7 @@ export class Redraw {
   private attach() { if (this.group.children.length) { if (this.group.parent !== this.r.scene) this.r.scene.add(this.group); } else this.group.removeFromParent(); }
   /** Einzelnes Netz wie im Stapel; fehlt seine Datei noch, folgt es, sobald sie da ist */
   stand(p: PropPlacement): T.Mesh | null {
-    const { kit, r } = this, env = r.env; if (!env) return null; const m = new kit.THREE.Mesh<T.BufferGeometry, T.Material>(new kit.THREE.BufferGeometry(), this.material(false)), own = () => { const g = modelOf(p.kind, p.variant, env.theme); if (!g) return; m.geometry = stagesOf(g.geo, r.q.tier); m.material = this.material(g.tall); m.castShadow = r.q.shadows; m.receiveShadow = true; stageOnDraw(m, true); };
+    const { kit, r } = this, env = r.env; if (!env || !r.map) return null; const m = new kit.THREE.Mesh<T.BufferGeometry, T.Material>(new kit.THREE.BufferGeometry(), this.material(false)), own = () => { if (r.env !== env && !r.map) return; const g = modelOf(p.kind, p.variant, env.theme); if (!g) return; m.geometry = stagesOf(g.geo, r.q.tier); m.material = this.material(g.tall); m.castShadow = r.q.shadows; m.receiveShadow = true; stageOnDraw(m, true); };
     m.frustumCulled = false; this.pose(m, p); void loadModels([p], env.theme).then(own, () => {}); own(); return m;
   }
   pose(m: T.Object3D, p: PropPlacement) { const f = this.r.env!.field; m.position.set(p.x, propY(f, p), p.z); m.rotation.set(0, p.rot, 0); m.scale.setScalar(p.scale); }

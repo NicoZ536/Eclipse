@@ -37,7 +37,7 @@ async function boot(): Promise<Kit> {
   const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());
   const render = new Renderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw); render.onStir((n) => audio.stir?.(n));
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
-  let app!: App, seed: number | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
+  let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
 
   let catalog: Catalog | null = null, pack!: Pack<ViewHost>;
   const kit: Kit = {
@@ -49,13 +49,13 @@ async function boot(): Promise<Kit> {
     get pack() { return pack; }, mapEdits: new Map(), inputFilter: null,
     folk: (id) => NPCS.find((n) => n.id === id)?.name,
     get catalog() { return (catalog ??= createCatalog()); },
-    where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.quest ? { quest: s.quest.id } : {}) }; },
+    where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.door ? { door: s.door } : {}), ...(s.quest ? { quest: s.quest.id } : {}) }; },
     async start(s) {
       const begin = (region: RegionId, d: DifficultyId) => (app as unknown as { begin(r: RegionId, d: DifficultyId): void }).begin(region, d); if (s.place === 'title') { app.quitToTitle(); return; }
       const q = s.place === 'run' && s.quest ? kit.catalog.quests.find((x) => x.id === s.quest) : null; if (s.place === 'run' && s.quest && !q) throw new Error(`Den Auftrag „${s.quest}“ gibt es nicht.`); if (q && s.place === 'run' && q.region !== s.region) throw new Error(`„${q.name}“ spielt in einem anderen Gebiet.`);
       if (!app.character) kit.hero('Prüfer', 'guardian'); app.prolog?.stop(); if (app.session) app.quitToTitle();
       // Direkt aufbrechen: Im Sandkasten zählt kein Fortschritt, jedes Gebiet und jeder Auftrag ist offen.
-      seed = s.place === 'run' ? s.seed ?? null : null; quest = s.place === 'run' ? q?.spec ?? null : undefined; try { if (s.place === 'hub') { app.prolog?.passed(); begin('hub', 'wanderer'); } else begin(s.region, s.difficulty ?? 'wanderer'); await settled(); } finally { seed = null; quest = undefined; }
+      seed = s.place === 'run' ? s.seed ?? null : null; door = s.place === 'run' ? s.door ?? null : null; quest = s.place === 'run' ? q?.spec ?? null : undefined; try { if (s.place === 'hub') { app.prolog?.passed(); begin('hub', 'wanderer'); } else begin(s.region, s.difficulty ?? 'wanderer'); await settled(); } finally { seed = null; door = null; quest = undefined; }
     },
     restart: () => kit.start(kit.where()),
     useProfile: (p) => { app.quitToTitle(); app.useProfile(structuredClone(p)); },
@@ -73,7 +73,7 @@ async function boot(): Promise<Kit> {
   const hands = new Proxy(input, { get: (i, k) => { if (k === 'sample') return (...a: Parameters<typeof input.sample>) => { const p = gate.editing() ? emptyInput() : i.sample(...a); return kit.inputFilter ? kit.inputFilter(p) : p; }; const v = Reflect.get(i, k, i); return typeof v === 'function' ? v.bind(i) : v; }, set: (i, k, v) => Reflect.set(i, k, v, i) });
   app = new App(profile, store, picture, hands, audio, undefined, undefined, kit.film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   // Ein gewünschter Zufallsstand gilt für die nächste Karte: So lässt sich jede Lage genau wiederholen.
-  const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed } : m; };
+  const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed, ...(door ? { door } : {}) } : m; };
   mountUI(root, app, input, picture, audio); addEventListener('resize', () => render.resize());
   for (const t of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
 
