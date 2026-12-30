@@ -98,7 +98,7 @@ export class Troupe {
   }
   /** … und was seine übrigen Darsteller in diesem Bild anders machen: Sie rechnen ihre Haltung gleich mit dem Schauplatz. */
   ready(r: Reel, key: string, set: FilmSet, t: number) {
-    this.now = { r, key, set }; if (this.anew) { this.anew = false; for (const p of partsOf(set).figures) if (p.fig) { settle(p.fig); this.calmed.add(p.fig); } } /* Beim Nachrechnen wird nichts gezeichnet, und ungesehen rechnen Figuren nur jedes vierte Bild. Wer bearbeitet wird oder ist, rechnet jedes: Sonst stünde er bei jedem Mal etwas anders. */ if (this.calmed.size) { this.focus?.awake(); for (const d of r.roles) if (d.kind === 'part' && (hasParts(d) || isMoved(d)) && this.onStage(d, key, t)) this.partOf(d.ref, set)?.fig?.awake(); } const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || hasParts(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
+    this.now = { r, key, set }; if (this.anew) { this.anew = false; for (const p of partsOf(set).figures) if (p.fig) { settle(p.fig); this.calmed.add(p.fig); } } /* Beim Nachrechnen wird nichts gezeichnet, und ungesehen rechnen Figuren nur jedes vierte Bild. Hier rechnen alle jedes: Sonst stünden sie bei jedem Mal etwas anders. */ for (const f of this.calmed) f.awake(); const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || hasParts(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
     for (const d of r.roles) { if (d.kind !== 'part' || !this.onStage(d, key, t) || this.leads.has(d.ref)) continue; const p = this.partOf(d.ref, set); if (!p?.fig || (isCat(p.key) && forbiddenRole(d, true))) continue; this.force(p.fig, d, t, isCat(p.key)); this.dress(p.fig, d, t, null); this.stride(p, d, t); }
   }
   private onStage(d: RoleDoc, key: string, t: number) { return !d.mute && t >= d.at && t < d.to && d.ref.slice(0, d.ref.lastIndexOf('|')) === key; }
@@ -171,7 +171,6 @@ export class Troupe {
   /** Eigenes Licht der Einstellung: nur der Unterschied zu dem des Schauplatzes, und vor dem nächsten Bild wieder zurück */
   private shine(r: Reel, t: number) { const by = airShift(r.air, t); if (!by) return; this.air = readAir(this.st); writeAir(this.st, this.air.map((x, i) => x + by[i]!)); }
   /** Nächstes Bild stellt alle frisch hin, auch die Figuren des Schauplatzes */ rewind() { this.t = NaN; this.anew = true; } private anew = false; private calmed = new Set<RiggedFigure>();
-  /** Figur, die der Editor gerade bewegt */ focus: RiggedFigure | null = null;
   /** Ab hier wird abgespielt: Kleine Gesten sind wieder erlaubt */ loosen() { for (const f of this.calmed) loosen(f); this.calmed.clear(); }
   dispose() { this.before(); if (this.hooked) this.motion.hook((this.hooked = false), this.tag); for (const [p, x] of this.paced) p.cast({ pace: x.own }); this.paced.clear(); this.gone = true; for (const id of [...this.live.keys()]) this.drop(id); for (const l of this.leads.values()) l.free(); this.leads.clear(); this.lent.length = 0; }
 }

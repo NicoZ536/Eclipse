@@ -250,7 +250,6 @@ export default (kit: Kit): CutPart => {
   };
   let posing = false; const poser = createPoser(kit, {
     reel: () => reel, id: () => id, t: () => t, stage: () => scene?.st ?? null, crew: () => (scene ? reels.troupeOf(scene.st) : null), cast: party, deps: () => host.deps, reels, figure: (who) => figOf(who), object: (who) => objectOf(who), still: () => !playing && !job, playing: () => playing, calm: () => !playing && !job && !stale && !builder && !busy && !shots && !survey, sky: () => (scene?.st as unknown as { skyMesh?: THREE.Object3D } | undefined)?.skyMesh ?? null,
-    again() { if (playing || !scene?.built) return; reels.troupeOf(scene.st)?.rewind(); later(); },
     stop() { if (playing) play(false); if (job || stale) { stale = false; const j = job ?? exact(t); job = null; wantLast = null; for (const _ of j) if (wantLast !== null) break; wantLast = null; if (deck) deckAt(t); } },
     run(from, to, each) { const k = deck!; for (const _ of exact(from)) { /* am Stück */ } each(from); for (let a = from + STEP; a <= to + 1e-6; a += STEP) { k.clock.seek(a); scene!.show(k, STEP, aspect); each(a); } k.clock.seek(t); later(); quietFor = 1; },
   });
