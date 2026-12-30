@@ -12,8 +12,9 @@ import { type Frame, against, alike, blend, copyOf, frame, ofMatrix, ofRel, turn
 
 /** Spuren einer Quelle zu einer Zeit. `fixed`: Freie Lagen zählen im Raum der Bühne, sonst gegen die Figur im Augenblick des Wechsels */
 export interface Course { id: string; tracks: readonly PartTrack[]; t: number; /** Gewicht 0..1 */ w: number; fixed?: boolean }
-interface State { /** Spuren, zu denen er gehört */ of: unknown; t: number; i: number; /** Lage am neuen Halt im Augenblick des Wechsels, je Schlüssel */ stuck: Map<number, Frame>; /** … und in der Welt */ stood: Map<number, Frame>; /** Figur in der Welt, als ein freier Weg begann */ roots: Map<number, Frame>; /** letzte Lage in der Welt */ last: Frame | null }
+interface State { /** Spuren, zu denen er gehört */ of: unknown; t: number; i: number; /** Lage am neuen Halt im Augenblick des Wechsels, je Schlüssel */ stuck: Map<number, Frame>; /** … und in der Welt */ stood: Map<number, Frame>; /** Figur in der Welt, als ein freier Weg begann */ roots: Map<number, Frame>; /** letzte Lage in der Welt */ last: Frame | null; /** Stand vor diesem Bild: Dasselbe Bild noch einmal zu rechnen, darf nichts verschieben */ prev: { t: number; i: number; last: Frame | null; far: boolean } }
 const q = new THREE.Quaternion(), v = new THREE.Vector3(), ONE = frame();
+const isFree = (h: Hold) => h.k === 'world' || h.k === 'ground';
 const smooth = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 /** So weit (rad) beugt sich der Rumpf nach einem Teil */ const LEAN = 0.62;
 /** Ab hier gilt eine Lage als unverändert */ const SAME = 1e-7;
@@ -62,9 +63,9 @@ export class PartRig {
     return under(h, { p: new THREE.Vector3(...x.p), q: x.k > 0 ? a.slerp(b, x.k) : a, s: x.s });
   }
   private step(c: Course, track: PartTrack, home: Frame): { f: Frame; hide: boolean; hands: Partial<Record<Hand, { w: number; key: PartKey }>> } {
-    const { keys } = track, id = `${c.id}|${track.part}`; let st = this.states.get(id); if (st && st.of !== keys && sameKeys(st.of as readonly PartKey[], keys)) st.of = keys; if (st && (c.t < st.t - 1e-5 || st.of !== keys)) { this.states.delete(id); st = undefined; } const fresh = !st; if (!st) this.states.set(id, (st = { of: keys, t: c.t, i: -1, stuck: new Map(), stood: new Map(), roots: new Map(), last: null })); const i = keyAt(keys, c.t);
+    const { keys } = track, id = `${c.id}|${track.part}`; let st = this.states.get(id); if (st && st.of !== keys && sameKeys(st.of as readonly PartKey[], keys)) st.of = keys; if (st && (c.t < st.t - 1e-5 || st.of !== keys)) { this.states.delete(id); st = undefined; } if (!st) this.states.set(id, (st = { of: keys, t: c.t, i: -1, stuck: new Map(), stood: new Map(), roots: new Map(), last: null, prev: { t: c.t, i: -1, last: null, far: true } })); else if (c.t === st.t) { st.i = st.prev.i; st.t = st.prev.t; st.last = st.prev.last; } else { const far = c.t - st.t > 0.25; st.prev = { t: st.t, i: st.i, last: far ? null : st.last, far }; if (far) st.last = null; } const i = keyAt(keys, c.t), { far } = st.prev;
     for (let j = st.i + 1; j <= i; j++) {
-      const k = keys[j]!; if (!k.stay || sameHold(k.to, holdAt(keys, j - 1).to)) continue; /* Mitten hineingesprungen: Dann gilt die gespeicherte Lage */ if (fresh && c.t - k.t > 0.06) continue;
+      const k = keys[j]!; if (!k.stay || sameHold(k.to, holdAt(keys, j - 1).to)) continue; /* Mitten hineingesprungen: Dann gilt die gespeicherte Lage. Ein freier Weg im Film steht dagegen fest, von ihm lässt es sich noch abholen. */ if (far && c.t - k.t > 0.06 && !(k.back && c.fixed && isFree(holdAt(keys, j - 1).to))) continue;
       let was = this.value(c, st, keys, j - 1, k.t, home); if (st.last && c.t > st.t) was = blend(this.toFigure(st.last), was, Math.min(1, Math.max(0, (k.t - st.t) / (c.t - st.t)))); const h = this.holder(k.to, home, st, j, c); if (h) { st.stuck.set(j, against(h, was)); st.stood.set(j, this.toWorld(was)); }
     }
     let f = this.value(c, st, keys, i, c.t, home); const g = glideAt(keys, i, c.t); if (g > 0) f = blend(f, this.value(c, st, keys, i + 1, keys[i + 1]!.t, home), g); st.i = i; st.t = c.t; st.last = this.toWorld(f);
