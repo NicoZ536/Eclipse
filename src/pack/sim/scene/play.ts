@@ -10,6 +10,7 @@ import type { LevelMap } from '../../../contracts/sim';
 import { type Stage, type Thing, stageOf } from './place';
 import { claimRooms, playFights, syncRooms } from './fights';
 import { type Lock, freshId, promptOf, sealUse, syncUses, useOf } from './things';
+import { dress, sameWorth, worthOf } from './worth';
 import { roomNamed } from './yard';
 
 /** Ablauf eigener Auslöser und Spawnpunkte. Läuft nur dort, wo die Welt gerechnet wird; alle anderen bekommen Figuren und Ereignisse wie sonst auch. */
@@ -58,6 +59,7 @@ export function syncWorld(w: World, old: LevelMap, next: LevelMap): void {
     const closed = live.closed; Object.assign(live, { x: g.x, z: g.z, rot: g.rot, len: g.len, look: g.look, roomId: g.roomId, also: g.also }); if (g.closed !== was.closed && closed !== g.closed) { live.closed = g.closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: live.id, closed: g.closed }); } w.state.gates[i] = live;
   }); w.state.gates.length = next.gates.length;
   syncRooms(w, old, next); claimRooms(w);
+  syncSpawns(w, m, a.things, b.things);
   // Geänderte Bedingungen werden neu geprüft, von geschlossen aus
   const before = new Map(a.locks.map((l) => [l.ref, locks(l)])); for (const l of b.locks) if (before.get(l.ref) !== locks(l)) { delete m.locks[l.ref]; setLock(w, l.ref, true); } for (const l of a.locks) if (!b.locks.some((q) => q.ref === l.ref)) delete m.locks[l.ref];
   syncUses(w, old, next, (ref) => { delete m.used[ref]; delete m.locks[ref]; if (w.mem.packKeys) delete w.mem.packKeys[ref]; });
@@ -94,13 +96,28 @@ export function fireSpawn(w: World, id: string): void { if (!stageOf(w.map).thin
 export function clearSpawns(w: World, id?: string): void { const m = memory(w); for (const a of w.state.actors.filter((q) => q.mem.packSpawn && (!id || q.mem.packSpawn === id))) w.removeActor(a.id); if (id) delete m.spawns[id]; else { m.spawns = {}; m.triggers = {}; } }
 export const spawnInfo = (w: World, id: string): SpawnState | undefined => (w.mem.packScene as Memory | undefined)?.spawns[id];
 
-function spawn(w: World, m: Memory, t: Thing) {
+/** Geänderte Spawnpunkte wirken sofort, auch in der Pause: Werte an den lebenden Gegnern, alles andere durch neue Gegner, solange der erste Trupp noch vollzählig steht. */
+function syncSpawns(w: World, m: Memory, old: readonly Thing[], next: readonly Thing[]) {
+  const was = new Map(old.filter((t) => t.kind === 'spawn').map((t) => [t.id, t])), alive = (id: string) => (m.spawns[id]?.ids ?? []).map((n) => w.actor(n)).filter((a): a is Actor => !!a && !a.dead);
+  for (const t of next) {
+    if (t.kind !== 'spawn') continue; const from = was.get(t.id); was.delete(t.id);
+    if (from && from !== t) {
+      const list = alive(t.id), [dx, dz] = [t.at[0] - from.at[0], t.at[2] - from.at[2]], fresh = m.spawns[t.id]?.wave === 1 && list.length > 0 && list.length === m.spawns[t.id]!.ids.length;
+      if (!!t.hidden !== !!from.hidden || (fresh && TROOP.some((k) => t.p[k] !== from.p[k]))) clearSpawns(w, t.id);
+      else { if (fresh && (dx || dz)) for (const a of list) { a.x = a.px = a.x + dx; a.z = a.pz = a.z + dz; a.mem.homeX += dx; a.mem.homeZ += dz; } const v = worthOf(t.p); if (!sameWorth(v, worthOf(from.p))) for (const a of list) dress(a, v); }
+    }
+    if (t.p.when === 'start' && !m.spawns[t.id]) spawn(w, m, t, 'none');
+  }
+  for (const id of was.keys()) clearSpawns(w, id);
+}
+/** Angaben, die einen anderen Trupp ergeben */ const TROOP = ['enemy', 'count', 'radius', 'level', 'elite', 'when'];
+function spawn(w: World, m: Memory, t: Thing, look: 'emerge' | 'none' = 'emerge') {
   const { p } = t, s = (m.spawns[t.id] ??= { on: false, wave: 0, next: 0, ids: [], done: false }); if (t.hidden) return;
   if (!s.on && !s.done) { if (p.when === 'start') s.on = true; else if (p.when === 'near') s.on = w.players.some((a) => !a.dead && hypot(a.x - t.at[0], a.z - t.at[2]) <= Number(p.near)); else if (p.when === 'after') s.on = !!stageOf(w.map).things.some((q) => q.ref === p.after && m.spawns[q.id]?.done && !m.spawns[q.id]!.ids.length); }
   if (s.ids.length) { s.ids = s.ids.filter((id) => { const a = w.actor(id); return a && !a.dead; }); if (!s.ids.length) s.next = w.state.time + Number(p.pause); } if (p.path) patrol(w, t, s.ids);
   if (!s.on || s.done || s.ids.length || w.state.time < s.next) return; const def = String(p.enemy) as EnemyId; if (!Enemies.find(def)) { s.done = true; return; }
   const n = Math.min(CROWD, Math.round(Number(p.count))), /* eine oder mehrere Eigenschaften, mit Komma getrennt */ elite = p.elite ? (String(p.elite).split(',').filter((e) => EliteMods.find(e)) as EliteModId[]) : [];
-  for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + s.wave * 0.7, r = n > 1 ? Number(p.radius) * (0.45 + 0.55 * ((i * 0.618) % 1)) : 0, a = w.spawnEnemy(def, t.at[0] + exact.sin(an) * r, t.at[2] + exact.cos(an) * r, { level: Number(p.level) || (w.mem.level as number) || 1, elite, look: 'emerge' }); s.ids.push(a.id); a.mem.packSpawn = t.id; }
+  for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + s.wave * 0.7, r = n > 1 ? Number(p.radius) * (0.45 + 0.55 * ((i * 0.618) % 1)) : 0, a = w.spawnEnemy(def, t.at[0] + exact.sin(an) * r, t.at[2] + exact.cos(an) * r, { level: Number(p.level) || (w.mem.level as number) || 1, elite, look }); s.ids.push(a.id); a.mem.packSpawn = t.id; dress(a, worthOf(p)); }
   if (++s.wave >= Number(p.waves)) s.done = true;
 }
 /** Streife: Der Ruhepunkt der Gegner wandert von Station zu Station; wer einen Helden bemerkt, verhält sich wie jeder andere. */
