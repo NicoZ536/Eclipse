@@ -7,10 +7,12 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 async function seite(name, szene = 'scene.start woods "" wanderer 7') {
   const p = await b.newPage({ viewport: { width: W, height: H } }), fehler = []; p.on('pageerror', (e) => fehler.push(e.stack ?? e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) fehler.push(m.text()); });
   await p.goto(URL_); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 });
+  /* Ohne Grafikkarte schafft der Prüfrechner nur wenige Bilder je Sekunde. Gezeichnet wird darum nur für die Fotos; Welt, Kamera, Anfasser und Nachbau rechnen in jedem Bild wie immer. Die Palette braucht das Zeichnen für ihre Vorschaubilder. */
+  if (name !== 'palette') await p.evaluate(() => { const { gl } = window.__editor.game.kit.parts, zeichne = gl.render.bind(gl); gl.render = (a, c) => { if (window.__bild) zeichne(a, c); else { a.updateMatrixWorld(); c.updateMatrixWorld(); } }; });
   const js = (f, ...a) => p.evaluate(async ([f, a]) => (0, eval)(`(${f})`)(window.__editor, ...a), [String(f), a]), cmd = (l) => p.evaluate((l) => window.__editor.commands.line(l), l);
   const s = { p, name, js, cmd, fehler,
     ok(was, x, mehr = '') { if (x) good++; else bad++; console.log(`${x ? '  ok ' : 'FEHL '} ${name}: ${was}${x ? '' : ` ${mehr}`}`); },
-    bild: (n) => p.screenshot({ path: `${ordner}/${name}-${n}.png` }), warte: (ms) => p.waitForTimeout(ms),
+    async bild(n) { await p.evaluate(() => { window.__bild = true; }); await p.waitForTimeout(700); await p.screenshot({ path: `${ordner}/${name}-${n}.png` }); await p.evaluate(() => { window.__bild = false; }); }, warte: (ms) => p.waitForTimeout(ms),
     /** Bildpunkt einer Stelle der Welt im äußeren Fenster */ stelle: (x, y, z) => js((e, x, y, z) => { const r = e.game.frame.getBoundingClientRect(), q = e.game.kit.view.project(x, y, z); return { x: r.left + q.x, y: r.top + q.y }; }, x, y, z),
     /** wartet, bis die Umgebung nachgebaut ist */ fertig: () => p.waitForFunction(() => { const r = window.__editor.game.kit.part('scene').redraw; return !r.working; }, null, { timeout: 60000, polling: 100 }),
     async zieh(a, c, o = {}) { if (o.taste) await p.keyboard.down(o.taste); await p.mouse.move(a.x, a.y); await p.mouse.down({ button: o.knopf ?? 'left' }); for (let i = 1; i <= 6; i++) await p.mouse.move(a.x + ((c.x - a.x) * i) / 6, a.y + ((c.y - a.y) * i) / 6); if (o.mitten) await o.mitten(); await p.mouse.up({ button: o.knopf ?? 'left' }); if (o.taste) await p.keyboard.up(o.taste); },

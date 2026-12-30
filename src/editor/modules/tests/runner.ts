@@ -2,9 +2,11 @@ import type { World } from '../../../sim/World';
 import type { SimEvent } from '../../../contracts/sim';
 import type { Start } from '../../game/kit';
 import type { Ctx } from '../../core/module';
+import { safeFromFile } from '../../core/commands';
 import { shellOf } from '../console/shell';
 import { splitCommands } from '../console/lines';
 import { deckOf } from '../recorder/deck';
+import { bookmark } from '../states/keep';
 import type { RecorderPart } from '../recorder/game';
 import { EVERY, GUARDS, Guards } from '../recorder/guards';
 import { Tape } from '../recorder/tape';
@@ -36,10 +38,10 @@ export class Runner {
 
   async run(items: Item[]): Promise<Report> {
     if (this.progress) throw new Error('Es läuft schon eine Prüfung.'); const { ctx } = this, kit = ctx.game.need(), deck = deckOf(ctx); if (deck.replay) deck.quit();
-    const p: Progress = (this.progress = { tests: items.length, at: 0, name: '', steps: [], total: 0, waiting: false, done: [] }), at = Date.now(), was = { paused: kit.clock.paused, scale: kit.clock.scale, mode: ctx.game.mode, auto: deck.settings.auto, free: kit.view.free }; this.stop = false; ctx.game.mode = 'edit'; kit.clock.scale = 1; kit.view.free = false; deck.settings.auto = false; this.tell();
-    try { for (const it of items) { if (this.stop) break; p.at++; p.done.push(await this.one(it)); this.tell(); } }
-    finally { this.progress = null; this.world = null; this.drive = null; this.seen = null; deck.settings.auto = was.auto; const k = ctx.game.kit; if (k) { k.clock.scale = was.scale; k.clock.paused = this.stop ? true : was.paused; } ctx.game.mode = was.mode; this.tell(); }
-    const good = p.done.filter((t) => t.ok).length; return { app: 'eclipse-report', format: 1, name: items.length === 1 ? items[0]!.def.name : `${good} von ${p.done.length} bestanden`, at, build: deck.tape?.made.build ?? '', tests: p.done };
+    const p: Progress = (this.progress = { tests: items.length, at: 0, name: '', steps: [], total: 0, waiting: false, done: [] }), at = Date.now(), was = { paused: kit.clock.paused, scale: kit.clock.scale, mode: ctx.game.mode, auto: deck.settings.auto, free: kit.view.free }, mark = bookmark(ctx), rec = () => ctx.game.need().part<RecorderPart>('recorder'), mode = rec().mode; this.stop = false; ctx.history.quiet++; ctx.game.mode = 'edit'; kit.clock.scale = 1; kit.view.free = false; deck.settings.auto = false; this.tell();
+    try { for (const it of items) { if (this.stop) break; rec().dress(undefined, !!ctx.game.kit!.world); p.at++; p.done.push(await this.one(it)); this.tell(); } }
+    finally { ctx.history.quiet--; this.progress = null; this.world = null; this.drive = null; this.seen = null; deck.settings.auto = was.auto; const k = ctx.game.kit; if (k) { k.clock.scale = was.scale; k.clock.paused = this.stop ? true : was.paused; } ctx.game.mode = was.mode; if (k) rec().dress(mode, !!k.world); mark(items.length === 1 ? `Prüfung „${items[0]!.def.name}“ ausführen` : `${items.length} Prüfungen ausführen`); this.tell(); }
+    const good = p.done.filter((t) => t.ok).length, one = items.every((i) => i.id === items[0]?.id) ? items[0]?.def.name ?? '' : ''; return { app: 'eclipse-report', format: 1, name: items.length === 1 ? one : `${one ? `${one}: ` : ''}${good} von ${p.done.length} bestanden`, at, build: deck.tape?.made.build ?? '', tests: p.done };
   }
 
   private async one({ id, def }: Item): Promise<TestResult> {
@@ -85,7 +87,7 @@ export class Runner {
         kit.clock.paused = true; await kit.part<RecorderPart>('recorder').begin({ start, profile: this.part().profile(t('cls'), n('level')) }, (w) => { this.world = w; if (s.quiet && t('place') !== 'hub') this.part().quiet(w); if (s.solo) for (const a of w.state.actors.filter((x) => x.kind === 'companion')) w.removeActor(a.id); }); return;
       }
       case 'state': { await ctx.commands.run('state.restore', t('state')); this.world = ctx.game.kit!.world; return; }
-      case 'command': { const shell = shellOf(ctx); for (const c of splitCommands(t('line'))) { try { const v = await shell.run(c.text); if (v !== undefined) res.text = `${t('line')} → ${words(typeof v === 'object' ? JSON.stringify(v)?.slice(0, 160) : v)}`; } catch (e) { throw new Fail(`${c.text}: ${(e as Error).message}`); } } return; }
+      case 'command': { const shell = shellOf(ctx); for (const c of splitCommands(t('line'))) { try { const v = await shell.run(c.text, 0, safeFromFile); if (v !== undefined) res.text = `${t('line')} → ${words(typeof v === 'object' ? JSON.stringify(v)?.slice(0, 160) : v)}`; } catch (e) { throw new Fail(`${c.text}: ${(e as Error).message}`); } } return; }
       case 'spawn': this.need(); this.part().spawn(t('type'), n('count'), n('dist')); return;
       case 'hold': { const from = this.need().state.tick, part = this.part(); await this.pass(n('seconds'), () => false, (w) => { const k = w.state.tick - from; part.hold(t('dir'), t('action'), !s.repeat || k % 12 < 4); }); return; }
       case 'walk': { const part = this.part(); let lost = 0, left = Infinity; const there = await this.pass(n('seconds'), () => left <= n('near') || lost > 90, () => { const r = part.steer(t('to'), n('x'), n('z')); left = r.left; lost = r.lost ? lost + 1 : 0; }); if (left <= n('near')) { res.data = { 'Abstand m': left }; return; } throw new Fail(lost > 90 ? 'Dorthin führt kein Weg.' : there ? 'Nicht angekommen.' : `Nach ${words(n('seconds'))} s noch ${words(left)} m entfernt.`); }

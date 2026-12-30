@@ -67,15 +67,16 @@ export class Shell {
     this.push({ kind: 'out', level: 'error', from: 'Eingabe', text: `${x?.message ?? String(e)}${at}`, stack: x instanceof CommandFault ? undefined : x?.stack, hints: lost ? nearest(word, [...this.ctx.commands.all.map((c) => c.id), ...this.memory.shortcuts.map((s) => s.name)]) : undefined });
   }
   /** Führt eine einzelne Zeile aus: Befehl, Kurzbefehl oder Wort. `@` steht für das gewählte Objekt. */
-  async run(line: string, depth = 0): Promise<unknown> {
+  async run(line: string, depth = 0, /** nur diese Befehle, auch innerhalb von Kurzbefehlen */ may?: (id: string) => boolean): Promise<unknown> {
     if (depth > 8) throw new Error('Kurzbefehle rufen sich gegenseitig auf.');
     const first = /^[^\s(]+/.exec(line)?.[0] ?? '', cut = this.memory.find(first);
     if (cut) {
       const { args } = parseLine(`x.y${line.slice(first.length)}`); let last: unknown;
-      for (const p of splitCommands(fillIn(cut.text, this.resolve(args)))) last = await this.run(p.text, depth + 1);
+      for (const p of splitCommands(fillIn(cut.text, this.resolve(args)))) last = await this.run(p.text, depth + 1, may);
       return last;
     }
     const { id, args } = parseLine((WORDS[first] ?? first) + line.slice(first.length));
+    if (may && !may(id)) throw new CommandFault(`„${id}“ ist hier gesperrt: Der Befehl greift über die laufende Szene hinaus. Führe ihn selbst in der Konsole aus.`);
     const c = this.ctx.commands.get(id);
     return this.ctx.commands.run(id, ...this.resolve(args, c));
   }

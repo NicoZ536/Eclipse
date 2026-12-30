@@ -18,7 +18,7 @@ Brains.add('summon_melee', (w, a) => {
   const t = m.target ? w.actor(m.target) : undefined;
   if (w.isAlive(t)) {
     const d = dist(a.x, a.z, t.x, t.z), dir = angleTo(a.x, a.z, t.x, t.z);
-    for (const id of Summons.get(a.defId).abilities) { const ab = Abilities.get(id); const can = canCast(w, a, ab), range = rangeOf(a, ab); insight.ear?.weigh(a, id, d - t.radius > range ? 'far' : can === 'none' ? 'disabled' : can, d - t.radius, range); if (d - t.radius <= range && can === 'ok') { i.cast = id; i.targetId = t.id; i.aimX = t.x; i.aimZ = t.z; return; } }
+    for (const id of Summons.get(a.defId).abilities) { const ab = Abilities.get(id); const range = rangeOf(a, ab), can = d - t.radius <= range ? canCast(w, a, ab) : 'far'; insight.ear?.weigh(a, id, can === 'none' ? 'disabled' : can, d - t.radius, range); if (can === 'ok') { i.cast = id; i.targetId = t.id; i.aimX = t.x; i.aimZ = t.z; return; } }
     insight.ear?.does(a, 'approach', t); i.face = d < 4 ? dir : null; if (d - t.radius - a.radius > 0.5 && !walkTo(w, a, t.x, t.z, 1, t.id) && o && !navOf(w).waypoint(a.x, a.z, o.x, o.z, a.radius, o.id)) toOwner(); return;
   }
   if (o && dist(a.x, a.z, o.x, o.z) > 2.6) { insight.ear?.does(a, 'follow', o); if (!walkTo(w, a, o.x, o.z, 1, o.id) || dist(a.x, a.z, o.x, o.z) > 22) toOwner(); }

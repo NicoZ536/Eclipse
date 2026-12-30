@@ -23,6 +23,7 @@ export type StatKey = Exclude<keyof StatBlock, 'elem'>;
 if (!Brains.find(STILL)) Brains.add(STILL, () => undefined);
 
 const COPY: StatusId[] = ['invulnerable', 'invisible'];
+/** Was gerade dauerhaft eingeschaltet ist, als reine Daten */ export interface Mode { on: Cheat[]; held: [StatKey, number][]; muted: string[] }
 /** Eingriffe in die laufende Welt. `me` ist der eigene Wanderer. */
 export class Live {
   readonly on = new Set<Cheat>(); /** festgehaltene Werte, sonst rechnete das Spiel sie beim nächsten Gegenstand neu */ readonly held = new Map<StatKey, number>(); /** abgeschaltete Synergien */ readonly muted = new Set<string>();
@@ -53,6 +54,11 @@ export class Live {
   /** Werte aus Ausrüstung, Talenten und Segen neu rechnen; was festgehalten ist, gilt weiter */
   settle() { const w = this.world(), a = this.me, share = a.hp / a.stats.maxHp; recomputeStats(w, a); if (a.hp > 0) a.hp = Math.min(a.stats.maxHp, Math.max(1, a.stats.maxHp * share)); for (const [k, v] of this.held) a.stats[k] = v; if (this.held.has('maxHp')) a.hp = Math.min(a.stats.maxHp, a.stats.maxHp * share); }
   stat(k: StatKey, v: number | null) { const r = RANGE[k]; if (!r) throw new Error(`Den Wert „${k}“ gibt es nicht.`); if (v === null) { this.held.delete(k); this.settle(); return; } if (!Number.isFinite(v)) throw new Error('Das ist keine Zahl.'); this.held.set(k, Math.max(r[0], Math.min(r[1], v))); const share = this.me.hp / this.me.stats.maxHp; this.me.stats[k] = this.held.get(k)!; if (k === 'maxHp') this.me.hp = this.me.stats.maxHp * share; }
+  get mode(): Mode { return { on: [...this.on].sort(), held: [...this.held].sort((a, b) => a[0].localeCompare(b[0])), muted: [...this.muted].sort() }; }
+  /** Übernimmt die Schalter, ohne die Welt anzufassen: Beim Nachspielen kommt deren Stand aus der Aufnahme. */
+  dress(m: Mode) { this.on.clear(); this.held.clear(); this.muted.clear(); for (const c of m.on) if (c in CHEATS) this.on.add(c); for (const [k, v] of m.held) if (RANGE[k] && Number.isFinite(v)) this.held.set(k, v); for (const id of m.muted) if (Synergies.find(id)) this.muted.add(id); }
+  /** Dasselbe samt Wirkung auf die laufende Welt */
+  wear(m: Mode) { this.normal(); for (const [k, v] of m.held) this.stat(k, v); for (const c of m.on) this.cheat(c, true); for (const id of m.muted) this.mute(id, true); }
   normal() { for (const c of [...this.on]) this.cheat(c, false); this.held.clear(); for (const id of [...this.muted]) this.mute(id, false); try { this.settle(); } catch { /* keine Szene */ } }
 
   // ---- Ort

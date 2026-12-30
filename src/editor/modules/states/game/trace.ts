@@ -22,7 +22,8 @@ const bare = ({ graph, nav }: SimSnap): SimPack => ({ graph, nav });
  * selbst kann niemand speichern. Kostet je Schritt eine schnelle Prüfzahl; der Anfang erneuert sich in ruhigen Momenten von selbst.
  */
 export class Recorder {
-  private trace: Trace | null = null; private seal = 0; private known = false; private since = 0;
+  private trace: Trace | null = null; private seal = 0; private known = false; private since = 0; private looked = false; private jumped = false;
+  /** Der ganze Stand vor diesem Schritt, sofern seit dem vorigen jemand von außen eingegriffen hat. Die Aufzeichnung nimmt ihn mit auf. */ patch: SimPack | null = null;
   constructor(readonly world: World) { this.begin(); }
   /** Neuer Anfang, wenn der Stand vollständig aufschreibbar ist */
   private begin(): boolean { const s = takeSim(this.world); this.since = 0; if (s.loose.length && this.world.state.tick) { /* Offene Abläufe entstehen nur beim Bau der Welt von selbst wieder */ return false; } this.trace = { base: bare(s), marks: [], ticks: 0 }; this.settle(); return true; }
@@ -30,19 +31,23 @@ export class Recorder {
   /** Etwas hat die Welt von außen verändert, auch wenn man es an den üblichen Werten nicht sieht. */ touched() { this.known = false; }
   /** Wurde seit dem letzten Schritt eingegriffen, gehört der ganze Stand in den Mitschnitt. */
   private check() { const t = this.trace; if (!t || (this.known && quickSum(this.world) === this.seal)) return; if (!t.marks.length || !this.begin()) { const p = bare(takeSim(this.world)); if (t.marks.length) { const last = t.marks[t.marks.length - 1]!; if ('p' in last) last.p = p; else t.marks.push({ p }); } else t.base = p; } this.settle(); }
+  /** Hat seit dem letzten Schritt jemand eingegriffen? Läuft als Erstes, noch vor den dauerhaften Eingriffen (`Live.before`), denn die wiederholen sich beim Nachspielen von selbst. */
+  observe() { if (this.looked) return; this.looked = true; this.patch = this.jumped || !this.known || quickSum(this.world) !== this.seal ? bare(takeSim(this.world)) : null; this.jumped = false; }
   /** Vor jedem Schritt */
   before() {
+    this.observe();
     this.check(); const t = this.trace; if (!t) return; if (++this.since >= RENEW && this.calm() && this.begin()) return this.note(this.trace!); if (t.ticks > TRACE_MAX) { this.trace = null; return; } this.note(t);
   }
   private note(t: Trace) { const i = [...this.world.inputs].map(([id, k]): [number, Keys] => [id, keysOf(k)]), last = t.marks[t.marks.length - 1]; if (last && 'n' in last && equal(last.i, i)) last.n++; else t.marks.push({ n: 1, i }); t.ticks++; }
   /** Nach jedem Schritt */
-  after() { if (this.trace) this.settle(); else if (++this.since >= RENEW && this.calm()) this.begin(); }
+  after() { this.looked = false; if (this.trace) this.settle(); else { this.seal = quickSum(this.world); this.known = true; }
+    if (this.trace) return; if (++this.since >= RENEW && this.calm()) this.begin(); }
   /** Umgibt einen Befehl des Spielers. */
   command(id: number, c: GameCommand, run: () => void) { this.check(); this.trace?.marks.push({ c: [id, structuredClone(c)] }); run(); if (this.trace) this.settle(); }
   /** Ein Neuanfang kostet ein paar Millisekunden: nicht mitten im Gefecht */
   private calm() { const s = this.world.state; return !s.projectiles.length && !s.actors.some((a) => a.team === 'foes' && !a.dead && a.mem.alert); }
   /** Nach dem Laden eines Stands: Von hier an gilt dieser Mitschnitt. */
-  adopt(t: Trace | null) { this.trace = t && structuredClone(t); this.since = 0; if (this.trace) this.settle(); else this.begin(); }
+  adopt(t: Trace | null) { this.jumped = true; this.trace = t && structuredClone(t); this.since = 0; if (this.trace) this.settle(); else this.begin(); }
   /** Mitschnitt bis jetzt, null = zu lang geworden */ get copy(): Trace | null { this.check(); return this.trace && { ...this.trace, marks: this.trace.marks.map((m) => ('n' in m ? { ...m } : m)) }; }
   get ticks() { return this.trace?.ticks ?? -1; }
 }

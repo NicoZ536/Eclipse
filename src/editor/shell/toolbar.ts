@@ -1,4 +1,5 @@
 import './toolbar.css';
+import { chordText } from '../core/keys';
 import type { Ctx, ToolButton } from '../core/module';
 import { clear, h } from '../ui/dom';
 import { icon } from '../ui/icons';
@@ -16,7 +17,7 @@ const KEY = 'eclipse-editor.toolnames', named = () => { try { return localStorag
 /** Werkzeugleiste links: Auswählen und Bewegen immer offen, alles andere nach Aufgabe in Gruppen. Name und Kürzel erscheinen sofort beim Überfahren. */
 export function toolbar(ctx: Ctx, tools: readonly ToolButton[], run: (id: string) => void): { el: HTMLElement; draw(): void } {
   const el = h('div.ed-toolbar', { role: 'toolbar', 'aria-label': 'Werkzeuge' }), tip = h('div.ed-tip', { hidden: true }); document.body.append(tip); let names = named();
-  const keyOf = (t: ToolButton) => { const c = ctx.commands.get(t.command); return c ? ctx.keys.of(c) : ''; }, hide = () => { tip.hidden = true; };
+  const keyOf = (t: ToolButton) => { const c = ctx.commands.get(t.command); return c ? chordText(ctx.keys.of(c)) : ''; }, hide = () => { tip.hidden = true; };
   const knob = (name: string, label: string, title: string, key: string, on: boolean | undefined, act: (b: HTMLElement) => void, more = false): HTMLElement => {
     const b: HTMLElement = h('button.ed-ib', { type: 'button', 'aria-label': key ? `${title} (${key})` : title, 'aria-pressed': on === undefined ? undefined : String(on), 'aria-haspopup': more ? 'menu' : undefined, class: more ? 'more' : '', onclick: () => { hide(); act(b); } }, icon(name), names ? h('span', label) : null);
     const show = () => { const r = b.getBoundingClientRect(); clear(tip, title, key ? h('kbd', key) : null); tip.hidden = false; tip.style.left = `${r.right + 8}px`; tip.style.top = `${r.top + r.height / 2}px`; }; b.addEventListener('pointerenter', show); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) show(); }); b.addEventListener('pointerleave', hide); b.addEventListener('blur', hide); return b;

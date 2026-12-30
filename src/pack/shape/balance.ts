@@ -5,7 +5,7 @@ export interface BalanceData { values: Record<string, number> }
 const KEY = /^[A-Za-z][\w-]*\/[\w.:-]+\/[\w-]+(\.[\w-]+)*$/, FORBIDDEN = /(^|[./])(__proto__|prototype|constructor)([./]|$)/;
 
 export const shape: Shape<BalanceData> = {
-  id: 'balance', title: 'Balancing', empty: () => ({ values: {} }),
+  id: 'balance', title: 'Spielwerte', empty: () => ({ values: {} }),
   check(raw) {
     const v = (raw as Partial<BalanceData> | null)?.values; if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new Error('Die Liste der Werte fehlt.'); const values: Record<string, number> = {};
     for (const [k, n] of Object.entries(v)) { if (!KEY.test(k) || FORBIDDEN.test(k)) throw new Error(`Unzulässiger Wert „${k}“.`); if (typeof n !== 'number' || !Number.isFinite(n)) throw new Error(`„${k}“ ist keine Zahl.`); values[k] = n; }

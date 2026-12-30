@@ -28,6 +28,8 @@ export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: Figure
 export const figureCorona = { value: new THREE.Color('#ffd58a') };
 /** Versatz des Linienwinkels, der eine Fläche als punktiert kennzeichnet (Haut, Fell, Stein) */
 export const STIPPLE = 10;
+/** In `hatchDir.z` dazu: Innenseite einer offenen Schale. Sie liegt im eigenen Schatten und bekommt keine Koronakante */
+export const INSIDE = 50;
 /** … und als feines Haar: im ganzen Bild nur wenige Punkte breit, eine Tuschekontur würde es zudecken */
 export const HAIR = 20;
 /** … und als Fell mit eigener Zeichnung: punktiert, aber ohne Goldkante, die sich wie ein heller Streifen liest */
@@ -52,8 +54,8 @@ float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean, { rim, shade }: FigureKit) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); vStip = step(5., hatchDir.z) + step(15., hatchDir.z) + step(25., hatchDir.z) + step(35., hatchDir.z); vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
-    .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hatchDir.z), sin(hatchDir.z), 0.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); float hInside = step(45., hatchDir.z), hKind = hatchDir.z - 50. * hInside; vStip = step(5., hKind) + step(15., hKind) + step(25., hKind) + step(35., hKind) + .25 * hInside; vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hKind), sin(hKind), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
       if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall + .018 * step(hatchDir.z, -10.)${ghost || rim ? '' : ' + .16 * uLine.a'}, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; } // farbige Umrisse liegen hinter dem Körper: nur die Außenlinie zeigt die Farbe`);
@@ -134,7 +136,7 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
     .replace('#include <opaque_fragment>', /* glsl */ `
       ${ghost ? 'float lumG = dot(outgoingLight, vec3(.3, .6, .1)), fres = pow(1. - abs(dot(fN, fV)), 2.); float drift = fn3(vRest * vec3(5., 2.5, 5.) - vec3(0., uTime * .7, 0.)); float ink_ = 1. - smoothstep(.12, .55, lumG); float dk_ = smoothstep(.3, .42, ink_) * .55 + smoothstep(.8, .9, ink_) * .45; outgoingLight = mix(mix(uSpirit, vec3(.93, .97, .9), .3) * 1.12, uSpirit * .16 + uInk * .5, dk_) + uSpirit * fres * .5 + vColor.rgb * vMatl.z; diffuseColor.a = clamp(.66 + dk_ * .3 + fres * .3 + drift * .15 + vMatl.z, 0., 1.) * smoothstep(-.05, .7, vRest.y + drift * .25);' : ''}
       ${rim ? `// Koronakante: Rand Richtung schwarze Sonne (links oben im Bild) in fahlem Gold
-      float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = step(vStip, 1.5) * smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
+      float rimE = 1. - abs(dot(fN, fV)), rimS = dot(normalize(fN.xy + vec2(1e-4)), vec2(-.49, .872)); float cor = step(vStip, 1.5) * step(abs(fract(vStip + .5) - .5), .12) /* Innenseiten tragen ein Viertel dazu */ * smoothstep(.60 - .14 * vSmall, .66 - .1 * vSmall, rimE) * smoothstep(.34, .42, rimS) * (1. - vMatl.z);
       cor *= smoothstep(1.5, 5., fwidth(rimE) / max(length(fwidth(vRest)), 1e-5)) * smoothstep(.22, .4, abs(vEngDir.y)); // nur an gewölbten Kanten; längs schraffiertes Tuch und Haar bekommen keine Goldbänder
       outgoingLight = mix(outgoingLight, uCorona * 1.02, cor * .85);
 ` : ''}
