@@ -1,0 +1,6 @@
+/** Namen der Darsteller, die nur in Filmen vorkommen */
+const NAMES: Record<string, string> = { karhaz: 'Fürst Karhaz', karhaz_w: 'Fürst Karhaz im Winter', girl_veyra: 'Reesa als Kind', girl_awe: 'Reesa als Kind, staunend', girl_linn: 'Tochter des Fürsten', keeper_b: 'Wächter der Kette', keeper_s: 'Wächterin der Kette', captain: 'Hauptmann', guard: 'Wache', townswoman: 'Städterin', stag: 'Hirsch', doe: 'Hirschkuh', fawn: 'Kitz', fox: 'Fuchs', hare: 'Hase', sol_pike: 'Soldat mit Pike', sol_crossbow: 'Soldat mit Armbrust', ash_tyrant: 'Aschetyrann', arnulf: 'Arnulf', frauke: 'Frauke', greta: 'Greta', osric: 'Osric', onno: 'Onno', swantje: 'Swantje', runa: 'Runa', tarik: 'Tarik', jorid: 'Jorid', joren: 'Joren', light_keeper: 'Lichtwärter', kid_cellar: 'Kind im Keller' };
+/** Name zum Modellschlüssel; `look` schlägt in den Verzeichnissen des Spiels nach */
+export function castName(key: string, look: (id: string) => string | undefined): string | null {
+  const k = key.replace(/^(film_)?(npc_)?/, ''), own = NAMES[k]; if (own) return own; for (const id of [key, key.replace(/^film_/, ''), `npc_${k}`]) { const n = look(id); if (n && n !== id) return n; } return /^woodcutter/.test(k) ? 'Dorfbewohner' : /^kid/.test(k) ? 'Kind' : /^cap_/.test(k) ? 'Hauptmann' : null;
+}
