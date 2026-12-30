@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import '../src/sim/content';
+import { cleanPrefs, DEFAULTS } from '../src/editor/core/prefs';
+import { Project } from '../src/editor/core/project';
+import { History } from '../src/editor/core/history';
+import { Docs, memoryShelf } from '../src/editor/core/docs';
+import { createCatalog } from '../src/editor/game/catalog';
+import type { Kit } from '../src/editor/game/kit';
+import { Graph, mentions, type Thing } from '../src/editor/modules/dependencies/graph';
+import dependencies from '../src/editor/modules/dependencies/game';
+import { fits as outer } from '../src/editor/modules/scripting/index';
+import { TEMPLATES } from '../src/editor/modules/scripting/templates';
+import { items, take, valueAt } from '../src/editor/modules/settings/changes';
+import { score } from '../src/editor/shell/palette';
+import { MANIFEST } from '../src/audio/manifest';
+import { NODES, fits } from '../src/pack/scripting/nodes';
+import { checkScript } from '../src/pack/shape/scripts';
+import { shape as balance } from '../src/pack/shape/balance';
+import { shape as settings } from '../src/pack/shape/settings';
+import { checkLinks } from '../src/pack/sim/scripts';
+import * as registry from '../src/sim/registry';
+
+describe('Änderungen und Vergleich', () => {
+  const a = { scripts: [{ id: 'x', name: 'Tür', n: 1 }, { id: 'y', name: 'Falle', n: 2 }], values: { p: 1, q: 2 }, start: null }, b = { scripts: [{ id: 'y', name: 'Falle', n: 3 }, { id: 'z', name: 'Neu', n: 0 }], values: { p: 1, r: 4 }, start: { region: 'woods' } };
+  it('zählt Einträge, wie man sie sieht', () => { const l = items(a, b); expect(l.map((i) => `${i.what} ${i.label}`).sort()).toEqual(['fehlt Tür', 'fehlt values · q', 'geändert Falle', 'geändert start', 'neu Neu', 'neu values · r']); expect(items(a, structuredClone(a))).toEqual([]); });
+  it('übernimmt jeden Eintrag einzeln und kommt zusammen beim anderen Stand an', () => {
+    for (const i of items(a, b)) { const t = take(structuredClone(a) as Record<string, unknown>, b, i.way); expect(items(t, b)).toHaveLength(items(a, b).length - 1); expect(valueAt(t, i.way)).toEqual(valueAt(b, i.way)); }
+    const t = structuredClone(a) as Record<string, unknown>; for (const i of items(a, b)) take(t, b, i.way); expect(t).toEqual(b); expect(take(structuredClone(a) as Record<string, unknown>, b, [])).toEqual(b);
+  });
+  it('bemerkt auch eine bloß andere Reihenfolge und baut fehlende Listen auf', () => { const l = items({ l: [{ id: 'a' }, { id: 'b' }] }, { l: [{ id: 'b' }, { id: 'a' }] }); expect(l).toHaveLength(1); expect(take({}, { l: [{ id: 'a' }] }, ['l', '#a'])).toEqual({ l: [{ id: 'a' }] }); expect(take({}, {}, ['l', '#a'])).toEqual({}); });
+  it('nimmt Werte des Balancings einzeln zurück', () => { const now = { values: { 'Enemies/lost/hp': 5, 'Enemies/lost/xp': 1 } }, l = items(balance.empty(), now); expect(l).toHaveLength(2); expect(take(structuredClone(now), balance.empty(), l[0]!.way)).toEqual({ values: { 'Enemies/lost/xp': 1 } }); });
+});
+describe('Projekt', () => {
+  const make = () => { const p = new Project(new Docs(memoryShelf(), null), new History()); p.section(settings); p.section(balance); return p; };
+  it('beginnt mit dem eingespielten Inhalt und sichert vor jedem Ersetzen', () => { const p = make(), seen: unknown[] = []; p.baseline = () => ({ balance: { values: { 'Enemies/lost/hp': 9 } } }); p.replacing.add(() => seen.push(p.toJSON().sections)); p.edit('settings', 'x', (d) => { (d as { start: unknown }).start = { region: 'woods', difficulty: 'veteran' }; }); p.create('Neu'); expect(seen[0]).toMatchObject({ settings: { start: { region: 'woods' } } }); expect(p.raw('balance')).toEqual({ values: { 'Enemies/lost/hp': 9 } }); expect(p.dirty).toBe(false); });
+  it('prüft die Startszene', () => { expect(settings.check(settings.empty())).toEqual({ start: null }); expect(() => settings.check({ start: { region: 5 } })).toThrow(); });
+});
+describe('Vorlieben', () => { it('halten Grenzen ein und überstehen Unsinn', () => { expect(cleanPrefs(null)).toEqual(DEFAULTS); expect(cleanPrefs({ backup: 1, autoKeep: 999, keys: { 'edit.undo': 'Ctrl+U', '<x>': 'A', 'a.b': 5 }, reopen: false, last: 7 })).toMatchObject({ backup: 5, autoKeep: 50, keys: { 'edit.undo': 'Ctrl+U' }, reopen: false, last: '' }); }); });
+
+describe('Abhängigkeiten', () => {
+  const kit = { registry, catalog: createCatalog(), audio: {}, window: globalThis } as unknown as Kit, part = dependencies(kit), g = part.graph(), graph = new Graph(g.things, g.edges);
+  it('kennt den Weg Fähigkeit, Gegner, Gebiet, Auftrag', () => { const foe = registry.Enemies.get('lost'), far = graph.reach(`Abilities/${foe.abilities[0]!}`, 'users'); expect(graph.users(`Abilities/${foe.abilities[0]!}`).some((e) => e.from === 'Enemies/lost')).toBe(true); expect(far.has('Regions/woods')).toBe(true); expect([...far].some((k) => k.startsWith('Quests/'))).toBe(true); expect(graph.uses('Enemies/lost').some((e) => e.to.startsWith('Sounds/'))).toBe(true); expect(graph.uses('Enemies/lost').some((e) => e.to.startsWith('Models/'))).toBe(true); });
+  it('jeder Schlüssel ist eindeutig, und zwischen Spielinhalten gibt es keinen kaputten Verweis', () => { expect(new Set(g.things.map((t) => t.key)).size).toBe(g.things.length); expect(graph.broken.filter((b) => !b.to.startsWith('Sounds/')).map((b) => `${b.from.key} → ${b.to}`)).toEqual([]); });
+  it('eine Änderung pflanzt sich nicht über bloße Zuordnungen fort', () => { const things: Thing[] = ['A/a', 'A/b', 'A/c'].map((key) => ({ key, kind: 'A', id: key.slice(2), name: key })); const x = new Graph(things, [{ from: 'A/b', to: 'A/a', what: 'nur für', loose: true }, { from: 'A/c', to: 'A/b', what: 'nutzt' }, { from: 'A/c', to: 'A/weg', what: 'nutzt' }, { from: 'A/c', to: 'A/b', what: 'auch' }]); expect([...x.reach('A/a', 'users')]).toEqual([]); expect([...x.reach('A/b', 'users')]).toEqual(['A/c']); expect(x.broken).toHaveLength(1); expect(x.uses('A/c')).toHaveLength(1); expect(x.uses('A/c')[0]!.what).toBe('nutzt, auch'); });
+  it('Kreise enden', () => { const things: Thing[] = ['A/a', 'A/b'].map((key) => ({ key, kind: 'A', id: key.slice(2), name: key })); expect([...new Graph(things, [{ from: 'A/a', to: 'A/b', what: '' }, { from: 'A/b', to: 'A/a', what: '' }]).reach('A/a', 'uses')]).toEqual(['A/b']); });
+  it('findet Kennungen in fremden Abschnitten, aber keine zufälligen Wörter', () => { const by = new Map<string, Thing[]>(); for (const t of g.things) by.set(t.id, [...(by.get(t.id) ?? []), t]); expect(mentions({ objects: [{ id: 'x', kind: 'enemy', enemy: 'lost', note: 'lost', region: 'woods' }] }, by).map((m) => m.to).sort()).toEqual(['Enemies/lost', 'Regions/woods']); });
+  it('liest die Verweise eines Skripts', () => { const s = checkScript({ id: 's', name: 'P', scope: { region: 'woods' }, nodes: [{ id: 'n', type: 'spawn', x: 0, y: 0, values: { what: 'lost' } }], wires: [] }), port = NODES.get('spawn')!.in.find((p) => p.list === 'enemies')!; s.nodes[0]!.values = { [port.id]: 'lost' }; expect(part.script(s).map((l) => l.to)).toEqual(expect.arrayContaining(['Regions/woods', 'Enemies/lost'])); });
+});
+describe('Bausteine und Vorlagen', () => {
+  it('Oberfläche und Spiel prüfen Leitungen gleich', () => { const types = [...new Set([...NODES.values()].flatMap((d) => [...d.in, ...d.out].map((p) => p.type)))]; for (const x of types) for (const y of types) expect(outer(x, y), `${x} an ${y}`).toBe(fits(x, y)); });
+  it('jede Vorlage ist fehlerfrei', () => { for (const t of TEMPLATES) for (const at of [null, { x: 3, z: 4, region: 'woods', seed: 7 }]) { const s = checkScript(t.make(at)); expect(checkLinks(s, registry).filter((f) => f.level === 'error').map((f) => f.text), t.title).toEqual([]); } });
+  it('jeder vorgegebene Klang ist vorhanden', () => { for (const d of NODES.values()) for (const p of d.in) if (typeof p.value === 'string' && p.value) { if (p.list === 'sounds') expect(MANIFEST.sfx[p.value], `${d.type}.${p.id}`).toBeTruthy(); if (p.list === 'music') expect(MANIFEST.music[p.value], `${d.type}.${p.id}`).toBeTruthy(); } });
+});
+describe('Suche', () => { it('verlangt jedes Wort und zieht den Wortanfang vor', () => { expect(score('Frostnova', 'nova')).toBeGreaterThan(0); expect(score('Frostnova', 'nova eis')).toBe(0); expect(score('Frost', 'fro')).toBeGreaterThan(score('Langer Afrost', 'fro')); }); });

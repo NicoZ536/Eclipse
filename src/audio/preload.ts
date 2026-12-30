@@ -58,7 +58,7 @@ const packOf = (id: BossId, heroes: number): string[] => { const r = SEALERS[id]
 /** Eliten gibt es überall, nur nicht beim Boss: Auftritt, Fall und was ihre Zeichen auslösen. Sie liegen nur im Vorrat, auch beim Boss, damit sie danach nicht erneut laden. */ export const ELITE = ['elite_mark', 'elite_death', 'pool_poison', 'foe_heal', 'ambush_hit', 'foe_shield_on', 'foe_summon'];
 /** Gefahrenzeichen und Material eines Gegners */
 const signsFor = (defId: string): string[] => [...(Enemies.find(defId)?.abilities ?? []).flatMap((a) => { const d = Abilities.find(a), s = d && signOf(d); return s ? [s] : []; }), ...(MATERIAL[defId] ? [MATERIAL[defId]] : [])];
-const voicesOf = (defId: string): string[] => {
+/** Laute eines Gegners */ export const voicesOf = (defId: string): string[] => {
   const f = Enemies.find(defId)?.family as string | undefined, strike = strikeOf(defId), being = BEING[defId]; return [...signsFor(defId), ...(being ? [`fw_${being}`] : []), ...(strike ? [strike] : []), ...(f && FAMILIES.includes(f) && !Enemies.find(defId)?.midboss ? [`en_${f}_hurt`, `en_${f}_death`] : []), ...(OWN[defId] ?? []), ...stageSounds(defId)];
 };
 /** Gegner eines Gebiets: Zeichen, Material, Wesen beim Ausholen, Schlag, Schmerz und Tod */
