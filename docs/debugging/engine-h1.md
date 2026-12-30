@@ -50,4 +50,9 @@ Klein und additiv: `src/contracts/{sim,meta}.ts` (Skriptereignis, eigene Werte),
 
 ## Geprüft
 
-PRUEFUNGEN
+- `npm run typecheck`; alle `tests/pack.*` und `tests/editor.*`, dazu `laden` (Titelgröße), `handover`, `stages.*`, `net*`, `party.server`, `server.mission`, `server.paket`, `story*`, `meta*`. Neu: `tests/pack.blaupausen` (22 Prüfungen: Besitzer, Funktionen, Automaten, Bäume, Grenzen, Umzug, Wiederherstellen, Verweise) und `tests/editor.blaupausen` (Suche mit 40 Anfängersätzen, Sätze, Vorlagen).
+- `node e2e/editor-skripte-projekt.mjs` (unverändert) und `node e2e/editor-engine-h1.mjs [saetze|ansichten|fehlersuche|laterne|vorlagen|paket|zweit]`, beide mit echter Maus: von leer bis läuft im Spiel, Rückgängig, Speichern, Neuladen; Funktion, Automat, Baum, Zeitleiste; Fehlersuche; eigenes Ding setzen und benutzen.
+- `zweit`: Inhaltspaket aus dem Editor, eingespielt in eine Wegwerf-Kopie, Spiel und Server gebaut, zwei Browser auf dem Spielserver. Tor, Laterne, Anzeigen, Automat und Punkte sind auf beiden Geräten gleich, Tor und Laterne auch beim Server nachgesehen.
+- Bilder bei 1440 × 820 und 1180 × 640 vergrößert angesehen, gefundene Mängel behoben.
+
+**Nicht geprüft:** Handy und Gamepad für die neuen Anzeigen, Leistung mit sehr vielen Blaupausen auf schwachen Geräten, Bedienung durch eine Person ohne Vorwissen.
