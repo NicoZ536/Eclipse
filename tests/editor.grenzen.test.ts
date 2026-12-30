@@ -17,6 +17,10 @@ describe('Grenzen des Debugging-Modus', () => {
     for (const f of walk(join(ROOT, 'src/pack')).filter((x) => x.startsWith('src/pack/shape/'))) for (const v of values(f)) expect(/^src\/(contracts|pack\/shape)\//.test(v), `${f} lädt ${v}`).toBe(true);
     for (const f of walk(join(ROOT, 'src/pack')).filter((x) => x.startsWith('src/pack/sim/'))) for (const v of values(f)) expect(/^(three|src\/(render|ui|audio|app|film|input)\/)/.test(v), `${f} lädt ${v}`).toBe(false);
   });
+  it('Jeder Befehl des Rahmens und jedes Moduls steht nur einmal da: Ein doppelter hält den Editor beim Start an', () => {
+    const groups = new Map<string, string[]>(); for (const f of walk(join(ROOT, 'src/editor'))) { const g = /^src\/editor\/(modules\/[^/]+|[^/]+)/.exec(f)![1]!; groups.set(g, [...(groups.get(g) ?? []), ...[...readFileSync(join(ROOT, f), 'utf8').matchAll(/\{ id: '([a-z][\w-]*(?:\.[a-zA-Z][\w-]*)+)', title: [^\n]*?(?=\{ id: '|\n|$)/g)].filter((m) => /\brun[:(]/.test(m[0])).map((m) => m[1]!)]); }
+    for (const [g, ids] of groups) expect(ids.filter((id, i) => ids.indexOf(id) !== i), g).toEqual([]); expect(groups.get('shell')!.length).toBeGreaterThan(20);
+  });
   it('Der innere Teil lädt nichts von der Oberfläche des Editors', () => { for (const f of walk(join(ROOT, 'src/editor')).filter(inner)) for (const v of values(f)) expect(/^src\/editor\/(ui|shell)\//.test(v), `${f} lädt ${v}`).toBe(false); });
 });
 
