@@ -25,7 +25,7 @@ const MASK = 1 << 30;
 /** Materialien der laufenden Szene untersuchen und proben. Verändert wird hier nichts Bleibendes; das tut der Projektabschnitt. */
 export default (kit: Kit): MaterialsPart => {
   const { THREE } = kit, live = running.get(kit)!, gl = () => live.inside.gl, SIDE = { [THREE.FrontSide]: 'front', [THREE.BackSide]: 'back', [THREE.DoubleSide]: 'double' } as const, BLEND: Record<number, MatProps['blending']> = { [THREE.NormalBlending]: 'normal', [THREE.AdditiveBlending]: 'additive', [THREE.MultiplyBlending]: 'multiply', [THREE.NoBlending]: 'none' };
-  const list = (key: string): Seen[] => { const l = live.seen().get(key); if (l) return l; const s = live.spare(key); return s ? [s] : []; }; /** Stelle des letzten Klicks, für die Vorschau am Objekt */ let spot: { key: string; x: number; y: number } | null = null;
+  const list = (key: string): Seen[] => { const l = live.seen().get(key); if (l) return l; const s = live.spare(key); return s ? [s] : []; }; /** Stelle des letzten Klicks, für die Vorschau am Objekt */ let spot: { key: string; x: number; y: number; from: string } | null = null; /** Blick, zu dem die Stelle gehört */ const eye = () => { const s = kit.view.size, p = live.view().camera.position; return [s.w, s.h, p.x.toFixed(1), p.y.toFixed(1), p.z.toFixed(1)].join(); };
   const toneOf = (c: T.Color) => { const k = Math.max(1, c.r, c.g, c.b); return { c: `#${new THREE.Color(c.r / k, c.g / k, c.b / k).getHexString()}`, k: Number(k.toFixed(3)) }; };
 
   // ---- Zeichnen in ein kleines Bild
@@ -52,7 +52,7 @@ export default (kit: Kit): MaterialsPart => {
       }));
     } finally { if (view?.enabled) cam.setViewOffset(view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height); else cam.clearViewOffset(); rt.dispose(); }
     // Bei Deckendem gewinnt der letzte Treffer (er lag vor den früheren); Durchscheinendes liegt davor.
-    const front = hits.filter((h) => h.solid).reverse(), glass = hits.filter((h) => !h.solid).reverse(), keys = [...new Set([...front.slice(0, 1), ...glass, ...front.slice(1)].map((h) => h.key))].filter((k) => !k.startsWith('technik.')); if (keys[0]) for (const key of keys.slice(0, 1)) spot = { key, x, y }; return keys;
+    const front = hits.filter((h) => h.solid).reverse(), glass = hits.filter((h) => !h.solid).reverse(), keys = [...new Set([...front.slice(0, 1), ...glass, ...front.slice(1)].map((h) => h.key))].filter((k) => !k.startsWith('technik.')); if (keys[0]) for (const key of keys.slice(0, 1)) spot = { key, x, y, from: eye() }; return keys;
   };
 
   // ---- Vorschau
@@ -73,7 +73,7 @@ export default (kit: Kit): MaterialsPart => {
           scene.add(m); try { masked(scene, (x) => x === m, () => g.render(scene, cam)); } finally { scene.remove(m); }
         } else {
           const cam = (camera as T.PerspectiveCamera).clone(), size = kit.view.size, mine = new Set(l.flatMap((x) => x.meshes)); let cx = size.w / 2, cy = size.h / 2, w = size.w; const zoom = 0.34;
-          if (spot?.key === key) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else { const b = (s.meshes[0] as T.SkinnedMesh).isSkinnedMesh ? bodyOf(s.meshes[0]!) : null; if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; } }
+          const b = (s.meshes[0] as T.SkinnedMesh | undefined)?.isSkinnedMesh ? bodyOf(s.meshes[0]!) : null; if (!b && spot?.key === key && spot.from === eye()) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; }
           if (w) { const h = (w * o.h) / o.w; cam.aspect = size.w / size.h; cam.setViewOffset(size.w, size.h, cx - w / 2, cy - h / 2, w, h); } masked(scene, (x) => mine.has(x), () => g.render(scene, cam));
         }
         const p = picture(rt); return o.shape === 'sphere' && !p.data.some((v, i) => i % 4 === 3 && v > 0) ? null : p; // Gras zieht sich zur Wurzel zusammen: keine Kugel
