@@ -44,8 +44,8 @@ const LIMIT = [62, 34] as const, clamp = (x: number, m: number) => Math.min(m, M
 /** So weit dreht das Auge selbst (Grad), bis der Blick am Rand steht */ const EYE = 26;
 const lidsWere: { p: THREE.Vector3; q: THREE.Quaternion }[] = FACE_BONES.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
 /** Gesicht und Blick zur Filmzeit `t`. `place` liefert den Ort eines Blickziels in der Welt. */
-export function layFace(L: Local, f: RiggedFigure, keys: readonly FaceKey[], t: number, place: (id: string) => THREE.Vector3 | null): void {
-  const now = faceAt(keys, t); if (!now) return; const S = L.S, rig = S.rig, head = rig.index.get('head'); if (head === undefined) return; const m = now.v.slice();
+export function layFace(L: Local, f: RiggedFigure, keys: readonly FaceKey[], t: number, place: (id: string) => THREE.Vector3 | null, /** spricht gerade: so weit steht der Mund mindestens offen */ talk = 0): void {
+  const now = faceAt(keys, t); if (!now) return; const S = L.S, rig = S.rig, head = rig.index.get('head'); if (head === undefined) return; const m = now.v.slice(); m[3] = Math.max(m[3]!, talk);
   /* Beim Wechsel des Ziels wandert der Blick von einem zum anderen. */ const at = (id: string | undefined): [number, number] | null => { const p = id ? place(id) : null; return p ? aimAt(L, f.root, p) : null; }, a = at(now.from), b = now.to === now.from ? a : at(now.to);
   if (a || b) {
     const plain = [m[4]! * EYE, m[5]! * EYE] as [number, number], x = a ?? plain, y = b ?? plain, want = [x[0] + (y[0] - x[0]) * now.k, x[1] + (y[1] - x[1]) * now.k] as const, turn = (a ? now.turnFrom : 0) + ((b ? now.turnTo : 0) - (a ? now.turnFrom : 0)) * now.k; let left: [number, number] = [want[0], want[1]];

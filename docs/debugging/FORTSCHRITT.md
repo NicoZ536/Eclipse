@@ -66,5 +66,18 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | in Arbeit |
 | G4 | Objektwerkstatt | in Arbeit |
 | G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
+| G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen | in Arbeit |
 
 Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des Wächters, 20 Bildpunkte Mausweg an einer schräg stehenden Achse: vorher 0,67 m, jetzt 0,27 m, mit Alt 0,03 m.
+
+## Dazu: vollständige Game Engine ohne Code
+
+| Paket | Aufgabe | Stand |
+|---|---|---|
+| H1 | Blaupausen für alles | in Arbeit |
+| H2 | Updates aus dem Editor veröffentlichen und zurücknehmen | in Arbeit |
+| H3 | Klassen, Fähigkeiten, Gegenstände, Gegner, Bosse von Grund auf | in Arbeit |
+| H4 | Gebiete, Karten, Aufträge, Gespräche, Kapitel | in Arbeit |
+| H5 | Menüs, Steuerung, Regeln, neues Spiel aus leerer Vorlage | in Arbeit |
+
+Vorgabe: `docs/debugging/pakete/H-ENGINE.md`.

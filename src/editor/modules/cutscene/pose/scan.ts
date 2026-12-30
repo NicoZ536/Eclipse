@@ -12,7 +12,7 @@ import { fitting } from '../../../../pack/motion/keyfit';
 import type { Reels } from '../../../../pack/motion/reels';
 import { Local } from '../../../../pack/motion/skeleton';
 import { partsOf } from '../../../../pack/motion/troupe';
-import type { Track } from '../../../../pack/shape/clips';
+import { type Track, isCat } from '../../../../pack/shape/clips';
 import type { CutDoc, Reel } from '../../../../pack/shape/cutscenes';
 import { type Key, valueAt, valuesAt } from '../../../../pack/shape/keys';
 import { AIR } from '../../../../pack/shape/poses';
@@ -25,7 +25,7 @@ import type { AirScan, FigScan, FilmScan } from './model';
 
 const STEP = 1 / 30, /** jedes zweite Bild genügt */ FPS = 15, r3 = (x: number) => Math.round(x * 1000) / 1000, r2 = (x: number) => Math.round(x * 100) / 100, v = new THREE.Vector3();
 /** Körper ohne Kleinteile, Tuch und Haar */ export const bodyBones = (f: RiggedFigure): number => (f.S.rig.kind === 'quad' ? 19 : 23);
-/** woran zu erkennen ist, dass ein abgelesener Stand noch gilt */ export const cutSig = (c: CutDoc) => JSON.stringify([c.film, c.cut, c.set, c.skip ?? 0, c.speed ?? 1, c.dur]);
+/** woran zu erkennen ist, dass ein abgelesener Stand noch gilt */ export const cutSig = (c: CutDoc) => JSON.stringify([c.film, c.cut, c.set, c.skip ?? 0, c.speed ?? 1, c.dur, !!c.bare]);
 interface Raw { nr: number; fig: RiggedFigure; L: Local; pos: Key[]; yaw: Key[]; rot: Key[][]; hip: Key[]; seen: number; far: number }
 
 /** Weniger Schlüssel, je kürzer die Einstellung ist */ const most = (dur: number) => Math.max(3, Math.min(14, Math.round(2 + dur * 1.3)));
@@ -39,6 +39,7 @@ export function* scanFilm(reels: Reels, id: string, script: Script, reel: Reel, 
     if (!need.has(c.id) || tick % 2 || t <= now) return; now = t; if (!air.length) raw = partsOf(set).figures.map((p, nr) => ({ nr, fig: p.fig!, L: new Local(p.fig!.S), pos: [], yaw: [], rot: Array.from({ length: bodyBones(p.fig!) }, () => []), hip: [], seen: 0, far: 0 }));
     air.push({ t: r3(t), v: readAir(st).map((x) => Math.round(x * 1e4) / 1e4) }); frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(st.camera.projectionMatrix, st.camera.matrixWorldInverse));
     for (const f of raw) {
+      /* In einer leeren Kulisse stehen nur die Kater */ if (c.bare && !isCat(f.fig.model.key)) continue;
       const { root } = f.fig, on = shown(root, st.scene); root.updateWorldMatrix(true, false); const tall = f.fig.model.height * root.scale.y; if (on && frustum.intersectsSphere(new THREE.Sphere(v.setFromMatrixPosition(root.matrixWorld).add(new THREE.Vector3(0, tall * 0.6, 0)).clone(), tall * 0.4))) f.seen++;
       f.pos.push({ t: r3(t), v: root.position.toArray().map(r3) }); f.yaw.push({ t: r3(t), v: angles(root.quaternion, f.yaw[f.yaw.length - 1]?.v).map(r2) }); if (f.L.S !== f.fig.S) f.L = new Local(f.fig.S); f.L.read(); f.rot.forEach((l, i) => l.push({ t: r3(t), v: angles(f.L.q[i]!, l[l.length - 1]?.v).map(r2) })); f.hip.push({ t: r3(t), v: f.L.p[0]!.clone().sub(f.L.rel[0]!).toArray().map(r3) });
     }

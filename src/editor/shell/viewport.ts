@@ -11,7 +11,7 @@ import { numberInput, selectInput } from '../ui/controls';
 /** Schmaler und hochkant hielte das Spiel an und bäte, das Fenster breiter zu ziehen. Der Editor verkleinert dann lieber das Bild. */ const NARROW = 500;
 export const SIZES: Record<string, { label: string; w: number; h: number } | null> = { frei: null, iphone: { label: 'iPhone 15 Pro quer', w: 852, h: 393 }, ipad: { label: 'iPad quer', w: 1180, h: 820 }, small: { label: 'Kleines Telefon quer', w: 667, h: 375 }, large: { label: 'Großes Telefon quer', w: 932, h: 430 }, tall: { label: 'Telefon hochkant', w: 393, h: 852 }, laptopS: { label: '1366 × 768', w: 1366, h: 768 }, laptop: { label: '1440 × 900', w: 1440, h: 900 }, hd: { label: '1920 × 1080', w: 1920, h: 1080 }, wide: { label: '2560 × 1080', w: 2560, h: 1080 } };
 
-/** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1;
+/** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1; /** Bildpunkte, ab denen aus einem Klick ein Zug wird */ const SLACK = 4;
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
 export class Viewport {
   size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; /** Zeiger, wie ihn das Werkzeug sieht: beginnt genau am Griff und läuft mit Alt zehnmal feiner */ at: { x: number; y: number }; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, at: { x: 0, y: 0 }, keys: new Set() }; private zoom = 1; private wasFree = false;
@@ -69,7 +69,7 @@ export class Viewport {
       if (p.button === 0 && !p.alt) d.tool = v.tools.find((t) => t.down(p)) ?? null; return;
     }
     if (e.type === 'pointermove') {
-      if (d.button < 0) { for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; if (!d.moved) { if (Math.hypot(dx, dy) < 4) return; d.moved = true; if (d.tool) { d.x = p.x; d.y = p.y; return; } } if (d.tool) { const s = p.alt ? FINE : 1; d.x = p.x; d.y = p.y; d.at.x += dx * s; d.at.y += dy * s; d.tool.move?.(this.seen(k, p), true); return; }
+      if (d.button < 0) { for (const t of v.tools) t.move?.(p, false); return; } let dx = p.x - d.x, dy = p.y - d.y; if (!d.moved) { const way = Math.hypot(dx, dy); if (way < SLACK) return; d.moved = true; if (d.tool) { /* Nur die Schwelle fällt weg, nicht der ganze erste Schritt: Bei schneller Maus ist der groß */ const k = (way - SLACK) / way; dx *= k; dy *= k; } } if (d.tool) { const s = p.alt ? FINE : 1; d.x = p.x; d.y = p.y; d.at.x += dx * s; d.at.y += dy * s; d.tool.move?.(this.seen(k, p), true); return; }
       d.x = p.x; d.y = p.y; const pan = d.button === 1 || (d.button === 0 && p.alt && p.shift), orbit = d.button === 0 && p.alt; if (d.button === 0 && !p.alt) return; if (!v.free) v.takeOver(); if (pan) { const s = Math.max(0.004, Math.abs(v.pose.y) * 0.0016); v.move(-dx * s, dy * s, 0); } else if (orbit) { const c = this.center(k); v.orbit(c, -dx * 0.006, dy * 0.006); } else v.look(-dx * 0.0035, dy * 0.0035); return;
     }
     if (e.type === 'pointerup' || e.type === 'pointercancel') {

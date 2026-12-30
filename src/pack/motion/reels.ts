@@ -87,7 +87,7 @@ export class Hull implements FilmSet {
   enter(cut: string) { const t = this.reels.troupeOf(this.st); t?.before(); this.inner.enter(this.cut(cut)?.cut ?? cut); }
   update(s: Shot) {
     const n = this.reels.now(this.film), c = n?.cuts.get(s.cut), k = c?.speed ?? 1, look = this.reels.watch.get(this.st), crew = look ? null : n ? this.reels.troupe(this.st, this.cast) : this.reels.troupeOf(this.st), at = n && c ? starts(n.reel.cuts)[n.reel.cuts.indexOf(c)]! + s.t : 0;
-    crew?.before(); if (n && c && crew) { crew.guide(n.reel, this.key, this.inner, at); crew.ready(n.reel, this.key, this.inner, at); } this.inner.update(c ? { cut: c.cut, t: (c.skip ?? 0) + s.t * k, dt: s.dt * k, live: s.live, lift: (c.skip ?? 0) + s.lift * k } : s); if (n && c) { look?.(c, this.key, this.inner, s.t); crew?.after(n.reel, this.key, this.inner, at, s.dt, s.live); }
+    crew?.before(); if (n && c && crew) { crew.guide(n.reel, this.key, this.inner, at); crew.ready(n.reel, this.key, this.inner, at); } this.inner.update(c ? { cut: c.cut, t: (c.skip ?? 0) + s.t * k, dt: s.dt * k, live: s.live, lift: (c.skip ?? 0) + s.lift * k } : s); if (n && c) { look?.(c, this.key, this.inner, s.t); crew?.after(n.reel, this.key, this.inner, at, s.dt, s.live, c.bare); }
   }
   dispose() { this.inner.dispose(); }
 }
