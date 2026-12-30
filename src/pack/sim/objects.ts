@@ -21,7 +21,8 @@ export default { shape, mount() {
     if (!docs.size && !map.props.some((p) => isOwnKind(p.kind))) return; const extra: PropPlacement[] = [], lights = [...map.lights], out: PropPlacement[] = []; let dark: Set<string> | null = null;
     for (const p of map.props) {
       const d = of(p); if (!d) { /* ein eigener Gegenstand, den es nicht mehr gibt, soll auch niemanden aufhalten */ if (!isOwnKind(p.kind)) out.push(p); continue; }
-      if (d.of && d.body && p.collide > 0 && !p.soft) { out.push({ ...p, soft: true }); if (d.body.forms.length) extra.push(formBody(p, d.body.forms, d.body.cover && p.collide >= 0.35)); } else out.push(p);
+      if (d.of && d.body && p.collide > 0 && !p.soft) { out.push({ ...p, soft: true }); if (d.body.forms.length) extra.push(formBody(p, d.body.forms, d.body.cover && p.collide >= 0.35)); }
+      /* Ob ein eigener Gegenstand Geschosse aufhält, steht in der Werkstatt, ob er überhaupt aufhält, in der Szene */ else if (!d.of && d.body && p.collide > 0) out.push({ ...p, collide: d.body.cover ? Math.max(0.35, p.collide) : 0.3 }); else out.push(p);
       if (!d.lamps) continue; if (d.of) (dark ??= new Set()).add(`${p.x},${p.z}`); if (p.hidden) continue; const s = exact.sin(p.rot) * p.scale, c = exact.cos(p.rot) * p.scale; for (const l of d.lamps) lights.push({ x: p.x + l.x * c + l.z * s, z: p.z + l.z * c - l.x * s, y: l.y * p.scale, color: l.color, intensity: l.intensity * p.scale, range: l.range * Math.sqrt(p.scale), flicker: l.flicker });
     }
     const own = lights.slice(map.lights.length); map.lights = [...(dark ? map.lights.filter((l) => !dark!.has(`${l.x},${l.z}`)) : map.lights), ...own]; map.props = [...out, ...extra];

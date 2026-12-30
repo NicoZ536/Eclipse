@@ -64,6 +64,8 @@ export class Bench implements ViewTool {
   frame(ids?: readonly string[], fresh = false) {
     let b = this.box(ids); if (b.min[0] > b.max[0]) b = this.figure ? { min: [-0.5, 0, -0.5], max: [0.5, this.size, 0.5] } : { min: [-0.5, 0, -0.5], max: [0.5, 1, 0.5] }; const v = this.kit.view, c = b.min.map((x, k) => (x + b.max[k]!) / 2) as V3, r = Math.max(0.06, Math.hypot(...span(b)) / 2), d = (r * 1.12) / Math.sin((35 * Math.PI) / 360) / Math.min(1, Math.max(0.4, v.camera.aspect)); if (fresh) Object.assign(v.pose, { yaw: Math.PI + 0.62, pitch: 0.34 }); else v.remember(); v.pose.fov = 35; const f = v.forward(); v.pose.x = c[0] - f.x * d; v.pose.y = c[1] - f.y * d; v.pose.z = c[2] - f.z * d;
   }
+  /** Rückt alles ins Bild, wenn ein neues Teil darüber hinausragt */
+  reveal() { const b = this.box(), v = this.kit.view, { w, h } = v.size; if (b.min[0] > b.max[0]) return; for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) { const q = v.project(x, y, z); if (!q.visible || q.x < 0 || q.y < 0 || q.x > w || q.y > h) { this.frame(); return; } } }
   /** Beim ersten Bild eines Gegenstands steht die Kamera davor, danach gehört sie dem Benutzer. */ first(key: string) { if (this.seen === key) return; this.seen = key; this.frame(undefined, true); }
 
   // ---- Held als Maßstab und einzelne Figur

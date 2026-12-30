@@ -61,10 +61,10 @@ export class Desk {
   // ---- Öffnen und schließen
   private say(text: string) { this.busy = text; this.bus.emit('view', undefined); }
   /** Reihenfolge wahren: Zwei schnelle Klicks öffnen nacheinander, nicht durcheinander */ private queue<T>(work: () => Promise<T>): Promise<T> { const p = this.chain.catch(() => {}).then(work); this.chain = p.catch(() => {}); return p; }
-  show() { const d = this.doc; if (!d || !this.open) return; const miss = this.part.bench.show(d); if (miss.length) void this.fetch(d).then(() => { if (this.doc === d) this.part.bench.show(d); }).catch((e) => this.ctx.log('error', e.message)); this.part.bench.setFloor(this.floorSeen || this.tool === 'floor' ? this.floor : null); }
+  show() { const d = this.doc; if (!d || !this.open) return; const miss = this.part.bench.show(d); if (miss.length) void this.fetch(d).then(() => { if (this.doc === d) { this.part.bench.show(d); /* Maße und Dreiecke stehen erst jetzt fest */ this.bus.emit('doc', undefined); } }).catch((e) => this.ctx.log('error', e.message)); this.part.bench.setFloor(this.floorSeen || this.tool === 'floor' ? this.floor : null); }
   private renew() { if (this.target && !this.isFigure) { if (!this.doc) { /* anderes Projekt oder zurückgenommen: Hier gibt es nichts mehr zu zeigen */ this.close(); return; } const d = this.doc, ids = this.ctx.selection.all, alive = ids.filter((r) => !r.startsWith(PRE) || r.startsWith(`${PRE}#`) || d.parts[r.slice(PRE.length)]); if (alive.length !== ids.length) this.ctx.selection.set(alive); this.show(); this.ctx.scene.changed(); } this.tell(); }
   private tell() { this.ctx.scene.changed(); this.bus.emit('doc', undefined); }
-  private async fetch(d: ObjectDoc) { const from = new Set(Object.values(d.parts).flatMap((p) => (p.src ? [p.src.from] : []))); await Promise.all([...from].flatMap((f) => [...new Set([d.region, this.region])].map((r) => this.part.load(f, r)))); }
+  private async fetch(d: ObjectDoc) { const from = new Set(Object.values(d.parts).flatMap((p) => (p.src && p.src.from !== 'text' ? [p.src.from] : []))); await Promise.all([...from].flatMap((f) => [...new Set([d.region, this.region])].map((r) => this.part.load(f, r)))); }
   /** Öffnet einen Gegenstand allein auf der Bühne. Es braucht dafür keine Szene. */
   start(t: Target): Promise<void> {
     return this.queue(async () => {
@@ -151,7 +151,7 @@ export class Desk {
 
   // ---- Teile
   insert(label: string, l: [string, PartDoc][], renew = false): string[] {
-    const ids = new Map(l.map(([k]) => [k, renew ? this.part.newId() : k])), kids = new Set(l.map(([k]) => k)), out: string[] = []; this.edit(label, (d) => { for (const [k, p] of l) { const q = clone(p), n = ids.get(k)!; if (q.up && kids.has(q.up)) q.up = ids.get(q.up)!; else if (q.up && !d.parts[q.up]) delete q.up; d.parts[n] = q; d.order.push(n); if (!q.up || !kids.has(p.up ?? '')) out.push(n); } }); this.select(out); return out;
+    const ids = new Map(l.map(([k]) => [k, renew ? this.part.newId() : k])), kids = new Set(l.map(([k]) => k)), out: string[] = []; this.edit(label, (d) => { for (const [k, p] of l) { const q = clone(p), n = ids.get(k)!; if (q.up && kids.has(q.up)) q.up = ids.get(q.up)!; else if (q.up && !d.parts[q.up]) delete q.up; d.parts[n] = q; d.order.push(n); if (!q.up || !kids.has(p.up ?? '')) out.push(n); } }); this.select(out); this.part.bench.reveal(); return out;
   }
   remove(ids: readonly string[]) { this.edit(ids.length > 1 ? `${ids.length} Teile löschen` : 'löschen', (d) => { for (const k of L.family(d, ids)) delete d.parts[k]; d.order = d.order.filter((k) => d.parts[k]); }); }
   duplicate(ids: readonly string[]): string[] { const made: string[] = []; this.edit('verdoppeln', (d) => { for (const top of L.tops(d, ids)) { const l = L.family(d, [top]), to = new Map(l.map((k) => [k, this.part.newId()])); for (const k of l) { const q = clone(d.parts[k]!); if (q.up && to.has(q.up)) q.up = to.get(q.up)!; if (k === top) { q.name = copyName(q.name, d); made.push(to.get(k)!); } d.parts[to.get(k)!] = q; d.order.splice(d.order.indexOf(k) + 1, 0, to.get(k)!); } } }); this.select(made); return made; }
