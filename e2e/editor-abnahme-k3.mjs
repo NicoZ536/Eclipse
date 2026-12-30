@@ -1,5 +1,5 @@
 // Abnahme K3 (Gameplay, Spielstände, Testzustände, Konsole, Aufzeichnung, Prüfungen, Verlauf) mit echter Maus und Tastatur.
-// npm run dev, dann: node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|brueche …] · Adresse über URL=, Bilder nach BILDER=<ordner>
+// npm run dev, dann: node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|arten|brueche …] · Adresse über URL=, Bilder nach BILDER=<ordner>
 import { readFileSync } from 'node:fs'; import { launch, openEditor, serve } from './editor-dienst.mjs';
 const wanted = process.argv.slice(2), failed = [], browser = await launch();
 const HEAL = 'Shift+F3', undo = (t) => t.p.keyboard.press('Control+z'), redo = (t) => t.p.keyboard.press('Control+Shift+z');
@@ -166,6 +166,16 @@ const PARTS = {
     await ask(({ e }) => { e.project.dirty = false; }); await t.run('project.new'); await until('neues Projekt ist leer', ({ e }) => e.project.sections.every((x) => !x.count) && !e.history.entries.length);
     // Fenster schließen und wieder öffnen, während etwas läuft
     await t.open('recorder', 'tests'); await t.run('game.resume'); for (const id of ['recorder', 'tests', 'recorder', 'tests']) await ask(({ e, a }) => e.dock.toggle(a), id); await until('Fenster wieder da', ({ e }) => e.dock.isOpen('recorder') && e.dock.isOpen('tests')); await t.done();
+  },
+  // ------------------------------------------------------------------ Abschnitt 21 und 22: jede Ereignisart, jede mitgelieferte Prüfung
+  async arten(context) {
+    const t = await openEditor(context, 'arten', failed), { p, ask, ok, until, panel } = t, rc = panel('recorder'), te = panel('tests'); await t.scene(); await t.open('recorder', 'tests');
+    await rc.locator('[title^="Bericht, Datei"]').click(); await p.getByRole('menuitem', { name: 'Werte beobachten' }).click(); await p.locator('.ed-dialog textarea').fill('player.energy\nmood.danger'); await p.locator('.ed-dialog').getByRole('button', { name: 'Übernehmen' }).click(); await t.run('entity.spawn lost'); await t.run('entity.spawn lost'); await rc.locator('.rc-rec').click();
+    // Gegen das nächste Hindernis laufen, zuschlagen, einen Raum betreten
+    await t.run('game.resume'); await t.blur(); await p.keyboard.press('F5'); await p.keyboard.down('KeyA'); await p.waitForTimeout(1800); await p.keyboard.up('KeyA'); const f = await p.locator('iframe').boundingBox(); await p.mouse.move(f.x + f.width / 2, f.y + f.height * 0.4); for (let i = 0; i < 4; i++) { await p.mouse.down(); await p.waitForTimeout(150); await p.mouse.up(); await p.waitForTimeout(150); } await p.keyboard.press('F5'); await ask(({ k }) => { const m = k.world.map.rooms[1], a = k.world.actor(k.session.localId), at = k.world.freeSpot(m.x, m.z, 0.5); a.x = a.px = at.x; a.z = a.pz = at.z; }); await p.waitForTimeout(700); await p.frames().find((x) => x.url().includes('editor-spiel')).evaluate(() => { setTimeout(() => { console.error('Probemeldung'); }); }); await t.run('recorder.catch "Probefehler"'); await t.run('game.pause'); await rc.locator('.rc-rec').click(); await p.waitForTimeout(800);
+    const kinds = await ask(async ({ e }) => { const out = {}; for (const d of await e.docs.list('recording')) for (const x of (await e.docs.read(d.id)).body.events) out[x.k] = (out[x.k] ?? 0) + 1; return out; }); for (const [k, name] of Object.entries({ input: 'Eingaben', move: 'Spielerbewegungen', hit: 'Kollisionen', trigger: 'Trigger', anim: 'Animationen', ai: 'KI-Entscheidungen', game: 'Gameplay-Events', fault: 'Fehler', value: 'Variablenänderungen' })) ok(`aufgezeichnet: ${name}`, kinds[k] > 0, kinds); console.log('     ', JSON.stringify(kinds));
+    // Alle mitgelieferten Prüfungen über den Knopf „Alle“. Die Bildrate misst das Gerät: Ohne Grafikkarte darf nur sie scheitern, und dann mit Messwert.
+    await te.getByRole('button', { name: 'Alle' }).click(); await until('alle mitgelieferten Prüfungen laufen durch', () => document.querySelector('.te-progress').hidden && document.querySelectorAll('.te-test').length >= 12, null, 200_000); const res = await ask(async ({ e }) => (await e.docs.read((await e.docs.list('report'))[0].id)).body.tests.map((x) => [x.name, x.ok, x.steps.find((s) => s.ok === false)?.text ?? ''])); for (const [n, good, why] of res) ok(`Prüfung „${n}“${good ? '' : ` (dieses Gerät: ${why})`}`, good || (n === 'Bildrate im Gefecht' && /ms|Bilder/.test(why)), why); await t.done();
   },
 };
 const run5 = async (t, c) => { const r = await t.run(c); if (r !== true) t.ok(c, false, r); };

@@ -33,7 +33,7 @@ export default { id: 'physics', title: 'Physik', setup(ctx) {
 | `game` | `kit` (oder null), `need()`, `needWorld()`, `on(ereignis, fn)` überlebt das Neuladen, `mode` play/edit, `start(...)` |
 | `scene` | Verzeichnis aller Objekte. `add(NodeSource)` meldet eine Quelle an, `extend(quelle, felder)` ergänzt fremde Objekte im Inspektor, `changed(ref?)` meldet Änderungen |
 | `selection` | gemeinsame Auswahl; `ref` ist `<quelle>:<kennung>` |
-| `history` | ein Verlauf für alles. `do(step)` führt aus und merkt, `record(step)` merkt nur, `batch(label, fn)` fasst zusammen |
+| `history` | ein Verlauf für alles. `do(step)` führt aus und merkt, `record(step)` merkt nur, `batch(label, fn)` fasst zusammen, `goTo(id)` springt auch auf verlassene Wege (`ways`) |
 | `project` | `section(shape)` liefert den eigenen Abschnitt: `data` lesen, `edit(label, draft => …, merge?)` ändern (Verlauf und Vorschau folgen von selbst), `watch(fn)` |
 | `docs` | Ablage auf Server und Rechner: `list/read/save/remove/revisions`, Arten in `src/contracts/dev.ts` |
 | `commands` | Befehlsregister. Alles Wichtige ist ein Befehl: So steht es in Menü, Suche, Tastenkürzeln und Konsole zugleich |
@@ -57,6 +57,14 @@ Jede Änderung, die der Benutzer auslöst, lässt sich rückgängig machen. Gena
 - Felder mit `own: true`: ihr `set`.
 - Felder ohne `own`: der Inspektor bzw. `fieldList`.
 - `Section.edit`: das Projekt.
+
+Dazu sagt ein Schritt, wovon er handelt:
+
+- `kind`: `project` (setzt das Projekt selbst), `sandbox` (nur das laufende Spiel), `store` (abgelegte Dokumente). Steht im Verlauf als Kennzeichen „Projekt“, „Sandkasten“, „Ablage“.
+- `here: true`: gilt nur für die Welt, die beim Eintragen läuft. In einer anderen wird er übergangen, statt dort fremde Figuren zu verstellen. Pflicht für alles, was sich eine Figur, Kennung oder einen Ort der Szene merkt.
+- `values: { from, to }`: der eine geänderte Wert, erscheint als „40 → 99“.
+
+Scheitert `undo` oder `redo`, meldet der Verlauf den Grund, und der nächste Versuch übergeht den Schritt. Wer eine ganze Lage merkt, nimmt `keep(ctx, lage)` aus `modules/states/keep.ts` (übersteht das Neuladen des Spiels); wer die Szene verlässt, `bookmark(ctx)` davor. Szenen starten über `ctx.game.start`/`restart`, dann entsteht der Weg zurück von selbst. `history.quiet++` hält Eingriffe von Prüfungen und Wiedergaben aus dem Verlauf heraus.
 
 Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransform`, sonst `merge`.
 
