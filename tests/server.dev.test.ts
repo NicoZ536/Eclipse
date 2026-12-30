@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { DEV_NAME, isDesk, isDevPath } from '../server/auth/dev';
 import { DEV_LIMITS } from '../src/contracts/dev';
-import { PASSWORD, browser, cleanup, folder, serve, site } from './server.kit';
+import { PASSWORD, browser, cleanup, envelope, folder, profile, serve, site } from './server.kit';
 afterEach(cleanup);
 
 const PC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
@@ -38,6 +38,15 @@ describe('Entwicklerrolle', () => {
   });
   it('lässt sich ohne das Konto nicht vergeben', async () => { const s = await serve(); await expect(s.helper.devGrant(true)).rejects.toThrow(); await join_(s, DEV_NAME.toLowerCase()); await expect(s.helper.devGrant(true)).rejects.toThrow(); });
   it('kennt die Dateien des Editors', () => { expect(['editor.html', 'editor-spiel.html', 'editor/x.js', 'editor/'].every(isDevPath)).toBe(true); expect(['', 'index.html', 'assets/editor.js', 'editorial.html'].some(isDevPath)).toBe(false); });
+});
+describe('Echter Spielstand im Editor', () => {
+  it('lässt sich nur lesen, nur vom Entwickler und nur der eigene', async () => {
+    const s = await serve(), dev = await join_(s, DEV_NAME), other = await join_(s, 'Mira'), text = envelope(profile('Astra', 'guardian', 12)); expect((await dev.put(0, text)).status).toBe(200); expect((await other.put(0, envelope(profile('Tarn', 'shade', 5)))).status).toBe(200);
+    for (const p of ['api/dev/saves', 'api/dev/save', 'api/dev/save?rev=1']) for (const b of [dev, other]) expect((await b.json('GET', p)).status).toBe(404); await s.helper.devGrant(true); for (const p of ['api/dev/saves', 'api/dev/save']) expect((await other.json('GET', p)).status).toBe(404);
+    const l = (await dev.json('GET', 'api/dev/saves')).body; expect(l).toHaveLength(1); expect(l[0]).toMatchObject({ rev: 1, current: true, characters: [{ name: 'Astra', level: 1 }] }); const r = await dev.fetch(`${s.url}api/dev/save`); expect(r.headers.get('etag')).toMatch(/^"1/); expect(await r.text()).toBe(text); expect((await dev.fetch(`${s.url}api/dev/save?rev=9`)).status).toBe(404); expect((await dev.json('GET', 'api/dev/save?rev=x')).status).toBe(400);
+    // Schreiben, Löschen, Zurückdrehen: Dafür gibt es hier schlicht keine Adresse
+    for (const m of ['PUT', 'POST', 'DELETE', 'PATCH']) for (const p of ['api/dev/saves', 'api/dev/save']) expect((await dev.json(m, p, {})).status, `${m} ${p}`).toBeGreaterThanOrEqual(400); expect(await (await dev.fetch(`${s.url}api/dev/save`)).text()).toBe(text); expect((await dev.json('GET', 'api/account')).body.saveRev).toBe(1);
+  });
 });
 describe('Dokumente des Editors', () => {
   it('sichert Fassungen, erkennt fremde Änderungen und lässt andere Konten nicht heran', async () => {

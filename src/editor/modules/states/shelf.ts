@@ -71,6 +71,6 @@ function check(b: StateBody): StateBody { if (b?.format !== 1 || !b.sim?.graph?.
 export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 /** Listen mit Kennungen werden zu benannten Einträgen: So steht im Vergleich „Wolf #41“ statt einer verrutschten Nummer. */
 export function arrange(v: unknown): unknown {
-  if (Array.isArray(v)) { const ids = v.map((x) => (x && typeof x === 'object' ? (x as { id?: unknown }).id : undefined)); if (v.length && ids.every((i) => typeof i === 'number' || typeof i === 'string') && new Set(ids).size === v.length) return Object.fromEntries(v.map((x: { id: string | number; name?: string; kind?: string }) => [`${x.name ?? x.kind ?? ''} #${x.id}`.trim(), arrange(x)])); return v.map(arrange); }
+  if (Array.isArray(v)) { const ids = v.map((x) => (x && typeof x === 'object' ? (x as { id?: unknown; uid?: unknown }).id ?? (x as { uid?: unknown }).uid : undefined)); if (v.length && ids.every((i) => typeof i === 'number' || typeof i === 'string') && new Set(ids).size === v.length) return Object.fromEntries(v.map((x: { id?: string | number; uid?: string; name?: string; kind?: string }) => [`${x.name ?? x.kind ?? ''} #${String(x.id ?? x.uid).slice(0, 12)}`.trim(), arrange(x)])); return v.map(arrange); }
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, arrange(x)])); return v;
 }
