@@ -21,6 +21,8 @@ export interface Timing { dur: number; /** Clipzeit je 1/60 s; leer = die Bewegu
 /** Innenteile, über die der Editor die Figur führt; sie sind im Spiel privat. */
 interface Inside { stance: Pose; P: Pose; A: Pose; B: Pose; clip: Clip | null; clipName: string; seq: number; u: number; animT: number; last: THREE.Vector3; time: number; gesture: Clip | null; gestT: number; kind: string; doing?: string; fought: number; inserted: boolean; loco: { phase: number }; gait4: { phase: number }; gestAt: number; stirAt: number; pick(key: string, l: readonly Move[]): Clip; start(m: Move, kind: string): void; resting: boolean; cut: number; hp: number; quad: boolean }
 const STEP = 1 / 60, SPEED: Record<string, number> = { walk: 1.7, run: 4.6, sprint: 7 }, /** Dauer von Zuständen, wie sie das Spiel setzt (s) */ DUR: Record<string, number> = { dodge: 0.42, hit: 0.35, stagger: 1.1, death: 1.2, revive: 0.8, spawn: 0.9, guard: 1.5, stun: 1.6, downed: 1.5, interact: 2, victory: 3 }, /** Bosszustände, die keine Fähigkeit sind */ SCENE: Record<string, number> = { intro: 2.6, turn: 2.2, phase: 3.2, stagger: 3.6 };
+/** Dauer einer Bewegung im Film (s); null = sie hält an, bis etwas Neues kommt */
+export function lengthOf(f: RiggedFigure, key: string, take = 0): number | null { const m = f.model, name = key.slice(key.indexOf(':') + 1), v = takesOf(m, key)[take], stance = (f as unknown as Inside).stance, clip = v ? bakeMove(v, stance, m.rig.kind === 'quad') : null; if (clip?.loop || ['guard', 'stun', 'downed', 'death', 'channel', 'victory'].includes(name) || key === 'stir:talk' || key === 'stir:alert') return null; if (/^(stir|do):/.test(key)) return clip?.dur ?? 2; if (key.startsWith('act:')) { const d = Abilities.find(name); return d ? d.windup + d.active + d.recover : SCENE[name] ?? 2; } return STRIKES.includes(name as AnimClip) || name === 'parry' ? PLAIN.windup + PLAIN.active + PLAIN.recover : DUR[name] ?? 1; }
 /** Zeiten eines Schlags ohne Fähigkeit dahinter */ const PLAIN = { windup: 0.3, active: 0.18, recover: 0.42 };
 
 /** Federn, Gang, Trägheit und Körper wie bei einer neuen Figur; der Zufall des Anfangs entfällt */
@@ -82,6 +84,7 @@ export class Subject {
   place(move: string, take: number, t: number) { this.move = move; this.take = take; this.timing = { ...this.timing, dur: Infinity }; this.reset(); this.begin(); this.speed = 0; this.step(1e-4); this.t = 0; for (let left = Math.min(t, 12); left > 1e-6; left -= STEP) this.step(Math.min(left, STEP)); }
   /** Nächste Bewegung aus der jetzigen Haltung heraus */
   go(move: string, take: number) { if (this.move.startsWith('stir:') || this.move.startsWith('do:')) this.inside.gesture = null; this.move = move; this.take = take; this.begin(); this.speed = 0; }
+  /** Dauer der laufenden Bewegung (s); null = sie endet nicht von selbst */ get lasts(): number | null { return this.length; }
   /** Ein Bild weiter */
   advance(dt: number) { for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 1 / 40) this.step(Math.min(left, 1 / 40)); }
   /** Dieselbe Stelle noch einmal, nachdem sich ein Clip geändert hat */

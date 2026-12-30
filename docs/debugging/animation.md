@@ -15,10 +15,12 @@ Zwei Fenster und eine gemeinsame Zeitleiste. Beide arbeiten am laufenden Spiel u
 
 **Bedienung kurz**
 1. Links eine Bewegung anklicken: Sie läuft sofort.
-2. Auf der Zeitleiste eine Haltung anklicken, im Bild an einem Gelenk ziehen. Hände und Füße ziehen Arm oder Bein mit, `R` dreht, `V` verschiebt.
+2. Auf der Zeitleiste eine Haltung anklicken, im Bild an einem Gelenk ziehen. Hände und Füße ziehen Arm oder Bein mit, `R` dreht, `V` verschiebt. Eine Zahl tippen setzt den genauen Winkel, `Alt` zieht zehnmal feiner; Kamera und Anfasser: [werkstatt-g3.md](werkstatt-g3.md).
 3. `K` hält den gewählten Knochen oder die ganze Haltung fest, `C` zeigt Kurven, `B` blendet die Knochen ein und aus.
 
 ## Cutscene Editor
+
+Das Fenster öffnet sich in der Ansicht „Einfach“ mit Bilderleiste und Karten: [`film-einfach-f1.md`](film-einfach-f1.md). Alles Folgende beschreibt „Genau“, umschaltbar in der Leiste.
 
 **Was es gibt**
 - Alle 21 Filme des Spiels öffnen und ändern, eigene Filme von einer leeren Bühne oder als Kopie anlegen.
@@ -29,14 +31,15 @@ Zwei Fenster und eine gemeinsame Zeitleiste. Beide arbeiten am laufenden Spiel u
 - Quer- und Hochformat getrennt bearbeiten; das Hochformat lässt sich ableiten.
 - Stimmen, Geräusche und Musik aus dem Spiel oder als eigene Aufnahme, mit Lautstärke; eigene Dateien werden gemessen und auf die Lautheit des Spiels gebracht.
 - Klänge aus „Klang“ und „Dateien“, Requisiten und Figuren aus „Dateien“ lassen sich auf die Zeitleiste ziehen; Klänge und Effekte ebenso in „Animation“.
-- „Im Spiel“ zeigt den Film im echten Ablauf mit Ton, Balken und Überspringen.
+- „Im Spiel ansehen“ zeigt den Film im echten Ablauf mit Ton, Balken und Überspringen.
 
 **Bedienung kurz**
-1. Links einen Film anklicken. `Leertaste` spielt, Klick auf die Achse springt.
+1. Links einen Film anklicken; ist schon einer offen, holt „Filme“ die Liste zurück. `Leertaste` spielt, Klick auf die Achse springt.
 2. Freie Kamera (`C`): Die Fahrt steht als Linie im Bild. Goldene Kameras und blaue Blickpunkte lassen sich ziehen, mit `Umschalt` waagerecht.
-3. Mit der rechten Maustaste umsehen, mit WASD fliegen, dann „Ansicht übernehmen“ (`K`).
+3. Unten im Bild an *Verschieben*, *Drehen* und *Näher, weiter* ziehen (oder zwei Finger, Mausrad, rechte Taste mit WASD), dann „Ansicht übernehmen“ (`K`).
 4. `S` schneidet am Abspielkopf. Doppelklick oder das Plus einer Spur legt etwas an, Rechtsklick zeigt mehr.
 5. Weg einer Figur: `K`, an eine andere Zeit gehen, Figur verschieben. Gehen und Laufen kommen von selbst.
+6. Ton, Balken im Bild und Hochformat stehen unter „Ansicht“. Wann das Spiel übernimmt, steht zugeklappt unter „Übergang ins Spiel“.
 
 **Einsatz im Spiel** (eigene Filme): nur auf Zuruf, beim Betreten eines Gebiets, an einer Stelle, nach dem Sieg, nach einem anderen Film oder statt eines Films des Spiels. Veränderte Filme laufen an ihrer bisherigen Stelle.
 

@@ -23,7 +23,7 @@ import { Abilities, Classes, Companions, Enemies, Summons } from '../../../sim/r
 import { WEAPON_NAME } from '../../../ui/core/format';
 import type { Kit } from '../../game/kit';
 import { type Frame, Handles, type Tool } from './game/handles';
-import { CLIPS, GESTURES, SCENES, boneName } from './game/names';
+import { CLIPS, GESTURES, SCENES, boneName } from './names';
 import { folkLabel } from '../assets/labels';
 import { Stage } from './game/stage';
 import { type Mix, type Source, blend } from './game/blend';
@@ -137,7 +137,7 @@ export default (kit: Kit): AnimPart => {
   let localStart: { q: THREE.Quaternion[]; p: THREE.Vector3[] } | null = null, objT = 0;
   /** Objekte der Karte: Rahmen am ersten Treffer */
   const thingFrame = (): Frame | null => { const t = target?.doc.target; if (t?.kind !== 'object') return null; const o = motion.find(t.object, target!.id)[0]?.o; if (!o) return null; o.updateWorldMatrix(true, false); return { p: new THREE.Vector3().setFromMatrixPosition(o.matrixWorld), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(o.matrixWorld)) }; };
-  kit.view.tools.unshift({ down: (p) => { if (!showing && !(editable && target)) return false; if (!p.shift || !subject) return handles.down(p); /* mit Umschalt zählt das Gelenk unter der Maus, auch wenn ein Ring des Gewählten darüberliegt */ const h = handles as unknown as { at: Frame | null }, was = h.at, bone = handles.bone; adding = true; picked = false; h.at = null; try { handles.down(p); if (picked) return true; } finally { adding = false; h.at = was; } handles.bone = bone; return handles.down(p); }, move: (p, d) => { if (showing || (editable && target)) handles.move(p, d); }, up: () => handles.up(), cancel: () => handles.cancel() });
+  kit.view.tools.unshift({ down: (p) => { if (!showing && !(editable && target)) return false; if (!p.shift || !subject) return handles.down(p); /* mit Umschalt zählt das Gelenk unter der Maus, auch wenn ein Ring des Gewählten darüberliegt */ const h = handles as unknown as { frame: Frame | null }, was = h.frame, bone = handles.bone; adding = true; picked = false; h.frame = null; try { handles.down(p); if (picked) return true; } finally { adding = false; h.frame = was; } handles.bone = bone; return handles.down(p); }, move: (p, d) => { if (showing || (editable && target)) handles.move(p, d); }, up: () => handles.up(), cancel: () => handles.cancel() });
 
   const part: AnimPart = {
     motion, weaponName: (w) => WEAPON_NAME[w as WeaponType] ?? w, figures: () => list, moves, scan(ms) { const end = performance.now() + ms; let done = 0; for (const f of list) { if (!known.has(f.id) && performance.now() < end) { try { moves(f.id); } catch { known.set(f.id, []); } } if (known.has(f.id)) done++; } return [done, list.length]; },
