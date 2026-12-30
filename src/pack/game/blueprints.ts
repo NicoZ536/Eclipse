@@ -28,7 +28,7 @@ export function enterOwnRealm(): void {
   setOwnerKind(THINGS); setOwnerKind({ kind: 'creature' }); setOwnerKind({ kind: 'ability' }); setOwnerKind({ kind: 'quest' });
   enterRealm({
     nodes: OWN_NODES, resolve: (w, _s, _made, by, text, me) => resolveOwn(own(w), by, text, me?.self), resolveSpot: (w, _s, _made, by, text, me) => spotOwn(own(w), by, text, me?.self), actorOf: (w, r) => bodyOf(own(w), r) as never, nameOfRef: (w, r) => own(w).nameOf(r),
-    placeOf: (w, r) => { const b = bodyOf(own(w), r); return b ? { x: b.x, z: b.z, rot: b.rot } : null; }, spotOf: () => null, applies: (s) => s.on, furnish() {}, evenOut() {}, instances: 1500,
+    placeOf: (w, r) => { const b = bodyOf(own(w), r); return b ? { x: b.x, z: b.z, rot: b.rot } : null; }, spotOf: () => null, applies: (s) => s.on, furnish() {}, evenOut() {}, clearAway() {}, instances: 1500,
   });
 }
 /** Welche Dinge hören auf „Benutzt“? Nur sie zeigen der Figur die Taste. */

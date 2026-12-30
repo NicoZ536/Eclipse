@@ -26,7 +26,6 @@ export const shape: Shape<TextsData> = {
 
 // ---------------------------------------------------------------- Übersetzen
 const HOLE = /\{(\d{1,2})\}/g, NUMBER = /[+\-−]?\d[\d.,:]*\d|\d/g;
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Alle Zahlen eines Textes als Platzhalter, so wie der Katalog sie führt */
 export const templateOf = (s: string): string => { let n = 0; return s.trim().replace(NUMBER, () => `{${++n}}`); };
 /**
@@ -34,18 +33,23 @@ export const templateOf = (s: string): string => { let n = 0; return s.trim().re
  * Ein Platzhalter nimmt höchstens 200 Zeichen, und je Text werden höchstens 60 Vorlagen geprüft: Eine fremde Tabelle hält damit nichts an.
  */
 export function translator(d: Readonly<TextsData>, lang: string): (text: string) => string | null {
-  const exact = new Map<string, string>(), index = new Map<string, { re: RegExp; to: string }[]>();
+  const exact = new Map<string, string>(), index = new Map<string, { fixed: readonly string[]; to: string }[]>();
   for (const [from, row] of Object.entries(d.rows)) {
     const to = row[lang] ?? (lang === BASE ? undefined : row[BASE]); if (to === undefined || to === from) continue; if (!from.includes('{1}')) { exact.set(from.trim(), to); continue; }
-    const order: number[] = [], body = from.trim().split(HOLE).map((p, i) => { if (i % 2) { order.push(Number(p)); return '([\\s\\S]{1,200}?)'; } return escape(p); }).join(''); if (order.length > 9) continue; const word = longest(from.replace(HOLE, ' ')); if (!word) continue;
-    const l = index.get(word) ?? []; l.push({ re: new RegExp(`^${body}$`), to: to.replace(HOLE, (_, n: string) => { const at = order.indexOf(Number(n)); return at < 0 ? '' : `\u0001${at}\u0002`; }) }); index.set(word, l);
+    const order: number[] = [], fixed: string[] = []; from.trim().split(HOLE).forEach((p, i) => { if (i % 2) order.push(Number(p)); else fixed.push(p); }); if (order.length > 9) continue; const word = longest(from.replace(HOLE, ' ')); if (!word) continue;
+    const l = index.get(word) ?? []; l.push({ fixed, to: to.replace(HOLE, (_, n: string) => { const at = order.indexOf(Number(n)); return at < 0 ? '' : `\u0001${at}\u0002`; }) }); index.set(word, l);
   }
   if (!exact.size && !index.size) return () => null;
   return (text) => {
     const t = text.trim(); if (!t || t.length > TEXT_LIMITS.text) return null; const hit = exact.get(t); if (hit !== undefined) return text.replace(t, () => hit); if (!index.size || t.length > 1200) return null; let tries = 0;
-    for (const w of new Set(t.split(/[^\p{L}]+/u))) for (const v of index.get(w) ?? []) { if (++tries > 60) return null; const m = v.re.exec(t); if (m) return text.replace(t, () => v.to.replace(/\u0001(\d)\u0002/g, (_, i: string) => { const got = m[Number(i) + 1] ?? ''; return exact.get(got) ?? got; })); }
+    for (const w of new Set(t.split(/[^\p{L}]+/u))) for (const v of index.get(w) ?? []) { if (++tries > 60) return null; const m = partsOf(v.fixed, t); if (m) return text.replace(t, () => v.to.replace(/\u0001(\d)\u0002/g, (_, i: string) => { const got = m[Number(i)] ?? ''; return exact.get(got) ?? got; })); }
     return null;
   };
+}
+/** Die wechselnden Teile eines Textes, wenn seine festen Stücke der Reihe nach vorkommen. Geht ohne Zurückspringen: Ein Ausdruck mit neun Lücken ließe sich mit einer Tabelle so füttern, dass der Browser steht. */
+function partsOf(fixed: readonly string[], t: string): string[] | null {
+  const last = fixed.length - 1, tail = fixed[last]!, end = t.length - tail.length, out: string[] = []; if (!t.startsWith(fixed[0]!) || !t.endsWith(tail)) return null; let at = fixed[0]!.length;
+  for (let i = 1; i <= last; i++) { const to = i === last ? end : fixed[i] ? t.indexOf(fixed[i]!, at + 1) : at + 1; if (to < at + 1 || to > end || to - at > 200) return null; out.push(t.slice(at, to)); at = to + fixed[i]!.length; } return out;
 }
 const longest = (s: string): string => s.split(/[^\p{L}]+/u).reduce((a, b) => (b.length > a.length ? b : a), '');
 /** Fehlen in der Übersetzung wechselnde Teile oder kommen fremde dazu? */

@@ -6,7 +6,7 @@ import { ELEMENTS, RESOURCE_IDS } from '../../contracts/ids';
 import type { ListDef, NodeDef, NodePack, PortCtx, Ports } from './kit';
 import type { ScriptNode } from '../shape/scripts';
 
-import { evenOut, furnish } from './furnish';
+import { clearAway, evenOut, furnish } from './furnish';
 import { appliesInEclipse } from './owners';
 import { enterRealm } from './realm';
 import { actorOf, nameOfRef, placeOf, resolve, resolveSpot, spotOf } from './refs';
@@ -32,4 +32,4 @@ export function portsOf(n: Pick<ScriptNode, 'type' | 'values'>, c: PortCtx): Por
 
 export const SIM_LISTS = { elements: ELEMENTS as readonly string[], resources: RESOURCE_IDS as readonly string[], rarities: ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as readonly string[] };
 /** Ab hier laufen Blaupausen in Eclipse */
-enterRealm({ nodes: NODES, resolve, resolveSpot, actorOf, nameOfRef, placeOf, spotOf, applies: appliesInEclipse, furnish, evenOut, instances: RUN_LIMITS.instances });
+enterRealm({ nodes: NODES, resolve, resolveSpot, actorOf, nameOfRef, placeOf, spotOf, applies: appliesInEclipse, furnish, evenOut, clearAway, instances: RUN_LIMITS.instances });

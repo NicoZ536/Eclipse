@@ -1,4 +1,4 @@
-import './game.css';
+import './eigenes.css';
 import { Builder } from '../../../pack/shape/game/build';
 import type { Script } from '../../../pack/shape/scripts';
 import type { Command } from '../../core/commands';

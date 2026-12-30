@@ -16,7 +16,7 @@ export interface Realm {
   resolve(w: World, s: Script, made: Made, by: Ref, text: string, me?: Asker): Ref[]; resolveSpot(w: World, s: Script, made: Made, by: Ref, text: string, me?: Asker): Spot | null;
   actorOf(w: World, r: Ref): Actor | undefined; nameOfRef(w: World, r: Ref): string; placeOf(w: World, r: Ref): { x: number; z: number; rot: number } | null; spotOf(map: LevelMap, p: ScriptPlace): Spot | null;
   /** Gilt die Blaupause hier? */ applies(s: Pick<Script, 'on' | 'scope'>, w: World): boolean;
-  /** Stellt auf, was Blaupausen in der Welt stehen haben, und hält es auf dem Stand */ furnish(w: World, scripts: readonly Script[]): void; evenOut(w: World, scripts: readonly Script[]): void;
+  /** Stellt auf, was Blaupausen in der Welt stehen haben, und hält es auf dem Stand */ furnish(w: World, scripts: readonly Script[]): void; evenOut(w: World, scripts: readonly Script[]): void; /** Räumt weg, was zu einem beendeten Exemplar gehört */ clearAway(w: World, key: string): void;
   /** Exemplare, die gleichzeitig laufen dürfen */ instances: number;
 }
 let now: Realm | null = null;
@@ -25,5 +25,5 @@ export const enterRealm = (r: Realm): void => { now = r; };
 
 export const NODES: Realm['nodes'] = { get: (type) => realm().nodes.get(type) };
 export const resolve: Realm['resolve'] = (...a) => realm().resolve(...a), resolveSpot: Realm['resolveSpot'] = (...a) => realm().resolveSpot(...a), actorOf: Realm['actorOf'] = (w, r) => realm().actorOf(w, r), nameOfRef: Realm['nameOfRef'] = (w, r) => realm().nameOfRef(w, r);
-export const placeOf: Realm['placeOf'] = (w, r) => realm().placeOf(w, r), spotOf: Realm['spotOf'] = (m, p) => realm().spotOf(m, p), furnish: Realm['furnish'] = (w, s) => realm().furnish(w, s), evenOut: Realm['evenOut'] = (w, s) => realm().evenOut(w, s), appliesHere: Realm['applies'] = (s, w) => realm().applies(s, w);
+export const placeOf: Realm['placeOf'] = (w, r) => realm().placeOf(w, r), spotOf: Realm['spotOf'] = (m, p) => realm().spotOf(m, p), furnish: Realm['furnish'] = (w, s) => realm().furnish(w, s), evenOut: Realm['evenOut'] = (w, s) => realm().evenOut(w, s), clearAway: Realm['clearAway'] = (w, k) => realm().clearAway(w, k), appliesHere: Realm['applies'] = (s, w) => realm().applies(s, w);
 export const mostInstances = (): number => realm().instances;
