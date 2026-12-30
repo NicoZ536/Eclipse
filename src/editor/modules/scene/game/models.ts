@@ -2,6 +2,7 @@ import type * as T from 'three';
 import { fetchPlans } from '../../../../render/props/plans';
 import { plansOf, planSteps } from '../../../../render/props/plans';
 import { propFiles } from '../../../../render/props/imported';
+import { objectsView } from '../../../../pack/view/objects';
 import { findDef, propGeometry, propStages } from '../../../../render/props';
 import type { Theme } from '../../../../render/environment/theme';
 import type { Steps } from '../../../../render/figures/core/tables';
@@ -13,7 +14,7 @@ const asked = new Map<string, Promise<void>>();
 type Item = { kind: string; variant?: number };
 export async function loadModels(items: readonly Item[], theme: Theme): Promise<void> { await Promise.all([...new Map(items.map((i) => [`${theme.id}/${i.kind}/${i.variant ?? 0}`, i]))].map(([k, i]) => { let p = asked.get(k); if (!p) asked.set(k, (p = run((function* (): Steps { yield* planSteps(plansOf([i as never])); yield* propFiles([i], theme.id); })()))); return p; })); }
 const defOf = (kind: string) => { try { return findDef(kind); } catch { return undefined; } };
-export function modelOf(kind: string, variant: number, theme: Theme): Model | null { const d = defOf(kind); if (!d) return null; const geo = propGeometry(kind, variant, theme); if (!geo.boundingBox) geo.computeBoundingBox(); return { geo, tall: !!d.tall }; }
+export function modelOf(kind: string, variant: number, theme: Theme): Model | null { const d = defOf(kind); if (!d) return null; const geo = objectsView.now?.whole(kind, variant, theme) ?? propGeometry(kind, variant, theme); if (!geo.boundingBox) geo.computeBoundingBox(); return { geo, tall: !!d.tall }; }
 export const stagesOf = (g: T.BufferGeometry, tier: 'low' | 'medium' | 'high') => propStages(g, tier);
 /** Zahl der Spielarten; 0 = Modell unbekannt */ export const variantsOf = (kind: string) => defOf(kind)?.n ?? 0;
 /** Wartet, bis alle Baupläne da sind (Palette) */
