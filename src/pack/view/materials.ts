@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Applied, Applier, ViewHost } from '../section';
-import { type MatEdit, type MaterialsData, type ParamValue, STYLE, type ShaderText, type TexRef, editFor, isTone, shape, styleAt, sum } from '../shape/materials';
+import { type MatEdit, type MaterialsData, type ParamValue, STYLE, type ShaderText, type TexRef, editFor, isCatMaterial, isTone, shape, styleAt, sum } from '../shape/materials';
 import { engraveUniforms, engravedMaterial } from '../../render/style/engraving';
 import type { WorldUniforms } from '../../render/core/world';
 import { type ShaderFault, tryShader } from './materials/compile';
@@ -40,7 +40,7 @@ export default {
     const own = new Map<THREE.Material, THREE.Material>(), ownBy = new Map<string, Map<THREE.Material, THREE.Material>>(), swapped = new Map<THREE.Mesh, { game: THREE.Material; ours: THREE.Material }>();
     const inverse = new THREE.Matrix4(), size = new THREE.Vector2(), images = new Map<string, THREE.Texture | null>(), alike = new Map<string, THREE.Texture>();
     const place = () => host.app.session?.map?.regionId ?? 'menue', view = () => (inside.back ? { scene: inside.back.scene, camera: inside.back.camera } : { scene: inside.scene, camera: inside.rig.cam });
-    const label = (id: string): string | undefined => { const r = host.registry; return r.Enemies.find(id)?.name ?? r.Classes.find(id)?.name ?? r.Companions.find(id)?.name ?? r.Summons.find(id)?.name ?? (id.startsWith('npc_') ? (host as { folk?(id: string): string | undefined }).folk?.(id.slice(4)) /* nur der Editor kennt sie; im Spiel braucht niemand den Namen */ ?? spoken(id.slice(4)) : spoken(id)); };
+    const label = (full: string): string | undefined => { /* Darsteller der Filme heißen wie ihr Vorbild */ const id = full.replace(/^film_/, ''), r = host.registry; return r.Enemies.find(id)?.name ?? r.Classes.find(id)?.name ?? r.Companions.find(id)?.name ?? r.Summons.find(id)?.name ?? (id.startsWith('npc_') ? (host as { folk?(id: string): string | undefined }).folk?.(id.slice(4)) /* nur der Editor kennt sie; im Spiel braucht niemand den Namen */ ?? spoken(id.slice(4)) : spoken(id)); };
     const name = (m: THREE.Material): MatName => { let n = names.get(m); if (!n || (n.raw !== undefined && n.raw !== m.name)) names.set(m, (n = { ...nameOf(m, label), raw: m.name })); return n; };
     const patch = (m: THREE.Material): Patch => { let p = patches.get(m); if (!p) { p = new Patch(m); patches.set(m, p); m.addEventListener('dispose', () => { patches.delete(m); dressed.delete(m); if (origin.get(name(m).key) === m) origin.delete(name(m).key); }); } return p; };
 
@@ -67,7 +67,7 @@ export default {
       m = from ? patch(from).twin() : engravedMaterial({ vertexColors: false, color: '#b9ae98' }, { space: 'world' }); names.set(m, { key, label: def.name, kind: 'eigen' }); l.set(base, m); own.set(m, base); return m;
     };
     const PLAIN = new THREE.Material();
-    const goal = (key: string, from: THREE.Material): THREE.Material | null => { const to = data.swaps[key]; if (!to || to === key) return null; if (to.startsWith('eigen.')) return makeOwn(to.slice(6), to); const m = origin.get(to); return m && m !== from ? m : null; };
+    const goal = (key: string, from: THREE.Material): THREE.Material | null => { const to = data.swaps[key]; if (!to || to === key || isCatMaterial(key)) return null; if (to.startsWith('eigen.')) return makeOwn(to.slice(6), to); const m = origin.get(to); return m && m !== from ? m : null; };
     const unswap = (mesh: THREE.Mesh, s: { game: THREE.Material; ours: THREE.Material }) => { if (mesh.material === s.ours) mesh.material = s.game; swapped.delete(mesh); };
 
     const spare = (key: string): Seen | null => { if (!key.startsWith('eigen.')) return null; seen(); const m = makeOwn(key.slice(6), key), of = data.own[key.slice(6)]?.of; if (!m) return null; const p = patch(m), e = editFor(data, key) ?? {}; p.set(e, null, inside.gl); p.frame({ gl: inside.gl, texture, inverse, size }); return { name: names.get(m)!, material: m, patch: p, meshes: of ? seen().get(of)?.[0]?.meshes ?? [] : [] }; };

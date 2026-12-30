@@ -3,7 +3,7 @@ import type { Ctx } from '../core/module';
 import { placeName } from '../core/game';
 import type { Kit, Start } from '../game/kit';
 import type { ViewPointer, ViewTool } from '../game/view';
-import { clear, h, iconButton } from '../ui/dom';
+import { button, clear, h, iconButton } from '../ui/dom';
 import { numberInput, selectInput } from '../ui/controls';
 
 /** Bildgrößen zum Prüfen der Oberfläche; `null` = so groß wie das Fenster */
@@ -22,8 +22,10 @@ export class Viewport {
     game.bus.on('mode', (m) => { /* mitten im Ziehen gewechselt: Das Loslassen käme nie an */ this.held.tool?.cancel?.(); this.held.tool = null; this.held.button = -1; this.held.keys.clear(); const v = game.kit?.view; if (!v) return; if (m === 'play') { this.wasFree = v.free; v.free = false; } else if (this.wasFree) { this.wasFree = false; v.free = true; } });
   }
   mount(host: HTMLElement, view: PanelView) {
-    const bar = h('div.ed-viewbar'), place = h('div.ed-place'); host.append(bar, place); this.place = place; this.bar(bar, view); view.onVisible((on) => { this.stage.style.visibility = on ? 'visible' : 'hidden'; this.fit(); }); view.onResize(() => this.fit()); const again = () => this.fit(); this.ctx.dock.changed.add(again); view.tidy.add(() => { this.ctx.dock.changed.delete(again); this.stage.style.visibility = 'hidden'; this.place = null; });
+    const bar = h('div.ed-viewbar'), place = h('div.ed-place'); host.append(bar, place); this.place = place; this.bar(bar, view); view.onVisible((on) => { this.show(on); this.fit(); }); view.onResize(() => this.fit()); const again = () => this.fit(); this.ctx.dock.changed.add(again); view.tidy.add(() => { this.ctx.dock.changed.delete(again); this.show(false); this.place = null; });
   }
+  /** Verdeckt heißt durchsichtig, nicht `visibility: hidden`: Sonst hielte der Browser das Spiel an, und eine Szene, die hinter einem anderen Reiter startet, würde nie fertig. */
+  private show(on: boolean) { const s = this.stage; s.style.visibility = 'visible'; s.style.opacity = on ? '1' : '0'; s.style.pointerEvents = on ? '' : 'none'; s.inert = !on; s.classList.toggle('away', !on); }
   /** Legt den Rahmen genau über seinen Platz und verkleinert feste Bildgrößen auf das, was hineinpasst. */
   fit() {
     const p = this.place; if (!p?.isConnected) return; const r = p.getBoundingClientRect(), s = SIZES[this.size] ?? null, w = s?.w ?? Math.max(1, Math.round(r.width)), hh = s?.h ?? Math.max(1, Math.round(r.height)); this.zoom = s ? Math.min(1, r.width / w, r.height / hh) : 1; const f = this.ctx.game.frame.style;
@@ -32,13 +34,14 @@ export class Viewport {
 
   private bar(el: HTMLElement, view: PanelView) {
     const { game, commands } = this.ctx, run = (id: string, ...a: unknown[]) => commands.run(id, ...a).catch((e) => this.ctx.log('error', e.message)); let drawn = '';
-    const scale = numberInput({ get: () => game.kit?.clock.scale ?? 1, set: (v) => void run('game.setTimeScale', v), min: 0, max: 8, step: 0.1, unit: '×', label: 'Zeitfaktor' }), size = selectInput(Object.entries(SIZES).map(([value, s]) => ({ value, label: s?.label ?? 'Fenstergröße' })), () => this.size, (v) => { this.size = v; this.fit(); }, 'Bildgröße'), clockText = h('span.ed-dim');
+    const scale = numberInput({ get: () => game.kit?.clock.scale ?? 1, set: (v) => void run('game.setTimeScale', v), min: 0, max: 8, step: 0.1, unit: '×', label: 'Zeitfaktor' }), size = selectInput(Object.entries(SIZES).map(([value, s]) => ({ value, label: s?.label ?? 'Fenstergröße' })), () => this.size, (v) => { this.size = v; this.fit(); }, 'Bildgröße'), clockText = h('span.ed-dim.ed-clock');
     const draw = () => {
       const k = game.kit, w = k?.world, key = [game.mode, k?.clock.paused, k?.view.free, !!w, this.ui, this.size].join(); clockText.textContent = !k ? 'lädt …' : w ? `${placeName(k)} · Schritt ${w.state.tick}` : 'keine Szene'; if (key === drawn) return; drawn = key;
-      clear(el, h('div.ed-seg', iconButton('gameplay', 'Spielen: Maus und Tasten steuern das Spiel (F5)', () => run('view.play'), { active: game.mode === 'play' }), iconButton('select', 'Bearbeiten: Maus und Tasten steuern den Editor (F5)', () => run('view.edit'), { active: game.mode === 'edit' })),
-        iconButton('open', 'Szene starten …', () => run('scene.choose')), iconButton('reload', 'Szene neu starten (Strg+R)', () => run('scene.restart'), { disabled: !w }),
+      const mode = (id: 'play' | 'edit', sign: string, label: string, title: string) => { const b = iconButton(sign, title, () => run(`view.${id}`), { active: game.mode === id }); b.append(h('span', label)); return b; };
+      clear(el, h('div.ed-seg.ed-mode', mode('play', 'gameplay', 'Spielen', 'Spielen: Maus und Tasten steuern das Spiel (F5)'), mode('edit', 'select', 'Bearbeiten', 'Bearbeiten: Maus und Tasten steuern den Editor (F5)')),
+        w ? iconButton('open', 'Szene starten … (Strg+Umschalt+O)', () => run('scene.choose')) : button('Szene starten …', () => run('scene.choose'), { icon: 'open', primary: true, title: 'Gebiet, Auftrag und Schwierigkeit wählen (Strg+Umschalt+O)' }), iconButton('reload', 'Szene neu starten (Strg+R)', () => run('scene.restart'), { disabled: !w }),
         h('div.ed-seg', iconButton(k?.clock.paused ? 'play' : 'pause', k?.clock.paused ? 'Weiterlaufen lassen (F6)' : 'Anhalten (F6)', () => run('game.togglePause'), { active: !!k?.clock.paused }), iconButton('step', 'Einzelschritt, 1/60 Sekunde (F7)', () => run('game.step'))), h('label.ed-inline', 'Zeit', scale.el),
-        h('div.ed-seg', iconButton('camera', 'Freie Kamera (F8)', () => run('view.toggleFree'), { active: !!k?.view.free }), iconButton('search', 'Auswahl ins Bild rücken (F)', () => run('view.focus')), iconButton(this.ui ? 'eye' : 'eyeoff', 'Spieloberfläche ein- und ausblenden (F9)', () => run('view.toggleUi'), { active: this.ui })), size.el, h('span.ed-grow'), clockText); scale.refresh(); size.refresh();
+        h('div.ed-seg', iconButton('camera', 'Freie Kamera (F8)', () => run('view.toggleFree'), { active: !!k?.view.free }), iconButton('focus', 'Auswahl ins Bild rücken (F)', () => run('view.focus')), iconButton(this.ui ? 'eye' : 'eyeoff', 'Spieloberfläche ein- und ausblenden (F9)', () => run('view.toggleUi'), { active: this.ui })), size.el, h('span.ed-grow'), clockText); scale.refresh(); size.refresh();
     };
     draw(); const t = setInterval(() => { if (view.visible) draw(); }, 200); view.tidy.add(() => clearInterval(t)); view.tidy.add(game.bus.on('mode', draw));
   }

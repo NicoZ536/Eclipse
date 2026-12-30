@@ -16,7 +16,7 @@ export const GROUPS = { scene: 'Szene', create: 'Gestalten', logic: 'Verhalten',
 export type Group = keyof typeof GROUPS;
 
 export interface PanelDef {
-  /** eindeutig im ganzen Editor, `<modul>` oder `<modul>.<name>` */ id: string; title: string; icon: string; group: Group;
+  /** eindeutig im ganzen Editor, `<modul>` oder `<modul>.<name>` */ id: string; title: string; icon: string; group: Group; /** Hinweistext: Fachwort und Zweck; fehlt er, ergänzt ihn shell/words.ts */ hint?: string; /** zeigt, wie man hier anfängt (Fragezeichen neben den Reitern) */ help?(): void;
   /** Platz beim ersten Öffnen */ home: 'left' | 'right' | 'bottom' | 'center' | 'float'; /** kleinste sinnvolle Größe */ min?: { w: number; h: number };
   /** Beim ersten Öffnen gebaut, danach bleibt der Inhalt erhalten. `tidy` räumt auf, wenn das Fenster geschlossen wird. */ mount(host: HTMLElement, view: PanelView): void;
 }

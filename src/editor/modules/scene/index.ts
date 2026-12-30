@@ -21,7 +21,7 @@ import './scene.css';
 
 const libraries = new WeakMap<Ctx, Library>();
 export const libraryOf = (ctx: Ctx): Library => { let l = libraries.get(ctx); if (!l) libraries.set(ctx, (l = new Library(ctx))); return l; };
-const MODES: [Mode, string, string, string][] = [['select', 'Auswählen', 'select', 'Q'], ['move', 'Verschieben', 'move', 'W'], ['rotate', 'Drehen', 'rotate', 'E'], ['scale', 'Größe ändern', 'scale', 'R'], ['universal', 'Alles zugleich', 'universal', 'T']];
+const MODES: [Mode, string, string, string][] = [['select', 'Auswählen', 'select', 'Q'], ['move', 'Verschieben', 'move', 'W'], ['rotate', 'Drehen', 'rotate', 'E'], ['scale', 'Größe ändern', 'scale', 'R'], ['universal', 'Alles zugleich', 'universal', 'Y']];
 
 /** Szenen-Editor: Anfasser im Bild, alle Dinge der Karte als Objekte, eigene Objekte, Gruppen, Ebenen und Kennzeichen. */
 export default { id: 'scene', title: 'Szene', setup(ctx) {

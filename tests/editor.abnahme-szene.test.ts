@@ -29,7 +29,7 @@ function bench() {
   const ears = new Map<string, ((e: unknown) => void)[]>(), on = (type: string, fn: (e: never) => void) => { ears.set(type, [...(ears.get(type) ?? []), fn as (e: unknown) => void]); return () => {}; }, emit = (type: string, e: unknown = {}) => { for (const f of ears.get(type) ?? []) f(e); };
   const kit = { THREE, world: world(), on, view: { pickers: new Set() }, parts: {}, folk: () => undefined, catalog: { regions: [{ id: 'woods', name: 'Wälder' }], quests: [{ id: 'q1', name: 'Der Auftrag' }] } } as unknown as Kit & { world: World };
   const part = entityPart(kit) as EntityPart; (kit as unknown as { part: unknown }).part = () => part;
-  const game = { kit, on, bus: { on }, need: () => kit, needWorld: () => kit.world } as unknown as GameLink, history = new History(), project = new Project(new Docs(memoryShelf(), null), history); project.section(shape);
+  const game = { kit, on, bus: { on }, need: () => kit, needWorld: () => kit.world } as unknown as GameLink, history = new History(), project = new Project(new Docs(memoryShelf(), null), history); history.world = () => kit.world; project.section(shape);
   const ctx = { game, history, project, scene: new SceneIndex(), selection: new Selection() } as unknown as Ctx; entities.setup(ctx); const foe = () => `actor:${kit.world.spawnEnemy('lost' as never, 12, 12).id}`;
   return { ctx, kit, part, history, project, scene: ctx.scene, foe, frame: () => emit('frame', { dt: 0, ms: 0 }), other() { (kit as { world: World }).world = world(); emit('world', kit.world); }, src: ctx.scene.source('actor:')! };
 }

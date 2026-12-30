@@ -8,6 +8,11 @@ import { FILM_PARTS } from '../src/film/late';
 import { camOf, captionAt, cutAt, SCRIPTS } from '../src/film/script';
 import { plan } from '../src/audio/film';
 import { due } from '../src/pack/motion/cues';
+import { MANIFEST } from '../src/audio/manifest';
+import { swaps } from '../src/core/swap';
+import { packFiles } from '../src/pack/files';
+import { FilmSounds } from '../src/pack/motion/sounds';
+import { neededFiles } from '../src/pack/shape/assets';
 import { Motion } from '../src/pack/motion/clips';
 import { Reels, reelOf } from '../src/pack/motion/reels';
 import { checkClip } from '../src/pack/shape/clips';
@@ -72,4 +77,17 @@ describe('Im Filmsystem', () => {
 });
 describe('Auslöser', () => {
   const at = { region: 'woods', won: false, x: 0, z: 0, ended: null }; it('trifft nur zu, wenn alles passt', () => { expect(due({ on: 'enter', region: 'woods', once: true }, at)).toBe(true); expect(due({ on: 'win', region: 'woods', once: true }, at)).toBe(false); expect(due({ on: 'near', region: 'woods', x: 3, z: 4, r: 5, once: true }, at)).toBe(true); expect(due({ on: 'near', region: 'woods', x: 3, z: 4, r: 4, once: true }, at)).toBe(false); expect(due({ on: 'after', film: 'kette' }, { ...at, ended: 'kette' })).toBe(true); expect(due({ on: 'call' }, at)).toBe(false); expect(starts(base.cuts)[1]).toBe(6.7); });
+});
+describe('Eigene Aufnahmen im Film', () => {
+  const reel = (o: Partial<Reel>): Reel => ({ ...emptyReel(), dur: 5, hold: 4, handover: 4.8, cuts: [{ id: 'x_c', dur: 5, set: 'stage', film: 'stage', cut: 'meadow', shot: 1 }], cams: { x_c: { wide: [{ t: 0, p: [0, 1, 5], l: [0, 1, 0] }], tall: [{ t: 0, p: [0, 1, 5], l: [0, 1, 0] }] } }, ...o });
+  const ref = 'asset:asset-probe1', film = reel({ voice: [{ name: ref, at: 0.5, dur: 1, lufs: -30.5 }, { name: 'laterne_1', at: 2, dur: 1 }], cues: [{ at: 1, snd: ref, gain: 1, lufs: -30.5 }], beds: [{ at: 0, to: 4, snd: ref, gain: 0.5, lufs: -30.5 }], score: [{ at: 0, to: 5, track: ref, gain: 0.8, fade: 1, lufs: -30 }] });
+  it('stehen im Drehbuch des Filmsystems, auf die Lautstärke des Spiels gebracht; fremde bleiben unverändert', () => {
+    const s = compile('x_a', film); expect(s.voice[0]!.gain).toBeCloseTo(10 ** (12 / 20)); expect(s.voice[1]).toEqual({ name: 'laterne_1', at: 2, dur: 1 }); expect(s.score[0]!.gain).toBeCloseTo(0.8 * 10 ** (6 / 20)); expect(checkFilm({ own: true, name: 'A', reel: film }, 'x_a').reel).toEqual(film);
+  });
+  it('findet das Filmsystem unter ihrer Kennung, niemand sonst sieht sie, und mit dem Film verschwinden sie', () => {
+    const sounds = new FilmSounds(), names = Object.keys(MANIFEST.sfx).length; sounds.set({ films: { x_a: { own: true, reel: film } } }); expect(MANIFEST.sfx[ref]).toBeUndefined(); packFiles.set('asset-probe1', 'blob:probe');
+    expect(swaps.get(`audio/film/${ref}.mp3`)).toBe('blob:probe'); expect(Object.keys(MANIFEST.sfx)).toHaveLength(names); expect(Object.keys(MANIFEST.music)).not.toContain(ref); const p = plan(compile('x_a', film) as never); expect(p.filter((x) => x.file === `film/${ref}.mp3`)).toHaveLength(3); expect(p.find((x) => x.loop)!.loop).toEqual([0, 0]);
+    sounds.set({ films: {} }); expect(swaps.has(`audio/film/${ref}.mp3`)).toBe(false); expect(MANIFEST.sfx[ref]).toBeUndefined(); packFiles.set('asset-probe1', null);
+  });
+  it('kommen beim Einspielen mit', () => { const { files, missing } = neededFiles({ assets: { files: { 'asset-probe1': { name: 'Satz', kind: 'sound', mime: 'audio/wav', ext: 'wav', bytes: 9, parts: ['asset-probe1'], info: {} } }, swaps: {} }, cutscenes: { films: { x_a: { own: true, reel: film } } } }); expect(files.map((f) => f.id)).toEqual(['asset-probe1']); expect(missing).toEqual([]); });
 });

@@ -2,8 +2,15 @@
 export type ArgType = 'number' | 'integer' | 'string' | 'boolean' | 'json';
 export interface ArgDef { name: string; type: ArgType; optional?: boolean; /** erlaubte Werte oder Vorschläge */ options?: readonly string[] | (() => readonly string[]); /** andere Werte als `options` ablehnen */ strict?: boolean; min?: number; max?: number; hint?: string }
 export type Value = number | string | boolean | null | Value[] | { [k: string]: Value };
-export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
+export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** Gilt nur in seinem Werkzeug oder Fenster (`when`): Sein Kürzel geht dann allen übrigen vor und zählt nicht als doppelt belegt. */ local?: boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
 export class CommandFault extends Error { constructor(message: string, readonly at = 0) { super(message); this.name = 'CommandFault'; } }
+
+/**
+ * Befehle, die eine Aufzeichnung oder Prüfung auslösen darf. Beide kommen auch als fremde Datei: Sie sollen die laufende Szene steuern, aber weder Gespeichertes ersetzen
+ * oder löschen noch Dateien ausgeben, Fenster umbauen oder den Editor verlassen. Kurzbefehle prüft die Konsole Zeile für Zeile, darum ist ihr Sammelname hier gesperrt.
+ */
+const NEVER_FROM_FILE = /^(editor|window|settings|layer|kurz|tests|save\.(?!(check|compare|list)$)|project\.(?!startScene$)|state\.(?!(restore|quickLoad|compare|list|checksum)$)|map\.(?!start$)|recorder\.(?!list$)|assets\.(import|library)$|profiler\.export|console\.(clear|toggleMacro)$)/;
+export const safeFromFile = (id: string): boolean => !NEVER_FROM_FILE.test(id);
 
 export class Commands {
   private map = new Map<string, Command>(); /** mitlesen: Konsole, Aufzeichnung */ readonly heard = new Set<(id: string, args: readonly unknown[], result: unknown, error: Error | null) => void>();

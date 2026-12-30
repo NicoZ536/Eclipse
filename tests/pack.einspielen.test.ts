@@ -1,5 +1,5 @@
 /** Einspielen: vom Projekt des Editors ins Spiel, auf allen Wegen gleich. */
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -18,7 +18,7 @@ import { generateLevel } from '../src/sim/world/generator';
 import { makeLevel, setTouch } from '../src/sim/world/maker';
 import { withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
 import { CONTENT, PUBLIC, type Known, changesOf, planFiles, readProject } from '../tools/einspielen/plan';
-import { einspielen } from '../tools/einspielen/run';
+import { FILE_MAX, einspielen } from '../tools/einspielen/run';
 import { spec } from './helpers';
 import { ROOM_PROTOCOL } from '../src/contracts/net';
 import { settle, world } from './social.rig';
@@ -62,10 +62,24 @@ describe('Werkzeug', () => {
     try {
       expect((await run([], dir)).code).toBe(2); expect((await run(['--quatsch'], dir)).code).toBe(2);
       writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const bad = await run([at], dir); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
-      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
+      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Spielwerte: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
       const made = await run([at], dir); expect(made.out).toMatch(/Keine der Proben ändert sich/); expect(readFileSync(rules, 'utf8')).toContain('applyRules'); expect((await run([at], dir)).out).toMatch(/Es ändert sich nichts/);
       expect((await run(['--leeren'], dir)).code).toBe(0); expect(readFileSync(rules, 'utf8')).toBe(String(planFiles(null).get(`${CONTENT}rules.ts`))); expect(existsSync(join(dir, CONTENT, 'balance.json'))).toBe(false);
     } finally { rmSync(dir, { recursive: true }); }
+  }, 60_000);
+  it('schreibt über keinen Verweis hinaus, nimmt nichts Übergroßes und lässt nach einem Abbruch den alten Stand stehen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json'), away = join(dir, 'fremd.txt'), content = join(dir, CONTENT), files = join(dir, PUBLIC);
+    try {
+      writeFileSync(away, 'unberührt'); writeFileSync(at, file({ balance: hp }, { files: [{ name: 'a.png', data: 'AAAA' }] })); mkdirSync(files, { recursive: true }); symlinkSync(away, join(files, 'a.png')); const link = await run([at], dir); expect(link.code).toBe(1); expect(link.out).toMatch(/kein gewöhnlicher Inhalt/); expect(readFileSync(away, 'utf8')).toBe('unberührt'); expect(existsSync(join(content, 'rules.ts'))).toBe(false);
+      rmSync(join(files, 'a.png')); mkdirSync(join(files, 'unter')); expect((await run(['--leeren'], dir)).code).toBe(1); expect(existsSync(join(files, 'unter'))).toBe(true); rmSync(join(files, 'unter'), { recursive: true });
+      expect((await run(['--leeren'], dir)).code).toBe(0); const before = readFileSync(join(content, 'rules.ts'), 'utf8'); writeFileSync(at, file({ balance: hp }, { files: [{ name: 'a.png', data: 'AAAA' }] })); writeFileSync(join(content, 'rules.ts.neu'), 'Rest eines Abbruchs'); expect((await run([at], dir)).code).toBe(0); expect(readFileSync(join(content, 'rules.ts'), 'utf8')).toContain('applyRules'); expect(existsSync(join(content, 'rules.ts.neu'))).toBe(false); expect((await run(['--leeren'], dir)).code).toBe(0);
+      const huge = join(dir, 'groß.json'); writeFileSync(huge, ''); truncateSync(huge, FILE_MAX + 1); const big = await run([huge], dir); expect(big.code).toBe(1); expect(big.out).toMatch(/größer als/); expect((await run([dir], dir)).code).toBe(1); expect(readFileSync(join(content, 'rules.ts'), 'utf8')).toBe(before); expect(readdirSync(content).some((f) => f.endsWith('.neu'))).toBe(false);
+      writeFileSync(at, file({}, { files: [{ name: 'a.svg', data: Buffer.from('<svg onload="alert(1)"/>').toString('base64') }] })); const evil = await run([at], dir); expect(evil.code).toBe(1); expect(evil.out).toMatch(/ausführbare Ereignisse/); expect(existsSync(join(files, 'a.svg'))).toBe(false);
+    } finally { rmSync(dir, { recursive: true }); }
+  }, 60_000);
+  it('bricht eine hängende Probe von selbst ab, ohne etwas zu schreiben', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json');
+    try { writeFileSync(at, file({ balance: hp })); const r = await new Promise<{ signal: unknown; out: string }>((ok) => execFile('node', [join(ROOT, 'tools/einspielen.mjs'), at], { env: { ...process.env, EINSPIELEN_ZIEL: dir, EINSPIELEN_FRIST: '0.0002' } }, (e, o, x) => ok({ signal: e?.signal, out: o + x }))); expect(r.signal).toBe('SIGKILL'); expect(r.out).toMatch(/Nichts eingespielt/); expect(existsSync(join(dir, CONTENT))).toBe(false); } finally { rmSync(dir, { recursive: true }); }
   }, 60_000);
   it('läuft auch als echter Aufruf: prüft mit den Regeln des Spiels, schreibt und meldet Fehler nach außen', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json');

@@ -22,8 +22,8 @@ Ziehen: Gegenstand auf einen Platz legt an, ins Gepäck gibt oder legt ab; Fähi
 | --- | --- |
 | Umschalt+T | Teleport: der nächste Klick ins Bild versetzt den Wanderer, mit Umschalt mehrmals, Esc beendet |
 | Umschalt+F5 | Unverwundbar |
-| Umschalt+F6 | Heilen |
-| Umschalt+F7 | Alle Gegner besiegen |
+| Umschalt+L | Heilen |
+| Umschalt+Entf | Alle Gegner besiegen |
 | Umschalt+F8 | Alles normal |
 | Umschalt+R | Abklingzeiten zurück |
 

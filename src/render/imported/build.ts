@@ -1,6 +1,6 @@
 /** Macht aus gelesenen Modelldateien gewöhnliche Netze: dieselben Felder, Materialien, Hüllen und Netzstufen wie bei Figuren, Gegenständen und Requisiten aus dem Baukasten. */
 import * as THREE from 'three';
-import { HULL, STIPPLE } from '../figures/core/material';
+import { HULL, INSIDE, STIPPLE } from '../figures/core/material';
 import type { ThinOpts } from '../figures/core/lod';
 import type { Rig } from '../figures/core/rig';
 import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
@@ -42,7 +42,7 @@ function dress(d: MeshData, rig: Rig): Dressed {
       skinIndex[i * 4 + k] = ids[bone]!;
       for (let a = 0; a < 3; a++) position[i * 3 + a]! += shift[bone * 3 + a]! * weight;
     }
-    hatch[i * 3] = d.hatch[i * 2]!; hatch[i * 3 + 1] = d.hatch[i * 2 + 1]!; hatch[i * 3 + 2] = (look.angle ?? 1.36) + (look.stipple ? STIPPLE : 0);
+    hatch[i * 3] = d.hatch[i * 2]!; hatch[i * 3 + 1] = d.hatch[i * 2 + 1]!; hatch[i * 3 + 2] = (look.angle ?? 1.36) + (look.stipple ? STIPPLE : 0) + (look.lining ? INSIDE : 0);
     mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]! * (look.lining ? LINING : 1); mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
   }
   return { position, color, hatch, mat, skinIndex };
@@ -156,7 +156,7 @@ export function drawItem(s: Sculpt, skin: Skin, d: MeshData, tones?: Record<Tone
       let i = known.get(v);
       if (i === undefined) {
         const k = d.look[v]!, p = d.position;
-        known.set(v, (i = s.vert([p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!], paint[k]!, skin, 0, 0, (d.shade[v]! / 255) * 1.4 * (d.looks[k]!.lining ? LINING : 1), [d.hatch[v * 2]!, d.hatch[v * 2 + 1]!, d.looks[k]!.angle ?? 1.36])));
+        known.set(v, (i = s.vert([p[v * 3]!, p[v * 3 + 1]!, p[v * 3 + 2]!], paint[k]!, skin, 0, 0, (d.shade[v]! / 255) * 1.4 * (d.looks[k]!.lining ? LINING : 1), [d.hatch[v * 2]!, d.hatch[v * 2 + 1]!, (d.looks[k]!.angle ?? 1.36) + (d.looks[k]!.lining ? INSIDE : 0)])));
       }
       return i;
     };

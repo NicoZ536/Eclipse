@@ -48,7 +48,13 @@ describe('Abhängigkeiten', () => {
 });
 describe('Bausteine und Vorlagen', () => {
   it('Oberfläche und Spiel prüfen Leitungen gleich', () => { const types = [...new Set([...NODES.values()].flatMap((d) => [...d.in, ...d.out].map((p) => p.type)))]; for (const x of types) for (const y of types) expect(outer(x, y), `${x} an ${y}`).toBe(fits(x, y)); });
-  it('jede Vorlage ist fehlerfrei', () => { for (const t of TEMPLATES) for (const at of [null, { x: 3, z: 4, region: 'woods', seed: 7 }]) { const s = checkScript(t.make(at)); expect(checkLinks(s, registry).filter((f) => f.level === 'error').map((f) => f.text), t.title).toEqual([]); } });
+  const near = { x: 3, z: 4, region: 'woods', seed: 7, start: { x: 0, z: 0 }, arena: { x: 90, z: 0 } };
+  it('jede Vorlage ist fehlerfrei', () => { for (const t of TEMPLATES) for (const at of [null, near, { ...near, x: 50 }]) { const s = checkScript(t.make(at)); expect(checkLinks(s, registry).filter((f) => f.level === 'error').map((f) => f.text), t.title).toEqual([]); } });
+  it('Vorlagen am Startplatz laufen auf jeder gewürfelten Karte, weitab nur auf dieser, und das sagt die Prüfung', () => {
+    const door = TEMPLATES.find((t) => t.id === 'door')!, warns = (s: ReturnType<typeof door.make>) => checkLinks(checkScript(s), registry).map((f) => f.text).join(); const a = door.make(near); expect([a.scope, a.places[0]!.base, a.places[0]!.x, warns(a)]).toEqual([{ region: 'woods' }, 'start', 6, '']);
+    const boss = door.make({ ...near, x: 85 }); expect([boss.scope, boss.places[0]!.base, boss.places[0]!.x]).toEqual([{ region: 'woods' }, 'boss', -2]); const far = door.make({ ...near, x: 45 }); expect([far.scope, far.places[0]!.base]).toEqual([{ region: 'woods', seed: 7 }, 'map']); expect(warns(far)).toContain('Startwert 7');
+    const hub = door.make({ ...near, region: 'hub' }); expect([hub.scope, hub.places[0]!.base, warns(hub)]).toEqual([{ region: 'hub' }, 'map', '']); expect(warns({ ...far, scope: { region: 'woods' } })).toContain('an einer festen Stelle');
+  });
   it('jeder vorgegebene Klang ist vorhanden', () => { for (const d of NODES.values()) for (const p of d.in) if (typeof p.value === 'string' && p.value) { if (p.list === 'sounds') expect(MANIFEST.sfx[p.value], `${d.type}.${p.id}`).toBeTruthy(); if (p.list === 'music') expect(MANIFEST.music[p.value], `${d.type}.${p.id}`).toBeTruthy(); } });
 });
 describe('Suche', () => { it('verlangt jedes Wort und zieht den Wortanfang vor', () => { expect(score('Frostnova', 'nova')).toBeGreaterThan(0); expect(score('Frostnova', 'nova eis')).toBe(0); expect(score('Frost', 'fro')).toBeGreaterThan(score('Langer Afrost', 'fro')); }); });

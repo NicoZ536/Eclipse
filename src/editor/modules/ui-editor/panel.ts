@@ -6,6 +6,8 @@ import { fieldList } from '../../ui/fieldlist';
 import { LINE, type MenuItem, openMenu } from '../../ui/menu';
 import { type TreeRow, tree } from '../../ui/tree';
 import { type UiDevice, patternOf } from '../../../pack/shape/interface';
+import { isPicture } from '../assets/picture';
+import { acceptAssets } from '../assets/transfer';
 import { originalsOf } from './bridge';
 import { type FaultKind, type Finding, type Item, KIND_LABEL, type Rgba, check, over, parseColor } from './checks';
 import { elementFields } from './fields';
@@ -32,6 +34,7 @@ export const interfacePanel = (m: UiModel, o: Overlay): PanelDef => ({
     const { ctx } = m; host.classList.add('uip'); let tab: TabId = 'element'; const fail = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e));
     const mode = iconButton('select', 'Elemente im Bild anfassen (Umschalt+U)', () => void ctx.commands.run('interface.edit'), { active: false }), device = selectInput(DEVICES.map((d) => ({ value: d.id, label: d.label })), () => m.preset.id, (v) => m.setPreset(v), 'Gerät'), before = iconButton('history', 'Halten: ohne alle Änderungen zeigen', () => {}, { active: false });
     const compare = (on: boolean) => { if (m.ready) ctx.game.need().pack.set('interface', on ? { vars: {}, rules: {}, texts: {}, parts: {}, images: {} } : (m.data as object)); before.setAttribute('aria-pressed', String(on)); }; before.addEventListener('pointerdown', (e) => { before.setPointerCapture(e.pointerId); compare(true); }); for (const t of ['pointerup', 'pointercancel']) before.addEventListener(t, () => compare(false));
+    acceptAssets(host, { accept: isPicture, drop: ([i]) => void m.take(i!).catch(fail), files: ([f]) => void m.image(f).then((id) => { if (id) m.insert('image', { image: id }); }, fail) });
     const names = Object.keys(TABS) as TabId[], tabs = names.map((id) => h<HTMLButtonElement>('button', { type: 'button', role: 'tab', title: TABS[id][1], onclick: () => { tab = id; show(); } }, TABS[id][0])), body = h('div.uip-body');
     host.append(h('div.ed-bar-row.uip-bar', mode, before, button('Bildschirm', (e) => { if (!m.ready) return; const r = (e.currentTarget as Element).getBoundingClientRect(); openMenu(screenMenu(m), r.left, r.bottom + 2); }, { icon: 'open', title: 'Jeden Bildschirm des Spiels aufrufen, auch Tod, Belohnung und Segenswahl' }), iconButton('plus', 'Neues Element einfügen', (e) => openMenu(insertMenu(m), e.clientX, e.clientY)), h('span.uip-device', { title: 'Gerät nachstellen: Bildgröße, Finger oder Maus, sichere Ränder' }, device.el)), h('div.ed-bar-row.uip-tabs', { role: 'tablist' }, ...tabs), body);
     const parts: Record<TabId, Tab> = { element: elementTab(m), colors: colorsTab(m), texts: textsTab(m, o), check: checkTab(m, o), changes: changesTab(m) }, refresh = (force = false) => { if (view.visible) { try { parts[tab].refresh(force); } catch (e) { fail(e); } } };

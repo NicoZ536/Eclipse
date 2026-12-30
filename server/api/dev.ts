@@ -11,7 +11,9 @@ const deflate = promisify(gzip), inflate = promisify(gunzip), /** entpackt höch
 /** Schnittstellen des Editors. Für alle anderen gibt es sie nicht: Die Antwort ist dieselbe wie bei einer unbekannten Adresse. */
 export function devRoutes(helper: Helper, build: () => string): [string, Route][] {
   /** ein Dokument nach dem anderen: Der Dienst hat wenig Speicher */ const work = new Gate(1, 8, 4);
-  const dev = async (c: Ctx): Promise<number> => { const l = await c.login().catch(() => { throw FAULT.missing(); }); if (!isDesk(c.device) || !(await helper.devIs(l.accountId))) throw FAULT.missing(); return l.accountId; };
+  /** Ohne Rolle auch kein Keks: Eine Adresse, die es nicht gibt, setzt oder löscht keinen. */
+  const shut = (c: Ctx) => { c.res.removeHeader('Set-Cookie'); return FAULT.missing(); };
+  const dev = async (c: Ctx): Promise<number> => { const l = await c.login().catch(() => { throw shut(c); }); if (!isDesk(c.device) || !(await helper.devIs(l.accountId))) throw shut(c); return l.accountId; };
   const id = (c: Ctx) => { const v = c.query.get('id') ?? ''; if (!DEV_DOC_ID.test(v)) throw FAULT.request(); return v; }, rev = (v: string | null) => { if (v === null || !/^\d{1,9}$/.test(v)) throw FAULT.request(); return Number(v); };
   return [
     ['GET dev', async (c): Promise<DevInfo> => { await dev(c); return { name: (await c.login()).name, limits: DEV_LIMITS, build: build() }; }],

@@ -1,7 +1,7 @@
 import type { World } from '../../sim/World';
 import type * as registry from '../../sim/registry';
 import type { Applier, Finding, SimHost } from '../section';
-import { NODES, type Port, SIM_LISTS, fits } from '../scripting/nodes';
+import { NODES, OWN_CLIP, type Port, SIM_LISTS, fits } from '../scripting/nodes';
 import { applies, forget, furnish, register, runScripts, stateOf } from '../scripting/run';
 import { type Script, type ScriptsData, shape } from '../shape/scripts';
 
@@ -35,7 +35,7 @@ export const scriptState = (w: World) => stateOf(w).state;
 /** Kennungen, die eine Liste zulässt; null = hier nicht bekannt (Klänge, Effekte, Filme) */
 export function listIds(r: typeof registry, port: Port, s: Script): readonly string[] | null {
   switch (port.list) {
-    case 'enemies': return r.Enemies.ids(); case 'elites': return r.EliteMods.ids(); case 'statuses': return r.Statuses.ids(); case 'regions': return r.Regions.ids(); case 'elements': case 'resources': case 'rarities': return SIM_LISTS[port.list];
+    case 'enemies': return r.Enemies.ids(); case 'elites': return r.EliteMods.ids(); case 'statuses': return r.Statuses.ids(); case 'abilities': return r.Abilities.ids(); case 'regions': return r.Regions.ids(); case 'elements': case 'resources': case 'rarities': return SIM_LISTS[port.list];
     case 'vars': return s.vars.map((v) => v.name); case 'zones': return s.places.filter((p) => p.kind === 'zone').map((p) => `place:${p.id}`); default: return port.options?.map(([v]) => v) ?? null;
   }
 }
@@ -44,14 +44,16 @@ export interface NodeFinding extends Finding { node?: string }
 export function checkLinks(s: Script, r: typeof registry): NodeFinding[] {
   const out: NodeFinding[] = [], nodes = new Map(s.nodes.map((n) => [n.id, n])), fed = new Set(s.wires.map((w) => `${w.b}.${w.bp}`)), say = (level: Finding['level'], node: string, text: string) => out.push({ level, node, text });
   if (s.scope.region && !r.Regions.find(s.scope.region) && s.scope.region !== 'hub') out.push({ level: 'error', text: `Das Gebiet „${s.scope.region}“ gibt es nicht.` });
+  // Expeditionen würfeln ihre Karte jedes Mal neu; nur die Zuflucht ist immer dieselbe.
+  if (s.scope.region !== 'hub') { if (s.scope.seed !== undefined) out.push({ level: 'warn', text: `Gilt nur auf der Karte mit Startwert ${s.scope.seed}. Im normalen Spiel ist jede Karte neu gewürfelt, dort läuft es so gut wie nie. Wähle bei „gilt“ ein Gebiet oder einen Auftrag.` }); else for (const p of s.places) if (p.base === 'map') out.push({ level: 'warn', text: `Der Ort „${p.name}“ steht an einer festen Stelle der Karte, das Skript gilt aber auf verschiedenen Karten. Stelle seinen Bezug auf Startplatz oder Bossarena.` }); }
   for (const n of s.nodes) {
     const d = NODES.get(n.type); if (!d) { say('error', n.id, `Die Bausteinart „${n.type}“ gibt es nicht.`); continue; }
     if (!d.value && !d.when && !fed.has(`${n.id}.in`)) say('warn', n.id, `${d.title}: Hier kommt kein Ablauf an.`);
     if (d.when && !s.wires.some((w) => w.a === n.id && w.ap === 'out')) say('warn', n.id, `${d.title}: Auf dieses Ereignis folgt nichts.`);
     for (const p of d.in) {
       if (p.type === 'flow' || fed.has(`${n.id}.${p.id}`)) continue; const v = n.values?.[p.id] ?? p.value ?? '';
-      if (typeof v === 'string' && v) { const ids = listIds(r, p, s); if (ids && !ids.includes(v)) say('error', n.id, `${d.title}, ${p.label || 'Auswahl'}: „${v}“ gibt es nicht.`); const m = /^place:(.*)$/.exec(v); if (m && !s.places.some((q) => q.id === m[1])) say('error', n.id, `${d.title}, ${p.label || 'Ort'}: Den Ort gibt es nicht mehr.`); if (v.startsWith('enemy:') && !r.Enemies.find(v.slice(6))) say('error', n.id, `${d.title}: Den Gegner „${v.slice(6)}“ gibt es nicht.`); }
-      else if (v === '' && (p.list === 'vars' || p.list === 'zones')) say('error', n.id, `${d.title}: ${p.list === 'vars' ? 'Hier fehlt die Variable.' : 'Hier fehlt die Zone.'}`);
+      if (typeof v === 'string' && v) { const ids = listIds(r, p, s); if (ids && !ids.includes(v) && !v.startsWith('scene:') && !(n.type === 'anim' && v.startsWith(OWN_CLIP))) say('error', n.id, `${d.title}, ${p.label || 'Auswahl'}: „${v}“ gibt es nicht.`); const m = /^place:(.*)$/.exec(v); if (m && !s.places.some((q) => q.id === m[1])) say('error', n.id, `${d.title}, ${p.label || 'Ort'}: Den Ort gibt es nicht mehr.`); if (v.startsWith('enemy:') && !r.Enemies.find(v.slice(6))) say('error', n.id, `${d.title}: Den Gegner „${v.slice(6)}“ gibt es nicht.`); }
+      else if (v === '' && (p.list === 'vars' || p.list === 'zones' || p.list === 'scenes' || p.list === 'films')) say('error', n.id, `${d.title}: ${{ vars: 'Hier fehlt die Variable.', zones: 'Hier fehlt die Zone.', scenes: 'Hier fehlt die Angabe, was starten soll.', films: 'Hier fehlt die Angabe, welcher Film laufen soll.' }[p.list]}`);
       if (typeof v === 'number' && ((p.min !== undefined && v < p.min) || (p.max !== undefined && v > p.max))) say('error', n.id, `${d.title}, ${p.label}: ${v} liegt außerhalb von ${p.min ?? '−∞'} bis ${p.max ?? '∞'}.`);
     }
   }

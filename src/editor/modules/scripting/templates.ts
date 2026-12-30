@@ -2,19 +2,27 @@
 import type { Script, ScriptNode, ScriptPlace, ScriptValue } from '../../../pack/shape/scripts';
 
 /** Umgebung, in die eine Vorlage gesetzt wird */
-export interface Around { x: number; z: number; region: string; seed: number; quest?: string }
+export interface Around { x: number; z: number; region: string; seed: number; quest?: string; start: { x: number; z: number }; arena?: { x: number; z: number } | null }
+/** So nah am Startplatz oder an der Bossarena richtet sich ein Ort nach ihr und passt damit auf jede Karte */ const REACH = 22;
+/** Woran eine Stelle hängt. Karten werden bei jedem Aufbruch neu gewürfelt: Eine feste Stelle (`map`) gibt es im normalen Spiel nur in der Zuflucht wieder. */
+export function baseAt(a: Around, x: number, z: number): ScriptPlace['base'] { if (a.region === 'hub') return 'map'; const near = (p: { x: number; z: number } | null | undefined) => !!p && Math.hypot(x - p.x, z - p.z) <= REACH; return near(a.start) ? 'start' : near(a.arena) ? 'boss' : 'map'; }
+export const originOf = (a: Around, b: ScriptPlace['base']): { x: number; z: number } => (b === 'start' ? a.start : b === 'boss' && a.arena ? a.arena : { x: 0, z: 0 });
+/** Geltungsbereich zu festen Stellen: nur diese Karte. Die Zuflucht ist immer dieselbe. */
+export const onlyHere = (a: Around): Script['scope'] => (a.region === 'hub' ? { region: 'hub' } : { region: a.region, seed: a.seed, ...(a.quest ? { quest: a.quest } : {}) });
 export interface Template { id: string; title: string; text: string; icon: string; make(a: Around | null): Script }
 let nr = 0;
 /** Kennung, die in einem Skript und im Projekt nicht noch einmal vorkommt */
 export const newId = (kind: string) => `${kind}${Date.now().toString(36)}${(nr++ % 1296).toString(36).padStart(2, '0')}`;
 type Row = [type: string, values?: Record<string, ScriptValue>, at?: [number, number]];
+/** Spaltenabstand: Der breiteste Baustein misst 328, dazu Platz für die Leitungen. Angegeben sind Stellen im Raster von 260. */ const COLUMN = 360;
 const build = (name: string, a: Around | null, exact: boolean, rows: Row[], wires: string[], more: Partial<Script> = {}): Script => {
   const ids = rows.map(() => newId('n')); return {
-    id: newId('s'), name, on: true, scope: !a ? {} : exact ? { region: a.region, seed: a.seed, ...(a.quest ? { quest: a.quest } : {}) } : { region: a.region }, vars: [], places: [], frames: [], ...more,
-    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at ? Math.round(40 + (at[0] - 40) * 1.16) : 40 + i * 302, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
+    id: newId('s'), name, on: true, scope: !a ? {} : exact && baseAt(a, a.x, a.z) === 'map' ? onlyHere(a) : { region: a.region }, vars: [], places: [], frames: [], ...more,
+    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at ? Math.round(40 + ((at[0] - 40) / 260) * COLUMN) : 40 + i * COLUMN, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
   };
 };
-const place = (id: string, kind: ScriptPlace['kind'], name: string, a: Around | null, dx: number, dz: number, more: Partial<ScriptPlace> = {}): ScriptPlace => (a ? { id, name, kind, base: 'map', x: Math.round((a.x + dx) * 10) / 10, z: Math.round((a.z + dz) * 10) / 10, ...more } : { id, name, kind, base: 'start', x: dx, z: dz, ...more });
+/** Stelle der Welt, bezogen auf `base` */ export const at = (a: Around, x: number, z: number, base = baseAt(a, x, z)): Pick<ScriptPlace, 'base' | 'x' | 'z'> => { const o = originOf(a, base); return { base, x: Math.round((x - o.x) * 100) / 100, z: Math.round((z - o.z) * 100) / 100 }; };
+const place = (id: string, kind: ScriptPlace['kind'], name: string, a: Around | null, dx: number, dz: number, more: Partial<ScriptPlace> = {}): ScriptPlace => (a ? { id, name, kind, ...at(a, a.x + dx, a.z + dz, baseAt(a, a.x, a.z)), ...more } : { id, name, kind, base: 'start', x: dx, z: dz, ...more });
 
 export const TEMPLATES: readonly Template[] = [
   { id: 'empty', title: 'Leeres Skript', text: 'Beginnt mit „Spielstart“', icon: 'plus', make: (a) => build('Neues Skript', a, false, [['start']], []) },

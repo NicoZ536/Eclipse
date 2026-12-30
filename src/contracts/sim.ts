@@ -390,8 +390,8 @@ export type SimEvent =
   | { type: 'scene'; playerId: number; scene: 'film' | 'prolog' }
   /** Stichwort einer eigenen Szene aus dem Inhaltspaket (src/pack): Kamera, Klang und Funken dazu kennt nur das Bild */
   | { type: 'cue'; id: string; x: number; z: number }
-  /** Ansage eines Skripts an Klang und Bild (src/pack/view/scripts): name = Klang, Stück oder Film, v = Pegel in dB oder Dauer in s */
-  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film'; name: string; x?: number; z?: number; v?: number }
+  /** Ansage eines Skripts an Klang und Bild (src/pack/view/scripts): name = Klang, Stück, Film oder eigene Animation, v = Pegel in dB oder Dauer in s, actorId = wer sich bewegt */
+  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film' | 'clip'; name: string; x?: number; z?: number; v?: number; actorId?: number }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
