@@ -1,5 +1,6 @@
 import './scripting.css';
 import type { Script, ScriptFrame, ScriptNode, ScriptPlace, ScriptScope, ScriptValue, ScriptVar, ScriptWire, ScriptsData } from '../../../pack/shape/scripts';
+import { fits } from '../../../pack/shape/ports';
 import { SCRIPT_LIMITS, checkScript, shape } from '../../../pack/shape/scripts';
 import type { NodeFinding } from '../../../pack/sim/scripts';
 import type { Command } from '../../core/commands';
@@ -15,15 +16,14 @@ import type { NodeMeta, ScriptingPart, Trace } from './game';
 import { TEMPLATES, at as anchored, newId, onlyHere, originOf } from './templates';
 
 type Port = NodeMeta['in'][number];
-const PORT: Record<Port['type'], string> = { flow: '#f4efe2', number: '#8fd0a0', bool: '#e08b7d', text: '#d79ad8', object: '#79b0f0', place: '#f0c766', any: '#b7b1bf' };
+const PORT: Record<Port['type'], string> = { flow: '#f4efe2', number: '#8fd0a0', bool: '#e08b7d', text: '#d79ad8', object: '#79b0f0', place: '#f0c766', any: '#b7b1bf', color: '#f08fc0', enum: '#b9d36a', item: '#e0a35c', list: '#6fd0d0', table: '#8fa4e0', struct: '#c9a0ff' };
 const GROUP: Record<string, string> = { event: '#c0483a', flow: '#8b8595', logic: '#5e9c6e', value: '#4f8f8a', actor: '#4a77bd', world: '#a8763a', show: '#8a5cb0', reward: '#c09a3e' };
 const ICONS: Record<string, string> = { event: 'record', flow: 'script', logic: 'check', value: 'tag', actor: 'person', world: 'cube', show: 'effect', reward: 'plus' };
 const KIND: Record<ScriptPlace['kind'], { name: string; color: string; icon: string }> = { zone: { name: 'Zone', color: '#7fb98a', icon: 'trigger' }, point: { name: 'Punkt', color: '#9ec7ff', icon: 'spawn' }, gate: { name: 'Tor', color: '#e0705f', icon: 'lock' }, switch: { name: 'Schalter', color: '#f2c766', icon: 'gameplay' } };
-/** Gleiche Regel wie im Spiel (`fits` in src/pack/scripting/nodes.ts); ein Test vergleicht beide. */
-export function fits(from: string, to: string): boolean { if (from === to) return true; if (from === 'flow' || to === 'flow') return false; if (from === 'any' || to === 'any') return true; if (to === 'text') return from !== 'place'; if (to === 'bool') return from === 'number' || from === 'object'; if (to === 'number') return from === 'bool'; return to === 'place' && from === 'object'; }
 /** Eigene Animationen und Filme des Projekts (Module animation und cutscene) */
 interface OwnClips { clips?: Record<string, { name: string; dur: number; clock: string; target: { kind: string; move?: string; when?: { on: string } } }> } interface OwnFilms { films?: Record<string, { own?: true; name?: string }> }
 /** Kleiner zeigt sich ein Skript nicht von selbst: Darunter ist die Schrift nicht mehr zu lesen */ const READABLE = 0.8;
+export { fits };
 const wireKey = (w: ScriptWire) => `${w.a}.${w.ap}>${w.b}.${w.bp}`;
 
 export default { id: 'scripting', title: 'Visuelle Skripte', setup(ctx) {
