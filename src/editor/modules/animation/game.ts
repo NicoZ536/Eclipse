@@ -12,9 +12,11 @@ import { motionOf } from '../../../pack/view/clips';
 import { createFigure } from '../../../render/figures';
 import { nameOf } from '../../../render/figures/anim/gaits';
 import { RiggedFigure } from '../../../render/figures/figure';
+import { filesOfFigure } from '../../../render/figures/imported';
 import type { FigureModel } from '../../../render/figures/model';
 import { HERO_MODELS, MODELS } from '../../../render/figures/models';
 import { PACKS, figureReady, packFailed } from '../../../render/figures/packs';
+import { importedSettled } from '../../../render/imported';
 import { hasRecipe } from '../../../render/fx/recipes/named';
 import { Abilities, Classes, Companions, Enemies, Summons } from '../../../sim/registry';
 import type { Kit } from '../../game/kit';
@@ -42,6 +44,7 @@ const DEG = 180 / Math.PI, e = new THREE.Euler(), q = new THREE.Quaternion(), v 
 const near = (x: number, to: number) => x - 360 * Math.round((x - to) / 360);
 /** Drehung als Winkel, unter allen gleichwertigen Angaben die nächste an `was`: So springt keine Kurve */
 export function angles(a: THREE.Quaternion, was: readonly number[] = [0, 0, 0]): number[] { e.setFromQuaternion(a, ORDER); const one = [e.x * DEG, e.y * DEG, e.z * DEG], two = [180 - one[0]!, one[1]! + 180, one[2]! + 180], fit = (l: number[]) => l.map((x, i) => near(x, was[i]!)), cost = (l: number[]) => l.reduce((s, x, i) => s + Math.abs(x - was[i]!), 0), f1 = fit(one), f2 = fit(two); return cost(f1) <= cost(f2) + 1e-6 ? f1 : f2; }
+/** Aussehen für Figuren ohne eigene Ausrüstung */ const BARE_LOOK = { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' } as FigureLook;
 const FX = ['impact_physical', 'impact_fire', 'impact_ice', 'impact_lightning', 'impact_shadow', 'impact_arcane', 'impact_poison', 'impact_spirit', 'frost_nova', 'steam', 'splash', 'water_burst', 'soul_release', 'soul_wave', 'heal', 'potion', 'shield', 'enrage', 'empower', 'wall_crash', 'shield_bash', 'boulder', 'implosion', 'eclipse_nova', 'plague_burst', 'lightning_strike', 'meteor_impact', 'rune_on', 'rune_off', 'hammer_beat', 'break_crate', 'phase_burst', 'open_eye', 'clockwork', 'key_turn', 'snow_plough', 'lullaby_note', 'kettle_smoke'];
 const THING: Record<string, string> = { chest: 'Truhe', shrine: 'Schrein', cursed_shrine: 'Verfluchter Schrein', blood_altar: 'Blutaltar', campfire: 'Lagerfeuer', exit_portal: 'Portal', firebowl: 'Feuerschale', signal_fire: 'Signalfeuer', ice_door: 'Vereiste Tür', merchant: 'Händler', lore: 'Schriftstück', resource: 'Rohstoff', landing: 'Landeplatz', building: 'Gebäude', keepsake: 'Holzschild', portal: 'Portal', quest: 'Auftragsstück', tunnel: 'Gang', lost_soul: 'Verlorene Seele', cat: 'Kater', npc: 'Bewohner' };
 
@@ -56,7 +59,7 @@ export default (kit: Kit): AnimPart => {
   const list = all.map(infoOf), label = (key: string): string => { if (GESTURES[key]) return GESTURES[key]!; const n = key.slice(key.indexOf(':') + 1); if (key.startsWith('act:')) { const [id, slip] = n.split(':') as [string, string?], name = Abilities.find(id)?.name ?? SCENES[id] ?? id.replace(/^at_/, '').replace(/_/g, ' '); return slip ? `${name}, Einschub ${CLIPS[slip as never] ?? slip}` : name; } return CLIPS[n as never] ?? CLIPS[key as never] ?? key; };
   const read = (id: string, m: FigureModel) => { const l = movesOf(m, abilitiesOf(id)).map((x): MoveInfo => ({ key: x.key, kind: x.kind, name: label(x.key), takes: Math.max(1, x.takes.length) })); known.set(id, l); return l; };
   const look = (id: string, weapon?: string): FigureLook | null => { const cls = Classes.find(id); if (cls) return { weapon: (weapon ?? cls.weapons[0]!.type) as FigureLook['weapon'], armorTier: 2, weaponTier: 2, tint: cls.color } as FigureLook; const c = Companions.find(id); return c?.look ?? null; };
-  const plan = (id: string): FigureModel | null => { const make = HERO_MODELS[id] ?? MODELS[id]; return make ? make(look(id) ?? { weapon: 'none', armorTier: 1, weaponTier: 1, tint: '#5a3fa0' } as FigureLook, 0.2) : null; };
+  const plan = (id: string): FigureModel | null => { const make = HERO_MODELS[id] ?? MODELS[id]; return make ? make(look(id) ?? BARE_LOOK, 0.2) : null; };
   /** Erfasst eine Figur am kleinsten Bauplan; das Netz wird gleich wieder verworfen. */
   const moves = (id: string): MoveInfo[] | null => { const have = known.get(id); if (have) return have; if (!figureReady(id)) { if (packFailed(id)) throw new Error('Das Paket dieser Figur ließ sich nicht laden.'); return null; } const m = plan(id); if (!m) return null; const l = read(id, m); m.geometry.dispose(); return l; };
 
@@ -104,6 +107,7 @@ export default (kit: Kit): AnimPart => {
     get showing() { return showing; }, get playing() { return playing; }, get loop() { return loop; }, set loop(x) { loop = x; }, get speed() { return speed; }, set speed(x) { speed = Math.min(4, Math.max(0.05, x)); }, get t() { return subject?.t ?? objT; },
     async open(figure, weapon) {
       const info = list.find((f) => f.id === figure); if (!info) throw new Error(`Die Figur „${figure}“ gibt es nicht.`); for (let i = 0; !figureReady(figure); i++) { if (packFailed(figure) || i > 400) throw new Error('Das Paket dieser Figur ließ sich nicht laden.'); await new Promise((r) => setTimeout(r, 50)); }
+      /* Erst mit der Modelldatei stimmt das Skelett: Vorher stünde der grobe Bauplan da, und Umwandeln tastete falsche Maße ab. Kommt sie nicht, gilt der Bauplan. */ const files = filesOfFigure(figure, look(figure, weapon) ?? BARE_LOOK); for (let i = 0; i < 240 && !files.map(importedSettled).every(Boolean); i++) await new Promise((r) => setTimeout(r, 50));
       const cls = Classes.find(figure), foe = Enemies.find(figure), boss = !!(foe?.boss || foe?.midboss) || figure.startsWith('cap_'), base = { kind: cls ? 'player' : foe ? 'enemy' : 'companion', team: foe ? 'foes' : 'heroes', defId: figure, look: look(figure, weapon), scale: foe?.scale ?? 1, boss: boss ? { id: figure, phase: 1, phases: 3, transition: 0 } : null } as unknown as Partial<Actor>, made = createFigure({ ...base, id: 0, elite: [], statuses: [] } as unknown as Actor, (kit.render as unknown as { q: never }).q); if (!(made instanceof RiggedFigure)) throw new Error('Diese Figur hat kein Skelett.');
       drop(); stage.add(made.root); made.root.position.set(0, 0, 0); made.root.rotation.y = 0; made.root.visible = true; const s = (base.scale ?? 1) * (made.model.size ?? 1); const fresh = !stage.open || showing?.figure !== figure;
       make(made, base, { figure, name: info.name, where: 'stage', actor: null, weapon: cls ? (base.look as FigureLook).weapon : null, weapons: cls ? [...CLASS_WEAPONS[cls.id]] as WeaponType[] : [] }); if (!known.has(figure)) read(figure, made.model); show('idle', 0); { const box = new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, made.model.height * 0.9 * s, 0.3)), tip = made.model.tip; made.S.p.forEach((x) => box.expandByPoint(v.copy(x).multiplyScalar(s))); if (tip) box.expandByPoint(made.socket('weaponTip', v)); stage.fit(box); } stage.enter(); if (fresh) stage.frame();
