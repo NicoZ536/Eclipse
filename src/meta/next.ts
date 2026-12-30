@@ -4,7 +4,7 @@ import { BUILDING_IDS, CAPTAIN_IDS, DIFFICULTY_IDS, EXPEDITION_REGIONS, SMITH_ID
 import type { CharacterSave, ProfileSave } from '../contracts/meta';
 import { findSpecial } from '../data/specials';
 import { Regions } from '../sim/registry';
-import { specialShown } from './aside';
+import { specialShown, wonOn } from './aside';
 import { chapterView } from './chapters';
 import { LEG } from '../data/chain';
 import { DOORS } from '../data/doors';
@@ -41,7 +41,7 @@ export function onward(p: ProfileSave, c: CharacterSave): NextStep | null {
     if (LIGHT_READY && !unlockedRegions.includes('lightsands')) return { kind: 'region', icon: 'flag', title: 'Jorid wartet auf dich', text: 'Du hast alle Glieder vom Jagdbrett. Jetzt weiß sie, wohin der letzte Hauptmann geflohen ist.' };
   }
   for (const r of EXPEDITION_REGIONS) {
-    if (!REGION_GATE[r] || !unlockedRegions.includes(r)) continue; const boss = Regions.get(r).boss; if (boss && !bosses[boss]) return place(c, r, 'Besiege den Boss.');
+    if (!REGION_GATE[r] || !unlockedRegions.includes(r)) continue; const boss = Regions.get(r).boss; if (boss && !wonOn(p, r)) return place(c, r, 'Besiege den Boss.');
     const chain = r === 'skychain' ? chapterView(p, r) : null; if (chain?.step) return { kind: 'region', icon: chain.step.due ? 'flag' : 'map', title: chain.step.name, text: chain.step.due ? `${LURE.skychain} Wartet am Portal unter „Die Kette hinauf“ auf dich. Empfohlen: Level ${chain.offers[0]!.spec.level}.` : `Noch ${chain.need - chain.free === 1 ? 'ein Auftrag' : `${chain.need - chain.free} Aufträge`} im Gebiet „Die Kette hinauf“, dann geht es damit weiter.` };
     if (r === 'skychain' && SMITH_IDS.some((s) => !has(`boss_${s}`))) return place(c, r, climbOf(p).best < LEG ? 'Steige bis zum ersten Rastplatz.' : 'Steige weiter, bis du beide Schmiede besiegt hast.');
   }
@@ -50,7 +50,7 @@ export function onward(p: ProfileSave, c: CharacterSave): NextStep | null {
 }
 function road(p: ProfileSave, c: CharacterSave): NextStep | null {
   const wait = waitingHere(p); if (wait) return { kind: 'region', icon: 'map', title: 'Ein neues Gebiet', text: `Öffnet sich ab Level ${wait.from}.` };
-  const id = EXPEDITION_REGIONS.find((r) => p.story.unlockedRegions.includes(r) && !!Regions.get(r).boss && !p.story.bosses[Regions.get(r).boss!]);
+  const id = EXPEDITION_REGIONS.find((r) => p.story.unlockedRegions.includes(r) && !!Regions.get(r).boss && !wonOn(p, r));
   const v = id && chapterView(p, id); if (v?.step) return { kind: 'region', icon: v.step.due ? 'flag' : 'map', title: v.step.name, text: v.step.due ? `Wartet am Portal auf dich. Empfohlen: Level ${v.offers[0]!.spec.level}.` : `Noch ${v.need - v.free === 1 ? 'ein Auftrag' : `${v.need - v.free} Aufträge`}, dann geht es damit weiter.` };
   const on = onward(p, c); if (on) return on;
   if (id) { const r = Regions.get(id); return { kind: 'region', icon: 'map', title: r.name, text: `Besiege den Boss. Empfohlen: Level ${r.level}${c.level < r.level ? `, du bist Level ${c.level}` : ''}.` }; }

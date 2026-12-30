@@ -26,6 +26,7 @@ export interface NpcDef {
   id: string; name: string; role: string;
   talks: TalkDef[]; /** kurze Alltagszeilen, wenn nichts Neues ansteht */ idle: TalkLine[];
   /** Beschriftung zum Verlassen der Alltagszeile */ bye: string;
+  /** nur Inhaltspaket: Bewohner, dessen Gestalt und Stimme er hat, und sein Laden */ figure?: string; voice?: string; shop?: string;
 }
 
 export const BOSS_FLAG = {

@@ -29,6 +29,9 @@ export const questsOf = (c: ChapterDef): QuestText[] => [...c.stages.map((s) => 
 /** Die Jagden gehören zu keinem Gebiet, sie hängen am Jagdbrett (meta/board). */
 const TEXTS = new Map([...Object.values(CHAPTERS).flatMap(questsOf), ...(HUNTS_READY ? HUNT_QUESTS : [])].map((q) => [q.id, q]));
 export const questText = (id: string): QuestText | undefined => TEXTS.get(id);
+/** Eigene Aufträge des Inhaltspakets kommen dazu und gehen wieder (src/pack/sim/quests) */
+export const enterQuest = (q: QuestText): void => { TEXTS.set(q.id, q); }, dropQuest = (id: string): void => { TEXTS.delete(id); };
+/** Auftrag, dessen Szenen und Höhepunkte gelten: bei Kopien das Vorbild */ export const rootQuest = (id: string): string => TEXTS.get(id)?.root ?? id;
 /** Kapitel, zu dem ein Auftrag gehört; er kann in einem früheren Gebiet spielen. */
 export const chapterOf = (id: string): ChapterId | undefined => Object.values(CHAPTERS).find((c) => questsOf(c).some((q) => q.id === id))?.region;
 /** Der letzte Auftrag eines Kapitels: sein Boss, bei den Türen das Jägerhaus */

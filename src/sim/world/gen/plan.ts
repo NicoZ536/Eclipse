@@ -29,6 +29,7 @@ export function makePlan(layout: Layout, rng: Rng, style: 'organic' | 'ortho' | 
     });
   });
   for (const r of rng.shuffle(rooms.filter((o) => o.slot === 'side'))) r.type = sides.shift() ?? 'treasure';
+  /* Eigene Gebiete bestimmen ihre Nebenräume selbst (gen/lands) */ if (layout.types) for (const k in layout.types) byKey[k]!.type = layout.types[k]!;
   const links: GenLink[] = layout.links.split(' ').map((s) => {
     const a = byKey[s[0]!]!, b = byKey[s[2]!]!, kind = s[1] === '-' || s[1] === '=' ? 'main' : s[1] === '~' ? 'side' : 'secret';
     a.links.push(b.id); b.links.push(a.id);

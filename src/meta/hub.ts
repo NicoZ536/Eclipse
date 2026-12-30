@@ -17,7 +17,7 @@ import { elementsOf, wantsOf } from './setup';
 export const MAX_BUILDING = 3;
 export const BUILDING_NAME: Record<BuildingId, string> = { smithy: 'Schmiede', archive: 'Archiv', sanctuary: 'Heiligtum', market: 'Händler', training: 'Trainingsplatz', portal: 'Portal' };
 /** Grundkosten; das Tempo setzt data/pace.ts. */
-const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
+export const BUILDING_COST: Record<BuildingId, [Cost, Cost, Cost]> = {
   smithy: [{ gold: 600, moonwood: 20 }, { gold: 2000, essence: 120, valtherite: 35, moonwood: 30 }, { gold: 5000, essence: 350, emberglass: 45, shards: 30 }],
   archive: [{ gold: 450, essence: 60, moonwood: 15 }, { gold: 1600, essence: 180, valtherite: 25, tidepearl: 20 }, { gold: 4200, essence: 450, voidcore: 20, shards: 25 }],
   sanctuary: [{ gold: 450, essence: 90, moonwood: 15 }, { gold: 1500, essence: 220, tidepearl: 35 }, { gold: 4000, essence: 550, emberglass: 25, shards: 30 }],

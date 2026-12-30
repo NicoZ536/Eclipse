@@ -1,5 +1,5 @@
 /** Archiv: Lehren als Buchrücken im Regal, Aufzeichnungen als Blätter, die Geschichte, Synergien als Rezepte und das Bestiarium. */
-import { knownRegions, specialShown } from '../../meta/aside';
+import { knownRegions, specialShown, wonOn } from '../../meta/aside';
 import { EXPEDITION_REGIONS, STORY_REGIONS, type RegionId } from '../../contracts/ids';
 import { SPECIALS } from '../../data/specials';
 import { abilityCost, canAfford, entryHint, learnables, learnBlock, unlockAbility, type Learnable } from '../../meta/actions';
@@ -55,7 +55,7 @@ export function archivePanel(ui: Ui, arg?: string): View {
   const chronicle = () => {
     const p = app.profile, s = p.story, seen = visions(p);
     return { cls: 'story', list: h('div.lib-story.scroll', { 'data-keep': 'story', tabindex: '0' }, knownRegions(p).map((id, i) => {
-      const r = Regions.find(id); if (!r) return null; const open = s.unlockedRegions.includes(id), foe = r.boss ? Enemies.find(r.boss) : null, won = r.boss ? s.bosses[r.boss] : undefined, face = r.boss ? portraitUrl(r.boss) : undefined;
+      const r = Regions.find(id); if (!r) return null; const open = s.unlockedRegions.includes(id), foe = r.boss ? Enemies.find(r.boss) : null, won = wonOn(app.profile, id), face = r.boss ? portraitUrl(r.boss) : undefined;
       if (!open) return h('section.lib-chapter.blank', h('div.lib-land', h('b', ['I', 'II', 'III', 'IV', 'V'][i] ?? 'Nebenweg')), h('div', h('h3', 'Noch ungeschrieben'), h('p.lib-hint', icon('lock'), entryHint(p, id, 'wanderer') ?? 'Hier warst du noch nicht.')));
       return h('section.lib-chapter', { class: won ? 'won' : '' }, h('div.lib-land', { html: vignetteSvg(id, true) }, h('b', ['I', 'II', 'III', 'IV', 'V'][i] ?? 'Nebenweg')), h('div', h('h3', r.name), h('p.dim', r.subtitle), h('p', r.desc)),
         h('div.lib-fall', face ? (won ? portrait(r.boss!, '', true) : shade(r.boss!)) : null, won && foe ? h('p', h('b', `${asSubject(foe.name)} ist gefallen.`), foe.boss?.epitaph ? ` ${foe.boss.epitaph}` : '', h('small', `Schon besiegt auf: ${DIFFICULTY_NAME[won]}`)) : h('p.dim', 'Den Boss dieses Gebiets hast du noch nicht besiegt.')));

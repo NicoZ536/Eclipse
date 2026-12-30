@@ -1,5 +1,6 @@
 /** Entscheidungshilfen der Reisekarte. Reine Funktionen. */
 import { EXPEDITION_REGIONS, type RegionId } from '../../../contracts/ids';
+import { wonOn } from '../../../meta/aside';
 import type { ProfileSave } from '../../../contracts/meta';
 import { pace } from '../../../data/pace';
 import { Regions } from '../../../sim/registry';
@@ -22,5 +23,5 @@ export function difficultyNotes(d: { hp: number; dmg: number; level: number; rew
 }
 /** Vorauswahl: das erste offene, noch nicht bezwungene Gebiet, sonst das zuletzt geöffnete. */
 export function startRegion(p: ProfileSave): RegionId {
-  const open = EXPEDITION_REGIONS.filter((r) => p.story.unlockedRegions.includes(r)), fresh = open.find((r) => { const b = Regions.find(r)?.boss; return b && !p.story.bosses[b]; }); return fresh ?? open[open.length - 1] ?? EXPEDITION_REGIONS[0]!;
+  const open = EXPEDITION_REGIONS.filter((r) => p.story.unlockedRegions.includes(r)), fresh = open.find((r) => !!Regions.find(r)?.boss && !wonOn(p, r)); return fresh ?? open[open.length - 1] ?? EXPEDITION_REGIONS[0]!;
 }

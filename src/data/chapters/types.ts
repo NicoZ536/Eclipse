@@ -50,6 +50,7 @@ export interface QuestText {
   /** Meldung nach jedem Teil; fehlt eine, gilt die letzte */ found: string[];
   /** Ziel nach dem letzten Teil, falls noch etwas zu tun ist */ then?: string;
   /** Meldung, wenn der Auftrag erfüllt ist */ won: string;
+  /** nur Inhaltspaket: Gebiet, in dem er spielt, wenn sein Schauplatz es nicht sagt */ at?: RegionId; /** Kopie eines Auftrags des Spiels: Szenen, Kleidung und Höhepunkte kommen von dort */ root?: string;
 }
 /** Kleine Belohnung mit Nutzen für einen geschafften Abschnitt. Gespeichert wird nichts: Es gilt, sobald der Merker `done_<schritt>` im Aufbau des Helden steht, und die Regel des Gebiets fragt danach. */
 export interface StagePerk { icon: string; name: string; /** Wirkung in einem Satz, mit „du“ */ text: string }

@@ -245,7 +245,7 @@ export interface MapSpec { regionId: RegionId; seed: number; difficulty: Difficu
 // ---------------------------------------------------------------- Aufträge
 
 /** Auftragsarten, jede mit eigenem Ziel und eigenem Ende: Spuren suchen, Gefangene befreien, Siegel brechen, Jagd, Geleit, Feuer halten, Bergen, Dunkle Stunde, Boss */
-export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain' | /** Licht fangen, nur in der Wüste */ 'light' | /** Lotsenfahrt im Nebelmeer: Boote am Seil in den Hafen bringen */ 'pilot' | /** Der Glocke nach, nur in der Unterstadt */ 'bell' | /** Morgenzug, nur im Land im Morgen */ 'dawn';
+export type QuestKind = 'traces' | 'free' | 'seals' | 'hunt' | 'escort' | 'hold' | 'salvage' | 'dark' | 'boss' | /** Schlittenzug, nur im Schnee */ 'sled' | /** Weg zu einer vereisten Tür, dahinter der Wärter */ 'door' | /** Jagd auf einen Hauptmann vom Jagdbrett */ 'captain' | /** Licht fangen, nur in der Wüste */ 'light' | /** Lotsenfahrt im Nebelmeer: Boote am Seil in den Hafen bringen */ 'pilot' | /** Der Glocke nach, nur in der Unterstadt */ 'bell' | /** Morgenzug, nur im Land im Morgen */ 'dawn' | /** eigener Auftrag aus dem Inhaltspaket: eine Kette von Schritten (src/pack/sim/story/quest) */ 'own';
 /** Ein Auftrag, wie er aufbricht. Klein und JSON-fähig; Texte stehen unter `id` in data/chapters. */
 export interface QuestSpec {
   /** z. B. `woods.fog` */ id: string; kind: QuestKind;
@@ -351,7 +351,7 @@ export interface DialogSpec {
   options: DialogOption[];
 }
 
-export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor' | /** Altar der vier Wege */ 'altar';
+export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor' | /** Altar der vier Wege */ 'altar' | /** Laden aus dem Inhaltspaket (src/data/shops) */ `shop:${string}`;
 
 /** Von der Simulation ausgelöste Ereignisse für Effekte, Audio, UI und Netz. Müssen JSON-fähig und klein bleiben. */
 export type SimEvent =

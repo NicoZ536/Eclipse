@@ -1,5 +1,5 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
-import { regionKnown } from '../../meta/aside';
+import { regionKnown, wonOn } from '../../meta/aside';
 import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
 import { dayOf, LEG } from '../../data/chain';
 import { climbOf } from '../../meta/climb';
@@ -48,7 +48,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const where = () => doorOffer()?.region ?? (climbing(region) || (huntSpec(app.profile, region) && !roams.has(region)) ? region : offer()?.region ?? region);
   /** Schon beim Wählen lädt der erste Kampf dieses Gebiets */
   const aim = () => { if (doorOffer() || canEnter(app.profile, region, diff)) app.aim?.(where(), quest()); };
-  const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => { const b = bossOf(r); return b ? app.profile.story.bosses[b] : undefined; };
+  const isOpen = (r: RegionId) => app.profile.story.unlockedRegions.includes(r), bossOf = (r: RegionId) => Regions.find(r)?.boss ?? null, beatenOn = (r: RegionId) => wonOn(app.profile, r);
   const beaten = () => GOALS.filter((r) => beatenOn(r));
   const march = () => setHtml(trail, trailSvg(sheet, { open: GOALS.filter(isOpen), beaten: beaten(), target: region, miles: milestones(app.profile) }));
   const choose = (r: Goal) => { ui.audio.ui(r === region ? 'click' : 'ui_travel'); if (r !== region) { region = r; if (!canEnter(app.profile, r, diff)) diff = 'wanderer'; aim(); march(); } view.pick(r); };
