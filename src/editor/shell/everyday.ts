@@ -8,6 +8,7 @@ const WAYS: readonly Way[] = [
   { label: 'Was ist das? Hilfe zum Bedienelement', note: 'Anklicken und erklären lassen', icon: 'info', words: 'hilfe erklärung bedeutung fragezeichen help tooltip', run: 'help.what' },
   { label: 'Ebenen: ausblenden und sperren', note: 'Viele Objekte gemeinsam schalten; Menü Objekt › Ebenen', icon: 'folder', words: 'layer ebene sperre schloss verstecken ausblenden gruppe', run: 'layer.new' },
   { label: 'Vorlage aus der Auswahl machen', note: 'Oft setzen, an allen Stellen zugleich ändern', icon: 'copy', words: 'prefab baustein vorlage kopieren verbunden überall ändern', open: 'templates' },
+  { label: 'Lichtstimmung für einen Raum', note: 'Licht einstellen, das beim Betreten einblendet', icon: 'light', words: 'raumlicht beleuchtung stimmung atmosphäre raum farbe nebel dunkel', run: 'world.roomAir' },
   { label: 'Prüfszene merken', note: 'Die ganze Lage sichern und jederzeit dorthin zurück', icon: 'pin', words: 'prüfszene testszene bookmark lesezeichen schnellspeichern quicksave zustand sichern', run: 'state.capture' },
   { label: 'Gemerkte Prüfszenen', note: 'Alle Testzustände ansehen und laden', icon: 'pin', words: 'prüfszene testszene laden zustand schnellplatz', open: 'states' },
   { label: 'Gegner aus Bausteinen bauen', note: 'Neue Art aus Körper, Werten, Verhalten und Fähigkeiten', icon: 'enemy', words: 'monster neu eigener gegner boss erstellen baukasten verhalten', open: 'ai', tab: 'kinds' },
