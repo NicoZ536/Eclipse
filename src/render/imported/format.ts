@@ -2,6 +2,7 @@
  * Dateiformat der umgewandelten Modelle (`.bin`), geschrieben von tools/modelle/schreiben.ts. Aufbau: Kennung, Länge der Kopfdaten (JSON), Kopfdaten, dann je Feld Länge und Bytes.
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
+import { finishSteps, type Steps } from '../figures/core/tables';
 import type { Tone } from '../../data/items/looks/solids';
 import type { MoveKind } from '../core/move';
 import type { Fit } from './fit';
@@ -178,8 +179,14 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
 }
 /** Zerlegte Figuren: Orte an derselben Stelle zählen als einer, sonst sähe man die Schnittlinie an der Schattierung */
 export function sharedPlaces(position: ArrayLike<number>, place: ArrayLike<number>): Uint32Array {
-  const known = new Map<string, number>(), out = new Uint32Array(place.length);
-  for (let v = 0; v < out.length; v++) { const key = `${position[v * 3]},${position[v * 3 + 1]},${position[v * 3 + 2]}`; let p = known.get(key); if (p === undefined) known.set(key, (p = place[v]!)); out[v] = p; }
+  // Streutabelle über die Werte selbst: Ein Text je Punkt als Schlüssel kostete das Zehnfache
+  const n = place.length, out = new Uint32Array(n), size = 1 << Math.max(4, 33 - Math.clz32(n)), first = new Int32Array(size).fill(-1), f = new Float32Array(3), bits = new Int32Array(f.buffer);
+  for (let v = 0; v < n; v++) {
+    const x = position[v * 3]!, y = position[v * 3 + 1]!, z = position[v * 3 + 2]!; f[0] = x + 0; f[1] = y + 0; f[2] = z + 0; /* −0 zählt wie 0 */
+    let h = Math.imul(Math.imul(bits[0]!, 73856093) ^ Math.imul(bits[1]!, 19349663) ^ Math.imul(bits[2]!, 83492791), 0x9e3779b1); h = (h ^ (h >>> 15)) & (size - 1);
+    let u = first[h]!; while (u >= 0 && (position[u * 3] !== x || position[u * 3 + 1] !== y || position[u * 3 + 2] !== z)) { h = (h + 1) & (size - 1); u = first[h]!; }
+    if (u < 0) { first[h] = v; out[v] = place[v]!; } else out[v] = place[u]!;
+  }
   return out;
 }
 /** Ort je Punkt: 0 = der nächste neue, sonst so viele zurück */
@@ -231,7 +238,9 @@ function parted(lists: MeshData['lists'], look: Uint16Array, looks: readonly Loo
 }
 
 /** Liest eine Datei; wirft bei allem, was nicht stimmt, damit das bisherige Modell einspringt. */
-export function decodeModel(buffer: ArrayBuffer): MeshData {
+export const decodeModel = (buffer: ArrayBuffer): MeshData => finishSteps(decodeSteps(buffer));
+/** Dasselbe in Schritten: Große Körper für Nahaufnahmen brauchen sonst bis zu 70 ms am Stück. */
+export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
   const view = new DataView(buffer);
   if (buffer.byteLength < 8 || view.getUint32(0, true) !== MAGIC) throw new Error('Modelldatei: unbekanntes Format');
   const headBytes = view.getUint32(4, true);
@@ -249,15 +258,16 @@ export function decodeModel(buffer: ArrayBuffer): MeshData {
   for (const [name, size] of [['shade', places], ['thick', places]] as const) if (fields[name].length !== size) throw new Error(`Modelldatei: Feld ${name}`);
   const fresh = { n: 0 }, far = readTriangles(fields.far, fresh), mid = readTriangles(fields.mid, fresh), near = readTriangles(fields.near, fresh);
   for (const list of [far, mid, near]) for (const v of list) if (v >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
-  const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
-  const position = spread(readDeltas(fields.position, places, 3, head.step, head.origin), 3, place), looks = new VarReader(fields.look), look = Uint16Array.from({ length: n }, () => looks.unsigned()), hatch = new Float32Array(n * 2);
+  yield; const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
+  yield; const position = spread(readDeltas(fields.position, places, 3, head.step, head.origin), 3, place), looks = new VarReader(fields.look), look = Uint16Array.from({ length: n }, () => looks.unsigned()), hatch = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     const l = head.looks[look[i]!], chart = l && head.charts[l.chart];
     if (!chart) throw new Error('Modelldatei: Punkt ohne Farbfläche');
     hatch.set(onChart(chart, !!l.back, position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!), i * 2);
   }
+  yield; const home = head.cuts ? sharedPlaces(position, place) : place; yield; const normal = pointNormals(position, home, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)); yield;
   return {
-    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal: pointNormals(position, head.cuts ? sharedPlaces(position, place) : place, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)),
+    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal,
     position, hatch,
     skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), ...parted([near, mid, far], look, head.looks),
   };

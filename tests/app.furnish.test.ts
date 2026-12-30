@@ -11,3 +11,7 @@ it('der Requisitenhelfer lädt schon, während die Karte entsteht, und bekommt s
   packOf.mockReturnValue(pack); charts.landed(); tick(); expect(jobs.length).toBe(1); expect(jobs[0]!.map).toBe(pack); expect(packOf.mock.lastCall![0]).toEqual(jobs[0]!.spec); tick(); expect(jobs.length).toBe(1);
   done[0]!(); tick(); expect(jobs.length, 'nach dem ersten kommt das nächste Gebiet an die Reihe').toBe(2); charts.landed(); tick(); expect(jobs.length, 'ohne Bedarf löst eine Karte nichts aus').toBe(2); vi.restoreAllMocks();
 });
+it('während die Zuflucht entsteht, bleibt liegen, was der Helfer für sie schon fertig hat', () => {
+  const a = make(); a.profile.story.flags.prolog_done = 1; a.profile.story.flags.film_seen = 1; const kept: string[][] = []; a.render.perf = { tier: 'low' }; a.props = { busy: false, off: false, has: () => true, focus(r: string[]) { kept.push(r); }, settle() {}, stop() {}, wake() {}, build() {} };
+  const busy = vi.spyOn(a.loader, 'busy', 'get').mockReturnValue(true); a.scout(); expect(kept).toEqual([]); busy.mockReturnValue(false); a.scout(); expect(kept.length).toBe(1); vi.restoreAllMocks();
+});

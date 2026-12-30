@@ -24,7 +24,7 @@ import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
 import { MAKER_MS, chartReady, chartSoon, charts, folk, laterEvents, moments, outlines } from './charts';
 import { PropsAhead } from './props';
-import { waitFor } from '../render/figures/core/tables';
+import { meanwhile, waitFor } from '../render/figures/core/tables';
 import { Loader, STILL, type LoadSteps } from './loading';
 import { Line, browserLineEnv, type LineEnv } from '../net/Line';
 import { ClientSession } from '../net/ClientSession';
@@ -148,7 +148,7 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
-    outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
+    outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character && !this.loader.busy /* dann gehört die Leitung dem Ort, der gerade entsteht; am Feuer kommen sie sofort nach */ ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); if (this.loader.busy && !first) return; /* Die Zuflucht entsteht schon: Fertiges bleibt für sie liegen, neu begonnen würde es nur abgebrochen */ return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals);
   }
@@ -167,7 +167,9 @@ export class App implements AppApi {
   // ---- Sitzungen
   private setSession(s: null) { this.bound = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
-  private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* this.charted(spec); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
+  private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* meanwhile(this.charted(spec), this.expecting(spec.regionId)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
+  /** Während die Karte entsteht: erst die Spielwelt, von der alles abhängt, dann Dateien, die dieser Ort sicher braucht. Alle zugleich nähmen dem Kartenhelfer die Leitung weg. */
+  private *expecting(r: RegionId): LoadSteps { if (this.render.prepare) yield* this.render.prepare(); folk.fetch(); this.render.expect?.(r); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
   private *charted(spec: MapSpec): LoadSteps { charts.want(spec); yield* waitFor(() => charts.has(spec) || charts.off, CHART_MS); yield* waitFor(() => chartReady(spec), MAKER_MS); }
   /** Solange ein Film läuft, eilt nichts: Erst steht seine eigene Bühne (beide teilen sich Probefiguren und Hauptfaden), dann baut der Helfer die Requisiten fertig. */
@@ -643,7 +645,7 @@ export class App implements AppApi {
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
-    this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
+    this.audio.lend?.(this.loader.busy); this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
     if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ this.scout(); }
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }
   }

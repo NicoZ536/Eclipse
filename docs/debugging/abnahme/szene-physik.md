@@ -145,6 +145,47 @@ S: felder setzt jedes Feld jeder Objektart, prüft die Übernahme und nimmt es g
 - **Schwebende Fenster:** Der erste Klick in ein hinteres Fenster ging verloren.
 - **Neues Objekt** zeigt seine Eigenschaften auch dann, wenn der Inspektor verdeckt war. „Eigenschaften zeigen“ im Kontextmenü holt ihn jederzeit.
 
+## Aufstellen aus „Dateien“ (Runde 3)
+
+Bis hierher stand Gezogenes nur in der laufenden Welt und war nach dem Neustart fort. Jetzt gehört es zum Projekt.
+
+| Was | Ergebnis | Beleg |
+|---|---|---|
+| Requisite, Gegner, Partikelbild, Dauerklang, kurzer Klang | Objekt an der Stelle des Loslassens, gewählt, genau ein Schritt; Rückgängig und Wiederholen; da nach Neustart und nach Speichern und Neuladen | `editor-szene.mjs dateien` |
+| Kurzer Klang | kehrt in seinem Abstand wieder | `editor-szene.mjs dateien` |
+| Begleiter | steht da, bleibt bis zum Neustart wie im KI-Fenster und sagt es; das Projekt bleibt unberührt | `editor-szene.mjs dateien` |
+| Partikelbild ohne passende Quelle | Begründung im Bild, keine Änderung | `editor-szene.mjs dateien` |
+| Eigenes Modell (GLB) | umgerechnet, sichtbar, hält auf; Rückgängig nimmt Objekt und umgerechnete Datei zugleich; da nach Neuladen, samt Netz | `editor-szene.mjs eigene` |
+| Eigener Klang | klingt an seiner Stelle, da nach Neuladen | `editor-szene.mjs eigene` |
+| Eigenes Bild | liegt auf dem Material unter dem Zeiger, jetzt ein Schritt statt zwei, da nach Neuladen | `editor-szene.mjs eigene` |
+| Ablehnungen, Maße, Verweise, Dateien fürs Inhaltspaket | wie in der Tabelle von `klang-assets.md` | `tests/editor.aufstellen.test.ts` |
+| Ziehen im Lauf von K2 | grün, auch „Rückgängig nimmt sie fort“ | `editor-klang-assets.mjs ziehen` |
+
+Weitere Lücken gleicher Art, beim Suchen gefunden:
+
+- **Gegner der Karte** verschieben, löschen, verdoppeln oder einfügen wirkte ohne Hinweis nur bis zum Neustart. Jetzt sagt es eine Meldung, und der Inspektor trägt „Fest auf der Karte behalten“.
+- **Bild auf ein Material der Katzen:** Die Sperre griff, trotzdem meldete der Editor Erfolg und legte das Bild ins Projekt. Beides ist behoben.
+- Schon richtig: Palette, Gelände, Luft, Licht, Benutzbares und Räume schreiben ins Projekt; KI- und Physik-Fenster fragen, ob etwas bleiben soll; Cheats und Werte des Wanderers stehen im Verlauf als „Sandkasten“.
+
+### Inhaltspaket im normalen Spiel
+
+Ein Projekt mit eigenem Modell, eigenem Klang und Lagerfeuer in der Zuflucht wurde in einer getrennten Arbeitskopie mit `npm run editor:einspielen` eingespielt und das Spiel ohne Editor gestartet (Entwicklungsserver, allein). Dabei fiel ein schwerer Fehler auf:
+
+- **Eigene Objekte fehlten im normalen Spiel.** Die Karte baut dort ein Hintergrund-Helfer, auf den Hauptfaden kommt eine Kopie. Spawnpunkte, Auslöser, Grundkörper, Scheinwerfer, Partikel, Klangquellen, Schalter und Räume samt ihren Begegnungen waren nur neben dem Original gemerkt und gingen dabei verloren; Requisiten blieben. Jetzt reisen sie in der Karte mit (`sim/scene/place.ts`).
+- **Körperregeln aus dem Physik-Fenster** gingen auf demselben Weg verloren und entstehen jetzt an der Kopie neu (`sim/physics.ts`).
+
+Danach stehen Modell, Körper und Feuer in der Zuflucht, der eigene Klang läuft. Gesichert mit Tests, die die Karte kopieren wie der Helfer (`pack.scene.test.ts`, `pack.physik-ki.test.ts`). Nicht geprüft: dasselbe Paket in einer Gruppe über den Spielserver und auf dem ausgelieferten Server.
+
+### Läufe zu Runde 3
+
+- `editor-szene.mjs`: alle 23 Teile grün, dazu `editor-physik-ki.mjs` in allen 3 Teilen, `editor-klang-assets.mjs ziehen` und `editor-abnahme-gestalten.mjs ziehen bilder`.
+- `bauprobe` ist allein gestartet vollständig grün. Laufen auf dem Prüfrechner andere Läufe daneben, scheitert sie gelegentlich an der Truhe: Die Figur kommt bei wenigen Bildern je Sekunde nicht rechtzeitig an.
+- `tests/editor.*`, `tests/pack.*`, `tests/app.*`: 55 Dateien, 844 Tests grün; Typprüfung und `npm run build` ohne Fehler.
+
+### Nebenbei behoben
+
+- **Strg+Z nach Enter in einem Zahlenfeld** tat seit Runde 2 nichts Sichtbares: Der Fokus blieb im Feld, und die Taste gehörte dem Browser. Jetzt nimmt sie den Schritt zurück; beim Tippen bleibt sie beim Feld (`core/keys.ts`).
+
 ## Grenzen
 
 - Requisiten und Figuren kennt das Spiel nur am Boden und mit Drehung um die Hochachse. Andere Achsen sind im Inspektor gesperrt, nicht vorgetäuscht.

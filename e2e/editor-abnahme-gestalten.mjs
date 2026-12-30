@@ -1,4 +1,5 @@
 // Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|bilder|felder|material|start|platz|werte …] (ohne Angabe alle, einzeln lassen sie sich nebeneinander starten; Bilder nach BILDER=, Adresse über URL=)
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -16,7 +17,7 @@ const warte = (ms) => p.waitForTimeout(ms), js = (f, ...a) => p.evaluate(f, ...a
 const bis = async (f, arg, ms = 20000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
 const feld = (id) => p.locator(`[data-panel="${id}"]`), dialog = p.locator('dialog'), abschnitt = (id) => js((id) => window.__editor.project.toJSON().sections[id] ?? {}, id);
 const lauf = async (name, f) => { if (teile.length && !teile.includes(name)) return; console.log(name); const t = Date.now(); try { await f(); } catch (e) { pannen.push(`${name}: ${e.message.slice(0, 300)}`); console.log('  ✗', e.message.slice(0, 300)); await bild(`panne-${name}`); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`); };
-const oeffne = async () => { await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60000 }); };
+const oeffne = async () => { await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60000 }); };
 
 /** Menü oben bis zum Eintrag durchgehen */
 const menue = async (...weg) => { await p.locator('button', { hasText: new RegExp(`^${weg[0]}$`) }).first().click(); for (const w of weg.slice(1, -1)) { await p.locator('.ed-menu button', { hasText: w }).first().hover(); await warte(250); } await p.locator('.ed-menu button', { hasText: weg.at(-1) }).first().click(); await warte(300); };

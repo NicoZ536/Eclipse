@@ -31,7 +31,7 @@ Links Arten und Favoriten (schmal: Auswahlliste), in der Mitte Kacheln oder List
 - **Ersetzen:** *Eigene Datei …*, *Andere aus dem Spiel …* oder Datei auf die Vorschau ziehen. *Original zurück* stellt sie wieder her.
 - **Einführen:** Knopf oder Dateien in das Fenster ziehen. Bilder PNG, JPG, WebP, SVG; Klänge WAV, MP3, OGG, M4A; Modelle GLB; Schriften WOFF2. Höchstens 24 MB je Datei.
 - **GLB:** Ein Dialog zeigt das umgerechnete Modell vor dem Einsetzen und lässt es drehen. Figuren übernehmen Knochen und Bewegungen des bisherigen Modells; am besten passt dieselbe Grundhaltung.
-- **In die Szene:** Kachel ins Bild ziehen oder *In die Szene stellen*. Requisiten und Figuren erscheinen, Klänge und Effekte werden dort ausgelöst.
+- **In die Szene:** Kachel ins Bild ziehen oder *In die Szene stellen* (Kontextmenü, rechte Spalte; bei Requisiten, Figuren und Modellen auch Doppelklick). Es entsteht ein Objekt des Projekts: gewählt, ein Schritt im Verlauf, nach Neustart und Neuladen wieder da. Was nicht bleiben kann, sagt das und nennt den Weg, der bleibt.
 
 ## Aufbau
 
@@ -84,7 +84,24 @@ el.ondragstart = (e) => writeAssets(e.dataTransfer!, [{ kind: 'prop', ref: 'camp
 Textfelder des Inspektors nehmen Verweise ohne weiteres Zutun an.
 
 ### Dauerhaft platzieren (E1)
-Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, item, at) => ref | null)` angemeldete Stellen, dann `ctx.scene.source('scene:')?.paste?.({ asset: item }, at)`. Requisiten und Gegner legt der Szenen-Editor als eigene Objekte an (`create.object`): gespeichert, rückgängig, nach jedem Neustart der Szene da. Begleiter gehören zur Gruppe. Antwortet niemand, steht das Objekt nur in der laufenden Welt, bis die Szene neu beginnt; der Editor sagt das dazu.
+Ablegen im Bild, *In die Szene stellen* und der Befehl `assets.place` gehen denselben Weg: `placeAsset` in `place.ts` fragt die mit `onPlaceAsset((ctx, item, at) => ref | null)` angemeldeten Stellen. Der Szenen-Editor antwortet in `modules/scene/place.ts`.
+
+| Aus „Dateien“ | Auf der Karte |
+|---|---|
+| Requisite | Requisite mit dem Platzbedarf ihrer Art |
+| Gegner, auch Bosse | Spawnpunkt für einen Gegner, Level des Gebiets |
+| Begleiter, Beschworene | leben bis zum Neustart, wie im KI-Fenster; der Editor sagt es |
+| Dauerklang (Datei oder Name) | Klangquelle, durchgehend |
+| Kurzer Klang | Klangquelle, alle 6 s; *Alle* im Inspektor ändert den Abstand |
+| Eigener Klang | Klangquelle, durchgehend, auf seine gemessene Lautheit gebracht |
+| Partikelbild Flamme, Stern, Rauch, Asche, Glühen, Blatt, weicher Schein, Blase | Partikelquelle passender Art; die übrigen Bilder gehören zu Angriffen und werden mit Begründung abgelehnt |
+| Eigenes Modell (GLB) | Grundkörper der Form *Eigenes Modell* in der Größe der Datei; hält Figuren als Quader auf |
+| Modelldatei des Spiels ohne Requisite (Waffe, Gerät) | ebenso, ohne Kopie der Datei |
+| Bild | liegt auf dem Material unter dem Zeiger (Abschnitt `materials`), ein Schritt im Verlauf |
+| Effekt (`fx:`) | erscheint einmal; der Hinweis nennt Partikelquelle und Skript-Baustein als Weg, der bleibt |
+| Musik, Atmosphäre, Stimme, Schrift, Bewegung, Teile benutzbarer Dinge | werden mit Begründung abgelehnt |
+
+Eine GLB wird beim Aufstellen in das Format des Spiels umgerechnet und als zweite Datei „… (aufgestellt)“ abgelegt; Rückgängig nimmt beide zugleich fort. Maße außerhalb von 5 cm bis 60 m gelten als fremdes Maß und kommen auf 2 m. Dateien, die nur auf der Karte stehen, kommen über `neededFiles` ins Inhaltspaket.
 
 Ziele heute: Zeitleisten von Film und Animation (Klang, Effekt, Requisite, Figur), Materialfenster und Flächen der Szene (Bild), Spieloberfläche im Bearbeiten-Betrieb (Bild).
 

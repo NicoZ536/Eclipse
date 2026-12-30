@@ -33,6 +33,7 @@ const late = Object.fromEntries((Object.keys(PACKS) as FigurePack[]).map((p) => 
 /** Paket, das diese Figur bringt; `null`, wenn sie von Anfang an dabei ist */ export const packOf = (id: string): FigurePack | null => HOME.get(id) ?? null;
 /** Es gibt diese Figur, geladen oder nicht */ export const hasFigure = (id: string): boolean => id in MODELS || id in HERO_MODELS || HOME.has(id);
 /** Holt ein Paket, falls es fehlt und kein Abruf läuft. */ export const fetchPack = (p: FigurePack): boolean => !!late[p].fetch();
+/** Ist ihr Bauplan schon geladen? Fragt nur, holt nichts. */ export const packIn = (id: string): boolean => { const p = HOME.get(id); return !p || !!late[p].now; };
 /** Steht der Bauplan dieser Figur bereit? Sonst wird ihr Paket geholt. */ export function figureReady(id: string): boolean { if (id in MODELS) return true; const p = HOME.get(id); return !p || fetchPack(p); }
 /** So lange (ms) darf der Bau einer Figur noch auf ihr Paket warten. Die Frist gilt je Paket: Zehn Figuren eines Pakets, das nicht kommt, warten zusammen nur einmal. */
 const PACK_MS = 20_000, until = new Map<FigurePack, number>();

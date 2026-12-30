@@ -1,7 +1,8 @@
 // Szenen- und Welt-Editor mit echter Maus und Tastatur: node e2e/editor-szene.mjs [Ordner für Bilder] [Teil …]
 // Teile: greifen, auswahl, objekte, benutzbar, raeume, karte, palette, gelaende, luft, regeln, neustart, figuren, verlauf, felder, affe, bruch, ausprobieren, hierarchie, anzeigen, werte, dateien, eigene, bauprobe. Jeder startet seine eigene Seite, alle laufen nebeneinander.
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; const { chromium } = createRequire(import.meta.url)('playwright'); import { glb, maus, spieler, wav } from './editor-hand.mjs';
-const [ordner = `${tmpdir()}/eclipse-editor-szene`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const URL_ = process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig', W = +(process.env.W ?? 1366), H = +(process.env.H ?? 768);
+const [ordner = `${tmpdir()}/eclipse-editor-szene`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const URL_ = RUHIG, W = +(process.env.W ?? 1366), H = +(process.env.H ?? 768);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, good = 0;
 
 /** Schaltet das Zeichnen ab, solange kein Foto entsteht */

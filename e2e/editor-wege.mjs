@@ -1,7 +1,8 @@
 // Spielt jeden der zwölf Wege der Startseite mit echter Maus und Tastatur durch: node e2e/editor-wege.mjs [Weg …] (Bilder nach BILDER=, Adresse über URL=, davor npm run dev)
 // Jeder Schritt tut, was das Kärtchen sagt. Schritte mit einer Frage „getan?“ müssen von selbst weitergehen, die übrigen mit „Weiter“.
+import { MIT_START } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
-const ALLE = ['enemy', 'map', 'film', 'values', 'bug', 'motion', 'sound', 'look', 'logic', 'hud', 'speed', 'duo'], wege = process.argv.length > 2 ? process.argv.slice(2) : ALLE, bilder = process.env.BILDER, URL_ = process.env.URL ?? 'http://127.0.0.1:5173/editor.html'; if (bilder) mkdirSync(bilder, { recursive: true });
+const ALLE = ['enemy', 'map', 'film', 'values', 'bug', 'motion', 'sound', 'look', 'logic', 'hud', 'speed', 'duo'], wege = process.argv.length > 2 ? process.argv.slice(2) : ALLE, bilder = process.env.BILDER, URL_ = MIT_START; if (bilder) mkdirSync(bilder, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let schlecht = 0; const sag = (gut, text) => { if (!gut) schlecht++; console.log(`${gut ? '  ok ' : 'FEHL '} ${text}`); };
 
 async function weg(id) {

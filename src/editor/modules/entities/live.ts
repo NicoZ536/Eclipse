@@ -9,6 +9,7 @@ import type { EntityPart } from './game';
 export interface Mark { locked?: boolean; hidden?: boolean; layer?: string; tags?: string[]; /** Objekt, mit dem sie mitgeht */ parent?: string }
 
 export class Live {
+  /** Während eine Figur zum Spawnpunkt wird: Dann ist sie nicht „fort bis zum Neustart“. */ quiet = false;
   private marks = new Map<string, Mark>(); /** Lage des Elternobjekts im letzten Bild, je Kind */ private seen = new Map<string, { parent: string; at: Transform }>();
   constructor(readonly ctx: Ctx) {
     ctx.game.on('world', () => this.clear()); ctx.game.bus.on('gone', () => this.clear());

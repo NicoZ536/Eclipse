@@ -1,6 +1,6 @@
 import type { World } from '../../sim/World';
 import { renewNav } from '../../sim/ai/nav';
-import { reshape, type PropRule } from '../../sim/colliders';
+import { reshape, rulesOf, type PropRule } from '../../sim/colliders';
 import { PLAIN, RULES, type ClothRule } from '../../sim/rules';
 import type { Applier, SimHost } from '../section';
 import { shape, type PhysicsData } from '../shape/physics';
@@ -18,5 +18,7 @@ export default { shape, mount: ({ registry: { Enemies, Summons } }) => {
       for (const a of world.state.actors) { const was = before?.[a.defId]?.radius ?? usual(a.defId), now = RULES.bodies?.[a.defId]?.radius ?? usual(a.defId); if (was !== now) a.radius *= now / was; }
     },
     map(map) { if (props) { reshape(map, props); renewNav(map); } },
+    /** Vom Kartenhelfer kommt eine Kopie: Das Wegenetz bringt sie passend mit, die Körper entstehen hier noch einmal. */
+    world(w) { if (props && rulesOf(w.map) !== props) reshape(w.map, props); },
   };
 } } satisfies Applier<PhysicsData, SimHost>;

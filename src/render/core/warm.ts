@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
+import { LINK_MS, settled } from './fence';
 import { rememberLists } from './uniformLists';
 
 /**
@@ -22,12 +23,6 @@ export class ProgramKeeper {
 const fresh: THREE.Object3D['onBeforeShadow'] = (_r, _o, _c, _s, _g, depth) => { depth.needsUpdate = true; };
 /** Ein- und zweiseitiger Werfer als Vertreter für Türen, Truhen und Boden, die beim Laden noch fehlen können */
 const CASTERS = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, fog: false, toneMapped: false })); m.castShadow = true; m.frustumCulled = false; return m; });
-/** So lange (ms) wird höchstens auf den Übersetzer der Grafikkarte gewartet */ const LINK_MS = 4000;
-/** Wartet, bis die Grafikkarte alles bisher Aufgetragene erledigt hat. Fragte man sie vorher etwas, stünde der Hauptfaden bis dahin still. */
-function* settled(gl: THREE.WebGLRenderer): Steps {
-  const c = gl.getContext() as WebGL2RenderingContext, mark = c.fenceSync?.(c.SYNC_GPU_COMMANDS_COMPLETE, 0); if (!mark) return; c.flush();
-  try { yield* waitFor(() => c.getSyncParameter(mark, c.SYNC_STATUS) === c.SIGNALED || c.isContextLost(), LINK_MS); } finally { c.deleteSync(mark); }
-}
 /** Bindet die übersetzten Programme einzeln: Das erste Zeichnen wartete sonst im Stillstand auf alle zugleich. Übersetzt die Grafikkarte nebenher, wird erst auf sie gewartet. */
 export function* linked(gl: THREE.WebGLRenderer): Steps {
   const unbound = ([...(gl.info.programs ?? [])] as unknown as { isReady?(): boolean; getUniforms?(): unknown }[]).filter((p) => !bound.has(p)); if (!unbound.length) return; // im nächsten Gebiet meist: nichts Neues, also auch nichts abzuwarten

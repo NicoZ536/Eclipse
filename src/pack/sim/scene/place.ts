@@ -14,15 +14,17 @@ export interface Stage {
   things: Thing[]; /** Pfad → Stationen */ paths: Map<string, { x: number; z: number; wait: number }[]>; /** Tor → Stelle in der Liste */ gates: Map<string, number>; /** Herkunft jedes Benutzbaren, in der Reihenfolge der Karte */ uses: string[];
   /** eigene Räume → Nummer */ rooms: Map<string, number>; locks: Lock[]; /** Ding → Auslöser, den es startet */ then: Map<string, string>; /** Raumnummer → eigene Begegnung */ fights: Map<number, Encounter>; /** Name der eigenen Karte */ title?: string;
 }
-const stages = new WeakMap<LevelMap, Stage>(), NONE: Stage = { things: [], paths: new Map(), gates: new Map(), uses: [], rooms: new Map(), locks: [], then: new Map(), fights: new Map() };
-export const stageOf = (map: LevelMap): Stage => stages.get(map) ?? NONE;
+/** Die Szene reist in der Karte selbst mit: Im Spiel baut sie der Kartenhelfer, und auf den Hauptfaden kommt eine Kopie. Neben der Karte Gemerktes ginge dabei verloren. */
+type Staged = LevelMap & { packScene?: Stage };
+const NONE: Stage = { things: [], paths: new Map(), gates: new Map(), uses: [], rooms: new Map(), locks: [], then: new Map(), fights: new Map() };
+export const stageOf = (map: LevelMap): Stage => (map as Staged).packScene ?? NONE;
 
 export const KEYS = { prop: (o: Origin) => keysFor(o.props, (p) => p.kind), light: (o: Origin) => keysFor(o.lights, () => 'light'), gate: (o: Origin) => keysFor(o.gates, (g) => g.look), room: (o: Origin) => keysFor(o.rooms, (r) => r.type), use: (o: Origin) => keysFor(o.interactables, (i) => i.kind) };
 const cache = new WeakMap<object, string[]>();
 export function keys(kind: keyof typeof KEYS, o: Origin): string[] { const list = kind === 'use' ? o.interactables : o[`${kind}s` as 'props' | 'lights' | 'gates' | 'rooms']; let k = cache.get(list); if (!k) cache.set(list, (k = KEYS[kind](o))); return k; }
 
 /** Herkunft jedes Benutzbaren einer Karte, auch einer unveränderten */
-export const usesOf = (map: LevelMap): string[] => stages.get(map)?.uses ?? keys('use', originOf(map)).map((k) => `use:${k}`);
+export const usesOf = (map: LevelMap): string[] => (map as Staged).packScene?.uses ?? keys('use', originOf(map)).map((k) => `use:${k}`);
 
 /** Ort, an dem ein verankertes Objekt hängt; fehlt er auf dieser Karte, null */
 export function anchorAt(o: Origin, name: string): { x: number; z: number } | null { if (name === 'start') return o.spawn; if (name === 'boss') return o.rooms.find((r) => r.type === 'boss') ?? o.arena; const n = /^r(\d+)$/.exec(name); return n ? o.rooms[Number(n[1])] ?? null : null; }
@@ -72,7 +74,7 @@ export function placeScene(data: Readonly<SceneData>, map: LevelMap, spec: MapSp
   }
   map.interactables = list;
   for (const t of things) if (t.kind === 'path') paths.set(t.ref, stationsOf(e, t.ref).flatMap((id) => { const w = things.find((q) => q.id === id); return w ? [{ x: w.at[0], z: w.at[2], wait: Number(w.p.wait) }] : []; }));
-  stages.set(map, { things, paths, gates, uses, rooms, locks, then, fights: built.fights, ...(e.blank ? { title: e.blank.title } : {}) });
+  (map as Staged).packScene = { things, paths, gates, uses, rooms, locks, then, fights: built.fights, ...(e.blank ? { title: e.blank.title } : {}) };
 }
 /** Hält ein Grundkörper Figuren auf? Nur, wo er zwischen Knie und Kopf im Weg ist; geneigte zählen mit ihrem Umkreis. */
 export function shapeBody(m: Pick<Made, 'rot' | 'size' | 'p'>, at: Vec): PropPlacement | null {

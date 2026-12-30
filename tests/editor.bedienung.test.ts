@@ -26,6 +26,10 @@ describe('Tastenkürzel', () => {
     const c = new Commands(); let n = 0; c.add({ id: 'e.undo', title: 'x', group: 'x', key: 'Ctrl+Z', always: true, run: () => { n++; } }); const keys = new Keys(c, () => {}), press = (done: boolean) => { const target = { closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }; return keys.handle({ key: 'z', code: 'KeyZ', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, target, preventDefault() {}, stopPropagation() {} } as unknown as KeyboardEvent); };
     press(false); expect(n).toBe(0); press(true); expect(n).toBe(1);
   });
+  it('Nach Enter nimmt Strg+Z die Zahl zurück, beim Tippen bleibt es beim Feld; Kopieren gehört immer dem Feld', () => {
+    const c = new Commands(), undo = cmd('a.undo', { key: 'Ctrl+Z' }), copy = cmd('a.copy', { key: 'Ctrl+C' }), keys = new Keys(c, () => {}); c.add(undo, copy); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
+    press(keys, 'z', { ctrlKey: true, target: field(false) }); expect(undo.run).not.toHaveBeenCalled(); press(keys, 'z', { ctrlKey: true, target: field(true) }); expect(undo.run).toHaveBeenCalledTimes(1); press(keys, 'c', { ctrlKey: true, target: field(true) }); expect(copy.run).not.toHaveBeenCalled();
+  });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
   it('Keine zwei Befehle teilen sich eine Taste, über alle Module; nur `local` darf es', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])), by = new Map<string, string[]>(); let n = 0;

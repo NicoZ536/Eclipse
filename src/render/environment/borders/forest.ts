@@ -1,3 +1,4 @@
+import type { Steps } from '../../figures/core/tables';
 import type { Kit } from '../../props/kit';
 import { ExtraDefs } from '../../props';
 import { Part, tube, type V3 } from '../../geo/Part';
@@ -90,12 +91,12 @@ const MIX: Record<RegionId, Mix> = {
 };
 
 /** Gestaffelter Wald: Erdwall und Unterholz am Rand, erste Baumreihe ab 1,4 m, dahinter dichter und höher. */
-export function buildForest(b: BorderKit) {
+export function* buildForest(b: BorderKit): Steps {
   if (b.c.theme.id === 'lightsands') return buildDesert(b, contours(b.c, 0.08), SOLID.forest, true);
   const { c, r } = b, F = SOLID.forest, m = MIX[c.theme.id], q = c.q.detail, trees = new Spacing(3), low = new Spacing(2);
   // Waldsaum: Büschel in Gruppen, damit die Kante atmet
-  b.scatter(b.cells(F, 0.1, 1.6), low, () => 0.72, (0.25 + 0.6 * q) * m.under, (x, z) => { const g = fbm2(x * 0.16, z * 0.16, 2, 31); if (g > 0.05) b.place('bt_bank', x, z, { rot: b.facing(x, z) + r.range(-0.25, 0.25), scale: r.range(0.75, 1.1) }); else if (g > -0.28 || r.chance(0.3)) b.place(r.weighted(m.low), x, z, { scale: r.range(0.8, 1.2) }); else return false; return true; }, 0.4);
-  b.scatter(b.cells(F, 1.4, 3), trees, () => m.gap * 0.5 + 0.32, 0.8, (x, z, s) => { if (s < 1.4 || b.headroom(x, z) < 7) return false; b.place(r.weighted(m.front), x, z, { scale: r.range(0.78, 0.98), tx: r.range(-0.05, 0.05), tz: r.range(-0.05, 0.05) }); return true; }, 1);
-  b.scatter(b.cells(F, 3, 11.5), trees, (s) => 0.98 + s * 0.045, 0.35 + 0.5 * q, (x, z, s) => { const room = b.headroom(x, z); if (room < 5.5) { if (r.chance(0.5)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(1, 1.5) }); return true; } const kind = r.weighted(m.back); b.place(s > 5 ? FAR[kind] ?? kind : kind, x, z, { scale: Math.min(1, room / 8) * (r.range(0.82, 1.08) + s * 0.028), sy: Math.min(1, room / 8.5) * (r.range(0.85, 1.12) + s * 0.03), tx: r.range(-0.06, 0.06), tz: r.range(-0.06, 0.06) }); return true; }, 1);
-  b.scatter(b.cells(F, 1.6, 5), low, () => 0.95, 0.4 * q * m.under, (x, z) => { if (!trees.free(x, z, 0.1)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(0.9, 1.4) }); return true; });
+  yield* b.scattering(b.cells(F, 0.1, 1.6), low, () => 0.72, (0.25 + 0.6 * q) * m.under, (x, z) => { const g = fbm2(x * 0.16, z * 0.16, 2, 31); if (g > 0.05) b.place('bt_bank', x, z, { rot: b.facing(x, z) + r.range(-0.25, 0.25), scale: r.range(0.75, 1.1) }); else if (g > -0.28 || r.chance(0.3)) b.place(r.weighted(m.low), x, z, { scale: r.range(0.8, 1.2) }); else return false; return true; }, 0.4);
+  yield* b.scattering(b.cells(F, 1.4, 3), trees, () => m.gap * 0.5 + 0.32, 0.8, (x, z, s) => { if (s < 1.4 || b.headroom(x, z) < 7) return false; b.place(r.weighted(m.front), x, z, { scale: r.range(0.78, 0.98), tx: r.range(-0.05, 0.05), tz: r.range(-0.05, 0.05) }); return true; }, 1);
+  yield* b.scattering(b.cells(F, 3, 11.5), trees, (s) => 0.98 + s * 0.045, 0.35 + 0.5 * q, (x, z, s) => { const room = b.headroom(x, z); if (room < 5.5) { if (r.chance(0.5)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(1, 1.5) }); return true; } const kind = r.weighted(m.back); b.place(s > 5 ? FAR[kind] ?? kind : kind, x, z, { scale: Math.min(1, room / 8) * (r.range(0.82, 1.08) + s * 0.028), sy: Math.min(1, room / 8.5) * (r.range(0.85, 1.12) + s * 0.03), tx: r.range(-0.06, 0.06), tz: r.range(-0.06, 0.06) }); return true; }, 1);
+  yield* b.scattering(b.cells(F, 1.6, 5), low, () => 0.95, 0.4 * q * m.under, (x, z) => { if (!trees.free(x, z, 0.1)) return false; b.place(r.weighted(m.low), x, z, { scale: r.range(0.9, 1.4) }); return true; });
 }

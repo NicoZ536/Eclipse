@@ -4,7 +4,7 @@ import { TRACKS } from './music';
 import { gridOf } from './raster';
 import { Retry } from './sounds';
 import { dbToGain } from './space';
-import { SliceTrack } from './track';
+import { OUTRO, SliceTrack, WHILE_LOADING } from './track';
 
 /** 0,05 s Stille (8 Bit, mono, 8 kHz) als Data-URI: schaltet ein Audio-Element in der Geste frei. */
 function silentWav(): string {
@@ -41,6 +41,7 @@ export class DeckBus {
   }
   private failed(d: Deck, message: string, forever: boolean) { console.warn('Audio fehlt:', d.file, message); this.retry.fail(d.file, forever); this.free(d); }
   /** belegt, angehalten und noch nicht zu Ende */ private halted(d: Deck) { const p = d.track ?? d.el; return !!d.file && !d.held && p.paused && !p.ended; }
+  /** Eine Welt lädt: Die Musik nimmt nur, was sie bis dahin braucht */ lent = false;
   usable(file: string | undefined) { return !!file && !this.retry.blocked(file); }
   /** Synchron in einer Nutzergeste aufrufen: schaltet freie Elemente frei und setzt angehaltene Titel fort. */
   arm() { for (const d of this.decks) if (!d.file && !d.ok) this.start(d); this.resume(); }
@@ -70,7 +71,7 @@ export class DeckBus {
     if (on && loop && this.blend && !on.track) on = this.wrap(on);
     this.current = on; if (on) { on.trim += (trim - on.trim) * Math.min(1, dt * 2); if (on.track && on.section !== section) this.move(on, section, cue); }
     for (const d of this.decks) {
-      if (!d.file) continue; d.track?.tick(); while (d.old[0] && d.old[0].at < this.ctx.currentTime) d.old.shift()!.gain.disconnect();
+      if (!d.file) continue; d.track?.spare(d !== on ? OUTRO : this.lent ? WHILE_LOADING : 0); d.track?.tick(); while (d.old[0] && d.old[0].at < this.ctx.currentTime) d.old.shift()!.gain.disconnect();
       if (d.seam && this.current && d.file === this.current.file && this.cross(d)) { d.gain.gain.value = d.level * d.trim; continue; }
       // Einblenden erst, wenn wirklich etwas läuft; sonst platzt ein spät geladener Titel mit voller Lautstärke herein
       if (d !== on) d.level -= d.level * Math.min(1, dt * fall); else if (d.track ? d.track.ready && !d.track.paused : !d.el.paused && d.el.readyState >= 2) d.level += (1 - d.level) * Math.min(1, dt);

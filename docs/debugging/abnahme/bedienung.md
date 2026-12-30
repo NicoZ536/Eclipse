@@ -84,7 +84,7 @@ Geprüft im echten Browser mit Maus und Tastatur, bei 1366 × 768, 1920 × 1080,
 - Ein Wechsel der Anordnung ist nie endgültig: „Vorherige Anordnung“ holt sie zurück.
 
 - Die Startseite macht dem Spielbild Platz, sobald eine Szene beginnt oder ein Werkzeug sich öffnet, das dort arbeitet.
-- Browserläufe öffnen `editor.html?ruhig`: ohne Startseite und Begrüßung.
+- Browserläufe öffnen `editor.html?ruhig`: ohne Startseite und Begrüßung. Die Adresse steht für alle in `e2e/editor-adresse.mjs`; sie gilt auch, wenn `URL=` das `?ruhig` weglässt.
 - `node e2e/editor-wege.mjs` spielt alle zwölf Wege durch; jeder Satz ist gegen das Bild geprüft.
 
 ## Zweite Runde, Wünsche der Leitung
@@ -146,3 +146,9 @@ Klicks und Tastendrücke ab laufender Szene, Suchwort als Öffnen und Bestätige
 - `e2e/editor-bedienung.mjs`: alle Teile bestanden.
 - `e2e/editor-zugang.mjs` am fertigen Bau hinter dem echten Dienst: bestanden, mit Begrüßung und Startseite.
 - Die Läufe der übrigen Bereiche liefen vor dem Einmischen gegen diesen Stand. Teile, die dabei scheiterten, liefen einzeln noch einmal, die verdächtigen zum Vergleich auch am Stand vor der Abnahme (40cadd2c). Fünf scheiterten dort genauso: `animation` (Film nach dem Teil „schmal“, „dreh“ einzeln), `konsole-pruefen konsole` (Vorschläge beim Tippen), `messen-netz netz` (Paketverlust), `skripte-projekt skripte` (Leitung ins Leere) und `oberflaeche-material ui` (Text ersetzen). Sie gehören K2, K3 und K4. Nicht am alten Stand verglichen: „Papierkorn lässt sich verstärken“ (Material), „Gummiband“ und „Umwandeln“ (Animation).
+
+## Abschluss
+
+- `e2e/editor-bedienung.mjs` auf dem gemeinsamen Stand 98bdbe15: dreimal hintereinander 174 von 174, mit `URL=` ohne `?ruhig`. Dazu 548 Tests und die Typprüfung.
+- „Zurücksetzen“ und „Nach dem Neuladen“ waren rot, weil `URL=` ohne `?ruhig` die Startseite als weiteren Reiter mitbrachte. Die Anordnung ändert sich nach dem Öffnen nicht mehr (alle 5 ms mitgeschrieben). Behoben für alle Läufe in `e2e/editor-adresse.mjs`.
+- Der Klick auf „Welt“ in die Frist: nicht nachgestellt. In 14 Öffnungen baute sich das Menü nie neu auf, und nichts lag darüber. Gemessen ist aber, dass die ganze Seite beim Laden einer Szene ohne Grafikkarte 5 s stillsteht, bei drei Seiten zugleich 11 s. Der Lauf wartet deshalb bis zu 45 s auf einen Zustand und führt zwei statt drei Teile zugleich aus; die Prüfungen selbst sind unverändert.

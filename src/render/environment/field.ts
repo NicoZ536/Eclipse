@@ -1,3 +1,4 @@
+import { finishSteps, type Steps } from '../figures/core/tables';
 import type { LevelMap, PropPlacement } from '../../contracts/sim';
 import { GROUND, SOLID } from '../../contracts/ids';
 import { fbm2, noise2, ridge3 } from '../core/noise';
@@ -36,7 +37,8 @@ function unevenness(m: LevelMap): Float32Array | null {
   }
   return out;
 }
-export function buildField(m: LevelMap): Field {
+export const buildField = (m: LevelMap): Field => finishSteps(fieldSteps(m));
+export function* fieldSteps(m: LevelMap): Steps<Field> {
   const { w, h } = m, n = w * h, dry = m.regionId === 'lightsands', under = m.regionId === 'frostcrown' ? SNOWED : dry ? SANDED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
   const dist = (inside: (i: number) => boolean) => {
@@ -46,7 +48,7 @@ export function buildField(m: LevelMap): Field {
     for (let z = h - 1; z >= 0; z--) { for (let x = w - 1; x >= 0; x--) { const i = z * w + x; rel(i, x, z, 1, 0); rel(i, x, z, 0, 1); rel(i, x, z, 1, 1); rel(i, x, z, -1, 1); } for (let x = 0; x < w; x++) rel(z * w + x, x, z, -1, 0); }
     return { d, src };
   };
-  const toWalk = dist((i) => !m.solid[i]), toSolid = dist((i) => !!m.solid[i]);
+  const toWalk = dist((i) => !m.solid[i]); yield; const toSolid = dist((i) => !!m.solid[i]);
   for (let i = 0; i < n; i++) {
     if (m.solid[i]) { sd[i] = Math.min(40, toWalk.d[i]!) - 0.5; near[i] = m.fill[i] || SOLID.forest; const s = toWalk.src[i]!; kind[i] = near[i] === SOLID.wall ? (s >= 0 ? m.ground[s]! : GROUND.stone) : under[near[i]!] ?? GROUND.dirt; }
     else { sd[i] = -(Math.min(40, toSolid.d[i]!) - 0.5); kind[i] = m.ground[i]!; const s = toSolid.src[i]!; near[i] = s >= 0 ? m.fill[s] || SOLID.forest : SOLID.forest; }
@@ -56,7 +58,7 @@ export function buildField(m: LevelMap): Field {
   // Ein See endet nie offen am Abgrund, sonst hinge seine Fläche als graues Tuch in die Tiefe: Dazwischen liegt ein Damm aus Geröll
   if (near.includes(SOLID.void) && near.includes(SOLID.water)) { const toVoid = dist((i) => near[i] === SOLID.void && !!m.solid[i]).d; for (let i = 0; i < n; i++) if (m.solid[i] && near[i] === SOLID.water && toVoid[i]! < DAM) { near[i] = SOLID.ruin; kind[i] = under[SOLID.ruin]!; } }
   const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
-  const smooth = blur(blur(sd));
+  yield; const smooth = blur(blur(sd)); yield;
   // Glatt, aber nie auf der falschen Seite: Die gezeichnete Kante bleibt höchstens eine Handbreit neben der Zellkante, an der man anstößt
   for (let i = 0; i < n; i++) sd[i] = m.solid[i] ? Math.max(EDGE, smooth[i]!) : Math.min(-EDGE, smooth[i]!);
   const hc = new Float32Array(n);
@@ -69,7 +71,7 @@ export function buildField(m: LevelMap): Field {
   }
   // Die Kamera steht fest im Südosten (+x+z): was vor der begehbaren Fläche liegt, darf sie nicht verdecken
   for (let i = 0; i < n; i++) { if (hc[i]! < 0.4) continue; const x = i % w, z = (i / w) | 0; for (let d = 1; d <= 9; d++) { const X = Math.round(x - d * 0.707), Z = Math.round(z - d * 0.707); if (X < 0 || Z < 0) break; if (!m.solid[Z * w + X]) { hc[i] = Math.min(hc[i]!, 0.25 + Math.max(0, d - 0.6) * 0.95); break; } } }
-  const H = blur(hc);
+  yield; const H = blur(hc); yield;
   // Schmale Kanäle glättet das zu einer flachen Mulde, deren Grund über den Spiegel ragt: Sie behalten ihr Bett
   const lane = slim(w, h, (i) => !!m.solid[i] && near[i] === SOLID.water);
   for (let i = 0; i < n; i++) if (lane[i] && H[i]! > BED) H[i] = BED;

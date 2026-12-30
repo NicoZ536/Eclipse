@@ -37,11 +37,19 @@ function alignUploads(ctx: WebGL2RenderingContext) {
 /** Länge einer 16-Bit-Liste, die nachträglich in Teilen hochgeladen wird: gerade, damit auch ihr Ende ins Raster passt */
 export const even = (n: number) => n + (n % 2);
 
+/** Bisher angelegte Puffer je Kontext in Byte */ const made = new WeakMap<object, { n: number }>();
+/** Zählt mit, was für neue Netze wirklich hinübergeht (ship.ts): Was schon oben liegt, schickt Three.js nicht noch einmal. Teilstücke zählen nicht, sie kommen in jedem Bild vor und sind klein. */
+function countBuffers(ctx: WebGL2RenderingContext) {
+  if (typeof ctx.bufferData !== 'function') return; const sum = { n: 0 }, make = ctx.bufferData as (target: number, data: AllowSharedBufferSource | number | null, usage: number) => void; made.set(ctx, sum);
+  ctx.bufferData = function (target: number, data: AllowSharedBufferSource | number | null, usage: number) { if (data && typeof data === 'object') sum.n += data.byteLength; make.call(ctx, target, data, usage); } as typeof ctx.bufferData;
+}
+export const madeBytes = (ctx: object): number => made.get(ctx)?.n ?? 0;
+
 const done = new WeakSet<object>();
 /** Nach dem Anlegen und nach jedem Kontextverlust aufrufen */
 export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
   // `flat` nimmt in WebGL den letzten Eckpunkt, Metal kennt nur den ersten: ANGLE schriebe für jeden Effekt eigene Indexlisten, je Bild in einem Rechendurchgang. Unsere `flat`-Werte gelten je Exemplar und sind an allen Ecken gleich.
   const flat = ctx.getExtension('WEBGL_provoking_vertex') as Provoking | null; flat?.provokingVertexWEBGL(flat.FIRST_VERTEX_CONVENTION_WEBGL);
-  if (!done.has(ctx) && typeof ctx.blitFramebuffer === 'function') { done.add(ctx); resolveClean(gl, ctx); alignUploads(ctx); }
+  if (!done.has(ctx) && typeof ctx.blitFramebuffer === 'function') { done.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); }
 }

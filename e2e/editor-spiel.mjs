@@ -1,5 +1,6 @@
 // Durchlauf für Paket E4 mit echter Maus und Tastatur: node e2e/editor-spiel.mjs [staende spieler welt gepaeck koennen fortschritt dauerhaft spielstaende schmal]
 // Adresse über URL=, Bilder nach BILDER= (Vorgabe: kein Bild). Jede Prüfung liest die Wirkung im laufenden Spiel nach. Endet mit Fehlercode, wenn etwas nicht stimmt.
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const parts = process.argv.slice(2), want = (n) => !parts.length || parts.includes(n), W = +(process.env.W ?? 1600), H = +(process.env.H ?? 950), dir = process.env.BILDER;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: W, height: H }, acceptDownloads: true }); p.setDefaultTimeout(15000);
@@ -28,7 +29,7 @@ await p.route(/\/api\//, async (r) => {
   wrongs.push(`${q.method()} ${path}`); return r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"fehlt"}' });
 });
 
-await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 }); await edit();
+await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 }); await edit();
 // Ohne Grafikkarte zeichnet der Rechner jedes Bild selbst: niedrige Güte und wenige Bilder je Sekunde, damit der Durchlauf zügig bleibt
 if (!process.env.SCHOEN) await ask(({ k, app }) => { app.updateSettings((s) => { s.quality = 'low'; }); const real = k.window.requestAnimationFrame.bind(k.window); k.window.requestAnimationFrame = (f) => k.window.setTimeout(() => real(f), 450); });
 

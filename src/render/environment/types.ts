@@ -1,3 +1,4 @@
+import type { Steps } from '../figures/core/tables';
 import type * as THREE from 'three';
 import type { LevelMap, LightPlacement } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
@@ -22,4 +23,4 @@ export interface EnvCtx {
  * Alles bleibt unter 0: Geister schreiben ihre Tiefe vorab mit 0 und müssen den Boden schon im Bild finden. `hole` enthält `discard` und folgt deshalb erst nach dem Boden.
  */
 export const ORDER = { tall: -6, low: -5, grass: -4, ground: -3, liquid: -2, hole: -1 } as const;
-export interface EnvModule { update?(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
+export interface EnvModule { /** Hinter dem Ladebild: was im ersten Bild steht, einzeln aufstellen, statt alles im ersten `update` */ arrive?(focus: THREE.Vector3, s: GameSession): Steps; update?(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
