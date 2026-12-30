@@ -9,6 +9,7 @@
 .sf-slide{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px}.sf-slide input{flex:1;min-width:0;accent-color:var(--gold)}.sf-more{align-self:flex-start;border:0;background:none;color:var(--gold);padding:2px 0;cursor:pointer;text-align:left}.sf-more:hover{text-decoration:underline}
 .sf-reach{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:13px}.sf-reach select{width:auto;max-width:100%}.sf-add summary{cursor:pointer;color:var(--gold);padding:2px 0}.sf-add .ed-btn{align-self:flex-start}
 .sf-when p{margin:0 0 6px}.sf-line{line-height:2.1}.sf-line select{width:auto;max-width:100%;margin:0 2px}
+/* In schmalen Fenstern steht der Knopf nur im Menü „…“, sonst bräche die Leiste um */.sf-ask{display:contents}@media(max-width:1380px){.sf-ask{display:none}}
 /* Assistent */
 .ed-dialog:has(.sf-new){width:min(1100px,96vw)}
 .sf-new{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(170px,.8fr) minmax(300px,1.7fr) minmax(200px,1fr);gap:0 16px;height:min(660px,calc(100vh - 130px))}.sf-new h3{margin:0 0 8px;font-size:17px;color:var(--gold)}.sf-new section{display:flex;flex-direction:column;min-height:0;grid-row:1/4}
