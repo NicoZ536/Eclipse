@@ -2,7 +2,7 @@
 export type ArgType = 'number' | 'integer' | 'string' | 'boolean' | 'json';
 export interface ArgDef { name: string; type: ArgType; optional?: boolean; /** erlaubte Werte oder Vorschläge */ options?: readonly string[] | (() => readonly string[]); /** andere Werte als `options` ablehnen */ strict?: boolean; min?: number; max?: number; hint?: string }
 export type Value = number | string | boolean | null | Value[] | { [k: string]: Value };
-export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
+export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** Gilt nur in seinem Werkzeug oder Fenster (`when`): Sein Kürzel geht dann allen übrigen vor und zählt nicht als doppelt belegt. */ local?: boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
 export class CommandFault extends Error { constructor(message: string, readonly at = 0) { super(message); this.name = 'CommandFault'; } }
 
 /**

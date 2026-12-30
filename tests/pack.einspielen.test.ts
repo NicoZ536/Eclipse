@@ -62,7 +62,7 @@ describe('Werkzeug', () => {
     try {
       expect((await run([], dir)).code).toBe(2); expect((await run(['--quatsch'], dir)).code).toBe(2);
       writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const bad = await run([at], dir); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
-      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
+      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Spielwerte: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
       const made = await run([at], dir); expect(made.out).toMatch(/Keine der Proben ändert sich/); expect(readFileSync(rules, 'utf8')).toContain('applyRules'); expect((await run([at], dir)).out).toMatch(/Es ändert sich nichts/);
       expect((await run(['--leeren'], dir)).code).toBe(0); expect(readFileSync(rules, 'utf8')).toBe(String(planFiles(null).get(`${CONTENT}rules.ts`))); expect(existsSync(join(dir, CONTENT, 'balance.json'))).toBe(false);
     } finally { rmSync(dir, { recursive: true }); }

@@ -14,7 +14,7 @@ interface Row { id: string; name: string; note: string; /** Tabelle und Eintrag,
 interface Spot { r: number; c: number }
 const ROW = 26, ALL = '*';
 
-export default { id: 'balance', title: 'Balancing', setup(ctx) {
+export default { id: 'balance', title: 'Spielwerte', setup(ctx) {
   const { game, dialogs } = ctx, section = ctx.project.section<BalanceData>(shape), part = () => game.need().part<BalancePart>('balance'); let want: { table: string; row?: string } | null = null, reveal: ((t: string, r?: string) => void) | null = null;
   const baseOf = (key: string): number | undefined => { const { table, row, path } = splitKey(key); return part().tables().find((t) => t.id === table)?.rows.find((r) => r.id === row)?.values[path]; };
   /** Schreibt Werte als einen Schritt. Was wieder dem Spiel entspricht, verschwindet aus dem Projekt. */
@@ -74,7 +74,7 @@ export default { id: 'balance', title: 'Balancing', setup(ctx) {
     view.tidy.add(game.bus.on('ready', redraw)); view.onResize((w) => { box.classList.toggle('narrow', w < 620); if (mode === 'table' && !editing) draw(); }); view.onVisible((on) => { if (on && mode === 'table') draw(); }); view.tidy.add(() => { reveal = null; }); redraw();
   }
   return { commands: [
-    { id: 'balance.show', title: 'Wert im Balancing zeigen', group: 'Balancing', args: [{ name: 'tabelle/kennung', type: 'string' }], run: (key: string) => { const [t, r] = key.split('/') as [string, string?]; if (!part().tables().some((x) => x.id === t)) throw new Error(`Die Tabelle „${t}“ gibt es nicht.`); if (reveal) { ctx.dock.open('balance'); reveal(t, r); } else { want = { table: t, row: r }; ctx.dock.open('balance'); } } },
-    { id: 'balance.set', title: 'Wert im Balancing setzen', group: 'Balancing', args: [{ name: 'schlüssel', type: 'string', hint: 'etwa Enemies/lost/hp' }, { name: 'wert', type: 'number' }], run: (key: string, v: number) => { const o = baseOf(key); if (o === undefined) throw new Error(`Den Wert „${key}“ gibt es nicht.`); const b = part().bounds(splitKey(key).path, o); if (v < b.min || v > b.max) throw new Error(`Erlaubt sind ${show(b.min)} bis ${show(b.max)}.`); write(`${key} setzen`, [[key, v]]); return now(key); function now(k: string) { return section.data.values[k] ?? o; } } },
-  ], panels: [{ id: 'balance', title: 'Balancing', icon: 'scale', group: 'data', home: 'center', min: { w: 320, h: 180 }, mount }] };
+    { id: 'balance.show', title: 'Wert in den Spielwerten zeigen', group: 'Spielwerte', args: [{ name: 'tabelle/kennung', type: 'string' }], run: (key: string) => { const [t, r] = key.split('/') as [string, string?]; if (!part().tables().some((x) => x.id === t)) throw new Error(`Die Tabelle „${t}“ gibt es nicht.`); if (reveal) { ctx.dock.open('balance'); reveal(t, r); } else { want = { table: t, row: r }; ctx.dock.open('balance'); } } },
+    { id: 'balance.set', title: 'Wert in den Spielwerten setzen', group: 'Spielwerte', args: [{ name: 'schlüssel', type: 'string', hint: 'etwa Enemies/lost/hp' }, { name: 'wert', type: 'number' }], run: (key: string, v: number) => { const o = baseOf(key); if (o === undefined) throw new Error(`Den Wert „${key}“ gibt es nicht.`); const b = part().bounds(splitKey(key).path, o); if (v < b.min || v > b.max) throw new Error(`Erlaubt sind ${show(b.min)} bis ${show(b.max)}.`); write(`${key} setzen`, [[key, v]]); return now(key); function now(k: string) { return section.data.values[k] ?? o; } } },
+  ], panels: [{ id: 'balance', title: 'Spielwerte', icon: 'scale', group: 'data', home: 'center', min: { w: 320, h: 180 }, mount }] };
 } } satisfies EditorModule;
