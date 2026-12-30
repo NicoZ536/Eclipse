@@ -81,3 +81,12 @@ Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des W�
 | H5 | Menüs, Steuerung, Regeln, neues Spiel aus leerer Vorlage (`engine-h5.md`) | übernommen, Browserlauf und Bilder geprüft |
 
 Vorgabe: `docs/debugging/pakete/H-ENGINE.md`.
+
+## Abschluss-Abnahme durch Unbeteiligte
+
+| Paket | Aufgabe | Stand |
+|---|---|---|
+| A1 | Neuer Inhalt für Eclipse nur mit dem Editor: Waffe, Boss, Gebiet, Auftrag, Film, veröffentlicht und von einem zweiten Konto gespielt (`abnahme/a1.md`) | Urteil „Ja“ nach den behobenen Fehlern, übernommen |
+| A2 | Zwei kleine andere Spiele nur mit dem Editor (`abnahme/a2.md`) | Urteil „Ja“, übernommen |
+
+Offen für Fassung 87: eigenes Gebiet als Drehort, gemeinsame Filme an einer Stelle und nach dem Sieg, „Neue Bewegung …“ an der Fähigkeit, Vorschlag des eigenen Bosses im Bossfilm, ein einziges Heimportal, ungeklärter Stillstand beim Gastgeber.

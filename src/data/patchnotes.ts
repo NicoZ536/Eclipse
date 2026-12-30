@@ -9,6 +9,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 86, date: '2026-12-30', lines: [
+    'Wer besiegt ist, liegt jetzt wirklich am Boden: Körper, Arme und Beine schweben nicht mehr.',
+    'Schwerter, Lanzen und lange Stäbe liegen beim Sturz auf, statt aufzuragen oder einzusinken.',
+    'Neue Gebiete, die künftig ohne großes Update erscheinen, könnt ihr auch als Gruppe betreten.',
+  ] },
   { nr: 85, date: '2026-12-30', lines: [
     'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
     'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
@@ -50,12 +55,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
     'In der Gruppe seht ihr Filme gemeinsam; übersprungen wird erst, wenn alle zustimmen.',
     'Der Gefallene Wächter und Tjark führen ihre Waffen sauberer.',
-  ] },
-  { nr: 78, date: '2026-12-29', lines: [
-    'Alle vier Klassen bewegen sich neu: eigene Schläge, Zauber und Haltungen mit spürbarem Gewicht.',
-    'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
-    'Neue Wahrzeichen, von der Druckerei bis zur Weinpresse, machen Orte unverwechselbar.',
-    'Lange Röcke drehen bei Schlägen richtig mit, und Baldur bleibt hinter seinem Tor.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
