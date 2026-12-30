@@ -51,12 +51,10 @@ Alles liegt im Projekt (Abschnitt `effects`, dazu `scene.templates`, `environmen
 
 ## Prüfungen
 
-- Eigener Lauf `e2e/editor-werkstatt-g5.mjs`: zwölf Teile mit echter Maus, je mit Rückgängig, Speichern und Neuladen, wo der Teil etwas ändert, bei 1180×640 und 1440×820 bestanden. `e2e/editor-g5-einspielen.mjs`: Inhalt eingespielt, gebaut, allein und zu zweit im normalen Spiel gespielt, mit `--leeren` spurlos entfernt.
-- Bestehende Läufe Animation, Spiel, Klang, Skripte, Bedienung und alle Wege der Startseite bestanden. In `editor-bedienung` steigt die Zahl der kleinen Wege von sieben auf zehn, in `editor-wege` kamen die drei neuen dazu.
-- `editor-physik-ki` (2) und `editor-szene` (4) melden Abweichungen beim Ziehen mit Anfassern. Der Stand vor diesem Paket meldet genau dieselben sechs; sie gehören zum neuen Ziehen (G3).
+- Eigener Lauf `e2e/editor-werkstatt-g5.mjs`: neun Teile mit echter Maus, je mit Rückgängig, Speichern und Neuladen, wo der Teil etwas ändert, bei 1180×640 und 1440×820 bestanden. `e2e/editor-g5-einspielen.mjs`: Inhalt eingespielt, gebaut, allein und zu zweit im normalen Spiel gespielt, mit `--leeren` spurlos entfernt.
+- Bestehende Läufe Animation, Physik und KI, Szene, Klang, Skripte, Bedienung und Startseitenwege bestehen auf dem gemeinsamen Stand. In `editor-bedienung` stehen jetzt neun kleine Wege statt sieben (Gegenstand aus G4, Effekt aus G5). Die Suche stellt ein Fenster nach vorn, wenn eines seiner Alltagswörter ganz getippt wird.
 - Das normale Spiel ist gebaut auf das Byte so groß wie vorher.
 
 ## Geänderte fremde Dateien
 
-Alle Änderungen sind klein und nur ergänzend. Spiel: `src/data/items/bases.ts` (vorhandene Konstante `byId` exportiert), `src/contracts/sim.ts` (Ereignis `script` kennt `task`). Inhaltspaket: `src/pack/shape/{scene,cutscenes,environment}.ts`, `src/pack/view/{environment,scripts}.ts`, `src/pack/view/scene/looks.ts`, `src/pack/motion/troupe.ts`, `src/pack/sim/scripts.ts`, `src/pack/scripting/{nodes,links}.ts`. Editor: `core/fields.ts`, `ui/{fieldlist,picker}.ts`, `ui/editor.css`, `main.ts`, `shell/{panels,words,ways,layouts,viewport}.ts`, Module `scene`, `world`, `animation`, `cutscene`, `scripting` (jeweils nur die Auswahl eigener Effekte oder die Raumstimmung). `viewport.ts`: Ein Klick ins Bild gibt dem Spiel die Tasten zurück; vorher blieben sie nach einem Ausflug in ein Fenster aus.
-
+Alle Änderungen sind klein und nur ergänzend; am Spiel selbst keine. Inhaltspaket: `src/pack/shape/{scene,cutscenes,environment,sounds}.ts`, `src/pack/view/{environment,sounds}.ts`, `src/pack/view/scene/looks.ts`, `src/pack/view/sound/engine.ts`, `src/pack/motion/troupe.ts`. Editor: `core/fields.ts`, `ui/{fieldlist,picker}.ts`, `ui/editor.css`, `main.ts`, `shell/{panels,palette,words,ways,layouts,viewport}.ts`, Module `scene`, `world`, `audio`, `animation`, `cutscene`, `scripting` (Auswahl eigener Effekte, Raumstimmung, Musik). `viewport.ts`: Ein Klick ins Bild gibt dem Spiel die Tasten zurück; vorher blieben sie nach einem Ausflug in ein Fenster aus.
