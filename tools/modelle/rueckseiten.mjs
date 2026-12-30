@@ -11,8 +11,10 @@ import { ROOT, withTools } from './start.mjs';
 /** Zerfranste Modelle aus lauter losen Blättern brauchen so viele Rückseiten, dass ihr Deckel risse: Dafür wird das Netz selbst etwas gröber (Dreiecke nah, Spielansicht, fern). */
 const SLIM = { creek_eel: [5600, 2350, 1550], /* Kleid und Ärmel wehen auf */ drowned_oracle: [7500, 3650, 2200] };
 /** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin. Bei der Hexe zählt jeder, ihr Rock fällt jedes Mal anders */
-const LATER = { npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1 };
+const LATER = { /* knapp an der Dreiecksgrenze */ lure_fisher: 24, sol_hook: 12, npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1 };
 /** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48, drowned_oracle: 10, twin_image: 16, cap_twins: 16, cap_chainer: 16 };
+/** Stoff aus einer einzigen Lage (`sheet` in haengen.mjs): Diese Ketten bekommen überall eine Rückseite, nicht nur an gemessenen Stellen */
+const WHOLE = { c_arcanist: /^(coat|umhang)/ };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
@@ -43,6 +45,10 @@ await withTools(async (load) => {
         const level = stage === 'close' && !near ? 0 /* dort liegt die Spieldatei, nur das Zubehör des Bauplans ist feiner */ : ['near', 'mid', 'far', 'close'].indexOf(stage), count = (level === 3 ? near.lists[0] : data.lists[level]).length / 3;
         for (const [t, n] of openBacks(g, count, stand)) backs[level].set(t, (backs[level].get(t) ?? 0) + n);
       }
+    }
+    if (WHOLE[name]) for (const [level, d, T] of [...(data ? data.lists.map((l, k) => [k, data, l]) : []), ...(near ? [[3, near, near.lists[0]]] : [])]) {
+      const cloth = d.bones.map((b) => WHOLE[name].test(b)), worn = (v) => [0, 1, 2, 3].some((k) => d.skinWeight[v * 4 + k] > 0 && cloth[d.skinIndex[v * 4 + k]]);
+      for (let t = 0; t < T.length; t += 3) if (worn(T[t]) && worn(T[t + 1]) && worn(T[t + 2])) backs[level].set(t / 3, Infinity);
     }
     const notes = [];
     if (file) {
