@@ -53,7 +53,7 @@ const VSYNC = 1000 / 60, HALF = 1000 / 30;
 /** Sekunden je Messfenster, im Versuch kürzer; so viele schlechte bzw. gute Sekunden in Folge braucht ein Schritt */ const WINDOW = 1, PROBE = 0.6, BAD = 4, GOOD = 3, /** im Kampf: Jede Änderung legt die Bildziele neu an */ GOOD_BUSY = 12;
 /** ab hier stört die Bildzeit, darunter gilt sie als frei; unter 27 Bildern je Sekunde ist es Not */ const SLOW = 1.2, FREE = 1.08, DIRE = VSYNC * 2.2;
 /** Erste Wartezeiten in Sekunden, sie verdoppeln sich bei Wiederholung: vergeblicher Versuch, gescheiterter Schritt nach oben, bald wieder nötige Senkung */ const AGAIN = 60, CLIMB = 30, KEEP = 90;
-/** Sekunden knapp unter dem Ziel, bis ein Versuch beginnt */ const NEAR = 10;
+/** Sekunden knapp unter dem Ziel, bis ein Versuch beginnt; im Kampf so schnell wie bei klarer Überlast */ const NEAR = 10, NEAR_BUSY = 4;
 /** Sekunden: so lange bleibt ein eben noch gebremstes Gerät geschont; höchstens so oft beginnt nach einem Kampf ein Versuch vorzeitig; so lange muss der 30er-Takt außerhalb des Kampfs anhalten, um als Bremse zu gelten */ const WARM = 60, EASE = 20, REST = 5;
 const stepped = (v: number) => Math.round(v * 1000) / 1000;
 /** Beim Bildtakt von 60 Hz sieht jede Last zwischen 17 und 33 ms genauso aus wie der gedrosselte Takt des Stromsparmodus */
@@ -69,6 +69,8 @@ const halfRate = (avg: number) => avg > 28.5 && avg < 35.8;
  *   Handys zeichnen so lange und eine Minute darüber hinaus höchstens mit `cool`: Ein warmes Gerät hebt seine Bremse nur auf, wenn es weniger zu tun hat.
  * - Zurück geht es nach drei guten Sekunden. Scheitert der Schritt nach oben oder wird die Senkung bald wieder nötig, bleibt sie länger stehen: kein Pendeln, auch nicht im Wechsel von Kampf und Ruhe.
  * - Ein Stufenwechsel baut die ganze Welt neu und hält das Bild an, darum geschieht er beim Kartenwechsel (`onLevel`), außerhalb des Kampfs auch in echter Not (unter 27 Bilder je Sekunde trotz kleinster Auflösung), im Kampf (`busy`) nie.
+ * - Kampf und Ruhe haben getrennte Gedächtnisse. Nach dem Kampf gilt wieder, was davor galt, und seine Dauer zählt nicht auf die Wartezeiten der Ruhe. War er zu schwer, beginnt die Senkung im nächsten Kampf
+ *   derselben Karte nach einer schlechten Sekunde statt nach vieren und gleich mit dem Faktor, der zuletzt reichte. Die Ruhe dazwischen bleibt scharf. Gerechnet über zwanzig Minuten: tests/render.heat.test.ts.
  * - Gerechnet wird in gezeichneten Bildern: Auf Anzeigen mit 120 Hz teilt vorher pacing.ts den Takt. 60 Bilder sind das Ziel, für mehr wird nichts gesenkt.
  */
 export class Governor {
@@ -77,6 +79,7 @@ export class Governor {
   private bad = 0; private good = 0; private calm = 0; private own = 0; /** Sekunden knapp unter dem Ziel */ private near = 0; private ceiling: Tier; private wish: Tier | null = null; private wishSure = false;
   /** laufender Versuch: Bildzeit, Faktor und Ziel davor, die Messfenster an der Untergrenze, `own` = nach der Messung bremst die eigene Rechenzeit */ private trial: { ms: number; scale: number; goal: number; end: number; own: boolean; /** bis zu diesem Vielfachen des Ziels gilt er als gelungen */ fine: number } | null = null; private lowerAt = 0; private lowerWait = AGAIN;
   /** letzter Schritt nach oben, solange er sich noch bewähren muss */ private raised: { scale: number; t: number } | null = null; private raisedAt = -Infinity; private raiseAt = 0; private raiseWait = CLIMB; /** bis dahin bleibt eine wiederholt nötige Senkung stehen */ private keepAt = 0; private keepWait = KEEP; /** so oft fiel das Bild durch mehr Pixel unter 30: echte Grafiklast */ private proof = 0;
+  /** Ruhe vor dem laufenden Kampf: Was sie an Schärfe hielt und worauf sie noch wartet. Danach gilt es wieder. */ private rested = { scale: 1, keepAt: 0, raiseAt: 0, raiseWait: CLIMB, since: 0 }; /** … bis zu diesem Faktor steigt sie nach dem Kampf ohne Wartezeit; 0 = nichts nachzuholen */ private regain = 0; /** Faktor, mit dem der letzte zu schwere Kampf dieser Karte flüssig lief; 1 = keiner */ private fightScale = 1;
   private fought = false; /** letzter Versuch gleich nach einem Kampf */ private easedAt = -Infinity; /** so lange gilt `cool` nach einer Bremse weiter */ private warmUntil = 0; /** Sekunden im 30er-Takt außerhalb des Kampfs. Hielt nur der Kampf das Bild auf, war es keine Bremse, und danach wird nichts geschont. */ private slowRest = 0;
   private place = ''; private places = new Map<string, number>();
   constructor(public auto: boolean, tier: Tier, private cap: Tier = 'high') { this.tier = tier; this.ceiling = cap; }
@@ -98,25 +101,26 @@ export class Governor {
   /** Eine Sekunde beurteilen: mittlere Bildzeit ohne Ausreißer, mittlere Rechenzeit */
   private judge(avg: number, cpu: number, secs: number): 'none' | 'scale' | 'tier' {
     if (this.target !== HALF) this.slowRest = 0; else if (avg < 27) { this.target = VSYNC; if (this.slowRest > REST) this.warmUntil = this.time + WARM; } /* Bilder kommen wieder schneller: nicht mehr gedrosselt */ else if (!this.busy) this.slowRest += secs;
-    const ended = this.fought && !this.busy; this.fought = this.busy; if (ended && this.time - this.easedAt > EASE) { this.easedAt = this.time; this.lowerAt = Math.min(this.lowerAt, this.time + 1); this.lowerWait = AGAIN; this.keepAt = this.raiseAt = 0; this.raiseWait = CLIMB; } // auch der Rückweg: Woran er im Kampf scheiterte, gilt in der Ruhe nicht
+    const began = this.busy && !this.fought, ended = this.fought && !this.busy; this.fought = this.busy; if (began || ended) { this.near = 0; this.raised = null; } if (began) this.rested = { scale: this.scale, keepAt: this.keepAt, raiseAt: this.raiseAt, raiseWait: this.raiseWait, since: this.time }; else if (ended && this.scale < this.rested.scale - 0.01) { this.fightScale = this.scale; this.regain = this.rested.scale; }
+    if (ended && this.time - this.easedAt > EASE) { this.easedAt = this.time; this.lowerAt = Math.min(this.lowerAt, this.time + 1); this.lowerWait = AGAIN; const { since } = this.rested, on = (at: number) => (at > since ? at + this.time - since : 0) /* im Kampf stand die Wartezeit still */; this.keepAt = on(this.rested.keepAt); this.raiseAt = on(this.rested.raiseAt); this.raiseWait = this.rested.raiseWait; } // auch der Rückweg: Woran er im Kampf scheiterte, gilt in der Ruhe nicht
     if (this.raised && (this.raised.t -= secs) <= 0) this.raised = null;
     if (avg > this.target * SLOW) {
-      this.good = this.calm = 0;
-      if (cpu > this.target * 0.85 && cpu > avg * 0.5) { if (++this.bad >= BAD && this.room && this.time >= this.lowerAt) return this.begin(avg, this.target, true); if (cpu < avg * 0.8 || this.scale >= this.top || ++this.own < GOOD) return 'none'; this.own = 0; return this.raise(); } // der Versuch half nicht: Dann nützen auch die schon gesparten Pixel nichts
+      this.good = this.calm = 0; if (this.busy && this.fightScale < this.scale - 0.01 && this.time >= this.lowerAt) return this.begin(avg, this.target, false, SLOW, this.fightScale); /* Der letzte Kampf hier brauchte dasselbe: nicht noch einmal vier Sekunden stocken */
+      if (cpu > this.target * 0.85 && cpu > avg * 0.5) { if (++this.bad >= BAD && this.room && this.time >= this.lowerAt) return this.begin(avg, this.target, true); if (cpu < avg * 0.8 || this.scale >= this.top || (this.room && this.time >= this.lowerAt) /* der nächste Versuch steht gerade an, erst danach wird geurteilt */ || ++this.own < GOOD) return 'none'; this.own = 0; return this.raise(); } // der Versuch half nicht: Dann nützen auch die schon gesparten Pixel nichts
       this.own = 0; this.bad++; if (this.raised && (this.bad >= 2 || avg > this.target * 1.6)) return this.stepBack();
       return this.bad >= BAD ? this.relieve(avg) : 'none';
     }
     if (avg > this.target * FREE) { // knapp daneben: Alle paar Bilder kommt eines einen Takt zu spät
       this.bad = Math.max(0, this.bad - 1); this.good = 0; this.near += secs; if (this.raised && this.near >= 3) return this.stepBack();
-      return this.near >= NEAR && !this.held && this.room && this.time >= this.lowerAt ? this.begin(avg, this.target, true, FREE) : 'none';
+      return this.near >= (this.busy ? NEAR_BUSY : NEAR) && !this.held && this.room && this.time >= this.lowerAt ? this.begin(avg, this.target, true, FREE) : 'none';
     }
-    this.bad = this.near = 0; this.good += secs;
+    this.bad = 0; this.near = Math.max(0, this.near - secs * 0.5); /* eine flüssige Sekunde macht das Stocken davor und danach nicht ungeschehen */ this.good += secs;
     if (this.target === HALF) { if (this.good >= GOOD && !this.raised && this.room && this.time >= this.lowerAt) return this.begin(avg, VSYNC); }
     else {
       this.calm += secs; if (this.calm > 25) this.lowerAt = Math.min(this.lowerAt, this.time + AGAIN); // es war kein Dauerzustand
       if (this.calm > 60) { this.lowerAt = 0; this.lowerWait = AGAIN; }
     }
-    if (this.scale < this.top) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))) return 'none'; this.good = 1; return this.raise(); }
+    if (this.scale < this.top) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || (!(!this.busy && this.scale < this.regain - 0.01) && (this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))))) return 'none'; this.good = 1; return this.raise(); }
     this.proof = 0; if (this.calm > 180) { this.raiseWait = CLIMB; this.keepWait = KEEP; }
     // Die leichte Menübühne belegt nicht, dass die Welt eine höhere Stufe verträgt
     if (this.auto && this.good >= 8 && this.target === VSYNC && this.place !== 'menu' && ORDER.indexOf(this.tier) < ORDER.indexOf(this.ceiling)) this.want(1, true);
@@ -126,7 +130,7 @@ export class Governor {
   private raise(): 'scale' { this.raised = { scale: this.scale, t: 8 }; this.raisedAt = this.time; const up = stepped(this.scale + this.step), { top } = this; return this.change(up > top - 0.02 ? top : up); }
   /** Der letzte Schritt nach oben war zu viel */
   private stepBack(): 'scale' {
-    const to = this.raised!.scale; this.raised = null; this.bad = this.good = this.near = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(300, this.raiseWait * 2);
+    const to = this.raised!.scale; this.raised = null; this.regain = 0; this.bad = this.good = this.near = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(300, this.raiseWait * 2);
     if (this.target === HALF && ++this.proof >= 2 && this.auto && this.tier !== 'low') this.want(-1, true); return this.change(to);
   }
   /** Anhaltende Last: Versuch mit weniger Pixeln beginnen; ist er nicht möglich oder gerade gescheitert, bleibt Takt oder Stufe */
@@ -138,7 +142,7 @@ export class Governor {
   }
   /** Kommt eine Senkung bald nach der Rückkehr wieder, bleibt sie eine Weile stehen */ private keep() { if (this.time - this.raisedAt < KEEP) { this.keepAt = this.time + this.keepWait; this.keepWait = Math.min(300, this.keepWait * 2); } }
   private failed() { this.lowerAt = this.time + this.lowerWait; this.lowerWait = Math.min(480, this.lowerWait * 2); }
-  private begin(ms: number, goal: number, own = false, fine = SLOW): 'scale' { this.trial = { ms, scale: this.scale, goal: this.target, end: 0, own, fine }; this.target = goal; this.bad = this.good = this.near = 0; return this.change(this.lower, 0.25); }
+  private begin(ms: number, goal: number, own = false, fine = SLOW, to = this.lower): 'scale' { this.trial = { ms, scale: this.scale, goal: this.target, end: 0, own, fine }; this.target = goal; this.bad = this.good = this.near = 0; return this.change(Math.max(this.min, to), 0.25); }
   /** Ein Messfenster des Versuchs: flüssig = fertig, sonst der nächste kleine Schritt, an der Untergrenze das Urteil */
   private probe(avg: number): 'none' | 'scale' | 'tier' {
     const t = this.trial!;
@@ -155,7 +159,7 @@ export class Governor {
   /** Beim Kartenwechsel: vorgemerkte Stufe übernehmen. Nach fünf ruhigen Minuten darf eine früher gescheiterte Stufe erneut versucht werden. */
   onLevel(): boolean {
     this.abort(); this.rest(3); if (this.calm > 300 && this.ceiling !== this.cap) { this.ceiling = ORDER[ORDER.indexOf(this.ceiling) + 1]!; this.calm = 0; }
-    this.raiseAt = this.keepAt = 0; this.raiseWait = CLIMB; this.keepWait = KEEP; this.raisedAt = -Infinity; this.lowerAt = Math.min(this.lowerAt, this.time + 20); this.lowerWait = AGAIN; this.proof = 0; // andere Karte, andere Last
+    this.raiseAt = this.keepAt = 0; this.raiseWait = CLIMB; this.keepWait = KEEP; this.raisedAt = -Infinity; this.lowerAt = Math.min(this.lowerAt, this.time + 20); this.lowerWait = AGAIN; this.proof = 0; this.fightScale = 1; this.regain = 0; this.rested = { scale: 1, keepAt: 0, raiseAt: 0, raiseWait: CLIMB, since: 0 }; // andere Karte, andere Last
     if (!this.wish) return false; if (ORDER.indexOf(this.wish) < ORDER.indexOf(this.tier)) this.ceiling = this.wish; this.tier = this.wish; this.sure = this.wishSure; this.wish = this.raised = null; this.scale = 1; this.places.clear(); return true;
   }
   /** Menübühne und Spielwelt sind verschieden schwer: Jede behält ihren eigenen Faktor. true = er hat sich geändert */
