@@ -21,6 +21,6 @@ export function groupOf(s: Pick<SoundItem, 'id' | 'kind' | 'pack'>, name: (id: s
 }
 /** Titel in Alltagssprache, die Kennung steht daneben */
 export function titleOf(s: Pick<SoundItem, 'id' | 'kind'>, what: string | undefined, name: (id: string) => string | undefined): string {
-  const [, a, b] = s.id.split('/'); if (s.kind === 'music') return a!.startsWith('boss_') ? `Boss: ${name(a!.slice(5)) ?? a!.slice(5)}` : { title: 'Titelbild', hub: 'Zuflucht', victory: 'Sieg', defeat: 'Niederlage' }[a!] ?? name(a!) ?? a!; if (s.kind === 'voice') return `${name(a!) ?? a} ${TONES[b!] ?? b}`; return what ? what[0]!.toUpperCase() + what.slice(1) : s.id.replace(/_/g, ' ');
+  const [, a, b] = s.id.split('/'); if (s.kind === 'music') return a!.startsWith('boss_') ? `Boss: ${name(a!.slice(5)) ?? a!.slice(5)}` : { title: 'Titelbild', hub: 'Zuflucht', victory: 'Sieg', defeat: 'Niederlage' }[a!] ?? name(a!) ?? a!; if (s.kind === 'voice') return `${name(a!) ?? a} ${TONES[b!] ?? b}`; what = what?.replace(/^[…\s]+/, '').split(/;\s| \(/)[0]; return what ? what[0]!.toUpperCase() + what.slice(1) : s.id.replace(/_/g, ' ');
 }
 export const PEOPLE: Record<string, string> = { veyra: 'Reesa', brannoc: 'Brannoc', talla: 'Talla', maera: 'Maera', corvin: 'Corvin', ysolde: 'Ysolde', merchant: 'Wanderhändler', lost_soul: 'Verlorene Seele', hub: 'Zuflucht' };
