@@ -12,8 +12,16 @@ function crossing(c: EventCtx, side: 'enter' | 'leave'): Ref[] {
   return side === 'enter' ? now.filter((r) => !was.includes(r)) : was.filter((r) => !now.includes(r));
 }
 
+/** So lange wartet der Beginn höchstens auf Mitspieler, die noch laden */ const PATIENCE = 20;
+/** Beginn für alle: In einer gemeinsamen Mission rechnet die Welt schon, während die Geräte noch laden oder den Film zeigen. Was der Ablauf dann zeigt, sähe niemand. */
+function beginning(c: EventCtx): Ref[] {
+  if (c.mem.done) return []; const here = c.w.players.filter((p) => !p.mem.absent); if (!here.length) return [];
+  if (here.length < c.w.players.length) { const t = Number(c.mem.wait ?? 0) + c.dt; if (t < PATIENCE) { c.mem.wait = t; return []; } }
+  c.mem.done = true; return [refOf(here[0]!)];
+}
+
 const nodes: NodeDef[] = [
-  { type: 'start', title: 'Spielstart', group: 'event', hint: 'Einmal, sobald die Szene läuft und ein Spieler da ist', words: 'beginn anfang laden', in: [], out: [OUT], when: (c) => { if (c.mem.done || !c.w.players.length) return []; c.mem.done = true; return [refOf(c.w.players[0]!)]; } },
+  { type: 'start', title: 'Spielstart', group: 'event', hint: 'Einmal, sobald die Szene läuft und alle Spieler da sind', words: 'beginn anfang laden', in: [], out: [OUT], when: beginning },
   { type: 'enter', title: 'Trigger betreten', group: 'event', hint: 'Jemand kommt in die Zone', words: 'zone auslöser bereich hinein', in: [{ id: 'zone', label: 'Zone', type: 'place', value: '', list: 'zones' }, pick('kind', 'Wer', 'players', KIND), yes('once', 'nur einmal')], out: [OUT, CAUSER], when: (c) => { if (c.mem.used) return []; const l = crossing(c, 'enter'); if (l.length && c.run.bool('once')) { c.mem.used = true; return l.slice(0, 1); } return l; } },
   { type: 'leave', title: 'Trigger verlassen', group: 'event', hint: 'Jemand geht aus der Zone', words: 'zone auslöser bereich hinaus', in: [{ id: 'zone', label: 'Zone', type: 'place', value: '', list: 'zones' }, pick('kind', 'Wer', 'players', KIND)], out: [OUT, CAUSER], when: (c) => crossing(c, 'leave') },
   { type: 'killed', title: 'Gegner besiegt', group: 'event', hint: 'Ein Gegner stirbt. Auslöser ist, wer ihn besiegt hat.', words: 'tod sterben kill boss', in: [text('foe', 'Welcher', '', { list: 'enemies', hint: 'leer = jeder' }), num('every', 'jeder wievielte', 1, { min: 1, max: 999, step: 1 })], out: [OUT, CAUSER, { id: 'at', label: 'Ort', type: 'place' }, { id: 'foe', label: 'Art', type: 'text' }], when: (c) => { const id = c.run.text('foe'), n = Math.max(1, Math.round(c.run.num('every'))), out: Hit[] = []; for (const e of of(c, 'death')) { if (e.kind !== 'enemy' || (id && e.defId !== id)) continue; const k = Number(c.mem.n ?? 0) + 1; c.mem.n = k % n; if (k % n) continue; const by = c.w.actor(e.killerId) ?? c.w.players[0]; out.push({ by: by ? refOf(by) : '', out: { at: `@${e.x},${e.z}`, foe: e.defId } }); } return out; } },

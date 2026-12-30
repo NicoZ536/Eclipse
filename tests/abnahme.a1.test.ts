@@ -20,6 +20,7 @@ import type { Ctx } from '../src/editor/core/module';
 import { Project } from '../src/editor/core/project';
 import { Desk, nameOfCard } from '../src/editor/modules/forge/model';
 import { TEMPLATES } from '../src/editor/modules/forge/templates';
+import { entryChanges } from '../src/editor/modules/release/collect';
 import { mount } from './forge.kit';
 
 const foe: CreatureCard = { name: 'Regenfürst', desc: '', family: 'boss', role: 'boss', figure: 'cursed_knight', coat: ['#4a7ab8', 0.5], hp: 100, power: 10, armor: 0, speed: 4, radius: 0.5, scale: 1.3, poise: 50, xp: 10, cost: 1, sense: 20, keep: 2, abilities: ['lost_claw'], mind: { k: 'first', kids: [] } } as unknown as CreatureCard;
@@ -70,4 +71,16 @@ describe('Umbenennen in der Werkbank', () => {
     const d = desk(), id = make(d, 'weapon.axe'), shared = d.belongings(id).find((e) => e.kind === 'ability')!, all = names(d).length; expect(d.belongings(id)).toHaveLength(all); const copy = d.create('weapon', { ...structuredClone(d.get('weapon', id)!), chain: [shared.id], heavy: shared.id });
     const steps = d.ctx.history.entries.length; d.remove('weapon', id, 'weg'); expect(d.own('ability').map(([x]) => x)).toEqual([shared.id]); expect(d.own('item')).toEqual([]); expect(d.get('weapon', copy)).not.toBeNull(); expect(d.ctx.history.entries.length).toBe(steps + 1);
   });
+});
+
+describe('Vergleichen vor dem Veröffentlichen', () => {
+  const nameOf = (id: string) => ({ x_hieb: 'Gewitterhieb' })[id];
+  it('nennt jeden Eintrag ein Mal beim Namen statt jedes Feld mit Kennung', () => {
+    const card = { name: 'Gewitterhieb', windup: 0.2, nodes: [{ id: 'a' }] }, l = entryChanges({ made: {}, changed: {} }, { made: { x_hieb: card }, changed: {} }, nameOf); expect(l).toEqual([{ way: ['made', 'x_hieb'], what: 'neu', label: 'Gewitterhieb', text: 'kommt dazu' }]);
+    expect(entryChanges({}, { abilities: { x_hieb: { hit: 'x_e' } } }, nameOf)[0]!.label).toBe('Gewitterhieb'); expect(entryChanges({ made: { x_hieb: card } }, { made: {} }, nameOf)[0]).toMatchObject({ what: 'fehlt', label: 'Gewitterhieb' });
+  });
+  it('sagt bei Geändertem in Worten, was anders ist', () => {
+    const at = (o: object) => ({ made: { x_hieb: { name: 'Hieb', windup: 0.2, nodes: [], ...o } } }); expect(entryChanges(at({}), at({ windup: 0.5 }), nameOf)[0]!.text).toBe('Ausholen 0,2 → 0,5'); expect(entryChanges(at({}), at({ nodes: [1], name: 'Neu' }), nameOf)[0]).toMatchObject({ label: 'Neu', text: 'Name, Ablauf' }); expect(entryChanges(at({}), at({}), nameOf)).toEqual([]);
+  });
+  it('einzelne Angaben und Listen bleiben lesbar', () => { expect(entryChanges({ players: 1, menus: [] }, { players: 2, menus: [{ id: 'm', name: 'Wetterbericht' }] }, nameOf).map((i) => [i.what, i.label])).toEqual([['geändert', 'players'], ['neu', 'Wetterbericht']]); });
 });
