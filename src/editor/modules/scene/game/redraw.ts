@@ -45,7 +45,7 @@ export class Redraw {
   }
   private hide(p: PropPlacement) { const l = this.find(p); for (const q of l) q.sieve.lift(q.id, true); return l; }
   private differ(old: LevelMap, now: LevelMap) {
-    for (const h of this.held.values()) this.group.remove(h.mesh); this.held.clear(); for (const q of this.lifted) q.sieve.lift(q.id, false); this.lifted = [];
+    for (const h of this.held.values()) h.back(); this.held.clear(); for (const q of this.lifted) q.sieve.lift(q.id, false); this.lifted = [];
     const a = new Map(old.props.map((p) => [keyOf(p), p])), b = new Map(now.props.map((p) => [keyOf(p), p])); for (const [k, p] of a) if (!b.has(k) && !p.hidden) this.lifted.push(...this.hide(p));
     const fresh = [...b].filter(([k, p]) => !a.has(k) && !p.hidden).slice(0, MANY), keep = new Set(fresh.map(([k]) => k)); for (const [k, m] of this.shown) if (!keep.has(k)) { this.group.remove(m); this.shown.delete(k); }
     for (const [k, p] of fresh) if (!this.shown.has(k)) { const m = this.stand(p); if (m) { this.shown.set(k, m); this.group.add(m); } } this.attach();
