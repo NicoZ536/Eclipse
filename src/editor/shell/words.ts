@@ -7,6 +7,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   inspector: { term: 'Object Inspector', what: 'alle Werte des gewählten Objekts ansehen und ändern', also: 'eigenschaften details' },
   history: { term: 'Undo History', what: 'jede Änderung einzeln, mit Sprung an jede Stelle', also: 'rückgängig' },
   hierarchy: { term: 'Hierarchy, Outliner', what: 'alles, was in der Szene steht, als Baum', also: 'objekte liste' },
+  story: { term: 'Quest, Dialogue & Region Editor', what: 'eigene Gebiete, Aufträge, Gespräche, Bewohner, Läden und Kapitel bauen', also: 'mission auftrag geschichte gespräch dialog karte region quest npc händler kapitel zuflucht level' },
   world: { term: 'World Editor', what: 'Objekte setzen, Gelände formen, Licht und Wetter einstellen', also: 'karte level terrain wetter requisiten' },
   animation: { term: 'Animation Editor', what: 'Bewegungen ansehen, ändern und neu anlegen', also: 'keyframe schlüsselbild kurve' },
   cutscene: { term: 'Cutscene Editor, Sequencer', what: 'Zwischensequenzen mit Kamera, Darstellern, Text und Ton drehen', also: 'zwischensequenz timeline regie' },
