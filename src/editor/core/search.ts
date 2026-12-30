@@ -1,7 +1,7 @@
 import type { Ctx } from './module';
 
 /** Treffer der Suche mit Strg+P. `words` wird mitdurchsucht, aber nicht gezeigt. */
-export interface SearchItem { label: string; note: string; icon: string; words?: string; run(): void }
+export interface SearchItem { label: string; note: string; icon: string; words?: string; /** Vorsprung vor gleich guten Treffern, etwa 3 für etwas, das man tun kann */ lead?: number; run(): void }
 /** Quelle der Suche. Jedes Modul darf eine anmelden: `searchSources.set('meine', () => […])`. Sie wird erst gefragt, wenn jemand sucht. */
 export type SearchSource = (ctx: Ctx) => SearchItem[] | Promise<SearchItem[]>;
 export const searchSources = new Map<string, SearchSource>();
