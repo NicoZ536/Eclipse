@@ -77,6 +77,7 @@ Jetzt hängt bei 59 Figuren wieder, was sichtbar hängt. Vier behalten starre Kl
   - **Zu schmale Beine** (`legs`): Der Stoff wich den Beinen zu knapp aus.
   - Durchstoßende Beinpunkte im Mittel, vorher und nachher: `npc_maera` 28 und 6 %, `ash_shaman` 10 und 3 %, `npc_greta` 9 und 2 %, `npc_lore` 5 und 0,3 %, `shutter_guard` 5 und 2 %, `wall_listener` 4 und 0,4 %, `mirror_bearer` 6 und 3 %.
 - **Fehler im Werkzeug `rueckseiten.mjs`:** Seit die Dreiecke für die Grafikkarte umgeordnet werden (`figures/core/order.ts`), setzte es Rückseiten an falsche Dreiecke. Es rechnet jetzt wieder in Baufolge (`madeOrder` in `innenseiten.ts` und `durchsicht.ts`). Wer das Werkzeug zwischen beiden Ständen benutzt hat, sollte die betroffenen Figuren neu rechnen; der Durchblicktest ist für alle grün.
+- **Licht auf Innenseiten:** Rückseiten offener Schalen bekamen im Figurenshader eine Koronakante wie eine Außenseite; am Saum von `c_arcanist` leuchteten deshalb gelbe Flecken. Das betraf alle Innenseiten aus Modelldateien, auch die der Ausrüstung. Sie sind jetzt gekennzeichnet (`INSIDE` in `core/material.ts`) und davon ausgenommen. Dauertest: `tests/figures.innenlicht.test.ts`.
 - **Tests:** alle Dateien `tests/figures.*` und `tests/modelle.*`, dazu `tests/laden.test.ts` nach `npm run build`. Kein Test abgeschwächt, keine Paketgrenze angehoben. Neu: `tests/figures.ketten.leute.test.ts`.
 - **Bildnisse:** 47 neu gezeichnet.
 - Größte Spieldatei der Runde: `npc_frauke` mit gut 149 kB, unter der Grenze von 150 kB. Jede Figur bleibt unter 128 Knochen.
