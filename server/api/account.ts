@@ -6,14 +6,14 @@ import { FAULT } from '../fault';
 import { Answer, type Ctx, type Route } from '../http';
 import type { Helper } from '../worker/jobs';
 
-export interface AccountDeps { helper: Helper; /** neue Konten erlaubt */ registration(): boolean; /** so viele neue Konten in 24 Stunden, über alle Anschlüsse */ perDay?: number; /** Sitzungen sind beendet: Raumverbindungen trennen */ ended(ids: number[]): void; /** Konto ist gelöscht */ removed?(accountId: number): void; now?: Clock }
+export interface AccountDeps { helper: Helper; /** neue Konten erlaubt */ registration(): boolean; /** so viele neue Konten in 24 Stunden, über alle Anschlüsse */ perDay?: number; /** Sitzungen sind beendet: Raumverbindungen trennen */ ended(ids: number[]): void; /** Konto ist gelöscht */ removed?(accountId: number): void; now?: Clock; prover?: Prover }
 type In<K extends keyof ApiRoutes> = ApiRoutes[K]['in']; type Out<K extends keyof ApiRoutes> = ApiRoutes[K]['out'];
 const HOUR = 36e5;
 
-export function accountRoutes(d: AccountDeps): [string, Route][] {
-  const { helper } = d, now = d.now ?? Date.now, gate = new Gate(), dummy = dummyHash();
-  const byName = new Backoff(5, 30_000, 15 * 60_000, now), perName = new Window(60, HOUR, now), known = new Known(), byAddress = new Window(20, 15 * 60_000, now), recoverAddress = new Window(10, HOUR, now), registerAddress = new Window(5, HOUR, now);
-  const patience = (...waits: number[]) => { const w = Math.max(...waits); if (w > 0) throw FAULT.tooMany(w); };
+/** Prüft Passwörter mit Drosselung. Es gibt genau einen für den ganzen Dienst: Anmelden, Kontoverwaltung und Veröffentlichen zählen dieselben Versuche. */
+export class Prover {
+  readonly gate = new Gate(); readonly byName: Backoff; private perName: Window; readonly known = new Known(); readonly byAddress: Window; private dummy = dummyHash();
+  constructor(private helper: Helper, now: Clock = Date.now) { this.byName = new Backoff(5, 30_000, 15 * 60_000, now); this.perName = new Window(60, HOUR, now); this.byAddress = new Window(20, 15 * 60_000, now); }
   /**
    * Prüft ein Passwort. Gezählt wird vor der langen Berechnung, sonst liefen viele gleichzeitige Versuche an der Drosselung vorbei. Unbekannte Namen
    * durchlaufen dieselbe Berechnung und dieselbe Zählung: Antwort und Dauer verraten nicht, ob es den Namen gibt.
@@ -21,12 +21,19 @@ export function accountRoutes(d: AccountDeps): [string, Route][] {
    * Anschlüssen zugleich zählt der Name auch insgesamt; Anschlüsse, die sich hier schon angemeldet haben, sind davon ausgenommen. Wen das trifft, der
    * bleibt auf seinen Geräten angemeldet und kommt auf einem neuen mit dem Wiederherstellungscode hinein.
    */
-  async function prove(c: Ctx, key: string, password: unknown, find: () => ReturnType<Helper['credentials']>) {
-    const k = sha256(key), here = `${k}|${c.sender}`; patience(byName.wait(here), byAddress.wait(c.sender)); const crowd = known.has(here) ? 0 : perName.wait(k); if (crowd) throw FAULT.nameWait(crowd); byName.hit(here); byAddress.hit(c.sender); perName.hit(k); const pw = normalPassword(password);
-    const a = await find(); let good: boolean; try { good = await gate.run(c.sender, () => checkHash(pw, a?.pwHash ?? dummy)); } catch (e) { byName.undo(here); byAddress.undo(c.sender); perName.undo(k); throw e; }
+  async prove(c: Ctx, key: string, password: unknown, find: () => ReturnType<Helper['credentials']>) {
+    const { byName, byAddress, perName, known } = this, k = sha256(key), here = `${k}|${c.sender}`; patience(byName.wait(here), byAddress.wait(c.sender)); const crowd = known.has(here) ? 0 : perName.wait(k); if (crowd) throw FAULT.nameWait(crowd); byName.hit(here); byAddress.hit(c.sender); perName.hit(k); const pw = normalPassword(password);
+    const a = await find(); let good: boolean; try { good = await this.gate.run(c.sender, () => checkHash(pw, a?.pwHash ?? this.dummy)); } catch (e) { byName.undo(here); byAddress.undo(c.sender); perName.undo(k); throw e; }
     if (!a || !good) throw FAULT.credentials(); byName.clear(here); byAddress.undo(c.sender); perName.undo(k); known.add(here); return { ...a, pw };
   }
-  const own = async (c: Ctx, password: unknown) => { const l = await c.login(), a = await prove(c, `KONTO ${l.accountId}`, password, /* Großbuchstaben kommen in keinem `nameKey` vor: Niemand trifft diesen Zähler über den Anmeldenamen */ () => helper.credentials({ id: l.accountId })); return { l, a }; };
+  /** Das Passwort des angemeldeten Kontos noch einmal */
+  async own(c: Ctx, password: unknown) { const l = await c.login(), a = await this.prove(c, `KONTO ${l.accountId}`, password, /* Großbuchstaben kommen in keinem `nameKey` vor: Niemand trifft diesen Zähler über den Anmeldenamen */ () => this.helper.credentials({ id: l.accountId })); return { l, a }; }
+}
+const patience = (...waits: number[]) => { const w = Math.max(...waits); if (w > 0) throw FAULT.tooMany(w); };
+
+export function accountRoutes(d: AccountDeps): [string, Route][] {
+  const { helper } = d, now = d.now ?? Date.now, prover = d.prover ?? new Prover(helper, now), { gate, byName, known, byAddress } = prover, prove = prover.prove.bind(prover), own = prover.own.bind(prover);
+  const recoverAddress = new Window(10, HOUR, now), registerAddress = new Window(5, HOUR, now);
 
   return [
     ['GET account', async (c): Promise<Out<'GET account'>> => helper.info((await c.login()).accountId)],

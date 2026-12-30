@@ -9,7 +9,7 @@ export class CommandFault extends Error { constructor(message: string, readonly 
  * Befehle, die eine Aufzeichnung oder Prüfung auslösen darf. Beide kommen auch als fremde Datei: Sie sollen die laufende Szene steuern, aber weder Gespeichertes ersetzen
  * oder löschen noch Dateien ausgeben, Fenster umbauen oder den Editor verlassen. Kurzbefehle prüft die Konsole Zeile für Zeile, darum ist ihr Sammelname hier gesperrt.
  */
-const NEVER_FROM_FILE = /^(editor|window|settings|layer|help|kurz|tests|save\.(?!(check|compare|list)$)|project\.(?!startScene$)|state\.(?!(restore|quickLoad|compare|list|checksum)$)|map\.(?!start$)|recorder\.(?!list$)|assets\.(import|library)$|profiler\.export|console\.(clear|toggleMacro)$)/;
+const NEVER_FROM_FILE = /^(editor|release|window|settings|layer|help|kurz|tests|save\.(?!(check|compare|list)$)|project\.(?!startScene$)|state\.(?!(restore|quickLoad|compare|list|checksum)$)|map\.(?!start$)|recorder\.(?!list$)|assets\.(import|library)$|profiler\.export|console\.(clear|toggleMacro)$)/;
 export const safeFromFile = (id: string): boolean => !NEVER_FROM_FILE.test(id);
 
 export class Commands {

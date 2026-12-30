@@ -4,7 +4,7 @@ import { freeTint, type Person } from './Person';
 
 /** Platz eines Spielers in einer Instanz */
 export interface Spot { hub: Hub; /** Nummer innerhalb der Instanz */ n: number; x: number; z: number; f: number; tint: Tint; /** letzte angenommene Meldung (ms) */ at: number; /** seit dem Betreten kam noch keine: Wo er steht, weiß nur sein Browser */ fresh: boolean; moved: boolean; /** seit wann getrennt (ms), 0 = da */ lostAt: number }
-export class Hub { readonly seats = new Map<number, Person>(); constructor(readonly no: number) {} get size() { return this.seats.size; } get people() { return [...this.seats.values()]; } }
+export class Hub { readonly seats = new Map<number, Person>(); constructor(readonly no: number, /** nur für Testspieler */ readonly probing = false) {} get size() { return this.seats.size; } get people() { return [...this.seats.values()]; } }
 
 const /** so schnell ist niemand auf Dauer unterwegs, auch nicht mit Sprüngen (m/s) */ PACE = 14, /** ein Sprung oder ein Stau in der Leitung (m) */ LEAP = 8, /** Wartende Bytes, ab denen Ortsmeldungen entfallen: Das Neueste zählt */ FULL = 65_536, TURN = Math.PI * 2;
 /** Vorplatz, auf dem jeder erscheint, bis sein Browser den Ort meldet */ const START = { x: F.x + 4.35, z: F.z + 4.35, f: -Math.PI * 0.75 };
@@ -20,8 +20,8 @@ export class Hubs {
   /** Gruppe zuerst, dann Freunde, dann die vollste mit Platz; sind alle voll, entsteht eine weitere. */
   private choose(p: Person): Hub {
     const score = (h: Hub) => { let mates = 0, friends = 0; for (const o of h.seats.values()) { if (p.party && o.party === p.party) mates++; if (p.friends.has(o.num)) friends++; } return mates * 1e6 + friends * 1e3 + h.size; };
-    const open = this.list.filter((h) => h.size < SOCIAL.hubSize).map((h) => ({ h, s: score(h) })).sort((a, b) => b.s - a.s || a.h.no - b.h.no); if (open[0]) return open[0].h;
-    let no = 1; while (this.list.some((h) => h.no === no)) no++; const h = new Hub(no); this.list.push(h); this.list.sort((a, b) => a.no - b.no); return h;
+    const open = this.list.filter((h) => h.size < SOCIAL.hubSize && h.probing === p.probing).map((h) => ({ h, s: score(h) })).sort((a, b) => b.s - a.s || a.h.no - b.h.no); if (open[0]) return open[0].h;
+    let no = 1; while (this.list.some((h) => h.no === no)) no++; const h = new Hub(no, p.probing); this.list.push(h); this.list.sort((a, b) => a.no - b.no); return h;
   }
   /** Betritt die Zuflucht, oder meldet sich dort zurück: Dann bleibt der Platz. */
   enter(p: Person) { if (p.spot) { p.spot.lostAt = 0; p.spot.fresh = true; return this.welcome(p); } this.place(p, this.choose(p), START); }

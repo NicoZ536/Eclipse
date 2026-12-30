@@ -1,5 +1,6 @@
 import { DEV_STEP } from './dev';
 import { LADDER_STEP } from './ladder';
+import { RELEASE_STEP } from '../release/store';
 
 /**
  * Schritt n hebt das Schema von n auf n + 1. Nur anhängen, nie ändern. Ein Schritt darf nur ergänzen (Tabellen, Spalten mit Vorgabe, Verzeichnisse),
@@ -50,4 +51,6 @@ export const MIGRATIONS: string[] = [
   LADDER_STEP,
   // 4: Entwicklerrolle und Dokumente des Editors
   DEV_STEP,
+  // 5: Veröffentlichte Fassungen des Inhalts
+  RELEASE_STEP,
 ];

@@ -7,6 +7,7 @@
  *   stopOwner(w, { self: 'a:12' })                                                                             beendet sie; vorher läuft noch „Ende“
  *   setOwnerKind({ kind: 'item', find: … })                                                                    Exemplare, die sich von selbst ergeben
  */
+import { isKept } from '../shape/things';
 import type { SimEvent } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { type Data, type Owner, ownerId, type OwnerKindId, ownerOf, type Script, type ScriptPlace } from '../shape/scripts';
@@ -30,7 +31,7 @@ const kinds = new Map<OwnerKindId, OwnerKind>();
 /** Besitzer, für die eine Blaupause wirklich beginnt. Andere bietet der Editor erst an, wenn ein Paket sie anmeldet (auch ohne `find` und `happens`, falls es `startOwner` selbst aufruft). */
 export const startable = (kind: OwnerKindId): boolean => kind === 'level' || kind === 'game' || kind === 'type' || kinds.has(kind);
 setOwnerKind({ kind: 'creature', find: (w, id) => w.state.actors.filter((a) => a.defId === id && !a.dead).map((a) => `a:${a.id}`) });
-setOwnerKind({ kind: 'object', find: (w, id) => w.state.interactables.filter((i) => i.kind === id).map((i) => `t:${i.id}`) });
+setOwnerKind({ kind: 'object', find: (w, id) => w.state.interactables.filter((i) => i.kind === id && !isKept(i.kind)).map((i) => `t:${i.id}`) });
 setOwnerKind({ kind: 'quest', find: (w, id) => (w.state.spec.quest?.id === id ? [''] : []) });
 setOwnerKind({ kind: 'ability', happens: (_w, id, events) => events.flatMap((e) => (e.type === 'cast' && e.phase === 'active' && e.ability === id ? [{ self: `a:${e.actorId}`, by: `a:${e.actorId}` }] : [])) });
 

@@ -4,6 +4,7 @@
  * Die Kennung einer Fassung sind die Dateinamen von Programm und Gestaltung in der Startseite; sie ändern sich mit jedem Inhalt.
  */
 import { memory } from './install';
+import { markOf, releaseSum } from '../pack/release/mark';
 
 export type UpdateSign = 'none' | 'available' | 'loading';
 export interface UpdateHost {
@@ -41,7 +42,7 @@ export class Updater {
   /** Der Dienst spricht schon eine neuere Fassung: gleich nachsehen. */
   look() { if (!this.next) this.checkedAt = -Infinity; }
   private async check() {
-    this.checkedAt = this.env.now(); const html = await this.env.page(); if (!html) return; const files = filesOf(html), v = versionOf(files);
+    this.checkedAt = this.env.now(); const html = await this.env.page(); if (!html) return; const files = filesOf(html), v = withContent(versionOf(files), markOf(html));
     // Hat das Neuladen diese Fassung schon einmal nicht gebracht (Zwischenspeicher), nicht in einer Schleife weiterladen.
     if (!v || v === this.env.current || v === this.next || this.read(TRIED) === v) return; this.next = v; this.files = loadsOf(html); this.loaded = false; this.retryAt = 0;
   }
@@ -59,13 +60,17 @@ export class Updater {
   private write(k: string, v: string) { try { this.env.store?.setItem(k, v); } catch { /* gesperrter Speicher: Schleifenschutz entfällt, die Fassung stimmt danach trotzdem */ } }
 }
 
+/** Auch neuer veröffentlichter Inhalt ist eine neue Fassung; ohne ihn bleibt die Kennung, wie sie war. */
+export const withContent = (version: string, sum: string) => (version && sum ? `${version}+${sum}` : version);
 /** Kennung der laufenden Seite, leer = Entwicklungsserver. Der Spielserver bildet sie genauso aus der ausgelieferten Startseite. */
-export const pageBuild = () => (typeof document === 'undefined' ? '' : versionOf(filesOf([...document.querySelectorAll('script[src],link[rel="stylesheet"]')].map((e) => e.outerHTML).join(''))));
+export const pageBuild = () => (typeof document === 'undefined' ? '' : (built ??= versionOf(filesOf([...document.querySelectorAll('script[src],link[rel="stylesheet"]')].map((e) => e.outerHTML).join('')))));
+/** Beim ersten Fragen festgehalten: Nachgeladene Teile hängen eigene Stile an die Seite, die Kennung bliebe sonst nicht dieselbe. */ let built: string | undefined;
 /** Anbindung an den Browser */
 export function browserEnv(): UpdateEnv {
   const page = location.pathname + location.search; let store: Storage | null = null; try { store = sessionStorage; } catch { /* gesperrt */ }
   return {
-    current: pageBuild(), store,
+    // Was wirklich gilt, nicht was die Seite wollte: Ließ sich der Inhalt nicht laden, holt ihn der nächste Blick nach.
+    current: withContent(pageBuild(), releaseSum()), store,
     // cache: 'reload' erneuert zugleich den Zwischenspeicher, aus dem das Neuladen die Seite nimmt
     page: async () => { try { const r = await fetch(page, { cache: 'reload' }); return r.ok ? await r.text() : null; } catch { return null; } },
     preload: async (files) => { try { return (await Promise.all(files.map(async (f) => { const r = await fetch(f); if (!r.ok) return false; await r.arrayBuffer(); return true; }))).every(Boolean); } catch { return false; } },

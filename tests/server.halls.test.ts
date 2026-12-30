@@ -1,0 +1,29 @@
+/** Hallen: Missionen mit veröffentlichtem Inhalt laufen in einem eigenen Faden. Hier spielt eine Attrappe den Faden; die echte prüft e2e/editor-engine-h2.mjs. */
+import { describe, expect, it } from 'vitest';
+import { MessageChannel, type MessagePort } from 'node:worker_threads';
+import { Halls, type ContentPort } from '../server/rooms/Halls';
+import type { MissionState, ToHall } from '../server/rooms/halle';
+import type { Expedition, ExpeditionEnv, Line, Traveler } from '../server/social/ports';
+import type { Threads } from '../server/threads';
+
+const settle = () => new Promise((ok) => setTimeout(ok, 20)), A = 'a'.repeat(16), B = 'b'.repeat(16), C = 'c'.repeat(16);
+function rig() {
+  let clock = 0; const log: string[] = [], ended: string[] = [], lost: string[][] = [], open: { port: MessagePort; stopped: boolean; crash(why: string): void; got: ToHall[] }[] = [], live = { main: A }, waits: number[] = [];
+  const threads: Threads = { start() { const { port1, port2 } = new MessageChannel(); let gone!: (w: string | null) => void; const t = { port: port2, stopped: false, crash: (w: string) => gone(w), got: [] as ToHall[] }, n = open.push(t); port2.on('message', (m: ToHall) => { t.got.push(m); if ('ask' in m) { if (m.do === 'halt') { port2.postMessage({ answer: m.ask }); return; } const [first, rest] = m.a as [{ account: { id: string } }, { account: { id: string } }[]], members = [first, ...rest].map((x) => x.account.id); port2.postMessage({ answer: m.ask, v: ({ id: `m${n}-${t.got.length}`, region: 'woods', difficulty: 'wanderer', door: 'open', members, inside: members, seen: 0 } as unknown as MissionState) }); } }); port2.postMessage({ ready: true }); return { port: port1, stop: () => { t.stopped = true; gone(null); port2.close(); }, gone: new Promise((ok) => { gone = ok; }) }; }, close: async () => {} };
+  const content: ContentPort = { sumFor: (id) => (Number(id) < 0 ? C : live.main), sections: async (sum) => ([A, B, C].includes(sum) ? {} : null), backend: () => ({ knownRun: async () => false }) as never, room: () => waits.push(1), lost: async (l) => { lost.push(l); } };
+  const env = { max: 4, draining: false, now: () => clock, log: (t: string) => { log.push(t); }, backend: {}, events: { changed() {}, ended: (e: Expedition) => ended.push(e.id), turned() {} } } as unknown as ExpeditionEnv, halls = new Halls(env, threads, content);
+  const line = (id: string, pack: string) => { const said: { t: string }[] = []; return { said, line: { account: { id, name: `H${id}` }, pack, send: (m: { t: string }) => said.push(m), t: { open: true, backlog: 0, sendReliable() {}, sendFast() {} } } as unknown as Line }; }, who = (id: string, pack: string) => { const l = line(id, pack); return { ...l, t: { account: { id, name: `H${id}` }, line: l.line, hero: {} } as unknown as Traveler }; };
+  return { halls, who, open, live, log, ended, lost, waits, pass: (ms: number) => { clock += ms; halls.care(1); } };
+}
+const go = (r: ReturnType<typeof rig>, ...l: Traveler[]) => r.halls.open(l[0]!, l.slice(1), 'woods', 'wanderer');
+
+describe('Hallen', () => {
+  it('eine je Fassung; eine zweite Gruppe derselben Fassung teilt sie', async () => { const r = rig(); expect(typeof (await go(r, r.who('1', A).t))).toBe('object'); expect(typeof (await go(r, r.who('2', A).t))).toBe('object'); expect(r.open).toHaveLength(1); expect(r.halls.count).toBe(2); await r.halls.halt(); });
+  it('Gruppen mit verschiedener Fassung brechen nicht zusammen auf', async () => { const r = rig(); expect(await go(r, r.who('1', A).t, r.who('2', B).t)).toMatch(/Update/); expect(await go(r, r.who('1', '').t)).toMatch(/Update/); expect(r.open).toHaveLength(0); });
+  it('nach dem Wechsel spielt die alte Runde weiter, neue beginnen in der neuen Halle', async () => { const r = rig(), one = await go(r, r.who('1', A).t); r.live.main = B; const two = await go(r, r.who('2', B).t); expect(typeof two).toBe('object'); expect(r.open.map((o) => o.stopped)).toEqual([false, false]); expect(r.halls.of('1')).toBe(one); expect(r.waits).toEqual([1]); /* eine Prüfung weicht */ expect((one as Expedition).join(r.who('3', B).t, '1')).toBe(false); await r.halls.halt(); });
+  it('mehr als zwei zugleich gibt der Speicher nicht her: verständliche Absage, niemand verliert etwas', async () => { const r = rig(); await go(r, r.who('1', A).t); await go(r, r.who('-1', C).t); r.live.main = B; expect(await go(r, r.who('2', B).t)).toMatch(/älteren Fassung zu Ende/); expect(r.halls.of('1')).toBeTruthy(); await r.halls.halt(); });
+  it('eine leere alte Halle macht sofort Platz', async () => { const r = rig(), m = (await go(r, r.who('1', A).t)) as Expedition; await go(r, r.who('-1', C).t); r.open[0]!.port.postMessage({ ended: m.id }); await settle(); r.live.main = B; expect(typeof (await go(r, r.who('2', B).t))).toBe('object'); expect(r.open[0]!.stopped).toBe(true); await r.halls.halt(); });
+  it('stürzt eine ab: Missionen verbucht, Spieler verständigt, die andere spielt weiter', async () => { const r = rig(), a = r.who('1', A), m = (await go(r, a.t)) as Expedition, other = await go(r, r.who('-1', C).t); r.open[0]!.crash('speicher'); await settle(); expect(r.lost).toEqual([[m.id]]); expect(r.ended).toEqual([m.id]); expect(a.said).toContainEqual(expect.objectContaining({ t: 'left', reason: 'stopped' })); expect(r.halls.of('1')).toBeNull(); expect(r.halls.of('-1')).toBe(other); expect(typeof (await go(r, r.who('1', A).t))).toBe('object'); await r.halls.halt(); });
+  it('antwortet eine nicht mehr, gilt sie als hängend und wird beendet', async () => { const r = rig(); await go(r, r.who('1', A).t); await settle(); r.pass(9000); await settle(); expect(r.open[0]!.stopped).toBe(true); expect(r.lost).toHaveLength(1); });
+  it('ohne Fassung läuft alles wie eh und je im Hauptfaden', async () => { const r = rig(); r.live.main = ''; await go(r, r.who('1', '').t).catch(() => {}); expect(r.open).toHaveLength(0); });
+});

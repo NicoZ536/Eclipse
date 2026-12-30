@@ -8,7 +8,7 @@ export interface Way extends Guide { icon: string; note: string; /** groß auf d
 export async function needScene(ctx: Ctx): Promise<void> { ctx.dock.open('viewport'); ctx.game.mode = 'edit'; const kit = await ctx.game.ready(); if (!kit.world) await ctx.game.start({ place: 'run', region: 'woods', difficulty: 'wanderer' }); }
 const foes = (ctx: Ctx) => ctx.scene.list().filter((n) => n.branch === 'enemies').length, project = (ctx: Ctx, id: string) => JSON.stringify(ctx.project.raw(id)), changed = (id: string) => (ctx: Ctx) => { const was = project(ctx, id); return () => project(ctx, id) !== was; };
 const play: Step = { title: 'Ausprobieren', text: 'F5 wechselt ins Spiel: Dann steuern Maus und Tasten den Helden. Noch einmal F5, und du bearbeitest weiter.', at: '.ed-mode', keys: 'F5', watch: (ctx) => () => ctx.game.mode === 'play' };
-const save: Step = { title: 'Speichern', text: 'Strg+S speichert alle Änderungen als Projekt. Das Spiel der anderen bleibt unberührt, bis du das Projekt einspielst.', at: '.ed-status-project', keys: 'Strg+S', enter: (ctx) => { ctx.game.mode = 'edit'; }, watch: (ctx) => { const was = ctx.project.savedAt; return () => ctx.project.savedAt !== was && !ctx.project.dirty; } };
+const save: Step = { title: 'Speichern', text: 'Strg+S speichert alle Änderungen als Projekt. Das Spiel der anderen bleibt unberührt, bis du es veröffentlichst.', at: '.ed-status-project', keys: 'Strg+S', enter: (ctx) => { ctx.game.mode = 'edit'; }, watch: (ctx) => { const was = ctx.project.savedAt; return () => ctx.project.savedAt !== was && !ctx.project.dirty; } };
 const run = (ctx: Ctx, id: string, ...a: unknown[]) => ctx.commands.run(id, ...a), /** Ist die Zeitleiste dieses Fensters zu sehen? */ lane = (id: string) => () => (document.querySelector(`[data-panel=${id}] .tl-ruler`)?.getBoundingClientRect().width ?? 0) > 0, press = (sel: string, text = '') => { for (const e of document.querySelectorAll<HTMLElement>(sel)) if (!text || e.textContent!.includes(text)) { e.click(); return; } };
 
 export const TOUR: Guide = { id: 'tour', title: 'Rundgang', steps: [
@@ -90,5 +90,11 @@ export const WAYS: readonly Way[] = [
   ] },
   { id: 'duo', title: 'Zu zweit prüfen', icon: 'network', note: 'Mitspieler und schlechte Leitung nachstellen', layout: 'analyse', panel: 'network', words: 'koop mehrspieler netzwerk ping', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('network'); }, steps: [
     { title: 'Leitung wählen', text: 'Stelle ein, wie viele mitspielen und wie gut ihre Verbindung ist, und starte den Prüfstand. Andere Spieler merken davon nichts.', at: '[data-panel=network]' },
+  ] },
+  { id: 'release', title: 'Update veröffentlichen', icon: 'export', note: 'Prüfen, ausprobieren, zu allen Spielern bringen', layout: 'scene', panel: 'release', words: 'veröffentlichen update hochladen live testfassung patchnotes version', begin: async (ctx) => { await ctx.game.ready(); await run(ctx, 'release.show', 'check'); }, steps: [
+    { title: 'Prüfen lassen', text: 'Der Server sieht sich dein Projekt vollständig an und spielt jedes Gebiet kurz durch. Fehler lassen sich anklicken und führen zur Stelle.', at: '[data-panel=release] .rl-page' },
+    { title: 'Neuigkeiten schreiben', text: 'Eine Zeile je Punkt. Rechts siehst du, wie es bei den Spielern aussieht.', at: '[data-panel=release] .rl-page', enter: (ctx) => run(ctx, 'release.show', 'news') },
+    { title: 'Ausprobieren', text: 'Schalte die Fassung nur für dich ein und spiele sie mit einer Kopie deines Spielstands, auf Wunsch mit einem Freund.', at: '[data-panel=release] .rl-page', enter: (ctx) => run(ctx, 'release.show', 'try') },
+    { title: 'Veröffentlichen', text: 'Dein Passwort bestätigt den Schritt. Vorher sichert der Server alle Spielstände. Unter „Verlauf“ nimmst du jede Fassung mit einem Klick zurück.', at: '[data-panel=release] .rl-page', enter: (ctx) => run(ctx, 'release.show', 'publish') },
   ] },
 ];

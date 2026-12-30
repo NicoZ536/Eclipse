@@ -2,7 +2,8 @@
 import type { ResourceId, Rarity } from '../../../contracts/ids';
 import type { Gate } from '../../../contracts/sim';
 import { ITEM_SLOT_TYPES, SLOT_NAME } from '../../../data/items/bases';
-import { OUTLINES } from '../../../data/outlines';
+import '../../../sim/world/gen/outlineData'; // auf demselben Weg wie der Kartenbau, sonst läge die Tabelle in einer eigenen Datei
+import { outlines } from '../../../sim/world/gen/outlineTable';
 import { SETS } from '../../../data/legendaries';
 import { LEGENDARIES } from '../../../data/legendaryIds';
 import type { ItemSlotType } from '../../../contracts/meta';
@@ -17,7 +18,7 @@ import { GATE_LOOKS, SWITCH } from '../furnish';
 import { actorOf, gateOf, placeOf, thingOf } from '../refs';
 import { instanceOf, isType, type ScriptState, scriptOf, typeScript } from '../state';
 
-const RAD = Math.PI / 180, /** Alle Requisiten des Spiels; ihre deutschen Namen kennt der Editor */ PROPS = Object.keys(OUTLINES);
+const RAD = Math.PI / 180, /** Alle Requisiten des Spiels; ihre deutschen Namen kennt der Editor */ PROPS = Object.keys(outlines().OUTLINES);
 const TYPE = text('type', 'Baustein', '', { list: 'types', need: 'Hier fehlt die Angabe, welcher eigene Baustein gemeint ist.' });
 const ofRun = (r: Run, port: string): { ref: Ref; st: ScriptState }[] => r.objects(port).flatMap((x) => { const i = instanceOf(r.w, x); return i ? [{ ref: x, st: i.st }] : []; });
 /** Raum an einem Ort, sonst null */ const roomAt = (r: Run) => { const s = r.spot('at'), id = s ? r.w.room(s.x, s.z) : -1; return id < 0 ? null : roomById(r.w, id) ?? null; };
