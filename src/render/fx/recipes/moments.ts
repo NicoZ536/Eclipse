@@ -1,3 +1,4 @@
+import { classKin } from '../../../contracts/ids';
 import { GROUND } from '../../../contracts/ids';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
@@ -21,7 +22,7 @@ function afterimage(st: Stage, x: number, z: number, dir: number, color: string)
   const k = st.k, sx = Math.sin(dir), sz = Math.cos(dir); for (let i = 0; i < 6; i++) { const side = ((i * 2.618) % 1 - 0.5) * 0.7, y = 0.3 + i * 0.27, l = 0.9 + ((i * 1.618) % 1) * 0.8, f = -0.15 - (i % 3) * 0.12, px = x + sz * side + sx * f, pz = z - sx * side + sz * f; k.beam(px, y, pz, px - sx * l, y, pz - sz * l, i % 2 ? color : TINT.ink, i % 2 ? 0.05 : 0.032, 0.16 + i * 0.012); }
 }
 export function onDodge(st: Stage, a: Actor) {
-  const k = st.k, d = Math.hypot(a.vx, a.vz) > 0.5 ? Math.atan2(a.vx, a.vz) : a.facing, shade = a.defId === 'shade', col = shade ? '#8a4ae0' : '#6f86b8'; dust(k, a.x, a.z, 0.4, 7, 0.62, TINT.dust, d + Math.PI, 0.7); chips(k, a.x, a.z, 0.4, 3, 2.6);
+  const k = st.k, d = Math.hypot(a.vx, a.vz) > 0.5 ? Math.atan2(a.vx, a.vz) : a.facing, shade = classKin(a.defId) === 'shade', col = shade ? '#8a4ae0' : '#6f86b8'; dust(k, a.x, a.z, 0.4, 7, 0.62, TINT.dust, d + Math.PI, 0.7); chips(k, a.x, a.z, 0.4, 3, 2.6);
   gust(st, a.x, a.z, a.scale, d, shade ? '#b48aff' : undefined); afterimage(st, a.x, a.z, d, col); st.later(0.08, () => { const b = st.actor(a.id); if (b) afterimage(st, b.x, b.z, d, col); });
   if (shade) st.repeat(3, 0.07, () => { const b = st.actor(a.id); if (b) k.emit({ sprite: SPR.ash, n: 4, x: b.x, y: 0.9, z: b.z, r: 0.35, up: [0.1, 0.7], life: [0.3, 0.5], size: [0.5, 0.9], color: '#2a0d4c', color2: TINT.ink }); });
   st.later(0.3, () => { const b = st.actor(a.id); if (b) dust(k, b.x + Math.sin(d) * 0.3, b.z + Math.cos(d) * 0.3, 0.35, 6, 0.55, TINT.dust, d, 0.8); });

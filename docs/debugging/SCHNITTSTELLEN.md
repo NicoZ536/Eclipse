@@ -148,8 +148,22 @@ Vier Projektabschnitte, Form in `src/pack/shape/<id>.ts`, Wirkung in `src/pack/s
 - Karten: `src/sim/world/gen/lands.ts`, nur `core/exact`; Zellen als Text über `contracts/cells.ts`.
 - Neue Wirkung: Art in `shape/kit/story.ts`, Ausführung in `sim/story/act.ts` (`run`), Eingabe in `modules/story/parts.ts` (`EFFECTS`). Dann steht sie in Aufträgen, Gesprächen und Schritten zugleich.
 - `desk` (`sim/story/act.ts`): laufender Schritt, Sprung, Laden öffnen. `checkStory` (`sim/story/faults.ts`) prüft über alle Abschnitte, auch beim Einspielen.
-- Ansagen an Bild und Klang (`script`-Ereignisse) hört `cuesOf(host)` in `view/cue/cues.ts` für Blaupausen und Geschichte gemeinsam: `want('<abschnitt>', true)`.
+- Ansagen an Bild und Klang (`script`-Ereignisse) hört `cuesOf(host)` in `view/cue/cues.ts` für Blaupausen, Geschichte und die Abläufe der Werkbank gemeinsam: `want('<abschnitt>', true)`. Auch eigene Aufnahmen (`asset:…`) laufen dort.
+- Gegner eines Gebiets: Wer sich selbst einträgt („Kommt vor in“), nimmt `foesAt(gebiet)` aus `sim/story/foes.ts`, nie `Regions.get(id).enemies`. Die Liste dort entsteht bei jedem Lesen neu aus Gebiet und Eigenen.
 - Editor: `story.open <reiter> [kennung]`, Reiter `map`, `regions`, `quests`, `talks`, `people`, `shops`, `papers`, `home`; `story.check`.
+
+## Werkbank (Paket H3): Kampf und Figuren als Inhalt
+
+Vier Abschnitte: `abilities`, `creatures`, `gear`, `classes`. Jeder hat eine Form (`src/pack/shape/<id>.ts`), Regeln (`src/pack/sim/forge/<id>.ts`) und, wo nötig, Anzeige (`src/pack/view/<id>.ts`). Eigene Kennungen beginnen mit `x_`; alles andere ändert den Eintrag des Spiels. Fehlt ein Eintrag, läuft das Original unberührt.
+
+- **Karten aus dem Spiel:** `cardOf…` in `src/pack/sim/forge/*` machen aus jedem Eintrag des Spiels eine Karte. Unverändert zurückgegeben, läuft sie Schritt für Schritt gleich (`tests/forge.gleich.*`, `tests/forge.creatures`, `tests/forge.gear`).
+- **Abläufe** sind Bausteine und Leitungen wie in Blaupausen (`Flow` in `shape/kit/flow.ts`). Treffer und „Originalablauf“ direkt hinter „Fähigkeit wirkt“ werden zu gewöhnlichen `hits` und Haken. Alles Übrige löst `fireFlow` mitten im Schritt aus; Pausen und Folgen arbeitet `resumeFlow` am Ende des Schritts ab.
+- **Kampfbausteine:** `src/pack/scripting/nodes/kampf.ts`. In jeder Blaupause nutzbar, außer den Ereignissen (`owners: []`), die nur die Werkbank auslöst. Dafür kennt `Run` zusätzlich `event()`, `wired(port)` und `send(port, out)`.
+- **Reihenfolge:** `stage(ORDER.…)` in `forge/shelf.ts`. Ändert sich eine Stufe, werden alle späteren ab- und neu aufgebaut. `genuine(def)` nennt den Eintrag des Spiels hinter einer angepassten Fassung.
+- **Abstammung:** Eigene Klassen und Waffenarten haben ein Vorbild (`CLASS_KIN`, `WEAPON_KIN`). Wer nach Klasse oder Waffe unterscheidet, fragt `classKin(id)` und `weaponKin(id)`.
+- **Verweise:** In einem Abschnitt gilt jede `x_`-Kennung zunächst als bekannt; `checkProject` in `scripting/links.ts` prüft sie am ganzen Projekt, im Editor wie beim Einspielen.
+- **Eigene Dateien:** Zeichen (`icon: asset:…`), Klänge (`sounds`, Baustein „Klang“), Modelle (`model: asset:…`). Modelle bekommen einen eigenen Namen in der Modelltabelle und ersetzen nichts (`src/pack/view/forge/models.ts`).
+- **Editor:** `ctx.commands.run('forge.open', id)` öffnet einen Eintrag, `forge.new <vorlage>` legt an (`TEMPLATES` in `modules/forge/templates.ts`), `forge.stage` führt vor. Kampfrechnung mit eigener Ausstattung: `FightPlan.wear` und `FightPlan.still`.
 
 ## Regeln
 

@@ -1,4 +1,4 @@
-import { CLASS_IDS, type ClassId } from '../../contracts/ids';
+import { CLASS_IDS, classKin, type ClassId } from '../../contracts/ids';
 import type { AppApi } from '../../contracts/app';
 import type { Ui, View } from '../core/ctx';
 import { h, redraw } from '../core/dom';
@@ -24,7 +24,7 @@ export const backTarget = (inWorld: boolean, from: Origin, count: number) => (in
 export function createScreen(ui: Ui): View {
   const { app } = ui, el = h('div.screen.create'); const from = origin, first = wanted; origin = 'title'; wanted = null; const back = () => app.go(backTarget(!!app.session, from, app.profile.characters.length));
   let id: ClassId = first ?? 'guardian', name = '', suggestion = '';
-  const suggest = () => { const l = NAMES[id].filter((n) => n !== suggestion); suggestion = l[Math.floor(Math.random() * l.length)]!; };
+  const suggest = () => { const l = NAMES[classKin(id)].filter((n) => n !== suggestion); suggestion = l[Math.floor(Math.random() * l.length)]!; };
   const input = h<HTMLInputElement>('input.field', { type: 'text', maxlength: 16, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Name', oninput: () => { name = input.value; }, onkeydown: (e: KeyboardEvent) => { if (e.key !== 'Enter') return; e.preventDefault(); input.blur(); /* Am Telefon geht nur die Tastatur zu; am PC steht die Wahl danach auf „Erstellen“ statt nirgends */ if (ui.input.device !== 'touch') el.querySelector<HTMLElement>('.name-row .btn.primary')?.focus(); } });
   /** Wer allein beginnt, sieht gleich den Film: Er baut sich schon vor, sobald die Wahl kurz steht. */ let soon = 0; const ahead = (c: ClassId) => { clearTimeout(soon); if ((from === 'title' || from === 'select') && !app.invite) soon = window.setTimeout(() => app.prolog?.prepare(c), 700); };
   const choose = (c: ClassId) => { id = c; suggest(); input.placeholder = suggestion; ui.render.setBackdrop({ kind: 'select', classId: c, look: buildSetup(app.profile, newCharacter('', c)).look }); draw(); ahead(c); };

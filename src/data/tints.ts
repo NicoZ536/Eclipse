@@ -3,6 +3,7 @@
  * Je Klasse liegen die vier Sätze in Helligkeit und Buntton auseinander (dunkel, mittel, warm, hell), damit sie auch im Dämmerlicht und bei Farbfehlsichtigkeit zu trennen sind.
  * Kein Rot (gegnerische Angriffe), kein Koronagold am Ring (eigener Held). Ausrüstung bestimmt weiter Form, Metall und Leuchten.
  */
+import { classKin } from '../contracts/ids';
 import type { ClassId } from '../contracts/ids';
 
 export type TintIndex = 0 | 1 | 2 | 3;
@@ -35,4 +36,4 @@ export const HERO_TINTS: Record<ClassId, readonly [HeroTint, HeroTint, HeroTint]
   ],
 };
 /** Farbsatz eines Akteurs; null bei Satz 0, fremden Werten und allen, die keine Klasse spielen */
-export function tintOf(defId: string, tint: number | undefined): HeroTint | null { return tint ? (HERO_TINTS as Partial<Record<string, readonly HeroTint[]>>)[defId]?.[tint - 1] ?? null : null; }
+export function tintOf(defId: string, tint: number | undefined): HeroTint | null { return tint ? (HERO_TINTS as Partial<Record<string, readonly HeroTint[]>>)[classKin(defId)]?.[tint - 1] ?? null : null; }

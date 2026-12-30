@@ -13,6 +13,7 @@ export const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
   workshop: { label: 'Werkstatt', layout: { root: L.split('row', [0.2, 0.55, 0.25], L.tabs(['workshop'], 'left'), mid, L.tabs(['workshop.cards', 'history'], 'right')), floats: [] } },
   logic: { label: 'Verhalten', layout: { root: L.split('row', [0.18, 0.56, 0.26], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['scripting', 'console'], 'bottom')), L.tabs(['ai', 'gameplay', 'physics', 'inspector'], 'right')), floats: [] } },
   story: { label: 'Geschichte und Gebiete', layout: { root: L.split('col', [0.82, 0.18], L.tabs(['story', 'viewport'], 'center'), L.tabs(['console', 'history', 'inspector'], 'bottom')), floats: [] } },
+  forge: { label: 'Kampf und Figuren', layout: { root: L.split('row', [0.42, 0.58], mid, L.tabs(['forge', 'inspector', 'history'], 'right')), floats: [] } },
   analyse: { label: 'Untersuchen', layout: { root: L.split('row', [0.76, 0.24], L.split('col', [0.55, 0.45], mid, L.tabs(['profiler', 'network', 'recorder', 'console', 'tests'], 'bottom')), L.tabs(['inspector', 'history'], 'right')), floats: [] } },
 };
 /** Fensteranordnung: Vorlagen, eigene Anordnungen, und die letzte kommt beim nächsten Öffnen wieder. */

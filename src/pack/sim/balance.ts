@@ -1,3 +1,4 @@
+import { genuine } from './forge/shelf';
 import { under } from './scene/worth';
 import type { Actor } from '../../contracts/sim';
 import { AFFIXES } from '../../data/affixes';
@@ -100,7 +101,7 @@ const applier: Applier<BalanceData, SimHost> = {
   shape,
   mount({ registry: r }) {
     const index = new Map<string, Map<string, object>>();
-    const find = (table: string, row: string): object | undefined => { let t = index.get(table); if (!t) { const def = balanceTables(r).find((x) => x.id === table); if (!def) return undefined; index.set(table, (t = new Map(def.rows().map((x) => [x.id, x.root])))); } return t.get(row); };
+    const find = (table: string, row: string): object | undefined => { let t = index.get(table); if (!t) { const def = balanceTables(r).find((x) => x.id === table); if (!def) return undefined; index.set(table, (t = new Map(def.rows().map((x) => [x.id, genuine(x.root)])))); } return t.get(row); };
     const old = (root: object, top: string) => { let m = kept.get(root); if (!m) kept.set(root, (m = new Map())); if (!m.has(top)) m.set(top, Object.getOwnPropertyDescriptor(root, top)!); return (root as Plain)[top]; };
     const foes = () => { const m = new Map<string, Record<string, number>>(); for (const d of r.Enemies.all()) m.set(d.id, Object.fromEntries(Object.keys(LIVE).map((k) => [k, (d as unknown as Record<string, number>)[k]!]))); return m; };
     return {

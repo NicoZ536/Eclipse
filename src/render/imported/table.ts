@@ -104,6 +104,9 @@ const body = (id: string): string => (id.startsWith('npc_kid') ? 'npc_kid' : id.
 /** Entwicklerseiten dürfen einzelne Einträge ergänzen oder mit '' abschalten (tools/modelle/vergleich.mjs). In der gebauten Seite gibt es das nicht. */
 const extra = import.meta.env.DEV ? (globalThis as { __imported?: Partial<ImportedTable> }).__imported : undefined;
 
+/** Eigene Körper des Inhaltspakets: Gegnerart → Figur, von der Knochen, Bewegungen und Beiwerk kommen (src/pack/view/forge) */
+export const BODIES = new Map<string, string>();
+export const frameOf = (id: string): string => BODIES.get(id) ?? id;
 /** Datei zur ersten Kennung, die einen Eintrag hat; '' = bisheriges Modell */
 export function importedName(kind: ImportedKind, ...ids: string[]): string {
   for (const id of ids) {

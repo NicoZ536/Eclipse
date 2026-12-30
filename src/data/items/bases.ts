@@ -1,4 +1,5 @@
 /** Basisgegenstände: 12 Waffentypen, Nebenhände je Klasse, Rüstung in drei Gewichten, Schmuck. Drei Güteklassen nach Gegenstandslevel. */
+import { wears } from '../../contracts/ids';
 import type { ClassId, WeaponType } from '../../contracts/ids';
 import type { AffixStat, ItemSlotType } from '../../contracts/meta';
 import { GEAR_SLOTS, type GearSlot } from '../../contracts/sim';
@@ -89,14 +90,14 @@ add('j_ring_flow', 'ring', 'Ring', [['Silberring', 'm'], ['Mondring', 'm'], ['Se
 /** Der erste Bestand steht oben und bleibt, wie er ist. */
 bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS, ...UNDER_FINDS);
 export const ITEM_BASES: readonly ItemBase[] = bases;
-const byId = new Map(bases.map((b) => [b.id, b]));
-export const findBase = (id: string): ItemBase | undefined => byId.get(id);
+/** Nachschlagen nach Kennung; das Inhaltspaket ergänzt hier */ export const baseIndex = new Map(bases.map((b) => [b.id, b]));
+export const findBase = (id: string): ItemBase | undefined => baseIndex.get(id);
 provideLooks(findBase);
 /** Alles mit eigener Gestalt, was an diesen Fundorten für eine Klasse fallen kann, Einzelstücke und Sets eingeschlossen */
-export const localBases = (at: readonly Source[], classId: ClassId): ItemBase[] => bases.filter((b) => !!b.look && !!b.from && at.includes(b.from) && (!b.classId || b.classId === classId));
+export const localBases = (at: readonly Source[], classId: ClassId): ItemBase[] => bases.filter((b) => !!b.look && !!b.from && at.includes(b.from) && wears(classId, b.classId));
 /** Trägt nur Stücke mit eigener Gestalt ein und verwirft Unbekanntes: gemeinsame Prüfung für Spielstand, Server und Simulation. */
 export function visibleGear(at: (slot: GearSlot) => unknown, classId: ClassId, weapon: string): Partial<Record<GearSlot, string>> | undefined {
-  let out: Partial<Record<GearSlot, string>> | undefined; for (const slot of GEAR_SLOTS) { const id = at(slot), b = typeof id === 'string' ? byId.get(id) : undefined; if (b?.look && b.slot === slot && (!b.classId || b.classId === classId) && (!b.weapon || b.weapon === weapon)) (out ??= {})[slot] = b.id; } return out;
+  let out: Partial<Record<GearSlot, string>> | undefined; for (const slot of GEAR_SLOTS) { const id = at(slot), b = typeof id === 'string' ? baseIndex.get(id) : undefined; if (b?.look && b.slot === slot && wears(classId, b.classId) && (!b.weapon || b.weapon === weapon)) (out ??= {})[slot] = b.id; } return out;
 }
 export const SLOT_NAME: Record<ItemSlotType, string> = {
   weapon: 'Waffe', offhand: 'Nebenhand', helm: 'Kopf', chest: 'Brust', gloves: 'Hände', legs: 'Beine', boots: 'Füße', amulet: 'Amulett', ring: 'Ring',

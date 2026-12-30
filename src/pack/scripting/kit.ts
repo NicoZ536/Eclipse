@@ -40,6 +40,7 @@ export interface Run {
   /** Setzt den Ablauf nach so vielen Sekunden an diesem Ausgang fort */ later(seconds: number, port: string): void;
   /** Der Baustein arbeitet ab jetzt über mehrere Schritte; `step` bekommt `job` in jedem Schritt */ begin(job: Record<string, ScriptValue>): void;
   /** Löst ein eigenes Ereignis aus: überall oder nur bei bestimmten Exemplaren */ raise(name: string, o?: { to?: readonly Ref[]; out?: Outs }): void;
+  /** Ausgänge des Ereignisses, mit dem dieser Ablauf begann */ event(): Outs; /** Führt von oder zu diesem Anschluss eine Leitung? */ wired(port: string): boolean; /** Setzt den Ablauf an diesem Ausgang mit eigenen Werten fort, auch mehrmals */ send(port: string, out: Outs): void;
   /** Kennung für Antworten eines Gesprächs */ reply(): { s: string; n: string; by: Ref; o?: object };
 }
 /** Was als Nächstes läuft: Ausgänge der Reihe nach. `$again` ruft den Baustein selbst noch einmal auf, nachdem alles davor fertig ist. */ export type Follow = string | readonly string[] | void;

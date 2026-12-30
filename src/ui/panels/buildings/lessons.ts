@@ -1,4 +1,5 @@
 /** Kampflektionen des Übungsplatzes, passend zu Klasse, Waffe und Eingabegerät. */
+import { classKin } from '../../../contracts/ids';
 import type { ActionId, SettingsSave } from '../../../contracts/meta';
 import type { ClassId, Element, WeaponType } from '../../../contracts/ids';
 import { Abilities, Classes, Synergies } from '../../../sim/registry';
@@ -33,7 +34,7 @@ const TEMPER: Record<ClassId, string> = {
   guardian: 'Du musst nicht schnell sein! Bleib stehen, lass sie kommen und schlag dann richtig hart zurück.', shade: 'Zwei Schläge, dann ein Schritt zur Seite! Bleib nie da stehen, wo du gerade getroffen hast.',
   arcanist: 'Halt Abstand, der schützt dich besser als jede Rüstung! Treib sie erst zusammen, dann zünd sie an.', soulcaller: 'Du kämpfst nie allein! Schick deine Geister vor und halte alle am Leben.',
 };
-export const temper = (c: ClassId) => TEMPER[c];
+export const temper = (c: ClassId) => TEMPER[classKin(c)];
 export function lessons(cls: ClassId, weapon: WeaponType, d: Device, s: Pick<SettingsSave, 'keys' | 'touch'>, /** weitere Menschen in der Gruppe */ others = 0): Lesson[] {
   const w = Classes.get(cls).weapons.find((x) => x.type === weapon) ?? Classes.get(cls).weapons[0]!, n = chainLength(w.light), heavy = Abilities.find(w.heavy), syn = example(cls), far = !!Abilities.find(w.light)?.tags?.includes('ranged'), last = finisher(w.light), key = (a: ActionId) => control(a, d, s);
   const casts = d === 'gamepad' ? 'LB oder L1 gedrückt halten' : d === 'touch' ? 'Tippen oder zum Zielen ziehen' : (['ability1', 'ability2', 'ability3', 'ability4'] as const).map(key).join('  ');

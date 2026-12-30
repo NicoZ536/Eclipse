@@ -1,3 +1,4 @@
+import { classKin } from '../contracts/ids';
 import type { GameSession } from '../contracts/app';
 import type { ClassId } from '../contracts/ids';
 import type { SimEvent } from '../contracts/sim';
@@ -40,7 +41,7 @@ export class WorldPart implements Part {
     if (this.locked) { this.locked = false; desk.play({ name: 'room_locked', bus: 'world', prio: PRIO.own, when: LOCK }); }
   }
   wants(s: Scene) {
-    const { regionId } = s.g.state.spec, gear = GEAR[s.me?.defId as ClassId], base = [...placeSounds(regionId), ...(gear ? [gear] : []), LAND, WET]; if (regionId === 'hub') return [...base, ...RUN_SOUNDS, ...packSounds('basis', true)];
+    const { regionId } = s.g.state.spec, gear = GEAR[classKin(s.me?.defId ?? '')], base = [...placeSounds(regionId), ...(gear ? [gear] : []), LAND, WET]; if (regionId === 'hub') return [...base, ...RUN_SOUNDS, ...packSounds('basis', true)];
     const region = Regions.find(regionId), late = !!s.boss || s.g.state.run.cleared?.length > 0, /* auch Wärter, Hauptleute und Schmiede */ ahead = bossAhead(s), feet = [...(region?.enemies ?? []).map((e) => e.id), ...(late && region?.boss ? [region.boss] : []), ...(ahead ? [ahead] : [])].flatMap((id) => treadsOf(id));
     return [...questSounds(s.g.state.run.quest), ...base, ...feet, ...RUN_SOUNDS, ...DUSK_SOUNDS, ...(ahead ? ['chest_t4', 'portal_build'] : s.g.state.run.quest ? [...ELITE, 'portal_build'] : ELITE)]; // die Truhe des Bosses öffnet sich gleich nach dem Kampf
   }

@@ -41,7 +41,7 @@ export function cond(v: unknown, at: string): Cond {
   const c = obj(v, `${at}, Bedingung`), not = c.not === true ? { not: true as const } : {};
   switch (c.k) {
     case 'flag': return { k: 'flag', flag: flag(c.flag, at), ...not }; case 'quest': return { k: 'quest', quest: name(c.quest, `${at}: Der Auftrag`), ...not }; case 'boss': return { k: 'boss', boss: name(c.boss, `${at}: Der Boss`), ...not }; case 'region': return { k: 'region', region: name(c.region, `${at}: Das Gebiet`), ...not };
-    case 'level': return { k: 'level', min: int(c.min, `${at}: Das Level`, 1, 100) }; case 'class': return { k: 'class', cls: one(c.cls, CLASS_IDS, `${at}: Klasse`), ...not }; case 'party': return { k: 'party', min: int(c.min, `${at}: Die Spielerzahl`, 1, 4) }; case 'grade': return { k: 'grade', min: int(c.min, `${at}: Die Schwierigkeit`, 0, DIFFICULTY_IDS.length - 1) };
+    case 'level': return { k: 'level', min: int(c.min, `${at}: Das Level`, 1, 100) }; case 'class': return { k: 'class', cls: typeof c.cls === 'string' && c.cls.startsWith('x_') ? own(c.cls, `${at}: Klasse`) : one(c.cls, CLASS_IDS, `${at}: Klasse`), ...not }; case 'party': return { k: 'party', min: int(c.min, `${at}: Die Spielerzahl`, 1, 4) }; case 'grade': return { k: 'grade', min: int(c.min, `${at}: Die Schwierigkeit`, 0, DIFFICULTY_IDS.length - 1) };
     case 'has': return { k: 'has', what: one(c.what, GOODS, `${at}: Vorrat`), n: int(c.n, `${at}: Die Menge`, 1, 1e6) }; case 'step': return { k: 'step', step: name(c.step, `${at}: Der Schritt`), ...not };
     default: return bad(`${at}: Diese Art von Bedingung gibt es nicht.`);
   }

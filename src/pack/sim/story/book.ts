@@ -25,6 +25,7 @@ import type { QuestPatch } from '../../shape/quests';
 import type { Gate, OwnRegion, RegionPatch } from '../../shape/regions';
 import { forge } from '../gameplay';
 import { wantsOf } from './act';
+import { coverFoes, foesOf } from './foes';
 import { TALKS, compile, folkOf, mods, setPlain } from './people';
 import { stock } from './stock';
 import './quest';
@@ -49,14 +50,14 @@ const linesOf = (r: { name: string; boss: string; safe?: true; lines: OwnRegion[
 function regions(): void {
   const { own, changed, buildings } = stock.regions;
   for (const [key, r] of Object.entries(own)) {
-    const id = key as RegionId, base = Regions.get(r.base), land: Land = { id, base: r.base, boss: !!r.boss, safe: !!r.safe, ...(r.hand ? { hand: r.hand } : {}), ...(r.rolled ? { rolled: r.rolled } : {}) }; let foes: RegionDef['enemies'] | null = null;
-    /* Eigene Gegner kommen aus einem anderen Abschnitt, der vielleicht erst danach gesetzt wird: Darum wird die Liste beim Lesen gefiltert */ const known = (): RegionDef['enemies'] => { const l = (foes ?? (r.foes as RegionDef['enemies'])).filter((f) => Enemies.find(f.id)); return l.length ? l : base.enemies; };
-    const def = { ...base, id, name: r.name, subtitle: r.subtitle, desc: r.desc, level: r.level, boss: r.boss && Enemies.find(r.boss)?.boss ? r.boss : null, mini: undefined, rumor: r.rumor ?? r.desc, blocked: undefined } as unknown as RegionDef; Object.defineProperty(def, 'enemies', { get: known, set: (l: RegionDef['enemies']) => { foes = l; }, enumerable: true, configurable: true });
+    const id = key as RegionId, base = Regions.get(r.base), land: Land = { id, base: r.base, boss: !!r.boss, safe: !!r.safe, ...(r.hand ? { hand: r.hand } : {}), ...(r.rolled ? { rolled: r.rolled } : {}) };
+    const def = { ...base, id, name: r.name, subtitle: r.subtitle, desc: r.desc, level: r.level, mini: undefined, rumor: r.rumor ?? r.desc, blocked: undefined } as unknown as RegionDef; 
+    /* Eigene Gegner und Bosse kommen aus einem anderen Abschnitt, der vielleicht erst danach gesetzt wird: Darum wird beim Lesen nachgesehen */ Object.defineProperties(def, { enemies: { get: () => foesOf(id, r.foes as RegionDef['enemies'], r.base), enumerable: true, configurable: true }, boss: { get: () => (r.boss && Enemies.find(r.boss)?.boss ? r.boss : null), enumerable: true, configurable: true } });
     LANDS.set(id, land); shelf.set(id, def); EXPEDITION_REGIONS.push(id); undo.push(() => { LANDS.delete(id); shelf.delete(id); const i = EXPEDITION_REGIONS.indexOf(id); if (i >= 0) EXPEDITION_REGIONS.splice(i, 1); });
     put(REGION_RESOURCE as Record<string, string>, id, r.resource); put(REGION_GATE as Record<string, unknown>, id, gateOf(r.gate)); put(REGION_TEXT, id, linesOf(r, REGION_TEXT[r.base]!)); put(ARRIVAL, id, r.lines.arrive ? [{ text: r.lines.arrive }] : []); if (r.hp !== 1 || r.power !== 1 || r.reward !== 1) put(GRIT, id, { hp: r.hp, power: r.power, reward: r.reward, prize: 0.25 });
   }
   for (const [id, p] of Object.entries(changed) as [RegionId, RegionPatch][]) {
-    const d = Regions.find(id); if (!d) { missing.push(`Das Gebiet „${id}“ gibt es nicht.`); continue; } for (const k of ['name', 'subtitle', 'desc', 'rumor', 'level', 'weather'] as const) if (p[k] !== undefined) put(d, k, p[k] as never); if (p.foes?.length) { const l = p.foes.filter((f) => Enemies.find(f.id)) as { id: EnemyId; w: number }[]; if (l.length) put(d, 'enemies', l); }
+    const d = Regions.find(id); if (!d) { missing.push(`Das Gebiet „${id}“ gibt es nicht.`); continue; } for (const k of ['name', 'subtitle', 'desc', 'rumor', 'level', 'weather'] as const) if (p[k] !== undefined) put(d, k, p[k] as never); if (p.foes?.length) undo.push(coverFoes(d, p.foes as { id: EnemyId; w: number }[]));
     if (p.gate) put(REGION_GATE as Record<string, unknown>, id, gateOf(p.gate)); if (p.lines && REGION_TEXT[id]) { const { arrive, ...l } = p.lines, t = REGION_TEXT[id]!; put(REGION_TEXT, id, { ...t, ...l, again: { bossDown: l.bossDown ?? t.again.bossDown, leave: l.leave ?? t.again.leave } }); if (arrive) put(ARRIVAL, id, [{ text: arrive }]); }
   }
   for (const [id, b] of Object.entries(buildings)) { const k = id as keyof typeof BUILDING_NAME; if (b.name) put(BUILDING_NAME, k, b.name); if (b.cost) put(BUILDING_COST, k, BUILDING_COST[k].map((c, i) => b.cost![i] ?? c) as (typeof BUILDING_COST)[typeof k]); if (b.effect) put(BUILDING_EFFECT, k, BUILDING_EFFECT[k].map((t, i) => b.effect![i] || t) as (typeof BUILDING_EFFECT)[typeof k]); }

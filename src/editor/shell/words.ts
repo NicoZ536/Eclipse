@@ -13,6 +13,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   cutscene: { term: 'Cutscene Editor, Sequencer', what: 'Zwischensequenzen mit Kamera, Darstellern, Text und Ton drehen', also: 'zwischensequenz timeline regie' },
   physics: { term: 'Physics Editor', what: 'Körper, Treffer und Stöße sichtbar machen und ändern', also: 'collider hitbox kollision' },
   ai: { term: 'AI & Entity Editor', what: 'Gegner setzen, steuern und ihre Entscheidungen verstehen', also: 'gegner wesen verhalten npc' },
+  forge: { term: 'Ability, Item & Creature Editor', what: 'Fähigkeiten, Gegenstände, Gegner, Bosse und Klassen ansehen, anpassen und neu bauen', also: 'werkbank fähigkeit waffe rüstung gegner boss klasse talent zauber skill enemy weapon class begleiter segen' },
   gameplay: { term: 'Gameplay Editor', what: 'Held, Gepäck, Können, Aufträge und Fortschritt im laufenden Spiel ändern', also: 'cheats inventar talente quest god' },
   audio: { term: 'Audio Editor', what: 'Klänge anhören, tauschen, mischen und Musik steuern', also: 'ton sound musik mischpult' },
   interface: { term: 'UI Editor', what: 'Anzeigen und Menüs des Spiels im Bild umgestalten', also: 'hud menü ui' },

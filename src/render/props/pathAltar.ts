@@ -48,7 +48,7 @@ function stele(k: Kit, id: ClassId, pal: ReturnType<typeof palette>) {
 }
 def('path_altar', 1, (k) => {
   const pal = palette(k, 2); dais(k, 1.78, 0.09, 0, pal.stoneB, 18, { inner: 0.9, tilt: 0.01 }); dais(k, 1.02, 0.12, 0.06, pal.trim, 12, { z: 0.05, inner: 0.3, tilt: 0.008 });
-  for (const id of CLASS_IDS) stele(k, id, pal);
+  for (const id of CLASS_IDS) if (id in STELES) stele(k, id, pal);
   // Opfertisch: Trommel, Platte mit schwarzer Sonne, Schale für das Gold
   k.add(lathe([[0.44, 0], [0.46, 0.08], [0.34, 0.14], [0.3, 0.44], [0.38, 0.54], [0.38, 0.58]], 12, 0.05).move(0, 0.16, 0.08), pal.stone); k.add(lathe([[0.4, 0], [0.56, 0.05], [0.58, 0.13], [0.54, 0.16], [0.001, 0.16]], 16, 0, false).move(0, 0.72, 0.08), pal.trim);
   const top = (p: Part, y: number) => p.rotX(-Math.PI / 2).move(0, y, 0.08); k.add(top(disc(0.4), 0.884), DISC); k.add(top(emblem(0.46), 0.892), { ...pal.gold, glow: 0.2 });

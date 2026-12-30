@@ -1,4 +1,5 @@
 /** Die „Eclipse-Scheibe“ für Tastatur, Maus und Gamepad: Ultimate im Zentrum, Leben und Energie als Schwingen, Fähigkeiten darunter. */
+import { weaponKin } from '../../contracts/ids';
 import type { ActionId } from '../../contracts/meta';
 import type { AbilityDef } from '../../contracts/defs';
 import type { Actor, SimEvent } from '../../contracts/sim';
@@ -94,7 +95,7 @@ export class Dial implements HudPart {
     this.potion.amount(String(a.potions)); setFlag(this.potion.el, 'poor', a.potions < 1); setFlag(this.potion.el, 'urgent', a.potions > 0 && hp < 0.35 && alive(a));
     const sp = SPECIALS.find((x) => x.id === f.kit.special), sd = sp && Abilities.find(sp.id); setFlag(this.special.el, 'none', !sp);
     if (sp) { this.special.glyph(sp.icon, 'var(--gold)', sd?.element); const c = specialCharges(a, sd); this.special.cooldown(c.next); this.special.amount(c.max > 1 ? String(c.left) : ''); setFlag(this.special.el, 'poor', c.left < 1); }
-    this.heavy.glyph(a.setup?.weapon ?? 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', held); setFlag(this.guard.el, 'sealed', held); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
+    this.heavy.glyph(a.setup ? weaponKin(a.setup.weapon) : 'physical', 'var(--moon)'); setFlag(this.heavy.el, 'sealed', held); setFlag(this.guard.el, 'sealed', held); this.guard.press(a.guarding); setFlag(this.guard.el, 'poor', a.stamina < 1);
     const home = handsAt(f.s.state, a.x, a.z); setFlag(this.el, 'calm', !!home); setFlag(this.el, 'armed', home === 'weapon'); this.ultimate(a);
   }
   private ultimate(a: Actor) {

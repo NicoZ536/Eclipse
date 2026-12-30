@@ -1,3 +1,4 @@
+import { visitors } from '../../../pack/sim/story/foes';
 import type { LevelMap, MapSpec, RoomType } from '../../../contracts/sim';
 import { BUILDING_IDS, type BuildingId, CLASS_IDS, DIFFICULTY_IDS, RARITIES, RARITY_NAME, REGION_RESOURCE, RESOURCE_IDS, RESOURCE_NAME, type RegionId } from '../../../contracts/ids';
 import { charts } from '../../../app/charts';
@@ -42,6 +43,7 @@ export interface FolkFacts { id: string; name: string; role: string; bye: string
 export interface ChapterFacts { id: string; name: string; own: boolean; stages: { name: string; level: number; story: string; free: number; perk: string }[]; pool: string[]; boss: string; bossLevel: number; /** Läufe und Minuten bis zum Ende */ runs: number; minutes: number }
 export interface Preview { w: number; h: number; solid: Uint8Array; fill: Uint8Array; ground: Uint8Array; rooms: { x: number; z: number; r: number; type: RoomType; name: string; links: number[]; id: number }[]; props: number; start: { x: number; z: number }; lost: Lost[] }
 export interface StoryPart {
+  /** Eigene Gegner, die laut ihrer eigenen Karte in diesem Gebiet vorkommen */ visitors(region: string): { id: string; name: string }[];
   regions(): RegionFacts[]; quests(): QuestFacts[]; folk(): FolkFacts[]; chapters(): ChapterFacts[]; papers(): { id: string; title: string; text: string; region: string; own: boolean }[];
   buildings(): { id: BuildingId; name: string; cost: (Partial<Record<string, number>>)[]; effect: string[] }[];
   /** Ein Gespräch als Daten, mit den geltenden Änderungen */ talk(id: string): Talk | null;
@@ -71,6 +73,7 @@ export default (kit: Kit): StoryPart => {
     return { w: m.w, h: m.h, cells: packCells(cells), start: { x: m.spawn.x, z: m.spawn.z, facing: m.spawn.facing ?? 0 }, rooms: m.rooms.map((q) => ({ id: q.id, type: q.type === 'hub' ? 'path' : q.type, x: q.x, z: q.z, r: Math.min(60, q.r), name: q.name.slice(0, 60) })), props, doors: [] };
   };
   const part: StoryPart = {
+    visitors: (id) => visitors(id).map((x) => ({ id: x, name: r.Enemies.find(x)?.name ?? x })),
     regions: () => ['hub', ...r.Regions.ids().filter((id) => id !== 'hub')].flatMap((id) => { const d = r.Regions.find(id); if (!d) return []; const t = REGION_TEXT[id as RegionId]; return [{ id, name: d.name, subtitle: d.subtitle, desc: d.desc, rumor: d.rumor ?? '', level: d.level, weather: d.weather, boss: d.boss ?? '', foes: d.enemies.map((e) => ({ id: e.id, w: e.w })), resource: REGION_RESOURCE[id as 'woods'] ?? '', gate: gateOf(id), lines: { ...(t ? { seals: t.seals, sealBroken: t.sealBroken, bossOpen: t.bossOpen, toBoss: t.toBoss, bossDown: t.bossDown, leave: t.leave } : {}), arrive: ARRIVAL[id as RegionId]?.[0]?.text ?? '' }, own: LANDS.has(id), chapter: !!CHAPTERS[id as 'woods'] }]; }),
     quests: () => kit.catalog.quests.flatMap((q) => { const t = questText(q.id); if (!t) return []; const at = chapterOf(q.id); return [{ id: q.id, name: t.name, kind: t.kind, kindName: kindName(t.kind, t.keep), region: q.region, ...at, why: t.why, by: t.by ?? '', what: t.what, goal: t.goal, then: t.then ?? '', won: t.won, how: t.how ?? '', found: [...t.found], foe: t.foe ?? '', beats: [...(t.beats ?? [])], acts: (t.acts ?? []).map((a) => ({ ...(a?.count === undefined ? {} : { count: a.count }), ...(a?.foe ? { foe: a.foe } : {}), ...(a?.name ? { name: a.name } : {}), ...(a?.line ? { line: a.line } : {}), ...(a?.call ? { call: a.call } : {}), ...(a?.done ? { done: a.done } : {}) })), own: q.id in stock.quests.own }]; }),
     folk: () => allNpcs().map((n) => ({ id: n.id, name: n.name, role: n.role, bye: n.bye, talks: n.talks.map((t) => ({ id: t.id, title: t.title ?? '', first: t.steps[t.start]?.text ?? '' })), idle: n.idle.map((l) => ({ text: l.text, ...(l.tone ? { tone: l.tone } : {}) })), own: n.id in stock.dialogue.people, guarded: GUARD.test(n.id), face: n.figure ?? n.id })),

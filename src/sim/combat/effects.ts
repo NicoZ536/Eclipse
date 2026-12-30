@@ -1,3 +1,5 @@
+import { FIGHT } from '../rules';
+import { classKin } from '../../contracts/ids';
 import type { Actor, EffectRef } from '../../contracts/sim';
 import type { EffectDef } from '../../contracts/defs';
 import type { ClassId } from '../../contracts/ids';
@@ -36,9 +38,9 @@ export function recomputeStats(w: World, a: Actor) {
   // Feste Zuschläge zuerst, Anteile vom fertigen Leben zuletzt: Das Ergebnis hängt nicht von der Reihenfolge der Talente ab.
   const order = (e: Active) => (e.def.id === 'st_armor_flat' ? 0 : e.def.id === 'st_hp_regen' ? 2 : 1);
   for (const e of [...effectsOf(w, a)].sort((x, y) => order(x) - order(y))) e.def.stats?.(s, e.value);
-  s.critChance = Math.min(0.75, s.critChance); s.attackSpeed = Math.min(2, s.attackSpeed); s.cdr = Math.min(0.5, s.cdr);
+  s.critChance = Math.min(FIGHT.maxCrit, s.critChance); s.attackSpeed = Math.min(FIGHT.maxHaste, s.attackSpeed); s.cdr = Math.min(FIGHT.maxCdr, s.cdr);
   boundStats(s); // auch nach Segen: nie Leben oder Tempo null
-  a.maxPoise = Math.max(1, POISE[a.setup.classId] * (1 + fv(a, 'st_poise') / 100)); a.poise = Math.min(a.poise, a.maxPoise);
+  a.maxPoise = Math.max(1, POISE[classKin(a.setup.classId)] * (1 + fv(a, 'st_poise') / 100)); a.poise = Math.min(a.poise, a.maxPoise);
   a.hp = Math.min(a.hp, s.maxHp);
   refreshCharges(a);
 }

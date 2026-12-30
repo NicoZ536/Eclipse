@@ -4,7 +4,7 @@
  */
 import { HERO_MODELS, MODELS, type Builder } from './models';
 import { importedFile } from '../imported';
-import { importedName } from '../imported/table';
+import { frameOf, importedName } from '../imported/table';
 import { waitFor, type Steps } from './core/tables';
 import { Late } from '../../core/late';
 
@@ -30,17 +30,17 @@ export type FigurePack = keyof typeof PACKS;
 const HOME = new Map<string, FigurePack>((Object.keys(PACKS) as FigurePack[]).flatMap((p) => PACKS[p].ids.split(' ').map((id) => [id, p] as const)));
 
 const late = Object.fromEntries((Object.keys(PACKS) as FigurePack[]).map((p) => [p, new Late(p, async () => { const { FIGURES } = await PACKS[p].load(); Object.assign(MODELS, FIGURES); return true; })])) as Record<FigurePack, Late<boolean>>;
-/** Paket, das diese Figur bringt; `null`, wenn sie von Anfang an dabei ist */ export const packOf = (id: string): FigurePack | null => HOME.get(id) ?? null;
-/** Es gibt diese Figur, geladen oder nicht */ export const hasFigure = (id: string): boolean => id in MODELS || id in HERO_MODELS || HOME.has(id);
+/** Paket, das diese Figur bringt; `null`, wenn sie von Anfang an dabei ist */ export const packOf = (id: string): FigurePack | null => HOME.get(frameOf(id)) ?? null;
+/** Es gibt diese Figur, geladen oder nicht */ export const hasFigure = (id: string): boolean => { const f = frameOf(id); return f in MODELS || f in HERO_MODELS || HOME.has(f); };
 /** Holt ein Paket, falls es fehlt und kein Abruf läuft. */ export const fetchPack = (p: FigurePack): boolean => !!late[p].fetch();
-/** Ist ihr Bauplan schon geladen? Fragt nur, holt nichts. */ export const packIn = (id: string): boolean => { const p = HOME.get(id); return !p || !!late[p].now; };
-/** Steht der Bauplan dieser Figur bereit? Sonst wird ihr Paket geholt. */ export function figureReady(id: string): boolean { if (id in MODELS) return true; const p = HOME.get(id); return !p || fetchPack(p); }
+/** Ist ihr Bauplan schon geladen? Fragt nur, holt nichts. */ export const packIn = (id: string): boolean => { const p = packOf(id); return !p || !!late[p].now; };
+/** Steht der Bauplan dieser Figur bereit? Sonst wird ihr Paket geholt. */ export function figureReady(id: string): boolean { if (frameOf(id) in MODELS) return true; const p = packOf(id); return !p || fetchPack(p); }
 /** So lange (ms) darf der Bau einer Figur noch auf ihr Paket warten. Die Frist gilt je Paket: Zehn Figuren eines Pakets, das nicht kommt, warten zusammen nur einmal. */
 const PACK_MS = 20_000, until = new Map<FigurePack, number>();
-export function patienceFor(id: string): number { const p = HOME.get(id); if (!p || late[p].failed) return 0; const now = performance.now(); let t = until.get(p); if (t === undefined) until.set(p, (t = now + PACK_MS)); return Math.max(0, t - now); }
-/** Mehrmals gescheitert: Wer nicht länger unsichtbar bleiben darf, bekommt einen Stellvertreter. */ export const packFailed = (id: string): boolean => { const p = HOME.get(id); return !!p && late[p].failed; };
+export function patienceFor(id: string): number { const p = packOf(id); if (!p || late[p].failed) return 0; const now = performance.now(); let t = until.get(p); if (t === undefined) until.set(p, (t = now + PACK_MS)); return Math.max(0, t - now); }
+/** Mehrmals gescheitert: Wer nicht länger unsichtbar bleiben darf, bekommt einen Stellvertreter. */ export const packFailed = (id: string): boolean => { const p = packOf(id); return !!p && late[p].failed; };
 /** Holt Bauplan und Modelldatei dieser Figuren, ohne zu warten */
 export function fetchFigures(ids: Iterable<string>) { for (const id of ids) { const name = importedName('figures', id); if (name) importedFile(name); figureReady(id); } }
 /** Holt alles, was diese Figuren brauchen, und wartet höchstens `ms`. */
-export function* packsFor(ids: Iterable<string>, ms: number): Steps { const all = [...ids]; for (const id of all) { const name = importedName('figures', id); if (name) importedFile(name); /* Modelldatei schon einmal holen */ } const need = [...new Set(all.flatMap((id) => HOME.get(id) ?? []))]; yield* waitFor(() => { let all = true; for (const p of need) if (!fetchPack(p)) all = false; return all; }, ms); }
+export function* packsFor(ids: Iterable<string>, ms: number): Steps { const all = [...ids]; for (const id of all) { const name = importedName('figures', id); if (name) importedFile(name); /* Modelldatei schon einmal holen */ } const need = [...new Set(all.flatMap((id) => packOf(id) ?? []))]; yield* waitFor(() => { let all = true; for (const p of need) if (!fetchPack(p)) all = false; return all; }, ms); }
 /** Alle Pakete, für Werkzeuge und Tests */ export const loadAllPacks = async () => { await Promise.all(Object.values(late).map((l) => l.whole())); };

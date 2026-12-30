@@ -1,4 +1,5 @@
 /** Altar der vier Wege in der Zuflucht: öffnet sein Fenster, weist einmal auf sich hin und verwandelt die Figur im Leuchten. Regeln und Preis des Wechsels: meta/paths.ts. */
+import { classKin } from '../../contracts/ids';
 import type { ClassId, Element } from '../../contracts/ids';
 import type { Actor, PlayerSetup } from '../../contracts/sim';
 import type { World } from '../World';
@@ -22,7 +23,7 @@ export function holdTurn(w: World, a: Actor, setup: PlayerSetup, turn: boolean):
   if (!turn || w.state.run.phase !== 'hub' || setup.classId === a.setup!.classId) return false;
   a.mem.turn = { setup, t: GATHER } satisfies Turn; glow(w, a, 'path_gather', setup.classId); mark(w, setup.classId, true); return true;
 }
-const glow = (w: World, a: Actor, fx: string, id: ClassId) => w.emit({ type: 'fx', fx, x: a.x, z: a.z, r: 2.4, element: GLEAM[id] });
+const glow = (w: World, a: Actor, fx: string, id: ClassId) => w.emit({ type: 'fx', fx, x: a.x, z: a.z, r: 2.4, element: GLEAM[classKin(id)] });
 const altarOf = (w: World) => w.state.interactables.find((i) => i.kind === 'path_altar');
 /** Das Zeichen dessen, dem diese Zuflucht gehört, leuchtet */
 function mark(w: World, path: ClassId, turn: boolean) { const i = altarOf(w); if (i && (i.data.path !== path || !!i.data.turn !== turn)) i.data = { ...i.data, path, turn }; }

@@ -1,4 +1,5 @@
 /** Beutestücke: Ausrüstung je Slotart, Rohstoffe, Gold, Fläschchen. Aufrecht um den Ursprung zentriert, etwa 0,7–1,1 m groß. */
+import { weaponKin } from '../../contracts/ids';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import type * as THREE from 'three';
 import type { ResourceId, WeaponType } from '../../contracts/ids';
@@ -14,7 +15,7 @@ const WEAPON: Record<WeaponType, LootModel> = { sword_shield: 'sword', hammer: '
 /** Nebenhände: je Art ein eigenes Stück am Boden */
 const OFFHAND: Record<string, LootModel> = { shield: 'shield', horn: 'horn', vials: 'vials', cloak: 'cloak', tome: 'book', ward: 'ward', lantern: 'lantern', charm: 'charm' };
 export function itemModel(i: ItemInstance | undefined): LootModel {
-  if (!i) return 'amulet'; switch (i.slot) { case 'weapon': return i.weapon ? WEAPON[i.weapon] : 'sword'; case 'offhand': return OFFHAND[i.baseId.split('_')[1] ?? ''] ?? 'shield'; case 'helm': return 'helm'; case 'chest': return 'chest'; case 'gloves': return 'gauntlet'; case 'legs': return 'legs'; case 'boots': return 'boot'; case 'ring': return 'ring'; default: return 'amulet'; }
+  if (!i) return 'amulet'; switch (i.slot) { case 'weapon': return i.weapon ? WEAPON[weaponKin(i.weapon)] : 'sword'; case 'offhand': return OFFHAND[i.baseId.split('_')[1] ?? ''] ?? 'shield'; case 'helm': return 'helm'; case 'chest': return 'chest'; case 'gloves': return 'gauntlet'; case 'legs': return 'legs'; case 'boots': return 'boot'; case 'ring': return 'ring'; default: return 'amulet'; }
 }
 export const resourceModel = (r: ResourceId | undefined): LootModel => (r && r in LOOT ? (r as LootModel) : 'essence');
 

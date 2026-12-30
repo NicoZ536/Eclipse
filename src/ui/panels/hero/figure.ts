@@ -1,4 +1,5 @@
 /** Gestochene Heldenfigur für Rüstplatz und Charakterbogen: Klasse, getragene Waffe und Umhangfarbe sind ablesbar. */
+import { classKin, weaponKin } from '../../../contracts/ids';
 import type { AppApi } from '../../../contracts/app';
 import type { ClassId, WeaponType } from '../../../contracts/ids';
 import type { CharacterSave } from '../../../contracts/meta';
@@ -114,10 +115,10 @@ export function heroFigure(classId: ClassId, weapon: WeaponType, color: string, 
 /** Nur die Bühne dahinter: Sonnenkranz und Boden, für den Helden als Standbild davor. */
 export function heroStage(classId: ClassId): HTMLElement { const e = stencil(`buehne ${classId}`, () => stageSvg(classId, '')); e.className = 'figure-stage'; return e; }
 function figureSvg(classId: ClassId, weapon: WeaponType, color: string, tint: string): string {
-  const arm = `<g transform="${HAND[classId]}">${WEAPON[weapon](color)}</g>`;
-  return stageSvg(classId, `${LOOK[classId](tint, color)}${PAIR.includes(weapon) ? mirror2(arm) : arm}`);
+  const arm = `<g transform="${HAND[classKin(classId)]}">${WEAPON[weaponKin(weapon)](color)}</g>`;
+  return stageSvg(classId, `${LOOK[classKin(classId)](tint, color)}${PAIR.includes(weaponKin(weapon)) ? mirror2(arm) : arm}`);
 }
 function stageSvg(classId: ClassId, held: string): string {
-  const halo = classId === 'guardian' ? corona : `<path d="${disc(80, classId === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
+  const halo = classKin(classId) === 'guardian' ? corona : `<path d="${disc(80, classKin(classId) === 'shade' ? 74 : 56, 58)}" fill="#0b0a10" stroke="${LINE}" stroke-width="1" opacity=".7"/>`;
   return `<svg viewBox="-12 -42 184 290" preserveAspectRatio="xMidYMax">${MASKS}${halo}<path d="M4 241C40 235 120 235 156 241 120 247 40 247 4 241Z" fill="${PAPER}" opacity=".5" mask="url(#fig-h1)"/>${held}</svg>`;
 }

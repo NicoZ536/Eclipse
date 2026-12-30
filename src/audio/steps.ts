@@ -1,3 +1,4 @@
+import { classKin } from '../contracts/ids';
 import { ownSteps } from './stages';
 import { GROUND, type BossId, type ClassId, type CompanionId, type EnemyId } from '../contracts/ids';
 import type { Actor, LevelMap } from '../contracts/sim';
@@ -77,7 +78,7 @@ export class Footwork {
     if (!own) { c.id = IDS[this.count++ % IDS.length]!; c.limits = farLimit(c.name); } this.live.push({ until: now + (c.when ?? 0) + LENGTH, id: c.id }); desk.play(c);
   }
   update(s: Scene, desk: Desk) {
-    const me = s.me, now = s.now ?? 0; if (!me) return; const map = s.g.map as LevelMap | undefined, step = this.own.update(me, map), gear = GEAR[me.defId as ClassId];
+    const me = s.me, now = s.now ?? 0; if (!me) return; const map = s.g.map as LevelMap | undefined, step = this.own.update(me, map), gear = GEAR[classKin(me.defId)];
     if (step) {
       this.say(step, now, true, desk); this.walked++; if (step.name === 'step_water') this.wet = now; else if (now - this.wet < DRY) this.say({ name: WET, bus: 'own', prio: PRIO.back, send: 0.6, db: -4 - (now - this.wet) * 1.5 }, now, true, desk);
       if (gear) this.say({ name: gear, bus: 'own', prio: PRIO.back, send: 0.3, db: gearDb(me) }, now, true, desk);
@@ -94,7 +95,7 @@ export class Footwork {
       const foe = partner ? null : foeStep(a.defId); if (!partner && !foe) continue; let g = this.gaits.get(a.id); if (!g) this.gaits.set(a.id, (g = new Gait()));
       if (!g.tick(a, partner ? strideOf(Math.hypot(a.vx, a.vz), sprints(a)) : foe![2], partner ? 1.5 : 0.5) || Math.hypot(a.x - me.x, a.z - me.z) > 20) continue; const at = { x: a.x, z: a.z }, bus = a.boss ? 'boss' : 'world';
       this.say(foe?.[0] ? { name: foe[0], bus, prio: PRIO.back, at, db: foe[1], rate: foe[3], send: 0.6 } : { ...sole(a, map, bus), at, db: partner ? PARTNER : foe![1] }, now, false, desk);
-      if (partner) { const own = GEAR[(AS_CLASS[a.defId as CompanionId] ?? a.defId) as ClassId]; if (own && desk.ready?.(own)) this.say({ name: own, bus, prio: PRIO.back, at, db: PARTNER + gearDb(a), send: 0.3 }, now, false, desk); }
+      if (partner) { const own = GEAR[classKin(AS_CLASS[a.defId as CompanionId] ?? a.defId)]; if (own && desk.ready?.(own)) this.say({ name: own, bus, prio: PRIO.back, at, db: PARTNER + gearDb(a), send: 0.3 }, now, false, desk); }
     }
   }
   /** Die drei nächsten Gegner, die überhaupt Schritte haben; Bosse immer */

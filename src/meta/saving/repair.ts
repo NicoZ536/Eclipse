@@ -2,6 +2,7 @@
  * Prüft einen Spielstand Feld für Feld. Brauchbares bleibt, Unmögliches wird begrenzt oder ersetzt, Unbekanntes (Felder späterer
  * Ergänzungen) bleibt unangetastet. Wirft nur, wenn die Daten gar kein Spielstand sind.
  */
+import { wears } from '../../contracts/ids';
 import type { ClassDef } from '../../contracts/defs';
 import type { ClassId, EquipSlot, Rarity } from '../../contracts/ids';
 import { BOSS_IDS, BUILDING_IDS, CLASS_IDS, CLASS_WEAPONS, COMPANION_IDS, DIFFICULTY_IDS, EQUIP_SLOTS, EXPEDITION_REGIONS, RARITIES, RESOURCE_IDS } from '../../contracts/ids';
@@ -89,7 +90,7 @@ function repairCharacter(raw: unknown, issues: string[], ids: Set<string>, uidsI
   // Gegenstände
   let dropped = 0; const accept = (r: unknown): ItemInstance | null => { const it = repairItem(r); if (!it) { dropped++; return null; } if (uids.has(it.uid)) it.uid = newId(); uids.add(it.uid); return it; };
   const equipment: CharacterSave['equipment'] = {}, inventory: ItemInstance[] = [];
-  for (const [slot, r] of Object.entries(obj(raw.equipment))) { if (!r) continue; const it = accept(r); if (!it) continue; if (EQUIP_SLOTS.includes(slot as EquipSlot) && slotsFor(it).includes(slot as EquipSlot) && (!it.classId || it.classId === classId)) equipment[slot as EquipSlot] = it; else inventory.push(it); }
+  for (const [slot, r] of Object.entries(obj(raw.equipment))) { if (!r) continue; const it = accept(r); if (!it) continue; if (EQUIP_SLOTS.includes(slot as EquipSlot) && slotsFor(it).includes(slot as EquipSlot) && wears(classId, it.classId)) equipment[slot as EquipSlot] = it; else inventory.push(it); }
   for (const r of list(raw.inventory)) { const it = accept(r); if (it) inventory.push(it); }
   if (dropped) note(`${dropped} unlesbare Gegenstände entfernt.`);
 

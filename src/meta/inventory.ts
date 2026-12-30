@@ -1,4 +1,5 @@
 /** Ausrüsten, Sperren, Zerlegen, Verkaufen. */
+import { wears } from '../contracts/ids';
 import type { EquipSlot, Rarity, RegionId, ResourceId } from '../contracts/ids';
 import { EQUIP_SLOTS, REGION_RESOURCE, STORY_REGIONS } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, MetaAction, ProfileSave } from '../contracts/meta';
@@ -15,7 +16,7 @@ export const BAG_LIMIT = 180;
 export const BAG_FULL = 300;
 export const slotsFor = (it: ItemInstance): EquipSlot[] => (it.slot === 'ring' ? ['ring1', 'ring2'] : [it.slot]);
 export const isEquipSlot = (s: unknown): s is EquipSlot => EQUIP_SLOTS.includes(s as EquipSlot);
-export const canEquip = (c: CharacterSave, it: ItemInstance): boolean => !it.classId || it.classId === c.classId;
+export const canEquip = (c: CharacterSave, it: ItemInstance): boolean => wears(c.classId, it.classId);
 
 /** Zielslot beim Anlegen: Wunschslot, sonst freier Ringplatz, sonst die Hand, an der ein Ring mehr bringt. Ohne `p` entscheidet die grobe Stärke. */
 export function targetSlot(c: CharacterSave, it: ItemInstance, wish?: EquipSlot, p?: ProfileSave): EquipSlot | null {
