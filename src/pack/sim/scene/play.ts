@@ -99,7 +99,7 @@ function spawn(w: World, m: Memory, t: Thing) {
   if (!s.on && !s.done) { if (p.when === 'start') s.on = true; else if (p.when === 'near') s.on = w.players.some((a) => !a.dead && hypot(a.x - t.at[0], a.z - t.at[2]) <= Number(p.near)); else if (p.when === 'after') s.on = !!stageOf(w.map).things.some((q) => q.ref === p.after && m.spawns[q.id]?.done && !m.spawns[q.id]!.ids.length); }
   if (s.ids.length) { s.ids = s.ids.filter((id) => { const a = w.actor(id); return a && !a.dead; }); if (!s.ids.length) s.next = w.state.time + Number(p.pause); } if (p.path) patrol(w, t, s.ids);
   if (!s.on || s.done || s.ids.length || w.state.time < s.next) return; const def = String(p.enemy) as EnemyId; if (!Enemies.find(def)) { s.done = true; return; }
-  const n = Math.min(CROWD, Math.round(Number(p.count))), elite = p.elite && EliteMods.find(String(p.elite)) ? [String(p.elite) as EliteModId] : [];
+  const n = Math.min(CROWD, Math.round(Number(p.count))), /* eine oder mehrere Eigenschaften, mit Komma getrennt */ elite = p.elite ? (String(p.elite).split(',').filter((e) => EliteMods.find(e)) as EliteModId[]) : [];
   for (let i = 0; i < n; i++) { const an = (i / n) * Math.PI * 2 + s.wave * 0.7, r = n > 1 ? Number(p.radius) * (0.45 + 0.55 * ((i * 0.618) % 1)) : 0, a = w.spawnEnemy(def, t.at[0] + exact.sin(an) * r, t.at[2] + exact.cos(an) * r, { level: Number(p.level) || (w.mem.level as number) || 1, elite, look: 'emerge' }); s.ids.push(a.id); a.mem.packSpawn = t.id; }
   if (++s.wave >= Number(p.waves)) s.done = true;
 }

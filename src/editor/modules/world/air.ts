@@ -7,19 +7,23 @@ import { selectInput } from '../../ui/controls';
 import { fieldList } from '../../ui/fieldlist';
 import { ENV_FIELDS, type EnvData, type EnvEdit, type EnvValue, MOODS, WEATHER, dayAt, envKeys, envOf, needsBuild } from '../../../pack/shape/environment';
 import type { ScenePart } from '../scene/game';
+import { OWN_SEED, sceneKey } from '../../../pack/shape/scene';
 import { noScene } from './empty';
 import { GROUNDS } from '../scene/names';
 import type { Store } from '../scene/store';
 
 /** Licht, Himmel, Nebel, Wetter. Alles steht im Projektabschnitt `environment`; das Bild folgt sofort, nur Bewuchs und Wetter brauchen den Nachbau der Umgebung. */
+type Reach = 'region' | 'quest' | 'map';
 export class Air {
-  /** Nur dieser Auftrag oder das ganze Gebiet */ narrow = false; readonly moods = MOODS.map((m) => m.id); private built = '';
+  /** Ganzes Gebiet, nur dieser Auftrag oder nur diese Karte */ reach: Reach = 'region'; readonly moods = MOODS.map((m) => m.id); private built = '';
   constructor(readonly ctx: Ctx, readonly store: Store, readonly section: Section<EnvData>) {
-    const sig = () => { const b = store.base; return b ? JSON.stringify(Object.entries(envOf(section.data, b.spec)).filter(([k]) => needsBuild(k)).sort()) : ''; }; section.watch(() => { const s = sig(); if (s !== this.built && ctx.game.kit?.world) { this.built = s; this.part.redraw.request(); } ctx.scene.changed('env:world'); }); ctx.game.on('world', () => { this.built = sig(); });
+    const sig = () => { const b = store.base; return b ? JSON.stringify(Object.entries(envOf(section.data, b.spec)).filter(([k]) => needsBuild(k)).sort()) : ''; }; section.watch(() => { const s = sig(); if (s !== this.built && ctx.game.kit?.world) { this.built = s; this.part.redraw.request(); } ctx.scene.changed('env:world'); }); ctx.game.on('world', () => { this.built = sig(); const b = this.store.base; if (!b) return; /* Eine eigene Karte hat ihr eigenes Wetter, sonst regnete es im ganzen Gebiet */ if (b.region === 'hub' || b.spec.seed <= OWN_SEED) this.reach = this.reach === 'quest' && b.spec.quest ? 'quest' : 'region'; else this.reach = 'map'; });
     ctx.scene.add(this.source());
   }
   private get part() { return this.ctx.game.need().part<ScenePart>('scene'); }
-  private get key(): string { const k = envKeys(this.store.need().spec); return k[this.narrow ? k.length - 1 : 0]!; }
+  private get key(): string { const { spec } = this.store.need(); return this.reach === 'region' ? spec.regionId : sceneKey(spec, this.reach === 'map'); }
+  /** Wofür Änderungen gelten können */
+  reaches(): { value: Reach; label: string }[] { const { spec, region } = this.store.need(); return region === 'hub' ? [{ value: 'region', label: 'Gilt in der Zuflucht' }] : [{ value: 'region', label: 'Gilt im ganzen Gebiet' }, ...(spec.quest ? [{ value: 'quest' as const, label: 'Gilt nur in diesem Auftrag' }] : []), { value: 'map', label: 'Gilt nur auf dieser Karte' }]; }
   now(): EnvEdit { const b = this.store.base; return b ? envOf(this.section.data, b.spec) : {}; }
   /** Wert, wie er gerade gilt: geändert oder aus der Farbwelt des Spiels */
   value(k: string): EnvValue { const v = this.now()[k]; if (v !== undefined) return v; const t = this.part.theme(true) as Record<string, unknown> & { grassCol?: string[]; water?: string[]; ground?: string[][] } | null; if (!t) return 0; const f = /^floor(\d+)(Lo|Hi)$/.exec(k); if (f) return t.ground?.[Number(f[1])]?.[f[2] === 'Lo' ? 0 : 1] ?? '#888888'; const rest: Record<string, EnvValue> = { grassLo: t.grassCol?.[0] ?? '#444444', grassHi: t.grassCol?.[1] ?? '#999999', waterLo: t.water?.[0] ?? '#3a526a', waterHi: t.water?.[1] ?? '#879fa8', sunEl: 50, sunAz: 0, shade: 1, shadeSoft: 2.2, weatherAmt: 1, weather: String((this.ctx.game.need().registry.Regions.get(this.store.need().region as never) as { weather: string }).weather), hour: 12 }; return k in t && t[k] !== undefined ? (t[k] as EnvValue) : rest[k] ?? 0; }
@@ -47,8 +51,8 @@ export function airTab(host: HTMLElement, view: PanelView, ctx: Ctx, air: Air): 
   const stop = () => { if (going) { clearInterval(going); going = 0; } play.setAttribute('aria-pressed', 'false'); }, play = iconButton('play', 'Einen Tag in 24 Sekunden durchlaufen lassen', () => { if (going) return stop(); play.setAttribute('aria-pressed', 'true'); going = window.setInterval(() => { if (!view.visible || !ctx.game.kit?.world) return stop(); air.time((Number(air.now().hour ?? 12) + 0.1) % 24, true); }, 100); }, { active: false });
   slide.addEventListener('input', () => { stop(); try { air.time(Number(slide.value), true); } catch (e) { ctx.log('error', (e as Error).message); } }); view.tidy.add(stop);
   const draw = () => {
-    const b = air.store.base; if (!b) { clear(top); clear(body, noScene(ctx, 'Sobald eine Szene läuft, lassen sich Licht und Wetter einstellen.')); sig = ''; return; } text(); const n = Object.keys(air.now()).filter((k) => k !== 'hour'), s = `${b.id}/${n.join()}/${air.narrow}`; if (s === sig) { list.refresh(); return; } const first = !sig; sig = s;
-    clear(top, h('div.wo-moods', ...MOODS.map((m) => button(m.label, () => { stop(); air.mood(m.id); }))), h('div.ed-row.wo-day', h('span.ed-dim', 'Tageszeit'), slide, clock, play), h('div.ed-row', b.spec.quest ? selectInput([{ value: 'wide', label: 'Gilt im ganzen Gebiet' }, { value: 'narrow', label: 'Gilt nur in diesem Auftrag' }], () => (air.narrow ? 'narrow' : 'wide'), (v) => { air.narrow = v === 'narrow'; draw(); }, 'Geltungsbereich').el : h('span.ed-dim', b.region === 'hub' ? 'Gilt in der Zuflucht' : 'Gilt im ganzen Gebiet'), h('span.ed-grow'), button('Wie im Spiel', () => { stop(); air.reset(); }, { disabled: !n.length, title: 'Nimmt alle Änderungen an Licht und Wetter zurück' })));
+    const b = air.store.base; if (!b) { clear(top); clear(body, noScene(ctx, 'Sobald eine Szene läuft, lassen sich Licht und Wetter einstellen.')); sig = ''; return; } text(); const n = Object.keys(air.now()).filter((k) => k !== 'hour'), s = `${b.id}/${n.join()}/${air.reach}`; if (s === sig) { list.refresh(); return; } const first = !sig; sig = s;
+    clear(top, h('div.wo-moods', ...MOODS.map((m) => button(m.label, () => { stop(); air.mood(m.id); }))), h('div.ed-row.wo-day', h('span.ed-dim', 'Tageszeit'), slide, clock, play), h('div.ed-row', air.reaches().length > 1 ? selectInput(air.reaches(), () => air.reach, (v) => { air.reach = v as Reach; draw(); }, 'Geltungsbereich').el : h('span.ed-dim', air.reaches()[0]!.label), h('span.ed-grow'), button('Wie im Spiel', () => { stop(); air.reset(); }, { disabled: !n.length, title: 'Nimmt alle Änderungen an Licht und Wetter zurück' })));
     const at = body.scrollTop; list.set(air.fields()); if (first || !body.contains(list.el)) clear(body, list.el); body.scrollTop = at; list.refresh();
   };
   host.append(top, body); view.tidy.add(air.section.watch(() => { if (view.visible) draw(); })); view.tidy.add(ctx.game.on('world', () => { stop(); draw(); })); view.onVisible((on) => { if (on) draw(); }); draw();

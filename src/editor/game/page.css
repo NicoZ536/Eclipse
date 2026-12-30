@@ -8,3 +8,5 @@ html, body { margin: 0; height: 100%; background: #0b0a10; color: #efe6cf; overf
 html.editing #ui, html.editing #ui * { pointer-events: none !important; }
 html.editing { cursor: default; }
 html.editing.no-ui #ui { visibility: hidden; }
+/* Der große Gebietsname stünde beim Bearbeiten mitten im Bild, in der Pause sogar dauerhaft */
+html.editing .titles.big { display: none; }

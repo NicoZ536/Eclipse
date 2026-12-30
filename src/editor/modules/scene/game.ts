@@ -32,7 +32,7 @@ type Item<T> = T & { key: string };
 export interface Base { id: number; w: number; h: number; region: string; spec: SceneSpec; props: Item<PropPlacement>[]; lights: Item<LightPlacement>[]; gates: Item<Origin['gates'][number]>[]; rooms: Item<Origin['rooms'][number]>[]; /** Benutzbares, Angaben flach als `data.tier` */ uses: Item<ReturnType<typeof flat>>[]; spawn: Origin['spawn']; arena: Origin['arena'] }
 export interface ScenePart {
   readonly gizmo: Gizmo; readonly band: Band; readonly brush: Brush; readonly marks: Marks; readonly redraw: Redraw; readonly hands: Hands;
-  base(): Base | null; /** Bodenhöhe */ height(x: number, z: number): number; anchor(name: string): { x: number; z: number } | null;
+  /** Name einer eigenen Karte, sonst leer */ title(): string; base(): Base | null; /** Bodenhöhe */ height(x: number, z: number): number; anchor(name: string): { x: number; z: number } | null;
   /** Zelle der laufenden Karte */ cell(x: number, z: number): { ground: number; fill: number } | null; origin(x: number, z: number): { ground: number; fill: number } | null;
   /** Maße eines Modells bei Größe 1 */ size(kind: string, variant: number): { center: Vec; size: Vec } | null; stand(p: PropPlacement): number; collide(kind: string): number;
   /** Welche Requisite trifft der Blick? Die Liste kommt von außen: Sie kennt Sperren und Verstecktes. */ pickable: () => { ref: string; p: PropPlacement }[]; bodies: () => { ref: string; at: Vec; rot: Vec; size: Vec }[];
@@ -55,6 +55,7 @@ export default (kit: Kit): ScenePart => {
   const roomId = (ref: string): number | null => { const m = map(), o = m && originOf(m); if (!m || !o) return null; const own = stageOf(m).rooms.get(ref); if (own !== undefined) return own; const n = keys('room', o).indexOf(ref.slice(5)); return n < 0 ? null : m.rooms[n]?.id ?? null; };
   const part: ScenePart = {
     gizmo, band, brush, marks, redraw, hands,
+    title() { const m = map(); return (m && stageOf(m).title) || ''; },
     base() { const m = map(), w = kit.world; if (!m || !w) return null; const o = originOf(m); if (last?.o === o) return last.base; const add = <T extends object>(l: readonly T[], k: string[]) => l.map((v, i) => ({ ...v, key: k[i]! })); last = { o, base: { id: ++count, w: m.w, h: m.h, region: m.regionId, spec: w.state.spec, props: add(o.props, keys('prop', o)), lights: add(o.lights, keys('light', o)), gates: add(o.gates, keys('gate', o)), rooms: add(o.rooms, keys('room', o)), uses: add(o.interactables.map(flat), keys('use', o)), spawn: o.spawn, arena: o.arena } }; return last.base; },
     height: (x, z) => field()?.heightAt(x, z) ?? 0, anchor: (name) => { const m = map(); return m && anchorAt(originOf(m), name); },
     cell(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const i = z * m.w + x; return { ground: m.ground[i]!, fill: m.solid[i] ? m.fill[i]! || 4 : 0 }; }, origin(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const o = originOf(m), i = z * m.w + x; return { ground: o.ground[i]!, fill: o.solid[i] ? o.fill[i]! || 4 : 0 }; },

@@ -5,7 +5,7 @@ import { type SceneSpec, sceneKey } from './scene';
 export type EnvValue = string | number;
 export type EnvEdit = Record<string, EnvValue>;
 export interface EnvData { scenes: Record<string, EnvEdit> }
-export const envKeys = (s: SceneSpec): string[] => [...new Set([s.regionId, sceneKey(s)])];
+export const envKeys = (s: SceneSpec): string[] => [...new Set([s.regionId, sceneKey(s), sceneKey(s, true)])];
 export const envOf = (d: Readonly<EnvData>, s: SceneSpec): EnvEdit => Object.assign({}, ...envKeys(s).map((k) => d.scenes[k]));
 
 export interface EnvField { key: string; label: string; type: 'number' | 'color' | 'select'; group: string; min?: number; max?: number; step?: number; unit?: string; hint?: string; options?: readonly (readonly [string, string])[]; /** wirkt erst mit neu gebauter Umgebung; das geschieht nebenher */ build?: true }

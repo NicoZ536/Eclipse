@@ -17,7 +17,8 @@ export class Dock {
   /** Öffnet ein Fenster oder holt es nach vorn. */
   open(id: string) { const d = this.defs.get(id); if (!d) throw new Error(`Das Fenster „${id}“ gibt es nicht.`); if (this.big && this.big !== id) this.big = null; this.set(this.isOpen(id) ? L.activate(this.layout, id) : L.placeAtEdge(this.layout, id, d.home)); }
   close(id: string) { const p = this.live.get(id); if (this.big === id) this.big = null; this.set(L.tidy(L.without(this.layout, id))); if (p) { for (const f of p.watch) f(false); p.tidy.dispose(); this.sizes.unobserve(p.el); p.el.remove(); this.live.delete(id); } }
-  toggle(id: string) { if (this.isOpen(id)) this.close(id); else this.open(id); }
+  /** Schließt nur, was man sieht; ein Fenster hinter einem anderen Reiter kommt nach vorn. */
+  toggle(id: string) { if (this.live.get(id)?.visible) this.close(id); else this.open(id); }
   maximize(id: string | null) { this.big = this.big === id ? null : id; this.draw(); }
   private set(l: L.Layout) { this.layout = l; this.draw(); }
 

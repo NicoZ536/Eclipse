@@ -18,7 +18,7 @@ import { Minds, type Mind } from './game/mind';
 import type { ViewId } from './overlays';
 import { DOING } from './words';
 
-export interface SpawnSpec { kind: 'enemy' | 'companion' | 'summon'; defId: string; level: number; elite: string[]; count: number; team: Team | null; /** mit angehaltener KI */ calm: boolean }
+export interface SpawnSpec { kind: 'enemy' | 'companion' | 'summon'; defId: string; level: number; elite: string[]; count: number; team: Team | null; /** mit angehaltener KI */ calm: boolean; /** als Spawnpunkt ins Projekt statt nur in die laufende Szene */ fixed: boolean }
 export interface Row { id: number; name: string; kind: Actor['kind']; defId: string; level: number; hp: number; maxHp: number; team: Team; dead: boolean; state: string; mode: Mode; target: string; distance: number; elite: boolean; ordered: boolean }
 export interface Skill { id: string; name: string; range: number; cooldown: number; left: number; energy: number; extra: boolean; off: boolean }
 export interface Sight { id: number; name: string; distance: number; /** Bedrohung, Anteil 0..1 */ threat: number; seen: boolean }

@@ -70,7 +70,8 @@ export default { id: 'settings', title: 'Projekt', setup(ctx) {
   const begin = async () => { const s = startScene(); if (s && prefs.now.autostart && !game.kit?.world) await game.start(s); };
   game.bus.on('ready', () => {
     const shipped = part()?.shipped; project.baseline = () => structuredClone(shipped?.sections ?? {}) as Record<string, unknown>; if (!pristine) return; pristine = false;
-    void (async () => { try { const last = prefs.now.last; if (!project.dirty && !content().length) { if (prefs.now.reopen && last && (await docs.list('project')).some((d) => d.id === last)) { await project.open(last); ctx.log('info', `Projekt „${project.name}“ geöffnet.`); } else if (shipped) { project.use({ format: 1, note: '', createdAt: Date.now(), sections: project.baseline() }); project.dirty = false; project.bus.emit('state', undefined); } } await begin(); } catch (e) { error(e); } })();
+    const first = project.id, untouched = () => project.id === first && !project.dirty;
+    void (async () => { try { const last = prefs.now.last; if (!project.dirty && !content().length) { if (prefs.now.reopen && last && (await docs.list('project')).some((d) => d.id === last)) { if (await project.open(last, untouched)) ctx.log('info', `Projekt „${project.name}“ geöffnet.`); } else if (shipped && untouched()) { project.use({ format: 1, note: '', createdAt: Date.now(), sections: project.baseline() }); project.dirty = false; project.bus.emit('state', undefined); } } await begin(); } catch (e) { error(e); } })();
   });
   let known = project.id; project.bus.on('state', () => { if (project.savedAt && prefs.now.last !== project.id) prefs.set({ last: project.id }); if (project.id !== known && project.savedAt) { known = project.id; void begin().catch(error); } });
 
