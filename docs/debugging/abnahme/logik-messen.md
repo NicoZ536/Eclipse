@@ -46,7 +46,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 | Audioquellen | geht, **war unvollständig** | mitgezählte Starts und Enden im Audioteil des Browsers | Einzelklänge und Schleifen stimmen; Musik und Atmosphäre fehlten und haben jetzt eine eigene Zeile |
 | Netzwerkaktivität | geht | Bytes aller Nachrichten | nur im Prüfstand; ohne ihn steht „keins“ mit Erklärung |
 | Verlaufsdiagramme | geht | Zeigen, Ziehen, Zoomen, Auswahl | Kennwerte gelten für die Auswahl |
-| Aufzeichnungen | geht, **Taste war tot** | Alt+L (vorher Alt+P, das hielt bei laufender Szene die KI an) | Aufnahme, Vergleich, JSON, CSV |
+| Aufzeichnungen | geht, **Taste war tot** | Alt+R (das frühere Alt+P hielt bei laufender Szene die KI an) | Aufnahme, Vergleich, JSON, CSV |
 | Keine erfundenen Werte | geht | siehe Speicher und Grafikzeit | |
 
 ## 19. Visual Scripting Editor
