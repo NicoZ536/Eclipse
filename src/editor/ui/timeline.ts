@@ -190,7 +190,7 @@ export function timeline(o: TimelineOptions): Timeline {
   function setView(v: M.View) { view = M.hold({ ...v, w: view.w }); o.view?.(view); paint(); }
   const fitAll = () => { const e = M.extent(rows.flatMap((r) => r.items ?? [])); setView(M.fit(view.w, 0, Math.max(dur, e?.[1] ?? 0))); };
   function resize() { const w = body.clientWidth, was = view.w; H = Math.max(1, body.clientHeight); if (w && w !== was) { view = { ...view, w }; if (!fitted) { fitted = true; view = M.fit(w, 0, dur); } o.view?.(view); } draw(); }
-  const watch = new ResizeObserver(resize); watch.observe(el); watch.observe(body);
+  /* Erst im nächsten Bild: Sonst ändert der Rückruf selbst Größen, und der Browser meldet eine Schleife */ const watch = new ResizeObserver(() => { requestAnimationFrame(() => { if (!gone) resize(); }); }); watch.observe(el); watch.observe(body);
 
   return {
     el, set(l, m) { rows = l; if (m) marks = m; for (const [k, r] of chosen) if (!itemOf(r)) chosen.delete(k); if (row && !rowOf(row)) row = null; layRows(); const none = !rows.some((r) => r.items?.length), e = none ? o.empty?.() ?? null : null; hollow.hidden = !e; if (e && e !== hollow.firstChild) clear(hollow, e); paint(); },

@@ -66,7 +66,7 @@ async function boot(): Promise<Kit> {
 
   LocalSession.prepare = (map, spec) => { kit.pack.map(map, spec); for (const [id, edit] of kit.mapEdits) { try { edit(map, spec); } catch (e) { fault(e, `Kartenänderung „${id}“: `); } } return map; };
   const fault = (e: unknown, before = '') => { const x = e instanceof Error ? e : new Error(String(e)); console.error(x); kit.emit('fault', { message: before + x.message, stack: x.stack, at: Date.now() }); };
-  addEventListener('error', (e) => kit.emit('fault', { message: e.message, stack: e.error?.stack, at: Date.now() })); addEventListener('unhandledrejection', (e) => kit.emit('fault', { message: String(e.reason?.message ?? e.reason), stack: e.reason?.stack, at: Date.now() }));
+  /* „ResizeObserver loop“ ist ein Hinweis des Browsers beim Ändern der Fenstergröße, kein Fehler */ addEventListener('error', (e) => /^ResizeObserver loop/.test(e.message) || kit.emit('fault', { message: e.message, stack: e.error?.stack, at: Date.now() })); addEventListener('unhandledrejection', (e) => kit.emit('fault', { message: String(e.reason?.message ?? e.reason), stack: e.reason?.stack, at: Date.now() }));
 
   // Die App bekommt dieselben Teilsysteme wie im Spiel; dazwischen liegen nur die Lauscher des Editors.
   const picture = new Proxy(render, { get: (r, k) => { if (k === 'frame') return (s: never, dt: number) => { if (drawing) r.frame(s, dt); }; if (k === 'handle') return (e: SimEvent, s: never) => { r.handle(e, s); kit.emit('sim', e); }; const v = Reflect.get(r, k, r); return typeof v === 'function' ? v.bind(r) : v; }, set: (r, k, v) => Reflect.set(r, k, v, r) });

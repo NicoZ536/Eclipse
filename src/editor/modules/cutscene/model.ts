@@ -1,6 +1,6 @@
 /** Rechnung des Cutscene Editors: Spuren für die Zeitleiste, verschieben, schneiden, kopieren. Alles auf einer Kopie des Films, ohne Oberfläche und Spiel. */
 import { PROPS, type Prop } from '../../../pack/shape/clips';
-import { type ActDoc, type CamKey, type CamPath, type CutDoc, type FilmDoc, type Format, GROUNDS, LIGHTS, type LightId, type P3, type Reel, type RoleDoc, STAGE, VEILS, type VeilColor, emptyReel, sortKeys, starts } from '../../../pack/shape/cutscenes';
+import { type ActDoc, type CamKey, type CamPath, type CutDoc, type FilmDoc, type Format, GROUNDS, LIGHTS, type LightId, type P3, type Reel, type RoleDoc, STAGE, VEILS, type VeilColor, emptyReel, levelAt, sortKeys, starts } from '../../../pack/shape/cutscenes';
 import { type Key, putKey, valuesAt } from '../../../pack/shape/keys';
 import type { TimeItem, TimeRow } from '../../ui/timeline';
 import type { Placed, Ref } from '../../ui/timemath';
@@ -143,4 +143,5 @@ export function starter(ground: string, id: () => string): Reel {
 }
 /** Kopie eines vorhandenen Films als eigener: neue Kennungen, sonst alles gleich */
 export function duplicate(base: Reel, id: () => string): Reel { const r = structuredClone(base); r.cams = {}; for (const c of r.cuts) { const was = c.id; c.id = id(); r.cams[c.id] = structuredClone(base.cams[was]!); } return r; }
+/** Erste Zeit, zu der keine Blende das Bild verdeckt */ export function firstSight(r: Reel): number { for (let t = 0; t < Math.min(8, r.dur); t += 0.1) if (VEILS.every((c) => levelAt(r.veils[c], t, 0) < 0.05)) return round(t); return 0; }
 export const isEmpty = (d: FilmDoc) => !d.own && !Object.keys(d.reel).length && d.name === undefined;
