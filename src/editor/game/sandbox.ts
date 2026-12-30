@@ -2,6 +2,8 @@
  * Muss als Erstes geladen werden: Sperrt das Spiel im Editor von allem ab, was zum regulären Spiel gehört (docs/debugging/SICHERHEIT.md).
  * Der Browserspeicher bekommt eigene Schlüssel, der Spielserver ist nicht erreichbar. Damit kann hier weder ein Spielstand noch ein anderer Spieler berührt werden.
  */
+import { scoped as own } from '../../core/scoped';
+
 export const PREFIX = 'eclipse-editor-spiel:';
 
 /**
@@ -10,19 +12,7 @@ export const PREFIX = 'eclipse-editor-spiel:';
  */
 export const ROOM = 1_000_000;
 /** `localStorage` mit eigenem Namensraum: Das Spiel darin sieht und ändert nur Schlüssel, die es selbst angelegt hat. */
-export function scoped(real: Storage, prefix: string, most = ROOM): Storage {
-  const own = () => { const keys: string[] = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k?.startsWith(prefix)) keys.push(k.slice(prefix.length)); } return keys; };
-  return {
-    get length() { return own().length; },
-    key: (i: number) => own()[i] ?? null,
-    getItem: (k: string) => real.getItem(prefix + k),
-    setItem: (k: string, v: string) => {
-      const used = own().reduce((n, o) => (o === String(k) ? n : n + o.length + (real.getItem(prefix + o)?.length ?? 0)), 0); if (used + String(k).length + String(v).length > most) throw new DOMException('Der Speicher des Sandkastens ist voll.', 'QuotaExceededError'); real.setItem(prefix + k, v);
-    },
-    removeItem: (k: string) => real.removeItem(prefix + k),
-    clear: () => { for (const k of own()) real.removeItem(prefix + k); },
-  } as Storage;
-}
+export const scoped = (real: Storage, prefix: string, most = ROOM): Storage => own(real, prefix, most);
 
 /** Gehört die Adresse zum Spielserver? */
 export const isApi = (url: string, base: string): boolean => { try { return /(^|\/)api(\/|$)/i.test(decodeURIComponent(new URL(url, base).pathname)); } catch { return true; } };

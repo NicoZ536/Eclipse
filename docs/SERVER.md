@@ -18,6 +18,9 @@ Inhalt: 1 Dienst, Leitung und Missionen · 2 Konten und Spielstände · 3 Ein bi
 |---|---|---|
 | Netz und Missionen | Hauptfaden | HTTP, WebSocket, Freunde, Gruppen, Zuflucht, Chat, Simulation aller Missionen, Senden |
 | Helfer | ein `worker_thread` | SQLite (auch Freunde und Nachrichten), Prüfen und Verbuchen von Spielständen, Kartenerzeugung, Sicherung |
+| Werkmeister | ein `worker_thread` | startet und beendet nur die beiden folgenden, sonst nichts |
+| Prüfer | Faden auf Zeit | prüft eine eingereichte Fassung des Inhalts, höchstens 150 s |
+| Hallen | höchstens zwei Fäden | Missionen mit veröffentlichtem Inhalt, eine Halle je Fassung. Ohne Fassung gibt es keine |
 | scrypt | Threadpool von Node | Passwörter, höchstens **eine** Berechnung gleichzeitig, Warteschlange 20 |
 
 Die Trennung folgt den Messwerten: Ein Simulationsschritt kostet Zehntel einer Millisekunde, eine Karte 75 bis 350 ms und ein synchroner Datenbankzugriff im ungünstigen Fall eine Plattenumdrehung. Beides darf den Takt nicht anhalten. Umgekehrt lohnt ein eigener Prozess je Raum nicht; er kostete je 60 MB Grundlast und brächte bei dieser Last nichts.
@@ -250,8 +253,11 @@ SQLite, eine Datei, `journal_mode=WAL`, `synchronous=FULL`, `foreign_keys=ON`, `
 | `mutes` | `account_id` → PK, `until`, `created_at` |
 | `climbs` | `run_id` PK, `day`, `height`, `seconds`, `at` – Bestenliste der Kette des Tages, 30 Tage |
 | `climbers` | (`run_id` →, `account_id` →) PK, `height` – wer dabei war |
+| `releases`, `release_files` | veröffentlichte und eingereichte Fassungen; Verzeichnis ihrer Dateien. Die Dateien selbst liegen in `daten/inhalt/`, eine Kopie in `sicherungen/inhalt/` |
+| `release_state`, `release_path`, `release_log` | laufende Fassung, Test, Plan, Abschaltung; Weg für das Zurücknehmen; Protokoll |
+| `release_guests`, `release_invites`, `release_runs` | Mitspieler der Testfassung, Einladungen, Fassung je Lauf |
 
-`friendships` bis `mutes` brachte Schema 2, `climbs` und `climbers` Schema 3. In die Bestenliste kommen nur Läufe, die der Dienst vom Aufbruch an selbst gerechnet hat (`server/worker/ladder.ts`); `GET ladder?day=` gibt davon nur Spielnamen, Höhe und Zeit heraus. Umgebung und Gruppe werden nicht gespeichert. Aufgeräumt wird täglich vor der Sicherung.
+`friendships` bis `mutes` brachte Schema 2, `climbs` und `climbers` Schema 3, die Tabellen `release…` Schema 5 ([debugging/engine-h2.md](debugging/engine-h2.md)). In die Bestenliste kommen nur Läufe, die der Dienst vom Aufbruch an selbst gerechnet hat (`server/worker/ladder.ts`); `GET ladder?day=` gibt davon nur Spielnamen, Höhe und Zeit heraus. Umgebung und Gruppe werden nicht gespeichert. Aufgeräumt wird täglich vor der Sicherung.
 
 Alle Verweise löschen mit (`ON DELETE CASCADE`): Ein gelöschtes Konto hinterlässt nichts außer den Sicherungen, die nach Ablauf ihrer Frist verschwinden. Netzadressen stehen nie in der Datenbank, Namen und Nachrichten nie im Protokoll.
 
@@ -659,7 +665,7 @@ Verzeichnisse 0700, Dateien 0600. Der Ordner gehört außerhalb dessen, was der 
 
 Die Unit steht in `server/deploy/eclipse.service`. **Wird es auf dem Rechner eng, weicht zuerst dieser Dienst:** `Nice=10`, `CPUWeight=20`, niedrigste Plattenpriorität, feste Obergrenzen für Rechenzeit und Speicher, kein Auslagern, `OOMScoreAdjust=900`. Gemessen braucht er im Leerlauf rund 115 MB. Stürzt er fünfmal in fünf Minuten ab, bleibt er aus. Nutzerdienste erhalten vom System üblicherweise nur die Regler für Rechenzeit, Speicher und Prozesszahl; `IOWeight` bleibt dann ohne Wirkung, `IOSchedulingClass` gilt trotzdem. `eclipse status` zeigt, was greift.
 
-**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Das allein genügt nicht. Ein Arbeitsfaden mit leerem `execArgv` läuft in Node ohne jede Beschränkung, und das Netzrecht gilt auch für den D-Bus des Nutzers, über den systemd Programme außerhalb aller Grenzen startet. Darum lädt `bin/start` zuerst `deploy/schranke.mjs`: Sobald der Helfer läuft und der Steuersockel offen ist, gibt der Dienst das Recht auf weitere Arbeitsfäden und auf neue Verbindungen unwiderruflich ab. **Folge für den Code:** genau ein Arbeitsfaden, und nach dem Start weder `fetch` noch ein weiterer Port; angenommene Verbindungen sind nicht betroffen. Nur das mitgelieferte Node kann Rechte abgeben, mit einem fremden (`--ohne-node`) fehlt dieser Teil. Dazu kommen `NoNewPrivileges`, eingeschränkte Adressfamilien und ein Filter für Systemaufrufe, der Signale an andere Prozesse des Nutzers verwehrt. Belegt wird das in der CI: `server/deploy/pruefung/nachweis.mjs` läuft unter derselben Unit und versucht jeden dieser Wege. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
+**Absicherung:** Weil unter demselben Nutzer anderes liegt, startet Node mit `--permission`: Es liest nur den eigenen Ordner, schreibt nur in `daten`, `sicherungen`, `logs` und `lauf` und kann keine Programme starten. Das allein genügt nicht. Ein Arbeitsfaden mit leerem `execArgv` läuft in Node ohne jede Beschränkung, und das Netzrecht gilt auch für den D-Bus des Nutzers, über den systemd Programme außerhalb aller Grenzen startet. Darum lädt `bin/start` zuerst `deploy/schranke.mjs`: Sobald der Helfer läuft und der Steuersockel offen ist, gibt der Dienst das Recht auf weitere Arbeitsfäden und auf neue Verbindungen unwiderruflich ab. **Folge für den Code:** Der Hauptfaden startet genau zwei Arbeitsfäden, Helfer und Werkmeister; nur dieser behält das Recht auf weitere (Prüfer und Hallen). Nach dem Start gibt es weder `fetch` noch einen weiteren Port; angenommene Verbindungen sind nicht betroffen. Nur das mitgelieferte Node kann Rechte abgeben, mit einem fremden (`--ohne-node`) fehlt dieser Teil. Dazu kommen `NoNewPrivileges`, eingeschränkte Adressfamilien und ein Filter für Systemaufrufe, der Signale an andere Prozesse des Nutzers verwehrt. Belegt wird das in der CI: `server/deploy/pruefung/nachweis.mjs` läuft unter derselben Unit und versucht jeden dieser Wege. Unter `--permission` ist `fsync` gesperrt; Sicherungen schreiben deshalb mit `O_SYNC`, SQLite ist nicht betroffen.
 
 ### 4.5 Webserver davor
 
@@ -690,6 +696,7 @@ Der Dienst spricht nur HTTP auf `127.0.0.1`; HTTPS macht der vorhandene Webserve
 | `code <name>` | neuer Wiederherstellungscode für ein Konto; beendet dessen Sitzungen nicht |
 | `meldungen` | was Spieler gemeldet haben: wer, wen, warum, höchstens zehn Zeilen (30 Tage) |
 | `stumm <name> <stunden>` | Das Konto darf so lange nichts schreiben, Schnellnachrichten gehen weiter; `0` hebt es auf. Wirkt sofort |
+| `inhalt stand`, `inhalt aus`, `inhalt an` | aus dem Editor veröffentlichter Inhalt: was läuft, sofort abschalten, wieder einschalten. Geht auch bei angehaltenem Dienst |
 | `einstellen` | `einstellungen.env` übernehmen, Vorlagen für den Webserver neu schreiben |
 | `anhalten`, `starten`, `neustart` | mit Warten auf laufende Expeditionen |
 | `protokoll [-f]` | letzte Zeilen von Dienst und Unit |
@@ -724,7 +731,7 @@ Das Paket entsteht auf dem Entwicklungsrechner (Linux oder macOS, Node ab 22.16)
 
 ### 4.8 Sicherung
 
-- Täglich um 4:17 Uhr und vor jeder Aktualisierung über die Sicherungsfunktion von SQLite, im laufenden Betrieb und durch den Dienst selbst. Danach `PRAGMA integrity_check` auf der Kopie, dann gzip. Aufbewahrt: 14 Tage, dazu 8 Wochenstände, 3 vor Aktualisierungen.
+- Täglich um 4:17 Uhr und vor jeder Aktualisierung über die Sicherungsfunktion von SQLite, im laufenden Betrieb und durch den Dienst selbst. Danach `PRAGMA integrity_check` auf der Kopie, dann gzip. Aufbewahrt: 14 Tage, dazu 8 Wochenstände, 3 vor Aktualisierungen, 3 vor Wechseln des veröffentlichten Inhalts (`vor-inhalt/`).
 - War der Dienst um 4:17 Uhr aus, holt er es beim Start nach. Schlägt eine Sicherung fehl, bleiben die alten liegen, der Dienst versucht es stündlich erneut und `eclipse status` meldet es.
 - **Knapper Platz:** Sind weniger als 500 MB frei oder belegen Datenbank und Sicherungen mehr als `ECLIPSE_MAX_STORAGE_MB`, nimmt der Dienst keine neuen Konten an, hebt je Konto höchstens 1 MB an Fassungen auf (sonst 4 MB) und behält nur die Sicherungen der letzten drei Tage, eine Wochensicherung und zwei vor Aktualisierungen. Spielstände speichert er weiter.
 - Würde eine Sicherung weniger als 200 MB für den übrigen Rechner lassen, unterbleibt sie mit einer Fehlermeldung. Nie wird die letzte brauchbare gelöscht, um Platz für eine neue zu schaffen.

@@ -12,14 +12,15 @@ import type { RoomAccount, RoomBackend } from './backend';
 import { Clock } from './clock';
 
 export interface RoomsOptions {
-  /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; /** Kennung des eingespielten Inhalts: Nur wer denselben hat, spielt zusammen */ pack: string; /** gemeinsame Missionen zugleich */ maxRooms: number; now(): number; /** Uhrzeit für Fristen, die der Browser anzeigt */ date(): number; log(text: string, e?: unknown): void;
-  /** Auslastung des Hauptfadens 0–1; ohne Angabe misst der eigene Takt */ load?: () => number; /** öffentliche Adresse der Spielseite, für Einladungslinks */ page: string;
+  /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; /** Kennung des eingespielten Inhalts: Nur wer denselben hat, spielt zusammen */ pack: string; /** veröffentlichte Fassung, die für dieses Konto gilt; leer = nur der eingespielte Inhalt */ release?(accountId: string): string; /** gemeinsame Missionen zugleich */ maxRooms: number; now(): number; /** Uhrzeit für Fristen, die der Browser anzeigt */ date(): number; log(text: string, e?: unknown): void;
+  /** Auslastung des Hauptfadens 0–1; ohne Angabe misst der eigene Takt */ load?: () => number; /** öffentliche Adresse der Spielseite, für Einladungslinks; Testspieler haben eine eigene */ page: string | ((accountId: string) => string);
   /** Missionen, die von einem Anschluss aus zugleich laufen dürfen; mindestens eine bleibt immer für andere */ perAddress: number;
   /** legt Gruppen und Links laufend ab, damit ein Absturz sie nicht verliert */ save?: (l: Kept[]) => Promise<unknown>;
 }
 /** Was eine Erneuerung übersteht */ export type Kept = { code: string; data: PartyRecord };
 type Msg = RoomClientMsg | SocialClientMsg; type HeroWish = { characterId: string; companion: unknown; rev: number };
 const /** Pakete über der Grenze, die eine stockende Leitung auf einmal nachreichen darf; mehr ist Absicht */ EXCESS = 300, /** Sperre danach */ BAN_MS = 30_000, /** Änderungen der Gruppen gebündelt ablegen */ SAVE_MS = 2000, /** und auch ohne Änderung auffrischen, sie gelten nur begrenzt */ REFRESH_MS = 600_000;
+const /** Zwischen zwei Missionen steht man kurz in keiner; erst danach zählt eine neue Fassung */ CHANGE_MS = 5000;
 const HELLO_MS = 5000, MAX_BACKLOG = 1_000_000, STUCK_MS = 10_000, /** wartende Wünsche je Leitung */ QUEUE = 40, /** Ortsmeldungen: etwas mehr als erlaubt, weil Funk sie bündelt */ MOVES = [30, 12] as const, MOVE = '{"t":"move"', MOVE_BYTES = 200, /** Auslastung, ab der keine neue Mission mehr beginnt */ BUSY = 0.7;
 type Said = Extract<RoomErrorCode, 'outdated' | 'unauthorized' | 'no_save' | 'no_character' | 'too_fast' | 'internal'>;
 const TEXT: Record<Said, string> = {
@@ -32,7 +33,7 @@ const num = (v: unknown, or = 0) => (typeof v === 'number' && Number.isFinite(v)
 class Queue { private tail: Promise<void> = Promise.resolve(); size = 0; push(f: () => unknown, bad: (e: unknown) => void) { this.size++; this.tail = this.tail.then(f).then(() => {}, bad).finally(() => { this.size--; }); return this.tail; } }
 
 class Link implements Line {
-  person: Person | null = null; hello = false; closed = false; heardAt: number; /** letzte Antwort des Browsers auf unser Lebenszeichen */ aliveAt = 0; quiet = false; /** seit wann der Empfänger nichts abnimmt */ stuckAt = 0;
+  person: Person | null = null; hello = false; closed = false; heardAt: number; /** letzte Antwort des Browsers auf unser Lebenszeichen */ aliveAt = 0; quiet = false; /** seit wann der Empfänger nichts abnimmt */ stuckAt = 0; /** Fassung, mit der sein Browser spielt */ pack = ''; /** seit wann es dafür eine neuere gibt */ oldAt = 0;
   /** Mission, Gruppe, Aufbruch: dürfen sich nicht überholen */ readonly play = new Queue(); /** Freunde und Chat: sollen nicht auf die Mission warten */ readonly talk = new Queue();
   /** neueste, noch nicht ausgeführte Meldungen; ältere sind überholt */ hero: HeroWish | null = null; place: Presence | null = null; /** wartet auf den nächsten Blick in `care` */ private sleepers: (() => void)[] = [];
   readonly texts: Bucket; readonly inputs: Bucket; readonly moves: Bucket; readonly excess: Bucket; readonly control: Bucket; readonly since: number;
@@ -48,7 +49,7 @@ export class Rooms {
   draining = false; private halted = false; private every = 3; private drained: (() => void) | null = null; /** zuletzt abgelegte Gruppen */ private kept = ''; private keptAt = 0; private lookedAt = 0;
   constructor(private backend: RoomBackend, store: SocialStore, missions: (env: ExpeditionEnv) => Expeditions, o: Partial<RoomsOptions> = {}) {
     this.o = { build: '', pack: PACK, maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care(), (n) => this.expeditions.late?.(n)); const self = this, { now, log } = this.o;
-    this.society = new Society({ backend, store, now, date: this.o.date, log, page: this.o.page, expeditions: () => this.expeditions, closed: (p) => this.closed(p) });
+    this.society = new Society({ backend, store, now, date: this.o.date, log, page: (id) => (typeof this.o.page === 'string' ? this.o.page : this.o.page(id)), expeditions: () => this.expeditions, closed: (p) => this.closed(p) });
     this.expeditions = missions({ backend, now, log, max: this.o.maxRooms, get draining() { return self.draining || self.halted; }, events: { changed: (e) => this.society.changed(e), turned: (e, who) => this.society.turned(e, who), ended: (e) => { this.society.ended(e); this.checkDrain(); } } });
   }
   get stats() { return { rooms: this.expeditions.count, max: this.o.maxRooms, players: this.links.size, runs: this.expeditions.count, hubs: this.society.hubs.list.length, parties: this.society.parties.all.size, load: this.load }; }
@@ -98,8 +99,13 @@ export class Rooms {
     }
   }
   private queue(c: Link, q: Queue, f: () => unknown) { if (q.size > QUEUE) { c.refuse('too_fast'); return this.cut(c); } void q.push(() => (c.closed || this.halted ? undefined : f()), (e) => { this.o.log('Wunsch', e); c.refuse('internal'); }); }
+  /** Fassung, mit der dieses Konto jetzt spielt */ private want(id: string) { return this.o.release?.(id) || this.o.pack; }
+  /** Passt der Inhalt seines Browsers? Wer noch in einer Mission mit einer älteren Fassung steht, darf in sie zurück. */
+  private fits(c: Link, have: string): boolean { c.pack = have; if (have === this.want(c.account.id)) return true; const e = this.expeditions.of(c.account.id); return !!e && (e.pack ?? this.o.pack) === have; }
+  /** Seit dem letzten Blick wurde eine Fassung veröffentlicht oder zurückgenommen: Wer nicht mehr passt, bekommt den üblichen Hinweis, aber nie mitten in einer Mission. */
+  private aged(c: Link, now: number) { if (c.pack === this.want(c.account.id) || c.person?.mission || this.expeditions.of(c.account.id)) { c.oldAt = 0; return; } c.oldAt ||= now; if (now - c.oldAt > CHANGE_MS) { c.refuse('outdated'); this.drop(c); } }
   private greet(c: Link, m: Extract<RoomClientMsg, { t: 'hello' }>) {
-    if (m.v !== ROOM_PROTOCOL || (this.o.build && m.build && m.build !== this.o.build) || (m.pack ?? '') !== this.o.pack) { c.refuse('outdated'); return this.drop(c); }
+    if (m.v !== ROOM_PROTOCOL || (this.o.build && m.build && m.build !== this.o.build) || !this.fits(c, typeof m.pack === 'string' ? m.pack : '')) { c.refuse('outdated'); return this.drop(c); }
     const id = c.account.id, old = this.links.get(id); c.hello = true; this.links.set(id, c);
     // Je Konto eine Leitung: Das neue Fenster übernimmt.
     if (old) { old.send({ t: 'left', reason: 'replaced', message: 'Du spielst jetzt in einem anderen Fenster weiter.' }); old.closed = true; old.person = null; this.all.delete(old); old.wake(); old.t.close(); }
@@ -129,7 +135,7 @@ export class Rooms {
     const now = this.o.now(), load = this.load, every = load > 0.85 ? Math.min(6, this.every + 1) : load < 0.6 ? 3 : this.every; this.every = every; this.guard('Fristen der Missionen', () => this.expeditions.care(every)); this.guard('Fristen der Gruppen', () => this.society.care());
     const look = (c: Link) => {
       c.wake(); const m = c.person?.mission, /** in einer Welt; beim Betreten beginnt die Zählung neu */ still = now - Math.max(c.heardAt, c.person?.missionAt ?? 0), gone = now - Math.max(c.heardAt, c.aliveAt), backlog = c.t.backlog ?? 0; if ((!c.hello && now - c.since > HELLO_MS) || gone > LIMITS.dead * 1000) return this.cut(c);
-      c.stuckAt = backlog > 65_536 ? c.stuckAt || now : 0; if (backlog > MAX_BACKLOG || (c.stuckAt && now - c.stuckAt > STUCK_MS)) return this.cut(c);
+      if (c.hello) { this.aged(c, now); if (c.closed) return; } c.stuckAt = backlog > 65_536 ? c.stuckAt || now : 0; if (backlog > MAX_BACKLOG || (c.stuckAt && now - c.stuckAt > STUCK_MS)) return this.cut(c);
       if (c.hello && !c.quiet && (m ? still > LIMITS.silence * 1000 : gone > LIMITS.silenceLobby * 1000)) { c.quiet = true; if (c.person?.line === c) this.society.hush(c.person, true); }
     };
     for (const c of [...this.all]) this.guard('Fristen einer Leitung', () => look(c));
@@ -147,6 +153,8 @@ export class Rooms {
     if (!on) return Promise.resolve(); return new Promise((ok) => { const before = this.drained; this.drained = () => { before?.(); ok(); }; this.checkDrain(); });
   }
   private checkDrain() { if (this.draining && this.drained && !this.expeditions.count) { const f = this.drained; this.drained = null; f(); } }
+  /** Testspieler: Leitungen trennen und ihre Missionen anhalten. Alle anderen merken nichts davon. */
+  async endProbe(sum: string) { for (const c of [...this.all]) if (Number(c.account.id) < 0) { if (c.hello) c.refuse('outdated'); this.drop(c); } await this.expeditions.end?.(sum); }
   dump(): Kept[] { return this.society.dump(); }
   /** Stellt Gruppen und Links wieder her. Räume einer älteren Fassung stehen in derselben Ablage und werden übergangen. */
   restore(list: unknown[]) { return this.society.restore(list.filter((r): r is PartyRecord => { const k = (r as { kind?: unknown } | null)?.kind; return k === 'party' || k === 'link'; })); }

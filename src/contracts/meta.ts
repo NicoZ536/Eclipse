@@ -129,6 +129,7 @@ export interface ProfileSave {
   resources: Record<ResourceId, number>;
   hub: HubSave; story: StorySave; /** Einstellungen gelten für alle Welten */ settings: SettingsSave;
   /** Kennung der offenen Welt; fehlt = die erste */ world?: string; /** die übrigen Welten; fehlt = es gibt nur eine */ worlds?: Record<string, WorldSave>;
+  /** Ruheplatz für Inhalt, den die laufende Fassung nicht kennt; Aufbau in src/meta/saving/rest.ts */ resting?: object;
   /** nicht abgerechnete Expedition */ openRun?: OpenRun; /** ID der zuletzt abgerechneten */ lastRun?: string;
 }
 

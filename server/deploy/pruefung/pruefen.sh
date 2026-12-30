@@ -60,7 +60,7 @@ if [ -f "$EIGEN/lauf/nachweis.json" ]; then
   sleep 4; als 'touch eclipse/lauf/fuellen'; hoch=0; for _ in $(seq 60); do m=$(cat "$C/memory.current" 2>/dev/null || echo 0); [ "$m" -gt "$hoch" ] && hoch=$m; sleep 0.25; [ -d "$C" ] || break; done; [ "$hoch" -gt $((400 << 20)) ] && [ "$hoch" -le $((576 << 20)) ] && gut "füllt den Speicher und kommt nie über $((hoch >> 20)) MB" || schlecht "Speicher unter Druck: $((hoch >> 20)) MB"
   echo "Zustand danach: $(eigenschaft ActiveState), Ergebnis $(eigenschaft Result), Neustarts $(eigenschaft NRestarts)"
 else schlecht 'Der Nachweis lief nicht' "$(sysd status "$UNIT" --no-pager -n 20 2>&1)"; fi
-sysd stop "$UNIT"; rm -f "$EIGEN"/lauf/{ziele.json,nachweis.json,fuellen,rechnen,verweis,hart,geholt}; als "cd eclipse && ln -sfn fassungen/$BAU aktuell && rm -rf fassungen/nachweis"; soll 'der andere Dienst lief durch' "$(sysd show nachbar.service -p MainPID --value)" "$NACHBAR"
+sysd stop "$UNIT"; rm -f "$EIGEN"/lauf/{ziele.json,nachweis.json,meister.mjs,kind.mjs,fuellen,rechnen,verweis,hart,geholt}; als "cd eclipse && ln -sfn fassungen/$BAU aktuell && rm -rf fassungen/nachweis"; soll 'der andere Dienst lief durch' "$(sysd show nachbar.service -p MainPID --value)" "$NACHBAR"
 A=$(als '~/eclipse/bin/eclipse starten' 2>&1); soll 'der echte Dienst läuft wieder' "$A" '*Läuft.*'
 
 teil 'Aktualisieren, zurückrollen, sichern'

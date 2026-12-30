@@ -1,5 +1,6 @@
 import type { Shape } from '../section';
 import { type Key, checkKeys } from './keys';
+import { isKept } from './things';
 
 /** Animierbare Eigenschaften und wie viele Teilwerte jede hat. Winkel in Grad, Längen in Metern, Farben 0..1. */
 export const PROPS = {
@@ -49,6 +50,7 @@ export const isCat = (figure: string) => /(^|_)cat_|kuschel|gizmo/i.test(figure)
 const HARM = /death|downed|stagger|stun|hit|spawn|freeze/i;
 /** Verständlicher Grund, warum das nicht geht, sonst null */
 export function forbidden(d: Pick<ClipDoc, 'target' | 'events' | 'tracks'>): string | null {
+  if (d.target.kind === 'object' && isKept(d.target.object.replace(/^thing:/, ''))) return 'Kuschel, Gizmo und ihr Holzschild bleiben, wie sie sind.';
   const t = d.target, figure = t.kind === 'figure' ? t.figure : t.kind !== 'object' && t.when.on === 'move' ? t.when.figure : ''; if (!isCat(figure)) return null; if (t.kind === 'figure' && HARM.test(t.move ?? '')) return 'Den Katern stößt nichts zu: Diese Bewegung gibt es für sie nicht.'; if (d.events.some((e) => e.kind === 'hit')) return 'Den Katern stößt nichts zu: Schläge gibt es bei ihnen nicht.'; return null;
 }
 

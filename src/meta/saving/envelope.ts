@@ -4,6 +4,7 @@ import type { ProfileSave } from '../../contracts/meta';
 import { SAVE_VERSION } from '../../contracts/meta';
 import { migrate } from './migrate';
 import { type Repaired, assertSave, repairProfile } from './repair';
+import { settle } from './rest';
 
 const FORMAT = 'rogue-duo-eclipse';
 export interface Envelope {
@@ -36,7 +37,7 @@ export function open(text: string | null | undefined): Head {
   } catch { return { state: 'broken' }; }
 }
 /** Bringt Rohdaten auf die aktuelle Version und prüft jedes Feld. */
-export function restoreRaw(raw: unknown, version: number): Repaired { if (version > SAVE_VERSION) throw new NewerSaveError(); assertSave(raw); return repairProfile(unshelve(migrate(raw, version))); }
+export function restoreRaw(raw: unknown, version: number): Repaired { if (version > SAVE_VERSION) throw new NewerSaveError(); assertSave(raw); return repairProfile(settle(unshelve(migrate(raw, version)))); }
 
 // ---------------------------------------------------------------- Text zum Mitnehmen
 const PREFIX = 'ECLIPSE1:';

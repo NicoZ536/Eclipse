@@ -6,7 +6,8 @@ import { pipeline } from 'node:stream/promises';
 import { createGunzip, createGzip } from 'node:zlib';
 import type { Db } from './db';
 
-export type BackupKind = 'taeglich' | 'vor-update';
+/** `vor-inhalt`: vor jedem Wechsel des veröffentlichten Inhalts. Eigener Ordner, damit viele kleine Inhalts-Updates nie die Sicherung vor einem Programm-Update verdrängen. */
+export type BackupKind = 'taeglich' | 'vor-update' | 'vor-inhalt';
 export interface BackupResult { file: string; bytes: number; at: number }
 const NAME = /^spiel-(\d{4}-\d{2}-\d{2})(?:_\d{6})?\.db\.gz$/, /** weniger frei: ältere Sicherungen werden stärker ausgedünnt */ LOW = 500e6, /** bleibt beim Sichern immer frei, für die anderen Dienste des Rechners */ RESERVE = 200e6;
 const pad = (n: number) => String(n).padStart(2, '0'), day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -20,7 +21,7 @@ export function verify(path: string) { const d = new DatabaseSync(path, { readOn
 interface Known { accounts: number; at: number }
 const knownAt = (dir: string) => join(dir, '.stand.json'), known = (dir: string): Known | null => { try { const k = JSON.parse(readFileSync(knownAt(dir), 'utf8')) as Known; return Number.isFinite(k.accounts) && Number.isFinite(k.at) ? k : null; } catch { return null; } };
 const shrunk = (was: Known | null, accounts: number, keepDays: number, now: Date) => !!was && now.getTime() - was.at < keepDays * 864e5 && accounts < was.accounts * 0.8 && (!accounts || was.accounts - accounts > 1);
-const KINDS: BackupKind[] = ['taeglich', 'vor-update'];
+const KINDS: BackupKind[] = ['taeglich', 'vor-update', 'vor-inhalt']; const once = (k: BackupKind) => k !== 'taeglich';
 const list = (dir: string) => KINDS.flatMap((k) => { const at = join(dir, k); return existsSync(at) ? readdirSync(at).filter((f) => NAME.test(f)).map((f) => join(at, f)) : []; });
 /** Gibt es Sicherungen, von welcher Art auch immer? */ export const hasBackups = (dir: string) => list(dir).length > 0;
 export const backupBytes = (dir: string) => list(dir).reduce((n, f) => { try { return n + statSync(f).size; } catch { return n; } }, 0);
@@ -30,9 +31,9 @@ export const backupBytes = (dir: string) => list(dir).reduce((n, f) => { try { r
  * `maxBytes`: Datenbank und Sicherungen zusammen; darüber wird ausgedünnt wie bei knappem Platz.
  */
 export async function backupDb(db: Db, dir: string, kind: BackupKind, keepDays: number, now = new Date(), maxBytes = Infinity, free = freeBytes): Promise<BackupResult> {
-  const low = () => free(dir) < LOW || db.bytes + backupBytes(dir) > maxBytes, was = known(dir), thin = () => rotate(join(dir, kind), kind, kind === 'vor-update' ? (low() ? 2 : 3) : keepDays, now, low());
+  const low = () => free(dir) < LOW || db.bytes + backupBytes(dir) > maxBytes, was = known(dir), thin = () => rotate(join(dir, kind), kind, once(kind) ? (low() ? 2 : 3) : keepDays, now, low());
   const to = join(dir, kind); mkdirSync(to, { recursive: true, mode: 0o700 }); const tmp = join(to, '.laeuft.db'), gz = `${tmp}.gz`, clean = () => { for (const f of [tmp, `${tmp}-wal`, `${tmp}-shm`, `${tmp}-journal`, gz]) rmSync(f, { force: true }); };
-  const time = `_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`; let file = join(to, `spiel-${day(now)}${kind === 'vor-update' ? time : ''}.db.gz`); clean();
+  const time = `_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`; let file = join(to, `spiel-${day(now)}${once(kind) ? time : ''}.db.gz`); clean();
   // Kopie und gepackte Datei liegen kurz nebeneinander. Reicht der Platz nicht, bleibt alles, wie es ist, und der Betreiber erfährt es.
   const need = db.bytes * 2 + RESERVE; if (free(dir) < need && !shrunk(was, Number(db.get<{ n: number }>('SELECT count(*) n FROM accounts')!.n), keepDays, now)) thin(); if (free(dir) < need) throw new Error(`Zu wenig Platz für eine Sicherung: ${Math.round(free(dir) / 1e6)} MB frei, ${Math.round(need / 1e6)} MB nötig.`);
   let keep = false;
@@ -43,12 +44,12 @@ export async function backupDb(db: Db, dir: string, kind: BackupKind, keepDays: 
   if (!keep) thin(); return { file, bytes: statSync(file).size, at: now.getTime() };
 }
 /**
- * Tägliche Sicherungen der letzten `days` Tage, dazu je Woche die jüngste für acht Wochen. Vor Aktualisierungen: die letzten drei.
+ * Tägliche Sicherungen der letzten `days` Tage, dazu je Woche die jüngste für acht Wochen. Vor Aktualisierungen und vor jedem Wechsel des Inhalts: je die letzten drei.
  * `low`: Der Platz ist knapp, es bleiben die drei jüngsten Tage und eine Wochensicherung. Nie verschwinden alle älteren: Ist die neueste unbrauchbar, wären sie der letzte Weg zurück.
  * Fremde Dateien bleiben unberührt.
  */
 export function rotate(dir: string, kind: BackupKind, keep: number, now = new Date(), low = false) {
-  const files = readdirSync(dir).filter((f) => NAME.test(f)).sort().reverse(), stay = new Set(files.slice(0, kind === 'vor-update' ? keep : 1)), weekly = low ? 1 : 8;
+  const files = readdirSync(dir).filter((f) => NAME.test(f)).sort().reverse(), stay = new Set(files.slice(0, once(kind) ? keep : 1)), weekly = low ? 1 : 8;
   if (kind === 'taeglich') {
     if (low) { const days = [...new Set(files.map((f) => NAME.exec(f)![1]!))].slice(0, 3); keep = 0; for (const f of files) if (days.includes(NAME.exec(f)![1]!)) stay.add(f); }
     const age = (f: string) => Math.round((Date.parse(day(now)) - Date.parse(NAME.exec(f)![1]!)) / 864e5), weeks = new Set<number>();

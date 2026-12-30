@@ -16,6 +16,7 @@ export interface Shape<T extends object = object> {
   id: string; title: string; empty(): T;
   /** Prüft fremde Daten und wirft bei Unbrauchbarem einen Fehler mit verständlichem Text. */ check(raw: unknown): T;
   /** Zahl der Änderungen darin; 0 = der Abschnitt bleibt aus dem Paket */ count(data: T): number;
+  /** Gehört nur dem Editor: wird weder veröffentlicht noch im Spiel angewendet */ own?: true;
 }
 /** Umgebung der Regeln: gilt auch im Spielserver, also ohne Bild, Klang und Oberfläche */
 export interface SimHost { readonly registry: typeof registry }
@@ -36,4 +37,4 @@ export interface Applier<T extends object, H extends SimHost = ViewHost> {
   /** Prüfung vor dem Einspielen und für den Prüfbericht: kaputte Verweise und unmögliche Werte. Nur Regeln (`sim/`) werden gefragt. */ verify?(data: Readonly<T>, host: H): Finding[];
 }
 /** Befund einer Prüfung; `error` verhindert das Einspielen */
-export interface Finding { level: 'error' | 'warn'; text: string }
+export interface Finding { level: 'error' | 'warn'; text: string; /** Abschnitt, zu dem er gehört; der Prüfbericht führt dorthin */ section?: string }

@@ -35,7 +35,7 @@ import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
 import { MISSIONS, specOf } from './missions.rules';
-import { layers, sectionsLate, shaderPlain, soundSum, soundSums, stagesFixed, withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
+import { layers, sectionsLate, shaderPlain, soundSum, soundSums, stagesFixed, threeNeeded, withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
 
@@ -83,7 +83,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   const bundle = async (stages: string, touch?: (id: string, code: string) => string | null) => {
     const out = new Map<string, Chunk>(), work = new Map<string, number>(), helpers = new Map<string, string>(), late = new Map<string, string>(); let html = '', css = 0;
     const edit = touch ? [{ name: 'aenderung', enforce: 'pre' as const, transform: (code: string, id: string) => { const c = touch(id, code); return c === null ? null : { code: c, map: null }; } }] : [];
-    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules(), sectionsLate()] }, plugins: [stagesFixed(stages), soundSums(), shaderPlain(), ...edit] });
+    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules(), sectionsLate()] }, plugins: [stagesFixed(stages), threeNeeded(), soundSums(), shaderPlain(), ...edit] });
     for (const c of (Array.isArray(made) ? made[0]! : (made as { output: unknown[] })).output as ({ type: string; fileName: string; code: string; source: string; imports: string[]; dynamicImports: string[]; modules: object })[]) {
       const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (f.endsWith('.js')) { late.set(f.replace('assets/', ''), String(c.source)); if (/worker/.test(f)) { const n = f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''); work.set(n, br(Buffer.from(c.source))); helpers.set(n, f.replace('assets/', '')); } } else if (f === 'index.html') html = String(c.source);
     }
@@ -105,7 +105,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   });
   /** Diese Datei der Helfer samt allem, was sie fest einbindet */
   const reach = (b: Bundle, file: string, seen = new Set<string>()) => { if (seen.has(file)) return seen; seen.add(file); for (const m of b.late.get(file)!.matchAll(/(?:from|import)\s*["'`]\.\/([^"'`]+)["'`]/g)) reach(b, m[1]!, seen); return seen; };
-  const partFile = (b: Bundle, id: string) => [...b.late.keys()].find((f) => f.startsWith(`map_${id}-`))!, weigh = (b: Bundle, files: Iterable<string>) => [...files].reduce((n, f) => n + br(Buffer.from(b.late.get(f)!)), 0) / KB;
+  /** Der Helfer für veröffentlichten Inhalt hat gleichnamige Teile: Gemeint sind die, die `charts.worker` selbst nennt. */ const partFile = (b: Bundle, id: string) => { const code = [...reach(b, b.helpers.get('charts.worker')!)].map((f) => b.late.get(f)!).join(''); return [...b.late.keys()].find((f) => f.startsWith(`map_${id}-`) && code.includes(f))!; }, weigh = (b: Bundle, files: Iterable<string>) => [...files].reduce((n, f) => n + br(Buffer.from(b.late.get(f)!)), 0) / KB;
   /** Was ein frisches Gerät über den Kern hinaus für diese Karte lädt, kB */
   const extra = (b: Bundle, s: MapSpec) => { const core = reach(b, b.helpers.get('charts.worker')!), all = new Set<string>(); for (const id of partsOf(s)) reach(b, partFile(b, id), all); return weigh(b, [...all].filter((f) => !core.has(f))); };
   it('Helfer: was sie zuerst laden', () => { for (const b of [off, on]) { const first = (n: string) => weigh(b, reach(b, b.helpers.get(n)!)); expect(first('charts.worker'), 'Karten').toBeLessThan(185) /* 27 kB davon sind die Umrisse der Modelle (data/outlines), an denen der Kartenbau erkennt, was ineinandersteckt */; expect(first('props.worker'), 'Requisiten').toBeLessThan(375); /* dieselben Umrisse: Die Ränder weichen ihnen aus */ } });

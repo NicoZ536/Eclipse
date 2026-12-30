@@ -20,6 +20,7 @@ export async function serve(context, real = { text: '' }) {
     if (path === 'dev/doc') { const n = Number(u.searchParams.get('rev') ?? d?.revs.length); return d?.revs[n - 1] ? json(d.revs[n - 1].text, 200, { etag: `"${n}"` }) : json({ message: 'fehlt' }, 404); }
     if (q.method() === 'GET' && path === 'dev/saves') return json(real.text ? [{ rev: 7, savedAt: 1.79e12, bytes: 1, current: true, characters: [{ name: 'Echt', level: 1 }] }] : []);
     if (q.method() === 'GET' && path === 'dev/save') return r.fulfill({ status: 200, contentType: 'text/plain', body: real.text });
+    /* nur lesen: Womit beginnt ein neues Projekt? Hier ist nichts veröffentlicht */ if (q.method() === 'GET' && path === 'dev/release') return json({ active: null, before: null, effect: 'on', probe: null, plan: null, build: 'pruefung', list: [], log: [], stored: 0, checking: null });
     wrongs.push(`${q.method()} ${path}`); return json({ message: 'fehlt' }, 404);
   });
   return { docs, wrongs, real, slow, /** Dokumente einer Art mit ihrem neuesten Inhalt */ of: (kind) => [...docs.values()].filter((x) => x.kind === kind).map((x) => ({ id: x.id, name: x.name, revs: x.revs.length, body: JSON.parse(x.revs.at(-1).text) })) };

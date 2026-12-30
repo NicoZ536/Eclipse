@@ -32,6 +32,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   'materials.shader': { term: 'Shader Editor', what: 'den Grafikcode eines Materials bearbeiten', also: 'glsl' },
   balance: { term: 'Game Balancing', what: 'Werte aller Klassen, Gegner und Gegenstände als Tabelle, dazu Kampfrechnung', also: 'balance schaden leben tabelle' },
   settings: { term: 'Project Settings', what: 'Projekt, Stände, Tastenkürzel, Vorlieben und Einspielen', also: 'einstellungen optionen snapshot' },
+  release: { term: 'Publish, Release Manager', what: 'dein Projekt prüfen, mit eigenem Spielstand ausprobieren, als Update zu allen Spielern bringen und zurücknehmen', also: 'update hochladen testfassung patchnotes neuigkeiten fassung version live zurücknehmen' },
   dependencies: { term: 'Dependency Viewer, Reference Viewer', what: 'was womit verbunden ist und was kaputt oder unbenutzt ist', also: 'verweise' },
 };
 /** Ergänzt den Hinweistext eines Fensters. */

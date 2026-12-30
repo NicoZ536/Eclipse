@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import * as three from 'three';
 import type { Plugin } from 'vite';
 
 /**
@@ -138,6 +139,21 @@ export const layers = [
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
   { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];
+
+/**
+ * Die Abschnitte eines Projekts bekommen three von `src/pack/liveView.ts` gereicht. Als Ganzes hielte das jede Klasse der Bibliothek im Titel fest (rund 30 kB), auch ohne jeden Inhalt.
+ * Im Bau steht dort darum nur, was unter `src/pack` als `THREE.Name` vorkommt; ein neuer Abschnitt zählt von selbst mit.
+ */
+export function threeNeeded(dir = 'src/pack'): Plugin {
+  return {
+    name: 'three-nach-bedarf', apply: 'build', enforce: 'pre',
+    transform(code, id) {
+      if (!/\/src\/pack\/liveView\.ts$/.test(id)) return null; const LINE = '...parts, registry, THREE,'; if (code.split(LINE).length !== 2) throw new Error(`liveView.ts: Zeile fehlt: ${LINE}`);
+      const names = new Set<string>(); for (const f of readdirSync(dir, { recursive: true, encoding: 'utf8' })) if (f.endsWith('.ts')) for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/\bTHREE\.([A-Za-z]\w*)/g)) names.add(m[1]!);
+      return { code: code.replace(LINE, `...parts, registry, THREE: { ${[...names].filter((n) => n in three).sort().map((n) => `${n}: THREE.${n}`).join(', ')} } as unknown as typeof THREE,`), map: null };
+    },
+  };
+}
 
 /** Prüfsumme einer Klangdatei: der Anfang der Kennung, die auch der Spielserver bildet (server/static.ts) */
 export const soundSum = (b: Buffer) => createHash('sha256').update(b).digest('base64url').slice(0, 6);

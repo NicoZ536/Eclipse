@@ -21,6 +21,7 @@ export class Project {
   readonly bus = new Bus<{ /** `changes` null = ganz neuer Inhalt */ section: { id: string; changes: Change[] | null }; state: void; /** Beim Öffnen gerettet: Diese Abschnitte waren unbrauchbar */ damaged: Damaged[] }>();
   id = newDocId('project'); name = 'Unbenanntes Projekt'; private body: ProjectBody = blank(); private defs = new Map<string, Section<object>>(); /** seit dem letzten Speichern geändert */ dirty = false; savedAt = 0;
   /** Womit ein neues Projekt beginnt: der eingespielte Inhalt des Spiels (Modul settings) */ baseline: () => Record<string, unknown> = () => ({}); /** Läuft, bevor der ganze Inhalt ersetzt wird; hier entstehen Sicherungen */ readonly replacing = new Set<() => void>();
+  /** Inhalt, den die Spieler gerade haben (Modul release); null = keiner oder kein Server */ published: Promise<{ name: string; sum: string; sections: Readonly<Record<string, object>> } | null> = Promise.resolve(null);
   constructor(private docs: Docs, private history: History) {}
 
   section<T extends object>(def: SectionDef<T>): Section<T> { if (this.defs.has(def.id)) throw new Error(`Der Projektabschnitt „${def.id}“ ist schon vergeben.`); const s = new Section(def, this); this.defs.set(def.id, s as unknown as Section<object>); return s; }

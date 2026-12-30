@@ -1,4 +1,5 @@
 /** Was Blaupausen in der Welt stehen haben: Tore und Schalter ihrer Orte, Bestandteile ihrer Exemplare. */
+import { isKept } from '../shape/things';
 import type { EnemyId } from '../../contracts/ids';
 import type { Gate, Interactable } from '../../contracts/sim';
 import { InteractableHandlers } from '../../sim/registry';
@@ -40,7 +41,7 @@ function put(w: World, id: number | undefined, p: Want): number {
   const { x, z, rot } = p;
   if (p.kind === 'creature') { if (id !== undefined) return id; return w.spawnEnemy(p.look as EnemyId, x, z, { level: (w.mem.level as number) || 1, look: 'none', roomId: w.room(x, z) }).id; }
   if (p.kind === 'gate') { let g = w.state.gates.find((o) => o.id === id); if (!g) { g = { id: w.id(), x: 0, z: 0, rot: 0, len: 4, closed: !p.open, look: 'portcullis' }; w.state.gates.push(g); } Object.assign(g, { x, z, rot, len: p.len, look: p.look as Gate['look'] }); return g.id; }
-  const kind = (p.kind === 'look' ? 'beat' : InteractableHandlers.find(p.look) ? p.look : 'shrine') as Interactable['kind']; let t = w.state.interactables.find((o) => o.id === id);
+  const kind = (p.kind === 'look' ? 'beat' : InteractableHandlers.find(p.look) && !isKept(p.look) ? p.look : 'shrine') as Interactable['kind']; let t = w.state.interactables.find((o) => o.id === id);
   if (!t) { t = { id: w.id(), kind, x: 0, z: 0, rot, radius: 1, state: 0, prompt: p.prompt, hold: 0, progress: 0, roomId: w.room(x, z), data: { event: SWITCH, ...(p.kind === 'look' ? { look: p.look, scale: p.scale, role: 'part' } : {}) } }; w.state.interactables.push(t); }
   Object.assign(t, { x, z, rot, radius: p.r, ...(p.kind === 'switch' ? { prompt: p.prompt } : {}) }); return t.id;
 }
