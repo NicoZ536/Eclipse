@@ -63,6 +63,8 @@ export class World {
   private byId = new Map<number, Actor>();
   private nextId = 1;
 
+  /** Nur für den Editor (src/editor/modules/profiler): meldet den Beginn jedes Abschnitts eines Schritts, null = Ende. Im Spiel immer null. */ static lap: ((part: string | null) => void) | null = null;
+
   /** `map`: bereits erzeugte Karte wiederverwenden (Client-Vorhersage). */
   constructor(spec: MapSpec, map?: LevelMap) {
     this.map = map ?? makeLevel(spec);
@@ -82,27 +84,27 @@ export class World {
 
   // ------------------------------------------------------------ Ablauf
   step(dt = TICK) {
-    const s = this.state;
+    const s = this.state, { lap } = World;
     s.tick++; s.time += dt;
     if (s.run.phase === 'active') s.run.time += dt; else if (s.run.phase !== 'hub') s.run.endT += dt;
     syncLoose(this.map, s.interactables);
     for (const a of s.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; }
     for (const p of s.projectiles) { p.px = p.x; p.pz = p.z; }
     this.grid.rebuild(s.actors);
-    controlPlayers(this, dt);
-    runAI(this, dt);
-    updateActions(this, dt);
-    moveActors(this, dt);
+    lap?.('Steuerung'); controlPlayers(this, dt);
+    lap?.('KI'); runAI(this, dt);
+    lap?.('Aktionen'); updateActions(this, dt);
+    lap?.('Bewegung'); moveActors(this, dt);
     this.grid.rebuild(s.actors);
-    updateProjectiles(this, dt);
+    lap?.('Geschosse und Flächen'); updateProjectiles(this, dt);
     updateZones(this, dt);
-    updateStatuses(this, dt);
+    lap?.('Zustände'); updateStatuses(this, dt);
     updateEffects(this, dt);
     updateDowned(this, dt);
-    updateInteractables(this, dt);
+    lap?.('Weltobjekte'); updateInteractables(this, dt);
     updatePickups(this, dt);
-    updateDirector(this, dt);
-    this.cleanup(dt);
+    lap?.('Regie'); updateDirector(this, dt);
+    this.cleanup(dt); lap?.(null);
   }
 
   /** Ein versäumter Schritt eines Spielers: Steuerung, Aktionen und Bewegung, genau wie in der Vorhersage seines Browsers. */
