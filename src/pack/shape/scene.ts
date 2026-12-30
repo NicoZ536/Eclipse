@@ -13,11 +13,15 @@ export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigge
 /** Selbst erstelltes Objekt. `rot` in Grad; `p` sind die Eigenschaften seiner Art (MADE). */
 export interface Made { kind: MadeKind; at: Vec; rot: Vec; size: Vec; p: Record<string, Value>; /** hängt an einem Ort, den jede Karte hat (`start`, `boss`, `r3`), statt an festen Koordinaten */ anchor?: string; /** wo dieser Ort beim Bearbeiten lag */ from?: [x: number, z: number] }
 /** Eigene Angaben zu jedem Objekt, auch zu denen der Karte */
-export interface About { name?: string; parent?: string; locked?: boolean; /** unsichtbar, hält aber weiter auf */ hidden?: boolean; /** gar nicht da */ off?: boolean; tags?: string[]; layer?: string }
+export interface About { name?: string; parent?: string; locked?: boolean; /** unsichtbar, hält aber weiter auf */ hidden?: boolean; /** gar nicht da */ off?: boolean; tags?: string[]; layer?: string; /** Teil einer Vorlage; `own` = Änderungen gelten nur hier */ link?: { t: string; part: string; own?: true } }
+/** Vorlage: Objekte, die an vielen Stellen gleich vorkommen. Lage der Teile bezogen auf den Kopf (`ROOT`), der selbst im Ursprung steht. Das Spiel braucht sie nicht: Jede Stelle steht vollständig in `made`, der Editor hält sie gleich. */
+export interface TemplatePart { m: Made; name?: string; parent?: string }
+export interface Template { name: string; parts: Record<string, TemplatePart> }
+export const ROOT = 'kopf';
 /** Eigene leere Karte: ersetzt die gewürfelte ganz */
 export interface Blank { title: string; w: number; h: number; /** GROUND */ ground: number; /** SOLID, was die Fläche umgibt */ fill: number; /** Halbmesser des Startraums; 0 = die ganze Fläche ist offen */ room: number }
 export interface SceneEdits { blank?: Blank; /** ref → geänderte Werte eines Dings der Karte */ changed: Record<string, Record<string, Value>>; made: Record<string, Made>; about: Record<string, About> }
-export interface SceneData { scenes: Record<string, SceneEdits>; /** Ebenen: gelten für alle Szenen */ layers: Record<string, { hidden?: boolean; locked?: boolean }> }
+export interface SceneData { scenes: Record<string, SceneEdits>; /** Ebenen: gelten für alle Szenen */ layers: Record<string, { hidden?: boolean; locked?: boolean }>; templates?: Record<string, Template> }
 
 export const emptyEdits = (): SceneEdits => ({ changed: {}, made: {}, about: {} });
 export interface SceneSpec { regionId: string; seed: number; scene?: string; quest?: { id: string } }
@@ -32,7 +36,7 @@ export function keysFor<T extends { x: number; z: number }>(list: readonly T[], 
 }
 
 // ---------------------------------------------------------------- Arten eigener Objekte
-export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'model' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place' | 'event' | 'trigger' | 'lever' | 'key' | 'room' | /** Baustein für Räume */ 'module' | /** Raum am anderen Ende des Durchgangs */ 'link';
+export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'model' | /** eigener Effekt */ 'effect' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place' | 'event' | 'trigger' | 'lever' | 'key' | 'room' | /** Baustein für Räume */ 'module' | /** Raum am anderen Ende des Durchgangs */ 'link';
 export interface Param { key: string; label: string; type: ParamType; of: Value; group?: string; hint?: string; unit?: string; min?: number; max?: number; step?: number; slider?: boolean; options?: readonly (readonly [value: string, label: string])[]; /** nur zeigen, wenn eine andere Angabe diesen Wert hat */ when?: readonly [key: string, ...values: Value[]] }
 export interface Kind { title: string; icon: string; branch: string; move: string; rotate: string; scale: 'none' | 'uniform' | 'free'; size: Vec; /** Höhe beim Erstellen */ y: number; /** Kurzbeschreibung für Menü und Tooltip */ hint: string; params: readonly Param[] }
 const num = (key: string, label: string, of: number, min: number, max: number, more: Partial<Param> = {}): Param => ({ key, label, type: 'number', of, min, max, step: 0.1, ...more });
@@ -42,6 +46,8 @@ export const FORMS = [['box', 'Würfel'], ['sphere', 'Kugel'], ['cylinder', 'Zyl
 /** Verweis auf ein Netz im Format des Spiels: eingeführt oder aus dem Bestand */ export const isModelRef = (v: unknown): v is string => typeof v === 'string' && /^(asset:[a-z0-9][a-z0-9_-]{2,47}|src\/render\/imported\/(data|close)\/[\w#-]{1,80}\.bin)$/.test(v);
 const BASIC = ['form', ...FORMS.map(([id]) => id)] as const;
 export const PARTICLES = [['embers', 'Glut'], ['sparks', 'Funken'], ['smoke', 'Rauch'], ['dust', 'Staub'], ['fireflies', 'Glühwürmchen'], ['leaves', 'Blätter'], ['snow', 'Schnee'], ['bubbles', 'Blasen']] as const;
+/** Partikel eines eigenen Effekts (Abschnitt `effects`) statt einer der Arten oben */ export const OWN_EFFECT = 'own';
+const DRIFTING = ['style', ...PARTICLES.map(([id]) => id)] as const;
 export const MADE: Record<MadeKind, Kind> = {
   empty: { title: 'Gruppe', icon: 'folder', branch: 'helpers', move: 'xyz', rotate: 'y', scale: 'uniform', size: [1, 1, 1], y: 0, hint: 'Leeres Objekt; was man daran hängt, bewegt sich mit', params: [] },
   prop: { title: 'Requisite', icon: 'cube', branch: 'decorations', move: 'xz', rotate: 'y', scale: 'uniform', size: [1, 1, 1], y: 0, hint: 'Baum, Kiste, Mauer, Gebäude …', params: [{ key: 'kind', label: 'Art', type: 'propKind', of: 'crate' }, num('variant', 'Spielart', 0, 0, 1023, { step: 1 }), num('collide', 'Platzbedarf', 0.5, 0, 12, { unit: 'm', step: 0.05, hint: '0 = man kann hindurchgehen' }), { key: 'glow', label: 'Eigenes Licht', type: 'bool', of: true, hint: 'Fackeln, Laternen und Kristalle leuchten von selbst' }] },
@@ -62,14 +68,14 @@ export const MADE: Record<MadeKind, Kind> = {
     { key: 'when', label: 'Wann', type: 'select', of: 'start', group: 'Ablauf', options: [['start', 'Von Anfang an'], ['near', 'Wenn jemand näher kommt'], ['trigger', 'Durch einen Auslöser'], ['after', 'Nach einem anderen Spawnpunkt']] }, num('near', 'Entfernung', 14, 1, 80, { unit: 'm', step: 1, group: 'Ablauf', when: ['when', 'near'] }), { key: 'after', label: 'Nach', type: 'spawn', of: null, group: 'Ablauf', when: ['when', 'after'] },
     num('waves', 'Wellen', 1, 1, 50, { step: 1, group: 'Ablauf' }), num('pause', 'Pause zwischen Wellen', 3, 0, 120, { unit: 's', group: 'Ablauf' }), { key: 'path', label: 'Läuft den Pfad', type: 'path', of: null, group: 'Ablauf', hint: 'Streife, bis ein Held auffällt' }] },
   sound: { title: 'Klangquelle', icon: 'audio', branch: 'audio', move: 'xyz', rotate: '', scale: 'none', size: [1, 1, 1], y: 1, hint: 'Klang an einer Stelle: durchgehend oder in Abständen', params: [{ key: 'name', label: 'Klang', type: 'loop', of: 'em_fire' }, num('db', 'Lautstärke', 0, -30, 12, { unit: 'dB', step: 0.5, slider: true }), num('range', 'Hörweite', 14, 1, 60, { unit: 'm', step: 0.5 }), num('rate', 'Tempo', 1, 0.5, 2, { unit: '×', step: 0.05 }), num('every', 'Alle', 0, 0, 600, { unit: 's', step: 0.5, hint: '0 = durchgehend, sonst einmal in diesem Abstand' })] },
-  particles: { title: 'Partikel', icon: 'effect', branch: 'effects', move: 'xyz', rotate: 'y', scale: 'free', size: [2, 1, 2], y: 0.5, hint: 'Glut, Staub, Nebel, Blätter …', params: [{ key: 'style', label: 'Art', type: 'select', of: 'embers', options: PARTICLES }, { key: 'color', label: 'Farbe', type: 'color', of: '#ff9a3c' }, num('count', 'Menge', 60, 1, 400, { step: 1, slider: true }), num('dot', 'Größe', 0.06, 0.02, 3, { unit: 'm', step: 0.01 }), num('life', 'Lebensdauer', 3, 0.3, 20, { unit: 's' }), num('rise', 'Steigen', 0.8, -4, 6, { unit: 'm/s', hint: 'Negativ = fallen' }), num('drift', 'Wind', 0.3, 0, 4, { unit: 'm/s' })] },
+  particles: { title: 'Partikel', icon: 'effect', branch: 'effects', move: 'xyz', rotate: 'y', scale: 'free', size: [2, 1, 2], y: 0.5, hint: 'Glut, Staub, Nebel, Blätter …', params: [{ key: 'style', label: 'Art', type: 'select', of: 'embers', options: [...PARTICLES, [OWN_EFFECT, 'Eigener Effekt']] }, { key: 'effect', label: 'Effekt', type: 'effect', of: '', when: ['style', OWN_EFFECT], hint: 'Eigene Effekte entstehen im Fenster „Effekte“' }, num('scale', 'Größe', 1, 0.2, 5, { unit: '×', step: 0.05, slider: true, when: ['style', OWN_EFFECT] }), num('pause', 'Pause dazwischen', 0, 0, 120, { unit: 's', when: ['style', OWN_EFFECT], hint: '0 = geht ohne Lücke weiter' }), { key: 'color', label: 'Farbe', type: 'color', of: '#ff9a3c', when: DRIFTING }, num('count', 'Menge', 60, 1, 400, { step: 1, slider: true, when: DRIFTING }), num('dot', 'Größe', 0.06, 0.02, 3, { unit: 'm', step: 0.01, when: DRIFTING }), num('life', 'Lebensdauer', 3, 0.3, 20, { unit: 's', when: DRIFTING }), num('rise', 'Steigen', 0.8, -4, 6, { unit: 'm/s', hint: 'Negativ = fallen', when: DRIFTING }), num('drift', 'Wind', 0.3, 0, 4, { unit: 'm/s', when: DRIFTING })] },
   waypoint: { title: 'Wegpunkt', icon: 'pin', branch: 'helpers', move: 'xz', rotate: '', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Station eines Pfads', params: [num('order', 'Reihenfolge', 0, 0, 999, { step: 1 }), num('wait', 'Warten', 0, 0, 60, { unit: 's' })] },
   path: { title: 'Pfad', icon: 'link', branch: 'helpers', move: 'xz', rotate: 'y', scale: 'uniform', size: [1, 1, 1], y: 0, hint: 'Weg aus Wegpunkten, dem Gegner folgen', params: [{ key: 'loop', label: 'Am Ende', type: 'select', of: 'circle', options: [['circle', 'von vorn'], ['back', 'zurück']] }] },
   thing: { title: 'Benutzbares', icon: 'chest', branch: 'triggers', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Truhe, Schrein, Händler, Schalter, Schlüssel …', params: THING_PARAMS },
   gate: { title: 'Tor', icon: 'lock', branch: 'buildings', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Sperrt einen Weg, bis seine Bedingung erfüllt ist', params: GATE_PARAMS },
   room: { title: 'Raum', icon: 'grid', branch: 'terrain', move: 'xz', rotate: 'y', scale: 'free', size: [18, 1, 18], y: 0, hint: 'Neue begehbare Fläche mit Durchgang, eingerichtet wie im Gebiet', params: ROOM_PARAMS },
 };
-export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + k.y, at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
+export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + (p.style === OWN_EFFECT ? 0 /* bringt seine Höhen selbst mit */ : k.y), at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
 
 // ---------------------------------------------------------------- Rechnungen
 /** Zustand samt allem, was von übergeordneten Objekten und Ebenen kommt */
@@ -109,7 +115,7 @@ type Range = readonly [min: number, max: number];
 const PLACE: Range = [-200, 1000], HEIGHT: Range = [-100, 200], SIZE: Range = [0.01, 500], TURN: Range = [-36000, 36000], ANY: Range = [-1e6, 1e6];
 /** Angaben zu Dingen der Karte (`changed`), nach Namen */
 const NUMBERS: Record<string, Range> = { x: PLACE, z: PLACE, y: HEIGHT, rot: TURN, facing: TURN, scale: [0.01, 20], collide: [0, 60], r: [0, 200], radius: [0, 60], len: [0.1, 60], range: [0, 200], intensity: [0, 1000], flicker: [0, 5], hold: [0, 60], ...Object.fromEntries([...GATE_PARAMS, ...THING_PARAMS, ...ROOM_PARAMS].flatMap((q) => (q.type === 'number' ? [[q.key, [q.min ?? ANY[0], q.max ?? ANY[1]] as const]] : []))) };
-export const SCENE_LIMITS = { made: 5000, changed: 20_000, spawns: 300, rooms: 60, /** Grundfläche aller eigenen Objekte in m²; die größte Karte misst 57 600 */ area: 2e6, text: 2000 } as const;
+export const SCENE_LIMITS = { made: 5000, changed: 20_000, spawns: 300, rooms: 60, templates: 200, parts: 200, /** Grundfläche aller eigenen Objekte in m²; die größte Karte misst 57 600 */ area: 2e6, text: 2000 } as const;
 const clamp = (v: number, [lo, hi]: Range) => Math.min(hi, Math.max(lo, v));
 const tame = (v: unknown, range: Range | undefined): Value => (typeof v === 'number' ? clamp(v, range ?? ANY) : typeof v === 'string' ? v.slice(0, SCENE_LIMITS.text) : (v as Value));
 const changesOf = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, tame(v, Object.hasOwn(NUMBERS, k) ? NUMBERS[k] : undefined)]));
@@ -119,15 +125,21 @@ function madeOf(m: Record<string, unknown>): Made {
   const from = m.from, near = Array.isArray(from) && from.length === 2 && from.every((n) => typeof n === 'number' && Number.isFinite(n)) ? { from: [clamp(from[0], PLACE), clamp(from[1], PLACE)] as [number, number] } : {};
   return { kind, at: each(m.at, [PLACE, HEIGHT, PLACE]), rot: each(m.rot, TURN), size: each(m.size, kind === 'prop' ? [0.01, 20] : SIZE), p, ...(typeof m.anchor === 'string' ? { anchor: m.anchor.slice(0, 40) } : {}), ...near };
 }
+const ID = /^[a-z0-9][\w-]{0,39}$/i;
 /** Unbekannte Angaben bleiben stehen, bekannte müssen ihre Art haben. */
 function aboutOf(a: Record<string, unknown>): About {
   const out = structuredClone(a) as Record<string, unknown>; for (const k of ['name', 'parent', 'layer']) if (out[k] !== undefined) { if (typeof out[k] === 'string') out[k] = out[k].slice(0, 200); else delete out[k]; } for (const k of ['locked', 'hidden', 'off']) if (out[k] !== undefined) out[k] = out[k] === true;
-  if (out.tags !== undefined) out.tags = Array.isArray(out.tags) ? out.tags.filter((t) => typeof t === 'string').slice(0, 50) : []; return out as About;
+  if (out.tags !== undefined) out.tags = Array.isArray(out.tags) ? out.tags.filter((t) => typeof t === 'string').slice(0, 50) : []; if (out.link !== undefined) { const l = out.link as Record<string, unknown>; if (plain(l) && ID.test(String(l.t)) && ID.test(String(l.part))) out.link = { t: String(l.t), part: String(l.part), ...(l.own === true ? { own: true } : {}) }; else delete out.link; } return out as About;
 }
 function measure(key: string, e: SceneEdits): void {
   const made = Object.values(e.made), many = (n: number, most: number, what: string) => { if (n > most) fail(`Szene „${key}“: ${n} ${what} sind zu viele, erlaubt sind ${most}.`); };
   many(made.length, SCENE_LIMITS.made, 'eigene Objekte'); many(Object.keys(e.changed).length, SCENE_LIMITS.changed, 'geänderte Dinge'); many(made.filter((m) => m.kind === 'spawn').length, SCENE_LIMITS.spawns, 'Spawnpunkte'); many(made.filter((m) => m.kind === 'room').length, SCENE_LIMITS.rooms, 'eigene Räume');
   if (made.reduce((n, m) => n + (m.kind === 'prop' ? (m.size[0] * 6) ** 2 : m.size[0] * m.size[2]), 0) > SCENE_LIMITS.area) fail(`Szene „${key}“: Die eigenen Objekte bedecken zusammen eine zu große Fläche.`);
+}
+function templateOf(id: string, t: unknown): Template {
+  if (!ID.test(id) || !plain(t) || !plain(t.parts)) return fail(`Die Vorlage „${id.slice(0, 40)}“ ist unlesbar.`); const l = Object.entries(t.parts), name = String(t.name ?? '').trim().slice(0, 80) || 'Vorlage'; if (!l.length || l.length > SCENE_LIMITS.parts || !t.parts[ROOT]) return fail(`Vorlage „${name}“: Sie braucht einen Kopf und höchstens ${SCENE_LIMITS.parts} Teile.`);
+  const parts = Object.fromEntries(l.map(([k, p]): [string, TemplatePart] => { const m = plain(p) ? p.m : null; if (!ID.test(k) || !plain(p) || !plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Vorlage „${name}“: Das Teil „${k.slice(0, 40)}“ ist unlesbar.`); const { anchor: _a, from: _f, ...own } = madeOf(m); return [k, { m: own, ...(typeof p.name === 'string' && p.name ? { name: p.name.slice(0, 200) } : {}), ...(typeof p.parent === 'string' && Object.hasOwn(t.parts as object, p.parent) && p.parent !== k ? { parent: p.parent } : {}) }]; }));
+  return { name, parts };
 }
 export const shape: Shape<SceneData> = {
   id: 'scene', title: 'Szene', empty: () => ({ scenes: {}, layers: {} }),
@@ -139,7 +151,8 @@ export const shape: Shape<SceneData> = {
       for (const [id, m] of Object.entries(plain(e.made) ? e.made : {})) { if (!plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Szene „${key}“: Das Objekt „${id}“ ist unlesbar.`); edits.made[id] = madeOf(m); }
       for (const [ref, a] of Object.entries(plain(e.about) ? e.about : {})) if (plain(a)) edits.about[ref] = aboutOf(a); else return fail(`Szene „${key}“: Die Angaben zu „${ref}“ sind unlesbar.`);
       measure(key, edits); out.scenes[key] = edits;
-    } return out;
+    }
+    if (raw.templates !== undefined) { const l = Object.entries(plain(raw.templates) ? raw.templates : fail('Die Vorlagen sind unlesbar.')); if (l.length > SCENE_LIMITS.templates) return fail(`${l.length} Vorlagen sind zu viele, erlaubt sind ${SCENE_LIMITS.templates}.`); if (l.length) out.templates = Object.fromEntries(l.map(([id, t]) => [id, templateOf(id, t)])); } return out;
   },
-  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), 0),
+  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), Object.keys(d.templates ?? {}).length),
 };

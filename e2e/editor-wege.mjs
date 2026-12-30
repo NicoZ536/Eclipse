@@ -1,8 +1,8 @@
-// Spielt jeden der zwölf Wege der Startseite mit echter Maus und Tastatur durch: node e2e/editor-wege.mjs [Weg …] (Bilder nach BILDER=, Adresse über URL=, davor npm run dev)
+// Spielt jeden Weg der Startseite mit echter Maus und Tastatur durch: node e2e/editor-wege.mjs [Weg …] (Bilder nach BILDER=, Adresse über URL=, davor npm run dev)
 // Jeder Schritt tut, was das Kärtchen sagt. Schritte mit einer Frage „getan?“ müssen von selbst weitergehen, die übrigen mit „Weiter“.
 import { MIT_START } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
-const ALLE = ['enemy', 'map', 'film', 'values', 'bug', 'motion', 'sound', 'look', 'logic', 'hud', 'speed', 'duo'], wege = process.argv.length > 2 ? process.argv.slice(2) : ALLE, bilder = process.env.BILDER, URL_ = MIT_START; if (bilder) mkdirSync(bilder, { recursive: true });
+const ALLE = ['enemy', 'map', 'film', 'values', 'bug', 'motion', 'sound', 'look', 'logic', 'hud', 'speed', 'duo', 'effect'], wege = process.argv.length > 2 ? process.argv.slice(2) : ALLE, bilder = process.env.BILDER, URL_ = MIT_START; if (bilder) mkdirSync(bilder, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let schlecht = 0; const sag = (gut, text) => { if (!gut) schlecht++; console.log(`${gut ? '  ok ' : 'FEHL '} ${text}`); };
 
 async function weg(id) {
@@ -22,7 +22,8 @@ sound:[async()=>{await P('audio').locator('.au-row button').first().click();retu
 look:[async()=>{await klick(1.5,2)},async()=>{const f=P('materials').locator('[aria-label=Helligkeit]').last();await f.fill('0.5');await p.keyboard.press('Enter')},sichern],
 logic:[async()=>{await p.locator('[data-template=door]').click()},()=>'weiter',spiel,sichern],
 hud:[async()=>{const r=await p.js(e=>{const f=e.game.frame.getBoundingClientRect(),m=e.game.frame.contentDocument.querySelector('.minimap').getBoundingClientRect();return{x:f.left+m.left+m.width/2,y:f.top+m.top+m.height/2}});await p.mouse.click(r.x,r.y);await p.waitForTimeout(900);await ziehe(r,{x:r.x-60,y:r.y+20})},()=>'weiter',sichern],
-speed:[()=>'weiter',async()=>{await p.keyboard.press('Alt+r');await p.waitForTimeout(1500);await p.keyboard.press('Alt+r');return'weiter'}],duo:[()=>'weiter']};
+speed:[()=>'weiter',async()=>{await p.keyboard.press('Alt+r');await p.waitForTimeout(1500);await p.keyboard.press('Alt+r');return'weiter'}],duo:[()=>'weiter'],
+effect:[async()=>{await p.locator('[data-template=fire]').click()},async()=>{const f=P('"effects.values"').locator('.ed-field',{hasText:/^Menge/}).locator('input.num').first();await f.fill('2');await p.keyboard.press('Enter')},async()=>{await P('"effects.layers"').locator('.fx-row .fx-name button:not(.ed-ib)').first().click()},()=>'weiter',sichern]};
 
   const schritte = W[id]; await p.locator(`[data-way=${id}]`).click(); if (id === 'map') await p.locator('dialog[open] .ed-btn.primary').click(); await c.waitFor({ timeout: 75000 }); await p.waitForTimeout(700);
   const zahl = await c.locator('header small').innerText(); sag(schritte.length === (zahl ? +zahl.split(' von ')[1] : 1), `${id}: Der Lauf kennt alle Schritte (${zahl || '1'})`);

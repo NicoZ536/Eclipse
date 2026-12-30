@@ -6,18 +6,21 @@ import { clear, h, iconButton } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { LINE, openMenu } from '../ui/menu';
 import { whenFree } from '../ui/press';
+import type { NodeSource } from '../core/scene';
+import { manyFields } from './many';
 
+/** So viele Objekte ändert der Inspektor zugleich */ const MOST = 500;
 /** Inspektor: zeigt die Felder des gewählten Objekts, gleich aus welchem Modul es stammt. */
 export const inspector = (ctx: Ctx): PanelDef => ({
   id: 'inspector', title: 'Inspektor', icon: 'inspect', group: 'scene', home: 'right', min: { w: 220, h: 120 },
   mount(host, view) {
     const { scene, selection, history } = ctx, head = h('div.ed-insp-head'), list = fieldList(history, { scope: 'inspector', here: () => /^(actor|thing):/.test(selection.main ?? ''), nameOf: (r) => scene.get(r)?.name ?? r, changed: () => { const r = selection.main; if (r) scene.changed(r); } }), empty = h('p.ed-empty', 'Wähle ein Objekt im Bild oder in der Hierarchie.'); host.append(head, empty, h('div.ed-scroll', list.el)); let shown: string | null = null, sig = '';
-    const flag = (on: boolean, set: ((ref: string, on: boolean) => void) | undefined, src: object, ref: string, title: string, a: string, b: string) => (set ? iconButton(on ? b : a, title, () => { set.call(src, ref, !on); draw(); }, { active: on }) : null);
+    const flag = (on: boolean, set: ((ref: string, on: boolean) => void) | undefined, src: NodeSource, ref: string, title: string, a: string, b: string) => (set ? iconButton(on ? b : a, title, () => { const all = selection.all.filter((r) => scene.get(r)); if (all.length > 1) history.batch(`${all.length} Objekte: ${title}`, () => { for (const r of all) { const s = scene.source(r), own = s && (set === src.setHidden ? s.setHidden : set === src.setLocked ? s.setLocked : s.setDisabled); own?.call(s, r, !on); } }); else set.call(src, ref, !on); draw(); }, { active: on }) : null);
     const draw = () => {
       const ref = selection.main, n = ref ? scene.get(ref) : null, src = ref ? scene.source(ref) : null; empty.hidden = !!n; if (!ref || !n || !src) { shown = null; sig = ''; clear(head); list.set([]); return; }
-      const fields = scene.fields(ref), s = JSON.stringify([ref, n, selection.all.length, fields.map((f) => [f.key, f.kind, f.group])]); if (s === sig) return list.refresh(); sig = s; shown = ref; const name = h<HTMLInputElement>('input.ed-in.big', { type: 'text', 'aria-label': 'Name', readonly: !src.rename }); name.value = n.name;
-      name.onchange = () => { const to = name.value.trim(); if (to && to !== n.name) src.rename?.(ref, to); };
-      clear(head, h('div.ed-row', icon(n.icon ?? 'cube'), name, flag(!!n.hidden, src.setHidden, src, ref, n.hidden ? 'Einblenden' : 'Ausblenden', 'eye', 'eyeoff'), flag(!!n.locked, src.setLocked, src, ref, n.locked ? 'Entsperren' : 'Sperren', 'unlock', 'lock'), flag(!!n.disabled, src.setDisabled, src, ref, n.disabled ? 'Aktivieren' : 'Deaktivieren', 'check', 'close')), h('small.ed-dim', `${ref}${selection.all.length > 1 ? ` · ${selection.all.length} gewählt` : ''}`)); list.set(fields, n.name);
+      const live = selection.all.filter((r) => scene.get(r)), several = live.length > 1, many = several ? manyFields(ctx, live.slice(-MOST)) : null, fields = many?.fields ?? scene.fields(ref), s = JSON.stringify([ref, n, several ? live : 1, fields.map((f) => [f.key, f.kind, f.group])]); if (s === sig) return list.refresh(); sig = s; shown = ref; const name = h<HTMLInputElement>('input.ed-in.big', { type: 'text', 'aria-label': 'Name', readonly: !src.rename }); name.value = n.name;
+      if (several) name.hidden = true; name.onchange = () => { const to = name.value.trim(); if (to && to !== n.name) src.rename?.(ref, to); };
+      clear(head, h('div.ed-row', icon(n.icon ?? 'cube'), name, flag(!!n.hidden, src.setHidden, src, ref, n.hidden ? 'Einblenden' : 'Ausblenden', 'eye', 'eyeoff'), flag(!!n.locked, src.setLocked, src, ref, n.locked ? 'Entsperren' : 'Sperren', 'unlock', 'lock'), flag(!!n.disabled, src.setDisabled, src, ref, n.disabled ? 'Aktivieren' : 'Deaktivieren', 'check', 'close')), several ? h('p.ed-many', h('b', `${live.length} Objekte gewählt.`), ` Änderungen gelten für alle.${many!.left ? ' Gezeigt sind die gemeinsamen Felder.' : ''}${live.length > MOST ? ` Höchstens ${MOST} auf einmal.` : ''}`) : h('small.ed-dim', ref)); list.set(fields, several ? `${live.length} Objekte` : n.name);
     };
     draw(); view.tidy.add(selection.bus.on('change', draw)); view.tidy.add(scene.bus.on('tree', draw)); view.tidy.add(scene.bus.on('node', (e) => { if (e.ref === shown) draw(); }));
     const t = setInterval(() => { if (view.visible && shown) { if (!scene.get(shown)) draw(); else list.refresh(); } }, 250); view.tidy.add(() => clearInterval(t));

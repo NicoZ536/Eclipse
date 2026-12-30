@@ -58,5 +58,7 @@ small{font-size:12px}:focus-visible{outline:1.5px solid var(--gold);outline-offs
 /* Kopf des Spielbilds: Wird es eng, fallen erst die Wörter, dann die seltenen Teile weg; alles steht auch im Menü */
 [data-panel=viewport]{container-type:inline-size}.ed-mode .ed-ib{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;padding:0 8px}.ed-mode .ed-ib span{font-size:13px}.ed-clock{overflow:hidden;text-overflow:ellipsis}.ed-viewbar>*{flex:none}.ed-viewbar>.ed-grow{flex:1 1 0}.ed-viewbar>.ed-clock{flex:0 1 auto;min-width:0}
 @container (max-width:900px){.ed-viewbar>.ed-clock{display:none}}@container (max-width:700px){.ed-viewbar>.ed-inline,.ed-mode .ed-ib:not([aria-pressed=true]) span{display:none}}@container (max-width:560px){.ed-viewbar>select,.ed-mode .ed-ib span{display:none}.ed-viewbar{gap:4px;padding:2px 4px}}
-.ed-arrange{display:flex;align-items:center;gap:6px;color:var(--dim)}.ed-menubar>button{white-space:nowrap}@media (max-width:1000px){.ed-menubar .ed-find{min-width:110px}.ed-arrange span,.ed-brand{display:none}}
+:is(.ed-arrange,.ed-ask){display:flex;align-items:center;gap:6px;color:var(--dim)}.ed-menubar>button{white-space:nowrap}@media (max-width:1120px){.ed-ask span{display:none}}@media (max-width:1000px){.ed-menubar .ed-find{min-width:110px}.ed-arrange span,.ed-brand{display:none}}
 .ed-keytip{border-color:var(--line)!important}.ed-hint{position:fixed;z-index:97;max-width:300px;padding:4px 9px;border:1px solid var(--warn);border-radius:5px;background:var(--raised);box-shadow:0 4px 14px #0009;pointer-events:none}
+
+.ed-mixed{display:block;color:var(--gold);line-height:1;font-size:11px}.ed-mixed[hidden]{display:none}.ed-many{margin:4px 0 0;color:var(--dim)}.ed-many b{color:var(--text);font-weight:600}

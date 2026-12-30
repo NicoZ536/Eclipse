@@ -4,7 +4,7 @@ import { type SceneSpec, sceneKey } from './scene';
 /** Abschnitt `environment`: Licht, Himmel, Nebel, Wetter und Bewuchs. Kennung ist das Gebiet (`woods`) oder Gebiet und Auftrag (`woods/woods.fog`); das Genauere gewinnt je Feld. */
 export type EnvValue = string | number;
 export type EnvEdit = Record<string, EnvValue>;
-export interface EnvData { scenes: Record<string, EnvEdit> }
+export interface EnvData { scenes: Record<string, EnvEdit>; /** Stimmung einzelner Räume: Szene → Raum (`r3`, `type:treasure`) → Werte. Sie blendet ein, sobald der Held den Raum betritt. */ rooms?: Record<string, Record<string, EnvEdit>> }
 export const envKeys = (s: SceneSpec): string[] => [...new Set([s.regionId, sceneKey(s), sceneKey(s, true)])];
 export const envOf = (d: Readonly<EnvData>, s: SceneSpec): EnvEdit => Object.assign({}, ...envKeys(s).map((k) => d.scenes[k]));
 
@@ -20,6 +20,13 @@ export const ENV_FIELDS: readonly EnvField[] = [
   n('exposure', 'Helligkeit', 'Bild', 0.2, 2.5, 0.01), n('sat', 'Sättigung', 'Bild', 0, 2, 0.01), c('gradeLo', 'Dunkle Töne', 'Bild'), c('gradeHi', 'Helle Töne', 'Bild'),
   n('grass', 'Gras', 'Bewuchs und Wasser', 0, 2, 0.05, { unit: '×', build: true }), c('grassLo', 'Gras dunkel', 'Bewuchs und Wasser', undefined, true), c('grassHi', 'Gras hell', 'Bewuchs und Wasser', undefined, true), n('fern', 'Farn', 'Bewuchs und Wasser', 0, 2, 0.05, { unit: '×', build: true }), n('sickles', 'Lichtsicheln', 'Bewuchs und Wasser', 0, 1, 0.01, { build: true, hint: 'Lichtflecken unter Laub und Trümmern' }), c('waterLo', 'Wasser tief', 'Bewuchs und Wasser', undefined, true), c('waterHi', 'Wasser flach', 'Bewuchs und Wasser', undefined, true),
 ];
+/** Diese Angaben kann ein einzelner Raum haben: Bewuchs, Wetter und Böden stehen fest, sobald die Umgebung gebaut ist */ export const roomField = (k: string): boolean => ENV_FIELDS.some((f) => f.key === k && !f.build);
+export interface Where { x: number; z: number; r: number; type: string }
+/** Kennungen, unter denen ein Raum Werte haben kann: seine Art gilt überall, seine Nummer nur auf einer festen Karte und zuletzt */ export const roomKeys = (i: number, type: string): string[] => [`type:${type}`, `r${i}`];
+/** Nummer des Raums, in dem eine Stelle liegt, der engste zuerst; -1 = keiner */
+export function roomAt(rooms: readonly Where[], x: number, z: number, slack = 0): number { let best = -1, size = Infinity; rooms.forEach((q, i) => { const d = Math.hypot(q.x - x, q.z - z); if (d <= q.r + slack && q.r < size) { best = i; size = q.r; } }); return best; }
+/** Werte eines Raums aus allen Kennungen der Szene, das Genauere zuletzt */
+export function roomOf(d: Readonly<EnvData>, s: SceneSpec, rooms: readonly Where[], i: number): EnvEdit | null { const q = rooms[i]; if (!q || !d.rooms) return null; const l = envKeys(s).flatMap((k) => roomKeys(i, q.type).map((r) => d.rooms![k]?.[r])).filter((e) => !!e); return l.length ? (Object.assign({}, ...l) as EnvEdit) : null; }
 /** Bodenart → zwei Farben unter `floor<Nummer>Lo` und `…Hi`, ebenfalls erst mit neu gebauter Umgebung */ export const isFloor = (k: string) => /^floor\d+(Lo|Hi)$/.test(k);
 export const needsBuild = (k: string) => isFloor(k) || !!ENV_FIELDS.find((f) => f.key === k)?.build;
 
@@ -35,7 +42,7 @@ const DAY: readonly [hour: number, v: EnvEdit][] = [
   [21.5, { moon: '#90a0dc', moonI: 1.3, sunEl: 40, sunAz: 40, ambSky: '#545c96', ambGround: '#38324e', ambI: 0.7, fog: '#2c2c54', fogDeep: '#100f28', exposure: 0.88, sat: 0.92, gradeLo: '#0a0a20', gradeHi: '#e4e6ff' }],
   [24, {}],
 ];
-const mix = (a: EnvValue, b: EnvValue, t: number): EnvValue => { if (typeof a === 'number') return Math.round((a + (Number(b) - a) * t) * 1000) / 1000; const p = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(String(b), i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`; };
+export const mix = (a: EnvValue, b: EnvValue, t: number): EnvValue => { if (typeof a === 'number') return Math.round((a + (Number(b) - a) * t) * 1000) / 1000; const p = (s: string, i: number) => parseInt(s.slice(1 + i * 2, 3 + i * 2), 16); return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(String(b), i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`; };
 export function dayAt(hour: number): EnvEdit { const h = ((hour % 24) + 24) % 24, i = DAY.findIndex(([at], k) => h >= at && h < (DAY[k + 1]?.[0] ?? 24)), [a, va] = DAY[i]!, [b, next] = DAY[i + 1]!, vb = b === 24 ? DAY[0]![1] : next, t = (h - a) / (b - a); return Object.fromEntries(Object.keys(va).map((k) => [k, mix(va[k]!, vb[k]!, t)])); }
 /** Fertige Stimmungen; sie setzen nur, was sie nennen */
 export const MOODS: readonly { id: string; label: string; v: EnvEdit }[] = [
@@ -49,7 +56,9 @@ export const shape: Shape<EnvData> = {
   id: 'environment', title: 'Umgebung', empty: () => ({ scenes: {} }),
   check(raw) {
     const s = (raw as Partial<EnvData> | null)?.scenes; if (typeof s !== 'object' || !s) throw new Error('Die Umgebungen fehlen.'); const out: EnvData = { scenes: {} };
-    for (const [key, e] of Object.entries(s)) { const o: EnvEdit = {}; for (const [k, v] of Object.entries(e ?? {})) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); /* Außerhalb der Grenzen stünde etwa eine Wettermenge, an der die Grafikkarte erstickt */ o[k] = typeof v === 'number' ? Math.min(f?.max ?? 24, Math.max(f?.min ?? 0, v)) : v; } out.scenes[key] = o; } return out;
+    const one = (key: string, e: unknown): EnvEdit => { const o: EnvEdit = {}; for (const [k, v] of Object.entries((e ?? {}) as Record<string, unknown>)) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); /* Außerhalb der Grenzen stünde etwa eine Wettermenge, an der die Grafikkarte erstickt */ o[k] = typeof v === 'number' ? Math.min(f?.max ?? 24, Math.max(f?.min ?? 0, v)) : (v as EnvValue); } return o; }; for (const [key, e] of Object.entries(s)) out.scenes[key] = one(key, e);
+    const rooms = (raw as Partial<EnvData>).rooms; if (rooms !== undefined) { if (typeof rooms !== 'object' || !rooms || Array.isArray(rooms)) throw new Error('Die Stimmungen der Räume sind unlesbar.'); for (const [key, l] of Object.entries(rooms)) { if (typeof l !== 'object' || !l) throw new Error(`Umgebung „${key}“: Die Räume sind unlesbar.`); for (const [r, e] of Object.entries(l)) { if (!/^(r\d{1,3}|type:[a-z]{2,12})$/.test(r)) throw new Error(`Umgebung „${key}“: Den Raum „${r.slice(0, 30)}“ gibt es nicht.`); const v = Object.fromEntries(Object.entries(one(key, e)).filter(([k]) => k === 'hour' || roomField(k))); if (Object.keys(v).length) ((out.rooms ??= {})[key] ??= {})[r] = v; } } }
+    return out;
   },
-  count: (d) => Object.values(d.scenes).reduce((x, e) => x + Object.keys(e).filter((k) => k !== 'hour').length, 0),
+  count: (d) => [...Object.values(d.scenes), ...Object.values(d.rooms ?? {}).flatMap((l) => Object.values(l))].reduce((x, e) => x + Object.keys(e).filter((k) => k !== 'hour').length, 0),
 };

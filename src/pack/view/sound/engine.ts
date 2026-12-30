@@ -6,15 +6,16 @@ import type { Ducking } from '../../../audio/ducking';
 import { infoOf } from '../../../audio/mix';
 import type { Reverb } from '../../../audio/reverb';
 import type { RoomClass, RoomMap } from '../../../audio/rooms';
-import type { Score } from '../../../audio/score';
+import { PIECES } from '../../../audio/manifest';
+import type { Score, ScoreInput, ScoreState, State } from '../../../audio/score';
 import { dbToGain } from '../../../audio/space';
-import { SOUND_BUSES, type SoundBus, type SoundEdit, type SqueezeEdit } from '../../shape/sounds';
+import { type Moment, type MusicPlan, SOUND_BUSES, type SoundBus, type SoundEdit, type SqueezeEdit } from '../../shape/sounds';
 
 /** Innenteile der Klangausgabe, die im Spiel privat sind. Sie stehen nur hier, damit eine Umbenennung an einer Stelle auffällt (tests/pack.sounds.test.ts prüft sie). */
 export interface Voice { name: string; group: string; prio: number; vol: number; dist: number; start: number; src: AudioBufferSourceNode; gain: GainNode; until: number; id?: string; rate: number; range: number; fade?: number; pan?: AudioParam }
 export interface LoopRun { id: string; cue: LoopCue; loud: number; wall: number; on: boolean; live: { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode | null; base: number } | null }
 export interface DeckRun { el: HTMLAudioElement; track: { paused: boolean; ended: boolean; position(t: number): number | null } | null; bed: { gain: GainNode } | null; stems: GainNode[]; gain: GainNode; file: string; level: number; trim: number; section: number; set: string }
-export interface DeckSide { decks: DeckRun[]; current: DeckRun | null; voice(v: { level: number; bed: number; at: number }): void; readonly layered: boolean; readonly barTime?: number }
+export interface DeckSide { decks: DeckRun[]; current: DeckRun | null; want(file: string | undefined, loop: boolean, trim: number, dt: number, cue?: object, fall?: number): void; voice(v: { level: number; bed: number; at: number }): void; readonly layered: boolean; readonly barTime?: number }
 export interface Wish { person: string; tone: Tone; rank: number; at?: Point; dist: number; up: number }
 export interface UtterRun { playing: { src: AudioBufferSourceNode; gain: GainNode; at: number } | null; pick(w: Wish): string | undefined; start(w: Wish): Promise<void>; say(person: string | null, tone: Tone, text: string, dialog: string): void; stop(): void; close(id?: string): void }
 export interface FilmPiece { file: string; gain: number; speed: number }
@@ -27,6 +28,13 @@ export interface Engine {
   utter: UtterRun; preload: { key: string; ask(name: string, vital?: boolean): void; soon(name: string): boolean }; decks: { music?: DeckSide; ambience?: DeckSide };
   open(c: AudioContext): void; film(): unknown; unlock(): void; handle(e: unknown, g: GameSession): void; update(g: GameSession | null, s: ScreenId, dt: number): void; ui(n: string, v?: number): void; stir(n: { who?: string; what?: string }): void;
 }
+/** Lage der Musik zu einem Zustand der Partitur; Sieg und Niederlage behalten ihr Stück */
+const MOMENT: Partial<Record<State, Moment>> = { menu: 'calm', still: 'calm', roam: 'calm', tense: 'calm', gate: 'calm', fight: 'fight', high: 'fight', boss: 'boss', after: 'after' };
+/** Zustand mit dem festgelegten Stück. `db` und `fade` liest der Plattenteller. */ export type Led = ScoreState & { db?: number; fade?: number };
+export function lead(plans: Readonly<Record<string, MusicPlan>>, r: ScoreState, i: Pick<ScoreInput, 'region' | 'screen'>): Led {
+  const plan = plans[i.region ?? (r.piece === 'title' ? 'title' : '')], m = MOMENT[r.state], cue = m && r.piece ? plan?.[m] : undefined; if (!plan) return r; const fade = plan.fade === undefined ? {} : { fade: plan.fade };
+  if (!cue || (cue.piece && !PIECES[cue.piece])) return { ...r, ...fade }; return { ...r, ...fade, piece: cue.piece, ...(cue.db ? { db: cue.db } : {}) };
+}
 export const semitones = (st: number) => 2 ** (st / 12);
 
 /** Hält die Klangausgabe an wenigen Stellen fest: Einstellungen je Klang, ein Regler je Bus, die drei Verdichter. Ohne Einträge klingt alles wie zuvor. */
@@ -36,6 +44,7 @@ export class Grip {
   squeezers: DynamicsCompressorNode[] = []; squeeze: SqueezeEdit[] = []; private first: SqueezeEdit[] = []; roomDb = new Map<string, number>();
   /** vorübergehend stumme Klänge (Prüfung) */ readonly hush = new Set<string>();
   /** hört mit: jeder Auftrag und die Stimme daraus, null = nicht erklungen */ heard: ((c: Cue, v: Voice | null) => void) | null = null;
+  /** Musik je Gebiet und Lage */ music: Readonly<Record<string, MusicPlan>> = {}; /** was die Partitur ohne Festlegung wollte */ plain: ScoreState | null = null; private led: DeckSide | null = null;
   private ears = new Set<() => void>(); wired = false;
   constructor(readonly e: Engine) { const open = e.open; e.open = (c) => { const made: DynamicsCompressorNode[] = [], make = c.createDynamicsCompressor; c.createDynamicsCompressor = function () { const n = make.call(this); made.push(n); return n; }; try { open.call(e, c); } finally { c.createDynamicsCompressor = make; } this.wire(c, made); }; const film = e.film; e.film = () => { const t = film.call(e); this.tape(); return t; }; if (e.tape) this.tape(); }
   /** Läuft `fn`, sobald der Ton frei ist */ whenOpen(fn: () => void) { if (this.wired) fn(); else this.ears.add(fn); }
@@ -45,8 +54,11 @@ export class Grip {
     for (const b of Object.keys(m.inputs) as BusName[]) { const f = c.createGain(); f.connect(m.inputs[b]); m.inputs[b] = f; this.faders[b] = f; }
     m.bed.disconnect(); m.bed.connect(this.faders.air); this.faders.music = m.music; this.faders.voice = m.voice; this.faders.hall = m.hallReturn;
     this.squeezers = made.slice(0, 3); this.first = this.squeezers.map((s) => ({ threshold: s.threshold.value, ratio: s.ratio.value, attack: s.attack.value, release: s.release.value }));
-    this.player(); this.loops(); this.utter(); this.hall(); this.mix(0); this.press(); for (const fn of this.ears) fn(); this.ears.clear();
+    this.score(); this.player(); this.loops(); this.utter(); this.hall(); this.mix(0); this.press(); for (const fn of this.ears) fn(); this.ears.clear();
   }
+  private score() { const s = this.e.score, update = s.update; s.update = (i) => lead(this.music, (this.plain = update.call(s, i)), i); }
+  /** Pegel und Übergang der festgelegten Musik. Bosstod und Abbruch schneiden weiter so schnell, wie das Spiel es will. */
+  private turn() { const m = this.e.decks.music; if (!m || m === this.led) return; this.led = m; const want = m.want; m.want = (file, loop, trim, dt, cue, fall) => { const { db, fade } = (cue ?? {}) as Partial<Led>; want.call(m, file, loop, db ? trim * dbToGain(db) : trim, dt, cue, fall ?? (fade ? 3 / fade : undefined)); }; }
   private tune<T extends { name: string; rate?: number; bus: BusName; range?: number; db?: number }>(c: T): T { if (this.hush.has(c.name)) return { ...c, db: -200 }; const t = this.edits.get(c.name); if (!t || (t.pitch === undefined && !t.bus && t.range === undefined)) return c; return { ...c, rate: t.pitch ? (c.rate ?? 1) * semitones(t.pitch) : c.rate, bus: t.bus ?? c.bus, range: t.range ?? c.range }; }
   private player() {
     const p = this.e.player, play = p.play; p.play = (c) => {
@@ -85,6 +97,7 @@ export class Grip {
   /** Werte der Verdichter ohne Änderung */ get rest(): readonly SqueezeEdit[] { return this.first; }
   /** Je Bild: Tonhöhe und Schleife gestreamter Stücke. Zerlegte Musik läuft auf der Uhr des Takts und behält ihre Tonhöhe. */
   frame() {
+    this.turn();
     for (const side of [this.e.decks.ambience, this.e.decks.music]) for (const d of side?.decks ?? []) { if (!d.file || d.track) continue; const e = this.edits.get(this.voiceOf.get(d.file) ?? ''), rate = semitones(e?.pitch ?? 0); if (d.el.playbackRate !== rate) { d.el.preservesPitch = false; d.el.playbackRate = rate; } }
   }
   /** Neue Aufnahmen holen: Die Klangausgabe plant ihre Ladeliste neu. */

@@ -10,15 +10,19 @@ export interface FieldList { el: HTMLElement; set(fields: Field[], about?: strin
 export function fieldList(history: History, o: { scope: string; /** Gehören die Felder zur laufenden Welt und zu keiner anderen? */ here?(): boolean; nameOf?(ref: string): string; closed?: Set<string>; changed?(): void }): FieldList {
   const el = h('div.ed-fields'), closed = o.closed ?? new Set<string>(); let list: Control[] = [], fields: Field[] = [], about = ''; const start = new Map<string, unknown>();
   const write = (f: ValueField, v: unknown, p: Phase) => {
-    const set = f.set as (v: unknown) => void, now = structuredClone(f.get()); if (f.own) { if (p === 'live') history.dragging(true); try { set(v); } finally { if (p === 'end') history.dragging(false); } refresh(); o.changed?.(); return; } if (p === 'live') { if (!start.has(f.key)) start.set(f.key, now); set(v); o.changed?.(); return; }
+    if (f.still && p === 'live') return; const set = f.set as (v: unknown) => void, now = structuredClone(f.get()); if (f.own) { if (p === 'live') history.dragging(true); try { set(v); } finally { if (p === 'end') history.dragging(false); } refresh(); o.changed?.(); return; } if (p === 'live') { if (!start.has(f.key)) start.set(f.key, now); set(v); o.changed?.(); return; }
     const from = start.has(f.key) ? start.get(f.key) : now; start.delete(f.key); set(v); const to = structuredClone(f.get()); if (!same(from, to)) history.record({ label: `${about ? `${about}: ` : ''}${f.label}`, scope: o.scope, here: o.here?.(), values: { from, to }, merge: f.kind === 'number' ? `${o.scope}/${about}/${f.key}` : undefined, redo: () => { set(structuredClone(to)); refresh(); o.changed?.(); }, undo: () => { set(structuredClone(from)); refresh(); o.changed?.(); } }); refresh(); o.changed?.();
   };
   const refresh = () => { for (const c of list) { try { c.refresh(); } catch { /* das Objekt ist gerade verschwunden; die Liste wird gleich ersetzt */ } } };
   const draw = () => {
     list = []; const by = new Map<string, Field[]>(); for (const f of fields) { const g = f.group ?? ''; by.set(g, [...(by.get(g) ?? []), f]); }
-    clear(el, ...[...by].map(([g, l]) => { const shut = closed.has(g), body = shut ? [] : l.map((f) => { const c = resettable(f, control(f, write, { nameOf: o.nameOf }), () => { refresh(); o.changed?.(); }); list.push(c); return c.el; }); return h('section', g ? h('button.ed-sec', { type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (!closed.delete(g)) closed.add(g); draw(); } }, icon(shut ? 'right' : 'down'), g) : null, ...body); }));
+    clear(el, ...[...by].map(([g, l]) => { const shut = closed.has(g), body = shut ? [] : l.map((f) => { const c = blended(f, resettable(f, control(f, write, { nameOf: o.nameOf }), () => { refresh(); o.changed?.(); })); list.push(c); return c.el; }); return h('section', g ? h('button.ed-sec', { type: 'button', 'aria-expanded': String(!shut), onclick: () => { if (!closed.delete(g)) closed.add(g); draw(); } }, icon(shut ? 'right' : 'down'), g) : null, ...body); }));
   };
   return { el, set(f, name = '') { fields = f; about = name; start.clear(); draw(); }, refresh };
+}
+/** Mehrere Objekte mit verschiedenen Werten: Das steht am Feld, statt dass nur der Wert des letzten dasteht. */
+function blended(f: Field, c: Control): Control {
+  if (f.kind === 'action' || f.kind === 'custom' || !f.mixed) return c; const tag = h('small.ed-mixed', { title: 'Die gewählten Objekte haben hier verschiedene Werte. Gezeigt ist der des zuletzt gewählten; eine Änderung gilt für alle.' }, 'verschieden'), mark = () => { tag.hidden = !f.mixed!(); }; c.el.querySelector('.ed-lab')?.append(tag); mark(); return { el: c.el, refresh: () => { c.refresh(); mark(); } };
 }
 /** Markiert Abweichendes und bietet daneben den Weg zurück. */
 function resettable(f: Field, c: Control, after: () => void): Control {

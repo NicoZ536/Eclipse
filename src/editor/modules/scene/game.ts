@@ -2,6 +2,7 @@ import { isOwnKind } from '../../../pack/shape/objects';
 import type { Actor, LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { MANIFEST } from '../../../audio/manifest';
 import { infoOf } from '../../../audio/mix';
+import { roomView } from '../../../pack/view/environment';
 import type { SceneSpec, Vec } from '../../../pack/shape/scene';
 import { type Origin, originOf } from '../../../pack/sim/scene/work';
 import { type Thing, anchorAt, keys, stageOf } from '../../../pack/sim/scene/place';
@@ -33,7 +34,7 @@ import './game/scene.css';
 type Item<T> = T & { key: string };
 /** Dinge der Karte in ihrer Urfassung, mit bleibendem Schlüssel */
 export interface Base { id: number; w: number; h: number; region: string; spec: SceneSpec; props: Item<PropPlacement>[]; lights: Item<LightPlacement>[]; gates: Item<Origin['gates'][number]>[]; rooms: Item<Origin['rooms'][number]>[]; /** Benutzbares, Angaben flach als `data.tier` */ uses: Item<ReturnType<typeof flat>>[]; spawn: Origin['spawn']; arena: Origin['arena'] }
-export interface ScenePart {
+export interface ScenePart { /** Zeigt die Stimmung dieses Raums, -1 = die des Helden */ roomLook(i: number): void;
   readonly gizmo: Gizmo; readonly band: Band; readonly brush: Brush; readonly marks: Marks; readonly redraw: Redraw; readonly hands: Hands;
   /** Name einer eigenen Karte, sonst leer */ title(): string; base(): Base | null; /** Bodenhöhe */ height(x: number, z: number): number; anchor(name: string): { x: number; z: number } | null;
   /** Zelle der laufenden Karte */ cell(x: number, z: number): { ground: number; fill: number } | null; origin(x: number, z: number): { ground: number; fill: number } | null;
@@ -67,7 +68,7 @@ export default (kit: Kit): ScenePart => {
   const part: ScenePart = {
     gizmo, band, brush, marks, redraw, hands,
     title() { const m = map(); return (m && stageOf(m).title) || ''; },
-    base() { const m = map(), w = kit.world; if (!m || !w) return null; const o = originOf(m); if (last?.o === o) return last.base; const add = <T extends object>(l: readonly T[], k: string[]) => l.map((v, i) => ({ ...v, key: k[i]! })); last = { o, base: { id: ++count, w: m.w, h: m.h, region: m.regionId, spec: w.state.spec, props: add(o.props, keys('prop', o)), lights: add(o.lights, keys('light', o)), gates: add(o.gates, keys('gate', o)), rooms: add(o.rooms, keys('room', o)), uses: add(o.interactables.map(flat), keys('use', o)), spawn: o.spawn, arena: o.arena } }; return last.base; },
+    roomLook(i) { roomView.now = i; }, base() { const m = map(), w = kit.world; if (!m || !w) return null; const o = originOf(m); if (last?.o === o) return last.base; const add = <T extends object>(l: readonly T[], k: string[]) => l.map((v, i) => ({ ...v, key: k[i]! })); last = { o, base: { id: ++count, w: m.w, h: m.h, region: m.regionId, spec: w.state.spec, props: add(o.props, keys('prop', o)), lights: add(o.lights, keys('light', o)), gates: add(o.gates, keys('gate', o)), rooms: add(o.rooms, keys('room', o)), uses: add(o.interactables.map(flat), keys('use', o)), spawn: o.spawn, arena: o.arena } }; return last.base; },
     height: (x, z) => field()?.heightAt(x, z) ?? 0, anchor: (name) => { const m = map(); return m && anchorAt(originOf(m), name); },
     cell(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const i = z * m.w + x; return { ground: m.ground[i]!, fill: m.solid[i] ? m.fill[i]! || 4 : 0 }; }, origin(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const o = originOf(m), i = z * m.w + x; return { ground: o.ground[i]!, fill: o.solid[i] ? o.fill[i]! || 4 : 0 }; },
     size(kind, variant) { const m = map(), g = m && modelOf(kind, variant, themeOf(m)); if (!g) return null; const b = g.geo.boundingBox!; return { center: [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2], size: [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z] }; },

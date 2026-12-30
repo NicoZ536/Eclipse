@@ -29,6 +29,8 @@ export class Store {
 
   /** Ereignisse und Händler, die in das laufende Gebiet passen */
   events(): { id: string; name: string; shop: boolean }[] { const b = this.base; if (!b) return []; if (this.near?.id !== b.id) this.near = { id: b.id, l: this.part.events().sort((x, y) => x.name.localeCompare(y.name, 'de')) }; return this.near.l; }
+  /** Läuft vor jedem Eintrag in den Verlauf über den neuen Stand; Vorlagen halten so alle Stellen gleich. */ readonly after = new Set<(before: Readonly<SceneData>, now: SceneData) => void>();
+  /** Arbeitsstand innerhalb von `together` */ get working(): SceneData { if (!this.draft) throw new Error('Nur innerhalb von together.'); this.half = null; return this.draft; }
   private near: { id: number; l: { id: string; name: string; shop: boolean }[] } | null = null;
 
   // ---- Lesen
@@ -52,7 +54,7 @@ export class Store {
   // ---- Schreiben
   /** Mehrere Änderungen als eine: ein Schritt im Verlauf, ein Nachbau der Karte */
   together(label: string, work: () => void, merge?: string): void {
-    if (this.draft) return work(); const d = (this.draft = structuredClone(this.section.data) as SceneData); this.half = null; try { work(); } finally { this.draft = null; this.half = null; } tidy(d); this.section.edit(label, (t) => { t.scenes = d.scenes; t.layers = d.layers; }, merge);
+    if (this.draft) return work(); const d = (this.draft = structuredClone(this.section.data) as SceneData); this.half = null; try { work(); } finally { this.draft = null; this.half = null; } for (const f of this.after) f(this.section.data, d); tidy(d); this.section.edit(label, (t) => { t.scenes = d.scenes; t.layers = d.layers; if (d.templates && Object.keys(d.templates).length) t.templates = d.templates; else delete t.templates; }, merge);
   }
   /** Eintrag der Szene, in dem dieses Objekt steht; Neues kommt in den gewählten Geltungsbereich */
   private home(ref: string): SceneEdits { this.half = null; const d = this.draft!, spec = this.need().spec, [s, k] = split(ref), keys = keysOf(spec); for (const key of [...keys].reverse()) { const e = d.scenes[key]; if (e && (s === 'made' ? e.made[k] : e.changed[ref] ?? e.about[ref])) return e; } const key = sceneKey(spec, this.scope === 'seed'); return (d.scenes[key] ??= emptyEdits()); }
@@ -83,7 +85,7 @@ export class Store {
   parent(refs: readonly string[], to: string | null) { const bad = (r: string) => to !== null && (r === to || this.kids(r).includes(to)); this.tell(refs.filter((r) => !bad(r)), 'Umhängen', { parent: to ?? undefined }); }
   /** Kopierfähige Fassung: Dinge der Karte werden dabei zu eigenen Objekten */
   copyOf(ref: string): Clip | null {
-    const [s, k] = split(ref), a = this.about(ref), about = { ...(a.name ? { name: a.name } : {}), ...(a.tags ? { tags: [...a.tags] } : {}), ...(a.layer ? { layer: a.layer } : {}) }; if (s === 'made') { const m = this.made(k); if (!m) return null; const { anchor: _a, from: _f, ...own } = structuredClone(m); own.at = [...this.placed(m)]; return { own, about, kids: this.kidsOf(ref) }; }
+    const [s, k] = split(ref), a = this.about(ref), about = { ...(a.name ? { name: a.name } : {}), ...(a.tags ? { tags: [...a.tags] } : {}), ...(a.layer ? { layer: a.layer } : {}), ...(a.link ? { link: { ...a.link } } : {}) }; if (s === 'made') { const m = this.made(k); if (!m) return null; const { anchor: _a, from: _f, ...own } = structuredClone(m); own.at = [...this.placed(m)]; return { own, about, kids: this.kidsOf(ref) }; }
     const r = this.row(ref), t = this.transform(ref); if (!r || !t) return null; if (s === 'prop') return { own: { kind: 'prop', at: [t.position.x, 0, t.position.z], rot: list(t.rotation), size: list(t.scale), p: { kind: r.kind!, variant: r.variant!, collide: r.soft ? 0 : Number(r.collide) / (Number(r.scale) || 1), glow: true } }, about, kids: [] };
     if (s === 'light') return { own: { ...make('light', [0, 0, 0], { type: 'point', color: r.color!, intensity: r.intensity!, range: r.range!, flicker: r.flicker! }), at: list(t.position) }, about, kids: [] }; const own = (kind: MadeKind, p: Record<string, Value>): Clip => ({ own: { ...make(kind, [t.position.x, 0, t.position.z], p), rot: list(t.rotation) }, about, kids: [] }); if (s === 'gate') return own('gate', { look: r.look!, len: r.len!, opens: r.closed ? 'script' : 'open' }); const p = s === 'use' ? asThing(r) : null; return p && own('thing', p);
   }

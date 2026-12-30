@@ -4,6 +4,7 @@ import { holdWhilePressed } from '../assets/calm';
 import { fmt } from '../assets/directory';
 import type { MusicForce } from './game';
 import type { Hub } from './hub';
+import { musicPlan } from './plan';
 import { STATE, STATES } from './names';
 
 /** Schwellen der Gefahr aus src/audio/score.ts: Kampf ein und aus, harter Kampf ein und aus */ export const DANGER: [at: number, text: string][] = [[0.1, 'Kampf endet'], [0.22, 'Kampf beginnt'], [0.35, 'Blech geht'], [0.5, 'Blech kommt']];
@@ -20,10 +21,10 @@ export function musicTab(hub: Hub, host: HTMLElement) {
     clear(phases, ...(boss ? [0, 1, 2].map((i) => h('button.au-seg', { type: 'button', 'aria-pressed': String((f.section ?? m?.section ?? 0) === i), title: 'Wechselt auf der nächsten Eins', onclick: () => force({ ...f, section: i }) }, `Phase ${i + 1}`)) : [])); phases.hidden = !boss;
     const seen = new Set<string>(); clear(accents, ...hub.rows.filter((r) => r.kind === 'accent' && r.files[0] && !seen.has(r.files[0]) && !!seen.add(r.files[0])).map((r) => h('div.au-acc', iconButton('play', `${r.id} anhören`, () => hub.play(r.id), { cls: 'small' }), h('button.au-file', { type: 'button', title: r.trigger || r.id, onclick: () => hub.select(r.id, true) }, r.title))));
   };
-  const held = holdWhilePressed(host, () => draw(true));
-  host.append(h('div.ed-scroll.au-music', info, h('h4', 'Zustand'), states, h('div.au-line', h('span.ed-lab', 'Stück'), piece.el), phases, h('h4', 'Schichten'), layers, h('h4', 'Schwellen prüfen'), h('div.au-line', h('label.ed-inline', { title: 'Statt der echten Gefahr im Spiel gilt dieser Wert' }, dangerOn, 'Gefahr'), h('div.au-danger', danger, h('div.au-marks', ...DANGER.map(([at, text]) => h('i', { style: `left:${at * 100}%`, title: `${text} bei ${fmt.num(at)}` }, h('small', fmt.num(at)))))), dangerText), h('p.ed-dim', 'Bei 0,22 beginnt der Kampf, bei 0,5 kommt das Blech; zurück geht es erst bei 0,1 und 0,35, nach einigen Sekunden Ruhe. Die Musik wechselt auf dem Schlag.'), h('h4', 'Akzente'), accents)); draw(true); hub.bus.on('rows', () => draw(true)); hub.ctx.game.bus.on('ready', () => { sig = ''; });
+  const held = holdWhilePressed(host, () => draw(true)), plan = musicPlan(hub); hub.bus.on('edit', () => plan.refresh()); hub.bus.on('rows', () => plan.refresh());
+  host.append(h('div.ed-scroll.au-music', info, h('h4', 'Zustand'), states, h('div.au-line', h('span.ed-lab', 'Stück'), piece.el), phases, h('h4', 'Schichten'), layers, plan.el, h('h4', 'Schwellen prüfen'), h('div.au-line', h('label.ed-inline', { title: 'Statt der echten Gefahr im Spiel gilt dieser Wert' }, dangerOn, 'Gefahr'), h('div.au-danger', danger, h('div.au-marks', ...DANGER.map(([at, text]) => h('i', { style: `left:${at * 100}%`, title: `${text} bei ${fmt.num(at)}` }, h('small', fmt.num(at)))))), dangerText), h('p.ed-dim', 'Bei 0,22 beginnt der Kampf, bei 0,5 kommt das Blech; zurück geht es erst bei 0,1 und 0,35, nach einigen Sekunden Ruhe. Die Musik wechselt auf dem Schlag.'), h('h4', 'Akzente'), accents)); draw(true); hub.bus.on('rows', () => draw(true)); hub.ctx.game.bus.on('ready', () => { sig = ''; });
   return { frame(t: number) {
-    const p = hub.part, m = p?.music(); if (m) for (const [i, b] of bars.entries()) b.style.transform = `scaleX(${Math.min(1, m.stems[i]!)})`; if (t - last < 200) return; last = t; draw(); dangerOn.checked = now().danger !== undefined; if (m && now().danger === undefined && document.activeElement !== danger) danger.value = String(m.danger); dangerText.textContent = m ? fmt.num(m.danger) : '–';
+    const p = hub.part, m = p?.music(); if (m) for (const [i, b] of bars.entries()) b.style.transform = `scaleX(${Math.min(1, m.stems[i]!)})`; if (t - last < 200) return; last = t; draw(); if (!held()) plan.follow(); dangerOn.checked = now().danger !== undefined; if (m && now().danger === undefined && document.activeElement !== danger) danger.value = String(m.danger); dangerText.textContent = m ? fmt.num(m.danger) : '–';
     info.textContent = !p?.running ? 'Der Ton ist noch aus. Klicke auf einen Zustand, dann beginnt er.' : m ? `${hub.title(`musik/${m.piece}`) || 'Stille'} · ${STATE[m.state] ?? m.state}${m.at !== null ? ` · ${fmt.seconds(m.at)}` : ''}${m.bar ? ` · Takt ${fmt.num(m.bar)} s` : ''}${m.accents.length ? ` · wartet: ${m.accents.join(', ')}` : ''}` : 'Keine Musik';
   } };
 }
