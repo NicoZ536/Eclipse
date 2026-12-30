@@ -7,7 +7,7 @@
 import type { CharacterSave, ProfileSave, WorldSave } from '../contracts/meta';
 import { FILM_SEEN } from '../contracts/film';
 import { newId, worldOf } from './common';
-import { newWorld } from './profile';
+import { GIFT, newWorld } from './profile';
 import { PROLOG_OPEN, PROLOG_REST } from './prolog';
 import { saveFormat } from './saving/format';
 
@@ -44,7 +44,7 @@ export function inWorldOf<T>(p: ProfileSave, c: CharacterSave, work: () => T): T
 /** Neues Spiel: Der Charakter bekommt eine eigene, frische Welt. Aktiv wird er erst mit `activate`. */
 export function startWorld(p: ProfileSave, c: CharacterSave) {
   const w = newWorld(); w.story.flags[PROLOG_OPEN] = 1; // wer zuerst im Raum spielt, bekommt den Anfang danach angeboten
-  c.world = newId(); p.worlds = { ...p.worlds, [c.world]: w }; p.characters.push(c); tidyWorlds(p);
+  GIFT.world?.(w); c.world = newId(); p.worlds = { ...p.worlds, [c.world]: w }; p.characters.push(c); tidyWorlds(p);
 }
 /** Entfernt einen Charakter. Seine Welt geht erst mit dem letzten, der in ihr lebt. War er der aktive, folgt möglichst einer aus derselben Welt. */
 export function removeCharacter(p: ProfileSave, id: string) {

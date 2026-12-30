@@ -22,12 +22,15 @@ export const newProfile = (): ProfileSave => ({
   version: PLAIN_SAVE, createdAt: Date.now(), updatedAt: Date.now(), characters: [], activeCharacter: null, ...newWorld(),
   settings: { ...defaultSettings(), notesSeen: LATEST_NOTE /* wer neu beginnt, hat nichts verpasst */ },
 });
+/** Zugaben zum Spielbeginn aus dem Inhaltspaket (src/pack/sim/gameplay.ts); im Spiel ohne Paket immer null */
+export const GIFT: { hero: ((c: CharacterSave) => void) | null; world: ((w: WorldSave) => void) | null } = { hero: null, world: null };
 /** Neuer Charakter mit gewöhnlicher, je Klasse fester Startwaffe; die vier Startfähigkeiten sind sofort nutzbar. */
 export function newCharacter(name: string, classId: ClassId): CharacterSave {
   const c = Classes.get(classId), weapon = generateItem(new Rng(hashString(classId)), { itemLevel: 1, classId, slot: 'weapon', weapon: c.weapons[0]!.type, rarity: 'common' }); weapon.isNew = false; weapon.uid = newId();
   const unlockedAbilities = [...new Set([...c.startAbilities, ...c.abilities.filter((a) => a.level <= 1).map((a) => a.id), c.ultimate])];
-  return {
+  const hero: CharacterSave = {
     id: newId(), name, classId, createdAt: Date.now(), playTime: 0, level: 1, xp: 0, ...curveMark(), attributes: { ...c.startAttributes }, attributePoints: 0, talents: {}, talentPoints: 0, unlockedAbilities,
     loadout: { abilities: [...c.startAbilities], ultimate: c.ultimate, special: null }, equipment: { weapon }, inventory: [], tint: c.color, stats: { kills: 0, bosses: 0, runs: 0, victories: 0, deaths: 0 }, pity: 0,
   };
+  GIFT.hero?.(hero); return hero;
 }

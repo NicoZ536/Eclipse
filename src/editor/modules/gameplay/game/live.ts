@@ -14,8 +14,8 @@ import { iconSvg } from '../../../../ui/icons/icon';
 
 /** Dauerhafte Eingriffe, solange sie eingeschaltet sind */
 export const CHEATS = {
-  god: { name: 'Unverwundbar', hint: 'Kein Schaden, kein Sturz' }, energy: { name: 'Endlos Energie', hint: 'Energie und Ausdauer bleiben voll' }, cooldowns: { name: 'Keine Abklingzeit', hint: 'Jede Fähigkeit ist sofort wieder bereit' }, ultimate: { name: 'Ultimative bereit', hint: 'Die Ladung bleibt bei 100 %' },
-  potions: { name: 'Endlos Tränke', hint: 'Tränke gehen nie aus' }, mighty: { name: 'Ein Treffer genügt', hint: 'Jeder deiner Treffer besiegt' }, unseen: { name: 'Unbemerkt', hint: 'Gegner sehen dich nicht' }, ghost: { name: 'Durch Wände', hint: 'Nichts hält dich auf, auch Wasser und Abgrund nicht' }, frozen: { name: 'Gegner eingefroren', hint: 'Gegner stehen still und greifen nicht an' },
+  god: { name: 'Unverwundbar', hint: 'Kein Schaden, kein Sturz' }, energy: { name: 'Volle Energie', hint: 'Energie und Ausdauer bleiben voll' }, cooldowns: { name: 'Ohne Abklingzeit', hint: 'Jede Fähigkeit ist sofort wieder bereit' }, ultimate: { name: 'Ultimative bereit', hint: 'Die Ladung bleibt bei 100 %' },
+  potions: { name: 'Volle Tränke', hint: 'Tränke gehen nie aus' }, mighty: { name: 'Ein Treffer reicht', hint: 'Jeder deiner Treffer besiegt' }, unseen: { name: 'Unbemerkt', hint: 'Gegner sehen dich nicht' }, ghost: { name: 'Durch Wände', hint: 'Nichts hält dich auf, auch Wasser und Abgrund nicht' }, frozen: { name: 'Gegner still', hint: 'Gegner stehen still und greifen nicht an' },
 } as const;
 export type Cheat = keyof typeof CHEATS;
 export type StatKey = Exclude<keyof StatBlock, 'elem'>;

@@ -4,11 +4,11 @@ import type { AffixStat, CharacterSave, ItemInstance, ItemSlotType } from '../..
 import { Rng } from '../../../../core/rng';
 import { AFFIXES, affixDef, formatValue, roundStat, statUnit } from '../../../../data/affixes';
 import { ITEM_BASES, MAX_ITEM_LEVEL, MAX_UPGRADE, RARITY_DEF, SLOT_NAME, affixRange, findBase, generateItem, rollAffix } from '../../../../data/items';
-import { itemName } from '../../../../data/items/names';
 import { SOURCE_TEXT } from '../../../../data/items/sources';
 import { LEGENDARIES } from '../../../../data/legendaryIds';
 import { SETS } from '../../../../data/legendaries';
 import { TRAITS, TRAIT_COUNT, findTrait, rollTraits, traitAmount, traitRange, traitText, traitsOf } from '../../../../data/traits';
+import { type Order as Stock, forge as make, rollBase } from '../../../../pack/sim/gameplay';
 import { newId } from '../../../../meta/common';
 import { repairItem } from '../../../../meta/saving/repair';
 import { describeItem, legendaryText } from '../../../../meta/stats';
@@ -30,16 +30,8 @@ export function bases(): BaseEntry[] {
 }
 export const iconOf = (it: { slot: ItemSlotType; baseId?: string; weapon?: ItemInstance['weapon'] }): string => iconSvg(itemIcon({ ...it, weapon: it.weapon ?? (it.baseId ? findBase(it.baseId)?.weapon : undefined) }));
 
-export interface Order { baseId: string; rarity?: Rarity; level?: number; /** Klasse, für die gewürfelt wird, wenn das Stück selbst keine verlangt */ classId?: ClassId; legendary?: string; set?: string; seed?: number }
-/** Fertigt ein Stück aus einer bestimmten Grundform, nach denselben Regeln wie ein Fund. */
-export function forge(o: Order): ItemInstance {
-  const base = findBase(o.baseId); if (!base) throw new Error(`Den Gegenstand „${o.baseId}“ gibt es nicht.`); const own = bases().find((b) => b.id === o.baseId)?.unique ?? null;
-  const rng = new Rng(o.seed ?? (Math.random() * 2 ** 32) >>> 0), level = clampLevel(o.level ?? base.minLevel), classId = base.classId ?? o.classId ?? 'guardian', legendary = o.legendary ?? (own?.kind === 'legendary' ? own.id : undefined), set = legendary ? undefined : o.set ?? (own?.kind === 'set' ? own.id : undefined), spec = LEGENDARIES.find((l) => l.id === legendary), rarity: Rarity = spec ? (spec.mythic ? 'mythic' : 'legendary') : set ? 'legendary' : o.rarity ?? 'rare';
-  const it = generateItem(rng, { itemLevel: level, classId, slot: base.slot, ...(base.weapon ? { weapon: base.weapon } : {}), rarity, ...(legendary ? { legendary } : {}), ...(set ? { set } : {}) });
-  it.baseId = base.id; it.slot = base.slot; it.classId = base.classId; if (base.weapon) it.weapon = base.weapon; else delete it.weapon; it.base = rollBase(it, rng); const piece = it.setId ? SETS.find((s) => s.id === it.setId)?.pieces.find((p) => p.slot === it.slot) : undefined;
-  it.name = LEGENDARIES.find((l) => l.id === it.legendary?.id)?.item ?? piece?.name ?? itemName(rng, base, rarity, it.affixes.map((a) => a.stat)); it.uid = newId(); it.isNew = true; return it;
-}
-const rollBase = (it: ItemInstance, rng: Rng): ItemInstance['base'] => findBase(it.baseId)!.stats.map(({ stat, k }) => ({ stat, value: roundStat(stat, statUnit(stat, it.itemLevel, it.slot === 'weapon') * k * RARITY_DEF[it.rarity].base * rng.range(0.94, 1.06)) }));
+export type Order = Stock & { seed?: number };
+export const forge = ({ seed, ...o }: Order): ItemInstance => make(new Rng(seed ?? (Math.random() * 2 ** 32) >>> 0), o);
 
 export type Reroll = 'all' | 'base' | 'affixes' | 'traits';
 /** Würfelt Teile eines Stücks neu; Grundform, Seltenheit, Level und Schmiedestufe bleiben. */
