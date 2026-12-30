@@ -25,6 +25,8 @@ export function importedSettled(name: string): boolean {
   const l = late(name);
   return !!l.fetch() || l.failed;
 }
+/** Die Datei wurde ausgetauscht (core/swap): beim nächsten Bedarf neu holen */
+export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); }
 /** Wartet in Schritten auf alle Dateien; am Stück Gebautes wartet nie. */
 export function* awaitImported(names: readonly string[]): Steps {
   if (!names.length) return;

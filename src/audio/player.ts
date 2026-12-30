@@ -2,7 +2,7 @@ import './standIns';
 import { Bank } from './bank';
 import { PRIO, type Cue, type Point } from './desk';
 import { MANIFEST } from './manifest';
-import { Limits, SEND, infoOf, levelOf, limitsOf } from './mix';
+import { Limits, SEND, infoOf, levelOf, limitsOf, swayOf } from './mix';
 import { OLD, tuned } from './tuning';
 import type { Mixer } from './mixer';
 import { shadeOf, shaded } from './occlusion';
@@ -15,7 +15,6 @@ export { PRIO, type Cue, type Point, type Prio } from './desk';
 /** Mono aus beiden Lautsprechern wäre 3 dB lauter als über den Panoramaregler. */ const CENTER = Math.SQRT1_2;
 /** Material liegt weiter außen */ const WIDE = 2.2, WIDE_MAX = 0.8;
 /** So weit darf Nachstimmen gehen */ const BEND = [0.6, 1.5] as const;
-/** Streuung je Anschlag */ const RATE = 0.04, LEVEL = 1.5;
 
 /**
  * Dichte: Ab so vielen Klängen je Sekunde schweigt fremdes Beiwerk, etwas später auch fremdes Normales. Nahe Angriffe weichen erst ganz
@@ -63,14 +62,14 @@ export class Player {
   /** true, wenn der Klang erklingt */
   play(c: Cue): boolean {
     const { ctx, mixer } = this, now = ctx.currentTime; if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') return false;
-    const range = c.far ? FAR_RANGE : RANGE; let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, range); if (near < 0.01) return false; }
+    const range = c.range ?? (c.far ? FAR_RANGE : RANGE); let dist = 0, near = 1; if (c.at) { dist = Math.hypot(c.at.x - this.ear.x, c.at.z - this.ear.z); near = c.level ? 1 : distanceGain(dist, range); if (near < 0.01) return false; }
     if (c.prio < PRIO.key && (c.bus === 'foe' || c.bus === 'ally') && this.crowded(now, c.prio)) return false;
     const limits = c.limits ?? limitsOf(c.name); if (!this.limits.free(limits, now)) return false;
     const vital = c.prio >= PRIO.own && c.bus !== 'ally' && (c.bus !== 'world' || c.prio === PRIO.key); if (!this.again) this.tally.asked++;
     if (!this.again && c.take === undefined && !this.bank.has(c.name) && this.close(c.name)) { this.fetch(c.name, vital); if (this.hold(c, now)) return false; }
     const got = this.take(c.name, c.take, vital) ?? (c.fallback ? this.take(c.fallback, undefined, vital) : null); if (!got) { if (!this.again && MANIFEST.sfx[c.name]?.length && !this.hold(c, now)) this.tally.mute++; return false; } const { buffer } = got;
     const shade = this.blocked && c.at && !c.level && dist > 5 && shaded(c.bus) ? shadeOf(this.blocked(c.at)) : null, hz = Math.min(c.hz ?? 18000, c.level ? 18000 : airHz(dist), shade?.hz ?? 18000);
-    const tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
+    const [RATE, LEVEL] = swayOf(c.name), tonal = !!infoOf(got.name).tone || got.name in OLD, vol = dbToGain(got.db + (c.db ?? 0) + (shade?.db ?? 0) + (Math.random() * 2 - 1) * LEVEL) * near, rate = tonal ? tuned(got.name, got.take, this.key, c.rate) : (c.rate ?? 1) * (1 + (Math.random() * 2 - 1) * RATE);
     // `end`: rückwärts gerechnet, damit der Klang genau dort aufhört; fehlt Zeit, beginnt er mittendrin. Gespiegelt liegt der Ausklang vorn und der Anschlag am Ende.
     const back = !!c.reverse, from = back ? (c.end === undefined ? 0 : Math.max(0, buffer.duration - endOf(buffer))) : onset(buffer), stop = back ? buffer.duration - onset(buffer) : endOf(buffer), span = c.end === undefined ? 0 : (stop - from) / rate, late = c.end === undefined ? 0 : Math.max(0, span - c.end), start = now + (c.end === undefined ? c.when ?? 0 : Math.max(0, c.end - span)), offset = from + late * rate;
     if (late > span * 0.8) return false; // nur noch ein Knacks

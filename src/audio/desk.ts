@@ -21,7 +21,7 @@ export interface Limit { key: string; every?: number; calm?: number }
 /** Ein Klangauftrag. Lautstärke kommt aus dem Verzeichnis (`level`), `db` verschiebt sie nur für diesen Anlass. */
 export interface Cue {
   name: string; bus: BusName; prio: Prio; db?: number;
-  /** Weltposition; ohne Angabe mittig und voll */ at?: Point; /** trägt bis 60 statt 34 m */ far?: boolean;
+  /** Weltposition; ohne Angabe mittig und voll */ at?: Point; /** trägt bis 60 statt 34 m */ far?: boolean; /** eigene Hörweite in m, geht `far` vor */ range?: number;
   rate?: number; /** Verzögerung in s, geplant auf der Uhr des AudioContext */ when?: number;
   /** Hallzubringer 0..1,2; ohne Angabe nach Bus */ send?: number;
   /** Mindestabstände; ohne Angabe gilt die Tabelle in mix.ts */ limits?: Limit[];
