@@ -12,7 +12,7 @@ interface Deck { want(file: string | undefined, loop: boolean, ...rest: unknown[
 interface Rig { cam: ViewHost['THREE']['PerspectiveCamera']['prototype']; focus: { x: number; z: number }; update(s: unknown, dt: number): void; scripted?: true }
 /** Ansagen der Skripte an Klang, Musik, Kamera und Film. Solange kein Skript läuft, ist nichts davon angemeldet. */
 const applier: Applier<ScriptsData> = {
-  shape,
+  shape, view: true,
   mount(host) {
     let off: (() => void) | null = null, piece = ''; const pan = { x: 0, z: 0, t: 0, s: 0 };
     const sounds = () => host.audio as unknown as Sounds;
