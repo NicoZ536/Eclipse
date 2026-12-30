@@ -122,7 +122,7 @@ export default (kit: Kit): PhysicsPart => {
     down(p) {
       const w = kit.world; if (!w || !tool || p.alt) return false;
       if (tool === 'push') { const h = view.pick(p.x, p.y), id = h?.ref.startsWith('actor:') ? Number(h.ref.slice(6)) : 0; if (!id || !p.ground) return false; pull = { id, ...p.ground }; return true; }
-      const g = gripAt(p); if (g >= 0) { taken = grips[g]!; return true; } if (view.pick(p.x, p.y) || !p.ground) { if (chosen !== null) part.choose(null); return false; } const i = propAt(w, p.ground); if (i === null) { if (chosen !== null) part.choose(null); return false; } part.choose(i); return true;
+      const g = gripAt(p); if (g >= 0) { taken = grips[g]!; return true; } const hit = view.pick(p.x, p.y); /* Requisiten der Karte wählt der Szenen-Editor auch: Hier geht es um ihren Körper */ if ((hit && !hit.ref.startsWith('prop:')) || !p.ground) { if (chosen !== null) part.choose(null); return false; } const i = propAt(w, p.ground); if (i === null) { if (chosen !== null) part.choose(null); return false; } part.choose(i); return true;
     },
     move(p, dragging) { if (!tool) return; if (!dragging) { hover = tool === 'edit' ? gripAt(p) : -1; return; } if (!p.ground) return; if (pull) { pull.x = p.ground.x; pull.z = p.ground.z; } else if (taken) { taken.x = p.ground.x; taken.z = p.ground.z; taken.set(p.ground.x, p.ground.z, false); } },
     up(p) { if (pull) { const a = actor(pull.id), { id } = pull; const dx = pull.x - (a?.x ?? 0), dz = pull.z - (a?.z ?? 0); pull = null; if (a && Math.hypot(dx, dz) > a.radius * 0.6) hooks?.pushed(id, dx, dz); } else if (taken) { const g = p.ground ?? taken; taken.set(g.x, g.z, true); taken = null; } },
