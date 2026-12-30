@@ -64,7 +64,7 @@ async function start() {
   const bench = toolbar(ctx, tools, run), drawTools = bench.draw; ctx.refreshTools = drawTools;
   const status = h('footer.ed-status'), last = h('button', { type: 'button', title: 'In der Konsole ansehen', onclick: () => { if (dock.has('console')) dock.open('console'); } }), about = h('button.ed-status-project', { type: 'button', onclick: () => run(project.dirty || !project.savedAt ? 'project.save' : 'project.settings') }), store = h('span.ed-dim'); status.append(about, store, h('span.ed-grow'), last);
   const drawStatus = () => { about.textContent = `${project.name}${project.dirty ? ' •' : ''}`; about.title = project.dirty ? 'Ungespeicherte Änderungen. Klick speichert (Strg+S)' : project.savedAt ? 'Gespeichert. Klick öffnet die Projekteinstellungen' : 'Noch nicht gespeichert. Klick speichert (Strg+S)'; document.title = `${project.dirty ? '• ' : ''}${project.name} · Debugging-Modus`; }; project.bus.on('state', drawStatus); drawStatus(); store.textContent = access.remote ? 'Ablage: Server und dieser Rechner' : 'Ablage: nur dieser Rechner';
-  logs.on((l) => { last.textContent = l ? l.text : ''; last.className = l?.level ?? ''; });
+  logs.on((l) => { /* Was das Spiel im Rahmen meldet, betrifft nicht das Projekt */ last.textContent = l ? (l.from === 'Spiel' ? `Im Spiel: ${l.text}` : l.text) : ''; last.className = l?.level ?? ''; });
   clear(root, bar, bench.el, dock.el, status); root.append(viewport.stage); /* in derselben Ebene wie die Fenster: Sonst läge das Bild des Spiels über jedem schwebenden */ drawTools(); layouts.start(); welcome.greet(); keys.attach(window); game.bus.on('mode', drawTools);
 
   // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
