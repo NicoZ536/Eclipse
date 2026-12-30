@@ -119,6 +119,7 @@ export default (kit: Kit): PhysicsPart => {
   const gripAt = (p: ViewPointer) => { let best = -1, bd = TOUCH; grips.forEach((g, i) => { const s = view.project(g.x, 0.05, g.z), d = Math.hypot(s.x - p.x, s.y - p.y); if (s.visible && d < bd) { bd = d; best = i; } }); return best; };
   const propAt = (w: World, g: { x: number; z: number }): number | null => { let best: PropPlacement | null = null, bd = 0.25; for (const b of allBodies(w.map)) { const d = bodyDist(b, g.x, g.z); if (d < bd) { bd = d; best = b.prop; } } const i = best ? w.map.props.indexOf(best) : -1; if (i >= 0) return i; const soft = w.map.props.findIndex((p) => p.soft && p.collide > 0 && Math.hypot(p.x - g.x, p.z - g.z) < p.collide); return soft >= 0 ? soft : null; };
   const editor: ViewTool = {
+    exact: true,
     down(p) {
       const w = kit.world; if (!w || !tool || p.alt) return false;
       if (tool === 'push') { const h = view.pick(p.x, p.y), id = h?.ref.startsWith('actor:') ? Number(h.ref.slice(6)) : 0; if (!id || !p.ground) return false; pull = { id, ...p.ground }; return true; }

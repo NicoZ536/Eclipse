@@ -65,6 +65,7 @@ export interface StorySave {
   /** Wahl am Jagdbrett; fehlt = nichts angenommen */ board?: { hunt?: HuntPick; job?: string };
   /** Stand der Kapitel. Nur über src/meta/chapters.ts lesen und schreiben */   chapters?: Partial<Record<ChapterId, ChapterSave>>;
   /** Die Kette hinauf; fehlt = noch nie hinaufgestiegen */ climb?: ClimbSave;
+  /** Werte, die sich Blaupausen des Inhaltspakets merken. Unbekannte bleiben liegen, wenn eine Fassung sie nicht kennt. */ own?: Record<string, string | number | boolean>;
 }
 /** Stand der Kette. Nur über src/meta/climb.ts ändern */
 export interface ClimbSave { /** höchster Aufstieg */ best: number; /** Tag der letzten Kette des Tages, ihre beste Höhe und die Zahl der ausgezahlten Lohnstufen */ day?: string; top?: number; paid?: number; /** meiste Lasten, mit denen man heimgekehrt ist */ load?: number }

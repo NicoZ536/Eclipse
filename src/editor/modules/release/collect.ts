@@ -13,8 +13,8 @@ import type { SettingsPart } from '../settings/game';
 import { type UploadFile, shaOf } from './client';
 
 /** Abschnitt → Fenster. Fehlt ein Abschnitt hier, gilt ein Fenster gleichen Namens, sonst die Liste aller Änderungen. */
-const PANEL: Readonly<Record<string, string>> = { scripts: 'scripting', scene: 'world', terrain: 'world', environment: 'world', clips: 'animation', cutscenes: 'cutscene', entities: 'ai', behaviour: 'ai', sounds: 'audio' };
-/** Abschnitte, die nur den Editor angehen */ const OWN = new Set(['settings']);
+const PANEL: Readonly<Record<string, string>> = { objects: 'workshop', scripts: 'scripting', scene: 'world', terrain: 'world', environment: 'world', clips: 'animation', cutscenes: 'cutscene', entities: 'ai', behaviour: 'ai', sounds: 'audio' };
+/** Abschnitte, die nur den Editor angehen */ const OWN = new Set(['settings', 'workshop']);
 export function filledSections(ctx: Ctx): Record<string, unknown> { return Object.fromEntries(Object.entries(ctx.project.toJSON().sections).filter(([id, d]) => !OWN.has(id) && !same(ctx.project.emptyOf(id) ?? {}, d))); }
 /** Fingerabdruck des Inhalts: Hat sich seit dem Einreichen etwas geändert? */ export const printOf = (ctx: Ctx): string => JSON.stringify(filledSections(ctx));
 

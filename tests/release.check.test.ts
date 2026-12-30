@@ -37,7 +37,7 @@ describe('Inhalt', () => {
   });
   it.each([['Verweis ins Leere', hp(5, 'Enemies/gibtsnicht/hp'), /gibtsnicht/], ['Wert außer Reichweite', hp(0), /außerhalb/], ['falsche Art', hp('viel'), /./], ['Griff an die Grundlagen', { balance: { values: { 'Enemies/__proto__/hp': 5 } } }, /./], ['nichts', { balance: { values: {} } }, /keine Änderungen/]])('%s: Fehler mit Abschnitt', (_n, s, re) => { expect(errors(s)).toMatch(re); expect(check(s).text).toBe(''); });
   it('verschmutzt keine Grundlagen von JavaScript', () => { const text = '{"files":[],"sections":{"__proto__":{"balance":{"values":{"Enemies/lost/hp":1}}},"constructor":{},"balance":{"values":{"__proto__":5}}}}'; try { checkDraft(readDraft(gzipSync(text)), new Map(), { play: 0 }); } catch { /* auch recht */ } expect(({} as Record<string, unknown>).balance).toBeUndefined(); expect(Object.keys(Object.prototype)).toEqual([]); });
-  it('persönliche Vorgaben des Entwicklers kommen nie mit', () => { const own = [...shapes.values()].filter((s) => s.own).map((s) => s.id); expect(own).toEqual(['settings']); expect(check({ ...hp(90), settings: { start: { region: 'woods' } } }).text).not.toContain('settings'); });
+  it('persönliche Vorgaben des Entwicklers kommen nie mit', () => { const own = [...shapes.values()].filter((s) => s.own).map((s) => s.id); expect(own.sort()).toEqual(['settings', 'workshop']); expect(check({ ...hp(90), settings: { start: { region: 'woods' } } }).text).not.toContain('settings'); });
   it('Schlüssel in fester Folge, Listen bleiben Listen', () => { expect(JSON.stringify(sorted({ b: [2, { d: 1, c: 2 }], a: undefined, A: 1 }))).toBe('{"A":1,"b":[2,{"c":2,"d":1}]}'); });
 });
 describe('Dateien', () => {
