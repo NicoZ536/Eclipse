@@ -51,6 +51,7 @@ In jedem Reiter gilt dasselbe: links wählen, rechts ändern. **Ausprobieren** s
 
 ## Grenzen
 
+- Eigene Gegner aus „Kampf und Figuren“ kommen zusätzlich zur Gegnerliste eines Gebiets vor, wenn ihre Karte es nennt („Kommt vor in“). Das Gebiet zeigt sie unter der Liste an; entfernen lassen sie sich nur auf ihrer Karte.
 - Händler-, Ereignis- und Rätselräume wirken nur in gewürfelten Karten; auf gezeichneten baust du sie mit Bewohner, Laden oder Blaupause.
 - Geschenke und „Gegenstand geben“ wirken in der Zuflucht nicht, weil dort kein Lauf besteht: Nimm einen Laden mit Preis 0. Tränke, Heilung und Segen gibt es nur unterwegs zu kaufen.
 - Eigene freie Aufträge stehen am Portal nur auf der Stufe Wanderer. Das Mindestlevel eines Auftrags ist eine Empfehlung.
@@ -64,10 +65,11 @@ In jedem Reiter gilt dasselbe: links wählen, rechts ändern. **Ausprobieren** s
 | --- | --- |
 | `npm run typecheck` | sauber |
 | Volle Suite | 13 453 bestanden, 1 Fehler: Der Bausteingruppe „Geschichte“ fehlten Farbe und Zeichen. Behoben |
-| Danach, mit eingemischtem gemeinsamem Stand | `tests/{editor,pack,quests,world,karten}*`: 2778 bestanden. Nach dem letzten Einmischen `tests/{editor,pack,render,patch}*`: 1376 bestanden. Die volle Suite lief danach nicht noch einmal |
-| `e2e/karten-gleich.mjs` | 878 Karten, keine verschieden |
+| Danach, mit eingemischtem gemeinsamem Stand | `tests/{editor,pack,quests,world,karten}*`: 2778 bestanden. Nach dem letzten Einmischen `tests/{editor,pack,render,patch}*`: 1376 bestanden. |
+| Nach dem Einmischen von H2 und H3 | Typprüfung sauber, `tests/{editor,pack,forge,release,quests}*` mit Server- und Ladetests: 1161 bestanden, darunter `pack.story.forge` für das Zusammenspiel. `e2e/editor-engine-h3.mjs` ganz in Ordnung. Die volle Suite lief danach nicht noch einmal |
+| `e2e/karten-gleich.mjs` | 878 Karten, keine verschieden, zuletzt mit H2 und H3 |
 | `e2e/editor-engine-h4.mjs` | 37 Schritte mit echter Maus in Ordnung: anlegen, kopieren, ändern, ins Spiel |
-| dasselbe mit `--paket` | eingespielt und gebaut, zu zweit auf dem Spielserver: gleiche Karte auf beiden Geräten und dem Server, gemeinsame Entscheidung, Auftrag bei beiden geschafft. Lief vor dem letzten Einmischen |
+| derselbe Lauf bis zum Spielserver | eingespielt und gebaut, zu zweit auf dem Spielserver: gleiche Karte auf beiden Geräten und dem Server, gemeinsame Entscheidung, Auftrag bei beiden geschafft. |
 | `e2e/editor-szene.mjs` | alle Teile in Ordnung, `bauprobe` schwankt (siehe unten) |
 | `e2e/editor-wege.mjs` | drei Fehler (`film`, `hud 1`, `hud 3`), dieselben ohne H4 |
 
