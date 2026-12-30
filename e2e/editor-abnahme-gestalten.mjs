@@ -1,4 +1,4 @@
-// Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|bilder|felder|material|start|werte …] (ohne Angabe alle, einzeln lassen sie sich nebeneinander starten; Bilder nach BILDER=, Adresse über URL=)
+// Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|bilder|felder|material|start|platz|werte …] (ohne Angabe alle, einzeln lassen sie sich nebeneinander starten; Bilder nach BILDER=, Adresse über URL=)
 import { createRequire } from 'node:module';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -126,6 +126,19 @@ await lauf('start', async () => {
     await js((id) => window.__editor.commands.run(id), 'help.start'); await js((id) => window.__editor.commands.run('window.open', id), fenster); await warte(400); const davor = await feld('start').isVisible(); await knopf(feld(fenster)).click({ timeout: 40000 }); await warte(1500);
     const seh = [await feld('viewport').isVisible(), await feld(fenster).isVisible(), await js(() => !window.__editor.game.frame.closest('.away'))]; ok(`${fenster}: das Bild kommt vor die Startseite, das Fenster bleibt`, davor && seh.every(Boolean), { davor, seh });
   }
+});
+await lauf('platz', async () => {
+  // Kleiner Bildschirm: Eigenschaften stehen neben der Zeitleiste, nie darüber, und lassen sich schließen
+  await p.setViewportSize({ width: 1366, height: 768 }); const befehl = (id, ...a) => js(([id, a]) => window.__editor.commands.run(id, ...a), [id, a]); await befehl('window.reset');
+  for (const [fenster, k, auf] of [['cutscene', 'cs', () => feld('cutscene').locator('.ed-tr', { hasText: 'Die Laterne' }).click({ timeout: 40000 })], ['animation', 'an', () => feld('animation').getByRole('button', { name: 'Held ansehen' }).click({ timeout: 40000 })]]) {
+    await befehl('window.open', fenster); await auf(); await warte(1500); const f = feld(fenster), box = (s) => f.locator(s).boundingBox(), [zeit, seite] = [await box('.tl'), await box(`.${k}-side`)]; ok(`${fenster}: Eigenschaften neben der Zeitleiste, beide brauchbar breit`, zeit.x + zeit.width <= seite.x + 1 && zeit.width > 330 && seite.width > 210, { zeit, seite });
+    await f.getByRole('button', { name: 'Eigenschaften', exact: true }).click(); await warte(300); const breit = await box('.tl'); ok(`${fenster}: geschlossen gehört der Platz der Zeitleiste`, breit.width > zeit.width + 180 && !(await f.locator(`.${k}-side`).isVisible()), { zeit, breit }); await f.getByRole('button', { name: 'Eigenschaften', exact: true }).click(); await warte(200);
+  }
+  // Hinweise des Spiels machen sich selbst sichtbar; über Film und Bühne dürfen sie trotzdem nicht stehen
+  ok('die Bewegung hat den offenen Film sauber abgelöst', await js(() => !window.__editor.game.kit.part('cutscene').id && window.__editor.game.kit.part('animation').showing)); await feld('animation').getByRole('button', { name: /^Vorschau schließen/ }).click(); await warte(1200); await befehl('scene.start', 'woods', '', 'wanderer', 7); await bis(() => window.__editor.game.kit.world && window.__editor.game.kit.app.screen === 'game', null, 60000); await warte(1500);
+  /* Ein Hinweis, der gerade steht: dieselbe Klasse und dasselbe Stylesheet wie im Spiel, damit der Schritt nicht vom Zufall der Szene abhängt */ await js(() => { const k = window.__editor.game.kit, e = k.window.document.createElement('div'); e.className = 'hint on'; e.textContent = 'Bewege dich mit W A S D'; k.ui.append(e); });
+  const zeigt = () => js(() => [...window.__editor.game.kit.ui.querySelectorAll('.hint.on, .hud')].filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((e) => e.className)), vorher = await zeigt(); await warte(400);
+  await befehl('window.open', 'cutscene'); await feld('cutscene').locator('.ed-tr', { hasText: 'Die Laterne' }).click({ timeout: 40000 }); await warte(1500); const film = await zeigt(); await befehl('window.open', 'animation'); await feld('animation').getByRole('button', { name: 'Held ansehen' }).click({ timeout: 40000 }); await warte(1500); const buehne = await zeigt(); ok('kein Hinweis und keine Spielanzeige über Film und Bühne', vorher.length > 0 && !film.length && !buehne.length, { vorher, film, buehne });
 });
 await lauf('werte', async () => {
   const trifft = (ist, soll, spiel) => Math.abs(ist - soll) < spiel;

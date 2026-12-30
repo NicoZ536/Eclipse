@@ -7,6 +7,7 @@ html, body { margin: 0; height: 100%; background: #0b0a10; color: #efe6cf; overf
 /* Im Bearbeiten-Betrieb gehört der Zeiger dem Editor; die Oberfläche bleibt sichtbar */
 html.editing #ui, html.editing #ui * { pointer-events: none !important; }
 html.editing { cursor: default; }
-html.editing.no-ui #ui { visibility: hidden; }
+/* Deckkraft statt `visibility`: Hinweise setzen selbst `visible` und schienen sonst durch */
+html.editing.no-ui #ui { opacity: 0; }
 /* Der große Gebietsname stünde beim Bearbeiten mitten im Bild, in der Pause sogar dauerhaft */
 html.editing .titles.big { display: none; }
