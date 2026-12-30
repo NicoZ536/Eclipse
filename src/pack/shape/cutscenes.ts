@@ -1,6 +1,7 @@
 import type { Shape } from '../section';
 import { PROPS, type Prop, type Track, isCat } from './clips';
-import { checkKeys } from './keys';
+import { checkKeys, valueAt } from './keys';
+import { type ActMore, type AirDoc, type RoleMore, checkAct, checkAir, checkMore, forbiddenMore } from './poses';
 
 /**
  * Filme als Daten. Ein vorhandener Film steht hier nur mit dem, was von ihm abweicht; ein eigener ganz. `merge` setzt beides zusammen, `compile` macht daraus ein Drehbuch für das Filmsystem des Spiels.
@@ -30,17 +31,17 @@ export interface DriftDoc { at: number; to: number; kind: string; /** Menge */ k
 export const LIGHTS = { sun: 'Hauptlicht', amb: 'Himmelslicht', lamps: 'Lampen', exposure: 'Belichtung' } as const;
 export type LightId = keyof typeof LIGHTS;
 /** Bewegung eines Darstellers: eine berechnete der Figur (`move`) oder ein eigener Clip darüber (`clip`) */
-export interface ActDoc { at: number; dur: number; move?: string; take?: number; clip?: string }
+export interface ActDoc extends ActMore { at: number; dur: number; move?: string; take?: number; clip?: string }
 /**
  * Etwas im Bild, das eigene Spuren trägt.
  * figure: zusätzliche Figur (`ref` = ihre Kennung, `hero` und `mate` für die Gruppe) · prop: Kulissenteil (`ref` = Art) · lamp: Lichtpunkt
  * part: etwas, das der Schauplatz schon zeigt (`ref` = `<Schauplatz>|p<Nr>` für eine Figur, `|c<Nr>` für ein Teil); seine Spuren gelten als Versatz dazu
  */
-export interface RoleDoc { id: string; kind: 'figure' | 'prop' | 'lamp' | 'part'; ref: string; name: string; at: number; to: number; tracks: Track[]; acts: ActDoc[]; /** Fassung und Landschaft eines Kulissenteils */ variant?: number; theme?: string; /** Reichweite einer Lampe (m) */ reach?: number; mute?: boolean; lock?: boolean }
+export interface RoleDoc extends RoleMore { id: string; kind: 'figure' | 'prop' | 'lamp' | 'part'; ref: string; name: string; at: number; to: number; tracks: Track[]; acts: ActDoc[]; /** Fassung und Landschaft eines Kulissenteils */ variant?: number; theme?: string; /** Reichweite einer Lampe (m) */ reach?: number; mute?: boolean; lock?: boolean }
 export interface Reel {
   dur: number; hold: number; handover: number; bars: number; soft: number;
   cuts: CutDoc[]; cams: Record<string, CamPath>; voice: VoiceDoc[]; captions: CaptionDoc[]; cues: CueDoc[]; score: ScoreDoc[]; beds: BedDoc[]; veils: Record<VeilColor, [number, number][]>;
-  moods: MoodDoc[]; drifts: DriftDoc[]; light: Record<LightId, [number, number][]>; roles: RoleDoc[];
+  moods: MoodDoc[]; drifts: DriftDoc[]; light: Record<LightId, [number, number][]>; roles: RoleDoc[]; /** eigenes Licht einzelner Einstellungen, als Unterschied zu dem des Schauplatzes */ air?: AirDoc[];
 }
 /** Wann ein Film im Spiel läuft. `replace`: statt eines vorhandenen · `after`: gleich nach einem anderen · `enter`: beim Betreten eines Gebiets · `near`: sobald jemand die Stelle erreicht · `win`: nach dem Sieg über das Gebiet */
 export type UseDoc = { on: 'call' } | { on: 'replace' | 'after'; film: string } | { on: 'enter' | 'win'; region: string; once: boolean } | { on: 'near'; region: string; x: number; z: number; r: number; once: boolean };
@@ -102,10 +103,11 @@ export function weightAt(x: { at: number; to: number; fade?: number }, t: number
 /** Kuschel und Gizmo: In keinem Film stößt ihnen etwas zu. */
 const HARM = /death|downed|stagger|stun|hit|spawn|freeze|attack|heavy|thrust|slam|roar/i;
 /** Verständlicher Grund, warum das nicht geht, sonst null */
-export function forbiddenRole(r: Pick<RoleDoc, 'ref' | 'name' | 'acts' | 'tracks'>, cat = isCat(r.ref) || isCat(r.name)): string | null {
+export function forbiddenRole(r: Pick<RoleDoc, 'ref' | 'name' | 'acts' | 'tracks'> & RoleMore, cat = isCat(r.ref) || isCat(r.name)): string | null {
   if (!cat) return null; if (r.acts.some((a) => HARM.test(a.move ?? ''))) return 'Den Katern stößt nichts zu: Diese Bewegung gibt es für sie nicht.';
-  for (const k of r.tracks) { if (k.prop === 'color') return 'Den Katern stößt nichts zu: Ihr Fell behält seine Farbe.'; if (k.prop === 'opacity' || k.prop === 'visible') return 'Den Katern stößt nichts zu: Sie lösen sich nicht auf. Lass sie lieber aus dem Bild laufen.'; if (k.prop === 'scale' && k.keys.some((x) => x.v[0]! < 0.7 || x.v[0]! > 1.6)) return 'Den Katern stößt nichts zu: Sie behalten etwa ihre Größe.'; if (k.prop === 'pos' && k.keys.some((x, i) => { const n = k.keys[i + 1]; return x.v[1]! > 1.8 || x.v[1]! < -0.4 || (!!n && Math.hypot(...n.v.map((v, c) => v - x.v[c]!)) / Math.max(0.05, n.t - x.t) > 9); })) return 'Den Katern stößt nichts zu: Sie laufen und springen, aber sie werden nicht geworfen und fallen nicht tief.'; if (k.prop === 'rot' && k.keys.some((x) => Math.abs(x.v[0]!) > 40 || Math.abs(x.v[2]!) > 40)) return 'Den Katern stößt nichts zu: Sie bleiben auf den Pfoten.'; }
-  return null;
+  /* Mit eigenem Verlauf des Schauplatzes zählt, was davon abweicht */ const own = r.base ? r.tracks.map((k) => { const from = r.base!.find((b) => b.prop === k.prop)?.keys; return from ? { ...k, keys: k.keys.map((x) => ({ ...x, v: x.v.map((y, c) => y - valueAt(from, x.t, c)) })) } : k; }) : r.tracks;
+  for (const k of own) { if (k.prop === 'color') return 'Den Katern stößt nichts zu: Ihr Fell behält seine Farbe.'; if (k.prop === 'opacity' || k.prop === 'visible') return 'Den Katern stößt nichts zu: Sie lösen sich nicht auf. Lass sie lieber aus dem Bild laufen.'; if (k.prop === 'scale' && k.keys.some((x) => x.v[0]! < 0.7 || x.v[0]! > 1.6)) return 'Den Katern stößt nichts zu: Sie behalten etwa ihre Größe.'; if (k.prop === 'pos' && k.keys.some((x, i) => { const n = k.keys[i + 1]; return x.v[1]! > 1.8 || x.v[1]! < -0.4 || (!!n && Math.hypot(...n.v.map((v, c) => v - x.v[c]!)) / Math.max(0.05, n.t - x.t) > 9); })) return 'Den Katern stößt nichts zu: Sie laufen und springen, aber sie werden nicht geworfen und fallen nicht tief.'; if (k.prop === 'rot' && k.keys.some((x) => Math.abs(x.v[0]!) > 40 || Math.abs(x.v[2]!) > 40)) return 'Den Katern stößt nichts zu: Sie bleiben auf den Pfoten.'; }
+  return forbiddenMore(r);
 }
 
 // ---- Prüfung fremder Daten
@@ -119,7 +121,7 @@ const span = (o: Record<string, unknown>, w: string) => { const at = T(o.at, w),
 function checkPath(raw: unknown, w: string): CamPath { const o = obj(raw, w), keys = (x: unknown): CamKey[] => { const l = list(x, w).map((k): CamKey => { const q = obj(k, w); return { t: T(q.t, w), p: vec(q.p, w), l: vec(q.l, w), ...maybe('fov', q.fov, (v) => num(v, w, 4, 120)), ...maybe('roll', q.roll, (v) => num(v, w, -3.2, 3.2)) }; }); if (!l.length) throw new Error(`${w}: Eine Einstellung braucht mindestens einen Kamerapunkt.`); return l; }; return { wide: keys(o.wide), tall: keys(o.tall), ...maybe('hand', o.hand, (v) => num(v, w, 0, 0.5)) }; }
 function checkRole(raw: unknown, w: string): RoleDoc {
   const o = obj(raw, w), kind = text(o.kind, w) as RoleDoc['kind']; if (!['figure', 'prop', 'lamp', 'part'].includes(kind)) throw new Error(`${w}: „${kind}“ gibt es nicht.`); const name = text(o.name, w), at = `${w}, ${name}`;
-  const out: RoleDoc = { id: id(o.id, at), kind, ref: text(o.ref, at), name, ...span(o, at), tracks: list(o.tracks ?? [], at).map((k): Track => { const q = obj(k, at), prop = q.prop as Prop; if (!Object.hasOwn(PROPS, prop)) throw new Error(`${at}: „${String(prop)}“ gibt es nicht.`); return { bone: '', prop, keys: checkKeys(q.keys, PROPS[prop].n, at), ...(q.mute ? { mute: true } : {}), ...(q.lock ? { lock: true } : {}) }; }), acts: list(o.acts ?? [], at).map((a): ActDoc => { const q = obj(a, at); return { at: T(q.at, at), dur: num(q.dur, at, 0.02, 3600), ...maybe('move', q.move, (v) => text(v, at)), ...maybe('take', q.take, (v) => Math.round(num(v, at, 0, 99))), ...maybe('clip', q.clip, (v) => text(v, at)) }; }), ...maybe('variant', o.variant, (v) => Math.round(num(v, at, 0, 99))), ...maybe('theme', o.theme, (v) => id(v, at)), ...maybe('reach', o.reach, (v) => num(v, at, 0.5, 60)), ...(o.mute ? { mute: true } : {}), ...(o.lock ? { lock: true } : {}) };
+  const out: RoleDoc = { id: id(o.id, at), kind, ref: text(o.ref, at), name, ...span(o, at), tracks: list(o.tracks ?? [], at).map((k): Track => { const q = obj(k, at), prop = q.prop as Prop; if (!Object.hasOwn(PROPS, prop)) throw new Error(`${at}: „${String(prop)}“ gibt es nicht.`); return { bone: '', prop, keys: checkKeys(q.keys, PROPS[prop].n, at), ...(q.mute ? { mute: true } : {}), ...(q.lock ? { lock: true } : {}) }; }), acts: list(o.acts ?? [], at).map((a): ActDoc => { const q = obj(a, at); return { at: T(q.at, at), dur: num(q.dur, at, 0.02, 3600), ...maybe('move', q.move, (v) => text(v, at)), ...maybe('take', q.take, (v) => Math.round(num(v, at, 0, 99))), ...maybe('clip', q.clip, (v) => text(v, at)), ...checkAct(q, at) }; }), ...maybe('variant', o.variant, (v) => Math.round(num(v, at, 0, 99))), ...maybe('theme', o.theme, (v) => id(v, at)), ...maybe('reach', o.reach, (v) => num(v, at, 0.5, 60)), ...(o.mute ? { mute: true } : {}), ...(o.lock ? { lock: true } : {}), ...checkMore(o, at) };
   const why = forbiddenRole(out); if (why) throw new Error(`${at}: ${why}`); return out;
 }
 function checkReel(raw: unknown, w: string, whole: boolean): Partial<Reel> {
@@ -132,7 +134,7 @@ function checkReel(raw: unknown, w: string, whole: boolean): Partial<Reel> {
   if (has('score')) out.score = list(o.score, w).map((x) => { const q = obj(x, w); return { ...span(q, w), track: text(q.track, w), gain: num(q.gain, w, 0, 4), fade: num(q.fade, w, 0, 30), ...maybe('out', q.out, (v) => num(v, w, 0, 30)), ...(q.sharp ? { sharp: true as const } : {}), ...loud(q, w) }; }); if (has('beds')) out.beds = list(o.beds, w).map((x) => { const q = obj(x, w); return { ...span(q, w), snd: text(q.snd, w), gain: num(q.gain, w, 0, 4), ...maybe('fade', q.fade, (v) => num(v, w, 0, 30)), ...loud(q, w) }; });
   if (has('veils')) { const v = obj(o.veils, w), l: Partial<Reel['veils']> = {}; for (const c of VEILS) if (v[c] !== undefined || whole) l[c] = pairs(v[c] ?? [], w, 1); out.veils = l as Reel['veils']; } if (has('light')) { const v = obj(o.light, w), l: Partial<Reel['light']> = {}; for (const c of Object.keys(LIGHTS) as LightId[]) if (v[c] !== undefined || whole) l[c] = pairs(v[c] ?? [], w, 8); out.light = l as Reel['light']; }
   if (has('moods')) out.moods = list(o.moods, w).map((x) => { const q = obj(x, w); return { ...span(q, w), mood: id(q.mood, w), fade: num(q.fade, w, 0, 30) }; }); if (has('drifts')) out.drifts = list(o.drifts, w).map((x) => { const q = obj(x, w); return { ...span(q, w), kind: id(q.kind, w), k: num(q.k, w, 0, 2), speed: num(q.speed, w, 0, 8), ...maybe('color', q.color, (v) => { const c = text(v, w, 9); if (!/^#[0-9a-f]{6}$/i.test(c)) throw new Error(`${w}: Das ist keine Farbe.`); return c; }) }; });
-  if (has('roles')) { out.roles = list(o.roles, w).map((x) => checkRole(x, w)); if (new Set(out.roles.map((r) => r.id)).size !== out.roles.length) throw new Error(`${w}: Zwei Darsteller haben dieselbe Kennung.`); } return out;
+  if (has('roles')) { out.roles = list(o.roles, w).map((x) => checkRole(x, w)); if (new Set(out.roles.map((r) => r.id)).size !== out.roles.length) throw new Error(`${w}: Zwei Darsteller haben dieselbe Kennung.`); } if (o.air !== undefined) out.air = checkAir(o.air, w); return out;
 }
 function checkUse(raw: unknown, w: string): UseDoc { const o = obj(raw, w); switch (o.on) { case 'call': return { on: 'call' }; case 'replace': case 'after': return { on: o.on, film: id(o.film, w) }; case 'enter': case 'win': return { on: o.on, region: id(o.region, w), once: o.once !== false }; case 'near': return { on: 'near', region: id(o.region, w), x: num(o.x, w), z: num(o.z, w), r: num(o.r, w, 0.5, 100), once: o.once !== false }; default: throw new Error(`${w}: Diesen Auslöser gibt es nicht.`); } }
 export function checkFilm(raw: unknown, key: string): FilmDoc { const d = obj(raw, `Film „${key}“`), own = isOwn(key), name = d.name === undefined ? undefined : text(d.name, `Film „${key}“`), w = `Film „${name ?? key}“`; id(key, w); if (!!d.own !== own) throw new Error(`${w}: Die Kennung passt nicht zu seiner Art.`); return { ...(own ? { own: true as const } : {}), ...(name === undefined ? {} : { name }), ...(own && d.use !== undefined ? { use: checkUse(d.use, w) } : {}), reel: checkReel(d.reel ?? {}, w, own) }; }

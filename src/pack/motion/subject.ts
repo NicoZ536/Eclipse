@@ -82,6 +82,7 @@ export class Subject {
   place(move: string, take: number, t: number) { this.move = move; this.take = take; this.timing = { ...this.timing, dur: Infinity }; this.reset(); this.begin(); this.speed = 0; this.step(1e-4); this.t = 0; for (let left = Math.min(t, 12); left > 1e-6; left -= STEP) this.step(Math.min(left, STEP)); }
   /** Nächste Bewegung aus der jetzigen Haltung heraus */
   go(move: string, take: number) { if (this.move.startsWith('stir:') || this.move.startsWith('do:')) this.inside.gesture = null; this.move = move; this.take = take; this.begin(); this.speed = 0; }
+  /** Dauer der laufenden Bewegung (s); null = sie endet nicht von selbst */ get lasts(): number | null { return this.length; }
   /** Ein Bild weiter */
   advance(dt: number) { for (let left = Math.min(dt, 0.2); left > 1e-6; left -= 1 / 40) this.step(Math.min(left, 1 / 40)); }
   /** Dieselbe Stelle noch einmal, nachdem sich ein Clip geändert hat */
