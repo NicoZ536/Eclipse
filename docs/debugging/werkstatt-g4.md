@@ -27,9 +27,9 @@ Ein Gegenstand allein und groß auf einer leeren Bühne. Es läuft kein Spiel, u
 - **Kartenregel:** Körper und Lichter rechnet der Editor aus und legt fertige Zahlen ab. Gewürfelt wird die Karte mit den Formen des Spiels, erst danach kommen die geänderten dazu, gedreht nur mit `core/exact`. Eigene Gegenstände heißen auf der Karte `own_<kennung>`.
 - **Fremde Dateien:** Jede Zahl hat Grenzen, Herkunft und Bilder sind feste Muster ohne Adressen, Unbekanntes fällt weg. Höchstens 300 Gegenstände, 400 Teile, 200 kB je Gegenstand, 360 kB zusammen, 40 000 Dreiecke je Arbeitsschritt.
 - **Gesperrt:** Holzschild samt Bildern, Kuschel, Gizmo und ihr Körbchen lassen sich weder öffnen noch als Vorlage leihen. Das prüfen Oberfläche und Abschnitt.
-- **G3:** Der Zweig `claude/werkstatt-g3` (Stand 8a0bd030) ist eingemischt; Anfasser und Kameraleiste kommen von dort. Die Bühne meldet sich über `view.hub`. Das Raster der Szene wird beim Öffnen auf 5 cm gestellt und beim Schließen zurückgegeben.
+- **G3:** Der Zweig `claude/werkstatt-g3` (Endstand 0ed7a19d) ist eingemischt und bringt auch die Filmpakete F1 und F3 mit; Anfasser und Kameraleiste kommen von dort. Die Bühne meldet sich über `view.hub` und leiht sich den Anfasser der Szene als Art `shape`. Das Raster der Szene wird beim Öffnen auf 5 cm gestellt und beim Schließen zurückgegeben.
 
-**Kleine Änderungen an fremden Dateien:** `editor/game/view.ts` und `shell/navigate/gameeye.ts` (eine Bühne darf „Auswahl/Alles zeigen“ selbst übernehmen), `ui/menu.ts` (Untermenüs am rechten Rand klappen nach links, statt das Menü zu verdecken), `modules/assets/*` und `modules/scene/{names,library,game,game/models}.ts` (eigene Namen, Vorschau, Menüeinträge), `shell/{start,ways,words,layouts}.ts`, `pack/sim/scene/{work,bodies}.ts`, `render/fx/lootGear.ts`, `render/imported/index.ts` (je ein kleiner Zugang).
+**Kleine Änderungen an fremden Dateien:** `editor/game/view.ts` und `shell/navigate/gameeye.ts` (eine Bühne darf „Auswahl/Alles zeigen“ selbst übernehmen), `shell/navigate/strip.ts` und `scene/game/gizmo.ts` (Art `shape` für die Werkstatt), `ui/menu.ts` (Untermenüs am rechten Rand klappen nach links, statt das Menü zu verdecken), `modules/assets/*` und `modules/scene/{names,library,game,game/models}.ts` (eigene Namen, Vorschau, Menüeinträge), `shell/{start,ways,words,layouts}.ts`, `pack/sim/scene/{work,bodies}.ts`, `render/fx/lootGear.ts`, `render/imported/index.ts` (je ein kleiner Zugang).
 
 ## Grenzen
 
@@ -41,4 +41,14 @@ Ein Gegenstand allein und groß auf einer leeren Bühne. Es läuft kein Spiel, u
 
 ## Prüfungen
 
-PRUEFUNGEN
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck`, `npm run build` | sauber; Ladegröße des normalen Spiels unverändert |
+| Eigene Tests `tests/pack.objects.test.ts`, `tests/editor.werkstatt.test.ts` | 23 von 23 |
+| Alle Testdateien, die von geänderten Dateien abhängen oder Quelltext lesen (244 Dateien, vor dem Einmischen des G3-Endstands) | grün |
+| Editor-, Paket-, Bild- und Filmtests nach dem Einmischen (82 Dateien) | grün |
+| `e2e/editor-werkstatt-g4.mjs`: 15 Teile mit echter Maus, 12 verschiedene Gegenstände und Figuren, dazu alle Wege hinein, Rückgängig, Speichern, Neuladen, Szene | 126 von 126 |
+| `e2e/editor-klang-assets.mjs`, `e2e/editor-szene.mjs`, `e2e/editor-werkstatt-g3.mjs` | 81, 248 und 97, keine Fehler |
+| Echtes Einspielen in eine Kopie, Bau, Blick ins fertige Spiel | geänderter Stein steht im Bild und hält auf |
+
+Nicht im Browser geprüft: ein eigener Gegenstand in einem abgespielten Film (geprüft ist, dass die gemeinsame Requisitenliste ihn kennt) und das Spiel zu zweit mit eingespieltem Gegenstand (geprüft ist, dass zwei getrennt gebaute Karten Zeichen für Zeichen gleich sind). Die übrigen rund 300 Testdateien hängen von keiner geänderten Datei ab und liefen nur zum Teil.
