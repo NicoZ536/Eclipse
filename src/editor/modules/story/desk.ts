@@ -21,6 +21,8 @@ export class Desk {
   }
   get ready() { return !!this.ctx.game.kit; }
   get part(): StoryPart { return this.ctx.game.need().part<StoryPart>('story'); }
+  /** Alles, worauf die Geschichte verweist: Fehlt hier ein Abschnitt, hält die Prüfung dessen Einträge für gelöscht. */
+  get facts(): Record<string, unknown> { const more = ['entities', 'cutscenes', 'creatures', 'classes', 'gear'].map((id) => [id, this.ctx.project.raw(id)]); return { regions: this.regions.data, quests: this.quests.data, dialogue: this.dialogue.data, campaign: this.campaign.data, ...Object.fromEntries(more) }; }
   get scene(): ScenePart { return this.ctx.game.need().part<ScenePart>('scene'); }
   private listOf(id: string): PickItem[] { return this.ctx.game.need().part<Scripting>('scripting').list(id).map((c) => ({ ...c })); }
 

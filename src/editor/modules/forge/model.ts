@@ -14,6 +14,9 @@ interface Home { section: 'abilities' | 'creatures' | 'gear' | 'classes'; table?
 const HOME: Record<KindId, Home> = { ability: { section: 'abilities', split: true }, creature: { section: 'creatures', split: true }, boss: { section: 'creatures', split: true }, effect: { section: 'classes', table: 'effects' }, status: { section: 'classes', table: 'statuses' }, kind: { section: 'classes', table: 'kinds' }, class: { section: 'classes', table: 'classes' }, spec: { section: 'classes', table: 'specs' }, talent: { section: 'classes', table: 'talents' }, boon: { section: 'classes', table: 'boons' }, synergy: { section: 'classes', table: 'synergies' }, companion: { section: 'classes', table: 'companions' }, summon: { section: 'classes', table: 'summons' }, rule: { section: 'classes', table: 'rules' }, weapon: { section: 'gear', table: 'weapons' }, item: { section: 'gear', table: 'items' }, legend: { section: 'gear', table: 'legends' }, set: { section: 'gear', table: 'sets' }, trait: { section: 'gear', table: 'traits' }, affix: { section: 'gear', table: 'affixes' }, special: { section: 'gear', table: 'specials' }, token: { section: 'gear', table: 'tokens' }, rarity: { section: 'gear', table: 'rarities' } };
 export const nameOfCard = (c: Card): string => String(c.name ?? c.item ?? c.label ?? '');
 
+/** Nennt dieser Wert irgendwo die Kennung? */
+const mentions = (v: unknown, id: string, depth = 0): boolean => (typeof v === 'string' ? v === id || v.endsWith(`:${id}`) : !!v && typeof v === 'object' && depth < 14 && Object.values(v).some((x) => mentions(x, id, depth + 1)));
+
 export class Desk {
   private readonly home: Record<Home['section'], Section<object>>;
   constructor(readonly ctx: Ctx) {
@@ -35,7 +38,25 @@ export class Desk {
   rule(k: string, v: number | null, label: string): void { this.home.classes.edit(`Kampfregeln: ${label}`, (d) => { const r = (d as ClassesData).rules; if (v === null) delete r[k]; else r[k] = v; }, `rule/${k}`); }
   /** Neuer Eintrag mit eigener Kennung */
   create(kind: KindId, card: Card): string { const taken = new Set((['ability', 'creature', 'effect', 'status', 'kind', 'class', 'spec', 'talent', 'boon', 'synergy', 'companion', 'summon', 'weapon', 'item', 'legend', 'set', 'trait', 'affix', 'special', 'token'] as KindId[]).flatMap((k) => this.tables(k, this.home[HOME[k].section].data).flatMap((t) => Object.keys(t)))), id = newId(nameOfCard(card) || 'neu', (x) => taken.has(x)); this.put(kind, id, card, `„${nameOfCard(card)}“ anlegen`); return id; }
+  private readonly stems = new Map<string, string>();
+  /** Was aus derselben Vorlage entstand und noch den alten Namen trägt („Glutaxt, Schlag 1“, „Ordan der Graue: Hieb“, das Fundstück), heißt nach dem Umbenennen mit. */
+  renamed(id: string, before: string, now: string): void {
+    const was = this.stems.get(id) ?? before; if (!was.trim() || !now.trim() || was === now) { if (was.trim()) this.stems.set(id, was); return; } this.stems.set(id, now);
+    const named = (c: Card) => { const n = nameOfCard(c); return n === was || n.startsWith(`${was}, `) || n.startsWith(`${was}: `); }, wearers = new Set(this.users(id).map((u) => u.id)), me = this.any(id);
+    /* Zusammen gehört, was diese Karte nennt oder was sie nennt; was noch ein anderer Eintrag benutzt, behält seinen Namen */
+    const parts = (kind: KindId) => this.own(kind).filter(([x, c]) => x !== id && named(c) && (wearers.has(x) || (me !== null && mentions(me, x) && this.users(x).every((u) => u.id === id || wearers.has(u.id))))).map(([x]) => x), todo = (['ability', 'item'] as const).map((kind) => ({ kind, ids: parts(kind) }));
+    for (const { kind, ids } of todo) if (ids.length) this.home[HOME[kind].section].edit(`Name „${now}“ übernehmen`, (d) => { for (const t of this.tables(kind, d)) for (const x of ids) if (t[x]) t[x]!.name = now + String(t[x]!.name).slice(was.length); }, `follow/${id}/${kind}`);
+  }
+  /** Karte zu einer eigenen Kennung, gleich welcher Art */ private any(id: string): Card | null { for (const k of Object.keys(HOME) as KindId[]) if (k !== 'rule') { const c = this.own(k).find(([x]) => x === id); if (c) return c[1]; } return null; }
   /** Wer verweist auf diesen Eintrag? */
-  users(id: string): string[] { const out: string[] = [], has = (v: unknown, depth = 0): boolean => (typeof v === 'string' ? v === id || v.endsWith(`:${id}`) : !!v && typeof v === 'object' && depth < 14 && Object.values(v).some((x) => has(x, depth + 1))); for (const k of Object.keys(HOME) as KindId[]) if (k !== 'boss' && k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && has(c)) out.push(nameOfCard(c)); return [...new Set(out)]; }
+  users(id: string): { kind: KindId; id: string; name: string }[] { const out: { kind: KindId; id: string; name: string }[] = []; for (const k of Object.keys(HOME) as KindId[]) if (k !== 'boss' && k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && mentions(c, id)) out.push({ kind: c.boss ? 'boss' : k, id: x, name: nameOfCard(c) }); return out; }
+  /** Was nur dieser Eintrag braucht und ohne ihn herumläge: Fundstück und Schläge einer Waffenart, Angriffe eines Gegners. Was sonst noch jemand nennt, gehört nicht dazu. */
+  belongings(id: string): { kind: 'ability' | 'item'; id: string; name: string }[] {
+    const set = new Set([id]), out: { kind: 'ability' | 'item'; id: string; name: string }[] = [], own = (['ability', 'item'] as const).flatMap((kind) => this.own(kind).filter(([x]) => this.isNew(x)).map(([x, c]) => ({ kind, id: x, card: c, name: nameOfCard(c) }))), rest = Object.entries(this.sections()).filter(([k]) => !(k in this.home)).map(([, d]) => d), alone = (x: string) => this.users(x).every((u) => set.has(u.id)) && !rest.some((d) => mentions(d, x));
+    for (let more = true; more;) { more = false; for (const e of own) { if (set.has(e.id) || !(e.kind === 'item' ? e.card.weapon === id : [...set].some((y) => mentions(this.any(y), e.id))) || !alone(e.id)) continue; set.add(e.id); out.push({ kind: e.kind, id: e.id, name: e.name }); more = true; } }
+    return out;
+  }
+  /** Löscht einen Eintrag samt dem, was nur zu ihm gehört, in einem Schritt */
+  remove(kind: KindId, id: string, label: string): void { const all = [{ kind, id }, ...this.belongings(id)]; this.ctx.history.batch(label, () => { for (const e of all) this.drop(e.kind, e.id, label); }); }
   sections(): Record<string, object> { return this.ctx.project.toJSON().sections as Record<string, object>; }
 }

@@ -25,6 +25,7 @@ export class Keys {
   /** Gewollt geteilt: Je nach Fenster und Auswahl tut die Taste etwas anderes. */
   shared(): string[][] { const real = new Set(this.clashes().map((l) => l[0])); return this.groups().map((l) => l.map((c) => c.id)).filter((l) => !real.has(l[0]!)); }
   handle = (e: KeyboardEvent): boolean => {
+    /* Ein offener Dialog hat das Wort: Dahinter soll keine Taste etwas auswählen oder löschen, das man gar nicht sieht. */ if (typeof document !== 'undefined' && document.querySelector?.('dialog:modal')) return false;
     const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug, statt im Feld zu landen. */ const done = !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'), settled = done && /^(Shift\+)?[A-Z]$/.test(k); if (plain && typing(e.target) && !settled) return false;
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;

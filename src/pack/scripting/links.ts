@@ -27,6 +27,7 @@ function checkForge(sections: Sections): Finding[] {
     if (v && typeof v === 'object' && depth < 16) for (const x of Object.values(v)) walk(x, what, depth + 1);
   };
   for (const [id, title] of Object.entries(FORGE)) for (const table of Object.values((sections[id] ?? {}) as Record<string, Record<string, Record<string, unknown>>>)) for (const [k, c] of Object.entries(table ?? {})) walk(c, `${title}, „${c?.name ?? c?.item ?? c?.label ?? k}“`, 0);
+  for (const d of Object.values(entries(sections, 'objects', 'objects')) as { name?: string; of?: string }[]) { const id = /^item:(x_[a-z0-9_]+)/.exec(d.of ?? '')?.[1]; if (id && !ids.has(id)) out.set(`objects/${d.of}`, { level: 'warn', text: `Werkstatt, „${d.name ?? id}“ gehört zu einem Gegenstand, den es im Projekt nicht mehr gibt.` }); }
   return [...out.values()];
 }
 

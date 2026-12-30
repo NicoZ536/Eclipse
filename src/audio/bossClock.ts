@@ -1,3 +1,4 @@
+import { bodyOf } from './wardens';
 import type { BossId } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
 import { BossBody } from './bossBody';
@@ -68,7 +69,7 @@ export class BossClock {
   }
   /** Schadensfenster: erst die Ursache, dann das Knie. */
   private fall(a: Actor, desk: Desk, say: (n: string, at?: Actor, o?: Partial<Cue>) => void) {
-    const c = this.cause, id = a.boss!.id, why = (this.now - c.at < 0.3 ? FALL[c.name] : undefined) ?? FALL[this.last] ?? DEFAULT_FALL[id]; c.name = ''; c.at = -9; this.open = true; this.warned = false; desk.stop('heart', 0.05);
+    const c = this.cause, id = a.boss!.id, why = (this.now - c.at < 0.3 ? FALL[c.name] : undefined) ?? FALL[this.last] ?? DEFAULT_FALL[bodyOf(id)]; c.name = ''; c.at = -9; this.open = true; this.warned = false; desk.stop('heart', 0.05);
     if (why) say(why, a, { id: 'fall', prio: PRIO.key }); say('stag_boss', a, { id: 'fall', when: why ? CLOCK.kneel : 0, db: why ? -2 : 0 }); desk.duck.trigger('expose');
   }
 

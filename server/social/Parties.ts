@@ -1,5 +1,5 @@
 import { randomInt, randomBytes } from 'node:crypto';
-import { DIFFICULTY_IDS, EXPEDITION_REGIONS, type CompanionId, type DifficultyId, type RegionId } from '../../src/contracts/ids';
+import { DIFFICULTY_IDS, EXPEDITION_REGIONS, isOwnRegion, type CompanionId, type DifficultyId, type RegionId } from '../../src/contracts/ids';
 import { LIMITS } from '../../src/contracts/net';
 import { SOCIAL, type Busy, type Invite, type Muster, type MusterMark, type PartyState, type SocialClientMsg, type SocialErrorCode, type Tint, type Whereabouts } from '../../src/contracts/social';
 import { asksDay } from '../../src/data/chain';
@@ -39,7 +39,7 @@ function goesAlone(e: Embark) {
   const l = [...e.asked], said = l.filter(([, v]) => v === false).map(([o]) => o.name), one = l.length === 1 ? l[0]! : null;
   if (one) return `${one[0].name} ${one[1] === false ? 'bleibt hier' : !one[0].online ? 'ist getrennt' : 'hat noch nicht geantwortet'}. Du brichst allein auf.`; if (!l.length) return 'Du brichst allein auf.'; return said.length === l.length ? 'Die anderen bleiben hier. Du brichst allein auf.' : 'Niemand hat zugesagt. Du brichst allein auf.';
 }
-export const isRegion = (v: unknown): v is RegionId => EXPEDITION_REGIONS.includes(v as RegionId); export const isDifficulty = (v: unknown): v is DifficultyId => DIFFICULTY_IDS.includes(v as DifficultyId);
+export const isRegion = (v: unknown): v is RegionId => EXPEDITION_REGIONS.includes(v as RegionId) || isOwnRegion(v); export const isDifficulty = (v: unknown): v is DifficultyId => DIFFICULTY_IDS.includes(v as DifficultyId);
 
 /** Gruppen: Einladen, Links, Aufbruch, Dazukommen, Tickets für die Übergabe einer allein begonnenen Mission. */
 export class Parties implements Tickets {

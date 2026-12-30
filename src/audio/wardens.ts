@@ -1,5 +1,5 @@
 /** Klangliche Verwandtschaft der Wärter hinter den vereisten Türen der Hauptleute und der Leute vom Nebelmeer: Jeder leiht sich vorerst Stimme und Körper eines vorhandenen Bosses. */
-import { CAPTAIN_IDS, SMITH_IDS, SEA_BOSS_IDS, WARDEN_IDS, type CaptainId, type SmithId, type SeaBossId, type WardenId } from '../contracts/ids';
+import { CAPTAIN_IDS, SMITH_IDS, SEA_BOSS_IDS, WARDEN_IDS, type BossId, type CaptainId, type SmithId, type SeaBossId, type WardenId } from '../contracts/ids';
 type Lender = WardenId | CaptainId | SmithId | SeaBossId | 'fleet_captain';
 /** Alle, die leihen; der Platz gibt jedem eine eigene Tonhöhe */ export const LENDERS: Lender[] = [...WARDEN_IDS, ...CAPTAIN_IDS, ...SMITH_IDS, ...SEA_BOSS_IDS, 'fleet_captain'];
 type Kin = 'fallen_guardian' | 'drowned_oracle' | 'ash_tyrant' | 'hollow_stag';
@@ -13,3 +13,9 @@ export const KIN: Record<Lender, Kin> = {
 };
 /** Eintrag je Wärter, abgeleitet vom Verwandten */
 export const byKin = <T>(of: (kin: Kin, id: Lender) => T) => Object.fromEntries(LENDERS.map((id) => [id, of(KIN[id], id)])) as Record<Lender, T>;
+
+/** Eigene Bosse aus dem Editor → Boss des Spiels, dessen Körper und Kampfplatz sie leihen (./standIns). */
+const BODY = new Map<string, BossId>();
+export const lendBody = (id: string, as: BossId): void => { BODY.set(id, as); };
+/** Schlüssel für alle Tabellen je Boss: Ein eigener Boss steht in keiner davon. */
+export const bodyOf = (id: BossId): BossId => BODY.get(id) ?? (id.startsWith('x_') ? 'fallen_guardian' : id);

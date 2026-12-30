@@ -1,3 +1,4 @@
+import { bodyOf } from './wardens';
 import './standIns';
 import type { GameSession, ScreenId } from '../contracts/app';
 import type { BossId, RegionId } from '../contracts/ids';
@@ -50,7 +51,7 @@ export class Score {
   readonly accents: Accents;
   constructor(private random: () => number = Math.random, length?: (name: string) => number) { this.accents = new Accents(length); }
   /** offene Segenswahl: Musik tritt zurück, der Zustand bleibt */ get choosing() { return this.talk !== null; }
-  get key() { return this.boss ? BOSS_KEY[this.boss.id] ?? /* gejagter Gegner ohne eigenes Stück */ KEY[this.place ?? 'hub'] : KEY[this.place ?? 'hub']; }
+  get key() { return this.boss ? BOSS_KEY[bodyOf(this.boss.id)] ?? /* gejagter Gegner ohne eigenes Stück */ KEY[this.place ?? 'hub'] : KEY[this.place ?? 'hub']; }
 
   reset() {
     this.state = 'menu'; this.pending = null; this.since = this.hit = this.wave = this.calmFrom = this.lowFrom = this.near = this.fellAt = this.clearedAt = this.hushTo = this.worldTo = -99; this.at = 0; this.spent = this.over = false; this.musicTo = Infinity;

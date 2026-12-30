@@ -264,8 +264,9 @@ export class App implements AppApi {
   /** Gemeinsame Welt, die hinter dem Film zum Aufbruch entsteht */ private bound: ClientSession | null = null;
   // ---- Merker der einmaligen Filme
   /** Gesehen, aber noch nicht im Spielstand: Während einer gemeinsamen Mission führt ihn der Server. */ private watched = new Map<string, Set<LateFilmId>>();
+  /** Eigener Film aus dem Editor, der vor diesem Gebiet läuft; setzt das Inhaltspaket (pack/motion/cues) */ ownDepart: ((region: RegionId, seen: (id: string) => boolean) => FilmId | null) | null = null;
   private readonly seen = (id: LateFilmId) => !!this.watched.get(this.profile.activeCharacter ?? '')?.has(id);
-  private filmed(id: FilmId) { if (!isLate(id)) return; const who = this.profile.activeCharacter ?? '', l = this.watched.get(who) ?? new Set(); this.watched.set(who, l.add(id)); this.noteFilms(); }
+  private filmed(id: FilmId) { if (!isLate(id) && !id.startsWith('x_')) return; const who = this.profile.activeCharacter ?? '', l = this.watched.get(who) ?? new Set(); this.watched.set(who, l.add(id as LateFilmId)); this.noteFilms(); }
   /** Trägt sie ein, sobald der Spielstand wieder diesem Gerät gehört. */
   private noteFilms() {
     const who = this.profile.activeCharacter ?? '', l = this.watched.get(who); if (!l || this.line.seated || this.awaiting || this.owed || this.behind || this.wearing) return;
@@ -273,7 +274,7 @@ export class App implements AppApi {
   }
   /** Film zum Aufbruch: allein mit der Gruppe aus der Zuflucht, gemeinsam mit allen, die der Server ansagt */
   private departDue(spec: MapSpec, s: GameSession | null): FilmDue | null {
-    const id = this.prolog && departFilm(this.profile, spec, this.seen), crew = id && (s instanceof ClientSession ? s.crew && castOfCrew(s.crew) : this.session && partyOf(this.session)); return id && crew ? { id, cast: crew } : null;
+    const own = () => (s instanceof ClientSession ? this.ownDepart?.(spec.regionId, (x) => this.seen(x as LateFilmId)) ?? null : null) /* allein läuft er nach der Ankunft (cues) */, id = this.prolog && (departFilm(this.profile, spec, this.seen) ?? own()), crew = id && (s instanceof ClientSession ? s.crew && castOfCrew(s.crew) : this.session && partyOf(this.session)); return id && crew ? { id, cast: crew } : null;
   }
   private enterWorld(view: LoadView, make: () => GameSession, room: ClientSession | null = null, spec?: MapSpec) {
     const home = view.place === 'hub' && !view.why, kater = home && !this.closing && this.prolog ? homeFilm(this.profile, this.session, this.seen) : null, cast = kater && partyOf(this.session!), due = home ? this.closing ?? (kater && cast ? { id: kater, cast } : null) : room ? this.departDue(room.state.spec, room) : spec ? this.departDue(spec, null) : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor, auch wenn hier noch der Film läuft
