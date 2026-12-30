@@ -12,15 +12,16 @@ export interface Happening { /** Schritt der Simulation */ t: number; k: Kind; t
 export interface Mark { t: number; why: 'fault' | 'hand' | 'guard'; text: string; stack?: string }
 /** Befehl des Spielers, der vor diesem Schritt ankam */ export interface Order { t: number; c: GameCommand }
 /** Befehl des Editors, der die Welt veränderte */ export interface Tool { t: number; id: string; args: unknown[] }
+/** Eingriff von außen (Feld, Ziehen, Eingriff im Gameplay-Fenster): der ganze Stand der Welt vor diesem Schritt und die Schalter, die dann gelten */ export interface Patch { t: number; sim: unknown; mode?: unknown }
 /** Wer mitspielt: einmal je Figur */ export interface Cast { name: string; kind: string; def: string; team: string; r: number; hp: number }
 /** Orte aller Figuren zu einem Schritt: Kennung, x, z, Blick, Leben */ export interface Frame { t: number; a: number[] }
 export const FRAME_WIDTH = 5, FRAME_EVERY = 6;
-export interface Origin { start: Start; spec: MapSpec; /** Spielstand des Sandkastens beim Betreten */ profile: unknown; /** Projektabschnitte, die galten */ project: Record<string, unknown>; hero: { id: number; name: string; cls: string; level: number }; /** Die Szene begann nicht von vorn, sondern mit einem geladenen Testzustand: dessen Schritt und Inhalt */ base?: { t: number; file: unknown } }
+export interface Origin { start: Start; spec: MapSpec; /** Spielstand des Sandkastens beim Betreten */ profile: unknown; /** Projektabschnitte, die galten */ project: Record<string, unknown>; hero: { id: number; name: string; cls: string; level: number }; /** Die Szene begann nicht von vorn, sondern mit einem geladenen Testzustand: dessen Schritt und Inhalt */ base?: { t: number; file: unknown }; /** dauerhafte Eingriffe, die von Anfang an galten */ mode?: unknown }
 export interface Circumstance { build: string; browser: string; screen: string; gpu: string; at: number }
 export interface TapeFile {
   app: 'eclipse-recording'; format: 1; name: string; note: string; place: string; origin: Origin; made: Circumstance;
   ticks: number; /** Ereignisse und Orte liegen erst ab hier vor */ from: number;
-  inputs: number[][]; prints: string; orders: Order[]; tools: Tool[]; events: Happening[]; frames: Frame[]; cast: Record<string, Cast>; marks: Mark[]; /** JPEG als Daten-URL */ picture?: string; logs?: { at: number; level: string; from: string; text: string; count: number }[];
+  inputs: number[][]; prints: string; orders: Order[]; tools: Tool[]; patches?: Patch[]; events: Happening[]; frames: Frame[]; cast: Record<string, Cast>; marks: Mark[]; /** JPEG als Daten-URL */ picture?: string; logs?: { at: number; level: string; from: string; text: string; count: number }[];
 }
 
 // ---------------------------------------------------------------- Quersumme
@@ -49,7 +50,7 @@ const STEP = 4096;
 /** Länger als zwei Stunden nimmt ein Band nicht auf. */ export const LONGEST = 2 * 3600 * 60;
 export class Tape {
   name = ''; note = ''; place = ''; ticks = 0; /** Ereignisse ab hier */ from = 0;
-  orders: Order[] = []; tools: Tool[] = []; events: Happening[] = []; frames: Frame[] = []; cast: Record<string, Cast> = {}; marks: Mark[] = []; picture?: string; logs: NonNullable<TapeFile['logs']> = [];
+  orders: Order[] = []; tools: Tool[] = []; patches: Patch[] = []; events: Happening[] = []; frames: Frame[] = []; cast: Record<string, Cast> = {}; marks: Mark[] = []; picture?: string; logs: NonNullable<TapeFile['logs']> = [];
   /** Bis zu diesem Schritt sind Ereignisse aus einer Wiedergabe nachgetragen; null = die Aufnahme bringt eigene mit */ filled: number | null = null;
   private move = new Float64Array(STEP * 4); private keys = new Float64Array(STEP * 2); private sums = new Uint16Array((STEP + 1) * PARTS.length);
   constructor(readonly origin: Origin, public made: Circumstance) {}
@@ -82,7 +83,7 @@ export class Tape {
   }
 
   /** Spult auf den Stand nach Schritt `t` zurück; was danach kam, ist nie geschehen. */
-  rewind(t: number) { this.ticks = t; const keep = <T extends { t: number }>(l: T[], last: number) => l.filter((x) => x.t <= last); this.orders = keep(this.orders, t); this.tools = keep(this.tools, t); this.events = keep(this.events, t); this.frames = keep(this.frames, t); this.marks = keep(this.marks, t); this.from = Math.min(this.from, t); }
+  rewind(t: number) { this.ticks = t; const keep = <T extends { t: number }>(l: T[], last: number) => l.filter((x) => x.t <= last); this.orders = keep(this.orders, t); this.tools = keep(this.tools, t); this.patches = keep(this.patches, t); this.events = keep(this.events, t); this.frames = keep(this.frames, t); this.marks = keep(this.marks, t); this.from = Math.min(this.from, t); }
 
   toFile(from = this.from): TapeFile {
     const inputs: number[][] = []; let last: number[] | null = null;
@@ -91,7 +92,7 @@ export class Tape {
       if (last && last[1] === m[a] && last[2] === m[a + 1] && last[3] === m[a + 2] && last[4] === m[a + 3] && last[5] === k[b] && last[6] === k[b + 1]) last[0]!++; else inputs.push((last = [1, m[a]!, m[a + 1]!, m[a + 2]!, m[a + 3]!, k[b]!, k[b + 1]!]));
     }
     const since = <T extends { t: number }>(l: T[]) => l.filter((x) => x.t >= from);
-    return structuredClone({ app: 'eclipse-recording', format: 1, name: this.name, note: this.note, place: this.place, origin: this.origin, made: this.made, ticks: this.ticks, from: Math.max(from, this.from), inputs, prints: pack(this.sums.subarray(0, (this.ticks + 1) * PARTS.length)), orders: this.orders, tools: this.tools, events: since(this.events), frames: since(this.frames), cast: this.cast, marks: since(this.marks), ...(this.picture ? { picture: this.picture } : {}), logs: this.logs } satisfies TapeFile);
+    return structuredClone({ app: 'eclipse-recording', format: 1, name: this.name, note: this.note, place: this.place, origin: this.origin, made: this.made, ticks: this.ticks, from: Math.max(from, this.from), inputs, prints: pack(this.sums.subarray(0, (this.ticks + 1) * PARTS.length)), orders: this.orders, tools: this.tools, ...(this.patches.length ? { patches: this.patches } : {}), events: since(this.events), frames: since(this.frames), cast: this.cast, marks: since(this.marks), ...(this.picture ? { picture: this.picture } : {}), logs: this.logs } satisfies TapeFile);
   }
   static fromFile(raw: unknown): Tape {
     const f = raw as Partial<TapeFile> | null, bad = (why: string): never => { throw new Error(`Diese Aufzeichnung ist unbrauchbar: ${why}`); };
@@ -101,7 +102,7 @@ export class Tape {
     for (const r of f.inputs) { if (!Array.isArray(r) || r.length !== 7 || !r.every((v) => typeof v === 'number' && Number.isFinite(v))) return bad('Eine Eingabe ist beschädigt.'); for (let i = 0; i < r[0]! && n < f.ticks!; i++, n++) { t.move.set([r[1]!, r[2]!, r[3]!, r[4]!], n * 4); t.keys.set([r[5]!, r[6]!], n * 2); } }
     if (n !== f.ticks) return bad('Es fehlen Eingaben.'); const sums = unpack(f.prints); if (sums.length < (n + 1) * PARTS.length) return bad('Es fehlen Prüfwerte.'); t.sums.set(sums.subarray(0, (n + 1) * PARTS.length)); t.ticks = n; t.from = Number(f.from) || 0;
     const list = <T extends { t: number }>(l: unknown): T[] => (Array.isArray(l) ? l.filter((x): x is T => !!x && typeof x.t === 'number') : []);
-    t.name = String(f.name ?? ''); t.note = String(f.note ?? ''); t.place = String(f.place ?? ''); t.orders = list(f.orders); t.tools = list(f.tools); t.events = list<Happening>(f.events).filter((e) => e.k in KINDS); t.frames = list<Frame>(f.frames).filter((x) => Array.isArray(x.a)); t.marks = list(f.marks); t.cast = f.cast && typeof f.cast === 'object' ? f.cast : {}; t.logs = Array.isArray(f.logs) ? f.logs : [];
+    t.name = String(f.name ?? ''); t.note = String(f.note ?? ''); t.place = String(f.place ?? ''); t.orders = list(f.orders); t.tools = list(f.tools); t.patches = list<Patch>(f.patches).filter((x) => { const g = (x.sim as { graph?: { nodes?: unknown }; nav?: unknown } | null)?.graph; return Array.isArray(g?.nodes) && !!(x.sim as { nav?: unknown }).nav; }); t.events = list<Happening>(f.events).filter((e) => e.k in KINDS); t.frames = list<Frame>(f.frames).filter((x) => Array.isArray(x.a)); t.marks = list(f.marks); t.cast = f.cast && typeof f.cast === 'object' ? f.cast : {}; t.logs = Array.isArray(f.logs) ? f.logs : [];
     if (typeof f.picture === 'string' && f.picture.startsWith('data:image/')) t.picture = f.picture; return t;
   }
 }

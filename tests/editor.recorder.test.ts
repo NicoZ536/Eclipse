@@ -7,6 +7,8 @@ import { PARTS, Tape, print, timeText } from '../src/editor/modules/recorder/tap
 import { Watcher, valueAt } from '../src/editor/modules/recorder/watch';
 import { Guards, isMissing } from '../src/editor/modules/recorder/guards';
 import { OUTSIDE, within } from '../src/editor/modules/recorder/deck';
+import { Recorder } from '../src/editor/modules/states/game/trace';
+import { type SimPack, putSim } from '../src/editor/modules/states/game/sim';
 import { readFile, reportHtml } from '../src/editor/modules/recorder/report';
 
 const seed = (w: World) => (w.rng as unknown as { s: number }).s, made = { build: 'x', browser: 'b', screen: 's', gpu: 'g', at: 0 };
@@ -46,6 +48,20 @@ describe('Wächter', () => {
     const at = { x: p.x, z: p.z }; Object.assign(p, wall); look(4); expect(got).toEqual([]); look(1); expect(got).toEqual(['wall']); Object.assign(p, at); look(1); p.x = -5; look(1); expect(got).toContain('outside'); Object.assign(p, at); p.hp = NaN; look(1); expect(got).toContain('nan'); p.hp = 10; e.mem.alert = true; e.action = null; look(70); expect(got.filter((x) => x === 'still')).toHaveLength(1);
   });
   it('erkennen fehlende Dateien an der Meldung', () => { for (const t of ['Audio fehlt: a.mp3 Error', 'Klang fehlt im Verzeichnis: x', 'Modelldatei a passt nicht, es bleibt', 'Datei fehlt: http://x/y.png']) expect(isMissing(t), t).toBe(true); expect(isMissing('Alles gut')).toBe(false); });
+});
+describe('Eingriffe von Hand', () => {
+  it('stehen als Stand im Band und laufen nach, auch aus einer Datei und mitten im Kampf', () => {
+    const { w, p } = fresh(), rec = new Recorder(w), tape = new Tape({ start: { place: 'run', region: 'woods', seed: 9 }, spec: w.state.spec, profile: null, project: {}, hero: { id: p.id, name: p.name, cls: 'guardian', level: 1 } }, made), skip = new Set<number>(); tape.begin(w.state, seed(w));
+    for (let t = 1; t <= 900; t++) {
+      if (t === 40) for (const x of [3, 5]) w.spawnEnemy('lost', p.x + x, p.z, { level: 1, roomId: 0 }); if (t === 300) { p.hp = 77; p.stats.moveSpeed = 9; } if (t === 450) { const foe = w.state.actors.find((a) => a.kind === 'enemy' && !a.dead)!; foe.x = foe.px = p.x + 2; foe.z = foe.pz = p.z; }
+      act(w, p, true, false, false, skip); rec.before(); if (rec.patch) tape.patches.push({ t, sim: structuredClone(rec.patch) }); w.step(); rec.after(); tape.step(w.inputs.get(p.id)!, w.state, seed(w)); w.drain();
+    }
+    expect(tape.patches.map((x) => x.t)).toEqual(expect.arrayContaining([40, 300, 450]));
+    const back = Tape.fromFile(JSON.parse(JSON.stringify(tape.toFile()))), again = fresh(), off: number[] = [];
+    for (let t = 1; t <= back.ticks; t++) { const cut = within(back.patches, t)[0]; if (cut) putSim(again.w, cut.sim as SimPack); again.w.inputs.set(again.p.id, back.input(t)); again.w.step(); again.w.drain(); if (back.differs(t, again.w.state, seed(again.w)).length) off.push(t); }
+    expect(off).toEqual([]); expect(again.w.actor(p.id)!.stats.moveSpeed).toBe(9);
+  });
+  it('kommen aus einer beschädigten Datei nicht in die Welt', () => { const { w, p } = fresh(), tape = new Tape({ start: { place: 'hub' }, spec: w.state.spec, profile: null, project: {}, hero: { id: p.id, name: '', cls: 'guardian', level: 1 } }, made); tape.begin(w.state, 1); const f = { ...tape.toFile(), patches: [{ t: 1 }, { t: 2, sim: 5 }, { t: 3, sim: { graph: {} } }, null] }; expect(Tape.fromFile(f).patches).toEqual([]); });
 });
 describe('Wiederholte Befehle', () => {
   it('fassen nur die Welt an, nie Gesichertes oder die Bedienung', () => {
