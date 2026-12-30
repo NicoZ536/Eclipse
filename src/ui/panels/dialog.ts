@@ -1,3 +1,4 @@
+import { figureOf, npcById } from '../../data/npcs/book';
 import type { Element } from '../../contracts/ids';
 import { ELEMENTS, RARITY_COLOR, RARITY_NAME, RESOURCE_IDS, RESOURCE_NAME, type ResourceId } from '../../contracts/ids';
 import type { BoonDef } from '../../contracts/defs';
@@ -136,7 +137,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   /** schlichter Knopf für Antworten ohne Inhalt: gehen, einstecken, neu würfeln */
   const plain = (o: DialogOption, cls = ''): HTMLElement => { const b: HTMLElement = h('button.btn.quiet', { type: 'button', 'data-option': o.id, class: cls, disabled: o.disabled, onclick: onPick(o, () => b) }, h('span', o.label.replace(/\.$/, ''))); choices.push({ option: o, el: b }); return b; };
   const build = (): HTMLElement => {
-    const glyph = speakerGlyph(bargain ? spec.title : spec.speaker ?? spec.title, spec.kind), seal = () => h('span.dlg-seal', h('i.dlg-seal-rays'), engraved(glyph)), paper = () => h('div.talk-scroll.scroll', { 'data-keep': 'text', tabindex: spec.kind === 'lore' ? '0' : undefined }, text);
+    const glyph = speakerGlyph(bargain ? spec.title : /* eigene Bewohner tragen das Zeichen ihrer Gestalt */ (spec.who && figureOf(spec.who) !== spec.who ? npcById(figureOf(spec.who))?.name : undefined) ?? spec.speaker ?? spec.title, spec.kind), seal = () => h('span.dlg-seal', h('i.dlg-seal-rays'), engraved(glyph)), paper = () => h('div.talk-scroll.scroll', { 'data-keep': 'text', tabindex: spec.kind === 'lore' ? '0' : undefined }, text);
     const twice = !spec.speaker || spec.title.toLowerCase().includes(spec.speaker.toLowerCase());
     switch (spec.kind) {
       case 'boon': { const { cards, rest } = splitBoonOptions(spec.options);

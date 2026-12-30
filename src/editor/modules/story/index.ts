@@ -25,7 +25,8 @@ type Full = Piece & { open?(id: string): void; resize?(): void; /** legt Neues a
 
 export default { id: 'story', title: 'Welt und Geschichte', setup(ctx) {
   const desk = new Desk(ctx); let open: ((tab: Tab, id?: string) => Full) | null = null, wish: { tab: Tab; id?: string } | null = null;
-  desk.go = (tab, id) => { wish = { tab, id }; ctx.dock.open('story'); if (open) { open(tab, id); wish = null; } };
+  /** In schmalen Anordnungen bekommt das Fenster beim Öffnen die ganze Fläche; wer es verkleinert, behält es klein */ let grown = false, declined = false; const roomy = () => { const w = document.querySelector('[data-panel=story]')?.clientWidth ?? 0; if (declined || !w || w >= 1040 || ctx.dock.big === 'story') return; grown = true; ctx.dock.maximize('story'); };
+  desk.go = (tab, id) => { wish = { tab, id }; ctx.dock.open('story'); roomy(); if (open) { open(tab, id); wish = null; } };
   const need = (tab: Tab) => { desk.go(tab); return open!(tab); }, text = (name: string, options: () => string[]) => ({ name, type: 'string' as const, options, optional: true });
   const commands: Command[] = [
     { id: 'story.open', title: 'Welt und Geschichte öffnen', group: 'Geschichte', args: [text('reiter', () => TABS.map((t) => t[0])), text('eintrag', () => [])], run: (tab?: string, id?: string) => desk.go((TABS.find((t) => t[0] === tab)?.[0] ?? 'map'), id) },
@@ -36,7 +37,7 @@ export default { id: 'story', title: 'Welt und Geschichte', setup(ctx) {
   links(desk);
 
   return { commands, panels: [{ id: 'story', title: 'Welt und Geschichte', icon: 'world', group: 'create', home: 'center', tall: true, min: { w: 640, h: 360 }, mount(host, view) {
-    host.classList.add('wg'); const nav = h('nav.wg-nav', { role: 'tablist', 'aria-label': 'Bereiche' }), box = h('div.wg-main'), made = new Map<Tab, Full>(); let at: Tab = 'map';
+    host.classList.add('wg'); view.onResize(() => { if (grown && view.visible && ctx.dock.big !== 'story' && ctx.dock.isOpen('story')) { grown = false; declined = true; } }); const nav = h('nav.wg-nav', { role: 'tablist', 'aria-label': 'Bereiche' }), box = h('div.wg-main'), made = new Map<Tab, Full>(); let at: Tab = 'map';
     const make = (tab: Tab): Full => { switch (tab) {
       case 'map': { const c = campaignTab(desk); c.link(() => get('regions').add?.(), async (r) => ((await get('quests').add?.(r)) as string | null | undefined) ?? null); return c; } case 'regions': return regionsTab(desk); case 'quests': return questsTab(desk); case 'talks': return talksTab(desk);
       case 'people': { const p = peopleTab(desk); p.onTalk((who) => void get('talks').add?.(who)); return p; } case 'shops': return shopsTab(desk); case 'papers': return papersTab(desk); case 'home': return homeTab(desk); } }, get = (tab: Tab): Full => { let p = made.get(tab); if (!p) made.set(tab, (p = make(tab))); return p; };

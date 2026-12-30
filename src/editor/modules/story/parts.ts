@@ -32,7 +32,7 @@ function row(desk: Desk, it: Item, key: string): Piece {
     case 'sel': c = select(it.options, it.get, it.set, it.label, key); break;
     case 'el': c = it.piece; tall = it.tall !== false; break;
   }
-  const el = h('div.ed-field', { class: tall ? 'tall' : '', 'data-key': it.key ?? it.label }, label, c.el), r = it.reset, mark = () => { if (r) el.classList.toggle('mod', r.on()); }; if (r) el.append(iconButton('undo', `${it.label}: zurück zum Wert des Spiels`, () => r.run(), { cls: 'small back' })); mark(); return { el, refresh: () => { c.refresh(); mark(); } };
+  const el = h('div.ed-field', { class: tall ? 'tall' : '', 'data-key': it.label }, label, c.el), r = it.reset, mark = () => { if (r) el.classList.toggle('mod', r.on()); }; if (r) el.append(iconButton('undo', `${it.label}: zurück zum Wert des Spiels`, () => r.run(), { cls: 'small back' })); mark(); return { el, refresh: () => { c.refresh(); mark(); } };
 }
 export function pick(desk: Desk, items: List | (() => PickItem[]), get: () => string, set: (v: string) => void, label: string, key = `p${nr++}`, empty = 'wähle …'): Control { const l = typeof items === 'string' ? () => desk.items(items) : items, c = pickInput({ items: l, get, set, label, empty, placeholder: `${label} suchen …` }); (c.el.matches('button') ? c.el : c.el.querySelector('button') ?? c.el).dataset.f = key; return c; }
 export function select(options: Options, get: () => string, set: (v: string) => void, label: string, key = `s${nr++}`): Control { const c = selectInput(options.map(([value, text]) => ({ value, label: text })), get, set, label); c.el.dataset.f = key; return c; }

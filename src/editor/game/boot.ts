@@ -11,7 +11,8 @@ import { createFilm } from '../../app/film';
 import { createAudio } from '../../audio/Audio';
 import type { DifficultyId, RegionId } from '../../contracts/ids';
 import type { MapSpec, QuestSpec, SimEvent } from '../../contracts/sim';
-import { NPCS } from '../../data/npcs';
+import '../../data/npcs';
+import { npcById } from '../../data/npcs/book';
 import { emptyInput, type World } from '../../sim/World';
 import { createInput } from '../../input/Input';
 import { watchViewport } from '../../input/viewport';
@@ -61,7 +62,7 @@ async function boot(): Promise<Kit> {
     on(type, fn) { let l = ears.get(type); if (!l) ears.set(type, (l = new Set())); l.add(fn as never); return () => { l.delete(fn as never); }; },
     emit(type, e) { const l = ears.get(type); if (l) for (const fn of [...l]) { try { (fn as (e: unknown) => void)(e); } catch (x) { console.error(`Editor, Ereignis ${type}`, x); } } },
     get pack() { return pack; }, mapEdits: new Map(), inputFilter: null,
-    folk: (id) => NPCS.find((n) => n.id === id)?.name,
+    folk: (id) => npcById(id)?.name,
     get catalog() { if (!catalog || listed !== stock.stamp) { catalog = createCatalog(); listed = stock.stamp; } return catalog; },
     where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.door ? { door: s.door } : {}), ...(s.quest ? { quest: s.quest.id } : {}) }; },
     async start(s) {

@@ -53,6 +53,20 @@ export const WAYS: readonly Way[] = [
     { title: 'Noch einmal ansehen', text: 'Die Aufzeichnung ist schon gewählt. „Im Spiel abspielen“ lässt die Szene Schritt für Schritt genau so noch einmal ablaufen.', at: '[data-panel=recorder] .rc-transport' },
     { title: 'Prüfung daraus machen', text: 'Im Menü mit den drei Punkten wird aus der Aufzeichnung ein Bericht, eine Datei oder eine Prüfung, die sich beliebig oft wiederholen lässt.', at: '[data-panel=recorder] .ed-bar-row .ed-ib' },
   ] },
+  { id: 'region', title: 'Neues Gebiet', icon: 'world', note: 'Karte zeichnen oder würfeln, Gegner und Boss wählen, hineingehen', layout: 'story', panel: 'story', words: 'region level karte zeichnen welt gebiet', begin: async (ctx) => { await ctx.game.ready(); ctx.game.mode = 'edit'; await run(ctx, 'story.open', 'regions'); }, steps: [
+    { title: 'Anfang wählen', text: '„Neues Gebiet“ zeigt Vorlagen. „Weg mit Lichtungen“ ist gleich spielbar, „Gewürfelte Karte“ ist bei jedem Besuch anders.', at: '[data-panel=story] .wg-find .ed-btn', watch: changed('regions') },
+    { title: 'Zeichnen', text: 'Links stehen die Werkzeuge: Raum, Weg, Boden, Hindernis, Bewuchs. Rot leuchtet, was man vom Start aus nicht erreicht.', at: '[data-panel=story] .wp-tools' },
+    { title: 'Gegner und Reisekarte', text: '„Fertig gezeichnet“ führt zu den Angaben: Name, Gegner, Boss, Platz auf der Reisekarte und was es öffnet.', at: '[data-panel=story] .wg-head' }, { ...play, text: '„Ausprobieren“ startet das Gebiet, dann steuern Maus und Tasten den Helden. F5 wechselt zurück.' }, save,
+  ] },
+  { id: 'quest', title: 'Auftrag schreiben', icon: 'check', note: 'Schritte, Entscheidungen und Lohn, sofort spielbar', layout: 'story', panel: 'story', words: 'quest mission geschichte entscheidung', begin: async (ctx) => { await ctx.game.ready(); ctx.game.mode = 'edit'; await run(ctx, 'story.open', 'quests'); }, steps: [
+    { title: 'Anfang wählen', text: '„Neuer Auftrag“ zeigt Vorlagen. Jede ist ein fertiger kleiner Auftrag, den du umbaust.', at: '[data-panel=story] .wg-find .ed-btn', watch: changed('quests') },
+    { title: 'Schritte', text: 'Klicke einen Schritt an, um ihn zu ändern. Das Plus dazwischen fügt einen ein, Ziehen ordnet um.', at: '[data-panel=story] .wg-chain' },
+    { title: 'Wie es weitergeht', text: 'Jeder Schritt kann verzweigen, eine Bedingung haben und etwas bewirken. „Ab hier spielen“ springt gleich dorthin.', at: '[data-panel=story] .wg-stepform' }, { ...play }, save,
+  ] },
+  { id: 'talk', title: 'Gespräch schreiben', icon: 'person', note: 'Sätze und Antworten verbinden und im Spiel ansehen', layout: 'story', panel: 'story', words: 'dialog bewohner npc reden', begin: async (ctx) => { await ctx.game.ready(); ctx.game.mode = 'edit'; await run(ctx, 'story.open', 'talks'); }, steps: [
+    { title: 'Anfang wählen', text: 'Öffne links ein Gespräch des Spiels oder lege ein neues an.', at: '[data-panel=story] .wg-side' }, { title: 'Verbinden', text: 'Ziehe von einer Antwort zu einem Satz. Ins Leere gezogen entsteht ein neuer.', at: '[data-panel=story] .wt-stage', watch: changed('dialogue') },
+    { title: 'Ansehen', text: '„Im Spiel ansehen“ führt das Gespräch genau so vor, wie es später erscheint.', at: '[data-panel=story] .wg-head' }, save,
+  ] },
   { id: 'motion', title: 'Bewegung ändern', icon: 'animation', note: 'Animationen ansehen und anpassen', layout: 'motion', panel: 'animation', words: 'animation keyframe', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('animation'); }, steps: [
     { title: 'Bewegung wählen', text: 'Klappe links eine Figur auf und klicke eine Bewegung an, oder nimm „Held ansehen“. Sie läuft dann im Bild.', at: '[data-panel=animation]', watch: () => lane('animation') },
     { title: 'Gelenk ziehen', text: 'Klicke im Bild ein Gelenk an und ziehe an den Ringen. Der Editor setzt dabei von selbst ein Schlüsselbild an der Marke.', at: 'game', watch: changed('clips') }, { title: 'Abspielen', text: 'Die Leertaste spielt ab und hält an. C zeigt statt der Zeitleiste die Kurven.', at: '[data-panel=animation] .tl', keys: 'Leertaste' }, save,
