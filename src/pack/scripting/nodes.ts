@@ -2,6 +2,7 @@
  * Alle Bausteine der visuellen Skripte. Eine neue Art entsteht hier und nur hier: Anschlüsse, Beschreibung und Wirkung stehen zusammen in einem Eintrag.
  * Der Editor zeichnet daraus Liste und Bedienfelder, das Spiel führt sie aus (./run). Alles muss auf jedem Gerät dasselbe ergeben: Zufall nur aus `w.rng`, keine Uhr, kein DOM.
  */
+import { beginRest } from './rest';
 import { ELEMENTS, RESOURCE_IDS, type AnimClip, type EliteModId, type EnemyId, type Rarity, type ResourceId, type StatusId, type Element } from '../../contracts/ids';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { rollItem } from '../../sim/loot';
@@ -173,7 +174,7 @@ const SHOW: NodeDef[] = [
   { type: 'hint', title: 'Hinweis', group: 'show', hint: 'Kurze Meldung am Bildrand', words: 'nachricht text toast', in: [IN, who('who', 'Wem', 'players'), text('text', 'Text', 'Etwas ist geschehen.', { long: true }), pick('tone', 'Ton', 'info', [['info', 'neutral'], ['good', 'gut'], ['bad', 'schlecht'], ['epic', 'feierlich']])], out: [OUT], run: (r) => { for (const p of heroes(r)) r.w.toast(p.id, r.text('text'), r.text('tone') as 'info'); return 'out'; } },
   { type: 'bark', title: 'Zuruf', group: 'show', hint: 'Sprechblase über einem Wesen', words: 'sprechblase sagen rufen', in: [IN, who('who', 'Wer', 'trigger'), text('text', 'Text', 'Hierher!')], out: [OUT], run: (r) => { for (const a of r.actors('who')) r.w.emit({ type: 'bark', actorId: a.id, text: r.text('text') }); return 'out'; } },
   { type: 'ping', title: 'Ort zeigen', group: 'show', hint: 'Markiert einen Ort für alle', words: 'marke wegweiser', in: [IN, where()], out: [OUT], run: (r) => { const s = r.spot('at'), p = r.w.players[0]; if (s && p) r.w.emit({ type: 'ping', playerId: p.id, x: s.x, z: s.z }); return 'out'; } },
-  { type: 'film', title: 'Filmszene', group: 'show', hint: 'Spielt einen Film des Spiels oder einen eigenen aus dem Cutscene Editor. Allein ruht das Spiel so lange.', words: 'cutscene zwischensequenz', in: [IN, text('film', 'Film', '', { list: 'films' })], out: [OUT], run: (r) => { if (r.text('film')) r.w.emit({ type: 'script', what: 'film', name: r.text('film') }); return 'out'; } },
+  { type: 'film', title: 'Filmszene', group: 'show', hint: 'Spielt einen Film des Spiels oder einen eigenen aus dem Cutscene Editor. Das Spiel ruht so lange, in der Gruppe für alle.', words: 'cutscene zwischensequenz', in: [IN, text('film', 'Film', '', { list: 'films' })], out: [OUT], run: (r) => { const film = r.text('film'); if (film) { r.w.emit({ type: 'script', what: 'film', name: film }); beginRest(r.w, r.w.mem.skripte, film); } return 'out'; } },
 ];
 
 const REWARD: NodeDef[] = [

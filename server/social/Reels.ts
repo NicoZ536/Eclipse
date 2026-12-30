@@ -6,7 +6,7 @@ import type { Party } from './Parties';
 interface Seat { on: FilmAt; skip: boolean; sent: string }
 /** Eine Vorführung: ein Film, den Mitglieder einer Gruppe zugleich sehen. Zeiten in ms der inneren Uhr, 0 = noch nicht. */
 interface Reel { film: string; seats: Map<Person, Seat>; openAt: number; /** seit wann der Erste beginnen könnte */ readyAt: number; goAt: number; /** seit wann der Erste am Ende wartet */ endAt: number; /** wer schon erfuhr, dass auf ihn gewartet wird */ told: Set<Person> }
-const AT: readonly FilmAt[] = ['soon', 'load', 'ready', 'run', 'end', 'away', 'out'], FILM = /^[a-z_]{2,24}$/, s = (sec: number) => sec * 1000;
+const AT: readonly FilmAt[] = ['soon', 'load', 'ready', 'run', 'end', 'away', 'out'], FILM = /^[a-z0-9_]{2,40}$/, s = (sec: number) => sec * 1000;
 /** Sieht zu und zählt mit */ const watches = (x: Seat) => x.on !== 'soon' && x.on !== 'away';
 
 /** Gemeinsame Filme der Gruppen: beginnen, wenn alle geladen haben, enden, wenn alle es wollen. Wer nicht zusieht, getrennt ist oder geht, zählt nicht. */
@@ -17,7 +17,7 @@ export class Reels {
 
   /** Jede Meldung nennt den ganzen Stand des Geräts; darum darf sie sich wiederholen und nach einer Unterbrechung neu beginnen. */
   tell(p: Person, m: Extract<SocialClientMsg, { t: 'film' }>) {
-    const party = p.party, on = AT.find((x) => x === m.on); if (!party || !on || typeof m.film !== 'string' || !FILM.test(m.film)) return; const l = this.of(party), now = this.now();
+    const party = p.party, on = AT.find((x) => x === m.on); if (!party || !on || typeof m.film !== 'string' || !FILM.test(m.film)) return; p.mission?.film?.(p.id, on === 'out' || on === 'soon' ? null : m.film); const l = this.of(party), now = this.now();
     let r = l.find((x) => x.seats.has(p)) ?? null; const was = r?.seats.get(p); if (r && (r.film !== m.film || on === 'out')) { this.rise(party, r, p); r = null; } if (on === 'out') return;
     // Wer erst lange nach dem Beginn so weit ist, sieht ihn für sich oder mit den anderen Nachzüglern: Bis zum gemeinsamen Ende müssten die Ersten sonst zu lange warten.
     const late = (x: Reel) => x.goAt > 0 && now - x.goAt > s(SOCIAL.filmLate), fresh = on === 'soon' || on === 'load' || on === 'ready'; if (r && fresh && late(r) && was && was.on !== 'run' && was.on !== 'end') { this.rise(party, r, p); r = null; }

@@ -131,3 +131,21 @@ describe('Prüfung', () => {
   });
   it('lehnt Unlesbares ab', () => { const good = script([['start']], []); for (const bad of [null, { scripts: 3 }, { scripts: [{ ...good, nodes: [{ id: '__proto__', type: 'start', x: 0, y: 0 }] }] }, { scripts: [{ ...good, wires: [{ a: 'n0', ap: 'out', b: 'weg', bp: 'in' }] }] }, { scripts: [good, good] }, { scripts: [{ ...good, nodes: [...good.nodes, ...good.nodes] }] }]) expect(() => shape.check(bad)).toThrow(); expect(shape.check({ scripts: [good] })).toEqual({ scripts: [good] }); });
 });
+
+describe('Film in der Gruppe', () => {
+  /** Zwei Figuren, wie der Spielserver sie führt; `mem.film` setzt dort die Leitung */
+  const duo = () => { const { w, p: a } = world([script([['timer', { after: 0.5 }], ['film', { film: 'k_woods' }], ['delay', { s: 1 }], ['hint', { text: 'danach' }]], ['0.out>1.in', '1.out>2.in', '2.out>3.in'])]), b = w.addPlayer(setupFor()); for (const p of [a, b]) p.mem.absent = false; return { w, a, b, see: (p: typeof a, on: boolean) => { p.mem.film = on ? 'k_woods' : undefined; } }; };
+  const walk = (w: World, id: number) => { w.inputs.set(id, { ...w.inputs.get(id)!, mx: 1, mz: 0 }); };
+  it('lässt die Welt ruhen, bis beide fertig sind, und schützt sie danach kurz', () => {
+    const { w, a, b, see } = duo(); expect(go(w, 0.7).filter((e) => e.type === 'script' && e.what === 'film')).toHaveLength(1); see(a, true); see(b, true); const { x } = a, { time } = w.state.run, t = w.state.time, { tick } = w.state; walk(w, a.id);
+    expect(toasts(go(w, 30))).toEqual([]); w.catchUp(a); expect([a.x, w.state.run.time]).toEqual([x, time]); expect(w.state.time - t).toBeCloseTo(30, 3); expect(w.state.tick - tick).toBe(1800);
+    see(a, false); go(w, 1); expect(w.state.run.time).toBe(time); see(b, false); go(w, 0.1); expect(w.state.run.time).toBeGreaterThan(time); expect([a, b].every((p) => p.statuses.some((s) => s.id === 'invulnerable'))).toBe(true); walk(w, a.id); go(w, 0.5); expect(a.x).not.toBe(x);
+  });
+  it('wartet nicht endlos: weder auf Geräte ohne Film noch auf Nachzügler noch auf Getrennte', () => {
+    const run = (w: World) => w.state.run.time; let d = duo(); go(d.w, 0.6); let t = run(d.w); go(d.w, 2.5); expect(run(d.w)).toBe(t); go(d.w, 1); expect(run(d.w)).toBeGreaterThan(t);
+    d = duo(); go(d.w, 0.6); d.see(d.a, true); d.see(d.b, true); go(d.w, 1); t = run(d.w); d.see(d.a, false); go(d.w, 9); expect(run(d.w)).toBe(t); go(d.w, 2); expect(run(d.w)).toBeGreaterThan(t);
+    d = duo(); go(d.w, 0.6); d.see(d.a, true); d.see(d.b, true); go(d.w, 1); d.see(d.a, false); d.b.mem.absent = true; t = run(d.w); go(d.w, 0.1); expect(run(d.w)).toBeGreaterThan(t);
+    d = duo(); go(d.w, 0.6); d.see(d.a, true); d.see(d.b, true); t = run(d.w); go(d.w, 239); expect(run(d.w)).toBe(t); go(d.w, 2); expect(run(d.w)).toBeGreaterThan(t);
+  });
+  it('greift allein nicht ein: Dort hält das Spiel selbst an', () => { const { w } = world([script([['start'], ['film', { film: 'k_woods' }]], ['0.out>1.in'])]); go(w, 1); expect(stateOf(w).rest).toBeUndefined(); expect(w.state.run.time).toBeGreaterThan(0.9); });
+});

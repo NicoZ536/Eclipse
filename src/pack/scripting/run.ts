@@ -3,6 +3,7 @@
  * Es läuft nur dort, wo die Welt wirklich rechnet, also allein im Browser und in der Gruppe auf dem Spielserver. Die Mitspieler bekommen Zustand und Ereignisse wie alles andere.
  * Der Ablauf liegt als Stapel offener Aufrufe vor. Darum kann die Fehlersuche an jedem Baustein anhalten und später genau dort weitermachen.
  */
+import type { Rest } from './rest';
 import type { SimEvent } from '../../contracts/sim';
 import { DialogHandlers, InteractableHandlers } from '../../sim/registry';
 import { addEvent, eventDef } from '../../sim/world/events/registry';
@@ -17,7 +18,7 @@ interface Later extends Task { t: number } interface Job { n: string; by: Ref; d
 type Memory = Record<string, ScriptValue | undefined>;
 /** Stand eines Skripts in einer Welt */
 export interface ScriptState { vars: Record<string, ScriptValue | Ref[]>; mem: Record<string, Memory>; out: Record<string, Record<string, ScriptValue | Ref[]>>; stack: Task[]; later: Later[]; jobs: Job[]; /** angehalten von der Fehlersuche */ halt?: true; /** wegen eines Fehlers aus, samt Grund */ dead?: string }
-export interface ScriptWorld { state: Record<string, ScriptState>; made: Made; /** eigene Ereignisse, die noch zuzustellen sind */ raised: { name: string; by: Ref }[] }
+export interface ScriptWorld { state: Record<string, ScriptState>; made: Made; /** eigene Ereignisse, die noch zuzustellen sind */ raised: { name: string; by: Ref }[]; /** Film, während dem die gemeinsame Welt ruht */ rest?: Rest }
 
 /** Höchstzahl ausgeführter Bausteine je Skript und Schritt: Eine Endlosschleife hält das Spiel nicht an */ export const BUDGET = 3000;
 /** Tiefe verschachtelter Werte */ const DEPTH = 40;
