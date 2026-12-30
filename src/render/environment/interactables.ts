@@ -44,7 +44,7 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
 }` });
   const heat = new THREE.RingGeometry(0.915, 1, 72, 1).rotateX(-Math.PI / 2); heat.deleteAttribute('normal'); g.deleteAttribute('normal');
   const M = new THREE.Matrix4(), make = (g: THREE.BufferGeometry) => {
-    const tint = new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4); tint.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTint', tint); const mesh = new THREE.InstancedMesh(g, m, RINGS); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.count = 0; ctx.root.add(mesh);
+    const tint = new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4); tint.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aTint', tint); const mesh = new THREE.InstancedMesh(g, m, RINGS); mesh.name = 'Bodenringe'; mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.count = 0; ctx.root.add(mesh);
     return { begin() { mesh.count = 0; }, add(x: number, y: number, z: number, r: number, c: THREE.Color, a: number) { const n = mesh.count; if (n >= RINGS) return; mesh.setMatrixAt(n, M.makeScale(r, 1, r).setPosition(x, y, z)); tint.setXYZW(n, c.r, c.g, c.b, a); mesh.count = n + 1; }, end() { if ((mesh.visible = mesh.count > 0)) mesh.instanceMatrix.needsUpdate = tint.needsUpdate = true; }, free() { mesh.dispose(); g.dispose(); } };
   };
   const hint = make(g), warm = make(heat); return { hint, warm, begin() { hint.begin(); warm.begin(); }, end() { hint.end(); warm.end(); }, dispose() { hint.free(); warm.free(); m.dispose(); } };

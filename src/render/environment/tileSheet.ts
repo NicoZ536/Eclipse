@@ -25,7 +25,7 @@ export class TileSheet {
   private constructor(attrs: THREE.BufferGeometry['attributes'], private pieces: Piece[], mat: THREE.Material) {
     const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(attrs)) g.setAttribute(k, a);
     const n = pieces.reduce((s, p) => s + p.list.length, 0), index = new THREE.BufferAttribute(attrs.position!.count > 65535 ? new Uint32Array(n) : new Uint16Array(even(n)), 1); index.setUsage(THREE.DynamicDrawUsage); g.setIndex(index); g.boundingSphere = new THREE.Sphere();
-     this.starts = new Uint32Array(pieces.length); this.seen = new Uint8Array(pieces.length).fill(1); this.mesh = new THREE.Mesh(g, mat); this.gate = new Gate(0, null, Float64Array.from(pieces.flatMap((p) => [p.x, p.y, p.z, p.r])), null); this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.fill(0);
+     this.starts = new Uint32Array(pieces.length); this.seen = new Uint8Array(pieces.length).fill(1); this.mesh = new THREE.Mesh(g, mat); this.mesh.name = 'Boden'; this.gate = new Gate(0, null, Float64Array.from(pieces.flatMap((p) => [p.x, p.y, p.z, p.r])), null); this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; this.fill(0);
   }
   /** Kacheln zusammenlegen; mit `castMat` entsteht ein zweites Blatt über denselben Eckpunkten, das nur die Schattenwerfer enthält */
   static join(tiles: readonly Tile[], mat: THREE.Material, castMat?: THREE.Material) { return finishSteps(TileSheet.joining(tiles, mat, castMat)); }
