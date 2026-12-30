@@ -30,7 +30,7 @@ import { type Report, bench } from './trial';
 type Tab = 'cards' | 'flow' | 'mind' | 'phases' | 'moves' | 'loot' | 'talents' | 'bench';
 interface Shown { kind: KindId; id: string; tab: Tab }
 const FLOWS: Partial<Record<KindId, FlowKind>> = { ability: 'ability', effect: 'effect', status: 'status', creature: 'creature', boss: 'creature', synergy: 'synergy' };
-/** Angaben, nach denen sich eine Karte anders zeichnet; alles Übrige frischt nur auf */ const FORMING = /^(k|what|c|type|slot|shape|on|whom|kind|like|status|status2|a|ap|b|bp|from|weapon|id|spec|classId|requires)$/;
+/** Angaben, nach denen sich eine Karte anders zeichnet; alles Übrige frischt nur auf */ const FORMING = /^(tab|k|what|c|type|slot|shape|on|whom|kind|like|status|status2|a|ap|b|bp|from|weapon|id|spec|classId|requires)$/;
 const TABLE: Partial<Record<KindId, string>> = { ability: 'Abilities', creature: 'Enemies', boss: 'Enemies', status: 'Statuses', effect: 'Effects', class: 'Classes', companion: 'Companions', summon: 'Summons', talent: 'Talents', boon: 'Boons', synergy: 'Synergies' };
 
 export default { id: 'forge', title: 'Kampf und Figuren', setup(ctx) {

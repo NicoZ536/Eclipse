@@ -31,7 +31,7 @@ export class Form {
   ref(path: Path, label: string, list: ListName | (() => readonly PickItem[]), kind: KindId, o: More & { make?: Card } = {}): Field {
     return { kind: 'custom', ...this.base(path, label, o), make: () => {
       const items = () => { const l = typeof list === 'string' ? this.part.list(list) : list(); return o.empty === undefined ? l : [{ value: '', label: o.empty }, ...l]; }, get = () => String(at(this.card(), path) ?? ''), set = this.ro ? undefined : (v: string) => this.write(label, (c) => setAt(c, path, v), path);
-      const p = pickInput({ items, get, set, label, empty: o.empty ?? 'wählen …' }), go = iconButton('right', 'Öffnen und bearbeiten', () => { if (get()) this.open(kind, get()); }), make = o.make && set ? iconButton('plus', 'Neu anlegen und hier eintragen', () => { this.desk.ctx.history.batch(`${label}: neu anlegen`, () => set(this.fresh(kind, o.make))); }) : null, refresh = () => { p.refresh(); go.disabled = !get(); };
+      const p = pickInput({ items, get, set, label, empty: o.empty ?? 'wählen …' }), go = iconButton('right', 'Öffnen und bearbeiten', () => { if (get()) this.open(kind, get()); }, { cls: 'small' }), make = o.make && set ? iconButton('plus', 'Neu anlegen und hier eintragen', () => { this.desk.ctx.history.batch(`${label}: neu anlegen`, () => set(this.fresh(kind, o.make))); }, { cls: 'small' }) : null, refresh = () => { p.refresh(); go.disabled = !get(); };
       refresh(); return { el: h('span.ed-row.fg-ref', p.el, go, make), refresh };
     } };
   }
