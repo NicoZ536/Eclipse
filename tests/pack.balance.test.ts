@@ -27,6 +27,7 @@ describe('Balancing', () => {
     expect(a.hits![0]!.damage).toBe(3); expect(hits![0]!.damage).toBe(0.8); expect(a.hits![0]!.shape).toEqual(hits![0]!.shape); expect(registry.Enemies.get('lost').hp).toBe(999); expect(pace().quest.foeHp).toBe(1.5);
     set({ 'Enemies/lost/hp': 10 }); expect(registry.Enemies.get('lost').hp).toBe(10); expect(a.hits).toBe(hits);
   });
+  it('ändert auch berechnete Felder und gibt sie zurück', () => { const c = registry.Classes.get('shade'), hp = c.base.maxHp; set({ 'Classes/shade/base.maxHp': 500, 'Regions/frostcrown/level': 40 }); expect(c.base.maxHp).toBe(500); expect(registry.Regions.get('frostcrown').level).toBe(40); set({}); expect(c.base.maxHp).toBe(hp); expect(Object.getOwnPropertyDescriptor(c, 'base')!.get).toBeTypeOf('function'); });
   it('vervielfacht die Wirkung von Talenten und Segen', () => { const t = registry.Boons.all().find((b) => b.effects(1).some((e) => e.value))!, was = t.effects(2); set({ [`Boons/${t.id}/${POWER}`]: 2 }); expect(t.effects(2).map((e) => e.value)).toEqual(was.map((e) => e.value * 2)); });
   it('wirkt sofort auf Gegner, die schon da sind, und auf neue', () => {
     const w = new World(spec('woods', 5)); pack.enter(w); const a = w.spawnEnemy('lost', w.map.spawn.x, w.map.spawn.z, { level: 5 }), hp = a.stats.maxHp, base = registry.Enemies.get('lost').hp; a.hp = hp / 2;

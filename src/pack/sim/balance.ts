@@ -29,8 +29,8 @@ export function balanceTables(r: typeof registry): BalanceTable[] {
   const of = <T extends { id: string; name: string }>(l: readonly T[], note: (d: T) => string | undefined): BalanceRow[] => l.map((d) => ({ id: d.id, name: d.name, note: note(d), root: d })), record = (o: object, name: (id: string) => string): BalanceRow[] => Object.entries(o).filter(([, v]) => typeof v === 'object' && v !== null).map(([id, root]) => ({ id, name: name(id), root: root as object }));
   const boss = (d: { boss?: unknown; midboss?: unknown }) => !!(d.boss || d.midboss);
   return [
-    { id: 'Classes', title: 'Klassen', hint: 'Grundwerte, Zuwachs je Stufe und Attribute der vier Klassen', rows: () => of(r.Classes.all(), (d) => d.role) },
-    { id: 'Abilities', title: 'Fähigkeiten', hint: 'Schaden, Abklingzeit, Kosten, Tempo und Reichweite jeder Fähigkeit, auch die der Gegner. Schaden ist ein Faktor auf die Kraft.', rows: () => of(r.Abilities.all(), (d) => (d.classId ? `${CLASS[d.classId]} · ${SLOT[d.slot]}` : SLOT[d.slot])) },
+    { id: 'Classes', title: 'Klassen', hint: 'Grundwerte, Zuwachs je Stufe und Attribute der vier Klassen', rows: () => of(r.Classes.all(), (d) => d.role).map((x) => ({ ...x, name: x.name.replace(/^(Der|Die|Das) /, '') })) },
+    { id: 'Abilities', title: 'Fähigkeiten', hint: 'Schaden, Abklingzeit, Kosten, Tempo und Reichweite jeder Fähigkeit, auch die der Gegner. Schaden ist ein Faktor auf die Kraft.', rows: () => of(r.Abilities.all(), (d) => `${d.classId ? `${CLASS[d.classId]} · ` : ''}${d.slot === 'light' ? d.id : SLOT[d.slot]}`) },
     { id: 'Enemies', title: 'Gegner', hint: 'Grundwerte auf Stufe 1. Stufe, Schwierigkeit und Gruppengröße kommen dazu.', rows: () => of(r.Enemies.all().filter((d) => !boss(d)), (d) => d.role) },
     { id: 'Bosses', title: 'Bosse', hint: 'Bosse und Zwischengegner, Grundwerte auf Stufe 1', rows: () => of(r.Enemies.all().filter(boss), (d) => d.boss?.title ?? d.midboss?.title) },
     { id: 'Companions', title: 'Begleiter', hint: 'Werte auf Stufe 1. Je Stufe kommen 13 % Leben, Kraft und Rüstung dazu.', rows: () => of(r.Companions.all(), (d) => d.role) },
@@ -56,11 +56,11 @@ export function balanceTables(r: typeof registry): BalanceTable[] {
 }
 
 /** Zahlen, an denen Spielstände, Karten oder Bilder hängen: Sie sind keine Frage des Gleichgewichts. */ const SKIP = new Set(['palette', 'look', 'curve', 'row', 'col', 'digits']);
-/** Zahlenwerte eines Eintrags als Pfade. Berechnete Felder (get) und Funktionen bleiben weg. */
+/** Zahlenwerte eines Eintrags als Pfade. Berechnete Felder (get) zählen nur auf oberster Ebene, dort lassen sie sich ersetzen. */
 export function leaves(root: object, path = '', out: [string, number][] = [], depth = 0): [string, number][] {
   if (depth > 6) return out;
   for (const k of Object.keys(root)) {
-    if (SKIP.has(k) || /[^\w-]/.test(k)) continue; const d = Object.getOwnPropertyDescriptor(root, k)!; if (d.get || !d.writable) continue; const v: unknown = d.value, at = path ? `${path}.${k}` : k;
+    if (SKIP.has(k) || /[^\w-]/.test(k)) continue; const d = Object.getOwnPropertyDescriptor(root, k)!; if (d.get ? depth > 0 || !d.configurable : !d.writable) continue; const v: unknown = d.get ? (root as Plain)[k] : d.value, at = path ? `${path}.${k}` : k;
     if (typeof v === 'number') { if (Number.isFinite(v)) out.push([at, v]); } else if (typeof v === 'object' && v !== null) leaves(v, at, out, depth + 1);
   }
   if (!path && typeof (root as { effects?: unknown }).effects === 'function') out.push([POWER, 1]); return out;
@@ -90,22 +90,25 @@ const LIVE: Record<string, (a: Actor, k: number) => void> = {
   hp: (a, k) => { a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k)); a.hp = a.hp > 0 ? Math.max(1, a.hp * k) : a.hp; }, power: (a, k) => { a.stats.power *= k; }, armor: (a, k) => { a.stats.armor *= k; }, speed: (a, k) => { a.stats.moveSpeed *= k; }, radius: (a, k) => { a.radius *= k; }, scale: (a, k) => { a.scale *= k; }, poise: (a, k) => { a.maxPoise *= k; a.poise *= k; },
 };
 
+/** ursprüngliche Felder je angefasstem Eintrag, mit Getter */ const kept = new Map<object, Map<string, PropertyDescriptor>>();
+/** Der Eintrag, wie das Spiel ihn ausliefert, auch wenn gerade Änderungen gelten */
+const pristine = (root: object): object => { const m = kept.get(root); return m ? Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(root), ...Object.fromEntries(m) }) : root; };
 const applier: Applier<BalanceData, SimHost> = {
   shape,
   mount({ registry: r }) {
-    /** ursprüngliche Felder je angefasstem Eintrag */ const kept = new Map<object, Map<string, unknown>>(), index = new Map<string, Map<string, object>>();
+    const index = new Map<string, Map<string, object>>();
     const find = (table: string, row: string): object | undefined => { let t = index.get(table); if (!t) { const def = balanceTables(r).find((x) => x.id === table); if (!def) return undefined; index.set(table, (t = new Map(def.rows().map((x) => [x.id, x.root])))); } return t.get(row); };
-    const old = (root: object, top: string) => { let m = kept.get(root); if (!m) kept.set(root, (m = new Map())); if (!m.has(top)) m.set(top, (root as Plain)[top]); return m.get(top); };
+    const old = (root: object, top: string) => { let m = kept.get(root); if (!m) kept.set(root, (m = new Map())); if (!m.has(top)) m.set(top, Object.getOwnPropertyDescriptor(root, top)!); return (root as Plain)[top]; };
     const foes = () => { const m = new Map<string, Record<string, number>>(); for (const d of r.Enemies.all()) m.set(d.id, Object.fromEntries(Object.keys(LIVE).map((k) => [k, (d as unknown as Record<string, number>)[k]!]))); return m; };
     return {
       set(data, world) {
         const before = world ? foes() : null;
-        for (const [root, m] of kept) for (const [top, v] of m) (root as Plain)[top] = v; kept.clear();
+        for (const [root, m] of kept) for (const [top, d] of m) Object.defineProperty(root, top, d); kept.clear();
         /** Je Eintrag nur einmal kopieren */ const fresh = new Map<object, Set<string>>();
         for (const [key, value] of Object.entries(data.values)) {
           const { table, row, path } = splitKey(key), root = find(table, row); if (!root) continue;
           if (path === POWER) { const t = root as { effects(rank: number): { id: string; value: number }[] }, raw = old(root, 'effects') as typeof t.effects; t.effects = (rank) => raw.call(t, rank).map((e) => ({ ...e, value: e.value * value })); continue; }
-          const top = path.split('.')[0]!; if (!Object.hasOwn(root, top)) continue; const was = old(root, top); let done = fresh.get(root); if (!done) fresh.set(root, (done = new Set())); if (!done.has(top)) { done.add(top); if (typeof was === 'object') (root as Plain)[top] = copy(was); } put(root as Plain, path, value);
+          const top = path.split('.')[0]!; if (!Object.hasOwn(root, top)) continue; let done = fresh.get(root); if (!done) fresh.set(root, (done = new Set())); if (!done.has(top)) { done.add(top); Object.defineProperty(root, top, { value: copy(old(root, top)), writable: true, enumerable: true, configurable: true }); } put(root as Plain, path, value);
         }
         if (world && before) retune(world, before, foes());
       },
@@ -114,7 +117,7 @@ const applier: Applier<BalanceData, SimHost> = {
   verify(data, { registry: r }) {
     const out: Finding[] = [], tables = new Map(balanceTables(r).map((t) => [t.id, t]));
     for (const [key, value] of Object.entries(data.values)) {
-      const { table, row, path } = splitKey(key), t = tables.get(table), e = t?.rows().find((x) => x.id === row), was = e && leaves(e.root).find(([p]) => p === path)?.[1];
+      const { table, row, path } = splitKey(key), t = tables.get(table), e = t?.rows().find((x) => x.id === row), was = e && leaves(pristine(e.root)).find(([p]) => p === path)?.[1];
       if (!t || !e || was === undefined) { out.push({ level: 'error', text: `${key} gibt es im Spiel nicht mehr.` }); continue; } const b = boundsOf(path, was);
       if (value < b.min || value > b.max || (b.int && !Number.isInteger(value))) out.push({ level: 'error', text: `${e.name}, ${path}: ${value} liegt außerhalb von ${b.min} bis ${b.max}${b.int ? ' (ganze Zahl)' : ''}.` });
     }

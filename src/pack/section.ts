@@ -32,7 +32,7 @@ export interface Applied<T extends object> {
 }
 /** Anwendung eines Abschnitts, Standardexport von `sim/<id>.ts` (Host = SimHost) oder `view/<id>.ts` (Host = ViewHost) */
 export interface Applier<T extends object, H extends SimHost = ViewHost> {
-  shape: Shape<T>; mount(host: H): Applied<T>;
+  shape: Shape<T>; mount(host: H): Applied<T>; /** Zweite Anwendung desselben Abschnitts, aus `view/`: Regeln stehen dann in `sim/` */ view?: true;
   /** Prüfung vor dem Einspielen und für den Prüfbericht: kaputte Verweise und unmögliche Werte. Nur Regeln (`sim/`) werden gefragt. */ verify?(data: Readonly<T>, host: H): Finding[];
 }
 /** Befund einer Prüfung; `error` verhindert das Einspielen */

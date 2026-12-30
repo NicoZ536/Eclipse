@@ -287,6 +287,7 @@ export function eclipse(st: Stage, x: number, z: number, r: number, p: number) {
 }
 
 /** Hat dieser Effektname ein eigenes Rezept? (Prüfung in Tests) */
+/** Alle Namen, für die Auswahl im Editor */ export const recipeIds = (): string[] => [...new Set([...Object.keys(NAMED), ...Object.keys(CHAIN_FX), ...Object.keys(MID_FX)])];
 export const hasRecipe = (id: string) => id in NAMED || id in CHAIN_FX || id in MID_FX || id.startsWith('impact_') || id.startsWith('break_') || (id.startsWith('syn_') && id.slice(4) in SYNERGY);
 export function onFx(st: Stage, e: FxEv) {
   const c = ELEM[e.element] ?? ELEM.arcane, id = e.fx; if (bossFx(st, e) || huntFx(st, e) || lightFx(st, e) || chainFx(st, e) || seaFx(st, e) || dawnFx(st, e)) return; const under = UNDER_FX[id]; if (under) return under(st, e); if (id.startsWith('impact_')) return impact(st, e, id.slice(7)); const own = NAMED[id] ?? MID_FX[id]; if (own) return own(st, e, c);

@@ -6,6 +6,7 @@ import { History } from './core/history';
 import { Keys } from './core/keys';
 import { Logs } from './core/logs';
 import { type Ctx, type EditorModule, GROUPS, type ToolButton } from './core/module';
+import { prefs } from './core/prefs';
 import { Project } from './core/project';
 import { SceneIndex, Selection } from './core/scene';
 import { checkAccess } from './shell/access';
@@ -27,7 +28,7 @@ async function start() {
   const dialogs = createDialogs(), logs = new Logs(), history = new History(), commands = new Commands(), docs = new Docs(window.indexedDB ? browserShelf() : memoryShelf(), access.remote), project = new Project(docs, history), selection = new Selection(), scene = new SceneIndex(), dock = new Dock();
   const frame = h<HTMLIFrameElement>('iframe', { title: 'Laufendes Spiel', allow: 'autoplay; fullscreen; gamepad' }), game = new GameLink(frame, new URL('editor-spiel.html', document.baseURI).href);
   const menus: { path: string; items: () => MenuItem[] }[] = [], tools: ToolButton[] = [];
-  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play';
+  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; keys.custom = prefs.now.keys;
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
   addEventListener('error', (e) => logs.add('error', e.message, 'Editor', e.error)); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
@@ -61,7 +62,7 @@ async function start() {
   game.on('fault', (f) => logs.add('error', f.message, 'Spiel', f.stack));
   addEventListener('beforeunload', (e) => { if (project.dirty) e.preventDefault(); });
   // Sicherung auf diesem Rechner, damit ein Absturz höchstens ein paar Sekunden kostet
-  let saving = false; setInterval(() => { if (project.dirty && !saving) { saving = true; project.save({ local: true }).catch((e) => logs.add('warn', `Sicherung auf diesem Rechner fehlgeschlagen: ${e.message}`, 'Editor')).finally(() => { saving = false; }); } }, 20_000);
+  let saving = false, savedAt = Date.now(); setInterval(() => { if (project.dirty && !saving && Date.now() - savedAt >= prefs.now.backup * 1000) { saving = true; savedAt = Date.now(); project.save({ local: true }).catch((e) => logs.add('warn', `Sicherung auf diesem Rechner fehlgeschlagen: ${e.message}`, 'Editor')).finally(() => { saving = false; }); } }, 1000);
   if (import.meta.env.DEV) (window as unknown as { __editor: Ctx }).__editor = ctx;
   await game.load(); logs.add('info', 'Das Spiel ist bereit.', 'Editor');
 }
