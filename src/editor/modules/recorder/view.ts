@@ -14,6 +14,7 @@ const ALL = Object.keys(KINDS) as Kind[], LIVE = 'jetzt';
 /** So viele Zeilen zeigt die Liste um die Marke herum */ const ROWS = 400;
 /** Aus einer Aufnahme wird eine Prüfung; das Prüfzentrum hängt sich hier ein. */ export const hooks: { toTest: ((tape: Tape, id: string | null) => Promise<void>) | null } = { toTest: null };
 /** Zeigt im offenen Fenster einen Zeitpunkt der laufenden Szene (Sprung vom Wächter). */ export let showLive: (t: number) => void = () => {};
+/** Öffnet eine gesicherte Aufzeichnung im Fenster. */ export let showSaved: (id: string) => void = () => {};
 const fileName = (s: string) => s.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 60) || 'Aufzeichnung';
 
 export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: PanelView): void {
@@ -28,7 +29,7 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
 
   // ---- Kopf: aufnehmen, melden, wählen
   const rec = h<HTMLButtonElement>('button.ed-btn.rc-rec', { type: 'button', onclick: () => { if (deck.recording) deck.stop().then((id) => (id ? open(id) : undefined)).catch(failed); else { try { deck.start(); } catch (e) { failed(e); } } } }), oops = button('Das war ein Fehler', () => { deck.catchIt().then((id) => { ctx.dialogs.toast('Die letzten Sekunden sind gesichert.', 'good'); return open(id); }).catch(failed); }, { icon: 'warn', title: 'Sichert die letzten Sekunden samt Bild und Meldungen (Strg+Umschalt+B)' });
-  const pick = selectInput(() => [{ value: LIVE, label: deck.tape ? 'Laufende Szene' : 'Keine Szene' }, ...(source === 'fest' ? [{ value: 'fest', label: 'Eben aufgenommen' }] : []), ...deck.saved.map((d) => ({ value: d.id, label: d.name }))], () => source, (v) => void open(v), 'Aufzeichnung wählen'), state = h('span.rc-state');
+  const pick = selectInput(() => [{ value: LIVE, label: deck.tape ? 'Laufende Szene' : 'Keine Szene' }, ...(source === 'fest' ? [{ value: 'fest', label: tape?.name || 'Eben aufgenommen' }] : []), ...deck.saved.map((d) => ({ value: d.id, label: d.name }))], () => source, (v) => void open(v), 'Aufzeichnung wählen'), state = h('span.rc-state');
   const act = (tapeNeeded: boolean, fn: () => unknown) => () => { if (tapeNeeded && !tape) return; Promise.resolve().then(fn).catch(failed); };
   const more = (): MenuItem[] => {
     const own = source !== LIVE; return [
@@ -90,7 +91,10 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
     return ctx.dialogs.show('Werte beobachten', (close) => [h('p', 'Jede Änderung dieser Werte erscheint in der Spur „Werte“. Einer je Zeile: player, run, mood oder actors.<Kennung>, dann Punkt und Feld.'), box, now, h('div.ed-row.end', button('Abbrechen', close), button('Übernehmen', () => { deck.set({ paths: lines() }); hidden.delete('value'); track.labels(); close(); }, { primary: true }))]); };
 
   // ---- Auffrischen
+  let adopted: unknown = null;
   const refresh = (all = false) => {
+    // Auch eine Wiedergabe, die an anderer Stelle begann (Belastungslauf, Konsole, Prüfung), gehört hierher.
+    if (deck.replay && deck.replay !== adopted) { adopted = deck.replay; if (deck.replay.tape !== tape) { tape = deck.replay.tape; source = 'fest'; follow = false; track.reset(); all = true; } }
     if (source === LIVE && tape !== deck.tape) { tape = deck.tape; follow = true; track.reset(); all = true; } if (follow && tape) cursor = tape.ticks; const r = replaying(); // Die Marke läuft mit, solange die Wiedergabe sich bewegt; steht sie, gehört die Marke dem Benutzer.
     if (r?.world && r.state !== 'loading' && r.world.state.tick !== moved) { moved = r.world.state.tick; cursor = Math.min(tape!.ticks, moved); follow = false; } if (!r) moved = -1;
     rec.replaceChildren(icon(deck.recording ? 'stop' : 'record'), deck.recording ? `Beenden ${timeText((deck.tape?.ticks ?? 0) - deck.since!)}` : 'Aufnehmen'); rec.classList.toggle('on', deck.recording); rec.disabled = !deck.tape && !deck.recording; rec.title = deck.recording ? 'Beendet die Aufnahme und sichert sie (Strg+Umschalt+E)' : 'Zeichnet ab jetzt alles auf (Strg+Umschalt+E)'; oops.disabled = !deck.tape;
@@ -98,5 +102,5 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
   };
   const onChange = (what: 'state' | 'list') => { stale = true; if (what === 'list') pick.refresh(); }; deck.changed.add(onChange); view.tidy.add(() => { deck.changed.delete(onChange); ghost.clear(); });
   let beat = 0, listed = 0; const timer = setInterval(() => { if (!view.visible) return; beat++; const live = source === LIVE && follow, n = tape?.events.length ?? 0; if (stale || live || replaying()) { const list_ = stale || (live && n !== listed && beat % 4 === 0); stale = false; refresh(false); if (list_ && !(list.matches(':hover') && live)) { listed = n; fillList(); } } }, 120); view.tidy.add(() => clearInterval(timer));
-  view.onVisible((on) => { if (on) { stale = true; refresh(true); } else ghost.clear(); }); showLive = (t) => { void open(LIVE).then(() => { follow = false; seek(t); fillList(); }); }; view.tidy.add(ctx.game.bus.on('gone', () => ghost.clear())); refresh(true);
+  view.onVisible((on) => { if (on) { stale = true; refresh(true); } else ghost.clear(); }); showSaved = (id) => void open(id); showLive = (t) => { void open(LIVE).then(() => { follow = false; seek(t); fillList(); }); }; view.tidy.add(ctx.game.bus.on('gone', () => ghost.clear())); refresh(true);
 }

@@ -9,7 +9,7 @@ export interface RecorderPart {
   touch(a: Actor): 'wall' | 'gate' | null; /** Mittelpunkt in fester Umgebung oder außerhalb der Karte */ buried(a: Actor): 'wall' | 'outside' | null;
   seed(w: World): number;
   /** Was nötig ist, um diese Szene wieder genauso zu beginnen */ origin(w: World, project: Record<string, unknown>): Origin;
-  /** Beginnt eine aufgezeichnete Szene neu, mit demselben Helden. `armed` läuft, sobald die Welt steht, vor ihrem ersten Schritt. */ begin(o: Origin, armed: (w: World) => void): Promise<void>;
+  /** Beginnt eine aufgezeichnete Szene neu, mit demselben Helden. `armed` läuft, sobald die Welt steht, vor ihrem ersten Schritt. */ begin(o: Pick<Origin, 'start' | 'profile'> & { /** fehlt: wie die App sie heute bildet */ spec?: MapSpec }, armed: (w: World) => void): Promise<void>;
   /** Nimmt der App die Befehle ab, solange die Aufnahme sie gibt */ mute(on: boolean): void;
   /** Rechnet Schritte ohne Bild, höchstens `ms` lang oder bis `stop` erfüllt ist */ rush(w: World, ms: number, stop: () => boolean): number;
   /** Zeigt noch offene Gespräche wieder an */ reopen(w: World): void;
@@ -28,17 +28,17 @@ export default (kit: Kit): RecorderPart => {
     // Beim Betreten steht die App noch im Ladebild; Ort und Auftrag kommen darum aus der Welt selbst.
     origin(w, project) { const s = w.state.spec, start: Start = s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.quest ? { quest: s.quest.id } : {}) }; const c = kit.app.character, me = w.actor(kit.session!.localId)!; return { start, spec: structuredClone(w.state.spec), profile: structuredClone(app.profile), project: structuredClone(project), hero: { id: me.id, name: c?.name ?? me.name, cls: String(me.defId), level: me.level } }; },
     async begin(o, armed) {
-      if (o.spec.scene) throw new Error('Von Hand gebaute Szenen wie der Anfang lassen sich nicht wiederholen: Dort lenkt ein Film mit.');
+      const { spec } = o; if (spec?.scene) throw new Error('Von Hand gebaute Szenen wie der Anfang lassen sich nicht wiederholen: Dort lenkt ein Film mit.');
       kit.app.quitToTitle(); own ??= app.profile; app.profile = structuredClone(o.profile) as ProfileSave;
       // Die Karte entsteht aus der aufgezeichneten Beschreibung, nicht aus dem, was heute dabei herauskäme (Tageskette, Türen, Ausbau).
-      const real = app.specOf, off = kit.on('world', (w) => { if (w) { off(); armed(w); } }); app.specOf = (r, ...rest) => (r === o.spec.regionId ? structuredClone(o.spec) : real.call(app, r, ...rest));
+      const real = app.specOf, off = kit.on('world', (w) => { if (w) { off(); armed(w); } }); if (spec) app.specOf = (r, ...rest) => (r === spec.regionId ? structuredClone(spec) : real.call(app, r, ...rest));
       try { await kit.start(o.start); } finally { app.specOf = real; off(); }
     },
     mute(on) { const s = kit.session as unknown as { command?: (c: GameCommand) => void } | null; if (!s) return; if (on) s.command = () => {}; else delete s.command; },
     rush(w, ms, stop) {
       const end = performance.now() + ms, keep: SimEvent[] = []; let n = 0;
       while (!stop()) { w.step(1 / 60); n++; for (const e of w.drain()) if (LASTING.has(e.type)) keep.push(e); if ((n & 7) === 0 && performance.now() > end) break; }
-      w.events.push(...keep); for (const a of w.state.actors) { a.px = a.x; a.pz = a.z; a.pf = a.facing; } return n;
+      w.events.push(...keep); return n;
     },
     reopen(w) { w.reopenDialogs(kit.session!.localId); },
     picture(width) { const c = kit.parts.gl.domElement, k = Math.min(1, width / c.width), o = document.createElement('canvas'); o.width = Math.max(1, Math.round(c.width * k)); o.height = Math.max(1, Math.round(c.height * k)); o.getContext('2d')!.drawImage(c, 0, 0, o.width, o.height); return o.toDataURL('image/jpeg', 0.72); },

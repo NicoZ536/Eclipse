@@ -16,6 +16,7 @@ export type Replay = { tape: Tape; world: World | null; /** lädt: Szene entsteh
 const KEY = 'eclipse-editor-recorder', DEFAULT: Settings = { back: 30, auto: true, paths: [], on: true };
 /** Befehle, die nichts an der Welt ändern: Sie gehören nicht in eine Wiederholung. */
 const OUTSIDE = /^(console|kurz|window|editor|project|view|scene|recorder|tests?|debug|edit|profiler|network|assets?|audio|animation|physics\.toggle|game\.(pause|resume|togglePause|step|setTimeScale|wait|info))(\.|$)/;
+/** Abstand der Haltepunkte in Schritten */ const POINT = 300;
 /** So viele gesicherte Fehler je Sitzung; mehr wären immer dieselben */ const SAVES = 12;
 
 /** Herz des Recorders: nimmt jede Szene von Anfang an auf, sichert bei Fehlern und spielt Aufnahmen im echten Spiel nach. */
@@ -55,10 +56,12 @@ export class Deck {
   private after(w: World) {
     if (w !== this.world || !this.tape) return; const tape = this.tape, p = this.part(), t = w.state.tick, i = w.inputs.get(tape.origin.hero.id); if (!i || t !== tape.ticks + 1) { this.world = null; this.torn = 'Die Rückschau endet hier, weil die Welt auf einen anderen Stand gesetzt wurde.'; this.tell('state'); return; } if (t > LONGEST) return;
     for (const o of this.orders) tape.orders.push({ t, c: o.c as never }); for (const o of this.pending) tape.tools.push({ t, ...o }); if (this.orders.length) this.orders = []; if (this.pending.length) this.pending = [];
-    tape.step(i, w.state, p.seed(w)); this.watcher!.look(w.state, i, w.events as readonly SimEvent[]);
+    tape.step(i, w.state, p.seed(w)); const seen = tape.events.length, shots = tape.frames.length; this.watcher!.look(w.state, i, w.events as readonly SimEvent[]); if (this.replay?.world === w) this.fill(this.replay.tape, tape, seen, shots, t);
     if (t % 60 === 0) { const keep = this.settings.back * 60; tape.forget(Math.min(this.since ?? Infinity, t - keep)); }
     if (this.replay?.world === w) this.check(w); if (this.due && t >= this.due.at) void this.autosave();
   }
+  /** Ohne Bild gerechnete Läufe bringen nur Eingaben mit. Beim Nachspielen kommen Ereignisse und Orte dazu. */
+  private fill(into: Tape, from: Tape, seen: number, shots: number, t: number) { if (into.filled === null && !into.events.length && !into.frames.length && t === 1) into.filled = 0; if (into.filled === null || t <= into.filled) return; into.filled = t; into.events.push(...from.events.slice(seen)); into.frames.push(...from.frames.slice(shots)); into.cast = from.cast; }
   get recording() { return this.since !== null; }
   start() { if (!this.tape) throw new Error(this.settings.on ? 'Dafür muss eine Szene laufen. Starte oben eine.' : 'Der Recorder ist ausgeschaltet.'); this.since = this.world!.state.tick; this.tell('state'); }
   /** Beendet die Aufnahme und legt sie ab. */
@@ -96,9 +99,9 @@ export class Deck {
   async play(tape: Tape, o: { to?: number; run?: boolean } = {}): Promise<void> {
     const kit = this.ctx.game.need(), here = this.replay; if (this.recording) await this.stop();
     const to = o.to === undefined ? 0 : Math.max(0, Math.min(tape.ticks, Math.round(o.to)));
-    if (here?.world && here.tape === tape && here.state !== 'loading' && here.world === kit.world && here.world.state.tick <= to) { here.until = o.run ? null : to; here.state = 'rushing'; this.goal = to; kit.clock.paused = true; this.tell('state'); return; }
+    if (here?.world && here.tape === tape && here.state !== 'loading' && here.world === kit.world && (here.world.state.tick <= to || this.back(here, to))) { this.part().mute(true); here.until = o.run ? null : to; here.state = 'rushing'; this.goal = to; kit.clock.paused = true; this.tell('state'); return; }
     const notes: string[] = [], now = this.ctx.project.toJSON().sections; if (!same(clean(now), clean(tape.origin.project))) notes.push('Das Projekt hat sich seit der Aufnahme geändert. Abweichungen können daher kommen.');
-    const r: Replay = { tape, world: null, state: 'loading', until: o.run ? null : to, split: null, notes }; this.replay = r; this.goal = to; this.tell('state');
+    const r: Replay = { tape, world: null, state: 'loading', until: o.run ? null : to, split: null, notes }; this.replay = r; this.goal = to; this.points = []; this.tell('state');
     try {
       kit.clock.paused = true;
       await this.part(kit).begin(tape.origin, (w) => { r.world = w; this.part(kit).mute(true); const d = tape.differs(0, w.state, this.part(kit).seed(w)); if (d.length) r.split = { t: 0, parts: d, text: 'Schon der Anfang ist anders: Held, Karte oder Spielregeln haben sich seit der Aufnahme geändert.' }; });
@@ -106,7 +109,15 @@ export class Deck {
     } catch (e) { if (this.replay === r) this.replay = null; this.tell('state'); throw e; }
   }
   private goal = 0;
+  /** Haltepunkte der laufenden Wiedergabe: Mit ihnen springt sie zurück, ohne die Szene neu zu laden. */ private points: { t: number; s: unknown }[] = [];
+  /** Exakte Zustände liefert das Modul „Testzustände“, sofern es da ist. */ private states(): { capture(): unknown; restoreNow(s: unknown): unknown } | null { try { return this.ctx.game.need().part('states'); } catch { return null; } }
+  private remember(w: World) { const r = this.replay; if (!r || r.world !== w || w.state.tick % POINT || r.split || this.points.some((p) => p.t === w.state.tick)) return; const s = this.states(); if (!s) return; this.points.push({ t: w.state.tick, s: s.capture() }); if (this.points.length > 40) this.points = this.points.filter((_p, i) => i % 2 === 0); }
+  /** Springt in derselben Welt zurück; false = kein Haltepunkt davor */
+  private back(r: Replay, to: number): boolean { const p = [...this.points].reverse().find((x) => x.t <= to), s = this.states(); if (!p || !s || !r.world || r.world.state.tick < p.t) return false; try { if (!s.restoreNow(p.s)) return false; } catch { return false; } if (r.split && r.split.t > p.t) r.split = null; return this.ctx.game.kit?.world === r.world; }
   private before(w: World) {
+    // Ein geladener Testzustand springt in dieser Welt zurück. Kennt das Band diese Lage, spult es mit; sonst endet es hier.
+    if (w === this.world && this.tape && w.state.tick !== this.tape.ticks) { const t = w.state.tick, tape = this.tape; if (t < tape.ticks && !tape.differs(t, w.state, this.part().seed(w)).length) { tape.rewind(t); if (this.since !== null) this.since = Math.min(this.since, t); this.watcher = new Watcher(tape, tape.origin.hero.id, this.part()); this.watcher.paths = this.settings.paths; } else { this.world = null; this.torn = 'Die Rückschau endet hier, weil die Welt auf einen anderen Stand gesetzt wurde.'; this.tell('state'); } }
+    this.remember(w);
     const r = this.replay; if (!r || r.world !== w || r.state === 'done') return; const t = w.state.tick + 1; if (t > r.tape.ticks) return; const { id } = r.tape.origin.hero;
     for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); for (const o of within(r.tape.tools, t)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`));
     w.inputs.set(id, r.tape.input(t));
