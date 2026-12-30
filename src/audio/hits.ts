@@ -1,3 +1,4 @@
+import { weaponKin } from '../contracts/ids';
 import { MORNING_MATERIAL } from './morning';
 import type { Element } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
@@ -22,7 +23,7 @@ const BODY: Record<Weight, string> = { light: 'bd_light', heavy: 'bd_heavy', kil
 const TOUCH: Record<string, string> = { hammer: 'tx_blunt', staff: 'tx_magic', runefocus: 'tx_magic', crystal: 'tx_magic', soulstaff: 'tx_soul', totem: 'tx_soul', cursedbook: 'tx_soul' };
 const BY_CLASS: Record<string, string> = { arcanist: 'tx_magic', soulcaller: 'tx_soul' };
 /** Beim Koop-Gast fehlt setup; dann gilt die sichtbare Waffe, sonst die Klasse. */
-export const weaponOf = (a: Actor | undefined) => a?.setup?.weapon ?? a?.look?.weapon;
+export const weaponOf = (a: Actor | undefined) => { const w = a?.setup?.weapon ?? a?.look?.weapon; return w && (weaponKin(w) as typeof w); };
 export const touchOf = (a: Actor | undefined) => TOUCH[weaponOf(a) ?? ''] ?? (weaponOf(a) ? 'tx_blade' : BY_CLASS[a?.defId ?? ''] ?? 'tx_blade');
 export const MATERIAL: Record<string, string> = {
   dune_walker: 'mt_cloth', sand_jackal: 'mt_hide', glass_beetle: 'mt_glass', mirror_bearer: 'mt_plate', lamp_moth: 'mt_cloth', oil_carrier: 'mt_cloth', tomb_guard: 'mt_rock', light_keeper: 'mt_cloth', chain_marshal: 'mt_plate',

@@ -15,7 +15,7 @@ ExtraDefs.path_sign = { n: 4, build(k, v) { const id = CLASS_IDS[v]!; k.add(sign
 export const PATH_KINDS: Partial<Record<InteractableKind, (r: Rig, i: Interactable) => Spec>> = {
   path_altar(r, i) {
     const stone = new THREE.Group(); stone.position.z = -PATHS_FRONT; r.root.add(stone); // man benutzt ihn von vorn, der Stein steht dahinter
-    const lit = CLASS_IDS.map((id, v) => { const at = STELES[id], m = r.solid(), sign = r.part('path_sign', v, m, stone); sign.castShadow = false; sign.position.set(at.x - Math.sin(at.ry) * 0.1, at.h + SIGN_UP, at.z - Math.cos(at.ry) * 0.1); sign.rotation.set(SIGN_LEAN, at.ry, 0, 'YXZ'); return { id, m, sign, l: i.data?.path === id ? 1 : 0 }; });
+    const lit = CLASS_IDS.filter((id) => id in STELES).map((id, v) => { const at = STELES[id], m = r.solid(), sign = r.part('path_sign', v, m, stone); sign.castShadow = false; sign.position.set(at.x - Math.sin(at.ry) * 0.1, at.h + SIGN_UP, at.z - Math.cos(at.ry) * 0.1); sign.rotation.set(SIGN_LEAN, at.ry, 0, 'YXZ'); return { id, m, sign, l: i.data?.path === id ? 1 : 0 }; });
     const f = r.fx('flame', ...GLEAM.guardian, 0.5, 0.55, 0); stone.add(f.q); const at = new THREE.Vector3(); let shown: ClassId | null = null, k = 0;
     return {
       tint: '#ffd58a', ring: 1.1, usable: () => true,

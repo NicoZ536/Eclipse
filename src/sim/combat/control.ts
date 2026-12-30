@@ -1,3 +1,4 @@
+import { FIGHT as RULE } from '../rules';
 import { BTN, TIRED, WINDED } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
@@ -9,7 +10,7 @@ import { angleTo, dist, hypot } from '../../core/math';
 import { handsAt, wouldHit } from '../world/peace';
 
 /** So lange merkt sich die Steuerung einen zu frühen Tastendruck. */
-const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75, POTION_COOLDOWN = 1;
+const BUFFER = 0.28, /** … und so lange, wenn nur der eigene laufende Waffenschlag im Weg steht */ BUFFER_SWING = 0.75;
 
 const SLOTS: [number, (a: Actor) => string | null][] = [
   [BTN.dodge, () => 'dodge'], [BTN.ult, (a) => a.setup!.ultimate],
@@ -63,7 +64,7 @@ export function controlPlayers(w: World, dt: number, list: readonly Actor[] = w.
 function drinkPotion(w: World, a: Actor) {
   if (w.mem.noPotions) { w.toast(a.id, 'In diesem Auftrag trinkt ihr keine Tränke.', 'info'); return; } /* siehe world/hunts/jobs */
   if (a.potions <= 0 || a.hp >= a.stats.maxHp || a.cooldowns.potion) { w.emit({ type: 'denied', playerId: a.id, reason: a.cooldowns.potion ? 'cooldown' : 'none' }); return; }
-  a.potions--; a.cooldowns.potion = POTION_COOLDOWN; w.heal(a, a, a.stats.maxHp * 0.4 * (1 + fv(a, 'potion_power') / 100)); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' });
+  a.potions--; a.cooldowns.potion = RULE.potionRest; w.heal(a, a, a.stats.maxHp * RULE.potion * (1 + fv(a, 'potion_power') / 100)); w.emit({ type: 'fx', fx: 'potion', x: a.x, z: a.z, r: 1, element: 'spirit' });
 }
 
 /** Löst den gepufferten Befehl aus, sobald die laufende Aktion es zulässt. */

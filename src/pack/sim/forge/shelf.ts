@@ -19,3 +19,15 @@ export class Swaps {
   push<T>(l: T[], ...v: T[]): void { this.do(() => void l.push(...v), () => { for (const x of v) { const i = l.lastIndexOf(x); if (i >= 0) l.splice(i, 1); } }); }
   back(): void { for (const f of this.undo.reverse()) f(); this.undo = []; }
 }
+
+/**
+ * Reihenfolge der Abschnitte der Werkbank: Fähigkeiten, Klassen, Gegenstände, Gegner. Spätere bauen auf früheren auf. Ändert sich einer, werden alle späteren
+ * erst abgebaut, dann der Reihe nach neu aufgebaut: So sieht jeder den fertigen Stand vor sich, und kein Eintrag bleibt von gestern liegen.
+ */
+interface Stage { at: number; swaps: Swaps; build: ((s: Swaps) => void) | null }
+const stages: Stage[] = [];
+export function stage(at: number): (build: ((s: Swaps) => void) | null) => void {
+  const me: Stage = { at, swaps: new Swaps(), build: null }; stages.push(me); stages.sort((a, b) => a.at - b.at);
+  return (build) => { const from = stages.indexOf(me), later = stages.slice(from); for (const s of [...later].reverse()) s.swaps.back(); me.build = build; for (const s of later) s.build?.(s.swaps); };
+}
+export const ORDER = { abilities: 1, classes: 2, gear: 3, creatures: 4 } as const;

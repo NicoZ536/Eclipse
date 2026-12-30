@@ -1,3 +1,4 @@
+import { classKin, weaponKin } from '../../../contracts/ids';
 import type { AbilityDef, HitSpec } from '../../../contracts/defs';
 import type { Element } from '../../../contracts/ids';
 import type { Actor, SimEvent } from '../../../contracts/sim';
@@ -46,7 +47,7 @@ function drawHit(st: Stage, a: Actor, d: AbilityDef, h: HitSpec, i: number, aim:
   const k = st.k, el: Element = h.element ?? d.element, c = ELEM[el], foe = a.team === 'foes', y = chest(a), col = el === 'physical' ? (foe ? TINT.foe : STEEL) : c.main, heavy = !!h.heavy, ox = h.origin === 'aim' && a.action ? a.action.aimX : a.x, oz = h.origin === 'aim' && a.action ? a.action.aimZ : a.z, s = h.shape, [sd, tilt] = SWING[d.anim] ?? [1, 0.15], side = i % 2 ? -sd : sd;
   if (s.k === 'cone') {
     if (d.anim === 'thrust' || s.arc < 0.75) return thrust(st, a, aim, s.r, 0.34 + s.arc * 0.25, col, el, heavy);
-    const life = heavy ? 0.29 : 0.24, wp = a.look?.weapon, twin = wp === 'daggers' || wp === 'shadowblades' || a.defId === 'shade';
+    const life = heavy ? 0.29 : 0.24, wp = a.look && weaponKin(a.look.weapon), twin = wp === 'daggers' || wp === 'shadowblades' || classKin(a.defId) === 'shade';
     // Der Bogen reicht vom Klingenende bis zur wahren Reichweite, Klinge und Bogen berühren sich
     const blade = (twin ? 0.95 : wp === 'greatsword' ? 1.35 : 1.1) * a.scale, width = Math.min(heavy ? 0.62 : 0.54, Math.max(twin ? 0.26 : 0.34, 1 - blade / s.r)), arc = Math.min(TAU, s.arc * 1.12 + (d.anim === 'attack3' ? 0.35 : 0)), hdr = foe ? 1.5 : 1.6;
     k.slash(a.x, y, a.z, aim, s.r * 1.02, arc, col, life, { side, tilt: tilt * side, width, hdr }); if (twin) k.slash(a.x, y - 0.2, a.z, aim, s.r * 0.84, arc * 0.9, el === 'physical' ? '#b48aff' : c.main, life * 1.1, { side: -side, tilt: 0.4 * side, width: 0.26, hdr });

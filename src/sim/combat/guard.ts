@@ -1,3 +1,4 @@
+import { weaponKin } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleDiff } from '../../core/math';
@@ -20,7 +21,7 @@ const DEFAULT: GuardProfile = { leak: 0.2, arc: 1.2, parry: 0.2, cost: 0.8, effo
 
 export function guardOf(a: Actor): GuardProfile {
   if (!a.setup) return a.look?.weapon === 'sword_shield' ? PROFILES.sword_shield! : DEFAULT;
-  const g = PROFILES[a.setup.weapon] ?? WARD, k = fv(a, 'parry_window');
+  const g = PROFILES[weaponKin(a.setup.weapon)] ?? WARD, k = fv(a, 'parry_window');
   if (!k) return g;
   const ease = 1 - Math.min(0.6, k / 200);
   return { ...g, parry: g.parry * (1 + k / 100), cost: g.cost * ease, effort: ease };

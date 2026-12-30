@@ -1,7 +1,8 @@
+import { classKin, weaponKin } from '../../contracts/ids';
 import { releaseModel } from './core/release';
 import type * as THREE from 'three';
 import { Group } from 'three';
-import { Enemies } from '../../sim/registry';
+import { Companions, Enemies, Summons } from '../../sim/registry';
 import { GEAR_SLOTS, type Actor, type FigureLook } from '../../contracts/sim';
 import { BOSS_IDS, CLASS_IDS, MIDBOSS_IDS, MINI_BOSS_IDS, type ClassId } from '../../contracts/ids';
 import type { GameSession } from '../../contracts/app';
@@ -90,6 +91,7 @@ function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1): Steps<FigureModel> {
+  id = classKin(id); if (look && weaponKin(look.weapon) !== look.weapon) look = { ...look, weapon: weaponKin(look.weapon) };
   const l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}` : '');
   for (;;) { // ein anderer Aufrufer darf dasselbe Modell zwischendurch fertigstellen
     const m = cache.get(k); if (m) { cache.delete(k); cache.set(k, m); /* zuletzt gebraucht steht hinten */ return m; } let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
@@ -121,7 +123,7 @@ const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
 /** Schützlinge tragen die Gestalt eines Bewohners */ export const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && hasFigure(n) ? n : a.npc === 'war_hound' || a.npc === 'shell_crab' ? a.npc /* Ruriks Hunde und die zahme Krabbe Gerda auf der Seite der Helden */ : modelOf(a.defId); };
-/** Modell einer Gegnerart: ihr eigenes, sofern das Inhaltspaket kein anderes nennt */ export const modelOf = (id: string): string => Enemies.find(id)?.figure ?? id;
+/** Modell einer Gegnerart: ihr eigenes, sofern das Inhaltspaket kein anderes nennt */ export const modelOf = (id: string): string => (Enemies.find(id) ?? Companions.find(id) ?? Summons.find(id))?.figure ?? classKin(id);
 /** Kann diese Figur jetzt entstehen? Sonst ist ihr Paket noch unterwegs. */ export const canBuild = (a: Actor): boolean => { const id = figureId(a); return figureReady(id) || packFailed(id); };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };

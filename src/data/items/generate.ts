@@ -1,4 +1,5 @@
 /** Erzeugt Gegenstände. Rein und deterministisch über den übergebenen Zufall – nutzbar in Simulation, Schmiede und Handel. */
+import { classKin, wears } from '../../contracts/ids';
 import type { Rng } from '../../core/rng';
 import type { ClassId, DoorId, Element, Rarity, WeaponType } from '../../contracts/ids';
 import { RARITIES } from '../../contracts/ids';
@@ -64,14 +65,14 @@ const suits = (b: ItemBase, o: GenerateOpts): number => { const e = o.elements?.
 /** Grundformen, die infrage kommen. Auch für die Vorschau in der Schmiede. Vom überall verfügbaren Bestand zählt nur die beste Güteklasse, Örtliches bleibt immer möglich. */
 export function basePool(slot: ItemSlotType, o: Pick<GenerateOpts, 'itemLevel' | 'classId' | 'weapon' | 'at'>, weight?: ItemBase['weight']): ItemBase[] {
   const level = Math.max(TIER_LEVEL[0], o.itemLevel);
-  const open = ITEM_BASES.filter((b) => b.slot === slot && !b.unique && (!b.classId || b.classId === o.classId) && b.minLevel <= level && pull(b.from, o.at) > 0), best = Math.max(...open.map((b) => (b.from ? 0 : b.tier))), fits = open.filter((b) => b.from || b.tier === best);
+  const open = ITEM_BASES.filter((b) => b.slot === slot && !b.unique && wears(o.classId, b.classId) && b.minLevel <= level && pull(b.from, o.at) > 0), best = Math.max(...open.map((b) => (b.from ? 0 : b.tier))), fits = open.filter((b) => b.from || b.tier === best);
   const narrowed = fits.filter((b) => (!o.weapon || !b.weapon || b.weapon === o.weapon) && (!weight || b.weight === weight));
   return narrowed.length ? narrowed : fits;
 }
 /** Wahl der Grundform mit genau einem Wurf */
 function pickBase(rng: Rng, slot: ItemSlotType, o: GenerateOpts, weight?: ItemBase['weight'], own?: string): ItemBase {
   if (own) { const b = findBase(own); if (!b) throw new Error(`Grundform unbekannt: ${own}`); rng.next(); return b; } // der Zufallsstrom bleibt bei festen Formen derselbe
-  const fits = basePool(slot, o, weight); return rng.weighted(fits.map((v) => ({ v, w: pull(v.from, o.at) * suits(v, o) * (o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[o.classId] ? (v.favors && v.favors !== o.classId ? 1.25 : 2.5) : 1) })));
+  const fits = basePool(slot, o, weight); return rng.weighted(fits.map((v) => ({ v, w: pull(v.from, o.at) * suits(v, o) * (o.prefer && v.weapon === o.prefer ? 5 : v.weight === CLASS_WEIGHT[classKin(o.classId)] ? (v.favors && v.favors !== o.classId ? 1.25 : 2.5) : 1) })));
 }
 /** Würfelt ein Affix, das auf den Slot passt und noch nicht vorhanden ist. */
 export function rollAffix(rng: Rng, slot: ItemSlotType, itemLevel: number, rarity: Rarity, classId: ClassId, taken: readonly AffixStat[], used?: readonly Element[], fit = false): { stat: AffixStat; value: number } | null {

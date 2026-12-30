@@ -1,3 +1,4 @@
+import { weaponKin } from '../contracts/ids';
 import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../contracts/meta';
 import type { EffectRef, FigureLook, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
@@ -7,7 +8,7 @@ import { EQUIP_SLOTS, RARITIES } from '../contracts/ids';
 import { clamp } from '../core/math';
 import { usedElements } from '../sim/elements';
 import { Abilities, Classes, Effects, Talents } from '../sim/registry';
-import { affixDef, fitWeight } from '../data/affixes';
+import { AFFIX_EFFECTS, affixDef, fitWeight } from '../data/affixes';
 import { itemStats, visibleGear } from '../data/items';
 import { SETS, setEffects } from '../data/legendaries';
 import { pace } from '../data/pace';
@@ -62,6 +63,7 @@ export function collectEffects(c: CharacterSave): EffectRef[] {
   for (const id in c.talents) { const t = Talents.find(id), r = c.talents[id]!; if (t && r > 0) out.push(...t.effects(Math.min(r, t.maxRank))); }
   for (const it of items) if (it?.legendary) best.set(it.legendary.id, Math.max(best.get(it.legendary.id) ?? 0, it.legendary.value));
   for (const [id, value] of best) out.push({ id, value });
+  if (AFFIX_EFFECTS.size) { const own = new Map<string, number>(); for (const it of items) if (it) for (const [stat, v] of itemStats(it)) { const k = AFFIX_EFFECTS.get(stat); if (k !== undefined) own.set(stat, (own.get(stat) ?? 0) + v * k); } for (const [id, value] of own) out.push({ id, value }); }
   out.push(...setEffects(items), ...wornTraits(items)); return out;
 }
 /** Geschichts-Flags für NPC-Dialoge und Fundstücke; Zählwerke der Ziele (n_…) bleiben außen vor. */
@@ -84,7 +86,7 @@ export function wantsOf(c: CharacterSave): NonNullable<PlayerSetup['wants']> {
 /** Aussehen der Figur: jedes getragene Teil mit eigener Gestalt, dazu die Seltenheit von Brust und Waffe. Dieselbe Rechnung für Welt und Fenster. */
 export function lookOf(c: CharacterSave): FigureLook {
   const w = c.equipment.weapon, weapon = w?.weapon ?? Classes.get(c.classId).weapons[0]!.type, gear = visibleGear((slot) => c.equipment[slot]?.baseId, c.classId, weapon);
-  return { weapon, armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint, ...(gear ? { gear } : {}) };
+  return { weapon: weaponKin(weapon), armorTier: tierOf(c.equipment.chest), weaponTier: tierOf(w), tint: c.tint, ...(gear ? { gear } : {}) };
 }
 
 /** Berechnet aus dem Spielstand alles, was die Simulation braucht. Reihenfolge: Klasse → Ausrüstung → Attribute → Heiligtum → Grenzen. `bare`: nur Werte und Wirkungen, ohne Geschichte und Bedarf; beim Vergleichen vieler Stücke kostet das sonst die meiste Zeit. */

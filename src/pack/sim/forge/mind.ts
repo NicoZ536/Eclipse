@@ -44,8 +44,9 @@ function perform(c: Ctx, m: Extract<Mind, { k: 'do' }>): boolean {
     case 'orig': { const b = Brains.find(id); if (!b) return false; b(w, a, c.dt); return true; }
   }
 }
+/** Lässt einen Baum in einer gegebenen Lage entscheiden */ export const think = (c: Ctx, m: Mind): boolean => run(c, m, '', (c.a.mem.mind ??= {}) as Memory);
 /** Hirn aus einem Verhaltensbaum. Besteht er nur aus dem Verhalten einer Art des Spiels, läuft genau deren Hirn. */
 export function brainOf(m: Mind): Brain {
   if (m.k === 'do' && m.what === 'orig') { const id = m.id ?? ''; return (w, a, dt) => Brains.get(id)(w, a, dt); }
-  return (w: World, a: Actor, dt: number) => { navOf(w); const c = begin(w, a, dt); if (c) run(c, m, '', (a.mem.mind ??= {}) as Memory); };
+  return (w: World, a: Actor, dt: number) => { navOf(w); const c = begin(w, a, dt); if (c) think(c, m); };
 }

@@ -23,6 +23,12 @@ export const CLASS_WEAPONS: Record<ClassId, WeaponType[]> = {
   soulcaller: ['soulstaff', 'totem', 'cursedbook'],
 };
 
+/** Nur aus dem Inhaltspaket: eigene Klassen und Waffenarten, und von welchen des Spiels sie Körper, Stimme, Haltung und Bewegungen haben. Im Spiel leer. */
+export const CLASS_KIN: Record<string, ClassId> = {}, WEAPON_KIN: Record<string, WeaponType> = {};
+export const classKin = (id: string): ClassId => CLASS_KIN[id] ?? (id as ClassId), weaponKin = (id: string): WeaponType => WEAPON_KIN[id] ?? (id as WeaponType);
+
+/** Darf diese Klasse tragen, was für jene gemacht ist? Eigene Klassen teilen die Ausrüstung ihres Vorbilds. */ export const wears = (classId: string, made: string | null | undefined): boolean => !made || made === classId || made === CLASS_KIN[classId];
+
 /** Kapitel: eines je Gebiet, dazu die vereisten Türen, die in mehreren alten Gebieten spielen */ export type ChapterId = RegionId | 'doors';
 export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 'citadel'
   /** Nebengebiet: hängt über REGION_GATE an einem Boss, nicht an der Reihenfolge der Haupthandlung */ | 'frostcrown' /** Wüste am Leuchtturm, öffnet sich nach der letzten Jagd */ | 'lightsands'

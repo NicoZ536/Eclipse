@@ -112,7 +112,7 @@ function fallen(d: Duo): Actor | null {
 }
 /** So viele Sekunden vor dem Ende des Gefallenen wartet er auf nichts mehr */ const IN_TIME = 14;
 function rescue(d: Duo): boolean {
-  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; insight.ear?.does(a, 'rescue', t); if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId].rescue; bark(w, a, l.text, 0, undefined, l.tone); }
+  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; insight.ear?.does(a, 'rescue', t); if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId]?.rescue; if (l) bark(w, a, l.text, 0, undefined, l.tone); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
   // Brennt es am Gefallenen noch, wartet er am Rand: Beim ständigen Hinein und Hinaus verbrannte er sonst selbst
   const gap = dist(a.x, a.z, t.x, t.z), k = Math.min(1, 1.5 / Math.max(0.1, gap)); if (gap > 1.5 && gap < 7 && t.bleedout > IN_TIME && threatAt(d.dangers, t.x + (a.x - t.x) * k, t.z + (a.z - t.z) * k, a.radius + 0.15, 0.3, (h) => h.zone)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return true; }

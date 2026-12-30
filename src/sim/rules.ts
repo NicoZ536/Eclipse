@@ -33,3 +33,12 @@ export const gripOf = (a: Actor) => RULES.grip * (bodyRule(a, 'grip') ?? 1);
 export const clothOf = (model: string): ClothRule | null => RULES.cloth?.[model] ?? RULES.allCloth;
 /** Hält der Debugging-Modus die Physik an? Entscheidungen, Aktionen und Uhren laufen weiter, nur bewegt sich nichts. */
 export const stilled = (w: World): boolean => w.mem.stilled === true;
+
+/** Regeln des Kampfes, die sonst als feste Zahlen im Programm stünden. Voreingestellt wie im Spiel; gesetzt nur vom Inhaltspaket (src/pack/sim/forge/classes). */
+export const FIGHT = {
+  /** Heilung eines Tranks, Anteil des Lebens */ potion: 0.4, /** s bis zum nächsten */ potionRest: 1,
+  /** Rolle: Weite in m, Dauer und Unverwundbarkeit in s, Ausdauer; je Klasse kommen Abweichungen dazu */ dodgeDist: 1, dodgeTime: 1, dodgeSafe: 1, dodgeStamina: 1,
+  /** s nach Beginn der Rolle, in denen ein vermiedener Treffer als perfekt gilt */ perfectDodge: 0.18, /** Streuung jedes Treffers */ spread: 0.06,
+  /** s zum Aufhelfen, s bis zum Verbluten */ revive: 3, bleedout: 45, /** Leben nach dem Aufhelfen */ reviveHp: 0.4,
+  /** Sprint: Ausdauer je s und Tempo */ sprintCost: 9, sprintSpeed: 1.4, /** höchste kritische Trefferchance, höchstes Angriffstempo, höchste Verkürzung */ maxCrit: 0.75, maxHaste: 2, maxCdr: 0.5,
+};

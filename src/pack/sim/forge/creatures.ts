@@ -15,7 +15,7 @@ import { forge } from '../gameplay';
 import { TICKS, attend, dropFlows, fire, outsOf, provideFlow } from './flow';
 import { checkFlowLinks } from './links';
 import { brainOf } from './mind';
-import { Swaps, genuine } from './shelf';
+import { ORDER, type Swaps, genuine, stage } from './shelf';
 
 /** Beschreibung einer Art des Spiels: Werte und Angriffe als Daten, ihr Denken als „Verhalten von …“. */
 export function cardOf(d: EnemyDef): CreatureCard {
@@ -65,12 +65,13 @@ function watch(w: World, dt: number): void {
 }
 
 export default { shape, mount({ registry: r }) {
-  const swaps = new Swaps(); let stand = new Map<string, string>();
+  const settle = stage(ORDER.creatures); let stand = new Map<string, string>();
   /** Stellvertreter: Wo das Spiel den Boss des Gebiets aufstellt, erscheint der eigene */
   const enter = (w: World) => { attend(w); if (!stand.size || w.mem.forgeStands) return; w.mem.forgeStands = true; const spawn = w.spawnEnemy.bind(w); w.spawnEnemy = (id, x, z, o) => spawn((stand.get(id) ?? id) as EnemyId, x, z, o); };
   return {
     set(data, world) {
-      swaps.back(); dropFlows('creature'); live.clear(); stand = new Map(); const find = (id: string) => { const d = r.Enemies.find(id); return d && genuine(d); };
+      const wear = (swaps: Swaps) => {
+      dropFlows('creature'); live.clear(); stand = new Map(); const find = (id: string) => { const d = r.Enemies.find(id); return d && genuine(d); };
       for (const [id, card] of [...Object.entries(data.made), ...Object.entries(data.changed)]) {
         let c = card; const known = find(id), own = !known; if (own !== id.startsWith('x_')) continue; let brain = `mind_${id}`;
         if (c.boss) { const s = specOf(id, c.boss, c.boss.like ? bossSpecs.get(c.boss.like) : undefined), was = bossSpecs.get(id); brain = `boss_${id}`; swaps.do(() => bossSpecs.set(id, s), () => { if (was) bossSpecs.set(id, was); else bossSpecs.delete(id); }); swaps.put(r.Brains, brain, bossBrain(s)); if (c.boss.stands) { const reg = r.Regions.find(c.boss.stands)?.boss; if (reg) stand.set(reg, id); c = { ...c, boss: { ...c.boss, stands: reg ?? undefined } }; } }
@@ -79,7 +80,8 @@ export default { shape, mount({ registry: r }) {
         for (const [g, w] of Object.entries(c.regions ?? {})) { const reg = r.Regions.find(g); if (reg) swaps.push(reg.enemies, { id: id as EnemyId, w }); }
         live.set(id, { card: c, flow: c.flow ? provideFlow('creature', id, c.name, c.flow) : null });
       }
-      if (live.size) TICKS.set('creatures', watch); else TICKS.delete('creatures');
+      };
+      dropFlows('creature'); live.clear(); stand = new Map(); settle(Object.keys(data.made).length + Object.keys(data.changed).length ? wear : null); if (live.size) TICKS.set('creatures', watch); else TICKS.delete('creatures');
       if (world) { enter(world); for (const a of [...world.state.actors]) if (a.kind === 'enemy' && !r.Enemies.find(a.defId)) world.removeActor(a.id); }
     },
     world: enter,

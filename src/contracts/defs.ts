@@ -126,8 +126,8 @@ export interface EnemyDef {
   boss?: { id: BossId; title: string; /** Phasenwechsel unterhalb dieser Lebensanteile */ phases: number[]; epitaph: string };
   /** Zwischengegner: Gebiet, Beiname, Lebensanteil der Wendung */ midboss?: { id: MidbossId; region: RegionId; title: string; turn: number };
 }
-export interface CompanionDef { id: CompanionId; name: string; role: string; desc: string; brain: string; stats: StatBlock; abilities: string[]; look: Actor['look'] }
-export interface SummonDef { id: SummonId; name: string; brain: string; hp: number; power: number; speed: number; radius: number; scale: number; life: number; abilities: string[] }
+export interface CompanionDef { id: CompanionId; name: string; role: string; desc: string; brain: string; stats: StatBlock; abilities: string[]; look: Actor['look']; /** nur aus dem Inhaltspaket: Modell einer anderen Figur */ figure?: string }
+export interface SummonDef { id: SummonId; name: string; brain: string; hp: number; power: number; speed: number; radius: number; scale: number; life: number; abilities: string[]; /** nur aus dem Inhaltspaket: Modell einer anderen Figur */ figure?: string }
 export interface EliteModDef { id: EliteModId; name: string; desc: string; color: string; onSpawn?(w: World, a: Actor): void; onTick?(w: World, a: Actor, dt: number): void; onHit?(w: World, a: Actor, target: Actor, /** verlorenes Leben des Ziels */ amount: number): void; onDeath?(w: World, a: Actor): void }
 
 export interface RegionDef {

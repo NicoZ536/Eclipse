@@ -22,5 +22,5 @@ export function fieldList(history: History, o: { scope: string; /** Gehören die
 }
 /** Markiert Abweichendes und bietet daneben den Weg zurück. */
 function resettable(f: Field, c: Control, after: () => void): Control {
-  const r = f.kind === 'action' ? undefined : f.reset; if (!r) return c; const b = iconButton('undo', `${f.label}: zurück zum Wert des Spiels`, () => { r.run(); after(); }, { cls: 'small back' }), mark = () => { c.el.classList.toggle('mod', r.on()); }; c.el.append(b); mark(); return { el: c.el, refresh: () => { c.refresh(); mark(); } };
+  const r = f.kind === 'action' || f.kind === 'custom' ? undefined : f.reset; if (!r) return c; const b = iconButton('undo', `${f.label}: zurück zum Wert des Spiels`, () => { r.run(); after(); }, { cls: 'small back' }), mark = () => { c.el.classList.toggle('mod', r.on()); }; c.el.append(b); mark(); return { el: c.el, refresh: () => { c.refresh(); mark(); } };
 }

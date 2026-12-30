@@ -1,4 +1,5 @@
 /** Was die Schmiede bringt, bevor bezahlt wird. Reine Logik ohne DOM. */
+import { classKin } from '../../../contracts/ids';
 import type { EquipSlot, WeaponType } from '../../../contracts/ids';
 import { EQUIP_SLOTS } from '../../../contracts/ids';
 import type { AffixStat, CharacterSave, ItemInstance, ProfileSave } from '../../../contracts/meta';
@@ -29,6 +30,6 @@ export function outcomes(it: ItemInstance, index: number): { name: string; range
 }
 /** Was aus dem Rohling werden kann, das Übliche für die Klasse zuerst. Dieselbe Auswahl, aus der gewürfelt wird; Namen kommen je Seltenheit noch dazu. */
 export function forms(p: ProfileSave, c: CharacterSave, slot: ItemInstance['slot'], weapon?: WeaponType): ItemBase[] {
-  const weight = { guardian: 'heavy', shade: 'light', arcanist: 'cloth', soulcaller: 'cloth' }[c.classId], sort = (b: ItemBase) => (b.weight && b.weight !== weight ? 2 : 0) + (b.from ? 1 : 0);
+  const weight = { guardian: 'heavy', shade: 'light', arcanist: 'cloth', soulcaller: 'cloth' }[classKin(c.classId)], sort = (b: ItemBase) => (b.weight && b.weight !== weight ? 2 : 0) + (b.from ? 1 : 0);
   return basePool(slot, { itemLevel: craftLevel(p, c), classId: c.classId, weapon, at: craftSources(p) }).sort((a, b) => sort(a) - sort(b));
 }

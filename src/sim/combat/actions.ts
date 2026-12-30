@@ -1,10 +1,12 @@
+import { STATUS_MODS, statusFactor } from './status';
+import { classKin } from '../../contracts/ids';
 import type { AnimClip, ClassId } from '../../contracts/ids';
 import type { Actor, ActionState } from '../../contracts/sim';
 import type { AbilityCtx, AbilityDef, HitSpec } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
-import { RULES, gripOf } from '../rules';
+import { FIGHT, RULES, gripOf } from '../rules';
 import { barredFor, temper } from '../ai/temper';
 import { face, lineClear } from '../movement';
 import { fv, runEffects } from './effects';
@@ -117,8 +119,8 @@ const DODGE_BY_CLASS: Record<ClassId, Partial<typeof DODGE>> = {
   guardian: { dist: 3.9, stamina: 25 }, shade: { dist: 5.4, time: 0.38, stamina: 24 }, arcanist: { dist: 4.8, stamina: 30 }, soulcaller: { dist: 4.5 },
 };
 export function dodgeOf(a: Actor): typeof DODGE {
-  const base = a.setup ? { ...DODGE, ...DODGE_BY_CLASS[a.setup.classId] } : DODGE;
-  return { ...base, stamina: base.stamina * (1 - Math.min(0.6, fv(a, 'dodge_cost') / 100)), dist: base.dist * (1 + fv(a, 'dodge_dist') / 100) };
+  const base = a.setup ? { ...DODGE, ...DODGE_BY_CLASS[classKin(a.setup.classId)] } : DODGE;
+  return { ...base, time: base.time * FIGHT.dodgeTime, iframes: base.iframes * FIGHT.dodgeSafe, stamina: base.stamina * FIGHT.dodgeStamina * (1 - Math.min(0.6, fv(a, 'dodge_cost') / 100)), dist: base.dist * FIGHT.dodgeDist * (1 + fv(a, 'dodge_dist') / 100) };
 }
 /** Eigene Uhr eines Spielers: Sie zählt seine Schritte, nicht die der Welt. Auf schlechter Leitung holt der Server Schritte nach (`World.catchUp`); nur so laufen Eingabepuffer, Ketten und Rollen dort genauso ab wie in der Vorhersage seines Browsers. */
 export const ownTime = (w: World, a: Actor): number => (a.mem.clock as number | undefined) ?? w.state.time;
@@ -213,13 +215,13 @@ const heatStage = (a: Actor) => { if (a.kind === 'player') for (const s of a.sta
 const SECOND_WIND = 15;
 function move(w: World, a: Actor, dt: number) {
   const i = a.intent, act = a.action, d = act ? Abilities.find(act.id) : undefined, rooted = w.has(a, 'root');
-  const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'dazzled') ? 0.75 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1) * (coldStage(a) >= 4 ? 0.88 : 1);
+  const slow = rooted ? 0 : (w.has(a, 'chill') ? 0.65 : 1) * (w.has(a, 'slow') ? 0.6 : 1) * (w.has(a, 'dazzled') ? 0.75 : 1) * (w.has(a, 'haste') ? 1.25 : 1) * (a.guarding ? 0.45 : 1) * (coldStage(a) >= 4 ? 0.88 : 1) * (STATUS_MODS.size ? statusFactor(a, 'speed') : 1);
   // Außer Atem: Wer sich leer sprintet, braucht erst wieder etwas Ausdauer. Sonst flackerte der Lauf an der Nullgrenze.
   if (a.stamina <= 1) a.mem.winded = true; else if (a.stamina >= SECOND_WIND) a.mem.winded = false;
   const len = Math.min(1, hypot(i.mx, i.mz)), sprint = i.sprint && len > 0.3 && !act && !a.guarding && !a.mem.winded;
-  if (sprint && a.kind === 'player') a.stamina = Math.max(0, a.stamina - 9 * (1 - fv(a, 'sprint_cost') / 100) * dt);
+  if (sprint && a.kind === 'player') a.stamina = Math.max(0, a.stamina - FIGHT.sprintCost * (1 - fv(a, 'sprint_cost') / 100) * dt);
   else if (!a.guarding && act?.id !== 'dodge') a.stamina = Math.min(a.stats.maxStamina, a.stamina + a.stats.staminaRegen * (act ? 0.35 : 1) * (coldStage(a) >= 3 || heatStage(a) >= 3 ? 0.7 : 1) * dt);
-  const k = a.stats.moveSpeed * i.speed * slow * (act ? d?.move ?? 0 : 1) * (sprint ? 1.4 : 1), tx = i.mx * k, tz = i.mz * k;
+  const k = a.stats.moveSpeed * i.speed * slow * (act ? d?.move ?? 0 : 1) * (sprint ? FIGHT.sprintSpeed : 1), tx = i.mx * k, tz = i.mz * k;
 
   const ds = a.mem.dash as { dir: number; speed: number; t: number; dur: number; h: number; id?: string } | undefined;
   if (ds && (ds.t >= ds.dur || rooted || act?.id !== ds.id)) endDash(a);

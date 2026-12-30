@@ -2,7 +2,9 @@ import type { Element } from '../../contracts/ids';
 import type { Actor } from '../../contracts/sim';
 import type { StatusApply } from '../../contracts/defs';
 import type { World } from '../World';
-import { Abilities } from '../registry';
+import { Abilities, Enemies } from '../registry';
+import { STATUS_MODS, statusFactor } from './status';
+import { FIGHT } from '../rules';
 import { angleDiff, angleTo, clamp, hypot } from '../../core/math';
 import { setAction, playAnim, refundCast } from './actions';
 import { runEffects, mulEffects, critBonus, preventDeath, fv } from './effects';
@@ -25,6 +27,7 @@ export interface DamageSpec {
   /** Folgeimpuls einer Dauerfläche: verbraucht und beendet keinen Hinterhalt, Ausweichen verhindert ihn ohne Belohnung */ ground?: boolean;
 }
 
+/** Eigene Schadensarten des Inhaltspakets; im Spiel leer. Sie sehen aus wie ihr Element, haben aber eigene Widerstände (`resist.<art>` der Gegner) und Boni (`elem_<art>`). */ export const DAMAGE_KINDS = new Set<string>();
 export const armorFactor = (armor: number, level: number) => 1 - armor / (armor + 60 + 12 * level);
 /** Zeitfenster nach Beginn der Rolle, in dem ein vermiedener Treffer als perfekt gilt. */
 export const PERFECT_DODGE = 0.18;
@@ -36,7 +39,7 @@ function evade(w: World, src: Actor | null, t: Actor, ground: boolean) {
   w.emit({ type: 'miss', dstId: t.id, reason: 'dodge' });
   if (ground || t.mem.evaded === t.action) return; // je Rolle nur einmal werten
   t.mem.evaded = t.action;
-  const perfect = t.action!.t <= PERFECT_DODGE;
+  const perfect = t.action!.t <= FIGHT.perfectDodge;
   if (perfect && t.kind === 'player') {
     giveEnergy(t, 10); t.stamina = Math.min(t.stats.maxStamina, t.stamina + 14);
     w.emit({ type: 'fx', fx: 'perfect_dodge', x: t.x, z: t.z, r: 1.4, element: 'arcane' });
@@ -97,12 +100,14 @@ export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec)
   if (t.mem.calmT !== undefined) v *= 1 + unheard(w, src, t);
   if (s.element === 'lightning' && w.has(t, 'wet')) v *= 1.25;
   v *= mulEffects(w, t, 'incoming', { source: src, element: s.element, ability: s.ability, heavy: !!s.heavy, tags });
+  if (STATUS_MODS.size) v *= statusFactor(t, 'taken') * (src && !s.raw ? statusFactor(src, 'dealt') : 1);
+  if (DAMAGE_KINDS.size && s.ability) { const kind = Abilities.find(s.ability)?.kind; if (kind && DAMAGE_KINDS.has(kind)) v *= (1 + fv(src, `elem_${kind}`) / 100) * (1 - ((Enemies.find(t.defId)?.resist as Record<string, number> | undefined)?.[kind] ?? 0)); }
   if (blocked) {
     const g = guardOf(t);
     t.stamina -= Math.min(50, ((v * g.cost) / t.stats.maxHp) * 220 + (s.heavy ? 12 : 5) * g.effort); v *= g.leak;
     if (t.stamina <= 0) { t.stamina = 0; t.guarding = false; stagger(w, t); }
   }
-  if (!s.dot) v *= w.rng.range(0.94, 1.06);
+  if (!s.dot) v *= w.rng.range(1 - FIGHT.spread, 1 + FIGHT.spread);
   v = Math.max(0, v);
 
   let shielded = false; const total = v;

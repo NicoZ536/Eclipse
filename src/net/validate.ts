@@ -1,5 +1,5 @@
 import type { ClassId, WeaponType } from '../contracts/ids';
-import { CLASS_WEAPONS } from '../contracts/ids';
+import { CLASS_WEAPONS, weaponKin } from '../contracts/ids';
 import type { PlayerInput, PlayerSetup, StatBlock } from '../contracts/sim';
 import { Abilities, Classes, Effects } from '../sim/registry';
 import { ITEM_SLOT_TYPES, visibleGear } from '../data/items';
@@ -33,7 +33,7 @@ export function sanitizeSetup(raw: any): PlayerSetup {
   return { name: String(raw.name ?? 'Wanderer').replace(/[<>&"]/g, '').slice(0, 16) || 'Wanderer', classId: id, level, weapon, stats, abilities, ultimate, effects, potions: Math.round(num(raw.potions, 0, 8, 3)), special, luck: num(raw.luck, 0, 2, 0), goldFind: num(raw.goldFind, 0, 2, 0), pity: Math.round(num(raw.pity, 0, 1000, 0)), ...(wants ? { wants } : {}),
     ...(raw.board && typeof raw.board === 'object' ? { board: boardPick(raw.board) } : {}),
     story: (Array.isArray(raw.story) ? raw.story : []).filter((f: unknown) => typeof f === 'string' && /^[\w-]{1,48}$/.test(f)).slice(0, 400),
-    look: { weapon, armorTier: Math.round(num(l.armorTier, 0, 5, 0)), weaponTier: Math.round(num(l.weaponTier, 0, 5, 0)), tint: /^#[0-9a-f]{6}$/i.test(l.tint) ? l.tint : cls.color, ...(gear ? { gear } : {}) } };
+    look: { weapon: weaponKin(weapon), armorTier: Math.round(num(l.armorTier, 0, 5, 0)), weaponTier: Math.round(num(l.weaponTier, 0, 5, 0)), tint: /^#[0-9a-f]{6}$/i.test(l.tint) ? l.tint : cls.color, ...(gear ? { gear } : {}) } };
 }
 export function sanitizeInput(i: PlayerInput, x: number, z: number): PlayerInput {
   const l = hypot(i.mx, i.mz), k = l > 1 ? 1 / l : 1, f = (v: number, d: number) => (Number.isFinite(v) ? v : d);

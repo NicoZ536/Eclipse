@@ -8,7 +8,7 @@ import { NODES } from '../../scripting/nodes';
 import { hitOf, valuesOfHit } from '../../scripting/nodes/kampf';
 import { checkFlowLinks } from './links';
 import { attend, castOuts, dropFlows, fire, provideFlow } from './flow';
-import { Swaps, genuine } from './shelf';
+import { ORDER, genuine, stage } from './shelf';
 
 type Part = 'start' | 'active' | 'tick' | 'end';
 const EVENT: Record<Part, string> = { start: 'k_start', active: 'k_act', tick: 'k_pulse', end: 'k_end' }, HOOK = { start: 'onStart', active: 'onActive', tick: 'onTick', end: 'onEnd' } as const, PARTS: Part[] = ['start', 'active', 'tick', 'end'];
@@ -53,11 +53,14 @@ export function compile(id: string, c: AbilityCard, find: (id: string) => Abilit
 }
 
 export default { shape, mount({ registry: { Abilities } }) {
-  const swaps = new Swaps();
+  const settle = stage(ORDER.abilities);
   return {
     set(data, world) {
-      swaps.back(); dropFlows('ability'); const find = (id: string) => { const d = Abilities.find(id); return d && genuine(d); };
-      for (const [id, c] of Object.entries(data.made)) if (!Abilities.find(id)) swaps.add(Abilities, id, compile(id, c, find)); for (const [id, c] of Object.entries(data.changed)) if (Abilities.find(id)) swaps.put(Abilities, id, compile(id, c, find)); if (world) attend(world);
+      const own = [...Object.keys(data.made), ...Object.keys(data.changed)].length;
+      dropFlows('ability'); settle(own ? (swaps) => {
+        dropFlows('ability'); const find = (id: string) => { const d = Abilities.find(id); return d && genuine(d); };
+        for (const [id, c] of Object.entries(data.made)) if (!Abilities.find(id)) swaps.add(Abilities, id, compile(id, c, find)); for (const [id, c] of Object.entries(data.changed)) if (Abilities.find(id)) swaps.put(Abilities, id, compile(id, c, find));
+      } : null); if (world) attend(world);
     },
     world: attend,
   };
