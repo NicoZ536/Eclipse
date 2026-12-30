@@ -23,7 +23,7 @@ const KIND: Record<ScriptPlace['kind'], { name: string; color: string; icon: str
 export function fits(from: string, to: string): boolean { if (from === to) return true; if (from === 'flow' || to === 'flow') return false; if (from === 'any' || to === 'any') return true; if (to === 'text') return from !== 'place'; if (to === 'bool') return from === 'number' || from === 'object'; if (to === 'number') return from === 'bool'; return to === 'place' && from === 'object'; }
 const wireKey = (w: ScriptWire) => `${w.a}.${w.ap}>${w.b}.${w.bp}`;
 
-export default { id: 'scripting', title: 'Visual Scripting', setup(ctx) {
+export default { id: 'scripting', title: 'Visuelle Skripte', setup(ctx) {
   const { game, dialogs } = ctx, section = ctx.project.section<ScriptsData>(shape), part = () => game.need().part<ScriptingPart>('scripting'), maybePart = () => (game.kit ? part() : null);
   let open: string | null = null, focus: ((id: string, node?: string) => void) | null = null, ui: ReturnType<typeof surface> | null = null; /** Haltepunkte überleben das Neuladen des Spiels */ const stops = new Set<string>(); let clip: { nodes: ScriptNode[]; wires: ScriptWire[]; frames: ScriptFrame[] } | null = null;
   const find = (id: string | null) => section.data.scripts.find((s) => s.id === id), current = () => find(open);
@@ -177,5 +177,5 @@ export default { id: 'scripting', title: 'Visual Scripting', setup(ctx) {
     view.onVisible((on) => { attach(); if (on) { if (!current()) drawStart(); status(); } }); view.onResize((w) => { box.classList.toggle('narrow', w < 620); }); view.tidy.add(game.on('world', () => { if (!current() && view.visible) drawStart(); attach(); })); view.tidy.add(game.bus.on('ready', () => show()));
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && placing) { placing = null; attach(); drawBar(); e.stopPropagation(); } }; addEventListener('keydown', esc, true); view.tidy.add(() => removeEventListener('keydown', esc, true)); focus = (id, node) => { open = id; show(); if (node) g.pick([node], true); }; show(); return { show, attach, stepped };
   }
-  return { commands, panels: [{ id: 'scripting', title: 'Visual Scripting', icon: 'script', group: 'logic', home: 'bottom', min: { w: 320, h: 160 }, mount(host, view) { ui = surface(host, view); } }] };
+  return { commands, panels: [{ id: 'scripting', title: 'Visuelle Skripte', icon: 'script', group: 'logic', home: 'bottom', min: { w: 320, h: 160 }, mount(host, view) { ui = surface(host, view); } }] };
 } } satisfies EditorModule;

@@ -18,6 +18,7 @@ import { generateLevel } from '../src/sim/world/generator';
 import { makeLevel, setTouch } from '../src/sim/world/maker';
 import { withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
 import { CONTENT, PUBLIC, type Known, changesOf, planFiles, readProject } from '../tools/einspielen/plan';
+import { einspielen } from '../tools/einspielen/run';
 import { spec } from './helpers';
 import { ROOM_PROTOCOL } from '../src/contracts/net';
 import { settle, world } from './social.rig';
@@ -54,14 +55,23 @@ describe('Dateien des Inhalts', () => {
 });
 
 describe('Werkzeug', () => {
-  const run = (args: string[], dir: string) => new Promise<{ code: number; out: string }>((ok) => execFile('node', [join(ROOT, 'tools/einspielen.mjs'), ...args], { env: { ...process.env, EINSPIELEN_ZIEL: dir } }, (e, o, x) => ok({ code: e ? Number(e.code) : 0, out: o + x })));
+  const real = (args: string[], dir: string) => new Promise<{ code: number; out: string }>((ok) => execFile('node', [join(ROOT, 'tools/einspielen.mjs'), ...args], { env: { ...process.env, EINSPIELEN_ZIEL: dir } }, (e, o, x) => ok({ code: e ? Number(e.code) : 0, out: o + x })));
+  /** derselbe Ablauf ohne eigenen Prozess */ const run = async (args: string[], dir: string) => { let out = ''; const add = (l: string) => { out += `${l}\n`; }; return { code: await einspielen(args, dir, { say: add, fault: add }), out }; };
   it('schreibt, zeigt bei --trocken nur an, lehnt Kaputtes ab und nimmt alles zurück', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json'), rules = join(dir, CONTENT, 'rules.ts');
     try {
-      writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const fine = join(dir, 'gut.json'); writeFileSync(fine, file({ balance: hp })); const [bad, dry] = await Promise.all([run([at], dir), run([fine, '--trocken'], dir)]); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
-      writeFileSync(at, file({ balance: hp })); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
+      expect((await run([], dir)).code).toBe(2); expect((await run(['--quatsch'], dir)).code).toBe(2);
+      writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const bad = await run([at], dir); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
+      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
       const made = await run([at], dir); expect(made.out).toMatch(/Keine der Proben ändert sich/); expect(readFileSync(rules, 'utf8')).toContain('applyRules'); expect((await run([at], dir)).out).toMatch(/Es ändert sich nichts/);
       expect((await run(['--leeren'], dir)).code).toBe(0); expect(readFileSync(rules, 'utf8')).toBe(String(planFiles(null).get(`${CONTENT}rules.ts`))); expect(existsSync(join(dir, CONTENT, 'balance.json'))).toBe(false);
+    } finally { rmSync(dir, { recursive: true }); }
+  }, 60_000);
+  it('läuft auch als echter Aufruf: prüft mit den Regeln des Spiels, schreibt und meldet Fehler nach außen', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json');
+    try {
+      writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const [bad, out] = await Promise.all([real([at], dir), real(['--leeren'], dir)]); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(bad.code).toBe(1);
+      expect(out.out).toMatch(/Geändert/); expect(out.code).toBe(0); expect(readFileSync(join(dir, CONTENT, 'rules.ts'), 'utf8')).toBe(String(planFiles(null).get(`${CONTENT}rules.ts`)));
     } finally { rmSync(dir, { recursive: true }); }
   }, 60_000);
 });
