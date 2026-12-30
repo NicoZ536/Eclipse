@@ -71,16 +71,19 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 ## Neue Angaben der Werkzeuge
 
 - `nachbessern.mjs`: `--lider`, dazu die Felder `dotted`, `bite`/`corner`, `thin`, `shift`, `berth`, `root`/`span`, `grip`, `stray`, `footing` (jeweils am Werkzeug beschrieben).
-- `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, npc_veyra; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
+- `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, belfry_warden, npc_veyra; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
 - `figures.html`: `focus=augen` und `ort=x,y,z` für Nahaufnahmen.
 
 ## Offen
 
 - **w_soulstaff_wreath:** Im Sturz berührt der Dornenkopf Bein und Gewand innerhalb der Testgrenze. Je nach Zufallswert lag er am Ende einmal 26 cm tief im Boden. Das betrifft die Sturzbewegung aller langen Stäbe, nicht dieses Modell.
-- **lodge_warden, Fernstufe:** Ärmel und Rücken hängen unter dem Umhang zusammen. Getrennt klaffte dort ein Loch, daher unverändert; aus der Spielentfernung nicht zu sehen.
+- **lodge_warden und belfry_warden, grobe Stufen:** Ärmel und Rücken hängen unter Umhang und Rückenplatte zusammen. Getrennt klaffte dort ein Loch, daher unverändert; aus der Spielentfernung nicht zu sehen.
 - **film_linn im Lauf:** An Rock und Haarspitzen bleiben kleine schwarze Ecken der Umrisshülle. Im Film liegt sie nur, dort sind Arme und Taille frei.
 - **npc_veyra:** hat dieselben Stege in den groben Stufen (Spiel- und Nahdatei). Auftragsgemäß nicht angefasst; nach der Bearbeitung `npc_veyra` aus `KEEP` nehmen und `node tools/modelle/stege.mjs npc_veyra` aufrufen.
 
 ## Prüfungen
 
-PRUEFUNG
+- `npx tsc --noEmit`: ohne Fehler.
+- `npx vitest run tests/figures tests/modelle tests/bosses tests/laden`: 4195 Fälle, 4194 bestanden. Der eine rote (belfry_warden, Loch am Rücken durch das Trennen der Stege) ist behoben; alle Fälle dieser Figur sind danach erneut gelaufen: grün. Kein Test und kein Grenzwert geändert; neu ist `modelle.stege.test.ts`.
+- Bildnisse der Stationen für 32 sichtbar geänderte Figuren neu gezeichnet und verglichen, ohne npc_veyra.
+- Nicht geprüft: Figuren in laufender Spielszene (nur auf dem Prüfstand `figures.html`).

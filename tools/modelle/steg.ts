@@ -18,8 +18,8 @@ const CHAINS = [['chest', 'sh', 'arm', 'fore', 'hand', 'wpn'], ['hips', 'leg', '
 /** In der Hülle gilt sonst (Rock, Taille, Haar) erst eine so lange Kante (m) als Steg, und nur zwischen Knochen, die im feinen Netz nirgends aneinandergrenzen */
 const LEAST_CLOTH = 0.2;
 
-/** Bleiben, wie sie sind. lodge_warden: Unter dem Umhang gehen Ärmel und Rücken der Fernstufe ineinander über, getrennt klaffte dort ein Loch. npc_veyra: Ihre Datei wird gesondert gepflegt */
-export const KEEP: ReadonlySet<string> = new Set(['lodge_warden', 'npc_veyra']);
+/** Bleiben, wie sie sind. lodge_warden und belfry_warden: Unter Umhang und Rückenplatte gehen Ärmel und Rücken der groben Stufen ineinander über, getrennt klaffte dort ein Loch. npc_veyra: Ihre Datei wird gesondert gepflegt */
+export const KEEP: ReadonlySet<string> = new Set(['belfry_warden', 'lodge_warden', 'npc_veyra']);
 
 const measure = (d: MeshData, a: number, b: number) => Math.hypot(...[0, 1, 2].map((k) => d.position[a * 3 + k]! - d.position[b * 3 + k]!));
 /** Anteil der Knochengewichte, den zwei Punkte gemeinsam haben (0 bis 1) */
