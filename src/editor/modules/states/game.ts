@@ -53,7 +53,7 @@ export default (kit: Kit): StatesPart => {
     const a = app(), o = inner(s); o.localId = f.app.localId; o.runId = f.app.runId; o.acc = f.app.acc; o.alpha = 0; o.out = [];
     // Einstellungen gehören zum Gerät, nicht zur Lage
     a.profile = { ...structuredClone(f.app.profile), settings: { ...a.profile.settings, companion: f.app.profile.settings.companion } }; a.sentSetup = f.app.sentSetup; a.endT = f.app.endT; a.settled.delete(s); a.summary = null; a.dirty = true; a.saveIn = 0.8; if (a.screen !== 'game') a.turn('game');
-    Object.assign(kit.view.pose, f.view.pose); kit.view.free = f.view.free; const { stage } = kit.parts; for (const [id, fig] of stage.figs) { kit.parts.scene.remove(fig.root); fig.dispose(); stage.figs.delete(id); } (kit.parts as unknown as { fx?: { reset(): void } }).fx?.reset();
+    /* bestellte Einzelschritte galten der alten Lage */ (kit.clock as unknown as { owed: number }).owed = 0; Object.assign(kit.view.pose, f.view.pose); kit.view.free = f.view.free; const { stage } = kit.parts; for (const [id, fig] of stage.figs) { kit.parts.scene.remove(fig.root); fig.dispose(); stage.figs.delete(id); } (kit.parts as unknown as { fx?: { reset(): void } }).fx?.reset();
     for (const d of open) a.onSim({ type: 'dialogClose', playerId: d.playerId, id: d.dialog.id }, s); kit.app.emit('profile', undefined); for (const d of talks(s.world, o.localId)) a.onSim({ type: 'dialog', playerId: d.playerId, dialog: d.dialog }, s);
   };
   const check = (w: World, f: LiveState | StateFile, missing: string[], replayed = 0): RestoreReport => ({ exact: !missing.length && simSum(takeSim(w)) === f.sum, missing, replayed });
