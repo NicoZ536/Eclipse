@@ -41,6 +41,8 @@ export default { id: 'physics', title: 'Physik', setup(ctx) {
 
 Bedienelemente nie neu erfinden: `ui/controls.ts` (Zahl mit Ziehen und Rechnen, Farbe, Vektor, Auswahl, Tags, JSON), `ui/fieldlist.ts` (Felder aus `core/fields.ts` samt Verlauf), `ui/tree.ts`, `ui/menu.ts`, `ui/dialogs.ts`, `ui/dom.ts`, `ui/icons.ts`, Klassen aus `editor.css`. Neue gemeinsame Bausteine: `ui/timeline.ts` (Zeitleiste und Kurven, Paket E2), `ui/chart.ts` (Verlaufsdiagramme, Paket E7), `ui/graph.ts` (Knotenfläche, Paket E9). Wer einen davon braucht, bevor er da ist, baut erst den übrigen Teil.
 
+Auch da (Paket E9): `ui/picker.ts` (Auswahl mit Suche), `core/search.ts` (`searchSources` für Strg+P, `linkSources` für „Abhängigkeiten“), `core/prefs.ts` (Vorlieben), `Applier.verify` (Befunde im Prüfbericht) und `view: true` für die zweite Anwendung desselben Abschnitts. Fenster mit eigenen Tasten nennen sie in `data-own-keys`. Näheres: `skripte-projekt.md`.
+
 ## `Kit`: das laufende Spiel
 
 `THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.

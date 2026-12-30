@@ -3,7 +3,7 @@ import { PACK } from '../../../pack/content/sum';
 import type { Applier, Finding, SimHost } from '../../../pack/section';
 import type { Kit } from '../../game/kit';
 
-const STAND = import.meta.glob<{ default: { name: string } }>('../../../pack/content/stand.json', { eager: true }), SIM = import.meta.glob<{ default: Applier<never, SimHost> }>('../../../pack/sim/*.ts', { eager: true }), VIEW = import.meta.glob('../../../pack/view/*.ts');
+const STAND = import.meta.glob<{ default: { name: string } }>('../../../pack/content/stand.json', { eager: true }), SIM = import.meta.glob<{ default: Applier<never, SimHost> }>('../../../pack/sim/*.ts', { eager: true }), VIEW = import.meta.glob('../../../pack/view/*.ts', { eager: true });
 export interface SettingsPart {
   /** Inhalt, der im ausgelieferten Spiel steckt */ shipped: { name: string; sum: string; sections: Readonly<Record<string, object>> } | null;
   /** Wo ein Abschnitt wirkt; leer = nur im Editor */ sides(id: string): ('sim' | 'view')[]; /** prüft Verweise und Grenzen am echten Spiel */ verify(id: string, data: object): Finding[];

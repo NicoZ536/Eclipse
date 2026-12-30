@@ -29,9 +29,10 @@ export interface Probe { findings: Finding[]; maps: string[] }
 export function probe(p: ReadProject): Probe {
   const findings: Finding[] = [], maps: string[] = [], sim = p.sections.filter((s) => s.sides.includes('sim')); if (!sim.length) return { findings, maps };
   const host: SimHost = { registry }, blame = (e: unknown, id: string) => findings.push({ level: 'error', text: `Abschnitt „${p.sections.find((s) => s.id === id)?.title ?? id}“ lässt sich nicht anwenden: ${e instanceof Error ? e.message : e}` });
-  setTouch(null); const before = SPECS.map((s) => print(makeLevel(s)));
   // Erst alle prüfen: `verify` soll die ursprünglichen Register sehen, nicht die schon veränderten.
   for (const s of sim) { try { findings.push(...(appliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ ...f, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } }
+  // Mit kaputten Verweisen sagen Karten nichts aus: gleich melden, statt lange zu rechnen.
+  if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const before = SPECS.map((s) => print(makeLevel(s)));
   const pack = fill<SimHost>(host, sim.map((s) => [appliers.get(s.id)!, s.data] as const), blame); setTouch((map, sp) => pack.map(map, sp));
   try {
     SPECS.forEach((s, i) => { let one: string, map: LevelMap; try { map = makeLevel(s); one = print(map); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); return; } if (one !== print(makeLevel(s))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId);
