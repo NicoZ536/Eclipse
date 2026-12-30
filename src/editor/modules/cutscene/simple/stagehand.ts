@@ -70,7 +70,7 @@ export class Stagehand {
   }
   async add(kind: 'figure' | 'prop' | 'lamp', ref: string, name: string): Promise<void> {
     const { ed } = this, p = ed.need(), r = ed.now(), i = this.i, [a, b] = D.spanOf(r, i), id = ed.newId(), v = p.free ? p.pose() : p.filmPose()!, { at, yaw } = this.place(kind === 'lamp' ? v.l[1] + 0.6 : null), names = new Set(this.seen().map((x) => x.name)); let nr = 1, own = name; while (names.has(own)) own = `${name} ${++nr}`;
-    const x: RoleDoc = { id, kind, ref, name: own, at: a, to: b, acts: [], tracks: [{ bone: '', prop: 'pos', keys: [{ t: a, v: at }] }, ...(kind === 'lamp' ? [] : [{ bone: '', prop: 'rot' as const, keys: [{ t: a, v: [0, M.round((yaw * 180) / Math.PI), 0] }] }])], ...(kind === 'lamp' ? { reach: 9 } : {}) };
+    /* so groß wie im Spiel */ const size = kind === 'figure' ? ed.ctx.game.need().registry.Enemies.find(ref)?.scale ?? 1 : 1, x: RoleDoc = { id, kind, ref, name: own, at: a, to: b, acts: [], tracks: [{ bone: '', prop: 'pos', keys: [{ t: a, v: at }] }, ...(kind === 'lamp' ? [] : [{ bone: '', prop: 'rot' as const, keys: [{ t: a, v: [0, M.round((yaw * 180) / Math.PI), 0] }] }]), ...(size === 1 ? [] : [{ bone: '', prop: 'scale' as const, keys: [{ t: a, v: [size] }] }])], ...(kind === 'lamp' ? { reach: 9 } : {}) };
     await this.change(`${own} hinzufügen`, (q) => { q.roles.push(structuredClone(x)); }, kind !== 'lamp'); p.who = id;
   }
   /** Rollen anderer Bilder, die in diesem fehlen; jede Figur nur einmal */

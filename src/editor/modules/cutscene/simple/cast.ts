@@ -26,7 +26,7 @@ const WORD = new Map(MOVES.flatMap(([, l]) => l.map((x) => [x[0], x[1]] as const
 
 // ---- Kleine Bilder der Figuren, einmal gezeichnet
 const faces = new Map<string, HTMLCanvasElement | null>(), wait: { key: string; run(): Promise<void> }[] = []; let busy = false;
-async function pump() { if (busy) return; busy = true; try { for (let x = wait.shift(); x; x = wait.shift()) { await x.run().catch(() => {}); await new Promise((r) => setTimeout(r, 25)); } } finally { busy = false; } }
+async function pump() { if (busy) return; busy = true; try { /* zuletzt Verlangtes zuerst: Wer schon weitergesucht hat, wartet nicht auf Bilder, die er nicht mehr sieht */ for (let x = wait.pop(); x; x = wait.pop()) { await x.run().catch(() => {}); await new Promise((r) => setTimeout(r, 25)); } } finally { busy = false; } }
 /** Bild einer Figur oder eines Gegenstands; bis es da ist (und wo es keines gibt), steht ein Zeichen */
 function face(ed: Editor, type: 'figure' | 'prop', id: string, sign: string): HTMLElement {
   const key = `${type}:${id}`, box = h('span.fk-face', icon(sign)), show = (c: HTMLCanvasElement) => { const n = h<HTMLCanvasElement>('canvas'); n.width = c.width; n.height = c.height; n.getContext('2d')!.drawImage(c, 0, 0); box.replaceChildren(n); }, have = faces.get(key); if (have) { show(have); return box; } if (have === null || !id || (type === 'figure' && !ed.anim.figures().some((f) => f.id === id))) return box;
