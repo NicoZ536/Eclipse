@@ -28,7 +28,7 @@ describe('Aufgebot der Aufträge', () => {
   it('die Zuflucht braucht niemanden', () => expect(questCast({ regionId: 'hub' })).toEqual({ foes: [], later: [] }));
   it.each([...EXPEDITION_REGIONS])('%s: jedes Modell entsteht nur einmal', (region) => {
     const q = qualityFor('medium'), stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), had = new Set(cachedModels()), figs = stage.preload(region);
-    const made = [...cachedModels()].filter((m) => !had.has(m)).map((m) => `${m.key}${m.ghost ? " (Geist)" : ""}`); expect(made.filter((k, i) => made.indexOf(k) !== i)).toEqual([]);
+    const made = [...cachedModels()].filter((m) => !had.has(m)).map((m) => m.key); /* `beat_friend` trägt den Leib des Verlorenen, ist aber eine eigene Figur */ expect(made.filter((k, i) => k !== 'lost' && made.indexOf(k) !== i)).toEqual([]); expect(made.filter((k) => k === 'lost').length).toBeLessThanOrEqual(2);
     expect(figs.length).toBeGreaterThanOrEqual(new Set(castOf(region, null)).size); for (const f of figs) f.dispose();
   });
   it('mit Auftrag steht sein Zwischengegner bereit', () => {
