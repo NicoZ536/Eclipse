@@ -29,7 +29,7 @@ export class View {
   /** Werkzeuge, das zuletzt gesetzte zuerst */ readonly tools: ViewTool[] = [];
 
   /** Bildpunkte des Spiels je sichtbarem Bildpunkt: größer als 1, wenn der Editor das Bild verkleinert. Anfasser bleiben damit gleich groß und gleich gut zu greifen. */ unit = 1;
-  /** Mitte des Gezeigten auf einer Bühne; `null` = freie Welt */ hub: Point | null = null;
+  /** Mitte des Gezeigten auf einer Bühne; `null` = freie Welt. `show` = die Bühne rückt Auswahl oder alles selbst ins Bild. */ hub: (Point & { show?(what: 'pick' | 'all'): void }) | null = null;
   /** Sichtbarer Anfasser (Szene, Knochen, Film, Werkstatt); setzt sich selbst in jedem Bild */ grip: GripSeat | null = null;
   /** Einstellungen der Anfasser je Art, setzt der Rahmen des Editors */ rules: (kind: GripKind) => GripRules = () => RULES;
   /** Frühere Ansichten, die jüngste zuletzt */ readonly past: Past[] = []; /** Bereich, zu dem die Ansicht gehört: Zurück führt nie auf eine fremde Bühne */ scope = 'scene';
