@@ -16,8 +16,8 @@ const ok = (was, wahr, mehr = '') => { if (wahr) { gut++; console.log('  ✓', w
 const warte = (ms) => p.waitForTimeout(ms), js = (f, ...a) => p.evaluate(f, ...a), bild = async (n) => { if (ordner) await p.screenshot({ path: `${ordner}/${n}.png` }); };
 const bis = async (f, arg, ms = 20000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
 const feld = (id) => p.locator(`[data-panel="${id}"]`), dialog = p.locator('dialog'), abschnitt = (id) => js((id) => window.__editor.project.toJSON().sections[id] ?? {}, id);
-/** Jeder Abschnitt beginnt aufgeräumt: kein Dialog offen, leeres Projekt, Fenster am Platz. Sonst griffe er in Filme und Fenster des vorigen. */
-const frisch = () => js(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); const e = window.__editor; e.project.create(); e.history.clear(); return e.commands.run('window.reset'); });
+/** Jeder Abschnitt beginnt aufgeräumt: neu geladen, leeres Projekt, Fenster am Platz. Sonst griffe er in Filme, Bühne und Fenster des vorigen. */
+let schon = false; const frisch = async () => { if (schon) await oeffne(); schon = true; await js(() => { const e = window.__editor; e.project.create(); e.history.clear(); return e.commands.run('window.reset'); }); };
 const lauf = async (name, f) => { if (teile.length && !teile.includes(name)) return; console.log(name); const t = Date.now(); try { await frisch(); await f(); } catch (e) { pannen.push(`${name}: ${e.message.slice(0, 300)}`); console.log('  ✗', e.message.slice(0, 300)); await bild(`panne-${name}`); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`); };
 const oeffne = async () => { await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60000 }); };
 
@@ -126,7 +126,7 @@ await lauf('material', async () => {
 await lauf('start', async () => {
   // Wer den Editor zum ersten Mal öffnet, sieht die Startseite vor dem Spielbild. Öffnet er einen Film oder eine Bewegung, muss das Bild nach vorn.
   for (const [fenster, knopf] of [['cutscene', (f) => f.locator('.ed-tr', { hasText: 'Die Laterne' })], ['animation', (f) => f.getByRole('button', { name: 'Held ansehen' })]]) {
-    await js((id) => window.__editor.commands.run(id), 'help.start'); await js((id) => window.__editor.commands.run('window.open', id), fenster); await warte(400); const davor = await feld('start').isVisible(); await knopf(feld(fenster)).click({ timeout: 40000 }); await warte(1500);
+    await js((id) => window.__editor.commands.run(id), 'help.start'); await warte(400); const davor = await feld('start').isVisible(); await js((id) => window.__editor.commands.run('window.open', id), fenster); await warte(400); await knopf(feld(fenster)).click({ timeout: 40000 }); await warte(1500);
     const seh = [await feld('viewport').isVisible(), await feld(fenster).isVisible(), await js(() => !window.__editor.game.frame.closest('.away'))]; ok(`${fenster}: das Bild kommt vor die Startseite, das Fenster bleibt`, davor && seh.every(Boolean), { davor, seh });
   }
 });
