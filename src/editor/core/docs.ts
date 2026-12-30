@@ -38,28 +38,34 @@ export const newDocId = (kind: DevDocKind) => `${kind}-${Date.now().toString(36)
 export class Docs {
   /** null = kein Server (Entwicklungsbetrieb oder unterbrochen) */
   constructor(private shelf: Shelf, readonly remote: Remote | null) {}
+  /** Wie oft ein Dokument schon gelöscht wurde und welche gerade fort sind: Eine Sicherung, die beim Löschen noch unterwegs war, darf es nicht wieder anlegen. */
+  private cuts = new Map<string, number>(); private gone = new Set<string>();
+  /** Merkt sich den Augenblick; das Ergebnis sagt später, ob das Dokument inzwischen gelöscht wurde. */
+  private watch(id: string): () => boolean { const was = this.cuts.get(id); return () => this.cuts.get(id) !== was; }
   async list(kind?: DevDocKind): Promise<DocHead[]> {
-    const mine = await this.shelf.all(), out = new Map<string, DocHead>(mine.map(({ body: _b, ...h }) => [h.id, h])); let far: DevDoc[] = []; try { far = (await this.remote?.list()) ?? []; } catch { /* dann eben nur die örtlichen */ }
+    const cuts = new Map(this.cuts), mine = await this.shelf.all(), out = new Map<string, DocHead>(mine.map(({ body: _b, ...h }) => [h.id, h])); let far: DevDoc[] = []; try { far = (await this.remote?.list()) ?? []; } catch { /* dann eben nur die örtlichen */ }
     for (const d of far) { const h = out.get(d.id); if (!h || (!h.dirty && h.base < d.rev)) out.set(d.id, { id: d.id, kind: d.kind, name: d.name, savedAt: d.savedAt, base: d.rev, dirty: false, remote: true }); }
-    return [...out.values()].filter((d) => !kind || d.kind === kind).sort((a, b) => b.savedAt - a.savedAt);
+    /* Was während der Abfrage gelöscht wurde, steht noch in der Antwort */ return [...out.values()].filter((d) => (!kind || d.kind === kind) && !(this.gone.has(d.id) && this.cuts.get(d.id) !== cuts.get(d.id))).sort((a, b) => b.savedAt - a.savedAt);
   }
   /** Neuester Stand. Örtliche, noch nicht hochgeladene Änderungen gehen vor. */
   async read<T>(id: string): Promise<{ head: DocHead; body: T } | null> {
-    const have = await this.shelf.get(id); if (have?.dirty || !this.remote) return have && { head: have, body: have.body as T };
-    try { const d = (await this.remote.revs(id))[0]; if (!d) return have && { head: have, body: have.body as T }; if (have && have.base === d.rev) return { head: have, body: have.body as T }; const { rev, body } = await this.remote.read(id), doc: LocalDoc = { id, kind: d.kind, name: d.name, savedAt: d.savedAt, base: rev, dirty: false, body }; await this.shelf.put(doc); return { head: doc, body: body as T }; } catch { return have && { head: have, body: have.body as T }; }
+    const cut = this.watch(id), have = await this.shelf.get(id); if (have?.dirty || !this.remote) return have && { head: have, body: have.body as T };
+    try { const d = (await this.remote.revs(id))[0]; if (!d) return have && { head: have, body: have.body as T }; if (have && have.base === d.rev) return { head: have, body: have.body as T }; const { rev, body } = await this.remote.read(id), doc: LocalDoc = { id, kind: d.kind, name: d.name, savedAt: d.savedAt, base: rev, dirty: false, body }; if (!cut()) await this.shelf.put(doc); return { head: doc, body: body as T }; } catch { return have && { head: have, body: have.body as T }; }
   }
   /** Erst örtlich, dann auf den Server. Ein Konflikt ändert nichts und muss vom Aufrufer entschieden werden (`force` = der eigene Stand gilt). */
   async save(id: string, kind: DevDocKind, name: string, body: unknown, o: { /** nur örtlich */ local?: boolean; force?: boolean } = {}): Promise<DocHead> {
-    const have = await this.shelf.get(id), doc: LocalDoc = { id, kind, name, savedAt: Date.now(), base: have?.base ?? 0, dirty: true, body }; await this.shelf.put(doc); if (o.local || !this.remote) return doc;
+    const cut = this.watch(id); this.gone.delete(id); /** Inzwischen gelöscht: wegräumen, was diese Sicherung wieder angelegt hat, außer jemand hat es selbst zurückgeholt. */
+    const lost = async (far: boolean) => { if (!cut()) return false; if (this.gone.has(id)) { if (far) await this.remote!.drop(id).catch(() => {}); await this.shelf.drop(id); } return true; };
+    const have = await this.shelf.get(id), doc: LocalDoc = { id, kind, name, savedAt: Date.now(), base: have?.base ?? 0, dirty: true, body }; if (await lost(false)) return doc; await this.shelf.put(doc); if (await lost(false) || o.local || !this.remote) return doc;
     if (o.force) { const top = await this.remote.revs(id).catch(() => []); doc.base = top[0]?.rev ?? 0; }
-    try { const d = await this.remote.put(id, doc.base, kind, name, body), now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = false;
+    try { if (await lost(false)) return doc; const d = await this.remote.put(id, doc.base, kind, name, body); if (await lost(true)) return doc; const now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = false;
       // Wer inzwischen örtlich gesichert hat (Selbstsicherung), behält seinen Stand; offen ist er nur, wenn er sich wirklich unterscheidet. Der Rückgabewert meint diese Fassung, und die liegt auf dem Server.
       const later = !!now && now.savedAt !== doc.savedAt && JSON.stringify(now.body) !== JSON.stringify(body); await this.shelf.put(later ? { ...now!, base: d.rev, dirty: true } : doc); return doc; }
     catch (e) { if (e instanceof RemoteFault && e.status === 409) throw new DocConflict(id); if (e instanceof RemoteFault && e.status === 0) return doc; throw e; }
   }
   /** Holt den Serverstand und verwirft den örtlichen. */
   async takeRemote<T>(id: string): Promise<{ head: DocHead; body: T } | null> { const d = await this.shelf.get(id); if (d) await this.shelf.put({ ...d, dirty: false, base: -1 }); return this.read<T>(id); }
-  async remove(id: string): Promise<void> { if (this.remote) { try { await this.remote.drop(id); } catch (e) { if (!(e instanceof RemoteFault) || (e.status !== 404 && e.status !== 0)) throw e; } } await this.shelf.drop(id); }
+  async remove(id: string): Promise<void> { this.cuts.set(id, (this.cuts.get(id) ?? 0) + 1); this.gone.add(id); if (this.remote) { try { await this.remote.drop(id); } catch (e) { if (!(e instanceof RemoteFault) || (e.status !== 404 && e.status !== 0)) { this.gone.delete(id); throw e; } } } await this.shelf.drop(id); }
   revisions(id: string): Promise<DevDoc[]> { return this.remote ? this.remote.revs(id) : Promise.resolve([]); }
   revision(id: string, rev: number): Promise<unknown> { if (!this.remote) return Promise.reject(new Error('Ältere Fassungen liegen nur auf dem Server.')); return this.remote.read(id, rev).then((r) => r.body); }
 }

@@ -50,7 +50,9 @@ export class States {
   }
 
   // ---- Liste
-  async refresh() { const heads = (await this.ctx.docs.list('state')).filter((d) => !isSlot(d.id)); this.cards = heads.map((d) => ({ id: d.id, name: d.name, savedAt: d.savedAt, far: !!d.remote, note: '', meta: null, image: '', ...this.briefs.get(d.id + d.savedAt) })); this.tell(); void this.look(); }
+  private asked = 0; private listed = 0;
+  /** Antwortet eine ältere Abfrage erst nach einer neueren, gilt die neuere. */
+  async refresh() { const mine = ++this.asked, heads = (await this.ctx.docs.list('state')).filter((d) => !isSlot(d.id)); if (mine < this.listed) return; this.listed = mine; this.cards = heads.map((d) => ({ id: d.id, name: d.name, savedAt: d.savedAt, far: !!d.remote, note: '', meta: null, image: '', ...this.briefs.get(d.id + d.savedAt) })); this.tell(); void this.look(); }
   /** Bilder und Angaben nacheinander nachlesen: Die Liste steht sofort. */
   private async look() { if (this.reading) return; this.reading = true; try { for (let c; (c = this.cards.find((x) => !x.meta && !this.briefs.has(x.id + x.savedAt))); ) { const d = await this.ctx.docs.read<StateBody>(c.id).catch(() => null), b = d ? cardOf(c.id, c.name, c.savedAt, d.body) : null; this.briefs.set(c.id + c.savedAt, { meta: b?.meta ?? null, image: b?.image ?? '', note: b?.note ?? '' }); Object.assign(c, this.briefs.get(c.id + c.savedAt), { far: false }); this.tell(); } } finally { this.reading = false; } }
   async read(id: string): Promise<StateBody> { const d = await this.ctx.docs.read<StateBody>(id); if (!d) throw new Error('Diesen Testzustand gibt es nicht mehr.'); return check(d.body); }
