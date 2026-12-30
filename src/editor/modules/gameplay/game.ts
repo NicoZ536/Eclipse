@@ -4,6 +4,7 @@ import { type Change, diff, patch } from '../../core/diff';
 import type { Kit } from '../../game/kit';
 import { type BaseEntry, type Choices, type ItemView, type Order, bases, choices, forge, iconOf, setList, viewItem } from './game/forge';
 import { CHEATS, LIMITS, Live } from './game/live';
+import type { StatesPart } from '../states/game';
 import { type HeroView, type OpName, type Section, apply, look } from './game/ops';
 
 /** Spielteil `gameplay`: Eingriffe in den Wanderer, seinen Stand und die laufende Welt. Auch der Spielstand-Editor rechnet damit. */
@@ -18,7 +19,7 @@ interface AppInner { profile: ProfileSave; dirty: boolean; touch(): void; rebuil
 
 export default (kit: Kit): GameplayPart => {
   const app = () => kit.app as unknown as AppInner, live = new Live(() => { if (!kit.world) throw new Error('Dafür muss eine Szene laufen. Starte oben eine.'); return kit.world; }, () => kit.session?.localId ?? -1);
-  kit.on('before', (w) => live.before(w)); let at = 0; kit.on('after', (w) => { live.after(w, w.state.time - at < 1 && w.state.time > at ? w.state.time - at : 1 / 60); at = w.state.time; });
+  kit.on('before', (w) => { kit.part<StatesPart>('states').observe(w); live.before(w); }); let at = 0; kit.on('after', (w) => { live.after(w, w.state.time - at < 1 && w.state.time > at ? w.state.time - at : 1 / 60); at = w.state.time; });
   let list: BaseEntry[] | null = null; const icons = new Map<string, string>();
   /** Was die Welt vom Stand wissen muss: Werte und Aussehen sofort, Gebäude durch Neuaufbau der Zuflucht */
   const settle = (l: Change[]) => { app().touch(); const a = kit.world?.actor(kit.session?.localId ?? -1); if (a) live.hold(a); /* auch in der Pause */ if (l.some((c) => c.path[0] === 'hub' && c.path[1] === 'buildings') && kit.world?.state.run.phase === 'hub') app().rebuildHub(); };

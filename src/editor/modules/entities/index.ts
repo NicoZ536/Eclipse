@@ -26,11 +26,11 @@ export default { id: 'entities', title: 'Wesen', setup(ctx) {
     return {
       id, list: () => s.list().map(node), get: (ref) => { const v = find(ref); return v ? node(v) : null; }, fields: (ref) => { const v = find(ref); return v ? [...place(c, ref), ...s.fields(v), ...liveFields(c, live, ref)] : []; },
       transform: (ref) => { const v = find(ref); return v ? read(v) : null; }, freedom: () => ({ move: ['x', 'z'], rotate: ['y'], scale: 'none' }),
-      setTransform(ref, t, phase) { if (!before.has(ref)) before.set(ref, read(must(ref))); write(ref, t); if (phase === 'live') return; const from = before.get(ref)!, to = read(must(ref)); before.delete(ref); history.record(here({ label: `${s.node(must(ref)).name} bewegen`, scope: 'entities', merge: `move/${ref}`, redo: () => write(ref, to), undo: () => write(ref, from) })); },
+      setTransform(ref, t, phase) { if (!before.has(ref)) before.set(ref, read(must(ref))); write(ref, t); if (phase === 'live') return; const from = before.get(ref)!, to = read(must(ref)); before.delete(ref); history.record(here({ label: `${s.node(must(ref)).name} bewegen`, scope: 'entities', here: true, merge: `move/${ref}`, redo: () => write(ref, to), undo: () => write(ref, from) })); },
       bounds: (ref) => { const v = find(ref); if (!v) return null; const h = s.height(v); return { center: { x: v.x, y: h / 2, z: v.z }, radius: Math.max(0.6, h / 2) }; },
       remove(refs) {
         const back: (() => void)[] = [], label = refs.length > 1 ? `${refs.length} Objekte löschen` : `${s.node(must(refs[0]!)).name} löschen`;
-        history.do(here({ label, scope: 'entities', redo: () => { back.length = 0; for (const r of refs) back.push(part().take(numberOf(r))); scene.changed(); }, undo: () => { for (const b of back.reverse()) b(); scene.changed(); } }));
+        history.do(here({ label, scope: 'entities', here: true, redo: () => { back.length = 0; for (const r of refs) back.push(part().take(numberOf(r))); scene.changed(); }, undo: () => { for (const b of back.reverse()) b(); scene.changed(); } }));
       },
       setLocked: (ref, on) => live.tell([ref], on ? 'Sperren' : 'Entsperren', { locked: on }), setParent: (ref, to) => live.tell([ref], 'Umhängen', { parent: to ?? undefined }),
       setDisabled(ref, on) {

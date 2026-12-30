@@ -26,12 +26,15 @@ export function suggest(ctx: Ctx, memory: Memory, text: string, cursor: number, 
   const s = spotAt(text, cursor); if (!s) return null;
   if (s.kind === 'command') {
     if (!s.word) return null;
+    // Gleich gute Treffer: erst, was schon benutzt wurde, dann der Spieler, dann nach dem Namen.
+    const used = new Set(memory.past.flatMap((l) => l.match(/[a-z][\w-]*(?:\.[a-zA-Z][\w-]*)+/g) ?? [])), lean = (id: string) => (used.has(id) ? 3 : 0) + (id.startsWith('player.') ? 1 : 0);
     const rest = text[s.to] === '(', scored = [
       ...memory.shortcuts.map((c) => ({ w: match(c.name, s.word) * 1.2, o: { insert: `${c.name} `, back: 0, label: c.name, note: c.text.replace(/\s*\n\s*/g, '; '), icon: 'pin', more: false } })),
       ...ctx.commands.all.filter((c) => !c.id.startsWith('kurz.')).map((c) => ({ w: Math.max(match(c.id, s.word), match(c.title, s.word) * 0.6), o: { insert: rest ? c.id : c.args?.length ? `${c.id}()` : `${c.id}()`, back: !rest && c.args?.length ? 1 : 0, label: c.id, note: c.title, icon: 'console', more: !!c.args?.length } })),
     ], found = scored.filter((x) => x.w > 0), clearHit = found.some((x) => x.w >= 18);
     // Verstreute Buchstaben zählen nur, wenn nichts Besseres passt.
-    const all = found.filter((x) => !clearHit || x.w >= 18).sort((a, b) => b.w - a.w || a.o.label.localeCompare(b.o.label)).slice(0, most).map((x) => x.o);
+    const all = found.filter((x) => !clearHit || x.w >= 18)
+      .map((x) => ({ ...x, w: Math.floor(x.w) + lean(x.o.label) })).sort((a, b) => b.w - a.w || a.o.label.localeCompare(b.o.label)).slice(0, most).map((x) => x.o);
     const exact = ctx.commands.get(s.word); return { from: s.from, to: s.to, offers: all, help: exact ? { command: exact, index: -1 } : null };
   }
   const c = ctx.commands.get(s.id); if (!c) return null;

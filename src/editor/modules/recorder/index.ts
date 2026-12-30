@@ -14,7 +14,7 @@ export default { id: 'recorder', title: 'Aufzeichnung', setup(ctx) {
   ctx.menu('Untersuchen', () => [item('recorder.toggle', 'record', deck.recording), item('recorder.catch', 'warn'), LINE, ...['console', 'recorder', 'recorder.guards', 'tests'].flatMap(panel)]);
   return {
     commands: [
-      { id: 'recorder.toggle', title: 'Aufnahme beginnen oder beenden', group: 'Aufzeichnung', key: 'Ctrl+Shift+E', always: true, when: running, run: async () => { if (deck.recording) { await deck.stop(); ctx.dialogs.toast('Aufnahme gesichert', 'good'); } else { deck.start(); ctx.dialogs.toast('Aufnahme läuft'); } } },
+      { id: 'recorder.toggle', title: 'Aufnahme beginnen oder beenden', group: 'Aufzeichnung', key: 'Ctrl+Shift+E', always: true, when: () => deck.ready, run: async () => { if (deck.recording) { await deck.stop(); ctx.dialogs.toast('Aufnahme gesichert', 'good'); } else { deck.start(); ctx.dialogs.toast('Aufnahme läuft'); } } },
       { id: 'recorder.catch', title: 'Das war ein Fehler: letzte Sekunden sichern', group: 'Aufzeichnung', key: 'Ctrl+Shift+B', always: true, when: running, args: [{ name: 'text', type: 'string', optional: true }], run: async (t?: string) => { await deck.catchIt(t || undefined); ctx.dialogs.toast('Die letzten Sekunden sind gesichert.', 'good'); } },
       { id: 'recorder.list', title: 'Aufzeichnungen auflisten', group: 'Aufzeichnung', run: async () => { await deck.refresh(); return deck.saved.map((d) => ({ id: d.id, name: d.name, vom: new Date(d.savedAt).toLocaleString('de-DE') })); } },
       { id: 'recorder.show', title: 'Aufzeichnung ansehen', group: 'Aufzeichnung', args: [{ name: 'id', type: 'string', options: () => deck.saved.map((d) => d.id), strict: true }], run: (id: string) => { open(); showSaved(id); } },

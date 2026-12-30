@@ -10,3 +10,4 @@
 .rc-rule{display:flex;gap:10px;padding:6px 10px;cursor:pointer}.rc-rule:hover{background:var(--hover)}.rc-rule input{accent-color:var(--gold)}.rc-rule small{display:block;color:var(--dim)}
 @container (max-width:560px){.rc-state{display:none}.rc-pick{flex:1 1 0}.rc-map{display:none}.rc .ed-bar-row .rc-rec~.ed-btn{font-size:0;gap:0;padding:3px 7px}}
 @container (max-width:380px){.rc-time{width:100%}}
+@container (max-width:460px){.rc-transport input{flex:1 1 100%;max-width:none;margin-left:0}}

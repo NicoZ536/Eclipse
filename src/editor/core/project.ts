@@ -1,7 +1,7 @@
 import { Bus } from './bus';
 import { type Change, diff, invert, patch } from './diff';
 import { type DocHead, type Docs, newDocId } from './docs';
-import type { History } from './history';
+import { type History, single } from './history';
 
 /** Projekt: alle Änderungen am Spiel, nach Modulen getrennt. Es ist reines JSON und beschreibt nur Abweichungen; das Spiel selbst bleibt unverändert. */
 export interface ProjectBody { format: 1; note: string; createdAt: number; sections: Record<string, unknown> }
@@ -31,7 +31,7 @@ export class Project {
     const before = structuredClone(this.raw<object>(id)), draft = structuredClone(before); fn(draft); const changes = diff(before, draft); if (!changes.length) return; const back = merge ? diff(draft, before) : invert(changes);
     const to = draft, put = (v: object, l: Change[]) => { this.body.sections[id] = structuredClone(v); this.touch(); this.bus.emit('section', { id, changes: l }); };
     // Verschmelzbare Schritte müssen den Endzustand ganz setzen, die übrigen merken sich nur den Unterschied.
-    const go = (l: Change[]) => put(patch(structuredClone(this.raw<object>(id)), l), l); this.history.record({ label, scope: id, merge: merge && `${id}:${merge}`, redo: () => (merge ? put(to, changes) : go(changes)), undo: () => (merge ? put(before, back) : go(back)) }); put(draft, changes);
+    const go = (l: Change[]) => put(patch(structuredClone(this.raw<object>(id)), l), l); this.history.record({ label, scope: id, kind: 'project', values: single(changes), merge: merge && `${id}:${merge}`, redo: () => (merge ? put(to, changes) : go(changes)), undo: () => (merge ? put(before, back) : go(back)) }); put(draft, changes);
   }
   private touch() { this.dirty = true; this.bus.emit('state', undefined); }
   get note() { return this.body.note; } set note(v: string) { this.body.note = v; this.touch(); }
@@ -51,6 +51,10 @@ export class Project {
     this.body = body; this.history.clear(); this.touch(); for (const id of this.defs.keys()) this.bus.emit('section', { id, changes: null });
   }
   create(name = 'Unbenanntes Projekt') { for (const f of this.replacing) { try { f(); } catch (e) { console.error('Sicherung vor dem Ersetzen', e); } } this.id = newDocId('project'); this.name = name; this.savedAt = 0; this.body = blank(); this.use({ ...blank(), sections: structuredClone(this.baseline()) }); this.dirty = false; this.bus.emit('state', undefined); }
+  /** Derselbe Inhalt unter eigener Kennung („Speichern unter“). Verlauf und Inhalt bleiben, das alte Projekt behält seinen gespeicherten Stand. */
+  fork(name: string) { this.id = newDocId('project'); this.savedAt = 0; this.rename(name); }
+  /** Inhalt aus einer Datei als eigenes Projekt. Ist er unbrauchbar, bleibt alles, wie es war. */
+  adopt(raw: unknown, name: string) { this.use(raw); this.fork(name); }
   /** `still` fragt nach dem Lesen, ob es noch passt: Wer inzwischen angefangen hat zu arbeiten, verlöre es sonst. Ergebnis: geöffnet? */
   async open(id: string, still?: () => boolean): Promise<boolean> { const d = await this.docs.read<ProjectBody>(id); if (still && !still()) return false; if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); return true; }
   async save(o: { local?: boolean; force?: boolean } = {}): Promise<DocHead> { const at = JSON.stringify(this.body), h = await this.docs.save(this.id, 'project', this.name, this.toJSON(), o); this.savedAt = h.savedAt; if (!o.local && JSON.stringify(this.body) === at) this.dirty = false; this.bus.emit('state', undefined); return h; }

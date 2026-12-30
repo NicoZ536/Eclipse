@@ -19,5 +19,5 @@ export function setIn<V extends object>(all: Record<string, V>, key: string, nam
 export function segment<T extends string>(options: readonly { value: T; label: string; title: string }[], get: () => T | null, set: (v: T) => void): { el: HTMLElement; refresh(): void } {
   const l = options.map((o) => h('button.phys-seg', { type: 'button', title: o.title, onclick: () => { set(o.value); refresh(); } }, o.label)), refresh = () => l.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i]!.value === get()))); refresh(); return { el: h('div.ed-seg', ...l), refresh };
 }
-/** Schritt an der laufenden Szene: Nach einem Neustart tragen andere Figuren dieselben Nummern, dann bleibt er ohne Wirkung. */
-export function onlyHere(ctx: Ctx, s: Step): Step { const w = ctx.game.kit?.world ?? null; const same = (fn: () => void | Promise<void>) => () => { if (ctx.game.kit?.world === w) return fn(); }; return { ...s, redo: same(s.redo), undo: same(s.undo) }; }
+/** Schritt an der laufenden Szene: Nach einem Neustart tragen andere Figuren dieselben Nummern, dann übergeht ihn der Verlauf. */
+export function onlyHere(_ctx: Ctx, s: Step): Step { return { ...s, here: true }; }
