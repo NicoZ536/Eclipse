@@ -15,7 +15,7 @@ import type { FilmCast, FilmId } from '../contracts/film';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
 import { installDrawRuns } from './core/drawRuns';
-import { tuneContext } from './core/context';
+import { solidContext, tuneContext } from './core/context';
 import { byTurn } from './core/order';
 import { installShadowOnly } from './core/shadowOnly';
 import { installShadowPass } from './core/shadowPass';
@@ -52,7 +52,7 @@ export class Renderer implements RenderApi {
 
   constructor(canvas: HTMLCanvasElement) {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
-    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', depth: false, stencil: false /* gezeichnet wird ins Bildziel der Nachbearbeitung, die Leinwand braucht keine eigene Tiefe */ })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; tuneContext(gl); gl.setOpaqueSort(byTurn as never); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
+    const gl = (this.gl = new THREE.WebGLRenderer({ canvas, context: solidContext(canvas), antialias: false, powerPreference: 'high-performance', depth: false, stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; tuneContext(gl); gl.setOpaqueSort(byTurn as never); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
     const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => { this.trace.measured(ms); if (!this.backSpec && !this.quiet) this.pacer.drawn(ms, this.fight, this.perf.drawCalls); }); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
