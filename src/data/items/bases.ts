@@ -89,7 +89,7 @@ add('j_ring_flow', 'ring', 'Ring', [['Silberring', 'm'], ['Mondring', 'm'], ['Se
 /** Der erste Bestand steht oben und bleibt, wie er ist. */
 bases.push(...ARSENAL, ...SIDEARMS, ...WARDROBE, ...JEWELRY, ...RELICS, ...UNDER_FINDS);
 export const ITEM_BASES: readonly ItemBase[] = bases;
-const byId = new Map(bases.map((b) => [b.id, b]));
+/** Verzeichnis nach Kennung; nur das Inhaltspaket trägt hier eigene Waffen ein (src/pack/sim/skills) */ export const byId = new Map(bases.map((b) => [b.id, b]));
 export const findBase = (id: string): ItemBase | undefined => byId.get(id);
 provideLooks(findBase);
 /** Alles mit eigener Gestalt, was an diesen Fundorten für eine Klasse fallen kann, Einzelstücke und Sets eingeschlossen */
