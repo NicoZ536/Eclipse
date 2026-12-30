@@ -49,6 +49,9 @@ export class History {
     const r = s.redo() as Promise<void> | undefined; this.record(s);
     if (typeof r?.then === 'function') r.then(undefined, (e) => { this.forget(s); throw e; });
   }
+  /** Führt einen Schritt aus, der auf die Ablage wartet, und merkt ihn sich, sobald er gelungen ist. Ein Strg+Z in der Zwischenzeit wartet und trifft genau ihn, nicht den Schritt davor.
+   *  Nur für Handlungen des Benutzers, nie aus `redo` oder `undo` heraus: Dort wartete er auf sich selbst. */
+  perform(s: Step): Promise<void> { return this.line(async () => { await s.redo(); this.record(s); }); }
   /** Merkt sich einen schon ausgeführten Schritt. Innerhalb einer Gruppe wird er Teil von ihr. */
   record(s: Step): void {
     if (this.busy || (this.quiet && (s.kind === 'sandbox' || s.here))) return; if (this.group) { this.group.push(s); return; }

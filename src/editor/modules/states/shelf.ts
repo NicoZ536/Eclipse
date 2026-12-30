@@ -66,8 +66,8 @@ export class States {
   async load(id: string, record = true) { const c = this.find(id); return this.apply(await this.read(c.id), c.name, record); }
   /** Ersetzt Namen oder Inhalt; der alte Stand kommt mit Rückgängig wieder. */
   private async change(id: string, label: string, to: { name?: string; body?: StateBody }) {
-    const c = this.find(id), was = { name: c.name, body: await this.read(id) }, now = { ...was, ...to }, go = (v: typeof was) => this.write(id, v.name, v.body).then(() => {}); await go(now);
-    this.ctx.history.record({ label: `Testzustand „${c.name}“ ${label}`, scope: 'states', kind: 'store', redo: () => go(now), undo: () => go(was) });
+    const c = this.find(id), was = { name: c.name, body: await this.read(id) }, now = { ...was, ...to }, go = (v: typeof was) => this.write(id, v.name, v.body).then(() => {});
+    await this.ctx.history.perform({ label: `Testzustand „${c.name}“ ${label}`, scope: 'states', kind: 'store', redo: () => go(now), undo: () => go(was) });
   }
   async rename(id: string, name: string) { await this.change(id, 'umbenennen', { name: name.slice(0, 80) }); }
   async annotate(id: string, note: string) { await this.change(id, 'beschreiben', { body: { ...(await this.read(id)), note } }); }
@@ -76,8 +76,8 @@ export class States {
   async overwrite(id: string) { const live = this.part().capture(), old = await this.read(id); live.image = await this.part().picture(); await this.change(id, 'überschreiben', { body: { ...this.part().toFile(live), note: old.note } }); }
   /** Löscht einen Stand. Lässt er sich noch lesen, holt Rückgängig ihn zurück. */
   async remove(id: string) {
-    const { name } = this.find(id), body = await this.read(id).catch(() => null), kill = async () => { await this.ctx.docs.remove(id); await this.refresh(); }; await kill();
-    if (body) this.ctx.history.record({ label: `Testzustand „${name}“ löschen`, scope: 'states', kind: 'store', redo: kill, undo: () => this.write(id, name, body).then(() => {}) });
+    const { name } = this.find(id), body = await this.read(id).catch(() => null), kill = async () => { await this.ctx.docs.remove(id); await this.refresh(); };
+    if (!body) return kill(); await this.ctx.history.perform({ label: `Testzustand „${name}“ löschen`, scope: 'states', kind: 'store', redo: kill, undo: () => this.write(id, name, body).then(() => {}) });
   }
   async keepSlot(n: number, name: string) { const d = await this.ctx.docs.read<StateBody>(slotDoc(n)); if (d) await this.write(newDocId('state'), name, d.body); }
   async import(text: string, fallback: string) { let raw: { app?: string; name?: string; body?: StateBody }; try { raw = JSON.parse(text); } catch { throw new Error('Das ist keine lesbare Datei.'); } if (raw.app !== 'eclipse-testzustand' || !raw.body) throw new Error('Diese Datei enthält keinen Testzustand.'); await this.write(newDocId('state'), String(raw.name ?? fallback).slice(0, 80), check(raw.body)); }

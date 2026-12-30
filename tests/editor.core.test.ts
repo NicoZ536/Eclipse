@@ -125,3 +125,11 @@ describe('Löschen, während noch gesichert wird', () => {
   });
   it('eine Liste von vor dem Löschen nennt es nicht mehr', async () => { const { docs, until, go } = rig(), s = docs.save('save-a', 'save', 'K', { v: 1 }); await until(1); go(); await s; const l = docs.list('save'); await until(1); await docs.remove('save-a'); go(); expect(await l).toEqual([]); });
 });
+
+describe('Schritte, die auf die Ablage warten', () => {
+  it('ein sofortiges Strg+Z trifft den laufenden Schritt, nicht den davor', async () => {
+    const h = new History(), done: string[] = []; let go = () => {}; h.record({ label: 'davor', redo() {}, undo: () => { done.push('davor zurück'); } });
+    const run = h.perform({ label: 'löschen', redo: () => new Promise<void>((ok) => { go = ok; }), undo: () => { done.push('löschen zurück'); } }), back = h.undo(); expect(done).toEqual([]); go(); await run; expect(await back).toBe('löschen'); expect(done).toEqual(['löschen zurück']); expect(h.entries.map((e) => [e.label, e.done])).toEqual([['davor', true], ['löschen', false]]);
+  });
+  it('scheitert er, steht nichts im Verlauf und der Aufrufer erfährt es', async () => { const h = new History(); await expect(h.perform({ label: 'x', redo: () => Promise.reject(new Error('voll')), undo() {} })).rejects.toThrow('voll'); expect(h.entries).toEqual([]); await h.perform({ label: 'y', redo() {}, undo() {} }); expect(h.entries).toHaveLength(1); });
+});

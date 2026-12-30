@@ -43,6 +43,8 @@ Bedienelemente nie neu erfinden: `ui/controls.ts` (Zahl mit Ziehen und Rechnen, 
 
 Listen, die sich von selbst auffrischen, zeichnen über `whenFree(host, draw)` aus `ui/press.ts`: Unter gedrückter Maus warten sie, sonst gehen Klick oder Ziehen verloren. `ui/tree.ts` und die JSON-Ansicht tun das schon.
 
+Schritte, die auf die Ablage warten (Löschen, Umbenennen): `history.perform(step)` statt erst handeln, dann `record`. Sonst trifft ein schnelles Strg+Z den Schritt davor.
+
 Auf etwas Langes warten: `patiently` aus `core/patience.ts`, bei Szenen `kit.built(done, why)`. Beide geben nach Stillstand auf, nicht nach fester Zeit.
 
 `Project.open` rettet ein gespeichertes Projekt mit unbrauchbaren Abschnitten: Sie stehen unverändert in `damaged` des Projekts, das Ereignis `damaged` nennt sie.
