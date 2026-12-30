@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { ProfileSave } from '../src/contracts/meta';
 import { SAVE_VERSION } from '../src/contracts/meta';
 import './helpers';
-import { Docs, memoryShelf } from '../src/editor/core/docs';
+import { Docs, memoryShelf, serverRemote } from '../src/editor/core/docs';
 import type { Kit } from '../src/editor/game/kit';
 import savesPart, { type SavesPart } from '../src/editor/modules/saves/game';
 import { Saves } from '../src/editor/modules/saves/shelf';
@@ -35,5 +35,8 @@ describe('Spielstand-Editor: Kopien', () => {
     expect(((await k.docs.read<{ profile: ProfileSave; first: ProfileSave }>(id.slice(5)))!.body).profile.resources.gold).toBe(777); expect((await k.saves.body(id)).first).toEqual(JSON.parse(before)); await k.saves.rename(id, 'Neu'); expect(k.saves.find('neu').id).toBe(id); await k.saves.remove(id); expect(k.saves.copies).toEqual([]);
   });
   it('lässt geschützte Stände nicht ändern oder löschen', async () => { expect(() => k.saves.write('real:3', {})).toThrow('Geschützte'); expect(() => k.saves.write('stored:main', {})).toThrow('Geschützte'); await expect(k.saves.remove('real:3')).rejects.toThrow('Geschützte'); });
-  it('spricht mit dem Server über echte Stände nur lesend', () => { const src = ['game', 'shelf', 'index'].map((f) => readFileSync(new URL(`../src/editor/modules/saves/${f}.ts`, import.meta.url), 'utf8')).join('\n'); expect(src.match(/fetch\(/g)).toHaveLength(1); expect(src).toContain("{ method: 'GET'"); expect(src).not.toMatch(/method: '(PUT|POST|DELETE|PATCH)'|XMLHttpRequest|sendBeacon|localStorage|indexedDB/); });
+  it('spricht mit dem Server über echte Stände nur lesend und macht selbst keine Netzaufrufe', async () => {
+    const src = ['game', 'shelf', 'index'].map((f) => readFileSync(new URL(`../src/editor/modules/saves/${f}.ts`, import.meta.url), 'utf8')).join('\n'); expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|localStorage|indexedDB/);
+    const seen: string[] = [], text = k.part.text(k.part.fresh('Echt', 'shade')), r = serverRemote('http://x/api/', (async (u: URL, i: RequestInit) => { seen.push(`${i.method} ${u.pathname}${u.search}`); return u.pathname.endsWith('saves') ? new Response('[]', { headers: { 'content-type': 'application/json' } }) : new Response(text, { headers: { 'content-type': 'text/plain; charset=utf-8' } }); }) as never); expect(await r.saves()).toEqual([]); expect(await r.save(7)).toBe(text); expect(seen).toEqual(['GET /api/dev/saves', 'GET /api/dev/save?rev=7']);
+  });
 });

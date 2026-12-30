@@ -1,4 +1,5 @@
 import { type DevDoc, type DevDocKind, type DevInfo } from '../../contracts/dev';
+import type { SaveVersion } from '../../contracts/net';
 
 /** Ablage der Editor-Dokumente: sofort im Browser, dazu auf dem Server, sofern erreichbar. Nichts davon berührt Spielstände. */
 export interface LocalDoc { id: string; kind: DevDocKind; name: string; /** ms */ savedAt: number; /** Fassung auf dem Server, auf der dieser Stand beruht; 0 = dort noch nicht */ base: number; /** seit dem letzten Hochladen geändert */ dirty: boolean; body: unknown }
@@ -15,12 +16,12 @@ export function browserShelf(name = 'eclipse-editor'): Shelf {
   return { get: async (id) => (await run('readonly', (s) => s.get(id) as IDBRequest<LocalDoc | undefined>)) ?? null, put: async (d) => { await run('readwrite', (s) => s.put(d)); }, drop: async (id) => { await run('readwrite', (s) => s.delete(id)); }, all: () => run('readonly', (s) => s.getAll() as IDBRequest<LocalDoc[]>) };
 }
 
-export interface Remote { info(): Promise<DevInfo>; list(): Promise<DevDoc[]>; revs(id: string): Promise<DevDoc[]>; read(id: string, rev?: number): Promise<{ rev: number; body: unknown }>; put(id: string, base: number, kind: DevDocKind, name: string, body: unknown): Promise<DevDoc>; drop(id: string): Promise<void> }
+export interface Remote { info(): Promise<DevInfo>; list(): Promise<DevDoc[]>; revs(id: string): Promise<DevDoc[]>; read(id: string, rev?: number): Promise<{ rev: number; body: unknown }>; put(id: string, base: number, kind: DevDocKind, name: string, body: unknown): Promise<DevDoc>; drop(id: string): Promise<void>; /** Fassungen des echten Spielstands; nur lesen, einen schreibenden Weg gibt es nicht */ saves(): Promise<SaveVersion[]>; /** eine Fassung samt Hülle, unverändert */ save(rev: number): Promise<string> }
 export class RemoteFault extends Error { constructor(readonly status: number, message: string) { super(message); this.name = 'RemoteFault'; } }
 export function serverRemote(base = new URL('api/', document.baseURI).href, send: typeof fetch = (...a) => fetch(...a)): Remote {
-  const ask = async (method: string, path: string, init: RequestInit = {}) => {
+  const ask = async (method: string, path: string, init: RequestInit = {}, type = /json/) => {
     let r: Response; try { r = await send(new URL(path, base), { ...init, method, cache: 'no-store', credentials: 'same-origin' }); } catch { throw new RemoteFault(0, 'Der Server ist nicht erreichbar.'); }
-    if (!r.ok || (r.status !== 204 && !/json/.test(r.headers.get('content-type') ?? ''))) { const e = (await r.json().catch(() => null)) as { message?: string } | null; throw new RemoteFault(r.ok ? 0 : r.status, e?.message ?? `Der Server antwortet mit ${r.status}.`); } return r;
+    if (!r.ok || (r.status !== 204 && !type.test(r.headers.get('content-type') ?? ''))) { const e = (await r.json().catch(() => null)) as { message?: string } | null; throw new RemoteFault(r.ok ? 0 : r.status, e?.message ?? `Der Server antwortet mit ${r.status}.`); } return r;
   };
   const key = (id: string) => encodeURIComponent(id);
   return {
@@ -28,6 +29,7 @@ export function serverRemote(base = new URL('api/', document.baseURI).href, send
     read: async (id, rev) => { const r = await ask('GET', `dev/doc?id=${key(id)}${rev ? `&rev=${rev}` : ''}`); return { rev: Number(/"(\d+)/.exec(r.headers.get('etag') ?? '')?.[1] ?? 0), body: await r.json() }; },
     put: async (id, base_, kind, name, body) => { const packed = await new Response(new Blob([JSON.stringify(body)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); return (await ask('PUT', `dev/doc?id=${key(id)}&kind=${kind}`, { body: packed, headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', 'if-match': `"${base_}"`, 'x-doc-name': encodeURIComponent(name) } })).json(); },
     drop: async (id) => { await ask('DELETE', `dev/doc?id=${key(id)}`); },
+    saves: async () => (await ask('GET', 'dev/saves')).json(), save: async (rev) => (await ask('GET', `dev/save?rev=${rev}`, {}, /text\/plain/)).text(),
   };
 }
 
