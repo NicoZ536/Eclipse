@@ -18,7 +18,12 @@ export class Welcome {
     ctx.game.on('world', (w) => { if (!w) return; if (document.querySelector('[data-panel=start]')?.isConnected && this.coach.running === null) ctx.dock.open('viewport'); else if (this.coach.running === TOUR.id && this.coach.step === 0) { this.coach.stop(); ctx.dock.open('viewport'); } });
   }
   /** Erster Blick nach dem Öffnen des Editors */
-  greet() { if (prefs.now.welcome) this.ctx.dock.open('start'); if (!prefs.now.toured) void this.coach.start(TOUR); }
+  greet() { if (prefs.now.welcome) this.ctx.dock.open('start'); if (!prefs.now.toured) void this.coach.start(TOUR).then(() => this.yield()); }
+  /** Wer statt des Rundgangs gleich etwas anderes tut, will ihn nicht: Die Begrüßung geht ihm aus dem Weg. */
+  private yield() {
+    const { dock, commands } = this.ctx, off = () => { removeEventListener('pointerdown', away, true); dock.changed.delete(other); commands.heard.delete(other); this.coach.ended.delete(off); }, other = () => { if (this.coach.running === TOUR.id && this.coach.step === 0) this.coach.stop(); else off(); }, away = (e: Event) => { if (!(e.target as Element).closest?.('.ed-coach')) other(); };
+    addEventListener('pointerdown', away, true); dock.changed.add(other); commands.heard.add(other); this.coach.ended.add(off);
+  }
   tour() { void this.coach.start(TOUR); }
   async go(w: Way) { try { this.coach.stop(); if (this.layouts.current !== w.layout) this.layouts.preset(w.layout); this.ctx.dock.open('viewport'); await this.coach.start(w); } catch (e) { this.ctx.log('error', e instanceof Error ? e.message : String(e), e); } }
 
