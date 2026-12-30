@@ -24,6 +24,7 @@
 - **Neu:** `cutscene/pose/**` (Oberfläche und Rechnung), `cutscene/game/pose.ts` und `game/scan.ts` (Spielseite), `pack/shape/poses.ts` (Daten und Prüfung), `pack/motion/limbs.ts` (Haltung, Mimik), `pack/motion/air.ts` (Licht).
 - **Abspielen, geteilt mit dem Spiel:** `pack/shape/cutscenes.ts` (Rollen, Bewegungen und Licht erweitert), `pack/motion/troupe.ts`, `reels.ts`, `clips.ts`, `subject.ts`, `lead.ts`, `speech.ts`. Alle Felder sind freiwillig, alte Pakete gelten weiter.
 - **F1 und F2, Einhängepunkte:** `panel.ts` (Zeilen, Eigenschaften, Knöpfe), `editor.ts` (`desk`, `live`), `model.ts` (Weiterleitung eigener Zeilen), `index.ts` (Befehle), `game.ts` (Anfassen, Ablesen).
+- **Geteilte Zeitleiste (`ui/timeline.ts`):** Unveränderte Zeilen bleiben beim Neuzeichnen stehen. Vorher ging ein Klick verloren, wenn das Ablesen im selben Moment Zeilen nachlieferte; daran scheiterten die Läufe `film` und `runde`.
 - **Dabei in F2s `game.ts` behoben:** Animationen wirkten bei eingebauten Darstellern nicht. Übernommene Darsteller liefen nach großer Drehung rückwärts. Das Anklicken nimmt jetzt das nächste Gelenk. „Winterhof“ brach beim Auflisten der Teile ab.
 - **Eingemischt:** F1 bis F3, G1, G3 und G4. Von Hand gelöst sind `clips.ts` (G1) und `game.ts` (F2: Vermessen und Vorschaubilder ruhen auch, solange eine Figur gezogen wird).
 
@@ -31,12 +32,11 @@
 - Die eigene Mimik eingebauter Darsteller wird nicht als Schlüssel abgelesen. Sie lässt sich nur überschreiben; „Ab hier wieder das eigene Gesicht“ gibt sie zurück.
 - Eine Bewegung aus der Liste ersetzt bei eingebauten Darstellern das Spiel des Films für ihre Dauer.
 - Teilen geht auch bei schon geänderten Schlüsseln, sie bleiben bei ihrer Zeit. Nicht geprüft ist, danach nur eine der beiden Hälften umzustellen.
-- Beim erneuten Durchspielen setzt der Editor die Beine Gehender anders, auch ohne jede Änderung. Gemessen am Hirsch, war vorher schon so.
+- Beim erneuten Durchspielen setzt der Editor die Beine Gehender anders, auch ohne jede Änderung. Gemessen am Hirsch.
 
 ## Geprüft
 - **Rechnung:** `tests/editor.werkstatt-g2.test.ts` und `tests/editor.werkstatt-g2.scan.test.ts`. Der zweite übernimmt alle Darsteller und das Licht in vier Filmen und verlangt weniger als 1 mm Abweichung.
 - **Unveränderte Filme, vorher und nachher:** Alle 20 eingebauten Filme gegen den Stand e94fad01, zusammen 2060 Bilder. Lage aller Teile, Knochen, Licht und Kamera sind Zahl für Zahl gleich. Zusätzlich sind sieben gezeichnete Standbilder aus drei Filmen Bildpunkt für Bildpunkt gleich.
 - **Browser mit echter Maus:** `npm run dev`, dann `node e2e/editor-werkstatt-g2.mjs [teil]`. Geprüft sind eine eigene Figur und Darsteller aus fünf eingebauten Filmen: Fürst Karhaz, Runa und Arnulf (Menschen), der Gefallene Wächter (Boss), der Hirsch (Vierbeiner). Dazu Gesicht, Hände, Schlüssel und Bewegungen. Bilder angesehen, auch bei 1180 × 640.
 - **Vorhandene Läufe:** `editor-animation.mjs film dreh teile runde einsatz` und F2s `editor-film-f2.mjs`.
-- **Einmal wackelig:** `film` fand in einem von drei Läufen den angeklickten Untertitel nicht, danach zweimal in Folge fehlerfrei. Die Ursache ist nicht gefunden.
 - Gemessen wurde nur ohne Grafikkarte. Dort braucht das Ablesen der ganzen „Kette“ bis zu anderthalb Minuten im Hintergrund.
