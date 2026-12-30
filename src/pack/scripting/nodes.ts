@@ -3,6 +3,7 @@
  * Der Editor zeichnet daraus Liste und Bedienfelder, das Spiel führt sie aus (./run). Alles muss auf jedem Gerät dasselbe ergeben: Zufall nur aus `w.rng`, keine Uhr, kein DOM.
  */
 import { beginRest } from './rest';
+import { KAMPF } from './nodes/kampf';
 import { ELEMENTS, RESOURCE_IDS, type AnimClip, type EliteModId, type EnemyId, type Rarity, type ResourceId, type StatusId, type Element } from '../../contracts/ids';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { rollItem } from '../../sim/loot';
@@ -20,10 +21,10 @@ import { type Ref, type Spot, actorOf, gateOf, nameOfRef, sceneThing, spotOfRef,
 
 /** flow = Ablauf, any = nimmt jede Art */ export type PortType = 'flow' | 'number' | 'bool' | 'text' | 'object' | 'place' | 'any';
 /** Auswahllisten: `sim` prüft auch das Einspielen, die übrigen kennt nur der Editor */
-export type ListId = 'enemies' | 'elites' | 'statuses' | 'elements' | 'resources' | 'rarities' | 'clips' | 'regions' | 'vars' | 'places' | 'zones' | 'sounds' | 'music' | 'fx' | 'films' | 'speakers' | 'things' | 'scenes' | 'abilities';
+export type ListId = 'enemies' | 'elites' | 'statuses' | 'elements' | 'resources' | 'rarities' | 'clips' | 'regions' | 'vars' | 'places' | 'zones' | 'sounds' | 'music' | 'fx' | 'films' | 'speakers' | 'things' | 'scenes' | 'abilities' | 'callable' | 'tokens';
 export interface Port { id: string; label: string; type: PortType; /** Vorgabe, solange nichts eingetragen ist */ value?: ScriptValue; list?: ListId; options?: readonly (readonly [string, string])[]; min?: number; max?: number; step?: number; unit?: string; hint?: string; long?: boolean }
-export type Group = 'event' | 'flow' | 'logic' | 'value' | 'world' | 'actor' | 'show' | 'reward';
-export const GROUPS: Record<Group, string> = { event: 'Ereignisse', flow: 'Ablauf', logic: 'Bedingung und Rechnen', value: 'Werte lesen', actor: 'Wesen', world: 'Welt und Objekte', show: 'Bild, Klang, Text', reward: 'Belohnung' };
+export type Group = 'event' | 'flow' | 'logic' | 'value' | 'world' | 'actor' | 'show' | 'reward' | 'fight';
+export const GROUPS: Record<Group, string> = { event: 'Ereignisse', flow: 'Ablauf', logic: 'Bedingung und Rechnen', value: 'Werte lesen', actor: 'Wesen', world: 'Welt und Objekte', show: 'Bild, Klang, Text', reward: 'Belohnung', fight: 'Kampf' };
 
 /** Zugriff eines Bausteins auf seine Eingänge, seinen Speicher und die Welt */
 export interface Run {
@@ -32,6 +33,7 @@ export interface Run {
   /** Schreibt einen Ausgang */ out(port: string, v: ScriptValue | Ref[]): void; /** Variable des Skripts */ getVar(name: string): ScriptValue | Ref[]; setVar(name: string, v: ScriptValue | Ref[]): void;
   /** Setzt den Ablauf nach so vielen Sekunden an diesem Ausgang fort */ later(seconds: number, port: string): void;
   /** Der Baustein arbeitet ab jetzt über mehrere Schritte; `step` bekommt `job` in jedem Schritt */ begin(job: Record<string, ScriptValue>): void;
+  /** Ausgänge des Ereignisses, mit dem dieser Ablauf begann */ event(): Outs; /** Führt von oder zu diesem Anschluss eine Leitung? */ wired(port: string): boolean; /** Setzt den Ablauf an diesem Ausgang mit eigenen Werten fort, auch mehrmals */ send(port: string, out: Outs): void;
   /** Löst ein eigenes Ereignis in allen laufenden Skripten aus */ raise(name: string): void; /** Kennung für Antworten eines Gesprächs */ reply(): { s: string; n: string; by: Ref; o?: object };
 }
 /** Was als Nächstes läuft: Ausgänge der Reihe nach. `$again` ruft den Baustein selbst noch einmal auf, nachdem alles davor fertig ist. */ export type Follow = string | readonly string[] | void;
@@ -186,7 +188,7 @@ const REWARD: NodeDef[] = [
   { type: 'orb', title: 'Heilkugeln', group: 'reward', hint: 'Lässt für jeden eine Heilkugel fallen', words: 'leben trank', in: [IN, where(), num('share', 'Heilung', 25, { min: 1, max: 100, step: 1, unit: '%' })], out: [OUT], run: (r) => { const s = r.spot('at'); if (s) healOrb(r.w, s.x, s.z, r.num('share') / 100); return 'out'; } },
 ];
 
-export const NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...FLOW, ...LOGIC, ...VALUES, ...ACTORS, ...WORLD, ...SHOW, ...REWARD].map((d) => [d.type, d]));
+export const NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...FLOW, ...LOGIC, ...VALUES, ...ACTORS, ...WORLD, ...SHOW, ...REWARD, ...KAMPF].map((d) => [d.type, d]));
 /** Welche Arten passen zusammen? Zahlen, Ja/Nein und Objekte lassen sich als Text zeigen, ein Objekt ist zugleich der Ort, an dem es steht. */
 export function fits(from: PortType, to: PortType): boolean { if (from === to) return true; if (from === 'flow' || to === 'flow') return false; if (from === 'any' || to === 'any') return true; if (to === 'text') return from !== 'place'; if (to === 'bool') return from === 'number' || from === 'object'; if (to === 'number') return from === 'bool'; return to === 'place' && from === 'object'; }
 export const SIM_LISTS = { elements: ELEMENTS as readonly string[], resources: RESOURCE_IDS as readonly string[], rarities: ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as readonly string[] };

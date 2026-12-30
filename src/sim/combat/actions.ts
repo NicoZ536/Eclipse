@@ -105,6 +105,7 @@ export function applyHit(w: World, a: Actor, def: AbilityDef, h: HitSpec, aim: n
     w.emit({ type: 'fx', fx: h.fx, x: x + Math.sin(aim) * off, z: z + Math.cos(aim) * off, r: shape.k === 'rect' ? shape.l : shape.r, element: el, dir: aim });
   }
   for (const t of list) w.damage(a, t, { amount: h.damage, element: el, heavy: h.heavy, tags, knockback: h.knockback, poise: h.poise, status: h.status, x: h.origin === 'aim' ? x : a.x, z: h.origin === 'aim' ? z : a.z, unblockable: def.unblockable, ability: def.id });
+  h.after?.({ w, a, def, aim, aimX, aimZ, target: list[0] ?? null }, list);
   return list;
 }
 

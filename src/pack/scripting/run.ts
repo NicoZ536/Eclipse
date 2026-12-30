@@ -64,6 +64,10 @@ class Call implements Run {
   setVar(name: string, v: ScriptValue | Ref[]) { const d = this.plan.script.vars.find((x) => x.name === name); if (!d) throw new Error(`Die Variable „${name}“ gibt es nicht.`); this.st.vars[name] = d.type === 'number' ? toNumber(v) : d.type === 'bool' ? toBool(v) : d.type === 'text' ? toText(this.w, v) : Array.isArray(v) ? v : resolve(this.w, this.plan.script, this.home.made, this.by, String(v)); }
   later(seconds: number, port: string) { this.st.later.push({ n: this.node.id, p: port, by: this.by, ...carry(this.next), t: this.w.state.time + Math.max(0, seconds) }); }
   begin(job: Record<string, ScriptValue>) { this.st.jobs = this.st.jobs.filter((j) => j.n !== this.node.id || j.by !== this.by); this.st.jobs.push({ n: this.node.id, by: this.by, d: job, ...carry(this.next) }); }
+  event(): Outs { for (const n of this.plan.events) { const o = this.env?.[n.id]; if (o) return o; } return {}; }
+  wired(port: string) { return this.plan.from.has(`${this.node.id}.${port}`) || !!this.plan.to.get(`${this.node.id}.${port}`)?.length; }
+  /* Das Ziel gehört ab hier zum Ereignis: Bausteine dahinter meinen den Getroffenen */
+  send(port: string, out: Outs) { const e = this.plan.events.find((n) => this.env?.[n.id]), env = this.next; this.st.later.push({ n: this.node.id, p: port, by: this.by, t: this.w.state.time, o: { ...env, [this.node.id]: { ...env?.[this.node.id], ...out }, ...(e && out.target ? { [e.id]: { ...env?.[e.id], target: out.target } } : {}) } }); }
   raise(name: string) { this.home.raised.push({ name, by: this.by }); }
   reply() { return { s: this.plan.script.id, n: this.node.id, by: this.by, ...carry(this.next) }; }
   /** Eingänge und Ausgänge für die Anzeige */
@@ -119,6 +123,29 @@ export function runScripts(w: World, scripts: readonly Script[], dt: number): vo
     st.stack.unshift(...start.reverse());
     if (drain(w, plan, st, BUDGET) >= BUDGET && st.stack.length) fail(script, st, st.stack[st.stack.length - 1]!.n, `Über ${BUDGET} Bausteine in einem Schritt. Wahrscheinlich dreht sich eine Schleife im Kreis: Setze „Verzögern“ hinein.`);
   }
+}
+/**
+ * Abläufe, die nicht der Takt der Welt anstößt, sondern der Kampf mitten im Schritt (src/pack/sim/forge): löst alle Ereignisse dieser Art sofort aus.
+ * `fits` siebt nach den Angaben am Ereignis. Pausen und Folgen arbeitet `resumeFlow` am Ende des Schritts ab.
+ */
+export function fireFlow(w: World, script: Script, type: string, by: Ref, got: Outs, fits?: (event: Run, id: string) => boolean): void {
+  const home = stateOf(w), st = (home.state[script.id] ??= fresh(script)), plan = planOf(script); if (st.dead) return; const keep = st.stack; st.stack = [];
+  try {
+    for (const n of plan.events) {
+      if (n.type !== type || (fits && !fits(new Call(w, plan, st, home, n, NODES.get(type)!, by), n.id))) continue; const o: Env = { [n.id]: got }; Object.assign((st.out[n.id] ??= {}), got); follow(plan, st, n.id, by, 'out', o);
+    }
+    if (drain(w, plan, st, BUDGET) >= BUDGET && st.stack.length) fail(script, st, st.stack[st.stack.length - 1]!.n, `Über ${BUDGET} Bausteine auf einmal. Wahrscheinlich dreht sich eine Schleife im Kreis.`);
+  } catch (e) { fail(script, st, '', e instanceof Error ? e.message : String(e)); }
+  st.stack = [...keep, ...st.stack];
+}
+/** Höchstzahl offener Folgen eines Ablaufs */ const PENDING = 400;
+export function resumeFlow(w: World, script: Script, dt: number): void {
+  const home = stateOf(w), st = home.state[script.id]; if (!st || st.dead || (!st.later.length && !st.jobs.length && !st.stack.length)) return; const plan = planOf(script), start: Task[] = [], now = w.state.time + 1e-9; delete st.halt;
+  if (st.later.length > PENDING) return fail(script, st, st.later[0]!.n, `Über ${PENDING} offene Folgen. Der Ablauf löst sich wahrscheinlich selbst aus.`);
+  for (const l of st.later) if (l.t <= now) for (const { w: x, i } of plan.to.get(`${l.n}.${l.p}`) ?? []) start.push({ n: x.b, p: x.bp, by: l.by, via: i, ...carry(l.o) });
+  st.later = st.later.filter((l) => l.t > now); const jobs = st.jobs; st.jobs = [];
+  for (const j of jobs) { const n = plan.nodes.get(j.n), d = n && NODES.get(n.type); if (!n || !d?.step) continue; try { const call = new Call(w, plan, st, home, n, d, j.by, j.o), f = d.step(call, j.d, dt); if (f === undefined || (typeof f === 'string' && f.startsWith('+'))) st.jobs.push(j); if (f !== undefined) { const keep = st.stack; st.stack = []; follow(plan, st, n.id, j.by, f, call.next); start.push(...st.stack.reverse()); st.stack = keep; } } catch (e) { return fail(script, st, n.id, e instanceof Error ? e.message : String(e)); } }
+  st.stack.unshift(...start.reverse()); if (drain(w, plan, st, BUDGET) >= BUDGET && st.stack.length) fail(script, st, st.stack[st.stack.length - 1]!.n, `Über ${BUDGET} Bausteine in einem Schritt.`);
 }
 /** Fehlersuche: führt genau einen Baustein aus. Gibt den nächsten zurück oder null, wenn der Ablauf zu Ende ist. */
 export function stepScript(w: World, script: Script): Task | null { const st = stateOf(w).state[script.id]; if (!st) return null; drain(w, planOf(script), st, 1, true); const next = st.stack[st.stack.length - 1] ?? null; if (!next) delete st.halt; return next; }

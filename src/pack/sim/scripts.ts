@@ -37,7 +37,7 @@ export const scriptState = (w: World) => stateOf(w).state;
 /** Kennungen, die eine Liste zulässt; null = hier nicht bekannt (Klänge, Effekte, Filme) */
 export function listIds(r: typeof registry, port: Port, s: Script): readonly string[] | null {
   switch (port.list) {
-    case 'enemies': return r.Enemies.ids(); case 'elites': return r.EliteMods.ids(); case 'statuses': return r.Statuses.ids(); case 'abilities': return r.Abilities.ids(); case 'regions': return r.Regions.ids(); case 'elements': case 'resources': case 'rarities': return SIM_LISTS[port.list];
+    case 'enemies': return r.Enemies.ids(); case 'elites': return r.EliteMods.ids(); case 'statuses': return r.Statuses.ids(); case 'abilities': return r.Abilities.ids(); case 'regions': return r.Regions.ids(); case 'callable': return [...r.Summons.ids(), ...r.Enemies.ids()]; case 'elements': case 'resources': case 'rarities': return SIM_LISTS[port.list];
     case 'vars': return s.vars.map((v) => v.name); case 'zones': return s.places.filter((p) => p.kind === 'zone').map((p) => `place:${p.id}`); default: return port.options?.map(([v]) => v) ?? null;
   }
 }

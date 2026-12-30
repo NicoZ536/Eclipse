@@ -18,6 +18,7 @@ export interface HitSpec {
   /** Haltungsschaden */ poise?: number;
   /** Mittelpunkt: Akteur (Standard) oder Zielpunkt */ origin?: 'self' | 'aim';
   tags?: string[]; fx?: string;
+  /** nur aus dem Inhaltspaket: was auf diesen Treffer folgt */ after?(c: AbilityCtx, hit: readonly Actor[]): void;
 }
 
 export interface AbilityDef {
@@ -43,6 +44,7 @@ export interface AbilityDef {
   /** Ausweichen bricht auch die aktive Phase ab (lange Kanäle, Serien) */ dodgeCancel?: boolean;
   hits?: HitSpec[];
   /** Schlagworte für Synergien, z. B. 'frost','pull','aoe','protect','heavy','lightning','mark' */ tags: string[];
+  /** nur aus dem Inhaltspaket: Klang und Bildwirkung wie diese Fähigkeit · eigene Schadensart */ like?: string; kind?: string;
   onStart?(c: AbilityCtx): void; onActive?(c: AbilityCtx): void; onTick?(c: AbilityCtx, t: number, dt: number): void; onEnd?(c: AbilityCtx): void;
 }
 
