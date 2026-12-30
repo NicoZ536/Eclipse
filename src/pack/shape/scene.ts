@@ -13,11 +13,15 @@ export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigge
 /** Selbst erstelltes Objekt. `rot` in Grad; `p` sind die Eigenschaften seiner Art (MADE). */
 export interface Made { kind: MadeKind; at: Vec; rot: Vec; size: Vec; p: Record<string, Value>; /** hängt an einem Ort, den jede Karte hat (`start`, `boss`, `r3`), statt an festen Koordinaten */ anchor?: string; /** wo dieser Ort beim Bearbeiten lag */ from?: [x: number, z: number] }
 /** Eigene Angaben zu jedem Objekt, auch zu denen der Karte */
-export interface About { name?: string; parent?: string; locked?: boolean; /** unsichtbar, hält aber weiter auf */ hidden?: boolean; /** gar nicht da */ off?: boolean; tags?: string[]; layer?: string }
+export interface About { name?: string; parent?: string; locked?: boolean; /** unsichtbar, hält aber weiter auf */ hidden?: boolean; /** gar nicht da */ off?: boolean; tags?: string[]; layer?: string; /** Teil einer Vorlage; `own` = Änderungen gelten nur hier */ link?: { t: string; part: string; own?: true } }
+/** Vorlage: Objekte, die an vielen Stellen gleich vorkommen. Lage der Teile bezogen auf den Kopf (`ROOT`), der selbst im Ursprung steht. Das Spiel braucht sie nicht: Jede Stelle steht vollständig in `made`, der Editor hält sie gleich. */
+export interface TemplatePart { m: Made; name?: string; parent?: string }
+export interface Template { name: string; parts: Record<string, TemplatePart> }
+export const ROOT = 'kopf';
 /** Eigene leere Karte: ersetzt die gewürfelte ganz */
 export interface Blank { title: string; w: number; h: number; /** GROUND */ ground: number; /** SOLID, was die Fläche umgibt */ fill: number; /** Halbmesser des Startraums; 0 = die ganze Fläche ist offen */ room: number }
 export interface SceneEdits { blank?: Blank; /** ref → geänderte Werte eines Dings der Karte */ changed: Record<string, Record<string, Value>>; made: Record<string, Made>; about: Record<string, About> }
-export interface SceneData { scenes: Record<string, SceneEdits>; /** Ebenen: gelten für alle Szenen */ layers: Record<string, { hidden?: boolean; locked?: boolean }> }
+export interface SceneData { scenes: Record<string, SceneEdits>; /** Ebenen: gelten für alle Szenen */ layers: Record<string, { hidden?: boolean; locked?: boolean }>; templates?: Record<string, Template> }
 
 export const emptyEdits = (): SceneEdits => ({ changed: {}, made: {}, about: {} });
 export interface SceneSpec { regionId: string; seed: number; scene?: string; quest?: { id: string } }
@@ -111,7 +115,7 @@ type Range = readonly [min: number, max: number];
 const PLACE: Range = [-200, 1000], HEIGHT: Range = [-100, 200], SIZE: Range = [0.01, 500], TURN: Range = [-36000, 36000], ANY: Range = [-1e6, 1e6];
 /** Angaben zu Dingen der Karte (`changed`), nach Namen */
 const NUMBERS: Record<string, Range> = { x: PLACE, z: PLACE, y: HEIGHT, rot: TURN, facing: TURN, scale: [0.01, 20], collide: [0, 60], r: [0, 200], radius: [0, 60], len: [0.1, 60], range: [0, 200], intensity: [0, 1000], flicker: [0, 5], hold: [0, 60], ...Object.fromEntries([...GATE_PARAMS, ...THING_PARAMS, ...ROOM_PARAMS].flatMap((q) => (q.type === 'number' ? [[q.key, [q.min ?? ANY[0], q.max ?? ANY[1]] as const]] : []))) };
-export const SCENE_LIMITS = { made: 5000, changed: 20_000, spawns: 300, rooms: 60, /** Grundfläche aller eigenen Objekte in m²; die größte Karte misst 57 600 */ area: 2e6, text: 2000 } as const;
+export const SCENE_LIMITS = { made: 5000, changed: 20_000, spawns: 300, rooms: 60, templates: 200, parts: 200, /** Grundfläche aller eigenen Objekte in m²; die größte Karte misst 57 600 */ area: 2e6, text: 2000 } as const;
 const clamp = (v: number, [lo, hi]: Range) => Math.min(hi, Math.max(lo, v));
 const tame = (v: unknown, range: Range | undefined): Value => (typeof v === 'number' ? clamp(v, range ?? ANY) : typeof v === 'string' ? v.slice(0, SCENE_LIMITS.text) : (v as Value));
 const changesOf = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, tame(v, Object.hasOwn(NUMBERS, k) ? NUMBERS[k] : undefined)]));
@@ -121,15 +125,21 @@ function madeOf(m: Record<string, unknown>): Made {
   const from = m.from, near = Array.isArray(from) && from.length === 2 && from.every((n) => typeof n === 'number' && Number.isFinite(n)) ? { from: [clamp(from[0], PLACE), clamp(from[1], PLACE)] as [number, number] } : {};
   return { kind, at: each(m.at, [PLACE, HEIGHT, PLACE]), rot: each(m.rot, TURN), size: each(m.size, kind === 'prop' ? [0.01, 20] : SIZE), p, ...(typeof m.anchor === 'string' ? { anchor: m.anchor.slice(0, 40) } : {}), ...near };
 }
+const ID = /^[a-z0-9][\w-]{0,39}$/i;
 /** Unbekannte Angaben bleiben stehen, bekannte müssen ihre Art haben. */
 function aboutOf(a: Record<string, unknown>): About {
   const out = structuredClone(a) as Record<string, unknown>; for (const k of ['name', 'parent', 'layer']) if (out[k] !== undefined) { if (typeof out[k] === 'string') out[k] = out[k].slice(0, 200); else delete out[k]; } for (const k of ['locked', 'hidden', 'off']) if (out[k] !== undefined) out[k] = out[k] === true;
-  if (out.tags !== undefined) out.tags = Array.isArray(out.tags) ? out.tags.filter((t) => typeof t === 'string').slice(0, 50) : []; return out as About;
+  if (out.tags !== undefined) out.tags = Array.isArray(out.tags) ? out.tags.filter((t) => typeof t === 'string').slice(0, 50) : []; if (out.link !== undefined) { const l = out.link as Record<string, unknown>; if (plain(l) && ID.test(String(l.t)) && ID.test(String(l.part))) out.link = { t: String(l.t), part: String(l.part), ...(l.own === true ? { own: true } : {}) }; else delete out.link; } return out as About;
 }
 function measure(key: string, e: SceneEdits): void {
   const made = Object.values(e.made), many = (n: number, most: number, what: string) => { if (n > most) fail(`Szene „${key}“: ${n} ${what} sind zu viele, erlaubt sind ${most}.`); };
   many(made.length, SCENE_LIMITS.made, 'eigene Objekte'); many(Object.keys(e.changed).length, SCENE_LIMITS.changed, 'geänderte Dinge'); many(made.filter((m) => m.kind === 'spawn').length, SCENE_LIMITS.spawns, 'Spawnpunkte'); many(made.filter((m) => m.kind === 'room').length, SCENE_LIMITS.rooms, 'eigene Räume');
   if (made.reduce((n, m) => n + (m.kind === 'prop' ? (m.size[0] * 6) ** 2 : m.size[0] * m.size[2]), 0) > SCENE_LIMITS.area) fail(`Szene „${key}“: Die eigenen Objekte bedecken zusammen eine zu große Fläche.`);
+}
+function templateOf(id: string, t: unknown): Template {
+  if (!ID.test(id) || !plain(t) || !plain(t.parts)) return fail(`Die Vorlage „${id.slice(0, 40)}“ ist unlesbar.`); const l = Object.entries(t.parts), name = String(t.name ?? '').trim().slice(0, 80) || 'Vorlage'; if (!l.length || l.length > SCENE_LIMITS.parts || !t.parts[ROOT]) return fail(`Vorlage „${name}“: Sie braucht einen Kopf und höchstens ${SCENE_LIMITS.parts} Teile.`);
+  const parts = Object.fromEntries(l.map(([k, p]): [string, TemplatePart] => { const m = plain(p) ? p.m : null; if (!ID.test(k) || !plain(p) || !plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Vorlage „${name}“: Das Teil „${k.slice(0, 40)}“ ist unlesbar.`); const { anchor: _a, from: _f, ...own } = madeOf(m); return [k, { m: own, ...(typeof p.name === 'string' && p.name ? { name: p.name.slice(0, 200) } : {}), ...(typeof p.parent === 'string' && Object.hasOwn(t.parts as object, p.parent) && p.parent !== k ? { parent: p.parent } : {}) }]; }));
+  return { name, parts };
 }
 export const shape: Shape<SceneData> = {
   id: 'scene', title: 'Szene', empty: () => ({ scenes: {}, layers: {} }),
@@ -141,7 +151,8 @@ export const shape: Shape<SceneData> = {
       for (const [id, m] of Object.entries(plain(e.made) ? e.made : {})) { if (!plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Szene „${key}“: Das Objekt „${id}“ ist unlesbar.`); edits.made[id] = madeOf(m); }
       for (const [ref, a] of Object.entries(plain(e.about) ? e.about : {})) if (plain(a)) edits.about[ref] = aboutOf(a); else return fail(`Szene „${key}“: Die Angaben zu „${ref}“ sind unlesbar.`);
       measure(key, edits); out.scenes[key] = edits;
-    } return out;
+    }
+    if (raw.templates !== undefined) { const l = Object.entries(plain(raw.templates) ? raw.templates : fail('Die Vorlagen sind unlesbar.')); if (l.length > SCENE_LIMITS.templates) return fail(`${l.length} Vorlagen sind zu viele, erlaubt sind ${SCENE_LIMITS.templates}.`); if (l.length) out.templates = Object.fromEntries(l.map(([id, t]) => [id, templateOf(id, t)])); } return out;
   },
-  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), 0),
+  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), Object.keys(d.templates ?? {}).length),
 };
