@@ -151,6 +151,6 @@ export function bathWarden(detail: number): FigureModel {
   return {
     key: 'bath_warden', geometry: s.finish(), rig, style: 'maul', height: 2.2, size: 1.05, bound: 3, tip: [0, 0, TIP + R * 0.8], extra, life, clips: SKIRTED_CLIPS, moves: SKIRTED, dissolve: '#bfe6f2', wind: 0.9, opts: { grip2: -0.38, wide: 0.08, toeOut: 0.28 },
     stance: WIEBKE,
-    gait: { swing: 0.18, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.8, lean: 0.8, lift: 0.9 },
+    gait: { swing: 0.18, swingR: 0.05, sway: 1.5, bob: 1.3, stride: 0.66, lean: 0.8, lift: 0.7 },
   };
 }

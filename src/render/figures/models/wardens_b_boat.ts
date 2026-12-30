@@ -37,7 +37,7 @@ function harpoon(s: Sculpt, k: string) {
 export function boatWarden(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.47, legL: 0.46, ankle: 0.1, foot: 0.2, hipW: 0.125, spine: 0.18, chest: 0.24, shW: 0.265, shH: 0.22, neckH: 0.26, neck: 0.09, armU: 0.4, armL: 0.41, head: 0.28 })); rig.pos[3 * 3 + 2] = 0.03; rig.pos[4 * 3 + 2] = 0.08;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, HC: V3 = [0, hd[1] + h * 0.5, hd[2]];
-  const coat = { y0: Y(0.12), y1: 0.42, r0: [0.285, 0.25] as [number, number], r1: [0.51, 0.5] as [number, number], az: [0.5, 2 * PI - 0.5] as [number, number], n: 7, segs: 2, name: 'schoss' }, cn = skirtChains(rig, { ...coat, stiff: 0.07, gravity: 7, drag: 3, pad: 0.13 });
+  const coat = { y0: Y(0.12), y1: 0.42, r0: [0.285, 0.25] as [number, number], r1: [0.51, 0.5] as [number, number], az: [0.5, 2 * PI - 0.5] as [number, number], n: 7, segs: 2, name: 'schoss' }, cn = skirtChains(rig, { ...coat, stiff: 0.07, gravity: 7, drag: 3, pad: 0.17 });
   const NT: V3[][] = [0, 1].map((i) => [[0.3 - i * 0.24, sh + 0.02, -0.24], [0.36 - i * 0.3, sh - 0.36, -0.36], [0.38 - i * 0.32, sh - 0.76, -0.36]] as V3[]); NT.forEach((p, i) => rig.chain('netz' + i, 'chest', p, { stiff: 0.07, gravity: 12, drag: 5.5, pad: 0.1, radial: [0.2, 0, -1], ...(i ? { side: 'netz0' } : {}) }));
   rig.chain('bart', 'head', [0.1, -0.35, -0.8, -1.25].map((y, i): V3 => [0, hd[1] + h * y, hd[2] + h * (0.62 + 0.06 * i)]), { hair: true, stiff: 0.12, gravity: 7, drag: 3, pad: 0.03, radial: [0, 0, 1], onto: 'chest' }); // hängt nur im Netz der Modelldatei
   const W = rig.at('wpnR'), harp = rig.bone('x_harpune', 'wpnR', W), WL = rig.at('wpnL'), bund = rig.bone('x_bund', 'wpnL', WL), haar = rig.bone('x_haar', 'head', [0, hd[1] + h * 0.5, hd[2]]), hut = rig.bone('x_hut', 'head', [0, hd[1] + h * 0.75, hd[2]]), wurf = rig.bone('x_wurfnetz', 'wpnL', WL), LG = 0.13, L0: V3 = [0, 1.2, 0.8], leine = Array.from({ length: LINE }, (_, i) => rig.bone('x_leine' + i, 'chest', [L0[0], L0[1], L0[2] + i * LG]));
@@ -127,7 +127,7 @@ export function boatWarden(detail: number): FigureModel {
     else { P[C.head + 1]! += 0.75 * Math.sin(g.u * PI * 2) * q; P[C.head]! -= 0.12 * q; P[C.hip + 1]! -= 0.05 * q; P[C.chest + 1]! += 0.2 * Math.sin(g.u * PI * 2) * q; }
   };
   return {
-    key: 'boat_warden', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.2), style: 'maul', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, TIP], extra, life, sense: (a, w) => (w.state.zones.some((q) => q.look === 'warden_sunk' && q.ownerId === a.id) ? 1 : 0), clips: BOAT_CLIPS, moves: BOAT_MOVES, dissolve: '#a8e0e0', wind: 1.2, opts: { grip2: -0.42, wide: 0.06, toeOut: 0.22 },
+    key: 'boat_warden', geometry: s.finish(), rig, capsules: coatCaps(rig, 0.25), style: 'maul', height: 2.2, size: 1.1, bound: 3, tip: [0, 0, TIP], extra, life, sense: (a, w) => (w.state.zones.some((q) => q.look === 'warden_sunk' && q.ownerId === a.id) ? 1 : 0), clips: BOAT_CLIPS, moves: BOAT_MOVES, dissolve: '#a8e0e0', wind: 1.2, opts: { grip2: -0.42, wide: 0.06, toeOut: 0.22 },
     stance: HAKON,
     gait: { swing: 0.18, swingR: 0.06, sway: 1.2, bob: 1.1, stride: 1.05, lean: 1.1 },
   };

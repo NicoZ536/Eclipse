@@ -51,7 +51,7 @@ export interface HairShellOpt {
 /** Haarschale vom Wirbel bis zum Haaransatz: Strähnen als Riefen, dunkle Täler, am Rand anliegend. */
 export function hairShell(s: Sculpt, o: FineFace, p: Paint, h: HairShellOpt) {
   const at = headPoint(s, o), g = h.grow ?? 0.05, n = h.n ?? 11, rib = h.rib ?? 0.02, c = s.rig.at('head'), H = s.rig.body.head, top = c[2] - 0.03 * H;
-  const wave = (a: number, v: number) => 0.62 * Math.sin(a * n + v * 1.6) + 0.38 * Math.sin(a * n * 1.9 + 1.3 - v * 2);
+  const wave = (a: number, v: number) => 0.62 * Math.sin(a * n + v * 1.6) + 0.38 * Math.sin(a * Math.round(n * 1.9) + 1.3 - v * 2); // ganze Wellen, sonst klafft hinten eine Naht
   s.cloth((u, v) => { const a = u * 2 * PI - PI, b = Math.abs(a), y = lerp(1, h.line(b), v ** 0.85), up = Math.min(1, v * 4), k = g * (1 - 0.72 * v ** 7) + (h.vol?.(a, y) ?? 0) + rib * wave(a, v) * up * (1 - 0.6 * v ** 6); const q = at(a, Math.min(0.995, y), k), f = Math.min(1, v * 14); return [c[0] + (q[0] - c[0]) * f, q[1], top + (q[2] - top) * f]; }, p,
     { skin: h.skin ?? 'head', nu: h.nu ?? 30, nv: h.nv ?? 9, from: [0, c[1] + H * 0.5, c[2]], thick: 0.004, crease: 66, hatch: 0.04, shade: (u, v) => 1 + 0.5 * wave(u * 2 * PI - PI, v) * Math.min(1, v * 3) * (rib / 0.02) ** 0.5 - 0.2 * v ** 5 });
 }

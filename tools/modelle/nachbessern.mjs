@@ -39,11 +39,11 @@ const inBox = (p, b) => !b || b.every(([lo, hi], k) => p[k] >= lo && p[k] <= hi)
 /** Hängt der Punkt vor allem an einem dieser Knochen? */
 const holds = (d, v, on) => { if (!on) return true; let k = 0; for (let i = 1; i < 4; i++) if (d.skinWeight[v * 4 + i] > d.skinWeight[v * 4 + k]) k = i; return on.includes(d.bones[d.skinIndex[v * 4 + k]]); };
 
-/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur. `drawn`: Töne gezeichneter Züge, sie bleiben. `to` trifft die ähnlichste Farbe der Datei, mit `exact` genau diese. `on`: nur, was an diesen Knochen hängt. `from: '*'` meint alle Farben außer denen in `keep` */
-function recolour(d, { from, to, box, keep = [], most = Infinity, near = 14, dots = false, exact = false, on }, drawn = new Set()) {
+/** Farbflecken: Dreiecke der Farbe `from` im Kasten `box` nehmen die Farbe `to` an (höchstens Inseln von `most` m²), mit `dots` auch deren Punktierung oder Schraffur. `drawn`: Töne gezeichneter Züge, sie bleiben. `to` trifft die ähnlichste Farbe der Datei, mit `exact` genau diese. `on`: nur, was an diesen Knochen hängt. `over`: auch gezeichnete Züge. `from: '*'` meint alle Farben außer denen in `keep` */
+function recolour(d, { from, to, box, keep = [], most = Infinity, near = 14, dots = false, exact = false, on, over = false }, drawn = new Set()) {
   let done = 0; const place = Array.from(d.place), position = Array.from(d.position), look = Array.from(d.look), looks = d.looks.map((l) => ({ ...l })), T = d.lists.map((l) => Uint32Array.from(l)), tone = looks.map((l) => hex(l.c)), copy = new Map(), P = d.position, froms = [from].flat();
   const next = looks[tone.map((c, i) => [far(c, to), i]).sort((a, b) => a[0] - b[0])[0][1]], target = exact ? { ...next, c: linear(to) } : next, goal = hex(target.c), own = new Map();
-  const hit = (c) => !drawn.has(c) && (from === '*' ? c !== goal && !keep.some((f) => far(c, f) <= near) : (!exact || c !== goal) && froms.some((f) => far(c, f) <= near));
+  const hit = (c) => (over || !drawn.has(c)) && (from === '*' ? c !== goal && !keep.some((f) => far(c, f) <= near) : (!exact || c !== goal) && froms.some((f) => far(c, f) <= near));
   const twin = (l) => { let i = own.get(l); if (i === undefined) { own.set(l, (i = looks.length)); looks.push({ ...looks[l], c: target.c, metal: target.metal, glow: target.glow, noise: target.noise, tint: target.tint }); for (const k of ['metal', 'glow', 'noise', 'tint']) if (looks[i][k] === undefined) delete looks[i][k]; if (dots) { if (target.stipple) looks[i].stipple = true; else delete looks[i].stipple; } } return i; };
   const small = new Set(); if (most < Infinity) for (const g of islands(d)) if (g.area <= most) for (const t of g.tris) small.add([0, 1, 2].map((k) => d.lists[0][t * 3 + k]).join());
   const spots = small.size ? new Set([...small].flatMap((k) => k.split(',').map((v) => d.place[+v]))) : null;
@@ -54,6 +54,17 @@ function recolour(d, { from, to, box, keep = [], most = Infinity, near = 14, dot
   }
   if (!done) return 0; const from4 = [...Array.from({ length: d.n }, (_, i) => i), ...copy.keys()], pick = (a, n) => { const o = new a.constructor(from4.length * n); from4.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = a[v * n + k]; }); return o; };
   Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), normal: pick(d.normal, 3), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: Uint32Array.from(place), position: Float32Array.from(position), look: Uint16Array.from(look), looks, lists: T, n: from4.length });
+  return done;
+}
+/** Punktierung: Flächen des Hauttons `dotted` am Kopf, die beim Überdecken alter Züge ohne `dots` ihre Strichlage behielten, bekommen dieselbe Punktierung wie die Haut ringsum. Sonst stehen Kratzer an Mundwinkeln und Lidern */
+function evenOut(d, { dotted: tones, box }) {
+  const tone = d.looks.map((l) => hex(l.c)), P = d.position; let done = 0;
+  for (const t of [tones].flat()) {
+    const uses = new Map(); for (let v = 0; v < d.n; v++) { const l = d.look[v]; if (d.looks[l].stipple && tone[l] === t) uses.set(l, (uses.get(l) ?? 0) + 1); } if (!uses.size) throw new Error(`Keine punktierte Fläche in ${t}`);
+    const like = d.looks[[...uses].sort((a, b) => b[1] - a[1])[0][0]], own = new Map(), looks = [...d.looks];
+    for (let v = 0; v < d.n; v++) { const l = d.look[v]; if (tone[l] !== t || d.looks[l].stipple || !holds(d, v, ['head', 'jaw']) || !inBox([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], box)) continue; if (!own.has(l)) own.set(l, looks.push({ ...d.looks[l], stipple: true, noise: like.noise }) - 1); d.look[v] = own.get(l); done++; }
+    d.looks = looks; tone.push(...[...own.values()].map(() => t));
+  }
   return done;
 }
 /** Kleinteil: Alle Orte im Kasten (wahlweise nur der Farbe `tone` oder nur lose Teile bis `loose` Dreiecke) hängen danach an `to`: { Knochen: Anteil } */
@@ -163,6 +174,25 @@ function drop(d, { drop: most, box }) {
   return done;
 }
 
+/** Schwebende Splitter: Teile bis `most` Dreiecke, deren Punkte mindestens `stray` m von jeder anderen Fläche entfernt sind, fallen in allen Netzstufen weg. Füße unter langen Röcken bleiben */
+function strays(d, { stray: gap, most = 20 }) {
+  let done = 0; const P = d.position, at = (v) => new Vector3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]), q = new Vector3(), ids = new Map(), weld = Array.from({ length: d.n }, (_, v) => { const k = [0, 1, 2].map((c) => Math.round(P[v * 3 + c] * 2000)).join(); if (!ids.has(k)) ids.set(k, ids.size); return ids.get(k); });
+  d.lists = d.lists.map((T) => {
+    const up = new Map(), root = (i) => { while (up.has(i)) i = up.get(i); return i; }, parts = new Map(); for (let t = 0; t < T.length; t += 3) for (let k = 1; k < 3; k++) { const a = root(weld[T[t]]), b = root(weld[T[t + k]]); if (a !== b) up.set(a, b); }
+    for (let t = 0; t < T.length; t += 3) { const r = root(weld[T[t]]); if (!parts.has(r)) parts.set(r, []); parts.get(r).push(t); }
+    const gone = new Set(), small = [...parts].filter(([, l]) => l.length <= most && !/^(foot|toe|x_)/.test(d.bones?.[d.skinIndex[T[l[0]] * 4]] ?? '')); if (!small.length) return T; const all = [...parts].flatMap(([r, l]) => l.map((t) => [r, new Triangle(at(T[t]), at(T[t + 1]), at(T[t + 2]))]));
+    for (const [r, l] of small) { const own = l.flatMap((t) => [T[t], T[t + 1], T[t + 2]]).map(at); if (all.some(([o, tri]) => o !== r && own.some((v) => { tri.closestPointToPoint(v, q); return q.distanceTo(v) < gap; }))) continue; for (const t of l) gone.add(t); }
+    done += gone.size; return T.filter((_, i) => !gone.has(i - (i % 3)));
+  });
+  return done;
+}
+/** Fernstufe ohne Beine (`footing` = höchste Zahl der Dreiecke): Beim Ausdünnen blieben unter Rock und Mantel nur Reste der Waden, die Figur stand auf nichts. Schienbeine und Füße kommen aus der mittleren Stufe, bei Bedarf vereinfacht. Merker `footed` im Kopf der Datei */
+async function footUp(d, { footing: most }) {
+  if (d.footed) return 0; d.footed = 1; await MeshoptSimplifier.ready; const low = new Set(d.bones.flatMap((b, i) => (/^(shin|foot|toe)[LR]$/.test(b) ? [i] : []))), main = (v) => { let k = 0; for (let i = 1; i < 4; i++) if (d.skinWeight[v * 4 + i] > d.skinWeight[v * 4 + k]) k = i; return d.skinIndex[v * 4 + k]; };
+  const count = (T, t) => [0, 1, 2].reduce((n, k) => n + (low.has(main(T[t + k])) ? 1 : 0), 0), part = (T, keep) => { const out = []; for (let t = 0; t < T.length; t += 3) if (keep(count(T, t))) out.push(T[t], T[t + 1], T[t + 2]); return out; };
+  let legs = part(d.lists[1], (n) => n >= 2); if (legs.length > most * 3) { const extra = new Float32Array(d.n * 3); for (let v = 0; v < d.n; v++) extra.set(d.looks[d.look[v]].c, v * 3); [legs] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(legs), Float32Array.from(d.position), 3, extra, 3, [0.5, 0.5, 0.5], null, most * 3, 0.2, ['ErrorAbsolute', 'Permissive']); }
+  d.lists[2] = Uint32Array.from([...part(d.lists[2], (n) => n < 3), ...legs]); return legs.length / 3;
+}
 /** Doppelt belegte Flächen im Kasten (`single`: vorn und hinten dieselben drei Orte) behalten nur die Seite, die nach vorn (+z) blickt. Die Kehrseite bekäme sonst eine eigene Tuschehülle, und die liegt schwarz vor der Vorderseite */
 function single(d, { box }) {
   const P = d.position; let done = 0;
@@ -194,6 +224,25 @@ function cling(d, { cling: tone, box, outward }) {
   const P = d.position, T = d.lists[0], own = d.looks.map((l) => hex(l.c) === tone); let done = 0;
   const skin = (x, y) => { let best = -Infinity; for (let t = 0; t < T.length; t += 3) { if (own[d.look[T[t]]]) continue; const [a, b, c] = [0, 1, 2].map((k) => T[t + k] * 3), u = P[b] - P[a], v = P[c] - P[a], p = P[b + 1] - P[a + 1], q = P[c + 1] - P[a + 1], det = u * q - v * p; if (Math.abs(det) < 1e-12) continue; const dx = x - P[a], dy = y - P[a + 1], s = (dx * q - v * dy) / det, r = (u * dy - dx * p) / det; if (s < 0 || r < 0 || s + r > 1) continue; best = Math.max(best, P[a + 2] + s * (P[b + 2] - P[a + 2]) + r * (P[c + 2] - P[a + 2])); } return best; };
   for (let v = 0; v < d.n; v++) { const i = v * 3; if (!own[d.look[v]] || !inBox([P[i], P[i + 1], P[i + 2]], box)) continue; const z = skin(P[i], P[i + 1]); const share = outward ? Math.min(1, Math.max(0, (Math.abs(P[i] - outward[0]) - outward[1]) / (outward[2] - outward[1]))) : 1, most = share ? 0.0075 - 0.0065 * share : Infinity; if (z > -Infinity && P[i + 2] - z > most + 0.0008) { if (process.env.LAGE) console.log(`    ${tone}: ${((P[i + 2] - z) * 1000).toFixed(1)} mm über der Haut bei ${P[i].toFixed(3)} ${P[i + 1].toFixed(3)}`); P[i + 2] = z + most; done++; } }
+  return done;
+}
+/** Glied unter weitem Stoff verschlanken: Orte im Kasten, die an `on` hängen, rücken auf den Anteil `thin` ihres Abstands zur Achse von Gelenk `on[0]` zu `on[1]` heran, zu den Enden des Kastens in y läuft es aus. Merker `thinned` im Kopf der Datei */
+function slender(d, { thin, box, on, tone }) {
+  const mark = JSON.stringify([on, box]); if (d.thinned?.includes(mark)) return 0; d.thinned = [...(d.thinned ?? []), mark]; const at = (b) => new Vector3().fromArray(d.rest, d.bones.indexOf(b) * 3), A = at(on[0]), B = at(on[1]).sub(A), L = B.lengthSq(), P = d.position, p = new Vector3(); let done = 0; const [lo, hi] = box[1];
+  for (let v = 0; v < d.n; v++) { p.fromArray(P, v * 3); if (!inBox([p.x, p.y, p.z], box) || !holds(d, v, on) || (tone && far(hex(d.looks[d.look[v]].c), tone) > 14)) continue; const foot = A.clone().addScaledVector(B, p.clone().sub(A).dot(B) / L), k = Math.min(1, (p.y - lo) / 0.05, (hi - p.y) / 0.05); foot.lerp(p, 1 - (1 - thin) * k).toArray(P, v * 3); done++; }
+  return done;
+}
+/** Stück der Vorlage, das durch gezeichnete Kleidung des Bauplans stößt: Orte im Kasten rücken um `shift` [x, y, z] (m), zum Rand des Kastens läuft es über `fade` aus. Merker `shifted` im Kopf der Datei */
+function shiftBy(d, { shift, box, fade = 0.03, on, tone }) {
+  const mark = JSON.stringify([shift, box]); if (d.shifted?.includes(mark)) return 0; d.shifted = [...(d.shifted ?? []), mark]; const P = d.position; let done = 0;
+  for (let v = 0; v < d.n; v++) { const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]; if (!inBox(p, box) || !holds(d, v, on) || (tone && far(hex(d.looks[d.look[v]].c), tone) > 14)) continue; const k = Math.min(1, ...box.map(([lo, hi], a) => Math.min(p[a] - lo, hi - p[a]) / fade)); if (k <= 0) continue; for (let a = 0; a < 3; a++) P[v * 3 + a] += shift[a] * k; done++; }
+  return done;
+}
+/** Ansatz eines Flügels aus Einzelteilen: Was im Kasten an `root` hängt, bekommt nach seinem Abstand von der Mitte (|x| von `span[0]` bis `span[1]`) gleitend die Anteile von `root[0]` (Leib) zu `root[1]` (Flügel). Ein Feld für alle Teile: Nichts reißt ab, nichts steht starr heraus */
+function joint(d, { root, span: [x0, x1], box }) {
+  const [a, b] = root.map((n) => d.bones.indexOf(n)), P = d.position; let done = 0;
+  for (let v = 0; v < d.n; v++) { const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]; if (!inBox(p, box) || !holds(d, v, [...root, 'spine'])) continue; const u = Math.min(1, Math.max(0, (Math.abs(p[0]) - x0) / (x1 - x0))), t = u * u * (3 - 2 * u); if (!t && holds(d, v, [root[0], 'spine'])) continue;
+    const was = [0, 1, 2, 3].reduce((n, k) => n + (d.skinIndex[v * 4 + k] === b ? d.skinWeight[v * 4 + k] : 0), 0); if (Math.abs(was - t) < 0.01) continue; done++; [[a, 1 - t], [b, t], [0, 0], [0, 0]].forEach(([i, w], k) => { d.skinIndex[v * 4 + k] = i; d.skinWeight[v * 4 + k] = w; }); }
   return done;
 }
 /** Knubbel am Rücken: Orte im Kasten rücken in der Tiefe bis `flat` heran */
@@ -464,6 +513,20 @@ function closeLids(d, shapes, skeleton) {
   return notes.join('; ');
 }
 
+/**
+ * Zahnreihe und Lippen eines gezeichneten Mundes auf steiler Haut: Die Zähne stehen in denselben Spalten wie die Mundhöhle, `bite` (m) davor, sonst sticht deren Rand beim Lächeln hindurch.
+ * Ein einzelner Punkt, der sich auf Bart oder Nase gelegt hat und mehr als `jump` (m) aus seiner Reihe springt, rückt zurück. `corner`: so weit (m) treten die Mundwinkel zusätzlich vor. Merker `bitten` im Kopf der Datei
+ */
+function biteIn(d, { bite, jump = 0.004, corner = 0 }, shapes) {
+  if (d.bitten) return 0; d.bitten = 1; const tone = d.looks.map((l) => hex(l.c)), P = d.position, own = shapes.filter((s) => s.group === 'mouth' && s.rows), [cave, teeth] = own, rows = new Map(); let done = 0;
+  const twins = new Map(); d.place.forEach((q, v) => { if (!twins.has(q)) twins.set(q, []); twins.get(q).push(v); }); const put = (v, k, x) => { if (Math.abs(P[v * 3 + k] - x) > 1e-4) done++; for (const w of twins.get(d.place[v])) P[w * 3 + k] = x; };
+  for (const s of own) rows.set(s, s.rows.map((row) => row.map(([X, Y]) => { let best = [0.0009, -1]; for (let v = 0; v < d.n; v++) if (tone[d.look[v]] === s.tone) { const l = Math.hypot(P[v * 3] - X, P[v * 3 + 1] - Y); if (l < best[0]) best = [l, v]; } return best[1]; })));
+  for (const s of own) if (s !== teeth) for (const row of rows.get(s)) for (let i = 0; i < row.length; i++) { // Reihe von der Mitte nach außen glätten
+    const m = row.length >> 1, k = i <= m ? m - i : i, side = i <= m ? 1 : -1, v = row[k], a = row[k + side], b = row[k + 2 * side]; if (k === m || v < 0 || !(a >= 0)) continue; const guess = P[a * 3 + 2] + (b >= 0 && Math.abs(k - m) > 1 ? P[a * 3 + 2] - P[b * 3 + 2] : 0); if (P[v * 3 + 2] - guess > jump) put(v, 2, guess); }
+  const [low, high] = rows.get(cave); rows.get(teeth).forEach((row, r) => row.forEach((v, i) => { const a = low[i], b = high[i]; if (v < 0 || a < 0 || b < 0) return; const t = P[b * 3 + 1] - P[a * 3 + 1] < 1e-5 ? r : Math.min(1, Math.max(0, (P[v * 3 + 1] - P[a * 3 + 1]) / (P[b * 3 + 1] - P[a * 3 + 1]))); put(v, 0, P[(r ? b : a) * 3]); put(v, 2, P[a * 3 + 2] * (1 - t) + P[b * 3 + 2] * t + 0.0009 + (bite - 0.0009) * (1 - Math.abs(cave.us[i]) ** 4)); }));
+  if (corner) { const seen = new Set(); for (const s of own) for (const row of rows.get(s)) row.forEach((v, i) => { if (v < 0 || seen.has(d.place[v])) return; seen.add(d.place[v]); put(v, 2, P[v * 3 + 2] + corner * Math.abs(s.us[i]) ** 3); }); }
+  return done;
+}
 /** Rückt die Iris um `by` Meter vor */
 function nudge(d, by) { const eye = d.bones.indexOf('x_gaze'); if (by) for (let v = 0; v < d.n; v++) for (let k = 0; k < 4; k++) if (d.skinIndex[v * 4 + k] === eye) d.position[v * 3 + 2] += by * d.skinWeight[v * 4 + k]; }
 /**
@@ -514,11 +577,20 @@ await withTools(async (load) => {
     ease: (d, f) => ease(d, f),
     level: (d, f) => level(d, f),
     clear: (d, f) => clearUp(d, f),
+    bite: (d, f, { name }) => biteIn(d, f, FIXES[name].flatMap((x) => x.draw ?? [])),
+    dotted: (d, f) => evenOut(d, f),
     flat: (d, f) => flatten(d, f),
     cling: (d, f) => cling(d, f),
+    thin: (d, f) => slender(d, f),
+    root: (d, f) => joint(d, f),
+    /* Griffmitte einer Faust (`fit`-Punkt wpnL/wpnR) in Koordinaten der Datei: Lag sie am Handballen, lief der Stiel an der Faust vorbei statt hindurch */ grip: (d, f) => { let done = 0; for (const [side, at] of Object.entries(f.grip)) { const i = d.fit.bones.indexOf('wpn' + side); if (i < 0) throw new Error(`wpn${side} fehlt`); at.forEach((x, k) => { if (Math.abs(d.fit.pos[i * 3 + k] - x) > 1e-5) { d.fit.pos[i * 3 + k] = x; done++; } }); } return done; },
+    /* so weit (m) weicht der Stoff Schenkel, Schienbein und Fuß aus: ersetzt `fit.legs` einer fertigen Datei */ berth: (d, f) => { if (JSON.stringify(d.fit.legs) === JSON.stringify(f.berth)) return 0; d.fit = { ...d.fit, legs: f.berth }; return 1; },
+    shift: (d, f) => shiftBy(d, f),
     draw: async (d, f, { name }) => draw(d, f, f.draw.some((s) => s.live) ? await headOf(name) : null),
     shorten: (d, f) => shorten(d, f),
     drop: (d, f) => drop(d, f),
+    footing: (d, f) => footUp(d, f),
+    stray: (d, f) => strays(d, f),
     cut: (d, f) => cutOut(d, f),
     single: (d, f) => single(d, f),
     fill: (d, f) => fillUp(d, f),
