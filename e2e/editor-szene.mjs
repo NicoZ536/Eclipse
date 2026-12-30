@@ -1,7 +1,7 @@
 // Szenen- und Welt-Editor mit echter Maus und Tastatur: node e2e/editor-szene.mjs [Ordner für Bilder] [Teil …]
 // Teile: greifen, auswahl, objekte, palette, gelaende, luft, regeln, neustart. Jeder startet seine eigene Seite, alle laufen nebeneinander.
-import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
-const [ordner = 'e2e/out/editor-szene', ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const URL_ = process.env.URL ?? 'http://127.0.0.1:5173/editor.html', W = +(process.env.W ?? 1366), H = +(process.env.H ?? 768);
+import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; const { chromium } = createRequire(import.meta.url)('playwright');
+const [ordner = `${tmpdir()}/eclipse-editor-szene`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const URL_ = process.env.URL ?? 'http://127.0.0.1:5173/editor.html', W = +(process.env.W ?? 1366), H = +(process.env.H ?? 768);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, good = 0;
 
 async function seite(name, szene = 'scene.start woods "" wanderer 7') {
