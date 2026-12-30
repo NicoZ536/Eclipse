@@ -1,8 +1,9 @@
 import { BODIES, FORMS, type Look, MOVES, type Move, type Shoot, TEAMS, type Thing } from '../../../pack/shape/game';
 import type { PanelDef } from '../../core/module';
 import { type Phase, colorInput, numberInput, selectInput } from '../../ui/controls';
-import { button, clear, h } from '../../ui/dom';
+import { button, chooseFile, clear, h } from '../../ui/dom';
 import { pickInput } from '../../ui/picker';
+import { assetStore } from '../assets/store';
 import { acceptAssets } from '../assets/transfer';
 import { cardList, checkbox, row, textInput } from './cards';
 import type { Desk } from './model';
@@ -12,8 +13,9 @@ type Edit = (label: string, fn: (l: Look) => void, merge?: string) => void;
 export function lookFields(d: Desk, get: () => Look, edit: Edit, /** Kennung des Dings oder `hero` */ who: string): HTMLElement[] {
   const l = get(), files = Object.entries((d.ctx.project.toJSON().sections.assets as { files?: Record<string, { kind: string; name: string; ext: string }> } | undefined)?.files ?? {}).filter(([, f]) => f.kind === 'model' && f.ext === 'glb'), size = (['Breite', 'Höhe', 'Tiefe'] as const).map((n, i) => { const c = numberInput({ get: () => get().size[i]!, set: (v, p) => edit(n, (x) => { x.size[i] = v; }, `size${i}${p === 'live' ? '' : ''}`), min: 0.05, max: 200, step: 0.1, unit: 'm', label: n }), r = row(n, c.el); c.handle(r.firstChild as HTMLElement); return r; });
   const color = (key: 'color' | 'color2', label: string) => row(label, colorInput(() => get()[key], (v, p: Phase) => { edit(label, (x) => { x[key] = v; }, p ? key : undefined); }, label).el), flag = (key: 'glow' | 'spin' | 'bob', label: string) => row(label, checkbox(() => !!get()[key], (v) => edit(label, (x) => { if (v) x[key] = true; else delete x[key]; }), label).el);
-  const model = pickInput({ items: () => [{ value: '', label: 'keines' }, ...files.map(([id, f]) => ({ value: `asset:${id}`, label: f.name }))], get: () => get().model ?? '', set: (v) => edit('Modell', (x) => { if (v) { x.model = v; x.form = 'model'; } else delete x.model; }), label: 'Modell', empty: files.length ? 'wählen …' : 'erst unter „Dateien“ ein GLB einführen' });
-  return [row('Form', selectInput(Object.entries(FORMS).map(([value, label]) => ({ value, label })), () => get().form, (v) => edit('Form', (x) => { x.form = v as Look['form']; }), 'Form').el), ...(l.form === 'model' ? [row('Modell', model.el, 'Eingeführtes 3D-Modell (GLB)')] : []), color('color', 'Farbe'), color('color2', 'Zweite Farbe'), ...size, flag('glow', 'Leuchtet'), flag('spin', 'Dreht sich'), flag('bob', 'Schwebt'), button('Bewegungen …', () => d.showMove(Object.values(get().moves ?? {})[0] ?? d.move, who), { icon: 'animation', title: 'Eigene Bewegungen: winken, gehen, schlagen – Haltung für Haltung' })];
+  const model = pickInput({ items: () => [{ value: '', label: 'keines' }, ...files.map(([id, f]) => ({ value: `asset:${id}`, label: f.name }))], get: () => get().model ?? '', set: (v) => edit('Modell', (x) => { if (v) { x.model = v; x.form = 'model'; } else delete x.model; }), label: 'Modell', empty: files.length ? 'wählen …' : 'noch kein Modell da' });
+  const bring = () => void chooseFile('.glb,model/gltf-binary').then(async (f) => { if (!f) return; const id = await assetStore(d.ctx).addFile(f); edit('Modell', (x) => { x.model = `asset:${id}`; x.form = 'model'; }); }).catch((e: Error) => d.ctx.log('error', e.message));
+  return [row('Form', selectInput(Object.entries(FORMS).map(([value, label]) => ({ value, label })), () => get().form, (v) => edit('Form', (x) => { x.form = v as Look['form']; }), 'Form').el), ...(l.form === 'model' ? [row('Modell', model.el, 'Eingeführtes 3D-Modell (GLB)'), button('Modell vom Rechner …', bring, { icon: 'import', title: 'Führt eine GLB-Datei ein und benutzt sie hier. Ihre Animationen wählst du unter „Bewegungen“.' })] : []), color('color', 'Farbe'), color('color2', 'Zweite Farbe'), ...size, flag('glow', 'Leuchtet'), flag('spin', 'Dreht sich'), flag('bob', 'Schwebt'), button('Bewegungen …', () => d.showMove(Object.values(get().moves ?? {})[0] ?? d.move, who), { icon: 'animation', title: 'Eigene Bewegungen: winken, gehen, schlagen – Haltung für Haltung' })];
 }
 /** Fenster „Ding“: das gewählte Exemplar, sein Ding, Bewegung, Bewaffnung und Verhalten */
 export const thingPanel = (d: Desk): PanelDef => ({ id: 'game.thing', title: 'Ding', icon: 'cube', group: 'create', home: 'right', min: { w: 250, h: 200 }, hint: 'Ding (Prefab, Blueprint Class): Aussehen, Bewegung und Verhalten eines Dings und seiner Exemplare', mount(host, view) {

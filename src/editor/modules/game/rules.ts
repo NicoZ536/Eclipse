@@ -1,4 +1,4 @@
-import { GAME_LIMITS, type GameValue, type Hero, type Level, MUSIC, personName } from '../../../pack/shape/game';
+import { BUILT_IN, GAME_LIMITS, type GameValue, type Hero, type Level, MUSIC, personName } from '../../../pack/shape/game';
 import type { PanelDef } from '../../core/module';
 import { colorInput, numberInput, selectInput } from '../../ui/controls';
 import { button, chooseFile, clear, h, iconButton } from '../../ui/dom';
@@ -40,7 +40,7 @@ export const rulesPanel = (d: Desk): PanelDef => ({ id: 'game.rules', title: 'Re
         row('Musik', music(() => i.music, (v) => set('Musik', (x) => { x.music = v; })), 'Läuft auf dem Titelbild und in jedem Spielfeld ohne eigene Musik')]; },
   };
   const draw = () => {
-    if (!view.visible) return; const tabs = d.own ? (Object.keys(TABS) as Tab[]) : (['rules'] as Tab[]); if (!tabs.includes(tab)) tab = 'rules'; const key = JSON.stringify([tab, d.level, d.own, game.data, d.controls.data.actions.length, d.scripts.length]); if (key === sig || (body.contains(document.activeElement) && document.activeElement?.matches('input[type=color]'))) return; sig = key; const top = body.scrollTop, open = [...body.querySelectorAll('details')].map((x) => x.open);
+    if (!view.visible) return; const tabs = d.own ? (Object.keys(TABS) as Tab[]) : (['rules'] as Tab[]); if (!tabs.includes(tab)) tab = 'rules'; const key = JSON.stringify([tab, d.level, d.own, game.data, d.controls.data.actions.length, d.scripts.length, /* „im Spiel anzeigen“ verschwindet, sobald der Wert dort steht */ [...Object.keys(BUILT_IN), ...game.data.values.map((v) => v.name)].filter((n) => d.onScreen(n))]); if (key === sig || (body.contains(document.activeElement) && document.activeElement?.matches('input[type=color]'))) return; sig = key; const top = body.scrollTop, open = [...body.querySelectorAll('details')].map((x) => x.open);
     clear(nav, ...tabs.map((t) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(t === tab), onclick: () => { tab = t; sig = ''; draw(); body.scrollTop = 0; } }, TABS[t]))); nav.hidden = tabs.length < 2; clear(body, ...pages[tab]()); const l = [...body.querySelectorAll('details')]; if (l.length === open.length) l.forEach((x, i) => { x.open = open[i]!; }); body.scrollTop = top;
   };
   view.tidy.add(d.bus.on('data', draw)); view.tidy.add(d.bus.on('head', () => { tab = 'info'; sig = ''; draw(); })); view.tidy.add(d.bus.on('kind', () => { sig = ''; draw(); })); view.onVisible((on) => { if (on) { sig = ''; draw(); } }); void freshId;
