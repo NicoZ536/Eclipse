@@ -47,7 +47,7 @@ export const WAYS: readonly Way[] = [
     { title: 'Folgen ansehen', text: 'Die Kampfrechnung zeigt, was die Änderung bedeutet: Wer gewinnt, und nach wie vielen Sekunden?', at: '[data-panel=balance] .ed-seg|Kampfrechnung' },
     { title: 'Zurück zum Spiel', text: 'Der Reiter „Spiel“ holt das Bild zurück. Geänderte Werte gelten dort schon.', at: '[data-tab=viewport]' }, save,
   ] },
-  { id: 'forge', title: 'Kampf bauen', icon: 'cut', note: 'Waffe, Fähigkeit, Gegner, Boss oder Klasse aus einer Vorlage', main: true, layout: 'forge', panel: 'forge', words: 'fähigkeit skill waffe gegenstand gegner boss klasse talent werkbank zauber', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('forge'); }, steps: [
+  { id: 'forge', title: 'Kampf bauen', icon: 'cut', note: 'Waffe, Fähigkeit, Gegner, Boss oder Klasse aus einer Vorlage', layout: 'forge', panel: 'forge', words: 'fähigkeit skill waffe gegenstand gegner boss klasse talent werkbank zauber', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('forge'); }, steps: [
     { title: 'Anfang wählen', text: 'Jede Kachel legt etwas Fertiges an, das sofort spielbar ist. Oder wähle links oben eine Art und öffne etwas aus dem Spiel.', at: '[data-panel=forge]', watch: (ctx) => { const now = () => ['abilities', 'creatures', 'gear', 'classes'].map((x) => project(ctx, x)).join(), was = now(); return () => now() !== was; } },
     { title: 'Karten ausfüllen', text: 'Jede Karte fasst zusammen, was zusammengehört. Was etwas bedeutet, steht beim Überfahren des Namens.', at: '[data-panel=forge] .fg-body' },
     { title: 'Ausprobieren', text: 'Stellt es in eine Arena im Spielbild. Änderst du danach etwas, läuft es gleich noch einmal.', at: '[data-panel=forge] .fg-acts .primary' }, save,
