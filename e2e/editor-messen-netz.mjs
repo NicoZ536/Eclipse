@@ -3,6 +3,7 @@
  * node e2e/editor-messen-netz.mjs [leistung|netz] [--bilder ordner] [--zeichnen: Bild wirklich zeichnen, ohne Grafikkarte sehr langsam] (Adresse über URL=)
  * Ohne Angabe laufen beide Teile nebeneinander, etwa eine Minute. Beendet sich mit 1, sobald etwas fehlschlägt.
  */
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; const { chromium } = createRequire(import.meta.url)('playwright');
 const a = process.argv.slice(2), part = a.find((x) => x === 'leistung' || x === 'netz'), shots = a.includes('--bilder') ? a[a.indexOf('--bilder') + 1] : ''; if (shots) mkdirSync(shots, { recursive: true });
 if (!part) { const codes = await Promise.all(['leistung', 'netz'].map((p) => new Promise((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), p, ...a], { stdio: 'inherit' }).on('exit', ok)))); process.exit(codes.some(Boolean) ? 1 : 0); }
@@ -25,7 +26,7 @@ const narrow = async (id, width) => { await page.evaluate(([id, w]) => { const d
 const tab = async (panel, label) => { const row = `[data-panel="${panel}"] .ed-tabrow`, b = page.locator(`${row} [role=tab]:has-text("${label}")`); if (await b.count()) return b.first().click(); await page.click(`${row} button:has-text("Mehr")`); await page.click(`.ed-menu button:has-text("${label}")`); };
 const widths = async (id, tabs) => { for (const w of [320, 350, 600, 950]) { await narrow(id, w); for (const t of tabs) { await tab(id, t); await wait(260); const l = await spill(id), rows = await page.evaluate((id) => { const p = document.querySelector(`[data-panel="${id}"]`), one = (q) => { const e = p.querySelector(q); return !e || e.clientHeight < 42; }, cut = [...p.querySelectorAll('.pf-tile *, .nw-nums *, .nw-top *, .pf-top *')].filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent.slice(0, 30)); return { one: one('.ed-tabrow') && one('.pf-top') && one('.nw-top'), cut }; }, id); ok(`${w} px breit: ${t}`, !l.length && rows.one && !rows.cut.length, [...l, ...rows.cut, ...(rows.one ? [] : ['Leiste zweizeilig'])].join(' | ')); await shot(`breit-${w}-${t}`); } } };
 
-await page.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig', { timeout: 60_000 }); await page.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60_000 }); await run('scene.start', 'woods');
+await page.goto(RUHIG, { timeout: 60_000 }); await page.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60_000 }); await run('scene.start', 'woods');
 
 async function profiler() {
   const P = 'window.__editor.game.kit.part("profiler")'; ok('misst nicht, solange das Fenster zu ist', await get(`!${P}.on`)); const before = await get(() => { const k = window.__editor.game.kit; return [Object.hasOwn(k.app, 'frame'), Object.hasOwn(k.render, 'frame'), Object.hasOwn(k.parts.stage, 'sync')]; });

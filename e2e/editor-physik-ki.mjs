@@ -1,12 +1,13 @@
 // Bedient Physik- und KI-Fenster des Debugging-Modus mit echter Maus und Tastatur und weist jede Wirkung im laufenden Spiel nach.
 // Aufruf: npm run dev, dann node e2e/editor-physik-ki.mjs [physik | ki | arten] [Ordner für Bilder]. Ohne Angabe laufen alle Teile nacheinander.
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
 const [teil, ordner] = process.argv.slice(2), alle = ['physik', 'ki', 'arten'], welche = alle.includes(teil) ? [teil] : alle; if (ordner) mkdirSync(ordner, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let schlecht = 0;
 
 async function editor(name, seed) {
   const p = await b.newPage({ viewport: { width: +(process.env.W ?? 1366), height: +(process.env.H ?? 768) } }), fehler = new Set(); p.on('console', (m) => { if (m.type() === 'error' && !/50[24]|404/.test(m.text())) fehler.add(m.text().slice(0, 300)); }); p.on('pageerror', (e) => fehler.add((e.stack ?? e.message).slice(0, 400)));
-  await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 120000 });
+  await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 120000 });
   const js = (fn, arg) => p.evaluate(fn, arg), befehl = (z) => js((z) => window.__editor.commands.line(z), z), warte = (ms) => p.waitForTimeout(ms);
   const gut = (was, ok, wert) => { if (!ok) schlecht++; console.log(`${ok ? 'ok    ' : 'FEHLER'} ${name}: ${was}${wert === undefined ? '' : ` (${typeof wert === 'string' ? wert : JSON.stringify(wert)})`}`); }, bild = async (n) => { if (!ordner) return; await js(() => { window.__bild = true; }); await warte(900); await p.screenshot({ path: `${ordner}/${name}-${n}.png` }); await js(() => { window.__bild = false; }); };
   /** Schritte der Welt abwarten statt Sekunden: Im Prüfrechner läuft das Bild langsam */ const schritte = async (n) => { const t = await js((schnell) => { const k = window.__editor.game.kit; window.__takt = k.clock.scale; if (schnell) k.clock.scale = 6; return k.world.state.tick; }, n >= 30); await p.waitForFunction((z) => window.__editor.game.kit.world.state.tick >= z, t + n, { timeout: 60000, polling: 30 }); await js(() => { window.__editor.game.kit.clock.scale = window.__takt; }); };

@@ -1,5 +1,6 @@
 // Bedient UI-Editor und Material-Editor mit echter Maus und Tastatur und weist die Wirkung im laufenden Spiel nach.
 // node e2e/editor-oberflaeche-material.mjs [ui | bildschirme | geraete | material | shader | weiteres | alle] (vorher: npm run dev; Adresse über URL=, Bilder nach BILDER=<Ordner>)
+import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const teil = process.argv[2] ?? 'alle', bilder = process.env.BILDER, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const von = Date.now(); let gut = 0; const schlecht = []; const ok = (was, wahr, mehr = '') => { if (wahr) { gut++; console.log(`  ✓ ${was} (${Math.round((Date.now() - von) / 1000)} s)`); } else { schlecht.push(was); console.log(`  ✗ ${was} ${typeof mehr === 'string' ? mehr : JSON.stringify(mehr)}`); } };
@@ -7,7 +8,7 @@ const von = Date.now(); let gut = 0; const schlecht = []; const ok = (was, wahr,
 async function editor() {
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } }), fehler = []; p.on('pageerror', (e) => fehler.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/api\/dev|502|404/.test(m.text())) fehler.push(m.text().slice(0, 300)); });
   /* Wer hier prüft, kennt den Rundgang schon; sonst läge sein Kärtchen über den Bedienelementen */ await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"toured":true,"welcome":false}'); });
-  await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 });
+  await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 });
   const js = (f, a) => p.evaluate(f, a), befehl = (z) => js((z) => window.__editor.commands.line(z), z), ruhe = (ms = 350) => p.waitForTimeout(ms), bild = async (n) => { if (bilder) await p.screenshot({ path: `${bilder}/${n}.png` }); };
   /** Mitte eines Elements der Spieloberfläche in Bildpunkten der Seite */
   const ort = (sel, x = 0.5, y = 0.5) => js(([sel, x, y]) => { const e = window.__editor, f = e.game.frame.getBoundingClientRect(), z = f.width / e.game.frame.clientWidth, r = e.game.kit.ui.querySelector(sel).getBoundingClientRect(); return { x: f.left + (r.left + r.width * x) * z, y: f.top + (r.top + r.height * y) * z, w: r.width, h: r.height, l: r.left, t: r.top }; }, [sel, x, y]);

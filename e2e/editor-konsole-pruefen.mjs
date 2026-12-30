@@ -1,5 +1,6 @@
 // Bedient Konsole, Aufzeichnung und Prüfungen des Editors mit echter Maus und Tastatur und weist die Wirkung im laufenden Spiel nach.
 // npm run dev, dann: node e2e/editor-konsole-pruefen.mjs [konsole|aufzeichnung|waechter|pruefungen …] · Adresse über URL=, Bilder nach BILDER=<ordner>
+import { RUHIG } from './editor-adresse.mjs';
 import { availableParallelism } from 'node:os'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const wanted = process.argv.slice(2), shots = process.env.BILDER, failed = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -9,7 +10,7 @@ async function editor(name, size = { width: 1366, height: 768 }) {
   const context = await browser.newContext({ viewport: size, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await context.newPage(), noise = []; /* DROSSEL=4: viermal so langsamer Rechner */ if (process.env.DROSSEL) await (await context.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.DROSSEL });
   p.on('pageerror', (e) => { if (!/Probefehler/.test(e.message)) noise.push(e.stack ?? e.message); });
   await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ welcome: false, toured: true })); });
-  await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60_000 }); p.setDefaultTimeout(9000);
+  await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60_000 }); p.setDefaultTimeout(9000);
   // Ohne Grafikkarte dauert ein Bild fast eine Sekunde. Gezeichnet wird darum nur jedes 40., die Simulation läuft unverändert weiter.
   const thin = () => ask(() => { const r = window.__editor.game.kit.render, draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (window.__draw || n++ % 40 === 0) draw(s, dt); }; }); const start = Date.now();
   const ok = (what, good, more = '') => { console.log(`${((Date.now() - start) / 1000).toFixed(0).padStart(3)}s ${good ? '✓' : '✗'} ${name}: ${what}${good || more === '' ? '' : ` → ${JSON.stringify(more)}`}`); if (!good) failed.push(`${name}: ${what}`); };
