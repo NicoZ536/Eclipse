@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { type MaterialsData, PALETTES, STYLE, editFor, shape, styleAt, sum } from '../src/pack/shape/materials';
+import { type MaterialsData, PALETTES, STYLE, editFor, isCatMaterial, shape, styleAt, sum } from '../src/pack/shape/materials';
 import { faultsIn, numbered } from '../src/pack/view/materials/compile';
 import { nameOf } from '../src/pack/view/materials/names';
 import { activeText, needsOf, placeOf, weave, writeValue } from '../src/pack/view/materials/patch';
@@ -28,7 +28,7 @@ describe('Abschnitt Materialien', () => {
 
 describe('Namen der Materialien', () => {
   it('hängen weder an Gebiet noch an Fassung oder Reihenfolge', () => {
-    const u = createWorldUniforms(), n = (o: object, skip = 1) => nameOf(worldMaterial(u, { value: skip }, o)).key; expect([n({}), n({ hole: true }), n({ firm: true, dim: true }), n({ hole: true, smooth: true }, 3)]).toEqual(Array(4).fill('welt.kulisse')); expect([n({ ground: true, key: 'ground', hatch: 0.5 }), n({ ground: true, key: 'ground', hatch: 0.5, dim: true })]).toEqual(['welt.ground', 'welt.ground']); expect(n({ local: true, key: 'live' })).toBe('welt.live');
+    const u = createWorldUniforms(), n = (o: object, skip = 1) => nameOf(worldMaterial(u, { value: skip }, o)).key; expect([n({}), n({ hole: true }), n({ firm: true, dim: true }), n({ hole: true, smooth: true }, 3)]).toEqual(Array(4).fill('welt.kulisse')); expect([n({ ground: true, key: 'ground', hatch: 0.5 }), n({ ground: true, key: 'ground', hatch: 0.5, dim: true })]).toEqual(['welt.ground', 'welt.ground']); expect(n({ local: true, key: 'live' })).toBe('welt.live'); for (const key of ['film', 'fxTint', 'flow', 'live', 'stock']) for (const o of [{}, { firm: true }, { hole: true, dim: true }, { local: true, hatch: 0.25 }]) expect(n({ ...o, key })).toBe(`welt.${key}`);
   });
   it('erkennen Figuren an ihrem Modell und eigene Shader an ihrem Inhalt', () => {
     const f = createFigureMaterial(); f.material.userData.figure = 'guardian|1'; expect(nameOf(f.material, () => 'Wächter')).toEqual({ key: 'figur.guardian', label: 'Wächter', kind: 'figur' }); f.cut(true); expect(nameOf(f.material).key).toBe('figur.guardian'); expect(nameOf(flameMaterial({ value: 0 }, { value: 5 })).key).toBe('menue.menueflamme');
@@ -50,4 +50,9 @@ describe('Shader verändern', () => {
     const t = 'a\n#include <common>\nb', l = numbered(t).split('\n'); expect(l).toEqual(['#line 1 1', 'a', '#line 1 2', '#include <common>', '#line 3 1', 'b']); const f = faultsIn("ERROR: 1:12: 'foo' : undeclared identifier\nERROR: 2:5: 'x' : syntax error\nWARNING: 1:2: egal", 'fragment'); expect(f).toHaveLength(2); expect(f[0]).toMatchObject({ line: 12, token: 'foo', stage: 'fragment' }); expect(f[0]!.text).toContain('nicht bekannt'); expect(f[1]!.line).toBe(0);
   });
   it('Prüfsummen unterscheiden Texte und bleiben gleich', () => { expect(sum('abc')).toBe(sum('abc')); expect(sum('abc')).not.toBe(sum('abd')); expect(engravedMaterial().customProgramCacheKey()).toMatch(/^engrave:/); });
+});
+describe('Kuschel und Gizmo', () => {
+  const edit = { props: { hidden: true }, look: { opacity: 0, tint: '#ff0000' } }, d = { ...shape.empty(), edits: { 'figur.npc_cat_kuschel': edit, 'figur.cat_gizmo': edit, 'figur.*': edit, 'figur.guardian': edit }, swaps: { 'figur.npc_cat_kuschel': 'figur.guardian', 'figur.guardian': 'figur.npc_cat_kuschel' } } as MaterialsData;
+  it('behalten Fell und Farbe, auch wenn eine Änderung allen Figuren gilt', () => { for (const k of ['figur.npc_cat_kuschel', 'figur.npc_cat_gizmo', 'figur.cat_gizmo']) { expect(isCatMaterial(k)).toBe(true); expect(editFor(d, k)).toBeNull(); } expect(editFor(d, 'figur.guardian')).not.toBeNull(); expect(isCatMaterial('figur.lost')).toBe(false); });
+  it('bleiben auch beim Laden fremder Projekte verschont', () => { const c = shape.check!(JSON.parse(JSON.stringify(d))); expect(Object.keys(c.edits).sort()).toEqual(['figur.*', 'figur.guardian']); expect(c.swaps).toEqual({ 'figur.guardian': 'figur.npc_cat_kuschel' }); });
 });

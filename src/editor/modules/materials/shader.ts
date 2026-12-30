@@ -2,7 +2,7 @@ import type { PanelDef } from '../../core/module';
 import { button, clear, h, iconButton } from '../../ui/dom';
 import { openMenu } from '../../ui/menu';
 import { selectInput } from '../../ui/controls';
-import type { ShaderText } from '../../../pack/shape/materials';
+import { CAT_MATERIAL, type ShaderText } from '../../../pack/shape/materials';
 import type { ShaderFault } from '../../../pack/view/materials/compile';
 import { SNIPPETS, appendToMain, changedLines, dense, tidyGlsl, tokens } from './glsl';
 import type { Model } from './model';
@@ -51,7 +51,7 @@ export const shaderPanel = (m: Model): PanelDef => ({
     const input = () => { const d = draft(); if (!d) return; put(d, area.value); scan(); draw(); state = { tone: 'info', text: 'Geändert, noch nicht übernommen' }; status(); clearTimeout(timer); if (auto) timer = window.setTimeout(() => void commit(false), LIVE_MS); };
     const load = () => {
       const k = m.key; key = k; faults = []; state = { tone: 'info', text: '' }; const src = k && m.ready ? m.part.source(k, variant || undefined) ?? m.part.source(k) : null; empty.hidden = !!src; box.hidden = !src; errors.hidden = !src; if (!src || !k) { variant = ''; empty.textContent = k ? `„${m.nameOf(k)}“ ist gerade nicht in der Szene.` : 'Wähle ein Material im Fenster „Material“ oder klicke im Bild darauf.'; clear(bar, h('b.mat-name', 'Shader')); return; }
-      variant = src.id; if (!drafts.has(slot())) { const nice = (t: string) => (dense(t) ? tidyGlsl(t) : t), game = { vertex: nice(src.vertex), fragment: nice(src.fragment) }, saved = m.data.edits[k]?.shaders?.[variant]; drafts.set(slot(), { id: variant, raw: src, game, text: saved ? { ...saved } : { ...game } }); } faults = m.part.live.faults.get(slot()) ?? []; swap(side);
+      variant = src.id; area.readOnly = m.spared(k); if (area.readOnly) state = { tone: 'info', text: CAT_MATERIAL }; if (!drafts.has(slot())) { const nice = (t: string) => (dense(t) ? tidyGlsl(t) : t), game = { vertex: nice(src.vertex), fragment: nice(src.fragment) }, saved = m.data.edits[k]?.shaders?.[variant]; drafts.set(slot(), { id: variant, raw: src, game, text: saved ? { ...saved } : { ...game } }); } faults = m.part.live.faults.get(slot()) ?? []; swap(side);
     };
     area.addEventListener('input', input); area.addEventListener('scroll', draw, { passive: true }); view.onResize(draw);
     area.addEventListener('keydown', (e) => { e.stopPropagation(); if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); void commit(true); } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); find.focus(); find.select(); } else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); document.execCommand('insertText', false, '  '); } });

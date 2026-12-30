@@ -90,11 +90,18 @@ function detail(hub: Hub, view: PanelView, act: Actions) {
 }
 export function findRefs(hub: Hub, r: SoundRow) { const d = hub.dir; if (!d) return []; if (r.kind === 'music') return d.refs(r.id.slice(6)); if (r.kind === 'film') return d.refs(r.id.slice(5)); if (r.kind === 'voice') return d.refs(r.id.split('/')[1]!); return d.refs(r.id); }
 
-/** Auswahl eines Klangs mit Suche und Anhören; null = abgebrochen */
-export function pickSound(hub: Hub, title: string, kinds: readonly SoundKind[] | null = null): Promise<string | null> {
-  let out: string | null = null; const q = h<HTMLInputElement>('input.ed-in.big', { type: 'search', placeholder: 'Suchen …', 'aria-label': 'Klang suchen', autofocus: true });
+/** Eigene eingeführte Klänge des Projekts, in der Form der Klangliste */
+const ownRows = (hub: Hub): SoundRow[] => Object.entries(hub.store.files).filter(([, f]) => f.kind === 'sound').map(([id, f]) => ({ id: `asset:${id}`, title: f.name, group: 'Eigene Datei', find: `${f.name} eigene datei`.toLowerCase(), trigger: '', files: [`asset:${id}`] }) as unknown as SoundRow);
+let sample: HTMLAudioElement | null = null; const hush = () => { sample?.pause(); sample = null; };
+/** Hört einen Klang des Spiels oder eine eigene Datei an */
+export function hear(hub: Hub, id: string): void { hush(); const own = id.startsWith('asset:') ? hub.url(id) : null; if (!own) { hub.play(id); return; } hub.part?.stop(); sample = new Audio(own); void sample.play().catch(() => {}); }
+/** Auswahl eines Klangs mit Suche und Anhören; null = abgebrochen. `own`: auch eigene Dateien, neue lassen sich gleich einführen */
+export function pickSound(hub: Hub, title: string, kinds: readonly SoundKind[] | ((r: SoundRow) => boolean) | null = null, o: { own?: boolean; value?: string } = {}): Promise<string | null> {
+  let out: string | null = null; const fits = typeof kinds === 'function' ? kinds : (r: SoundRow) => !kinds || kinds.includes(r.kind), q = h<HTMLInputElement>('input.ed-in.big', { type: 'search', placeholder: 'Suchen …', 'aria-label': 'Klang suchen', autofocus: true });
   return hub.ctx.dialogs.show(title, (close) => {
-    const take = button('Übernehmen', () => { out = list.chosen; close(); }, { primary: true, disabled: true }), list = vlist<SoundRow>({ label: 'Klänge', key: (r) => r.id, height: 38, pick: (r) => { take.disabled = false; hub.play(r.id); }, open: (r) => { out = r.id; close(); }, empty: () => h('p.ed-empty', 'Kein Klang passt dazu.'), row: (r, on) => h('div.au-row', { class: on ? 'on' : '' }, icon(hub.part?.preview()?.id === r.id ? 'audio' : 'play'), h('span.au-name', h('b', r.title), h('small', `${r.id} · ${r.group}`)), miniWave(hub.url(r.files[0]!) ?? '')) });
-    const fill = () => { const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); list.set(hub.rows.filter((r) => r.files.length && (!kinds || kinds.includes(r.kind)) && w.every((x) => r.find.includes(x))), false); }; q.addEventListener('input', fill); setTimeout(fill); list.el.style.height = '50vh'; return [q, h('p.ed-dim', 'Ein Klick spielt den Klang, Übernehmen setzt ihn ein.'), list.el, h('div.ed-row.end', button('Abbrechen', () => { out = null; close(); }), take)];
-  }, true).then(() => { hub.part?.stop(); return out; });
+    const take = button('Übernehmen', () => { out = list.chosen; close(); }, { primary: true, disabled: true }), list = vlist<SoundRow>({ label: 'Klänge', key: (r) => r.id, height: 38, pick: (r) => { take.disabled = false; hear(hub, r.id); }, open: (r) => { out = r.id; close(); }, empty: () => h('p.ed-empty', 'Kein Klang passt dazu.'), row: (r, on) => h('div.au-row', { class: on ? 'on' : '' }, icon(hub.part?.preview()?.id === r.id ? 'audio' : 'play'), h('span.au-name', h('b', r.title), h('small', r.id.startsWith('asset:') ? r.group : `${r.id} · ${r.group}`)), miniWave(hub.url(r.files[0]!) ?? '')) });
+    const fill = () => { const w = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); list.set([...(o.own ? ownRows(hub) : []), ...hub.rows.filter((r) => r.files.length && fits(r))].filter((r) => w.every((x) => r.find.includes(x))), false); }; q.addEventListener('input', fill); setTimeout(() => { fill(); if (o.value) list.choose(o.value); }); list.el.style.height = '50vh';
+    const bring = button('Eigene Datei …', () => void (async () => { const f = await chooseFile(ACCEPT.sound); if (!f) return; try { out = `asset:${await hub.store.addFile(f, 'sound')}`; close(); } catch (e) { hub.ctx.log('error', e instanceof Error ? e.message : String(e)); } })(), { icon: 'import', title: 'WAV, MP3, OGG oder M4A von deinem Rechner; er wird auf die übliche Lautstärke gebracht' });
+    return [q, h('p.ed-dim', 'Ein Klick spielt den Klang, Übernehmen setzt ihn ein.'), list.el, h('div.ed-row.end', o.own ? bring : null, h('span.ed-grow'), button('Abbrechen', () => { out = null; close(); }), take)];
+  }, true).then(() => { hush(); hub.part?.stop(); return out; });
 }

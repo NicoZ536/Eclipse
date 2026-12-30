@@ -23,7 +23,7 @@ interface Piece { file: string; rate: number; at: number; gain: number; speed: n
 /** Fassung je Einsatz: reihum, damit sich nichts wiederholt und jeder Lauf gleich klingt */
 export function plan(s: Script): Piece[] {
   const turn = new Map<string, number>(), next = (n: string) => { const files = MANIFEST.sfx[n] ?? [], i = turn.get(n) ?? 0; turn.set(n, i + 1); const take = files.length ? i % files.length : 0; return { file: files[take], gain: dbToGain(LEVEL - (infoOf(n).lufs[take] ?? LEVEL)) }; };
-  const out: Piece[] = s.voice.map((v) => ({ file: voiceFile(v.name), rate: RATE, at: v.at, gain: VOICE_GAIN, speed: 1, dur: null, loop: null, fade: 0, bus: 'voice' }));
+  const out: Piece[] = s.voice.map((v) => ({ file: voiceFile(v.name), rate: RATE, at: v.at, gain: VOICE_GAIN * (v.gain ?? 1), speed: 1, dur: null, loop: null, fade: 0, bus: 'voice' }));
   for (const c of s.cues) { const n = next(c.snd); if (n.file) out.push({ file: n.file, rate: infoOf(c.snd).rate, at: c.at, gain: n.gain * (c.gain ?? 1), speed: c.rate ?? 1, dur: c.dur ?? null, loop: null, fade: c.dur ? 0.25 : 0, bus: 'world' }); }
   for (const b of s.beds) { if (!MANIFEST.sfx[b.snd]) continue; const n = next(b.snd); if (n.file) out.push({ file: n.file, rate: infoOf(b.snd).rate, at: b.at, gain: n.gain * b.gain, speed: 1, dur: b.to - b.at, loop: (infoOf(b.snd).loop?.[0] as [number, number] | undefined) ?? null, fade: b.fade ?? 0.8, bus: 'world' }); }
   return out.sort((a, b) => a.at - b.at);

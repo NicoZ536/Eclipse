@@ -3,7 +3,7 @@ import * as M from '../src/editor/modules/cutscene/model';
 import { cameraAt } from '../src/film/camera';
 import { type CamPath, type Reel, checkFilm, compile, emptyReel, starts } from '../src/pack/shape/cutscenes';
 
-let n = 0; const id = () => `x_t${++n}`, names: M.Names = { set: (x) => x, move: (_r, a) => a.move ?? '', mood: (x) => x, drift: (x) => x };
+let n = 0; const id = () => `x_t${++n}`, names: M.Names = { set: (x) => x, move: (_r, a) => a.move ?? '', mood: (x) => x, sound: (_u, x) => x, drift: (x) => x };
 const path = (): CamPath => ({ wide: [{ t: 0, p: [0, 1, 5], l: [0, 1, 0], fov: 30 }, { t: 2, p: [2, 1, 5], l: [0, 1, 0] }, { t: 4, p: [2, 3, 5], l: [1, 1, 0], fov: 40, roll: 0.1 }], tall: [{ t: 0, p: [0, 1, 8], l: [0, 1, 0], fov: 45 }] });
 /** drei Einstellungen zu 4, 3 und 5 s */
 function film(): Reel { const r = emptyReel(); for (const [k, dur] of [['a', 4], ['b', 3], ['c', 5]] as const) { r.cuts.push({ id: k, dur, set: 'hill', film: 'kette', cut: '1a', shot: 1 }); r.cams[k] = path(); } Object.assign(r, { dur: 12, hold: 10, handover: 11.5 }); r.voice = [{ name: 'v', at: 4.5, dur: 1 }]; r.captions = [{ from: 1, to: 2, text: 'A' }, { from: 4.5, to: 6, text: 'B' }, { from: 8, to: 9, text: 'C' }]; r.cues = [{ at: 5, snd: 'slam' }, { at: 7, snd: 'step' }]; r.score = [{ at: 0, to: 12, track: 'hub', gain: 1, fade: 1 }]; r.veils.black = [[0, 1], [1, 0], [11, 0], [12, 1]]; r.roles = [{ id: 'r', kind: 'figure', ref: 'hero', name: 'Held', at: 4, to: 7, tracks: [{ bone: '', prop: 'pos', keys: [{ t: 4, v: [0, 0, 0] }, { t: 6, v: [1, 0, 0] }] }], acts: [{ at: 5, dur: 1, move: 'idle' }] }]; return r; }

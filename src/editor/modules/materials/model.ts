@@ -1,8 +1,10 @@
 import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
 import { Bus } from '../../core/bus';
-import { type ImageEntry, type MatEdit, type MaterialsData, editFor, shape } from '../../../pack/shape/materials';
+import { type ImageEntry, type MatEdit, type MaterialsData, CAT_MATERIAL, editFor, isCatMaterial, shape } from '../../../pack/shape/materials';
 import { chooseFile } from '../../ui/dom';
+import { pictureOf } from '../assets/picture';
+import type { AssetItem } from '../assets/transfer';
 import type { MatInfo, MaterialsPart, MatRow } from './game';
 
 const IMAGE_SIDE = 1024;
@@ -33,7 +35,8 @@ export class Model {
   private pickAt(x: number, y: number, keep: boolean) { const s = this.stack, again = s && Math.hypot(s.x - x, s.y - y) < 5; const keys = again ? s.keys : this.part.pick(x, y), at = again ? (s.at + 1) % s.keys.length : 0; if (!keys.length) { this.ctx.dialogs.toast('Hier ist kein Material.'); return; } this.stack = { x, y, keys, at }; this.select(keys[at]!); if (!this.ctx.dock.isOpen('materials')) this.ctx.dock.open('materials'); if (keys.length > 1 && !again) this.ctx.dialogs.toast(`Noch ${keys.length - 1} dahinter: dieselbe Stelle noch einmal anklicken.`); if (!keep && keys.length < 2) this.picking = false; }
 
   // ---- Änderungen
-  edit(key: string, label: string, fn: (e: MatEdit) => void, merge?: string) { this.section.edit(`${this.nameOf(key)}: ${label}`, (d) => { const e = (d.edits[key] ??= {}); fn(e); for (const part of ['look', 'props', 'uniforms', 'textures', 'shaders'] as const) if (e[part] && !Object.keys(e[part]!).length) delete e[part]; if (!Object.keys(e).length) delete d.edits[key]; }, merge && `${key}/${merge}`); }
+  /** Gehört das Material einem der Kater? */ spared = (key: string): boolean => !key.startsWith('eigen.') && isCatMaterial(key);
+  edit(key: string, label: string, fn: (e: MatEdit) => void, merge?: string) { if (this.spared(key)) { this.ctx.dialogs.toast(CAT_MATERIAL, 'bad'); return; } this.section.edit(`${this.nameOf(key)}: ${label}`, (d) => { const e = (d.edits[key] ??= {}); fn(e); for (const part of ['look', 'props', 'uniforms', 'textures', 'shaders'] as const) if (e[part] && !Object.keys(e[part]!).length) delete e[part]; if (!Object.keys(e).length) delete d.edits[key]; }, merge && `${key}/${merge}`); }
   /** Setzt einen Wert oder nimmt ihn mit `undefined` zurück. */
   put<P extends 'look' | 'props' | 'uniforms' | 'textures' | 'shaders'>(key: string, part: P, name: string, v: unknown, label: string) { this.edit(key, label, (e) => { const o = ((e[part] as Record<string, unknown> | undefined) ??= {} as never) as Record<string, unknown>; (e as Record<string, unknown>)[part] = o; if (v === undefined) delete o[name]; else o[name] = v; }, `${part}/${name}`); }
   effective(key: string): MatEdit { return editFor(this.data, key) ?? {}; } touched(key: string): boolean { return !!this.data.edits[key]; }
@@ -45,15 +48,17 @@ export class Model {
   removeOwn(id: string) { this.section.edit(`${this.nameOf(`eigen.${id}`)} löschen`, (d) => { delete d.own[id]; delete d.edits[`eigen.${id}`]; for (const [k, v] of Object.entries(d.swaps)) if (v === `eigen.${id}`) delete d.swaps[k]; }); this.select(null); }
   /** Warum sich `from` nicht durch `to` ersetzen lässt; null = geht */
   whyNot(from: string, to: string): string | null { if (from === to) return 'Das ist dasselbe Material.'; if (!this.ready) return 'Das Spiel lädt noch.'; const l = this.part.lacks(from, to); if (!l.length) return null; return l[0] === '' ? 'Eines der beiden Materialien ist gerade nicht in der Szene.' : `Das Netz von „${this.nameOf(from)}“ hat nicht, was dieses Material braucht (${l.join(', ')}).`; }
-  swap(from: string, to: string | null): boolean { if (to) { const why = this.whyNot(from, to); if (why) { this.ctx.dialogs.toast(why, 'bad'); return false; } } this.section.edit(to ? `${this.nameOf(from)} durch ${this.nameOf(to)} ersetzen` : `${this.nameOf(from)}: Austausch aufheben`, (d) => { if (to) d.swaps[from] = to; else delete d.swaps[from]; }); return true; }
+  swap(from: string, to: string | null): boolean { if (this.spared(from)) { this.ctx.dialogs.toast(CAT_MATERIAL, 'bad'); return false; } if (to) { const why = this.whyNot(from, to); if (why) { this.ctx.dialogs.toast(why, 'bad'); return false; } } this.section.edit(to ? `${this.nameOf(from)} durch ${this.nameOf(to)} ersetzen` : `${this.nameOf(from)}: Austausch aufheben`, (d) => { if (to) d.swaps[from] = to; else delete d.swaps[from]; }); return true; }
 
   // ---- Bilder
   async addImage(file?: File | null): Promise<string | null> {
     const f = file ?? (await chooseFile('image/png,image/jpeg,image/webp')); if (!f) return null; let bmp: ImageBitmap; try { bmp = await createImageBitmap(f); } catch { this.ctx.dialogs.toast('Diese Datei ist kein lesbares Bild. Es gehen PNG, JPEG und WebP.', 'bad'); return null; }
     const k = Math.min(1, IMAGE_SIDE / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); let url = c.toDataURL('image/webp', 0.9); if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/png');
-    if (url.length > 2_900_000) { this.ctx.dialogs.toast('Dieses Bild ist zu groß. Verkleinere es auf höchstens 1024 Punkte Kantenlänge.', 'bad'); return null; } const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, e: ImageEntry = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height };
+    if (url.length > 2_900_000) { this.ctx.dialogs.toast('Dieses Bild ist zu groß. Verkleinere es auf höchstens 1024 Punkte Kantenlänge.', 'bad'); return null; } const same = Object.entries(this.data.images).find(([, i]) => i.url === url)?.[0]; if (same) return same; const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, e: ImageEntry = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height };
     this.section.edit(`Bild „${e.name}“ hinzufügen`, (d) => { d.images[id] = e; }); if (k < 1) this.ctx.dialogs.toast(`„${e.name}“ auf ${c.width} × ${c.height} Punkte verkleinert`); return id;
   }
+  /** Legt ein Bild auf ein Material */ lay(key: string, img: string) { this.edit(key, 'Bild auflegen', (e) => { e.overlay = { size: 2, k: 1, mode: 'multiply', ...e.overlay, tex: { img } }; }); }
+  /** Holt Gezogenes aus „Dateien“ ins Projekt */ async take(i: AssetItem): Promise<string | null> { return this.addImage(await pictureOf(this.ctx, i)); }
   /** Wo wird ein Bild benutzt? */ usesOf(id: string): string[] { return Object.entries(this.data.edits).filter(([, e]) => (e.overlay && 'img' in e.overlay.tex && e.overlay.tex.img === id) || Object.values(e.textures ?? {}).some((t) => 'img' in t && t.img === id)).map(([k]) => this.nameOf(k)); }
   removeImage(id: string) { this.section.edit(`Bild „${this.data.images[id]?.name}“ löschen`, (d) => { delete d.images[id]; for (const [k, e] of Object.entries(d.edits)) { if (e.overlay && 'img' in e.overlay.tex && e.overlay.tex.img === id) delete e.overlay; for (const [n, t] of Object.entries(e.textures ?? {})) if ('img' in t && t.img === id) delete e.textures![n]; if (e.textures && !Object.keys(e.textures).length) delete e.textures; if (!Object.keys(e).length) delete d.edits[k]; } }); }
   /** Vorher und Nachher: nimmt alle Änderungen aus dem Bild, solange es gehalten wird */

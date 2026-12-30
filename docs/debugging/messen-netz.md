@@ -13,7 +13,7 @@ Gemessen wird nur, solange das Fenster offen ist, eine Aufnahme läuft oder eine
 | Stufen | dieselbe Stelle in Niedrig, Mittel, Hoch; „Wie auf dem iPhone“ prüft Aufrufe und Dreiecke in dessen Bildgröße und Einstellung | stellt danach alles zurück |
 | Aufnahmen | gespeicherte Aufnahmen, Vergleich zweier (A gegen B), JSON, CSV für Excel, Laden aus Datei, dieselbe Szene starten | zwei anhaken = vergleichen |
 
-`Alt+L` beginnt und beendet eine Aufnahme (höchstens 36.000 Bilder, zehn Minuten bei 60 Bildern je Sekunde). Unter „…“: Grenzwerte. Vorgabe ist das iPhone: 150 Aufrufe, 250.000 Dreiecke, dazu 33,4 ms je Bild. Wer länger darüber liegt, bekommt eine Warnung in der Meldungszeile.
+`Alt+R` beginnt und beendet eine Aufnahme (höchstens 36.000 Bilder, zehn Minuten bei 60 Bildern je Sekunde). Unter „…“: Grenzwerte. Vorgabe ist das iPhone: 150 Aufrufe, 250.000 Dreiecke, dazu 33,4 ms je Bild. Wer länger darüber liegt, bekommt eine Warnung in der Meldungszeile.
 
 **Begriffe.** Die *Bildzeit* reicht vom Beginn eines Bildes bis zum Beginn des nächsten. Sie zerfällt restlos in *Rechenzeit Spiel*, *Editor* und *Browser, Grafikkarte, Warten*. Das 1-%-Tief ist das Mittel der langsamsten 1 % der Bilder als Bildrate; gibt es zu wenige Bilder, steht „–“. Ein *Ruckler* steht länger als 24 ms und länger als das 1,6-Fache der Bilder davor. Verschachtelte Abschnitte zählen nur innen.
 

@@ -10,6 +10,8 @@ import { soundSection } from './section';
 
 export interface SoundRow extends SoundItem { title: string; group: string; find: string; trigger: string }
 export type Tab = 'sounds' | 'mixer' | 'heard' | 'log' | 'music' | 'rooms' | 'hints';
+const hubs = new WeakMap<Ctx, Hub>();
+/** Ein Klangverzeichnis je Editor: Audio, Animation und Cutscene nennen Klänge damit gleich. */ export function hubOf(ctx: Ctx): Hub { let x = hubs.get(ctx); if (!x) hubs.set(ctx, (x = new Hub(ctx))); return x; }
 /** Gemeinsamer Stand aller Reiter des Audio-Fensters */
 export class Hub {
   readonly bus = new Bus<{ select: string | null; rows: void; tab: Tab; edit: void }>(); readonly section: Section<SoundsData>; readonly store: AssetStore; rows: SoundRow[] = []; dir: Dir | null = null; selected: string | null = null; /** stumm und solo je Bus, nur zum Prüfen */ readonly mute = new Set<string>(); readonly solo = new Set<string>(); private byId = new Map<string, SoundRow>(); private loading = false;
