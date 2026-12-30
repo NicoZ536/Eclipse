@@ -128,7 +128,7 @@ export function titleScreen(ui: Ui): View {
   let drawn = '';
   const draw = () => {
     const c = app.character, m = menuEntries({ hero: c && { name: c.name, classId: c.classId, level: c.level }, count: app.profile.characters.length, dev: !!app.account.state.dev && isDesk(), invite: app.invite, status: app.account.state.status, app: asApp, present: presentFriends(app.social.state.friends), waiting: socialBadge(app.social) }), key = JSON.stringify(m); if (key === drawn) return; drawn = key;
-    redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.map(entry))]);
+    redraw(nav, [...m.big.map(entry), h('div.menu-minor', m.small.filter((e) => e.id !== 'dev').map(entry)), ...m.small.filter((e) => e.id === 'dev').map((e) => h('div.menu-minor.dev', entry(e)))]);
   };
   draw(); const offSocial = app.social.on('change', draw);
   return {

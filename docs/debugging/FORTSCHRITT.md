@@ -14,3 +14,7 @@ Stand der Pakete; gepflegt von der Leitung beim Zusammenführen. Einzelheiten je
 | E7 | Performance Profiler, Network Debugger, gemeinsame Diagramme | in Arbeit |
 | E8 | Debug Console, Event & Bug Recorder, Test & Simulation Center | in Arbeit |
 | E9 | Visual Scripting, Inhaltspaket und Einspielen, Balancing, Project Settings, Abhängigkeiten | in Arbeit |
+
+## Geprüft im fertigen Bau hinter dem echten Dienst
+
+`npm run build && npm run server:build && node e2e/editor-zugang.mjs [Bilderordner]`: Gast, fremdes Konto, Konto mit dem richtigen Namen ohne Rolle, dasselbe Konto am Telefon und entzogene Rolle bekommen für Seite, Programmdateien und Schnittstelle nur 404. Mit Rolle startet der Editor aus dem Hauptmenü; Szene, Hierarchie, Inspektor, Rückgängig und Speichern gehen, der echte Spielstand bleibt Zeichen für Zeichen gleich.
