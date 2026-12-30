@@ -1,5 +1,5 @@
 /* Ergänzt physics.css um Bausteine des KI-Fensters */
-.ai-tabs{display:flex;flex-wrap:wrap;gap:1px;padding:4px 6px 0;border-bottom:1px solid var(--line);flex:none}.ai-tabs button{border:0;border-bottom:2px solid transparent;background:none;padding:4px 9px 5px;cursor:pointer;color:var(--dim)}.ai-tabs button:hover{color:var(--text)}.ai-tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--gold)}
+.ai-tabs{display:flex;padding:4px 4px 0;border-bottom:1px solid var(--line);flex:none}.ai-tabs button{border:0;border-bottom:2px solid transparent;background:none;flex:0 1 auto;padding:4px clamp(3px,2.2%,10px) 5px;cursor:pointer;color:var(--dim);white-space:nowrap}.ai-tabs button:hover{color:var(--text)}.ai-tabs button[aria-selected=true]{color:var(--text);border-bottom-color:var(--gold)}
 .ai-page{flex:1 1 0;min-height:0;display:flex;flex-direction:column}.ai-page[hidden]{display:none}
 .ai-kinds{display:flex;flex-direction:column;gap:4px;padding-top:6px}.ai-kinds .ed-tree{border:1px solid var(--line);border-radius:4px;background:var(--bg)}
 .ai-foot{flex:none;border-top:1px solid var(--line);padding:6px 8px;background:var(--panel)}.ai-foot .phys-row{margin-top:4px}

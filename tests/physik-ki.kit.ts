@@ -1,0 +1,3 @@
+import type { LevelMap } from '../src/contracts/sim';
+/** Leere, ebene Karte mit Rand */
+export function emptyMap(n = 60): LevelMap { const solid = new Uint8Array(n * n), fill = new Uint8Array(n * n); for (let i = 0; i < n; i++) for (const k of [i, i * n, (n - 1) * n + i, i * n + n - 1]) { solid[k] = 1; fill[k] = 3; } return { regionId: 'woods', seed: 1, w: n, h: n, solid, fill, ground: new Uint8Array(n * n), rooms: [{ id: 0, type: 'start', x: n / 2, z: n / 2, r: n / 2, name: 'Platz', links: [], depth: 0, tags: [] }], props: [], lights: [], spawn: { x: n / 2, z: n / 2, facing: 0 }, interactables: [], gates: [], arena: null }; }

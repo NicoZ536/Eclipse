@@ -34,7 +34,7 @@ interface Dressed { model: { key: string; rig: { chains: { name: string; first: 
 
 const TOUCH = 13;
 export default (kit: Kit): PhysicsPart => {
-  const { THREE, view } = kit, fine = new Pen(kit, 'physics', 2), still = new Pen(kit, 'physics', 1, 16384), at = new THREE.Vector3(), layers = new Set<LayerId>(); still.fixed = 0.05;
+  const { THREE, view } = kit, fine = new Pen(kit, 'physics', 2), still = new Pen(kit, 'physics', 1, 16384), at = new THREE.Vector3(), layers = new Set<LayerId>(); still.fixed = 0.035;
   let tool: PhysicsPart['tool'] = null, hooks: PhysicsHooks | null = null, held = false, owed = 0, chosen: number | null = null, marks: Mark[] = [], drawnFor = '', touched = { contacts: 0, shots: 0, bodies: 0 }, sketch: { kind: string; forms: number[][][] } | null = null, seenBodies: Body[] | null = null;
   const hitsOf = new Map<number, { act: object; hit: number }>(), show = (id: LayerId) => layers.has(id), world = (): World => { if (!kit.world) throw new Error('Es läuft keine Szene.'); return kit.world; }, actor = (id: number) => kit.world?.state.actors.find((a) => a.id === id), figure = (id: number) => kit.parts.stage?.figs.get(id) as unknown as Dressed | undefined;
   const refresh = () => { const w = world(); reshape(w.map); renewNav(w.map, w); };
