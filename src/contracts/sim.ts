@@ -57,6 +57,7 @@ export interface PlayerSetup {
   /** Was der Ausrüstung am meisten fehlt, nur im Kapiteltempo: schwächster Platz und fehlende Teile begonnener Sets (`set:platz`), Prägungen, auf die er schon baut */ wants?: { slot: ItemSlotType | null; pieces: string[]; traits?: string[]; /** Plätze ohne besondere Wirkung */ plain?: ItemSlotType[] };
   /** gesetzte Geschichts-Flags des Spielers (Schlüssel aus StorySave.flags); steuert NPC-Dialoge und Fundstücke */ story?: string[];
   /** was am Jagdbrett hängt */ board?: BoardPick;
+  /** Werte, die sich Blaupausen über den Lauf hinaus merken (StorySave.own) */ own?: Record<string, string | number | boolean>;
 }
 
 export const BTN = {
@@ -391,7 +392,7 @@ export type SimEvent =
   /** Stichwort einer eigenen Szene aus dem Inhaltspaket (src/pack): Kamera, Klang und Funken dazu kennt nur das Bild */
   | { type: 'cue'; id: string; x: number; z: number }
   /** Ansage eines Skripts an Klang und Bild (src/pack/view/scripts): name = Klang, Stück, Film, eigene Animation (clip) oder Bewegung (pose), v = Pegel in dB oder Dauer in s, actorId = wer sich bewegt */
-  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film' | 'clip' | 'pose'; name: string; x?: number; z?: number; v?: number; actorId?: number }
+  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film' | 'clip' | 'pose' | /** bleibt, bis es endet (src/pack/scripting/stage): Dauerklang, Licht, Wetter, Anzeige, Kamera, Abblende; dazu Titel */ 'loop' | 'light' | 'weather' | 'hud' | 'zoom' | 'fade' | 'title' | /** alles davon wegnehmen, es folgt der Stand einer wiederhergestellten Lage */ 'reset'; name: string; x?: number; z?: number; v?: number; actorId?: number; /** weitere Angaben; ohne sie endet, was bleibt */ data?: Record<string, unknown>; /** nur für diesen Spieler */ playerId?: number }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */

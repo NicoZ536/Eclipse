@@ -12,13 +12,13 @@ import { LEGENDARIES } from '../../../data/legendaryIds';
 import { NPCS } from '../../../data/npcs';
 import { SPECIALS } from '../../../data/specials';
 import { NODES, type ListId } from '../../../pack/scripting/nodes';
-import type { Script } from '../../../pack/shape/scripts';
+import { ownerOf, type Script, type ScriptFn, usedNodes } from '../../../pack/shape/scripts';
 import { IMPORTED, importedName } from '../../../render/imported/table';
 import { NAMED } from '../../../sim/world/quests/named';
 import type { Kit } from '../../game/kit';
 import type { Edge, Thing } from './graph';
 
-export interface DependenciesPart { /** Alles, was das Spiel selbst mitbringt */ graph(): { things: Thing[]; edges: Edge[] }; /** Verweise eines Skripts */ script(s: Script): { to: string; what: string }[]; /** spielt einen Klang oder ein Stück vor */ listen(key: string): Promise<void> }
+export interface DependenciesPart { /** Alles, was das Spiel selbst mitbringt */ graph(): { things: Thing[]; edges: Edge[] }; /** Verweise eines Skripts */ script(s: Script, library?: readonly ScriptFn[]): { to: string; what: string }[]; /** spielt einen Klang oder ein Stück vor */ listen(key: string): Promise<void> }
 const CLASS: Record<string, string> = { guardian: 'Wächter', shade: 'Schattenläufer', arcanist: 'Arkanist', soulcaller: 'Seelenrufer' }, SLOT: Record<string, string> = { light: 'leichter Angriff', heavy: 'schwerer Angriff', active: 'Fähigkeit', ultimate: 'Ultimative', enemy: 'Gegner', companion: 'Begleiter', special: 'Gegenstand' };
 const OF_LIST: Partial<Record<ListId, string>> = { enemies: 'Enemies', statuses: 'Statuses', regions: 'Regions', sounds: 'Sounds', music: 'Music', speakers: 'Npcs', elites: 'Elites', abilities: 'Abilities' };
 /** Zuordnungen, über die sich keine Änderung fortpflanzt */ const LOOSE = new Set(['nur für', 'gehört zu', 'erst nach', 'setzt voraus', 'Fundort', 'lässt fallen']);
@@ -51,7 +51,7 @@ export default (kit: Kit): DependenciesPart => {
   return {
     // Der eingespielte oder bearbeitete Inhalt kann Listen ändern: Bei jeder Frage neu, es dauert wenige Millisekunden.
     graph: () => (made = build()),
-    script(s) { const out: { to: string; what: string }[] = [], known = new Set((made ??= build()).things.map((t) => t.key)); if (s.scope.region) out.push({ to: `Regions/${s.scope.region}`, what: 'gilt in' }); if (s.scope.quest) out.push({ to: `Quests/${s.scope.quest}`, what: 'gilt in' }); for (const n of s.nodes) { const d = NODES.get(n.type); if (!d) continue; for (const p of d.in) { if (s.wires.some((w) => w.b === n.id && w.bp === p.id)) continue; const v = n.values?.[p.id] ?? p.value, kind = p.list && OF_LIST[p.list]; if (typeof v !== 'string' || !v) continue; if (kind) out.push({ to: `${kind}/${v}`, what: d.title }); else if (v.startsWith('enemy:')) out.push({ to: `Enemies/${v.slice(6)}`, what: d.title }); } } return out.filter((l) => known.has(l.to) || !l.to.startsWith('Elites/')); },
+    script(s, library = []) { const out: { to: string; what: string }[] = [], known = new Set((made ??= build()).things.map((t) => t.key)); if (s.scope.region) out.push({ to: `Regions/${s.scope.region}`, what: 'gilt in' }); if (s.scope.quest) out.push({ to: `Quests/${s.scope.quest}`, what: 'gilt in' }); const owner = ownerOf(s), of = { creature: 'Enemies', ability: 'Abilities', quest: 'Quests' }[owner.kind as string]; if (of && 'id' in owner) out.push({ to: `${of}/${owner.id}`, what: 'gehört zu' }); for (const p of s.parts ?? []) if (p.kind === 'creature' && p.look) out.push({ to: `Enemies/${p.look}`, what: `Bestandteil „${p.name}“` }); for (const n of usedNodes(s, library)) { const d = NODES.get(n.type); if (!d) continue; for (const p of d.in) { if (n.wired.has(p.id)) continue; const v = n.values?.[p.id] ?? p.value, kind = p.list && OF_LIST[p.list]; if (typeof v !== 'string' || !v) continue; if (kind) out.push({ to: `${kind}/${v}`, what: d.title }); else if (v.startsWith('enemy:')) out.push({ to: `Enemies/${v.slice(6)}`, what: d.title }); } } return out.filter((l) => known.has(l.to) || !l.to.startsWith('Elites/')); },
     async listen(key) {
       const [kind, id] = key.split('/') as [string, string], a = kit.audio as unknown as { ctx: AudioContext | null }, file = kind === 'Music' ? MANIFEST.music[id] : MANIFEST.sfx[id]?.[0]; if (!file) throw new Error('Diesen Klang gibt es nicht.');
       // Ohne den Mischer des Spiels: Vorhören soll auch bei angehaltenem oder stummem Spiel klingen.
