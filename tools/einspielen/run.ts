@@ -12,8 +12,8 @@ function present(target: string): Map<string, Buffer> {
 /** Erst alles daneben ablegen, dann in einem Zug umbenennen: Bricht das Schreiben ab (Platte voll), bleibt der alte Stand heil. */
 function write(target: string, changes: readonly FileChange[], plan: Plan): void {
   const fresh = changes.filter((c) => c.what !== 'entfällt').map((c) => ({ at: join(target, c.path), data: plan.get(c.path)! })), spare = (at: string) => `${at}.neu`;
-  try { for (const f of fresh) { mkdirSync(dirname(f.at), { recursive: true }); writeFileSync(spare(f.at), f.data, { flag: 'wx' }); } } catch (e) { for (const f of fresh) rmSync(spare(f.at), { force: true }); throw e; }
-  for (const f of fresh) renameSync(spare(f.at), f.at); for (const c of changes) if (c.what === 'entfällt') rmSync(join(target, c.path));
+  try { for (const f of fresh) { mkdirSync(dirname(f.at), { recursive: true }); writeFileSync(spare(f.at), f.data); } } catch (e) { for (const f of fresh) rmSync(spare(f.at), { force: true }); throw e; }
+  for (const f of fresh) renameSync(spare(f.at), f.at); for (const c of changes) if (c.what === 'entfällt') rmSync(join(target, c.path), { force: true }); /* `.neu` eines früheren Abbruchs ist da schon umbenannt */
 }
 
 export interface Out { say(line: string): void; fault(line: string): void }
