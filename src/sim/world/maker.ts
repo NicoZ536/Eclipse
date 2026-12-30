@@ -10,4 +10,8 @@ let make: ((spec: MapSpec) => LevelMap) | null = null, whole: (spec: MapSpec) =>
 export const setMaker = (f: (spec: MapSpec) => LevelMap, can: (spec: MapSpec) => boolean) => { make = f; whole = can; };
 /** Kann dieser Faden diese Karte gerade selbst bauen? */
 export const canMake = (spec: MapSpec) => !!make && whole(spec);
+/** Eingespielter Inhalt (src/pack/live) legt an jede fertige Karte letzte Hand an. Ohne Inhalt immer null. */
+let touch: ((map: LevelMap, spec: MapSpec) => void) | null = null;
+export const setTouch = (f: typeof touch) => { touch = f; };
+export const touched = (map: LevelMap, spec: MapSpec): LevelMap => { touch?.(map, spec); return map; };
 export function makeLevel(spec: MapSpec): LevelMap { if (!make) throw new Error('Der Kartenbau ist nicht geladen (sim/world/generator).'); return make(spec); }

@@ -1,5 +1,6 @@
 import { EQUIP_SLOTS } from '../../src/contracts/ids';
 import { LIMITS, ROOM_PROTOCOL, type RoomClientMsg, type RoomErrorCode, type RoomServerMsg } from '../../src/contracts/net';
+import { PACK } from '../../src/pack/content/sum';
 import type { SocialClientMsg, SocialServerMsg } from '../../src/contracts/social';
 import type { Transport } from '../../src/net/transport';
 import { Bucket } from '../social/limits';
@@ -11,7 +12,7 @@ import type { RoomAccount, RoomBackend } from './backend';
 import { Clock } from './clock';
 
 export interface RoomsOptions {
-  /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; /** gemeinsame Missionen zugleich */ maxRooms: number; now(): number; /** Uhrzeit für Fristen, die der Browser anzeigt */ date(): number; log(text: string, e?: unknown): void;
+  /** Kennung des ausgelieferten Baus, leer = nicht prüfen (Entwicklung) */ build: string; /** Kennung des eingespielten Inhalts: Nur wer denselben hat, spielt zusammen */ pack: string; /** gemeinsame Missionen zugleich */ maxRooms: number; now(): number; /** Uhrzeit für Fristen, die der Browser anzeigt */ date(): number; log(text: string, e?: unknown): void;
   /** Auslastung des Hauptfadens 0–1; ohne Angabe misst der eigene Takt */ load?: () => number; /** öffentliche Adresse der Spielseite, für Einladungslinks */ page: string;
   /** Missionen, die von einem Anschluss aus zugleich laufen dürfen; mindestens eine bleibt immer für andere */ perAddress: number;
   /** legt Gruppen und Links laufend ab, damit ein Absturz sie nicht verliert */ save?: (l: Kept[]) => Promise<unknown>;
@@ -46,7 +47,7 @@ export class Rooms {
   readonly society: Society; readonly expeditions: Expeditions; readonly clock: Clock; private links = new Map<string, Link>(); private all = new Set<Link>(); /** Konto → gesperrt bis */ private banned = new Map<string, number>(); private o: RoomsOptions;
   draining = false; private halted = false; private every = 3; private drained: (() => void) | null = null; /** zuletzt abgelegte Gruppen */ private kept = ''; private keptAt = 0; private lookedAt = 0;
   constructor(private backend: RoomBackend, store: SocialStore, missions: (env: ExpeditionEnv) => Expeditions, o: Partial<RoomsOptions> = {}) {
-    this.o = { build: '', maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care(), (n) => this.expeditions.late?.(n)); const self = this, { now, log } = this.o;
+    this.o = { build: '', pack: PACK, maxRooms: 4, perAddress: 2, page: '/', now: () => performance.now(), date: Date.now, log: (t, e) => console.error(t, e ?? ''), ...o }; this.clock = new Clock(() => this.step(), () => this.care(), (n) => this.expeditions.late?.(n)); const self = this, { now, log } = this.o;
     this.society = new Society({ backend, store, now, date: this.o.date, log, page: this.o.page, expeditions: () => this.expeditions, closed: (p) => this.closed(p) });
     this.expeditions = missions({ backend, now, log, max: this.o.maxRooms, get draining() { return self.draining || self.halted; }, events: { changed: (e) => this.society.changed(e), turned: (e, who) => this.society.turned(e, who), ended: (e) => { this.society.ended(e); this.checkDrain(); } } });
   }
@@ -98,7 +99,7 @@ export class Rooms {
   }
   private queue(c: Link, q: Queue, f: () => unknown) { if (q.size > QUEUE) { c.refuse('too_fast'); return this.cut(c); } void q.push(() => (c.closed || this.halted ? undefined : f()), (e) => { this.o.log('Wunsch', e); c.refuse('internal'); }); }
   private greet(c: Link, m: Extract<RoomClientMsg, { t: 'hello' }>) {
-    if (m.v !== ROOM_PROTOCOL || (this.o.build && m.build && m.build !== this.o.build)) { c.refuse('outdated'); return this.drop(c); }
+    if (m.v !== ROOM_PROTOCOL || (this.o.build && m.build && m.build !== this.o.build) || (m.pack ?? '') !== this.o.pack) { c.refuse('outdated'); return this.drop(c); }
     const id = c.account.id, old = this.links.get(id); c.hello = true; this.links.set(id, c);
     // Je Konto eine Leitung: Das neue Fenster übernimmt.
     if (old) { old.send({ t: 'left', reason: 'replaced', message: 'Du spielst jetzt in einem anderen Fenster weiter.' }); old.closed = true; old.person = null; this.all.delete(old); old.wake(); old.t.close(); }

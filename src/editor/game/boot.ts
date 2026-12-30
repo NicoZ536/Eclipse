@@ -2,6 +2,7 @@ import './sandbox';
 import '../../sim/content';
 import * as THREE from 'three';
 import { App } from '../../app/App';
+import { browserWorker, charts } from '../../app/charts';
 import { LocalSession } from '../../app/LocalSession';
 import { createFilm } from '../../app/film';
 import { createAudio } from '../../audio/Audio';
@@ -32,6 +33,8 @@ const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { 
 /** Eigene Ablage neben der des Gasts und der Konten */ const OWNER = 'editor-sandkasten';
 
 async function boot(): Promise<Kit> {
+  // Das Projekt enthält den eingespielten Inhalt schon (Modul settings): Karten kommen hier ohne ihn, sonst gälte er doppelt.
+  charts.spawn = () => browserWorker(() => new Worker(new URL('./maps.worker.ts', import.meta.url), { type: 'module' }));
   const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());

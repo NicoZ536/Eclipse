@@ -1,4 +1,5 @@
 import './sim/content';
+import './pack/content/rules';
 import { App } from './app/App';
 import { createRenderer } from './render/Renderer';
 import { createInput } from './input/Input';
@@ -20,6 +21,7 @@ import { filmsByAddress } from './film/live';
 import { Updater, browserEnv } from './app/update';
 import { startFault } from './app/startFault';
 import { updateSign } from './ui/updateSign';
+import { startView } from './pack/content/view';
 
 async function boot() {
   filmsByAddress(); chaptersByAddress(); // vor dem Laden des Spielstands
@@ -34,7 +36,7 @@ async function boot() {
   const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => root.classList.contains('turning'), crew: () => app?.social.films ?? null });
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
-  mountUI(root, app, input, render, audio);
+  mountUI(root, app, input, render, audio); if (startView) await startView({ app, render, audio, film, ui: root }).catch((e: unknown) => console.error('Eingespielter Inhalt', e));
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
   // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });

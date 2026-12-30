@@ -26,7 +26,7 @@ import { ashore } from './gen/ashore';
 import { dryFeet } from './gen/shore';
 import { trim } from './gen/trim';
 import { trodden } from './gen/trodden';
-import { setMaker } from './maker';
+import { setMaker, touched } from './maker';
 import { questText } from '../../data/chapters';
 import { beatWays, questTrails } from './quests/beatmap';
 import '../../data/events/late';
@@ -34,7 +34,8 @@ import '../../data/quests/late';
 import { openView, placeMark, planQuest, questSite } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
-export function generateLevel(spec: MapSpec): LevelMap {
+export const generateLevel = (spec: MapSpec): LevelMap => touched(rawLevel(spec), spec);
+function rawLevel(spec: MapSpec): LevelMap {
   if (spec.regionId === 'hub') {
     // Wechselnde Bilder eines Dings liegen auf demselben Körper: Rückt nur das Bild, stößt man daneben an
     const m = assemble(spec, bareLevel(spec)), firm = (p: LevelMap['props'][number]) => p.collide > 0 && !p.soft, at = (p: { x: number; z: number }) => `${p.x} ${p.z}`, bodies = new Set(m.props.filter(firm).map(at));

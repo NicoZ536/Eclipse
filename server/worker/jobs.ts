@@ -1,6 +1,7 @@
 import { Ladder } from './ladder';
 import type { MapSpec } from '../../src/contracts/sim';
 import { generateLevel } from '../../src/sim/world/generator';
+import '../../src/pack/content/rules'; // eingespielter Inhalt des Editors
 import { prepareNav } from '../../src/sim/ai/nav';
 import { prepareTerrain } from '../../src/sim/world/rescue';
 import { statSync } from 'node:fs';

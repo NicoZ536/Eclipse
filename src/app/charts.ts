@@ -17,8 +17,8 @@ const keyOf = (s: MapSpec) => (s.scene ? `${s.scene}|${s.seed}` : s.regionId ===
 /** Was der Helfer können muss; Tests setzen einen eigenen ein. */
 export interface ChartWorker { postMessage(s: MapSpec | ChartsAhead): void; terminate(): void; onmessage: ((e: Made) => void) | null; /** Die vorab gewünschten Teile sind da */ onahead?: (() => void) | null; onerror: ((e: unknown) => void) | null }
 /** Fügt zusammen, was der Helfer nacheinander schickt. Gelesen wird nur das Speicherstück: Die Karte selbst bleibt verpackt, bis jemand `data` anfasst. */
-function browserWorker(): ChartWorker | null {
-  if (typeof Worker === 'undefined') return null; const w = new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' }); let pack: ArrayBuffer | null = null;
+export function browserWorker(make = () => new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' })): ChartWorker | null {
+  if (typeof Worker === 'undefined') return null; const w = make(); let pack: ArrayBuffer | null = null;
   const own: ChartWorker = { postMessage: (m) => w.postMessage(m), terminate: () => { w.onmessage = w.onerror = null; w.terminate(); }, onmessage: null, onahead: null, onerror: null };
   w.onmessage = (e: MessageEvent) => { if (pack) { const made: Made = { get data() { return e.data as Chart; }, pack }; pack = null; own.onmessage?.(made); } else if (e.data === 'voraus') own.onahead?.(); else pack = e.data as ArrayBuffer; };
   w.onerror = (e) => own.onerror?.(e); return own;
@@ -31,7 +31,7 @@ export class Charts {
   private ready = new Map<string, { spec: MapSpec; e: Made }>(); private todo: MapSpec[] = []; private worker: ChartWorker | null = null; private busy: MapSpec | null = null; private broken = false;
   /** Gebiete, deren Teile nach getaner Arbeit noch vorauskommen sollen */ private ahead: MapSpec[] = []; private known = new Set<RegionId>(); private fetching = false; private again: ReturnType<typeof setTimeout> | undefined;
   /** Eine weitere Karte liegt bereit */ landed: () => void = () => {};
-  constructor(private spawn: () => ChartWorker | null = browserWorker) {}
+  constructor(/** Der Editor setzt einen Helfer ohne eingespielten Inhalt ein */ public spawn: () => ChartWorker | null = () => browserWorker()) {}
   /** Diese Karten vorbereiten, in dieser Reihenfolge. Fertige Gebiete bleiben bis zum Betreten liegen, eine Zuflucht nur im jetzigen Ausbau. `ahead`: Von diesen wird danach nur der Programmteil geholt. */
   plan(specs: MapSpec[], ahead: MapSpec[] = []) {
     this.ahead = ahead.filter((s) => !this.known.has(s.regionId));

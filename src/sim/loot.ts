@@ -33,7 +33,7 @@ interface Table {
   gold: Range; goldChance: number; essence: Range; essenceChance: number; shards: Range; shardChance: number; regional: Range; regionalChance: number;
   /** Wahrscheinlichkeit je möglichem Gegenstand */ items: number[]; min: Rarity; luck: number; health: number; potion: number;
 }
-const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table> = {
+export const TABLES: Record<LootRank | 'chest1' | 'chest2' | 'chest3' | 'chest4', Table> = {
   normal: { gold: [5, 10], goldChance: 0.45, essence: [1, 2], essenceChance: 0.2, shards: [0, 0], shardChance: 0, regional: [1, 2], regionalChance: 0.14, items: [0.045], min: 'common', luck: 0.2, health: 0.08, potion: 0.005 },
   elite: { gold: [25, 40], goldChance: 1, essence: [5, 8], essenceChance: 1, shards: [1, 1], shardChance: 0.4, regional: [2, 4], regionalChance: 1, items: [1, 0.2], min: 'uncommon', luck: 0.5, health: 0.6, potion: 0.15 },
   boss: { gold: [130, 190], goldChance: 1, essence: [22, 32], essenceChance: 1, shards: [3, 5], shardChance: 1, regional: [9, 13], regionalChance: 1, items: [1, 1, 1, 0.4], min: 'rare', luck: 0.8, health: 1, potion: 1 },

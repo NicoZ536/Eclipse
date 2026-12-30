@@ -48,6 +48,7 @@ export interface SpawnOpts { level?: number; elite?: EliteModId[]; look?: 'emerg
  * Inhalte kommen aus der Registry. Ausgabe nach außen: `state` (Abbild) und `events` (seit letztem drain()).
  */
 export class World {
+  /** Eingespielter Inhalt (src/pack/live) sieht jede neue Welt vor ihrem ersten Schritt. Ohne Inhalt immer null. */ static born: ((w: World) => void) | null = null;
   state: WorldState;
   map: LevelMap;
   rng: Rng;
@@ -77,7 +78,7 @@ export class World {
       },
       mood: { eclipse: 0, danger: 0, arena: 0 },
     };
-    initDirector(this);
+    initDirector(this); World.born?.(this);
   }
 
   // ------------------------------------------------------------ Ablauf
