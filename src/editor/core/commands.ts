@@ -16,6 +16,8 @@ export class Commands {
   private map = new Map<string, Command>(); /** mitlesen: Konsole, Aufzeichnung */ readonly heard = new Set<(id: string, args: readonly unknown[], result: unknown, error: Error | null) => void>();
   /** Was fehlt, damit der Befehl geht? Setzt der Rahmen, der Szene und Auswahl kennt */ why: (c: Command) => string = () => '';
   add(...list: Command[]): () => void { for (const c of list) { if (!/^[a-z][\w-]*(\.[a-zA-Z][\w-]*)+$/.test(c.id)) throw new Error(`Unzulässiger Befehlsname „${c.id}“`); if (this.map.has(c.id)) throw new Error(`Der Befehl „${c.id}“ ist schon vergeben.`); this.map.set(c.id, c); } return () => { for (const c of list) this.map.delete(c.id); }; }
+  /** Nur diese Befehle haben gerade einen Sinn (eigenes Spiel); null = alle. Suche und Kürzel richten sich danach. */ only: ((c: Command) => boolean) | null = null;
+  get listed(): Command[] { const { only } = this; return only ? this.all.filter(only) : this.all; }
   get(id: string) { return this.map.get(id); }
   get all(): Command[] { return [...this.map.values()].sort((a, b) => a.id.localeCompare(b.id)); }
   /** Prüft jeden Wert, ehe der Befehl läuft. */

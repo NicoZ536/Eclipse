@@ -24,7 +24,7 @@ export interface Body {
   move: Move; shoot: Shoot | null; /** Uhr der Bewaffnung */ load: number; /** Fortschritt auf dem Weg, Richtung beim Pendeln */ leg: number; way: number; ox: number; oy: number; oz: number; /** Platz nach dem Tod */ sx: number; sy: number; sz: number; link: string; text: string; /** wer sie gerade berührt */ near: number[]; /** Sprünge seit dem Boden, s seit dem Boden, s seit dem Wunsch zu springen */ hops: number; air: number; wish: number;
 }
 export interface Shot { id: number; x: number; y: number; z: number; px: number; py: number; pz: number; vx: number; vy: number; vz: number; team: Body['team']; damage: number; by: number; left: number; color: string; r: number }
-export type What = 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende' | 'sound' | 'music' | 'touch' | 'leave' | 'died' | 'hurt' | 'spawn' | 'used' | 'arrived' | 'jump' | 'strike' | 'shoot' | 'text' | 'shake' | 'level' | 'gate' | 'talk' | 'pop' | 'camera' | 'fault' | 'raised';
+export type What = 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende' | 'sound' | 'music' | 'touch' | 'leave' | 'died' | 'hurt' | 'spawn' | 'used' | 'arrived' | 'jump' | 'strike' | 'shoot' | 'text' | 'shake' | 'level' | 'gate' | 'talk' | 'pop' | 'camera' | 'fault' | 'raised' | 'motion';
 export interface OwnEvent { type: 'script'; what: What; name: string; /** Auslöser */ actorId?: number; /** Gegenüber */ other?: number; v?: number; x?: number; y?: number; z?: number; text?: string }
 export type Phase = 'play' | 'won' | 'lost';
 
@@ -132,6 +132,8 @@ export class OwnWorld {
     }
     this.scripts?.(this, dt);
   }
+  /** Die Zeit steht, aber ein Fenster hat etwas gemeldet: nur die Blaupausen antworten. Sagt, ob es etwas zu tun gab. */
+  react(): boolean { if (!this.events.length || this.phase !== 'play') return false; this.scripts?.(this, 0); return true; }
   private loose: Body[] = [];
   private readonly ways = new Ways();
 

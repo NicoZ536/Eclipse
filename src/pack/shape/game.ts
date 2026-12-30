@@ -1,4 +1,5 @@
 import type { Shape } from '../section';
+import { type Motion, MOTION_LIMITS, type Occasion, checkMotion, checkMoves } from './motions';
 import { type ScriptValue, type VarType } from './scripts';
 
 /**
@@ -24,7 +25,7 @@ export const FORMS = {
   box: 'Quader', ball: 'Kugel', cylinder: 'Zylinder', cone: 'Kegel', figure: 'Figur', coin: 'Münze', gem: 'Edelstein', key: 'Schlüssel', heart: 'Herz', tree: 'Baum', rock: 'Fels', flag: 'Fahne', gate: 'Tor', lever: 'Hebel', plate: 'Druckplatte', sign: 'Tafel', tower: 'Turm', portal: 'Portal', spikes: 'Stacheln', model: 'Eigenes Modell',
 } as const;
 export type Form = keyof typeof FORMS;
-export interface Look { form: Form; color: string; color2: string; /** Breite, Höhe, Tiefe in m */ size: [number, number, number]; /** eingeführtes Modell, `asset:<Kennung>` */ model?: string; glow?: boolean; /** dreht sich */ spin?: boolean; /** schwebt auf und ab */ bob?: boolean }
+export interface Look { form: Form; color: string; color2: string; /** Breite, Höhe, Tiefe in m */ size: [number, number, number]; /** eingeführtes Modell, `asset:<Kennung>` */ model?: string; glow?: boolean; /** dreht sich */ spin?: boolean; /** schwebt auf und ab */ bob?: boolean; /** eigene Bewegungen je Anlass (./motions); was fehlt, bewegt sich wie eingebaut */ moves?: Partial<Record<Occasion, string>> }
 export const BODIES = { solid: ['Fest', 'Steht im Weg und trägt'], push: ['Schiebbar', 'Lässt sich von Figuren schieben und fällt'], open: ['Durchlässig', 'Meldet Berührungen, hält aber nichts auf'], none: ['Nur Zierde', 'Ist nur zu sehen'] } as const;
 export type BodyKind = keyof typeof BODIES;
 export const MOVES = {
@@ -43,7 +44,7 @@ export interface Hero { name: string; look: Look; /** m/s */ speed: number; /** 
 export interface Item { id: string; thing: string; /** Mitte unten, m */ x: number; y: number; z: number; /** Grad um die Hochachse */ rot: number; /** Vielfaches der Größe */ scale?: [number, number, number]; /** Name für Verweise, etwa „Tor am Ende“ */ name?: string; /** gehört zu: Kennung eines anderen Exemplars (Hebel → Tor, Portal → Ziel) */ link?: string; /** Aufschrift */ text?: string }
 export interface Path { id: string; name: string; points: [number, number, number][] }
 export interface Level { id: string; name: string; /** Breite (x) und Tiefe (z) des Bodens in m; 0 = kein Boden */ w: number; d: number; ground: string; sky: string; /** 0..1 */ light: number; /** m/s² */ gravity: number; /** Wer tiefer fällt, ist verloren */ depth: number; /** hält alle auf einer Linie (Ansicht von der Seite) */ flat: boolean; /** Der Rand des Bodens hält Figuren auf; sonst fällt man hinunter */ fence: boolean; start: { x: number; y: number; z: number; rot: number }; items: Item[]; paths: Path[] }
-export interface GameData { kind: GameKind; /** Vorlage, aus der es entstand */ from: string; info: GameInfo; /** größte Zahl der Mitspieler an einem Gerät */ players: number; hero: Hero; things: Thing[]; levels: Level[]; cards: Card[]; values: GameValue[] }
+export interface GameData { kind: GameKind; /** Vorlage, aus der es entstand */ from: string; info: GameInfo; /** größte Zahl der Mitspieler an einem Gerät */ players: number; hero: Hero; things: Thing[]; levels: Level[]; cards: Card[]; values: GameValue[]; /** eigene Bewegungen von Figuren und Dingen */ moves: Motion[] }
 
 export const GAME_LIMITS = { things: 120, levels: 40, items: 1200, paths: 20, points: 60, cards: 40, values: 60, text: 600, icon: 400_000 } as const;
 export const blankMove = (): Move => ({ kind: 'none', speed: 2, by: [4, 0, 0], range: 8, path: '' });
@@ -68,7 +69,7 @@ const unique = <T extends { id: string }>(l: T[], what: string): T[] => (new Set
 
 const PLAIN = (v: unknown): ScriptValue => (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) ? v : text(v, GAME_LIMITS.text));
 export const checkCard = (r: Raw): Card => ({ id: id(r.id, 'Eine Karte'), card: id(r.card, 'Eine Karte'), on: r.on !== false, values: Object.fromEntries(Object.entries(opt(r.values, 'Eine Karte')).slice(0, 40).map(([k, v]) => [id(k, 'Eine Angabe'), PLAIN(v)])), ...(r.own ? { own: id(r.own, 'Eine Blaupause') } : {}) });
-const checkLook = (v: unknown): Look => { const r = opt(v, 'Ein Aussehen'), model = typeof r.model === 'string' && /^asset:[a-z0-9][a-z0-9_-]{2,47}$/.test(r.model) ? r.model : undefined; return { form: one(r.form, FORMS, 'box'), color: color(r.color, '#8a8f98'), color2: color(r.color2, '#d8d2c4'), size: trio(r.size, [1, 1, 1], 0.05, 200), ...(model ? { model } : {}), ...(r.glow ? { glow: true } : {}), ...(r.spin ? { spin: true } : {}), ...(r.bob ? { bob: true } : {}) }; };
+const checkLook = (v: unknown): Look => { const r = opt(v, 'Ein Aussehen'), moves = checkMoves(r.moves), model = typeof r.model === 'string' && /^asset:[a-z0-9][a-z0-9_-]{2,47}$/.test(r.model) ? r.model : undefined; return { form: one(r.form, FORMS, 'box'), color: color(r.color, '#8a8f98'), color2: color(r.color2, '#d8d2c4'), size: trio(r.size, [1, 1, 1], 0.05, 200), ...(model ? { model } : {}), ...(r.glow ? { glow: true } : {}), ...(r.spin ? { spin: true } : {}), ...(r.bob ? { bob: true } : {}), ...(moves ? { moves } : {}) }; };
 const checkThing = (r: Raw): Thing => {
   const m = opt(r.move, 'Eine Bewegung'), s = r.shoot ? obj(r.shoot, 'Eine Bewaffnung') : null, b = blankMove();
   return {
@@ -92,7 +93,7 @@ export const safePicture = (v: unknown, max: number): string => (typeof v === 's
 
 export const shape: Shape<GameData> = {
   id: 'game', title: 'Spielrahmen und Regeln',
-  empty: () => ({ kind: 'base', from: '', info: blankInfo(), players: 1, hero: blankHero(), things: [], levels: [], cards: [], values: [] }),
+  empty: () => ({ kind: 'base', from: '', info: blankInfo(), players: 1, hero: blankHero(), things: [], levels: [], cards: [], values: [], moves: [] }),
   check(raw) {
     const r = obj(raw, 'Der Spielrahmen'), i = opt(r.info, 'Der Kopf des Spiels'), c = opt(i.colors, 'Die Farben'), b = blankInfo(), h = opt(r.hero, 'Die Figur'), bh = blankHero(), own = r.kind === 'own', seen = new Set<string>();
     const things = unique(list(r.things, 'Dinge', GAME_LIMITS.things, checkThing), 'Dinge'), levels = unique(list(r.levels, 'Spielfelder', GAME_LIMITS.levels, checkLevel), 'Spielfelder'), known = new Set(things.map((t) => t.id));
@@ -104,8 +105,9 @@ export const shape: Shape<GameData> = {
       hero: { name: text(h.name, 40) || bh.name, look: h.look ? checkLook(h.look) : bh.look, speed: num(h.speed, bh.speed, 0, 40), jump: num(h.jump, bh.jump, 0, 30), air: Math.round(num(h.air, bh.air, 0, 9)), hp: num(h.hp, bh.hp, 1, 1e6), safe: num(h.safe, bh.safe, 0, 20), reach: num(h.reach, bh.reach, 0.5, 20), tints: Array.isArray(h.tints) && h.tints.length === 4 ? h.tints.map((x, k) => color(x, bh.tints[k]!)) : bh.tints },
       things, levels, cards: unique(list(r.cards, 'Karten', GAME_LIMITS.cards, checkCard), 'Karten'),
       values: list(r.values, 'Eigene Werte', GAME_LIMITS.values, (v): GameValue => { const name = text(v.name, 30), type = v.type === 'text' || v.type === 'bool' ? v.type : 'number'; if (!NAME.test(name) || Object.hasOwn(BUILT_IN, name) || FORBIDDEN.has(name)) fail(`„${name}“ geht nicht als Name eines eigenen Werts.`); if (seen.has(name)) fail(`Den Wert „${name}“ gibt es doppelt.`); seen.add(name); return { name, label: text(v.label, 60) || name, type, value: type === 'number' ? num(v.value, 0, -1e9, 1e9) : type === 'bool' ? !!v.value : text(v.value, 200), save: !!v.save }; }),
+      moves: unique(list(r.moves, 'Bewegungen', MOTION_LIMITS.count, (m) => checkMotion(m, id(m.id, 'Eine Bewegung'))), 'Bewegungen'),
     };
   },
-  count: (d) => (d.kind === 'own' ? 1 : 0) + d.cards.length + d.values.length + d.things.length + d.levels.length,
+  count: (d) => (d.kind === 'own' ? 1 : 0) + d.cards.length + d.values.length + d.things.length + d.levels.length + d.moves.length,
 };
 export const validName = (name: string): boolean => NAME.test(name) && !Object.hasOwn(BUILT_IN, name) && !FORBIDDEN.has(name);

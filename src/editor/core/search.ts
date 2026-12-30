@@ -7,6 +7,7 @@ export function withoutSpares<T extends { label: string; spare?: boolean }>(item
 /** Quelle der Suche. Jedes Modul darf eine anmelden: `searchSources.set('meine', () => […])`. Sie wird erst gefragt, wenn jemand sucht. */
 export type SearchSource = (ctx: Ctx) => SearchItem[] | Promise<SearchItem[]>;
 export const searchSources = new Map<string, SearchSource>();
+/** Quellen, die in einem eigenen Spiel gelten, und nur dort. Alle übrigen kennen Eclipse. */ export const OWN_SOURCES: ReadonlySet<string> = new Set(['own']);
 
 /** Verweis eines Projektinhalts auf etwas im Spiel oder im Projekt, Ziel als `Tabelle/kennung` (`Enemies/lost`, `Sounds/chest`, `scripts/abc`) */
 export interface Link { to: string; what: string }
