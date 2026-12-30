@@ -19,6 +19,8 @@ Jedes Bild im Editor bewegt sich gleich: Szene, Animationsbühne, Film und jede 
 | F, Umschalt+F, Umschalt+V | Auswahl zeigen, alles zeigen, zurück |
 | Alt+1 bis Alt+6, Alt+0 | vorn, hinten, links, rechts, oben, unten; ohne Tiefe |
 
+Im Film sitzt die Leiste rechts unten, damit Figur und Untertitel frei bleiben.
+
 **Würfel oben rechts.** Eine Fläche anklicken stellt den Blick gerade, am Würfel ziehen dreht. *Ohne Tiefe* zeigt alles gleich groß wie auf einem Plan. *Seiten* nennt dieselben Blicke als Menü.
 
 **Mehr.** Ansichten merken (je Karte, Figur und Film), Eingabegerät, Tempo, Richtung beim Heranholen, Leiste ausblenden. Alles steht auch unter *Ansicht › Kamera und Anfasser* und in den Vorlieben.
@@ -81,8 +83,8 @@ Jeder Ring dreht bei 1 / 5 / 20 Bildpunkten um höchstens 0,9° / 4,7° / 18,8°
 
 ## Geprüft
 
-- `tests/editor.werkstatt-g3.test.ts`: Kamera, Erkennung von Rad und Trackpad, Ansichten, Vorlieben, Anfasser ohne Browser. Alle Editor-Tests (452) und `npm run typecheck` sind grün.
+- `tests/editor.werkstatt-g3.test.ts`: Kamera, Erkennung von Rad und Trackpad, Ansichten, Vorlieben, Anfasser ohne Browser. Alle Editor-Tests (478) und `npm run typecheck` sind grün.
 - `node e2e/editor-werkstatt-g3.mjs [Ordner] [szene|eingabe|knochen|mass|film|klein]` mit echter Maus, Rad-, Finger- und Kneif-Ereignissen, bei 1180 × 640 und 1440 × 820; Bilder vergrößert angesehen.
 - `editor-szene` (alle 23 Teile), `editor-animation` (alle Teile einzeln), `editor-bedienung`, `editor-physik-ki`: ohne Fehler. Drei Prüfungen in `editor-szene greifen` und zwei in `editor-physik-ki` schlugen schon vor diesem Paket fehl (Strg unterwegs, versetzter Punkt am Boden) und sind mit behoben.
 - `editor-bedienung` prüft im Rundgang jetzt zusätzlich den neuen Schritt *Bild bewegen*; keine Prüfung ist entfallen.
-- Nach dem Einmischen des gemeinsamen Stands (F1, F3) erneut geprüft. Die Schwelle von vier Bildpunkten wird vom ersten Schritt abgezogen, statt ihn ganz zu verschlucken (`beyond` in `core/flight.ts`, mit Test und Browserprüfung). Offen aus dem gemeinsamen Stand: `editor-animation dreh` und `runde` sowie drei Teile von `editor-film-f1` suchen noch das alte Fenster „Leere Bühne“, das F3 ersetzt hat; ohne diesen Zweig scheitern sie genauso.
+- Nach dem Einmischen des gemeinsamen Stands (F1, F2, F3) erneut geprüft. Die Schwelle von vier Bildpunkten wird vom ersten Schritt abgezogen, statt ihn ganz zu verschlucken (`beyond` in `core/flight.ts`, mit Test und Browserprüfung). Offen aus dem gemeinsamen Stand: `editor-animation dreh` und `runde` sowie drei Teile von `editor-film-f1` suchen noch das alte Fenster „Leere Bühne“, das F3 ersetzt hat; ohne diesen Zweig scheitern sie genauso. Außerdem bleibt nach dem Umschalten von „Einfach“ auf „Genau“ `CutPart.simple` an, bis der Film neu geöffnet wird: Die Kamerafahrt fehlt so lange im Bild.
