@@ -1,9 +1,9 @@
-// Paket G6, Teile einer Figur: jede Bedienung mit echter Maus. npm run dev, dann node e2e/editor-werkstatt-g6.mjs [talla|film|dauerhaft|spiel|figuren|schnitt …] (Bilder nach BILDER=, Adresse über URL=)
+// Paket G6, Teile einer Figur: jede Bedienung mit echter Maus. npm run dev, dann node e2e/editor-werkstatt-g6.mjs [talla|film|dauerhaft|spiel|figuren|bewegung|schnitt …] (Bilder nach BILDER=, Adresse über URL=)
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
-const TEILE = ['talla', 'film', 'dauerhaft', 'spiel', 'figuren', 'schnitt'];
+const TEILE = ['talla', 'film', 'dauerhaft', 'spiel', 'figuren', 'bewegung', 'schnitt'];
 if (process.argv.length < 3) { const rot = TEILE.filter((n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status !== 0); console.log(rot.length ? `\nMit Pannen: ${rot.join(', ')}` : '\nAlle Teile in Ordnung.'); process.exit(rot.length ? 1 : 0); }
 const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: +(process.env.W ?? 1440), height: +(process.env.H ?? 820) }, deviceScaleFactor: +(process.env.DPR ?? 1) }), pannen = []; let gut = 0;
 p.on('pageerror', (e) => pannen.push('PAGE ' + (e.stack ?? e.message).slice(0, 500))); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) pannen.push('KONSOLE ' + m.text().slice(0, 400)); }); p.setDefaultTimeout(8000);
@@ -28,7 +28,7 @@ await lauf('talla', async () => {
   // Lösen
   const vor = await lage('wpnR'); await wort('Bleibt, wo es ist'); const los1 = await lage('wpnR'); ok('beim Lösen bewegt sich nichts (unter 1 mm und 0,1 Grad)', weit(vor, los1) < 0.001 && dreh(vor, los1) < 0.1, [weit(vor, los1), dreh(vor, los1)]); ok('ein Schlüssel an der Abspielstelle', (await schluessel()).length === 1 && Math.abs((await schluessel())[0].t - 0.5) < 0.02 && (await schluessel())[0].to.k === 'world', await schluessel());
   // Hand heben, das Schwert bleibt stehen: eine Haltung weiter
-  await spring(1.1); const stand = await lage('wpnR'), h0 = await lage('handR'); await zieh(h0.x, h0.y, -40, -70); const hand = await lage('handR'), steht = await lage('wpnR'); ok('Hand mit der Maus gehoben', hand.p[1] - h0.p[1] > 0.1 && (await js(() => window.__editor.game.kit.part('animation').bone)) === 'handR', [hand.p, h0.p, await js(() => window.__editor.game.kit.part('animation').bone)]); ok('das Schwert bleibt stehen', weit(stand, steht) < 0.001 && dreh(stand, steht) < 0.1, [weit(stand, steht), dreh(stand, steht)]); await bild('t3-hand-hoch');
+  await spring(1.1); const stand = await lage('wpnR'), h0 = await lage('handR'); await js(() => window.__editor.game.kit.part("parts").choose(null)); await warte(150); await zieh(h0.x, h0.y, -40, -70); const hand = await lage('handR'), steht = await lage('wpnR'); ok('Hand mit der Maus gehoben', hand.p[1] - h0.p[1] > 0.1 && (await js(() => window.__editor.game.kit.part('animation').bone)) === 'handR', [hand.p, h0.p, await js(() => window.__editor.game.kit.part('animation').bone)]); ok('das Schwert bleibt stehen', weit(stand, steht) < 0.001 && dreh(stand, steht) < 0.1, [weit(stand, steht), dreh(stand, steht)]); await bild('t3-hand-hoch');
   // An die andere Hand
   { const [x, y] = await klinge(0.75); await p.mouse.click(x, y); await warte(300); } await spring(1.7); await knopf('Geben an'); await menue('Linke Hand'); ok('beim Übergeben bleibt es erst, wo es war', weit(stand, await lage('wpnR')) < 0.001, weit(stand, await lage('wpnR'))); await spring(2.1); { const l = await lage('wpnL'), s = await lage('wpnR'); ok('das Schwert liegt in der linken Faust', weit(l, s) < 0.002 && dreh(l, s) < 0.2, [weit(l, s), dreh(l, s)]); } await bild('t4-links');
   // In den Boden stecken
@@ -111,6 +111,10 @@ await lauf('figuren', async () => {
   if (rest.length) return;
   // Kuschel und Gizmo sind gesperrt
   for (const katze of alle.filter((f) => /cat_/.test(f.id)).slice(0, 2)) { await befehl('animation.open', katze.id, 'idle'); await warte(500); ok(`${katze.name}: nichts zum Lösen da`, (await js(() => window.__editor.game.kit.part('parts').target)) === null && (await leiste.isHidden())); }
+});
+await lauf('bewegung', async () => {
+  await befehl('window.open', 'animation'); await oeffne('npc_talla', 'idle'); await befehl('parts.choose', 'wpnR'); for (const [t, b2, ...a] of [[0.5, 'stay'], [1.2, 'give'], [1.9, 'stick'], [2.9, 'with']]) { await spring(t); const r = await befehl(`parts.${b2}`, ...a); if (r) ok(b2, false, r); }
+  for (const t of [0.4, 1.1, 1.3, 1.8, 2.4, 2.7, 2.9, 3.05, 3.15, 3.4]) { await spring(t); await nah(`b${t.toFixed(2)}`, 40); } await spring(3.05); await nah('bz-hinten', 215); ok('Bilder in Bewegung', (await schluessel()).length === 4, await schluessel());
 });
 await lauf('schnitt', async () => {
   await befehl('window.open', 'animation'); await oeffne('npc_talla', 'idle'); await spring(0.4); const stuecke = (process.env.STUECK ?? 'Schulterstück links,Halbmantel,Haar oder Hut').split(',');
