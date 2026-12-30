@@ -63,7 +63,8 @@ export function lined(file: Uint8Array, backs: readonly ReadonlySet<number>[]): 
   const pick = <T extends Uint8Array | Float32Array | Float64Array>(a: T, size: number): T => { const o = new (a.constructor as new (n: number) => T)(from.length * size); from.forEach((v, i) => { for (let k = 0; k < size; k++) o[i * size + k] = a[v * size + k]!; }); return o; };
   return written({ ...d, looks, place: Uint32Array.from(place), position: pick(d.position, 3), look: Uint16Array.from(look), shade: pick(d.shade, 1), thick: pick(d.thick, 1), ...(d.bones ? { skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4) } : {}) }, { lining });
 }
-function written(d: MeshData, change: { lists?: Uint32Array[]; lining?: Uint32Array[] }): Uint8Array {
+/** Schreibt eine gelesene Datei mit neuen Listen wieder hinaus */
+export function written(d: MeshData, change: { lists?: Uint32Array[]; lining?: Uint32Array[] }): Uint8Array {
   const { n: _n, places: _p, origin: _o, step, place, position, look, shade, thick, normal: _q, hatch: _h, skinIndex, skinWeight, lists, lining: _i, ...head } = d, [near, mid, far] = change.lists ?? lists;
   return encodeModel({ head, step, place, position: Float64Array.from(position), look, shade: Float64Array.from(shade, (v) => (v / 255) * 1.4), thick: Float64Array.from(thick, (v) => v * THICK_STEP), ...(d.bones ? { skinIndex, skinWeight } : {}), near: near!, mid: mid!, far: far!, ...(change.lining ? { lining: change.lining } : {}) });
 }
