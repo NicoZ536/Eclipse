@@ -27,6 +27,6 @@ export default { id: 'tests', title: 'Prüfungen', setup(ctx) {
       { id: 'tests.next', title: 'Schrittbetrieb: nächster Baustein', group: 'Prüfungen', key: 'Alt+Enter', local: true, always: true, when: () => !!runner.progress?.waiting, run: () => runner.next() },
       { id: 'thing.use', title: 'Objekt der Szene benutzen', group: 'Objekt', when: () => !!ctx.game.kit?.world, args: [{ name: 'objekt', type: 'integer', options: () => ctx.game.kit?.world?.state.interactables.filter((i) => i.prompt).map((i) => String(i.id)) ?? [], hint: 'Kennung hinter „thing:“' }, { name: 'figur', type: 'integer', optional: true, hint: 'ohne Angabe der Spieler' }], run: (id: number, by?: number) => part().use(id, by) },
     ],
-    panels: [{ id: 'tests', title: 'Prüfungen', icon: 'test', group: 'analyse', home: 'bottom', min: { w: 260, h: 180 }, mount: (host, view) => mountTests(ctx, desk, host, view) }],
+    panels: [{ id: 'tests', title: 'Prüfungen', icon: 'test', group: 'analyse', home: 'bottom', tall: true, min: { w: 260, h: 180 }, mount: (host, view) => mountTests(ctx, desk, host, view) }],
   };
 } } satisfies EditorModule;
