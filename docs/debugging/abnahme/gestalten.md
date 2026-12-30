@@ -199,8 +199,9 @@ Kuschel und Gizmo: Tod, Treffer, Ausblenden, Umfärben, Schrumpfen und Austausch
 
 ## Prüfstand
 
-- `npx tsc --noEmit` ohne Fehler; `tests/editor.*` und `tests/pack.*`: 542 grün; `tests/audio.*` und `tests/film*`: 627 grün; `npm run build` läuft durch.
+- `npx tsc --noEmit` ohne Fehler; `tests/editor.*` und `tests/pack.*`: 548 grün; `tests/audio.*` und `tests/film*`: 627 grün; `npm run build` läuft durch.
 - Alle Teile von A, G, K und O grün, A zusätzlich vollständig bei 1366 × 768. Nach dem letzten Einziehen des gemeinsamen Zweigs wiederholt: A `film runde`, G `platz werte`, K `ziehen schleife`, O `ui material`.
+- Nach Runde 3 alle Teile von A, K und O dreimal hintereinander: 75 von 75 grün.
 - `node e2e/editor-klang-assets-bau.mjs`: Schrift, Bild, Klang und GLB im fertigen Bau hinter dem örtlichen Dienst, ohne Verstoß gegen die Inhaltsrichtlinie.
 
 ## Ergebnis
