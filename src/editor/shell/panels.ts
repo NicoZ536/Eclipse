@@ -1,5 +1,6 @@
 import type { Entry, StepKind } from '../core/history';
 import type { Ctx, PanelDef } from '../core/module';
+import { plain, valueNames } from '../core/naming';
 import { selectInput } from '../ui/controls';
 import { fieldList } from '../ui/fieldlist';
 import { clear, h, iconButton } from '../ui/dom';
@@ -34,7 +35,10 @@ const KINDS: Record<StepKind, [label: string, title: string]> = { project: ['Pro
 const brief = (v: unknown): string => (v === undefined || v === null ? '–' : typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : typeof v === 'string' && v.length <= 24 ? v : '…');
 /** „40 → 99“; Listen und Objekte sagen in einer Zeile nichts */ const changeText = (v: Entry['values']): string => { const s = v ? `${brief(v.from)} → ${brief(v.to)}` : ''; return s.includes('…') ? '' : s; };
 /** Verlauf mit Sprung an jede Stelle, auch auf Wege, die nach einem Rückgängig verlassen wurden */
-export const historyPanel = (ctx: Ctx): PanelDef => ({
+export function historyPanel(ctx: Ctx): PanelDef { nameFromGame(ctx); return historyDef(ctx); }
+/** Kennungen aus Eclipse: Gegner, Gebiete, Fähigkeiten … heißen im Verlauf, wie sie im Spiel heißen */
+function nameFromGame(ctx: Ctx): void { valueNames.set('*', (_p, v) => { const r = ctx.game.kit?.registry; if (!r || plain(v)) return undefined; for (const t of [r.Abilities, r.Classes, r.Specs, r.Talents, r.Enemies, r.Companions, r.Summons, r.Regions, r.Statuses, r.Boons, r.EliteMods]) { const n = (t.find(v as never) as { name?: string } | undefined)?.name; if (n) return n; } return undefined; }); }
+const historyDef = (ctx: Ctx): PanelDef => ({
   id: 'history', title: 'Verlauf', icon: 'history', group: 'project', home: 'right', min: { w: 180, h: 100 },
   mount(host, view) {
     const { history } = ctx, list = h('ol.ed-history'), ways = h('div.ed-ways'), find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Schritte suchen …', 'aria-label': 'Schritte suchen' }), kindOf = (e: Entry) => e.kind ?? KIND_OF[e.scope]; let only: StepKind | '' = '';
@@ -45,7 +49,7 @@ export const historyPanel = (ctx: Ctx): PanelDef => ({
     host.append(h('div.ed-bar-row', undo, redo, find, h('span.ed-hkind', kinds.el), more), h('div.ed-scroll', list, ways));
     const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), go = (id: number) => void history.goTo(id).catch((e) => ctx.log('error', e.message));
     const hit = (e: Entry) => (!only || kindOf(e) === only) && (!find.value.trim() || e.label.toLowerCase().includes(find.value.trim().toLowerCase()));
-    const row = (e: Entry, now: boolean, cls = '') => { const k = kindOf(e), why = e.failed ? 'Ließ sich nicht ausführen und wird übergangen. ' : e.away ? 'Gehört zu einer Szene, die nicht mehr läuft, und wird übergangen. ' : ''; return h('li', { class: `${cls || (e.done ? '' : 'undone')} ${now ? 'now' : ''} ${why ? 'skip' : ''}` }, h('button', { type: 'button', title: `${why}${k ? `${KINDS[k][0]}. ${KINDS[k][1]}. ` : ''}${now ? 'Hier stehst du.' : 'Klick: genau bis nach diesem Schritt gehen'}`, onclick: () => go(e.id) }, h('span', e.label, h('small', changeText(e.values))), k ? h('i', { class: k }, KINDS[k][0]) : null, h('time', time.format(e.at)))); };
+    const row = (e: Entry, now: boolean, cls = '') => { const k = kindOf(e), why = e.failed ? 'Ließ sich nicht ausführen und wird übergangen. ' : e.away ? 'Gehört zu einer Szene, die nicht mehr läuft, und wird übergangen. ' : ''; return h('li', { class: `${cls || (e.done ? '' : 'undone')} ${now ? 'now' : ''} ${why ? 'skip' : ''}` }, h('button', { type: 'button', title: `${why}${k ? `${KINDS[k][0]}. ${KINDS[k][1]}. ` : ''}${now ? 'Hier stehst du.' : 'Klick: genau bis nach diesem Schritt gehen'}`, onclick: () => go(e.id) }, h('span', e.label, h('small', { title: changeText(e.values) }, changeText(e.values))), k ? h('i', { class: k }, KINDS[k][0]) : null, h('time', time.format(e.at)))); };
     const draw = () => {
       const l = history.entries, last = [...l].reverse().find((e) => e.done)?.id ?? 0, shown = l.filter(hit), side = history.ways.map((w) => w.filter(hit)).filter((w) => w.length); undo.disabled = !history.canUndo; redo.disabled = !history.canRedo;
       clear(list, h('li', { class: last ? '' : 'now' }, h('button', { type: 'button', title: 'Alles zurücknehmen', onclick: () => go(0) }, 'Anfang')), ...shown.map((e) => row(e, e.id === last)));

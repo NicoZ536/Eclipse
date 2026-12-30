@@ -4,6 +4,8 @@ import { fits } from '../../../pack/shape/ports';
 import { SCRIPT_LIMITS, checkFunction, checkScript, shape } from '../../../pack/shape/scripts';
 import type { NodeFinding } from '../../../pack/sim/scripts';
 import type { Command } from '../../core/commands';
+import { getAt } from '../../core/diff';
+import { plain, valueNames } from '../../core/naming';
 import type { Field } from '../../core/fields';
 import type { EditorModule, PanelView } from '../../core/module';
 import { colorInput, type Control, control, numberInput, selectInput } from '../../ui/controls';
@@ -82,6 +84,8 @@ export default { id: 'scripting', title: 'Blaupausen', setup(ctx) {
         openPicker(at, [...q.nodes.filter((m) => m.group !== 'tree' && m.type !== 'call' && m.type !== 'fn_in' && m.type !== 'fn_out' && (m.type !== 'start' || kind === 'level' || kind === 'game') && (!m.owners || m.owners.includes(kind)) && (!o.only || o.only(m))).map(entry), ...fns.map((x) => ({ value: `call:${x.id}`, label: x.name, group: 'Eigene Bausteine', color: GROUP.own })), ...(o.only && !o.only({ ...meta('getvar')!, out: [{ id: 'v', label: '', type: 'any' }] }) ? [] : s.vars.map((v) => ({ value: `var:${v.name}`, label: v.name, group: 'Variablen', color: PORT[v.type] })))], (v) => { if (v.startsWith('var:')) then(meta('getvar')!, { name: v.slice(4) }); else if (v.startsWith('call:')) then(fns.find((x) => x.id === v.slice(5))!.m, { fn: v.slice(5) }); else then(meta(v)!, {}); }, { placeholder: o.placeholder, empty: 'Nichts Passendes gefunden.' }); },
       ask1: (title, label, value, check) => dialogs.prompt({ title, label, value, ...(check ? { check } : {}) }), help, guard: (w) => guard(w), redraw: () => drawSide(),
     };
+    /* Im Verlauf steht der Name der gewählten Angabe, nicht ihre Kennung */
+    valueNames.set('scripts', (path, v, data) => { const i = path.lastIndexOf('values'), n = i < 0 ? undefined : (getAt(data, path.slice(0, i)) as ScriptNode | undefined), p = n && portsFor(n)?.in.find((x) => x.id === path[i + 1]); if (!p) return undefined; if (!p.list && !p.options && p.type !== 'object' && p.type !== 'place') return v; const name = desk.nameOf(p, v); return name === v && !plain(v) ? null : name; });
     const rows = ownRows(desk, { place: (_k, then) => { beginPlace('point'); if (placing) placing.spot = then; }, focus: (p) => { const b = baseOf(p.base); game.kit?.view.focus(b.x + p.x, 0.5, b.z + p.z, 3); }, around: () => around(), anchor: (x, z) => { const a = around(); return a ? anchored(a, x, z) : { base: 'map', x, z }; } });
     const satz = satzView(desk), logs = drawer(desk, (script, graph, node) => jump(graph, node || undefined, script), (script, graph, node) => { const s = find(script), n = (graph ? s?.functions?.find((f) => f.id === graph) ?? section.data.library?.find((f) => f.id === graph) : s)?.nodes.find((x) => x.id === node); return `${s?.name ?? ''}${n ? ` · ${meta(n.type)?.title ?? n.type}` : ''}`; });
     /** Reiter: Bausteine, Sätze und was gerade offen ist */

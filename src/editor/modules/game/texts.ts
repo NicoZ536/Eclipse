@@ -1,4 +1,5 @@
 import { blocksOf } from '../../../pack/shape/menus';
+import { personName } from '../../../pack/shape/game';
 import { cardDef, compileGame, usableThings } from '../../../pack/shape/game/cards';
 import { BASE, LANGUAGES, TEXT_LIMITS, type TextsData, fromTable, holesFault, isPrivateText, languageName, templateOf, toTable } from '../../../pack/shape/texts';
 import { fileNameOf } from '../../../pack/shape/ausgabe';
@@ -12,8 +13,8 @@ import type { Desk } from './model';
 /** Alle Wortlaute eines eigenen Spiels, dort gesammelt, wo sie stehen */
 export function ownLines(d: Desk): Line[] {
   const out = new Map<string, Line>(), put = (v: unknown, g: string, f: string) => { if (typeof v !== 'string' || !/\p{L}{2}/u.test(v.replace(/\{[^}]*\}/g, ''))) return; for (const p of v.split('\n')) { const t = p.includes('{') ? p.trim() : templateOf(p); if (t && !out.has(t) && !isPrivateText(t)) out.set(t, { t, g, f }); } };
-  for (const m of d.menus.data.menus) for (const { block: b } of blocksOf(m.root)) { const at = `${m.name}: ${b.name}`; put(b.text, 'Oberfläche', at); for (const i of (b.items ?? '').split('\n')) put(i.split('=').pop(), 'Oberfläche', at); }
-  const g = d.game.data; for (const c of g.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Regeln', cardDef(c.card)!.title); for (const t of g.things) for (const c of t.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Dinge', t.name);
+  for (const m of d.menus.data.menus) for (const { block: b } of blocksOf(m.root)) { const at = `${m.name}: ${b.name}`; put(b.text, 'Oberfläche', at); put(b.phoneText, 'Oberfläche', `${at} (Telefon)`); for (const i of (b.items ?? '').split('\n')) put(i.split('=').pop(), 'Oberfläche', at); }
+  const g = d.game.data; if (g.players > 1) { for (let p = 0; p < g.players; p++) put(personName(g.hero, p), 'Spiel', `Name von Person ${p + 1}`); put('Niemand', 'Spiel', 'Sieger bei Gleichstand'); } for (const c of g.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Regeln', cardDef(c.card)!.title); for (const t of g.things) for (const c of t.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Dinge', t.name);
   for (const l of g.levels) for (const i of l.items) put(i.text, 'Spielfelder', l.name); /* Was sich benutzen lässt, zeigt seinen Namen: „E Laden“ */ const used = usableThings([...compileGame(g), ...d.scripts]); for (const t of g.things) if (used.has(t.id)) { put(t.name, 'Dinge', 'Name am Ding'); for (const l of g.levels) for (const i of l.items) if (i.thing === t.id && i.name) put(i.name, 'Dinge', 'Name eines Exemplars'); } for (const a of d.controls.data.actions) put(a.name, 'Steuerung', 'Name einer Aktion');
   for (const s of d.scripts) for (const n of s.nodes) for (const [k, v] of Object.entries(n.values ?? {})) if (['text', 'title', 'say', 'label'].includes(k)) put(v, 'Blaupausen', s.name); return [...out.values()];
 }

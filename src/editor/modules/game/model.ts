@@ -3,7 +3,7 @@ import { neededFiles } from '../../../pack/shape/assets';
 import { type ControlsData, shape as controlsShape } from '../../../pack/shape/controls';
 import { BUILT_IN, type Card, GAME_LIMITS, type GameData, type Level, type Thing, shape as gameShape, validName } from '../../../pack/shape/game';
 import { compileCard } from '../../../pack/shape/game/cards';
-import { type Block, type Menu, type MenusData, block, blocksOf, counter, shape as menusShape } from '../../../pack/shape/menus';
+import { ALONE, type Block, type Menu, type MenusData, block, blocksOf, counter, personCounter, personId, playerButtons, shape as menusShape, winnerLine } from '../../../pack/shape/menus';
 import { type Script, type ScriptsData, checkScript } from '../../../pack/shape/scripts';
 import { type TextsData, shape as textsShape } from '../../../pack/shape/texts';
 import { Bus } from '../../core/bus';
@@ -46,19 +46,33 @@ export class Desk {
   newValue(text: string): string | null { const no = this.valueFault(text); if (no) { this.ctx.dialogs.toast(no, 'bad'); return null; } const label = text.trim(), name = label.toLowerCase(); this.game.edit(`Wert „${label}“ anlegen`, (g) => { g.values.push({ name, label, type: 'number', value: 0, save: false }); }); return name; }
   private get hud(): Menu | undefined { return this.menus.data.menus.find((m) => m.role === 'hud'); }
   /** Nennt die Anzeige im Spiel diesen Wert schon? */
-  onScreen(name: string): boolean { const m = this.hud; return !!m && [...blocksOf(m.root)].some(({ block: b }) => b.value === name || `${b.text ?? ''}\n${b.items ?? ''}`.includes(`{${name}}`)); }
+  onScreen(name: string): boolean { const m = this.hud; if (this.game.data.each && (name === 'punkte' || name === 'leben')) name += '1'; return !!m && [...blocksOf(m.root)].some(({ block: b }) => b.value === name || `${b.text ?? ''}\n${b.items ?? ''}`.includes(`{${name}}`)); }
   /** Setzt einen Zähler in die Anzeige, an die erste freie Ecke */
   showValue(name: string): void {
     const label = this.valueName(name), { hud } = this; if (!hud) { this.ctx.dialogs.toast('Dieses Spiel hat kein Fenster „Anzeige“. Lege es unter „Menüs bauen → Neues Fenster“ an.', 'bad'); return; }
+    /* Je Person: Der Wert gehört in ihre Felder */ if (this.game.data.each && (name === 'punkte' || name === 'leben')) { this.menus.edit(`„${label}“ je Person anzeigen`, (d) => { const kids = (d.menus.find((m) => m.id === hud.id)!.root.kids ??= []); for (let p = 0; p < this.game.data.players; p++) { const b = kids.find((x) => x.id === personId(p)), t = `${label} {${name}${p + 1}}`; if (b) b.text = `${b.text ?? ''} · ${t}`; else kids.push({ ...personCounter(p, p ? this.game.data.hero.tints[p]! : this.game.data.hero.look.color, { points: name === 'punkte', lives: name === 'leben' }) }); } }); return; }
     this.menus.edit(`„${label}“ anzeigen`, (d) => { const root = d.menus.find((m) => m.id === hud.id)!.root, used = new Set((root.kids ?? []).map((k) => k.style.anchor)), free = (['top-left', 'top-right', 'top', 'bottom-left', 'bottom-right', 'bottom'] as const).find((a) => !used.has(a)) ?? 'top-left', b = counter(`${label}: {${name}}`, free), ids = new Set([...blocksOf(root)].map((x) => x.block.id)); let id = `z_${freshId('b')}`; while (ids.has(id)) id += 'x'; (root.kids ??= []).push({ ...b, id }); }); this.ctx.dialogs.toast(`„${label}“ steht jetzt im Spiel. Aussehen und Platz änderst du unter „Menüs bauen“.`, 'good');
   }
-  /** Mitspieler an einem Gerät. Ohne Knopf auf dem Titelbild käme niemand an das Spiel zu zweit, darum entsteht er gleich mit. */
+  /** Mitspieler an einem Gerät. Ohne Knopf auf dem Titelbild käme niemand an das Spiel zu zweit, darum entsteht er gleich mit; ebenso die Zeile im Sieg-Fenster, die den Sieger nennt. */
   setPlayers(n: number): void {
-    const { history, game, menus } = this, title = this.menus.data.menus.find((m) => m.role === 'title'), has = title && [...blocksOf(title.root)].some(({ block: b }) => b.task === 'players'); let made = false;
+    const { history, game, menus } = this, { menus: l } = this.menus.data, title = l.find((m) => m.role === 'title'), won = l.find((m) => m.role === 'won'), has = (m: Menu, fn: (b: Block) => boolean) => [...blocksOf(m.root)].some(({ block: b }) => fn(b)), made: string[] = [];
     history.batch('Spielerzahl', () => {
-      game.edit('Spielerzahl', (g) => { g.players = n; }); if (n < 2 || !title || has) return;
-      menus.edit('Knopf „Zu zweit spielen“', (d) => { const m = d.menus.find((x) => x.id === title.id)!, start = [...blocksOf(m.root)].find(({ block: b }) => b.task === 'start'), into = start?.up ?? m.root, kids = (into.kids ??= []), b: Block = { ...(start ? structuredClone(start.block) : block('button')), id: freshId('b'), name: 'Zu zweit spielen', text: 'Zu zweit spielen', task: 'players', with: '2' }; kids.splice(start ? kids.indexOf(start.block) + 1 : kids.length, 0, b); made = true; });
-    }, 'game'); if (made) this.ctx.dialogs.toast('Auf dem Titelbild steht jetzt der Knopf „Zu zweit spielen“.', 'good');
+      game.edit('Spielerzahl', (g) => { g.players = n; if (n < 2) delete g.each; }); if (n < 2) { this.shareScreen(false); return; }
+      if (title) for (const w of playerButtons(n)) { if (has(title, (b) => b.task === 'players' && (b.with || '2') === w.with)) continue; made.push(w.text!); menus.edit(`Knopf „${w.text}“`, (d) => { const m = d.menus.find((x) => x.id === title.id)!, all = [...blocksOf(m.root)], at = all.filter(({ block: b }) => b.task === 'players').at(-1) ?? all.find(({ block: b }) => b.task === 'start'), into = at?.up ?? m.root, kids = (into.kids ??= []), b: Block = { ...(at ? structuredClone(at.block) : block('button')), id: freshId('b'), name: w.name, text: w.text, task: 'players', with: w.with, phone: { ...at?.block.phone, ...w.phone } }; delete b.phoneText; kids.splice(at ? kids.indexOf(at.block) + 1 : kids.length, 0, b); }); }
+      if (won && !has(won, (b) => !!b.text?.includes('{sieger}'))) menus.edit('Sieger nennen', (d) => { const m = d.menus.find((x) => x.id === won.id)!, first = [...blocksOf(m.root)].find(({ block: b }) => b.kind === 'text'), into = first?.up ?? m.root, kids = (into.kids ??= []), line: Block = { ...winnerLine(), id: freshId('b'), ...(first ? { style: { ...first.block.style, text: 'center' } } : {}) }; if (first && !first.block.show && !first.block.text?.includes('{')) first.block.show = { value: 'sieger', op: 'eq', than: '' }; kids.splice(first ? kids.indexOf(first.block) + 1 : 0, 0, line); });
+      if (this.game.data.each) this.shareScreen(true);
+    }, 'game'); if (made.length) this.ctx.dialogs.toast(made.length > 1 ? `Auf dem Titelbild stehen jetzt Knöpfe für bis zu ${n} Personen.` : `Auf dem Titelbild steht jetzt der Knopf „${made[0]}“.`, 'good');
+  }
+  /** Punkte und Leben gemeinsam oder je Person; die Anzeige im Spiel zieht mit */
+  setEach(on: boolean): void { this.history.batch('Punkte und Leben', () => { this.game.edit('Punkte und Leben', (g) => { if (on) g.each = true; else delete g.each; }); this.shareScreen(on); }, 'game'); if (on && this.hud) this.ctx.dialogs.toast('In der Anzeige hat jetzt jede Person ihr eigenes Feld. Aussehen und Platz änderst du unter „Menüs bauen“.', 'good'); }
+  /** Setzt oder entfernt die Felder je Person. Zähler für alle zeigen sich dann nur noch, wenn einer allein spielt. */
+  private shareScreen(on: boolean): void {
+    const { hud } = this, { players, cards, hero } = this.game.data; if (!hud) return; const points = [...blocksOf(hud.root)].some(({ block: b }) => /\{punkte\d?\}/.test(b.text ?? ''));
+    this.menus.edit(on ? 'Felder je Person' : 'Felder je Person entfernen', (d) => {
+      const root = d.menus.find((m) => m.id === hud.id)!.root, kids = (root.kids ??= []), ids = [0, 1, 2, 3].map(personId), had = new Set(kids.map((b) => b.id)); root.kids = kids.filter((b) => { const i = ids.indexOf(b.id); return i < 0 || (on && i < players); });
+      for (const { block: b } of blocksOf(root)) { const alone = b.show?.value === ALONE.value && b.show.op === ALONE.op && b.show.than === ALONE.than; if (!on && alone) delete b.show; else if (on && !b.show && /\{(punkte|leben)\}/.test(b.text ?? '')) b.show = { ...ALONE }; }
+      if (on) for (let p = 0; p < players; p++) if (!had.has(personId(p))) root.kids!.push(personCounter(p, p ? hero.tints[p]! : hero.look.color, { points, lives: cards.some((c) => c.on && c.card === 'lives') }));
+    });
   }
   sections(): Record<string, unknown> { const s = this.ctx.project.toJSON().sections; for (const x of [this.game, this.menus, this.controls, this.texts]) s[x.def.id] = structuredClone(x.data); return s; }
   get scripts(): readonly Script[] { return (this.ctx.project.toJSON().sections.scripts as ScriptsData | undefined)?.scripts ?? []; }

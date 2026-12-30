@@ -1,6 +1,6 @@
 import type { ScriptValue } from '../../shape/scripts';
 import { presetCamera, keyName, PAD_NAMES } from '../../shape/controls';
-import type { GameData } from '../../shape/game';
+import { type GameData, musicOf, personName } from '../../shape/game';
 import { type Block, type Menu, block, startMenus } from '../../shape/menus';
 import { BASE, translator } from '../../shape/texts';
 import { runGame } from '../../game/blueprints';
@@ -44,11 +44,22 @@ export class Player {
   private value(n: string): Read | null {
     const num = (v: number, text = String(Math.round(v * 100) / 100).replace('.', ',')): Read => ({ text, n: v }); const w = this.world, h = w?.heroes[0];
     switch (n) { case 'zeit': return num(Number(w?.get('zeit') ?? 0), clockText(Number(w?.get('zeit') ?? 0))); case 'hp': return num(Math.ceil(h?.hp ?? 0)); case 'maxhp': return num(h?.maxHp ?? 1); case 'ende': return { text: this.t_(w?.verdict ?? ''), n: 0 }; case 'name': return { text: this.t_(this.pack.game.info.name), n: 0 }; case 'feld': return { text: this.t_(w?.level.name ?? ''), n: 0 }; case 'gegner': return num(w ? w.state.actors.filter((b) => b.team === 'foes' && !b.dead).length : 0); case 'laden': return num(this.loaded); }
+    const mine = this.pack.game.values.some((v) => v.name === n) ? null : this.person(n); if (mine) return mine;
     if (n in this.prefs) { const v = this.prefs[n as keyof Prefs]; return { text: String(v), n: Number(v) || 0 }; } const own = this.pack.game.values.find((v) => v.name === n), v = w && n in w.values ? w.values[n]! : own ? this.values[n] ?? own.value : n in ZERO ? 0 : undefined; if (v === undefined) return null;
     /* Zeitwerte (Bestzeit, Restzeit) stehen wie die Uhr da */ return typeof v === 'number' ? num(v, own && /zeit$/i.test(own.name) ? (v ? clockText(v) : '–') : undefined) : typeof v === 'boolean' ? { text: v ? 'ja' : 'nein', n: +v } : { text: v, n: Number(v) || 0 };
   }
 
+  /** Werte einzelner Personen: `{sieger}`, `{spieler}`, `{name1}`, `{punkte2}`, `{leben1}`, `{hp1}`, `{siege1}` */
+  private person(n: string): Read | null {
+    const w = this.world, { hero } = this.pack.game, of = (v: number, text = String(Math.round(v * 100) / 100).replace('.', ',')): Read => ({ text, n: v }); if (n === 'spieler') return of(w?.players ?? 1);
+    if (n === 'sieger') { const p = w?.winner ?? -1; return { text: p === -1 ? '' : p < 0 ? this.t_('Niemand') : this.t_(personName(hero, p)), n: p + 1 }; }
+    const m = /^(name|punkte|leben|hp|siege)([1-4])$/.exec(n), p = m ? Number(m[2]) - 1 : 0; if (!m) return null; if (!w || p >= w.players) return { text: '', n: 0 }; const b = w.heroes[p];
+    switch (m[1]) { case 'name': return { text: this.t_(personName(hero, p)), n: 0 }; case 'hp': return of(Math.ceil(b?.hp ?? 0)); case 'siege': return of(w.legs[p] ?? 0); default: return of(Number(w.get(m[1]!, b?.id)) || 0); }
+  }
+
   // ------------------------------------------------------------ Ablauf
+  /** Begleitung: im Spiel die des Spielfelds, davor die des ganzen Spiels */
+  private tune() { const { game } = this.pack; if (this.screen !== 'end') this.sound.music(this.screen === 'game' && this.world ? musicOf(game, this.world.level.id) : game.info.music); }
   /** Fenster einer Rolle; fehlt es, gibt es einen schlichten Ersatz, damit das Spiel nie stehen bleibt */
   private role(r: Menu['role']): Menu { return this.menus.role(r) ?? { ...startMenus(this.pack.game.info.name, '', []).find((m) => m.role === r)!, id: `~${r}` }; }
   private show(r: Menu['role']) { this.menus.show(this.role(r)); this.o.tell?.({ kind: 'screen', name: r }); }
@@ -59,9 +70,9 @@ export class Player {
   /** Das erste Spielfeld steht still hinter dem Titel */
   private demo() { this.world = this.make(1, ''); this.stage.reset(); }
   private make(players: number, level: string): OwnWorld { const w = new OwnWorld(this.pack.game, players, this.o.seed ?? (Date.now() & 0xffffff), this.values, level); runGame(w, this.pack.game, this.pack.scripts); return w; }
-  title() { this.save(); this.screen = 'title'; this.hands.rest(); this.menus.clear(); this.demo(); this.sound.music(this.pack.game.info.music); if (this.menus.role('title')) this.show('title'); else this.begin(1); }
+  title() { this.save(); this.screen = 'title'; this.hands.rest(); this.menus.clear(); this.demo(); this.tune(); if (this.menus.role('title')) this.show('title'); else this.begin(1); }
   begin(players = this.players, level = '') {
-    this.players = Math.min(4, Math.max(1, players)); this.over = this.ended = false; this.screen = 'game'; this.acc = 0; this.world = this.make(this.players, level); this.stage.reset(); this.hands.use(this.pack.controls.actions, this.players, this.pack.game.players); this.menus.clear(); if (this.menus.role('hud')) this.menus.show(this.role('hud'), true); this.hands.begin(); this.sound.music(this.pack.game.info.music); this.notes.replaceChildren(); this.o.tell?.({ kind: 'screen', name: 'game' }); this.canvas.focus({ preventScroll: true });
+    this.players = Math.min(4, Math.max(1, players)); this.over = this.ended = false; this.screen = 'game'; this.acc = 0; this.world = this.make(this.players, level); this.stage.reset(); this.hands.use(this.pack.controls.actions, this.players, this.pack.game.players); this.menus.clear(); if (this.menus.role('hud')) this.menus.show(this.role('hud'), true); this.hands.begin(); this.tune(); this.notes.replaceChildren(); this.o.tell?.({ kind: 'screen', name: 'game' }); this.canvas.focus({ preventScroll: true });
   }
   /** Ein offenes Fenster hält das Spiel an */ get halted(): boolean { return this.frozen || this.menus.shown.some((m) => m.stops || m.role === 'pause'); }
   pause(on: boolean) { if (this.screen !== 'game') return; const m = this.role('pause'); if (on && !this.menus.has(m.id)) { this.menus.show(m); this.hands.rest(); this.o.tell?.({ kind: 'screen', name: 'pause' }); } else if (!on) { this.menus.hide(m.id); this.resume(); } }
@@ -76,12 +87,12 @@ export class Player {
     switch (b.task) {
       case 'start': this.begin(1); break; case 'players': this.begin(Number(b.with) || 2); break; case 'level': this.begin(this.players, b.with ?? ''); break; case 'again': this.save(); this.begin(this.players, this.o.straight?.level ?? ''); break; case 'resume': this.pause(false); this.close(m.id); break; case 'title': if (this.o.straight) this.begin(1, this.o.straight.level); else this.title(); break;
       case 'open': if (b.with) { this.menus.show(b.with); if (this.halted) this.hands.rest(); } break; case 'close': this.close(m.id); break; case 'pause': this.pause(true); break; case 'language': this.menus.el && this.host().set('language', b.with || given || BASE); break; case 'full': { const d = this.root.ownerDocument; if (d.fullscreenElement) void d.exitFullscreen(); else void this.root.requestFullscreen?.().catch(() => {}); break; }
-      case 'change': { const [, name = '', op = '', n = ''] = /^([^+\-=]+)([+\-=])(.+)$/.exec((b.with ?? '').replace(/\s/g, '')) ?? []; if (w && name in w.values) w.set(name, op === '=' ? Number(n) || 0 : Number(w.get(name)) + (op === '-' ? -1 : 1) * (Number(n) || 0)); break; }
+      case 'change': { const [, name = '', op = '', n = ''] = /^([^+\-=]+)([+\-=])(.+)$/.exec((b.with ?? '').replace(/\s/g, '')) ?? []; if (w && name in w.values) { const by = w.heroes[0]?.id ?? 0; if (op === '=') w.set(name, Number(n) || 0, by); else w.change(name, (op === '-' ? -1 : 1) * (Number(n) || 0), by); } break; }
     }
   }
   private hear(e: OwnEvent) {
     this.stage.hear(e); const tone = TONE_OF[e.what] ?? (e.what === 'hurt' ? (e.name === 'hero' ? 'hurt' : 'hit') : e.what === 'died' && e.name === 'hero' ? 'pop' : ''); if (tone) this.sound.play(tone);
-    if (e.what === 'sound') this.sound.play(e.name); else if (e.what === 'text') this.note(e.text ?? ''); else if (e.what === 'talk') this.talk(e.name, e.text ?? ''); else if (e.what === 'fenster') { if (e.v) { this.menus.show(e.name); if (this.halted) this.hands.rest(); } else this.close(e.name); } else if (e.what === 'ende') this.over = true;
+    if (e.what === 'sound') this.sound.play(e.name); else if (e.what === 'text') this.note(e.text ?? ''); else if (e.what === 'talk') this.talk(e.name, e.text ?? ''); else if (e.what === 'fenster') { if (e.v) { this.menus.show(e.name); if (this.halted) this.hands.rest(); } else this.close(e.name); } else if (e.what === 'ende') this.over = true; else if (e.what === 'level') this.tune();
   }
   note(text: string) { const t = this.t_(text).trim(); if (!t) return; const d = this.root.ownerDocument.createElement('p'); d.textContent = t; this.notes.append(d); while (this.notes.children.length > 3) this.notes.firstChild!.remove(); setTimeout(() => d.remove(), 2600 + t.length * 30); }
   private talk(who: string, text: string) { const b: Block = block('box', { id: 'root', style: { dir: 'column', align: 'center', justify: 'end', pad: 2 }, kids: [block('box', { id: 'tafel', style: { dir: 'column', gap: 0.6, pad: 1.4, radius: 1, w: 40 }, kids: [...(who ? [block('text', { id: 'wer', text: who, style: { size: 1.2, bold: true } })] : []), block('text', { id: 'text', text }), block('button', { id: 'weiter', text: 'Weiter', tone: 'click', style: { w: 9 } })] })] }); this.menus.hide('~gespraech', true); this.menus.show({ id: '~gespraech', name: who || 'Gespräch', role: 'window', back: '', veil: 0.15, picture: '', stops: true, in: 'up', out: 'fade', dur: 0.2, tone: '', action: '', root: b }); this.hands.rest(); }
@@ -98,7 +109,7 @@ export class Player {
   /** „E Benutzen“ über dem, was die erste Figur erreichen kann */
   private prompt(w: OwnWorld, run: boolean) { const h = w.heroes[0], o = run && this.screen === 'game' && h && !h.dead && w.phase === 'play' ? w.reach(h) : null; this.tip.hidden = !o; if (!o) return; const a = this.pack.controls.actions.find((x) => x.id === 'use'), key = this.hands.device === 'pad' ? PAD_NAMES[a?.pad[0] ?? 3] : this.hands.device === 'touch' ? a?.touch?.sign : a?.keys[0]?.[0] && keyName(a.keys[0][0]), p = this.stage.screen(o.x, o.y + o.h + 0.5, o.z), text = `${key ?? ''} ${this.t_(o.name)}`; if (this.tip.textContent !== text) { const k = this.root.ownerDocument.createElement('kbd'); k.textContent = key ?? '•'; this.tip.replaceChildren(k, ` ${this.t_(o.name)}`); } this.tip.style.translate = `calc(${Math.round(p.x)}px - 50%) calc(${Math.round(p.y)}px - 100%)`; }
   /** Neuer Inhalt aus dem Editor */
-  use(pack: OwnPack) { this.pack = pack; this.colors(); this.apply(); this.menus.use(pack.menus); this.stage.use(pack.game, pack.controls.camera ?? presetCamera('iso')); this.hands.use(pack.controls.actions, this.players, pack.game.players); }
+  use(pack: OwnPack) { this.pack = pack; this.colors(); this.apply(); this.menus.use(pack.menus); this.stage.use(pack.game, pack.controls.camera ?? presetCamera('iso')); this.tune(); this.hands.use(pack.controls.actions, this.players, pack.game.players); }
   get content(): OwnPack { return this.pack; } get data(): GameData { return this.pack.game; }
   dispose() { cancelAnimationFrame(this.raf); this.save(); this.hands.dispose(); this.menus.dispose(); this.stage.dispose(); this.sound.dispose(); debug.watch = null; this.root.replaceChildren(); }
 }

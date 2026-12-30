@@ -31,7 +31,10 @@ Jede Karte zeigt unter „Was passiert genau?“ ihren Ablauf. **„Als Blaupaus
 - Verfolger gehen um Hindernisse herum (`src/pack/game/ways.ts`, bis 24 m um das Ziel). Sie springen nicht und meiden keine Abgründe.
 - Animationen aus einer GLB-Datei laufen von selbst (Namen wie Idle, Walk, Jump) und lassen sich im Fenster „Bewegungen“ zuordnen. Ihre Knochen einzeln zu stellen geht nicht; das können nur die eingebaute Figur und der Körper eines Dings.
 - Filme, Partikel, Wetter und die Fenster für Material und Film gehören zu Eclipse.
-- Musik: drei eingebaute Stücke oder eine eigene Datei.
+- Musik: drei eingebaute Stücke oder eine eigene Datei, für das ganze Spiel und auf Wunsch je Spielfeld (`Level.music`); beim Wechsel blendet sie weich über.
+- Zu mehreren (`GameData.each`): Punkte und Leben je Person, Felder `{name1}`, `{punkte1}`, `{leben1}`, `{hp1}`, `{siege1}`, dazu `{sieger}` und `{spieler}`. Wer gewinnt, legt die Karte „Wer zuerst am Ziel ist, gewinnt“ oder der Baustein „Sieger bestimmen“ fest.
+- `Block.phoneText`: Wortlaut für Telefon und Finger.
+- Der Verlauf fragt `valueNames` (`src/editor/core/naming.ts`) nach deutschen Namen; ohne Namen zeigt er keinen Wert.
 - Kein Spielstand mitten im Spielfeld. Gemerkt werden Werte.
 - Eclipse: Übersetzt wird, was in der Oberfläche steht. Texte, die das Bild selbst zeichnet, sowie Sprachaufnahmen bleiben deutsch. Zusammengesetzte Sätze stehen in ihren Teilen im Verzeichnis.
 - Eclipse: „Neu beginnen“ setzt Werte zurück und stellt alle an den Startplatz; die Karte bleibt. Mit eigener Kamera entfallen Nahaufnahmen in Gesprächen und der Blick auf Bosse.
