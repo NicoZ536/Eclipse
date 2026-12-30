@@ -58,6 +58,9 @@ export function* environmentSteps(d: EnvDeps, map: LevelMap): Steps<Environment>
   const undo: (() => void)[] = []; let whole = false;
   try { const env = yield* raise(d, map, undo); whole = true; return env; } finally { if (!whole) for (const f of undo.reverse()) f(); }
 }
+/** Dateien der Karte (Dinge und Benutzbares) alle zugleich anfordern; gewartet wird nur auf die Baupläne, denn sie kennen die Namen. Während Figuren und Boden entstehen, sind die Dateien schon unterwegs. */
+export function* askFiles(map: LevelMap): Steps { yield* planSteps(plansFor(map)); for (const g of filesOf(map, themeOf(map))) { g.next(); g.return(); } }
+const filesOf = (map: LevelMap, theme: Theme): Steps[] => [propFiles(map.props.filter((p) => !p.hidden), theme.id), interactFiles(theme.id, new Set(map.interactables.filter((i) => i.kind === 'resource').map((i) => resourceOf(i, theme.id))))];
 function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
   yield* planSteps(plansFor(map));
   const { scene, u, q } = d, theme = themeOf(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); const field = yield* fieldSteps(map); yield;
@@ -65,7 +68,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
     material(w: WorldMatOpts = {}) { const o: WorldMatOpts = { ...w, dim: !beamRegion(map.regionId), ...(w.hole ? { smooth: q.tier !== 'low' } : {}) }, k = JSON.stringify([o.dim, o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }
-  yield* propFiles(placed, theme.id); yield* interactFiles(theme.id, new Set(map.interactables.filter((i) => i.kind === 'resource').map((i) => resourceOf(i, theme.id))));
+  for (const g of filesOf(map, theme)) yield* g;
   const mods: EnvModule[] = []; undo.push(() => { for (const m of mods) m.dispose(); }); for (const make of [borderSteps, liquidSteps, (c: EnvCtx) => interactableSteps(c), gatesSteps, beamSteps, folkSteps]) { mods.push(yield* make(ctx)); yield; }
   // Orange auf Schneeblau druckt rosa: Feuerlicht dort zum Gelben ziehen
   if (theme.id === 'frostcrown') { const c = new THREE.Color(), y = new THREE.Color('#ffc23c'); lights.forEach((l, i) => { c.set(l.color); if (c.r <= c.b * 1.5) return; const color = `#${c.lerp(y, 0.6).getHexString()}`; if ('full' in l) l.color = color; /* wechselnde Lichter behalten ihre Kennung */ else lights[i] = { ...l, color }; }); }

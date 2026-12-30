@@ -22,7 +22,7 @@ import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
-import { figureReady, packOf, packsFor, fetchFigures } from './figures/packs';
+import { figureReady, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
 import { Guests } from './guests';
 import { Uploads } from './warm';
 import { EARLY_FOES } from '../sim/world/early';
@@ -107,6 +107,7 @@ export class FigureStage {
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
   /** Stufe, für die das geschah */ private folk = '';
+  /** Gleich geht es in die Zuflucht */ expect() { fetchFigures([...HUB_FOLK, 'training_dummy']); }
   /** Solange nicht gezeichnet wird, wartet das Hochladen */ hold(on: boolean) { this.uploads.held = on; }
   /** Es wird gerade etwas gebaut oder wartet darauf */ get building() { return !!this.urgent || !!this.queue || this.wanted.size > 0; }
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
@@ -149,7 +150,7 @@ export class FigureStage {
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
     for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
-    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) { draftFigures([id], q); yield; } }
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) if (packIn(id)) { draftFigures([id], q); yield; } /* wessen Paket fehlt, den holt `forecast` nach der Ankunft */ }
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {

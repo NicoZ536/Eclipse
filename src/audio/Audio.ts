@@ -91,6 +91,7 @@ class AudioEngine implements AudioApi {
   focus(dim: 'window' | 'pause' | null, rests: boolean) { this.dim = dim; this.rests = rests; }
   /** Tonspur für Filmszenen; sie greift auf Mischpult und Decks zu, sobald der Ton frei ist */ private tape: FilmSound | null = null;
   film() { return (this.tape ??= new FilmSound(() => (this.ctx ? { ctx: this.ctx, base: BASE, voice: this.mixer.voice, hall: this.mixer.hall, input: (b) => this.mixer.input(b), decks: this.decks } : null))); }
+  lend(on: boolean) { this.eachDeck((d) => { d.lent = on; }); }
   /** Das Ziel steht fest, vielleicht noch bevor es losgeht: Sein erster Kampf lädt ab jetzt vor allem anderen. */
   prepare(region: RegionId) { this.aim = region === 'hub' ? null : region; }
   /** Fehlen dieser Welt noch Klänge für den ersten Kampf, und kommen sie voran? Ohne Ton, bei Fehlern und in der Basis: nein. */

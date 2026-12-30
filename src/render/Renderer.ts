@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Backdrop, GameSession, PerfInfo, RenderApi, StirNote } from '../contracts/app';
-import type { ClassId } from '../contracts/ids';
+import type { ClassId, RegionId } from '../contracts/ids';
 import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
 import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
@@ -109,6 +109,7 @@ export class Renderer implements RenderApi {
 
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
+  expect(region: RegionId) { theWorld.fetch(); if (region === 'hub') this.stage.expect(); }
   /** Umgebung und Effekte holen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* worldSteps(); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
   *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(!!map && map.regionId !== 'hub'); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
@@ -119,7 +120,7 @@ export class Renderer implements RenderApi {
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
   private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam;
-    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
+    this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
     const world = yield* this.newest(nr, worldSteps()); if (!world) return; if (this.fx === NO_FX) { const fx = yield* this.newest(nr, world.fxSteps(this.fxCtx)); if (!fx) return; if (this.fx === NO_FX) this.fx = fx; else fx.dispose(); /* währenddessen kam eine neue Stufe */ }
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     const env = yield* this.newest(nr, world.environmentSteps(this.deps, map)); if (!env) return;
