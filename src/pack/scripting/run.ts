@@ -13,6 +13,7 @@ import { type EventCtx, type Follow, isTable, type Run, toBool, toNumber, toText
 import { begin, muster } from './owners';
 import { type Flat, type Plan, planOf } from './plan';
 import { actorOf, type Asker, evenOut, furnish, resolve, resolveSpot } from './realm';
+import { catchUpStage } from './stage';
 import { type Env, type Outs, type Raised, type Ref, RUN_LIMITS, type ScriptState, stateOf, type Task } from './state';
 
 export { applies } from './owners';
@@ -26,6 +27,7 @@ export interface Watcher {
   /** Vor einem Baustein; `true` hält an, bevor er läuft */ before(script: string, task: Task, place: Flat['place'], key: string): boolean;
   /** Leitungen, die gerade durchlaufen wurden */ passed(script: string, wire: number, place: Plan['wires'][number], key: string): void;
   fault(script: string, node: string, text: string): void;
+  /** Baustein „Ins Protokoll schreiben“ */ note?(script: string, key: string, place: Flat['place'], text: string): void;
   /** Rechenzeit eines Exemplars in diesem Schritt */ spent?(script: string, key: string, ms: number, nodes: number): void;
 }
 export const debug: { watch: Watcher | null } = { watch: null };
@@ -95,6 +97,8 @@ class Step implements Run {
   later(sec: number, port: string) { if (this.st.later.length >= RUN_LIMITS.later) throw new Error(`Mehr als ${RUN_LIMITS.later} Abläufe warten gleichzeitig. Wahrscheinlich startet etwas viel zu oft: Setze „Sperrzeit“ davor.`); this.st.later.push({ n: this.node.id, p: port, by: this.by, ...carry(this.next), t: this.w.state.time + Math.max(0, sec) }); }
   begin(job: Record<string, ScriptValue>) { this.st.jobs = this.st.jobs.filter((j) => j.n !== this.node.id || j.by !== this.by); if (this.st.jobs.length >= RUN_LIMITS.jobs) throw new Error(`Mehr als ${RUN_LIMITS.jobs} Bausteine arbeiten gleichzeitig.`); this.st.jobs.push({ n: this.node.id, by: this.by, d: job, ...carry(this.next) }); }
   cancel(prefix?: string) { drop(this.st, (id) => id === this.node.id || (prefix !== undefined && id.startsWith(this.node.id + prefix))); }
+  cancelAll() { this.st.later = []; this.st.jobs = []; this.st.stack = []; }
+  note(text: string) { debug.watch?.note?.(this.plan.script.id, this.key, this.node.place, text); }
   raise(name: string, o: { to?: readonly Ref[]; out?: Outs } = {}) { const l = stateOf(this.w).raised; if (l.length >= 1000) throw new Error('Zu viele Ereignisse auf einmal.'); l.push({ name, by: this.by, ...(o.to ? { to: o.to } : {}), ...(o.out ? { out: o.out } : {}) }); }
   reply() { return { s: this.key, n: this.node.id, by: this.by, ...carry(this.next) }; }
 
@@ -204,13 +208,15 @@ function turnMachines(w: World, plan: Plan, st: ScriptState, key: string, heard:
 
 /** Ein Schritt aller Blaupausen, nach dem Schritt der Welt */
 export function runScripts(w: World, scripts: readonly Script[], dt: number): void {
-  const home = stateOf(w), events = newEvents(w), raised = home.raised.splice(0), round: Round = { w, dt, events, raised }; let left: number = RUN_LIMITS.total;
+  catchUpStage(w); const home = stateOf(w), events = newEvents(w), raised = home.raised.splice(0), round: Round = { w, dt, events, raised }; let left: number = RUN_LIMITS.total;
   for (const { script, key, st } of muster(w, scripts, events)) {
     if (st.dead) continue; const watch = debug.watch, from = watch?.spent ? performance.now() : 0, plan = planOf(script), n = advance(round, plan, st, key, Math.max(1, left)); left -= n; watch?.spent?.(script.id, key, performance.now() - from, n);
     if (st.ending || (st.once && !st.stack.length && !st.later.length && !st.jobs.length && !st.inbox?.length)) { delete home.state[key]; for (const m of Object.keys(home.made)) if (m.startsWith(`${key}/`)) furnish(w, scripts); }
   }
-  evenOut(w, scripts);
+  evenOut(w, scripts); guide(w);
 }
+/** Eigener Zieltext und Wegweiser gehen dem vor, was die Regie in diesem Schritt eingetragen hat */
+function guide(w: World) { const g = w.mem.skriptZiel as { text: string; x?: number; z?: number } | undefined, { run } = w.state; if (!g || (run.phase !== 'active' && run.phase !== 'hub')) return; run.objective = g.text; run.goal = g.x === undefined ? null : { x: g.x, z: g.z! }; }
 const stateFor = (w: World, script: Script, key: string) => stateOf(w).state[key];
 /** Fehlersuche: führt genau einen Baustein aus. Gibt den nächsten zurück oder null, wenn der Ablauf zu Ende ist. */
 export function stepScript(w: World, script: Script, key = script.id): Task | null { const st = stateFor(w, script, key); if (!st) return null; drain(w, planOf(script), st, key, 1, true); const next = st.stack[st.stack.length - 1] ?? null; if (!next) delete st.halt; return next; }

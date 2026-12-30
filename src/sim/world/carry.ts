@@ -26,7 +26,10 @@ export interface Carry {
   /** Browser: liest nur. null = hier gibt es nichts mitzunehmen */ give(w: World, a: Actor): Raw | null;
   /** Server: prüft und trägt ein. Räume, Dinge und Tore stehen schon, Beute und Ort der Figur folgen. Läuft auch ohne Angaben, dann mit `{}`. */ take(w: World, a: Actor, raw: Raw, time: number): void;
 }
-export const CARRIES: readonly Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, noiseCarry, lightCarry, earlyCarry];
+/** Reihenfolge ist Teil der Regel. Das Inhaltspaket hängt seinen Eintrag hinten an (`addCarry`), ohne Inhalt bleibt es bei diesen. */
+export const CARRIES: Carry[] = [coldCarry, doorCarry, huntCarry, jobCarry, beamCarry, climbCarry, seaCarry, noiseCarry, lightCarry, earlyCarry];
+
+export const addCarry = (c: Carry): void => { const i = CARRIES.findIndex((x) => x.id === c.id); if (i < 0) CARRIES.push(c); else CARRIES[i] = c; };
 
 export function giveStages(w: World, a: Actor): Raw { const out: Raw = {}; for (const c of CARRIES) { const v = c.give(w, a); if (v) out[c.id] = v; } return out; }
 export function takeStages(w: World, a: Actor, raw: Raw, time: number): void { for (const c of CARRIES) { const v = raw[c.id]; c.take(w, a, v && typeof v === 'object' ? (v as Raw) : {}, time); } }

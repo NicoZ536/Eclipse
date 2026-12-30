@@ -16,7 +16,8 @@ import { isType, lineage, live, type Outs, type Ref, RUN_LIMITS, scriptOf, type 
 /** Gilt die Blaupause in dieser Welt? */
 export const applies = (s: Pick<Script, 'on' | 'scope'>, w: World): boolean => appliesHere(s, w);
 /** Regel für Eclipse: Gebiet, Auftrag, genau diese Karte */
-export function appliesInEclipse(s: Pick<Script, 'on' | 'scope'>, w: World): boolean {
+export function appliesInEclipse(s: Pick<Script, 'on' | 'scope'> & { id?: string }, w: World): boolean {
+  /* Karten der Spielregeln gelten auf Reisen, nicht in der Zuflucht */ if (s.id?.startsWith('k-') && w.state.run.phase === 'hub') return false;
   const { region, quest, seed } = s.scope, m = w.state.spec;
   return s.on && (!region || region === m.regionId) && (!quest || quest === m.quest?.id) && (seed === undefined || seed === m.seed) && (!m.scene || region === m.regionId);
 }
