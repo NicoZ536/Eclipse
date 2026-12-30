@@ -73,7 +73,7 @@ await lauf('gesicht', async () => {
 await lauf('dauer', async () => {
   // Öffnen und Rechnen dürfen die Oberfläche nicht anhalten: gemessen wird die längste Pause des äußeren Fensters
   await befehl('window.open', 'animation'); await oeffne('guardian', 'idle'); const messe = (figur, zug) => js(async ([figur, zug]) => { const e = window.__editor, q = e.game.kit.part('animation'); await e.commands.run('animation.open', figur, 'idle'); await q.original('idle', 0); await new Promise((r) => setTimeout(r, 300)); let far = 0, was = performance.now(), on = true; const tick = () => { const n = performance.now(); far = Math.max(far, n - was); was = n; if (on) setTimeout(tick); }; tick(); const t0 = performance.now(); const w = q.original(zug, 0); await w; const dt = performance.now() - t0; on = false; return { pause: far, dauer: dt }; }, [figur, zug]);
-  for (const [f, z] of [['guardian', 'act:judgement_leap'], ['hollow_stag', 'act:phase'], ['npc_maera', 'idle']]) { const m = await messe(f, z); console.log('   ', f, z, `fertig nach ${Math.round(m.dauer)} ms, längste Pause ${Math.round(m.pause)} ms`); ok(`${f}: die Oberfläche läuft weiter`, m.pause < 400 && m.dauer < 6000, m); }
+  for (const [f, z] of [['guardian', 'act:judgement_leap'], ['hollow_stag', 'act:phase'], ['npc_maera', 'walk']]) { const m = await messe(f, z); console.log('   ', f, z, `fertig nach ${Math.round(m.dauer)} ms, längste Pause ${Math.round(m.pause)} ms`); ok(`${f}: die Oberfläche läuft weiter`, m.pause < 400 && m.dauer < 6000, m); }
 });
 
 await lauf('platz', async () => {

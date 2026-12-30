@@ -70,4 +70,9 @@ Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch: 
 
 ## Geprüft
 
-%%PRUEFUNG%%
+- **Rechnung:** `tests/editor.animation*.test.ts` (Haltungen, Übergänge, Ebenen, Mischen, Gesicht, Abtastung), `tests/pack.*.test.ts`, Typprüfung.
+- **Bedienung mit echter Maus:** `npm run dev`, dann `node e2e/editor-werkstatt-g1.mjs [haltungen|umfang|gesicht|dauer|platz]`, samt Rückgängig, Speichern und Neuladen. Mehrere Knochen, Gesichts- und Stärkeregler sowie die Auswahl der Knochen setzt der Lauf teils über die Felder und die Schnittstelle.
+- **Bildvergleich:** `FIGUREN=guardian ALLE=1 BILDER=<Ordner> node e2e/editor-werkstatt-g1.mjs vergleich`, sieben Stellen je Bewegung, berechnet gegen Schlüsselposen. Alle Bewegungen der vier Helden, zwölf Gegner (davon drei weitere Vierbeiner), sechs Bosse samt Hirsch, eine Bewohnerin und beide Kater: Helden höchstens 20 mm, Gegner 27 mm, Bosse 34 bis 69 mm bei zwei- bis dreifacher Größe. Siebzehn Paare vergrößert angesehen, kein Unterschied zu erkennen; die Differenzbilder zeigen nur Ränder, Haar und Stoff.
+- Zwei Einschränkungen des Vergleichs: Springt eine Waffe von Bild zu Bild weit, zählt der Abstand zur Rechnung bis ein halbes Bild davor und danach. Bei Schleifen in Sekunden bleibt das letzte Viertel außen vor; seine Abweichung steht oben unter „Stand“.
+- **Oberfläche:** Eine Bewegung ist in Software-Darstellung nach 0,7 bis 3,3 s zerlegt, die längste Pause dabei war 124 ms.
+- **Bestehende Läufe:** `editor-animation.mjs` und `editor-abnahme-gestalten.mjs` in allen Teilen grün. „spiel“ scheiterte zuvor gelegentlich, weil die Zufallskarte ein Ereignis ohne Modell als nächstes Objekt anbot; solche Ereignisse stehen nicht mehr in der Liste.
