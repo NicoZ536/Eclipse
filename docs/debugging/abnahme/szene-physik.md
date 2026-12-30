@@ -2,6 +2,10 @@
 
 Geprüft im echten Browser mit Maus und Tastatur, Wirkung jeweils aus dem laufenden Spiel gelesen. Die Spalte „Beleg“ nennt den Teil des Laufs, der die Zeile bei jedem Aufruf neu prüft: `node e2e/editor-szene.mjs <Ordner> <Teil>` (kurz **S:**) und `node e2e/editor-physik-ki.mjs <Teil>` (kurz **P:**). „neu“ heißt: fehlte oder klemmte bei der Abnahme und geht jetzt.
 
+## Ergebnis auf dem gemeinsamen Stand
+
+Mit eingemischtem `claude/kind-ptolemy-tos089` (c97fa4af) sind beide Läufe vollständig grün: `editor-szene.mjs` 196 Schritte in 20 Teilen, `editor-physik-ki.mjs` 73 Schritte in 3 Teilen, kein Fehler. Die Teile liefen einzeln, höchstens drei zugleich. Typprüfung und Bau laufen durch, ebenso 512 Tests für Editor und Paket.
+
 ## Abschnitt 5: Scene Editor
 
 ### Hierarchie
