@@ -10,7 +10,7 @@ import { Project } from '../src/editor/core/project';
 import { scoped } from '../src/editor/game/sandbox';
 import { replayable } from '../src/editor/modules/recorder/deck';
 import { reportHtml } from '../src/editor/modules/recorder/report';
-import { LONGEST, Tape, type TapeFile } from '../src/editor/modules/recorder/tape';
+import { LONGEST, PATCHES, Tape, type TapeFile } from '../src/editor/modules/recorder/tape';
 import { type Packed, plain } from '../src/editor/modules/states/game/graph';
 import { fill } from '../src/pack/live';
 import type { Applier, Shape, SimHost } from '../src/pack/section';
@@ -62,6 +62,11 @@ describe('Abschnitte eines fremden Projekts', () => {
     expect(() => scene.check(many(SCENE_LIMITS.made + 1, 'waypoint'))).toThrow(/zu viele/); expect(() => scene.check(many(SCENE_LIMITS.spawns + 1, 'spawn'))).toThrow(/Spawnpunkte/); expect(() => scene.check(many(SCENE_LIMITS.rooms + 1, 'room'))).toThrow(/Räume/); expect(scene.count(scene.check(many(2000, 'prop')))).toBe(2000);
     const wide = many(20, 'collider'); for (const m of Object.values(wide.scenes.woods.made)) m.size = [500, 1, 500]; expect(() => scene.check(wide)).toThrow(/Fläche/);
   });
+  it('eigene Werte eines Spawnpunkts bleiben in ihren Grenzen, Unsinn wird abgewiesen', () => {
+    const at = (p: Record<string, unknown>) => ({ scenes: { woods: { changed: {}, about: {}, made: { m: { ...make('spawn', [40, 0, 40]), p: { ...make('spawn', [40, 0, 40]).p, ...p } } } } }, layers: {} }), of = (p: Record<string, unknown>) => { const { hp, power, speed, armor } = scene.check(at(p)).scenes.woods!.made.m!.p; return [hp, power, speed, armor]; };
+    expect(of({ hp: 1e300, power: 1e300, speed: 1e300, armor: 1e300 })).toEqual([1e7, 1e5, 40, 1e5]); expect(of({ hp: -5, power: -5, speed: -5, armor: -5 })).toEqual([1, 0, 0, 0]); expect(of({})).toEqual([null, null, null, null]); for (const bad of [NaN, Infinity, {}, [1]]) expect(() => scene.check(at({ hp: bad }))).toThrow(/unlesbar/);
+    for (const v of [1e300, -1e300, 'viel', '__proto__', true]) expect(live({ scene: at({ enemy: 'lost', count: 24, waves: 50, hp: v, power: v, speed: v, armor: v }) })).toEqual(['scene']);
+  }, 60_000);
   it('was der Editor selbst anlegt, geht unverändert hindurch', () => { expect(scene.check(structuredClone(RICH.scene))).toEqual(RICH.scene); });
   it('Texte mit vielen Zahlen halten die Oberfläche nicht an', () => {
     const m = matcher({ from: `${'{n}'.repeat(15)}x`, to: 'y' }), t = performance.now(); expect(m('1'.repeat(900))).toBeNull(); expect(m('1.'.repeat(400))).toBeNull(); expect(performance.now() - t).toBeLessThan(2000); expect(matcher({ from: '{n}{n}', to: '{2}-{1}' })('12.5')).toBe('5-12.');
@@ -73,6 +78,14 @@ describe('Projektdatei', () => {
   it('eine kaputte Datei lässt das offene Projekt, seinen Verlauf und seinen Namen in Ruhe', () => {
     const p = new Project(new Docs(memoryShelf(), null), new History()), s = p.section(scene as never) as unknown as { edit(l: string, f: (d: { layers: object }) => void): void; data: { layers: object } }; s.edit('x', (d) => { d.layers = { a: { hidden: true } }; }); p.rename('Meins'); const before = JSON.stringify(p.toJSON()), id = p.id;
     for (const bad of [null, {}, { format: 2, sections: {} }, { format: 1, sections: { scene: 5 } }, JSON.parse('{"format":1,"sections":{"__proto__":{"x":1}}}')]) { expect(() => p.read(bad)).toThrow(); expect(() => p.use(bad)).toThrow(); expect([JSON.stringify(p.toJSON()), p.id, p.name]).toEqual([before, id, 'Meins']); }
+  });
+});
+
+describe('Rettung eines beschädigten Projekts', () => {
+  it('lässt nur geprüfte Abschnitte durch, nennt jeden beschädigten und ändert selbst nichts', () => {
+    const p = new Project(new Docs(memoryShelf(), null), new History()); for (const s of SHAPES) p.section(s as never); const before = JSON.stringify(p.toJSON()), heal = structuredClone(RICH) as Record<string, any>; heal.scene.scenes.woods.made.m0.size = [1e12, 1e12, 1e12]; heal.terrain = { scenes: { woods: { 'x,y': 5 } } }; heal.scripts = 'kaputt';
+    const { sections, faults } = p.sift({ ...heal, ...(JSON.parse('{"__proto__":{"böse":1}}') as object) }), evil = p.sift(JSON.parse('{"__proto__":{"böse":1}}')); expect(Object.keys(sections)).not.toContain('terrain'); expect(Object.keys(sections)).not.toContain('scripts'); expect(faults, 'Gelände, Skripte und der verbotene Name').toHaveLength(3); expect(faults.join()).toMatch(/Gelände.*Skripte/); expect((sections.scene as typeof heal).scenes.woods.made.m0.size).toEqual([500, 500, 500]);
+    expect(evil.faults).toHaveLength(1); expect(evil.sections).toEqual({}); expect(JSON.stringify(p.toJSON())).toBe(before); cleanProto(); for (const [id, d] of Object.entries(sections)) expect(SHAPES.find((s) => s.id === id)!.check(structuredClone(d)), id).toEqual(d);
   });
 });
 
@@ -92,6 +105,10 @@ describe('Aufzeichnung', () => {
   it('nimmt eine heile an und weist jede verbogene mit einer Meldung ab', () => {
     expect(Tape.fromFile(good()).ticks).toBe(0); const bend: ((f: Record<string, any>) => void)[] = [(f) => { f.ticks = 1e12; }, (f) => { f.ticks = LONGEST + 1; }, (f) => { f.ticks = -1; }, (f) => { f.ticks = 5; }, (f) => { f.inputs = [[1e12, 0, 0, 0, 0, 0, 0]]; f.ticks = 10; }, (f) => { f.prints = ''; }, (f) => { delete f.origin.hero; }, (f) => { f.origin.hero.id = 'x'; }, (f) => { f.origin.spec = {}; }, (f) => { f.origin.start = 5; }, (f) => { f.origin.base = { t: 1e9, file: {} }; }];
     for (const b of bend) { const f = good(); b(f); expect(() => Tape.fromFile(f), String(b)).toThrow(/unbrauchbar/); }
+  });
+  it('prüft Eingriffe von Hand und Schalter und begrenzt ihre Zahl', () => {
+    const f = good(), sim = { graph: { root: [0], nodes: [] }, nav: {} }, evil = { on: ['god', 5, { x: 1 }], held: [['power', 9], ['power', 'x'], [1, 2], 'x'], muted: 'alles', befehl: 'project.new' }; f.origin.mode = evil; f.patches = [{ t: 1, sim: null }, { t: 0.5, sim }, { t: 1, sim: { graph: {} } }, { t: 1, sim, mode: evil }, ...Array.from({ length: 5000 }, () => ({ t: 2, sim }))];
+    const t = Tape.fromFile(f), clean = { on: ['god'], held: [['power', 9]], muted: [] }; expect(t.origin.mode).toEqual(clean); expect(t.patches).toHaveLength(PATCHES); expect(t.patches[0]).toEqual({ t: 1, sim, mode: clean });
   });
   it('lässt kaputte Einzelteile weg', () => { const f = good(); f.tools = [null, 5, { t: 1 }, { t: 1, id: 'player.heal', args: 'x' }, { t: 1, id: 'player.heal', args: [] }]; f.orders = [{ t: 1 }, { t: 1, c: { cmd: 'ping' } }]; f.frames = [{ t: 1, a: ['x'] }, { t: 1, a: [1, 2, 3, 4, 5] }]; f.events = [{ t: 1, k: 'gibtsnicht' }]; const t = Tape.fromFile(f); expect([t.tools.length, t.orders.length, t.frames.length, t.events.length]).toEqual([1, 1, 1, 0]); });
 });

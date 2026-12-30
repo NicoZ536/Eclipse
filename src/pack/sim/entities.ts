@@ -1,3 +1,4 @@
+import { under } from './scene/worth';
 import type { CompanionDef, EnemyDef, RegionDef, SummonDef } from '../../contracts/defs';
 import type { Element, EnemyId } from '../../contracts/ids';
 import type { World } from '../../sim/World';
@@ -33,7 +34,7 @@ export default { shape, mount: ({ registry }) => {
       for (const [id, p] of Object.entries(data.tweaks)) { const d = find(id); if (!d) continue; if (!usual.has(d)) usual.set(d, structuredClone(d)); wear(d, p); }
       if (world) for (const a of [...world.state.actors]) {
         const d = find(a.defId); if (a.kind === 'player') continue; if (!d) { world.removeActor(a.id); continue; } const was = before.get(a.defId), now = values(d); if (!was) continue; const k = (v: keyof Values) => (was[v] > 0 ? now[v] / was[v] : 1);
-        if (k('hp') !== 1) { const share = a.hp / a.stats.maxHp; a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k('hp'))); a.hp = a.stats.maxHp * share; } a.stats.power *= k('power'); a.stats.armor *= k('armor'); a.stats.moveSpeed = was.speed > 0 ? a.stats.moveSpeed * k('speed') : was.speed === now.speed ? a.stats.moveSpeed : now.speed; a.scale *= k('scale'); a.maxPoise *= k('poise'); a.poise = Math.min(a.poise * k('poise'), a.maxPoise); if (a.name === called.get(a.defId)) a.name = d.name;
+        /* Eigene Werte eines Spawnpunkts gelten weiter, die der Art darunter ändern sich */ under(a, () => { if (k('hp') !== 1) { const share = a.hp / a.stats.maxHp; a.stats.maxHp = Math.max(1, Math.round(a.stats.maxHp * k('hp'))); a.hp = a.stats.maxHp * share; } a.stats.power *= k('power'); a.stats.armor *= k('armor'); a.stats.moveSpeed = was.speed > 0 ? a.stats.moveSpeed * k('speed') : was.speed === now.speed ? a.stats.moveSpeed : now.speed; a.scale *= k('scale'); a.maxPoise *= k('poise'); a.poise = Math.min(a.poise * k('poise'), a.maxPoise); if (a.name === called.get(a.defId)) a.name = d.name; });
       }
       if (lost.length) throw new Error(lost.join(' '));
     },

@@ -36,7 +36,7 @@ Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.
 Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche), Licht (Punkt, Scheinwerfer, Richtung), Kamera, Auslöser, Kollisionskörper, Spawnpunkt, Klangquelle, Partikel, Pfad mit Wegpunkten.
 
 - Ein **Auslöser** reagiert auf Betreten, Verlassen oder Aufenthalt und kann eine Meldung zeigen, einen Spawnpunkt starten, ein Tor bewegen, heilen, verletzen, versetzen, einen Klang spielen, auf eine Kamera umschalten und das Bild erschüttern.
-- Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Stufe, Elite, Wellen und Pause. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
+- Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Level, Elite, Wellen und Pause. Unter *Werte* bekommen seine Gegner eigenes Leben, eigenen Schaden, Tempo und Rüstung; geleert gilt wieder die Art samt Level, Schwierigkeit und Gruppengröße. Änderungen wirken sofort, auch bei angehaltenem Spiel. Ein Klick auf den Gegner im Bild wählt den Spawnpunkt, denn nur dessen Werte bleiben; *Seine Figur wählen* führt zur lebenden Figur. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
 - Beide lassen sich im Inspektor von Hand auslösen und zurücksetzen.
 
 ### Benutzbares und Tore
@@ -78,6 +78,7 @@ Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Bod
 | `src/pack/sim/scene/work.ts` | Urfassung der Karte, Neuaufbau der geänderten, Wege und Körper verwerfen |
 | `src/pack/sim/scene/place.ts` | trägt Änderungen in die Karte ein |
 | `src/pack/sim/scene/bodies.ts`, `play.ts` | Kollisionskörper; Auslöser, Spawnpunkte, Streife |
+| `src/pack/sim/scene/worth.ts` | eigene Werte der Gegner eines Spawnpunkts |
 | `src/pack/sim/scene/things.ts`, `fights.ts` | Benutzbares bauen, mit der laufenden Welt abgleichen, Schalter, Schlüssel und Personen; eigene Begegnungen |
 | `src/pack/sim/scene/rooms.ts`, `yard.ts`, `blank.ts` | Räume, Durchgänge und Tore mit den Bausteinen des Kartenbaus auf einer fertigen Karte; Werkbank dafür; leere Karte |
 | `src/pack/sim/terrain.ts`, `src/pack/view/environment.ts` | Zellen; Farbwelt |

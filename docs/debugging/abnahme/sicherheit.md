@@ -93,4 +93,67 @@ Der Bau des Editors verändert keine Datei des Spiels (Prüfsummen verglichen). 
 - `tests/editor.*` 307, `tests/pack.*` 156, `tests/server.*` 114 grün; 3 übersprungen (`server.webserver` braucht einen installierten Webserver, der hier fehlt).
 - Mehrspieler, Menü und Kollision 223, Figurenmaterial und Beschworene 173 grün. Der vollständige Figurenblock (82 Dateien) lief nach 20 Minuten in die Zeitgrenze, bis dahin 624 bestandene Tests und kein Fehler; der Rest davon ist hier nicht gelaufen.
 - `e2e/editor-zugang.mjs` 16 von 16, `e2e/editor-trennung.mjs` 12 von 12 Schritten. Ein früherer Durchgang des Trennungslaufs lief beim Laden der Zuflucht in die Zeitgrenze, während nebenher gebaut wurde; er trat danach nicht wieder auf.
-- Nach dem Einmischen aller sechs Abnahmen erneut: Typprüfung und Bau ohne Fehler, Editor 329, Paket und Entwicklerzugang grün; die neuen Eingriffe in den Spielkern durchgesehen. Die Browserläufe und Messungen stammen vom Stand davor.
+
+## Nachprüfung auf dem gemeinsamen Stand (c97fa4af)
+
+Alle Läufe wiederholt: Zugang 16 von 16, Trennung 13 von 13 Schritten, Editor, Inhaltspaket und Entwicklerzugang 513 Tests grün, Typprüfung und Bau ohne Fehler. Die Lastmessung stammt vom Stand vor der Zusammenführung.
+
+**Aufzeichnungen (K3):** Die Befehlssperre hält. Eine echte Aufnahme, um `project.new`, `project.save`, `state.delete`, `save.reset` und `editor.leave` ergänzt, löscht und ersetzt beim Abspielen nichts. Neu ist der Eingriff von Hand (`patches`), der einen ganzen Weltstand aus der Datei trägt. Daran zwei Funde, behoben:
+
+| Nr. | Was möglich war | Jetzt |
+|---|---|---|
+| 12 | Ein beschädigter Eingriff baute die Welt halb um, und die Wiedergabe lief darauf weiter. | Zurück zum letzten Haltepunkt, die Wiedergabe endet mit Zeitpunkt und Grund. |
+| 13 | Die Schalter einer Aufnahme (`mode`) kamen ungeprüft aus der Datei, die Zahl der Eingriffe war beim Einlesen unbegrenzt. | Nur Listen der erwarteten Art und bekannte Namen, höchstens 200 Eingriffe. |
+
+**Skripte (K4):** Eigene Animationen, Schlösser und Bereiche führen nur Vorhandenes aus; Verweise laufen über feste Tabellen, kein Weg zu Editor-Befehlen.
+
+| Nr. | Was möglich war | Jetzt |
+|---|---|---|
+| 14 | Der Animationsname `own:constructor` traf eine eingebaute Eigenschaft und warf bei jedem Aufruf einen Fehler. | Nur eigene Einträge zählen. |
+
+Nebenbei gesehen, fremder Bereich: Im Fenster „Testzustände“ ist der Knopf „Laden“ in schmaler Spalte (rund 250 px) links abgeschnitten.
+
+## Zweite Nachprüfung (d708fca4 samt K1 bis deb95aca)
+
+Zugang 16 von 16, Trennung 13 von 13; Editor, Inhaltspaket und Server 646 Tests grün, 3 übersprungen (Webserver fehlt hier). Typprüfung und Bau ohne Fehler. Die Last ist nicht neu gemessen.
+
+- **Eigene Werte an Spawnpunkten (K1):** Leben, Schaden, Tempo und Rüstung werden beim Einlesen und noch einmal beim Anwenden begrenzt (10 Mio., 100.000, 40 m/s, 100.000). Unendlich, Listen und Objekte lehnt die Prüfung ab, Text zählt nicht. Mit 24 Gegnern, 50 Wellen und unsinnigen Werten läuft die Welt weiter. Kein Fund.
+- **Rettung beschädigter Projekte (K3):** `Project.sift` prüft jeden Abschnitt einzeln mit derselben Prüfung wie der Import, nennt jeden beschädigten und lässt ihn weg. Von selbst ersetzt es nichts; „Ganz übernehmen“ läuft noch einmal durch die volle Prüfung. Abschnitte, die diese Fassung nicht kennt, bleiben wie bisher ungeprüft liegen und werden nirgends angewendet. Kein Fund.
+- **Zusammenführung:** Beide Seiten hatten den Abbruch bei beschädigten Eingriffen gelöst. Behalten ist die Fassung, die zum letzten Haltepunkt zurückkehrt.
+
+## Generalprobe: Tag der Freischaltung
+
+Lauf `e2e/editor-freischaltung.mjs`, 18 von 18 Schritten. Ausgangspunkt war Fassung 82 (`d47bddfc`), selbst gebaut und gestartet, mit zwei Konten und einem Spielstand; ihre Datenbank hat Schema 4. Die neue Fassung lief auf einer Kopie davon.
+
+Auf dem Server, in dieser Reihenfolge:
+
+```
+eclipse status                      # Schema 4, Zahl der Konten merken
+eclipse aktualisieren <Paket>       # sichert, probt auf der Sicherung, schaltet um
+eclipse status                      # Schema 4, gleiche Zahl der Konten
+eclipse entwickler                  # „Entwicklerrolle nicht vergeben.“
+eclipse entwickler an               # „Entwicklerrolle vergeben.“
+```
+
+Dann am Computer: Spiel neu laden, als `NicoZ536` anmelden, „Debugging-Modus“ im Hauptmenü wählen, etwas ändern, Strg+S, Namen vergeben, Seite neu laden. Das Projekt ist wieder da.
+
+Schließen, jederzeit:
+
+```
+eclipse entwickler aus              # „Entwicklerrolle nicht vergeben.“
+```
+
+| Beobachtet | Ergebnis |
+|---|---|
+| Probe auf der Sicherung | „Schema 4 · 2 Konten“, keine Umstellung der Datenbank nötig |
+| Anmelden über die Oberfläche in einem frischen Browser | geht mit dem alten Passwort, Spielstand Zeichen für Zeichen gleich |
+| Vor der Freigabe | kein Menüpunkt, alle Adressen 404 |
+| Nach der Freigabe | Der Menüpunkt erscheint **erst nach dem Neuladen** der Spielseite |
+| Nach `aus` | Schnittstelle sofort zu, auch im offenen Editor; Seite 404, Menüpunkt fort, Spielstand gleich |
+| Erneut `an` | Das Projekt ist noch da |
+
+Gibt es das Konto noch nicht, meldet `eclipse entwickler`, dass es fehlt: erst im Spiel registrieren, dann freigeben.
+
+**Nicht geprobt:** Der Lauf ruft das Werkzeug hinter `eclipse` direkt auf (`node dist-server/steuerung.mjs …`). Das Umschalten durch `eclipse aktualisieren` selbst braucht systemd und lief hier nicht; nachgestellt sind Sicherung, Probe, Anhalten, Kopie und Neustart.
+
+Wiederholen: Fassung 82 in einen eigenen Ordner auschecken, dort `npx vite build` und `npm run server:build`, hier `npm run build && npm run server:build`, dann `node e2e/editor-freischaltung.mjs <Ordner>`.

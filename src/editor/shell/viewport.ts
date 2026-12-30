@@ -14,6 +14,7 @@ export const SIZES: Record<string, { label: string; w: number; h: number } | nul
 export class Viewport {
   size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, keys: new Set() }; private zoom = 1; private wasFree = false;
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
+  /** Objekt, das ein Treffer im Bild meint; setzt der Szenen-Editor */ stands: (ref: string) => string = (ref) => ref;
   constructor(private ctx: Ctx) {
     const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
     // Auf einer anderen Karte stünde die freie Kamera irgendwo im Fels: Sie beginnt dort neu beim Helden. Dieselbe Szene von vorn lässt sie stehen.
@@ -65,7 +66,7 @@ export class Viewport {
     }
     if (e.type === 'pointerup' || e.type === 'pointercancel') {
       if (p.button !== d.button && e.type === 'pointerup') return; const { tool, moved, button } = d; d.button = -1; d.tool = null; d.keys.clear(); if (tool) { if (e.type === 'pointerup') tool.up?.(p); else tool.cancel?.(); return; } if (moved || e.type === 'pointercancel') return;
-      const hit = button === 0 || button === 2 ? v.pick(p.x, p.y) : null, sel = this.ctx.selection; if (button === 0) { if (p.shift || p.ctrl) { if (hit) sel.toggle(hit.ref); } else sel.set(hit?.ref ?? null); } else if (button === 2) { if (hit && !sel.has(hit.ref)) sel.set(hit.ref); const r = this.ctx.game.frame.getBoundingClientRect(); this.onMenu?.({ x: r.left + p.x * this.zoom, y: r.top + p.y * this.zoom, ref: hit?.ref ?? null, ground: p.ground }); }
+      const got = button === 0 || button === 2 ? v.pick(p.x, p.y) : null, hit = got && { ref: this.stands(got.ref) }, sel = this.ctx.selection; if (button === 0) { if (p.shift || p.ctrl) { if (hit) sel.toggle(hit.ref); } else sel.set(hit?.ref ?? null); } else if (button === 2) { if (hit && !sel.has(hit.ref)) sel.set(hit.ref); const r = this.ctx.game.frame.getBoundingClientRect(); this.onMenu?.({ x: r.left + p.x * this.zoom, y: r.top + p.y * this.zoom, ref: hit?.ref ?? null, ground: p.ground }); }
     }
   }
   /** Mitte der Auswahl, sonst die Stelle am Boden in der Bildmitte */
