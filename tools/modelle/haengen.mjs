@@ -33,15 +33,17 @@ export function clothOf(d, { tone, but, box, on, off = LIMBS }) {
   return spots;
 }
 
-/** Entfernt Innenlagen: Dreiecke, die zur Körpermitte blicken und auf deren Rückseite binnen `reach` eine Außenlage liegt */
+/** Entfernt Innenlagen: Dreiecke, die zur Körpermitte blicken und auf deren Rückseite binnen `reach` eine Außenlage liegt, auch schräg daneben */
 function oneLayer(d, spots, reach) {
   const P = d.position, corner = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a, b) => a.map((x, k) => x - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let gone = 0;
-  d.lists = d.lists.map((T) => {
+  d.lists = d.lists.map((T, level) => {
+    const near = level ? reach * 2.5 : reach; // in den gröberen Netzen liegen die Lagen weiter auseinander
     const faces = Array.from({ length: T.length / 3 }, (_, t) => { const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], [a, b, c] = v.map(corner), e = sub(b, a), g = sub(c, a), n = cross(e, g), l = Math.hypot(...n) || 1, mid = a.map((x, k) => (x + b[k] + c[k]) / 3); return { a, e, g, mid, n: n.map((x) => x / l), cloth: v.every((q) => spots.has(d.place[q])) }; });
     const outward = (q) => q.n[0] * q.mid[0] + q.n[2] * q.mid[2] > 0, outer = faces.filter((q) => q.cloth && outward(q));
     const doubled = (q) => outer.some((o) => {
-      if (dot(o.n, q.n) > -0.3) return false; const dir = q.n.map((x) => -x), h = cross(dir, o.g), det = dot(o.e, h); if (Math.abs(det) < 1e-12) return false;
-      const w = sub(q.mid, o.a), u = dot(w, h) / det; if (u < -0.02 || u > 1.02) return false; const r = cross(w, o.e), v = dot(dir, r) / det; if (v < -0.02 || u + v > 1.02) return false; const t = dot(o.g, r) / det; return t > -0.004 && t < reach;
+      if (dot(o.n, q.n) > -0.3) return false; if ([o.a, o.mid, o.a.map((x, k) => x + o.e[k]), o.a.map((x, k) => x + o.g[k])].some((p) => Math.hypot(...sub(p, q.mid)) < near)) return true; // am Rand trifft der Strahl keine Außenlage mehr
+      const dir = q.n.map((x) => -x), h = cross(dir, o.g), det = dot(o.e, h); if (Math.abs(det) < 1e-12) return false;
+      const w = sub(q.mid, o.a), u = dot(w, h) / det; if (u < -0.02 || u > 1.02) return false; const r = cross(w, o.e), v = dot(dir, r) / det; if (v < -0.02 || u + v > 1.02) return false; const t = dot(o.g, r) / det; return t > -0.004 && t < near;
     });
     const keep = faces.map((q) => !(q.cloth && !outward(q) && doubled(q))); gone += keep.filter((k) => !k).length; return T.filter((_, i) => keep[Math.floor(i / 3)]);
   });

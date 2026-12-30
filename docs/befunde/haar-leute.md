@@ -72,17 +72,19 @@ Jetzt hängt bei 59 Figuren wieder, was sichtbar hängt. Vier behalten starre Kl
 - **Bilder:** jede geänderte Figur in Ruhe, Lauf, Hieb und Sturz von vorn, beiden Seiten und hinten. Gesprächsfiguren zusätzlich im feinen Netz beim Gehen. `anchor_hauler`, `fog_singer`, `ash_shaman` und `shadeling` in acht Einzelbildern beim Anhalten: Bart, Zopf und Mähne eilen nach und kommen zur Ruhe.
 - **Durchstoßen:** `node tools/modelle/ketten.mjs --stoss <name>` misst, wie viel vom Bein durch den Stoff kommt. Bei den meisten weniger als vorher, etwa `rime_walker`, `lost`, `lure_fisher` und `npc_merchant`. Bei Maera stach die Robe schon früher am Saum durch den Umhang, das ist behoben.
 - **Nachgang von hinten und von der Seite** (Blick 3,3 und 1,6 in Lauf und Hieb, dazu die Ruhehaltung von vier Seiten). Drei Ursachen für Beine und dunkle Flecken im Rock, alle in `haengen.mjs` behoben:
-  - **Doppelter Stoff** (`sheet`): Umhang und Mantel von `c_arcanist` hatten eine Innenlage 1 cm unter der Außenlage. Beim Schwingen klappte sie als dunkles Vieleck hindurch. Jetzt gibt es eine Lage, der `rueckseiten.mjs` überall eine Rückseite gibt (`WHOLE`). Nur bei dieser Figur; die übrigen behalten ihr Futter.
+  - **Doppelter Stoff** (`sheet`): Umhang und Mantel von `c_arcanist` hatten eine Innenlage 1 cm unter der Außenlage. Beim Schwingen klappte sie als dunkles Vieleck hindurch. Jetzt gibt es eine Lage, der `rueckseiten.mjs` überall eine Rückseite gibt (`WHOLE`). Nur bei dieser Figur; die übrigen behalten ihr Futter. Ihr Pferdeschwanz schwingt aus, stellt sich aber nicht mehr über den Kopf (`lift`).
   - **Geschlossene Röcke** (`core`): Viele Röcke haben unten einen Deckel. Nahe der Mitte zerrten gegenüberliegende Bahnen an ihm. Der Anteil der Ketten läuft dort jetzt aus.
   - **Zu schmale Beine** (`legs`): Der Stoff wich den Beinen zu knapp aus.
   - Durchstoßende Beinpunkte im Mittel, vorher und nachher: `npc_maera` 28 und 6 %, `ash_shaman` 10 und 3 %, `npc_greta` 9 und 2 %, `npc_lore` 5 und 0,3 %, `shutter_guard` 5 und 2 %, `wall_listener` 4 und 0,4 %, `mirror_bearer` 6 und 3 %.
 - **Fehler im Werkzeug `rueckseiten.mjs`:** Seit die Dreiecke für die Grafikkarte umgeordnet werden (`figures/core/order.ts`), setzte es Rückseiten an falsche Dreiecke. Es rechnet jetzt wieder in Baufolge (`madeOrder` in `innenseiten.ts` und `durchsicht.ts`). Wer das Werkzeug zwischen beiden Ständen benutzt hat, sollte die betroffenen Figuren neu rechnen; der Durchblicktest ist für alle grün.
+- **Licht auf Innenseiten:** Rückseiten offener Schalen bekamen im Figurenshader eine Koronakante wie eine Außenseite; am Saum von `c_arcanist` leuchteten deshalb gelbe Flecken. Das betraf alle Innenseiten aus Modelldateien, auch die der Ausrüstung. Sie sind jetzt gekennzeichnet (`INSIDE` in `core/material.ts`) und davon ausgenommen. Dauertest: `tests/figures.innenlicht.test.ts`.
 - **Tests:** alle Dateien `tests/figures.*` und `tests/modelle.*`, dazu `tests/laden.test.ts` nach `npm run build`. Kein Test abgeschwächt, keine Paketgrenze angehoben. Neu: `tests/figures.ketten.leute.test.ts`.
 - **Bildnisse:** 47 neu gezeichnet.
 - Größte Spieldatei der Runde: `npc_frauke` mit gut 149 kB, unter der Grenze von 150 kB. Jede Figur bleibt unter 128 Knochen.
 
 ## Offen
 
+- `c_arcanist`: Im schweren Hieb schneidet das untere Ende des Stabs den Rock. Die Schlaghaltung gehört nicht nur dieser Figur und blieb deshalb unverändert.
 - `film_linn` hat dunkle Hautflächen zwischen Ärmeln und Rumpf, sobald sie die Arme abspreizt. Sie stammen aus der Vorlage und waren schon vorher da.
 - Bei kurzen Kitteln und Schürzen (`npc_talla`, `sol_hook`, `npc_brannoc`, `c_hunter`) liegt das Knie in tiefen Schritten weiter knapp vor dem Stoff.
 - Die Darsteller des Films sind einzeln geprüft, nicht im fertigen Filmablauf.
