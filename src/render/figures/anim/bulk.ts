@@ -4,12 +4,12 @@ import { B } from '../core/rig';
 
 export interface Bulk { /** umhüllende Kapsel dessen, was jede Hand hält: Anfang, Ende und Halbmesser entlang +Z (m) */ spanR?: Float64Array; spanL?: Float64Array; /** Held, Begleiter oder Bewohner: Rüstung und Röcke zählen voll, und ihr Gerät liegt mit seiner ganzen Breite auf dem Boden */ folk?: boolean; /** Mitte des Kopfs im Raum seines Knochens */ x: number; y: number; z: number; /** Halbmesser samt halber Armdicke; 0 = kein Kopf */ r: number; /** was eine große Hand über den Arm hinausragt */ fist: number; /** so weit ragt die rechte Waffe hinter die Hand (m) */ tail: number; /** halbe Breite ihres Kopfs: so hoch ruht sie liegend auf */ wide: number;
   /** Leib als Kapseln (erster und letzter Knochen, Halbmesser), damit weder Hand noch Waffe hindurchgehen; fehlt bei Helden, Begleitern und Bewohnern */ body?: Float64Array;
-  /** äußerste Punkte dessen, was die Hand hält, gemessen vom Griff (x, y, z) */ ends: { R: Float64Array; L: Float64Array } }
+  /** äußerste Punkte dessen, was die Hand hält, gemessen vom Griff (x, y, z) */ ends: { R: Float64Array; L: Float64Array }; /** dasselbe rundum und fein, erst bei Bedarf ermittelt: für Sperriges, das flach liegen soll (flat.ts) */ hull?(right: boolean): Float64Array }
 const known = new WeakMap<object, Bulk>();
 export function bulkOf(m: FigureModel): Bulk {
   const g = m.geometry; let o = known.get(g); if (o) return o; o = { x: 0, y: 0, z: 0, r: 0, fist: 0, tail: 0, wide: 0, ends: { R: new Float64Array(0), L: new Float64Array(0) } }; known.set(g, o);
   const P = g.getAttribute('position')?.array, J = g.getAttribute('skinIndex')?.array, w = g.getAttribute('skinIndex')?.itemSize ?? 1, rest = m.rig.pos; if (!P || !J || m.rig.kind === 'quad') return o;
-  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; o.spanR = spanOf(o.ends.R); o.spanL = spanOf(o.ends.L); if (!m.key.startsWith('film_')) { o.folk = /^(npc_|c_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key); o.body = capsulesOf(P, J, w, rest, m.opts?.skirt ?? 0, o.folk, m.key.startsWith('npc_') ? 0.75 : 0.6); }
+  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; { const fine: Partial<Record<'R' | 'L', Float64Array>> = {}; o.hull = (right) => (fine[right ? 'R' : 'L'] ??= endsOf(P, J, w, m, right ? B.wpnR : B.wpnL, false, ROUND_WAYS)); } o.spanR = spanOf(o.ends.R); o.spanL = spanOf(o.ends.L); if (!m.key.startsWith('film_')) { o.folk = /^(npc_|c_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key); o.body = capsulesOf(P, J, w, rest, m.opts?.skirt ?? 0, o.folk, m.key.startsWith('npc_') ? 0.75 : 0.6); }
   const ax: number[][] = [[], [], []], side: number[] = [], hand: number[] = []; let back = 0;
   for (let i = 0, n = P.length / 3; i < n; i++) { const b = J[i * w]!; if (b === B.head) for (let k = 0; k < 3; k++) ax[k]!.push(P[i * 3 + k]! - rest[b * 3 + k]!); else if (b === B.handL) hand.push(Math.hypot(P[i * 3]! - rest[b * 3]!, P[i * 3 + 1]! - rest[b * 3 + 1]!, P[i * 3 + 2]! - rest[b * 3 + 2]!)); else if (b === B.wpnR) { const z = P[i * 3 + 2]! - rest[b * 3 + 2]!; back = Math.min(back, z); if (z > 0.2) side.push(Math.max(Math.abs(P[i * 3]! - rest[b * 3]!), Math.abs(P[i * 3 + 1]! - rest[b * 3 + 1]!))); } }
   if (hand.length) { hand.sort((a, b) => a - b); o.fist = Math.max(0, hand[Math.floor(hand.length * 0.7)]! * 0.7 - (0.04 * (m.rig.body.armU + m.rig.body.armL)) / 0.56); }
@@ -20,10 +20,11 @@ export function bulkOf(m: FigureModel): Bulk {
 
 /** Richtungen, in denen ein Gegenstand am weitesten reichen kann */
 const WAYS = [[0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0], [1, 0, 0], [-1, 0, 0], [0.6, 0.6, 0.5], [-0.6, 0.6, 0.5], [0.6, -0.6, 0.5], [-0.6, -0.6, 0.5]] as const;
-function endsOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, m: FigureModel, bone: number, alone = false): Float64Array {
+const ROUND_WAYS = [-1, -0.45, -0.15, 0, 0.15, 0.45, 1].flatMap((z) => Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 6), Math.sin((i * Math.PI) / 6), z] as const));
+function endsOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, m: FigureModel, bone: number, alone = false, ways: readonly (readonly [number, number, number])[] = WAYS): Float64Array {
   const { pos: rest, parent, chains } = m.rig, height = m.height, on = new Set([bone]); if (!alone) parent.forEach((p, i) => { if (on.has(p) && !chains.some((c) => i >= c.first && i < c.first + c.count)) on.add(i); }); // starre Teile zählen mit, Ketten und Tücher hängen frei
-  const best = WAYS.map(() => ({ d: alone ? 0 : 0.05 * height, i: -1 })), at = (i: number, k: number) => P[i * 3 + k]! - rest[bone * 3 + k]!;
-  for (let i = 0, n = P.length / 3; i < n; i++) if (on.has(J[i * w]!)) WAYS.forEach((v, k) => { const d = at(i, 0) * v[0] + at(i, 1) * v[1] + at(i, 2) * v[2]; if (d > best[k]!.d) best[k] = { d, i }; });
+  const best = ways.map(() => ({ d: alone ? 0 : 0.05 * height, i: -1 })), at = (i: number, k: number) => P[i * 3 + k]! - rest[bone * 3 + k]!;
+  for (let i = 0, n = P.length / 3; i < n; i++) if (on.has(J[i * w]!)) ways.forEach((v, k) => { const d = at(i, 0) * v[0] + at(i, 1) * v[1] + at(i, 2) * v[2]; if (d > best[k]!.d) best[k] = { d, i }; });
   return Float64Array.from([...new Set(best.map((b) => b.i))].filter((i) => i >= 0).flatMap((i) => [at(i, 0), at(i, 1), at(i, 2)]));
 }
 export interface Hanging { bone: number; points: Float64Array }

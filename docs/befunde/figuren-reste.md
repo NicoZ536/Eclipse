@@ -67,7 +67,7 @@ Nebenfund: Der Schritt `entspannen` hatte bei rund 30 Figuren die Knochenanteile
 | cave_bat | Flügelansatz riss von den Schultern | gleitender Übergang Leib–Flügel (`root`, `span`) | Ruhe, Lauf, Hieb | – |
 | lamp_moth | – | keine Änderung | Messung findet kein loses Teil, der Pelz ist geschlossen; die hellen Stellen sind Kantenlicht | gegenstandslos |
 | Handschuhe mit Schwebeteilen | abgerissene Splitter | an 22 Handschuh- und Armstücken Splitter bis 16 Dreiecke entfernt, Gepäckzeichen neu gerechnet | Messung vorher/nachher | größere Innenteile bleiben, sie sitzen getragen an |
-| w_soulstaff_wreath im Sturz | dicker Dornenkopf | keine Änderung | gemessen 9–12 cm in Bein und Gewand (Grenze des Tests 16, im Rumpf 10); andere Seelenstäbe 6–9 cm | siehe unten |
+| w_soulstaff_wreath im Sturz | dicker Dornenkopf | keine Änderung | gemessen 9–12 cm in Bein und Gewand (Grenze des Tests 16, im Rumpf 10); andere Seelenstäbe 6–9 cm | siehe „Nachtrag“ |
 | Sprengmeisterin, Doppelbrille | zweite Brille für Phase 2 lag über der ersten | nur noch eine Brille; ihre Gläser glühen in Phase 2 | Bild beider Phasen | – |
 
 ## Eigene Durchsicht
@@ -88,15 +88,18 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 
 - `nachbessern.mjs`: `--lider`, dazu die Felder `dotted`, `bite`/`corner`, `thin`, `shift`, `berth`, `root`/`span`, `grip`, `inset`, `stray`, `footing` (jeweils am Werkzeug beschrieben).
 - `lidweg.mjs [name …] [--messen]`: Lidweg gezeichneter Gesichter; nach jedem neuen Zeichnen der Augen und nach `rueckseiten.mjs` aufrufen.
-- `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, belfry_warden, npc_veyra; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
+- `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, belfry_warden; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
 - `figures.html`: `focus=augen` und `ort=x,y,z` für Nahaufnahmen.
 
 ## Offen
 
-- **w_soulstaff_wreath:** Im Sturz berührt der Dornenkopf Bein und Gewand innerhalb der Testgrenze. Je nach Zufallswert lag er am Ende einmal 26 cm tief im Boden. Das betrifft die Sturzbewegung aller langen Stäbe, nicht dieses Modell.
 - **lodge_warden und belfry_warden, grobe Stufen:** Ärmel und Rücken hängen unter Umhang und Rückenplatte zusammen. Getrennt klaffte dort ein Loch, daher unverändert; aus der Spielentfernung nicht zu sehen.
 - **film_linn im Lauf:** An Rock und Haarspitzen bleiben kleine schwarze Ecken der Umrisshülle. Im Film liegt sie nur, dort sind Arme und Taille frei.
-- **npc_veyra:** hat dieselben Stege in den groben Stufen (Spiel- und Nahdatei). Auftragsgemäß nicht angefasst; nach der Bearbeitung `npc_veyra` aus `KEEP` nehmen und `node tools/modelle/stege.mjs npc_veyra` aufrufen.
+
+## Nachtrag vor Fassung 86
+
+- **npc_veyra:** Stege getrennt (4 in der Spieldatei, 42 in der Nahdatei), danach Rückseiten geprüft.
+- **Lange Stäbe im Sturz:** Betroffen waren fast alle, nicht nur w_soulstaff_wreath. Gemessen wie im Spiel (Sturz 1,2 s) steckten Köpfe im Fallen bis 32 cm, im Liegen bis 26 cm im Boden: Kopf und Ende wippten sich an der niedrigen Hand fest. Jetzt rollt der Stab flach, und die Hand liegt nötigenfalls höher auf ihm (`anim/flat.ts`). Höchstwert danach 3,8 cm. `tests/figures.liegen.test.ts` misst jeden Stab.
 
 ## Prüfungen
 
