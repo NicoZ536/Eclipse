@@ -190,5 +190,5 @@ export default { id: 'scripting', title: 'Visuelle Skripte', setup(ctx) {
     view.onVisible((on) => { attach(); if (on) { if (!current()) drawStart(); status(); } }); view.onResize((w) => { box.classList.toggle('narrow', w < 620); }); view.tidy.add(game.on('world', () => { if (!current() && view.visible) drawStart(); attach(); })); view.tidy.add(game.bus.on('ready', () => show()));
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && placing) { placing = null; attach(); drawBar(); e.stopPropagation(); } }; addEventListener('keydown', esc, true); view.tidy.add(() => removeEventListener('keydown', esc, true)); focus = (id, node) => { open = id; show(); if (node) g.pick([node], true); }; show(); return { show, attach, stepped };
   }
-  return { commands, panels: [{ id: 'scripting', title: 'Visuelle Skripte', icon: 'script', group: 'logic', home: 'bottom', min: { w: 320, h: 160 }, mount(host, view) { ui = surface(host, view); } }] };
+  return { commands, panels: [{ id: 'scripting', title: 'Visuelle Skripte', icon: 'script', group: 'logic', home: 'bottom', min: { w: 280, h: 160 }, mount(host, view) { ui = surface(host, view); } }] };
 } } satisfies EditorModule;

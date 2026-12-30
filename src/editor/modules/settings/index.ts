@@ -136,5 +136,5 @@ export default { id: 'settings', title: 'Projekt', setup(ctx) {
     { id: 'project.snapshot', title: 'Stand festhalten', group: 'Projekt', key: 'Ctrl+Alt+S', args: [{ name: 'name', type: 'string', optional: true }], run: async (name?: string) => { const n = name || (await dialogs.prompt({ title: 'Stand festhalten', label: 'Name', value: `Stand vom ${when.format(Date.now())}`, ok: 'Festhalten' })); if (n) { await snapshot(n, false); dialogs.toast(`„${n}“ festgehalten`, 'good'); } } },
     { id: 'project.exportPack', title: 'Inhaltspaket sichern', group: 'Projekt', run: exportPack }, { id: 'project.startScene', title: 'Startszene starten', group: 'Projekt', when: () => !!startScene(), run: () => game.start(startScene()!) },
     { id: 'settings.keys', title: 'Tastenkürzel ändern', group: 'Editor', run: () => show('keys') },
-  ], panels: [{ id: 'settings', title: 'Projekt', icon: 'settings', group: 'project', home: 'center', min: { w: 320, h: 200 }, mount }] };
+  ], panels: [{ id: 'settings', title: 'Projekt', icon: 'settings', group: 'project', home: 'center', min: { w: 280, h: 200 }, mount }] };
 } } satisfies EditorModule;
