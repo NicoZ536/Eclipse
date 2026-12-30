@@ -1,0 +1,80 @@
+# Animation und Cutscene (Paket E2)
+
+Zwei Fenster und eine gemeinsame Zeitleiste. Beide arbeiten am laufenden Spiel und speichern nur Abweichungen im Projekt. Einstieg: Menü „Fenster“ oder die Anordnung „Animation und Film“.
+
+## Animation Editor
+
+**Was es gibt**
+- Alle Bewegungen aller Figuren mit Suche: Fortbewegung, Fähigkeiten, Grundschläge, Zustände, Gesten, jeweils mit allen Fassungen.
+- Ansehen auf einer leeren Bühne oder an einer Figur der Szene: Tempo, Schleife, Einzelbild, Spulen, drehbare Kamera.
+- Bewegungen des Spiels verändern (Abweichung) oder in Schlüsselbilder umwandeln. Eigene Clips für Figuren, Objekte der Karte und die Spielkamera.
+- Position, Drehung, Größe, Farbe, Deckkraft, Sichtbarkeit, Bildwinkel und Neigung; Ereignisse für Klang, Schritt, Schlag, Effekt und Notiz; sieben Übergänge samt Bézier-Griffen.
+- Anlegen, duplizieren, umbenennen, löschen, spiegeln, auf andere Figuren übertragen, als Datei sichern und laden.
+
+**Bedienung kurz**
+1. Links eine Bewegung anklicken: Sie läuft sofort.
+2. Im Bild an einem Gelenk ziehen. Hände und Füße ziehen Arm oder Bein mit, `R` dreht, `V` verschiebt.
+3. `K` setzt einen Schlüssel, `C` zeigt Kurven, `B` blendet die Knochen ein und aus.
+
+## Cutscene Editor
+
+**Was es gibt**
+- Alle 21 Filme des Spiels öffnen und ändern, eigene Filme von einer leeren Bühne oder als Kopie anlegen.
+- Spuren: Einstellungen, Kamerafahrt, Erschütterung, Stimme, Untertitel mit Sprecher, Geräusche, Klangbett, Musik, drei Blenden, vier Lichtregler, Lichtstimmung, Partikel, Figuren und Objekte mit eigenen Unterspuren.
+- Schneiden, umstellen, überblenden, Tempo und Beginn einer Einstellung ändern. Was dahinter liegt, rückt mit.
+- Einstellungen aus jedem anderen Film einfügen. Kulisse, Darsteller und Spiel kommen mit.
+- Figuren, Kulissenteile und Lampen hinzufügen; vorhandene Darsteller und Teile des Schauplatzes verschieben, drehen, vergrößern, ausblenden oder mit einem eigenen Clip bewegen.
+- Quer- und Hochformat getrennt bearbeiten; das Hochformat lässt sich ableiten.
+- „Im Spiel“ zeigt den Film im echten Ablauf mit Ton, Balken und Überspringen.
+
+**Bedienung kurz**
+1. Links einen Film anklicken. `Leertaste` spielt, Klick auf die Achse springt.
+2. Freie Kamera (`C`): Die Fahrt steht als Linie im Bild. Goldene Kameras und blaue Blickpunkte lassen sich ziehen, mit `Umschalt` waagerecht.
+3. Mit der rechten Maustaste umsehen, mit WASD fliegen, dann „Ansicht übernehmen“ (`K`).
+4. `S` schneidet am Abspielkopf. Doppelklick oder das Plus einer Spur legt etwas an, Rechtsklick zeigt mehr.
+5. Weg einer Figur: `K`, an eine andere Zeit gehen, Figur verschieben. Gehen und Laufen kommen von selbst.
+
+**Einsatz im Spiel** (eigene Filme): nur auf Zuruf, beim Betreten eines Gebiets, an einer Stelle, nach dem Sieg, nach einem anderen Film oder statt eines Films des Spiels. Veränderte Filme laufen an ihrer bisherigen Stelle.
+
+## Zeitleiste (`src/editor/ui/timeline.ts`)
+
+Für alle Module nutzbar: Schlüssel und Blöcke, Gruppen, Gummiband, Einrasten, Strecken, Kopieren, Alt-Ziehen zum Verdoppeln, Marken, Ziehen von außen. Sie zeigt nur und meldet; Daten und Verlauf gehören dem Aufrufer. Rechnung: `timemath.ts`, Kurven: `curves.ts`, Übergänge: `src/pack/shape/keys.ts`.
+
+## Aufbau
+
+| Teil | Aufgabe |
+| --- | --- |
+| `src/pack/shape/clips.ts`, `cutscenes.ts` | Form und Prüfung der Daten, Zusammensetzen und Vergleichen mit dem Original |
+| `src/pack/view/clips.ts`, `cutscenes.ts` | Anwendung im Spiel |
+| `src/pack/motion/clips.ts` | Clips zwischen gelöster Haltung und Stoff: Haar und Umhang schwingen weiter |
+| `src/pack/motion/subject.ts` | führt eine Figur reproduzierbar durch jede Bewegung |
+| `src/pack/motion/reels.ts` | veränderte Drehbücher, Kamerafahrten, Schauplätze und Überblendungen im echten Filmsystem |
+| `src/pack/motion/troupe.ts`, `grounds.ts` | zusätzliche Darsteller, Licht, Partikel; leere Bühnen |
+| `src/pack/motion/cues.ts` | Auslöser eigener Filme |
+| `src/editor/modules/{animation,cutscene}` | `model.ts` reine Rechnung, `editor.ts` Zustand, `panel.ts` Fenster, `game.ts` Spielteil |
+
+Die Anwendung hängt sich zur Laufzeit an `RiggedFigure`, `ChainSim`, `FilmScene`, `SCRIPTS` und `SETS` und nimmt sich wieder heraus, sobald keine Clips oder Filme mehr da sind. Der Spielcode selbst ist unverändert, das normale Spiel lädt nichts davon.
+
+## Projektabschnitte
+
+- `clips`: `clips` (Kennung → Clip mit Ziel, Uhr, Spuren, Ereignissen) und `names` (eigene Namen vorhandener Bewegungen).
+- `cutscenes`: `films` (Kennung → Film). Bei Filmen des Spiels stehen nur geänderte Listen, Kamerafahrten je Einstellung und Blenden je Farbe. Eigene Filme beginnen mit `x_` und sind vollständig.
+
+## Kuschel und Gizmo
+
+Ihnen stößt nichts zu. `forbidden` und `forbiddenRole` weisen Treffer, Fallen, Verschwinden, Umfärben, Schrumpfen, Umkippen und tiefe Stürze ab: beim Bearbeiten, beim Laden von Dateien und noch einmal beim Abspielen, auch für die Kater, die ein Schauplatz selbst zeigt, und unter jedem Namen.
+
+## Grenzen
+
+- Filme spielen in den Kulissen des Filmsystems oder auf den leeren Bühnen, nicht in der laufenden Karte.
+- Das feine Spiel vorhandener Darsteller (Hände, Mienen) steht im Programm. Es lässt sich verschieben, zeitlich versetzen und mit Clips überlagern, aber nicht in Schlüsselbilder zerlegen.
+- Manche Schauplätze stellen Getragenes für sich hin, etwa Reesas Laterne. Es ist dann ein eigenes Kulissenteil und wird einzeln verschoben.
+- Je Farbe gibt es eine Blende, insgesamt drei: So viele zeigt das Filmsystem.
+- Eigene Auslöser ruhen in gemeinsamen Missionen, denn dort hält kein Film die Welt an.
+- Stimmen, Geräusche und Musik kommen aus dem Bestand des Spiels. Ton läuft nur bei Tempo 1.
+- Kamerafahrten im Film sind immer weich, wie im Filmsystem; hart wird es mit einem Schnitt.
+
+## Geprüft
+
+- Reine Rechnung und Anwendung: `tests/editor.timeline`, `editor.animation`, `editor.cutscene`, `pack.clips`, `pack.cutscenes`.
+- Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|einsatz]`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.
