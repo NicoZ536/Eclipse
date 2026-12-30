@@ -16,7 +16,9 @@ const ok = (was, wahr, mehr = '') => { if (wahr) { gut++; console.log('  ✓', w
 const warte = (ms) => p.waitForTimeout(ms), js = (f, ...a) => p.evaluate(f, ...a), bild = async (n) => { if (ordner) await p.screenshot({ path: `${ordner}/${n}.png` }); };
 const bis = async (f, arg, ms = 20000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
 const feld = (id) => p.locator(`[data-panel="${id}"]`), dialog = p.locator('dialog'), abschnitt = (id) => js((id) => window.__editor.project.toJSON().sections[id] ?? {}, id);
-const lauf = async (name, f) => { if (teile.length && !teile.includes(name)) return; console.log(name); const t = Date.now(); try { await f(); } catch (e) { pannen.push(`${name}: ${e.message.slice(0, 300)}`); console.log('  ✗', e.message.slice(0, 300)); await bild(`panne-${name}`); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`); };
+/** Jeder Abschnitt beginnt aufgeräumt: kein Dialog offen, leeres Projekt, Fenster am Platz. Sonst griffe er in Filme und Fenster des vorigen. */
+const frisch = () => js(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); const e = window.__editor; e.project.create(); e.history.clear(); return e.commands.run('window.reset'); });
+const lauf = async (name, f) => { if (teile.length && !teile.includes(name)) return; console.log(name); const t = Date.now(); try { await frisch(); await f(); } catch (e) { pannen.push(`${name}: ${e.message.slice(0, 300)}`); console.log('  ✗', e.message.slice(0, 300)); await bild(`panne-${name}`); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`); };
 const oeffne = async () => { await p.goto(RUHIG); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60000 }); };
 
 /** Menü oben bis zum Eintrag durchgehen */
