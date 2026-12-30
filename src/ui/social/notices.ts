@@ -20,11 +20,17 @@ import { SOCIAL, type Busy, type PartyState } from '../../contracts/social';
 /** So lange nimmt ein frischer Hinweis nichts an: Ein Tipp, der gerade der Welt galt, soll nichts beantworten. */ const CALM_MS = 450;
 const MOST = 2;
 /** Ring, der mit der Frist abläuft */ const dial = () => h('span.soc-ring', { html: progressRing() });
-interface Card { key: string; look: string; el: HTMLElement; until: number; span: number; born: number; ring: HTMLElement | null }
+interface Card { key: string; look: string; el: HTMLElement; until: number; span: number; born: number; ring: HTMLElement | null; /** Frist vorbei und schon gemeldet */ over?: true }
 
 const ARRIVES: readonly string[] = ['formed', 'joined', 'entered', 'back'];
 /** Ein Klang je Änderung; Ankunft geht vor. */
 export const crewCue = (events: readonly CrewEvent[]) => (events.some((e) => ARRIVES.includes(e.kind)) ? 'ui_join' : events.some((e) => e.kind !== 'lead') ? 'ui_leave' : null);
+
+/**
+ * Ist gerade eine Frist abgelaufen? Jede Karte meldet das genau ein Mal: Die Wartetafel des Aufbruchs bleibt nach ihrer Frist noch stehen, bis der Server antwortet.
+ * Meldete sie sich jedes Mal, riefen Zeichnen und Nachsehen einander endlos auf, und die Seite stünde still.
+ */
+export function justOver(cards: readonly Pick<Card, 'until' | 'over'>[], now: number): boolean { let news = false; for (const c of cards) if (c.until <= now && !c.over) { (c as Card).over = true; news = true; } return news; }
 
 export class Notices {
   readonly layer = h('div.layer.layer-soc'); private box = h('div.soc-notices', { role: 'region', 'aria-label': 'Hinweise der Gruppe' }); private live = h('p.soc-live', { role: 'status', 'aria-live': 'polite' }); private cards: Card[] = []; private was: PartyState | null; private timer = 0;
@@ -56,7 +62,7 @@ export class Notices {
     for (const f of fresh) { const again = was.get(f.key), { el, ring, say } = f.make(), c: Card = { key: f.key, look: f.look ?? '', el, ring, until: f.until, span: f.span, born: again?.born ?? performance.now() }; el.classList.toggle('again', !!again); el.addEventListener('click', (e) => { if (performance.now() - c.born < CALM_MS) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); this.cards.push(c); if (this.live.textContent !== say) this.live.textContent = say; if (f.until !== Infinity && !again && !f.key.startsWith('muster')) this.ui.audio.ui(f.key.startsWith('embark') ? 'ui_ready' : 'ui_invite'); }
     const els = keep.map((k) => this.cards.find((c) => c.key === k.key)!.el); if (els.length !== this.box.childElementCount || els.some((e, i) => this.box.children[i] !== e)) this.box.replaceChildren(...els); this.ui.root.classList.toggle('noted', keep.length > 0); this.ui.root.classList.toggle('noted-2', keep.length > 1); this.tick(); clearInterval(this.timer); if (this.cards.some((c) => c.until !== Infinity)) this.timer = window.setInterval(() => this.tick(), 250);
   }
-  private tick() { this.occupied(!!this.ui.app.social.embark); const now = serverNow(this.ui.app.social); let over = false; for (const c of this.cards) { if (c.until === Infinity) continue; const left = (c.until - now) / 1000; over ||= left <= 0; c.ring?.style.setProperty('--f', String(Math.max(0, Math.min(1, left / c.span)))); const sec = c.el.querySelector('.soc-sec'); if (sec) sec.textContent = String(secondsLeft(c.until, now)); } if (over) queueMicrotask(() => this.sync()); }
+  private tick() { this.occupied(!!this.ui.app.social.embark); const now = serverNow(this.ui.app.social); for (const c of this.cards) { if (c.until === Infinity) continue; const left = (c.until - now) / 1000; c.ring?.style.setProperty('--f', String(Math.max(0, Math.min(1, left / c.span)))); const sec = c.el.querySelector('.soc-sec'); if (sec) sec.textContent = String(secondsLeft(c.until, now)); } if (justOver(this.cards, now)) queueMicrotask(() => this.sync()); }
 
   private card(glyph: string, title: string, sub: string, acts: (HTMLElement | null)[], timed: boolean, /** gesprochen, falls anders als gezeigt */ spoken = `${title}. ${sub}`, /** Dieselbe Frage steht auch im Fenster „Freunde“: Dort läge die Karte über ihr */ listed = true) {
     const ring = timed ? dial() : null;
