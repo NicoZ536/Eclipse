@@ -86,3 +86,11 @@ Der Bau des Editors verändert keine Datei des Spiels (Prüfsummen verglichen). 
 - **Shadertext in fremden Projekten:** Ein Shader kann die Grafikkarte auslasten, und das lässt sich vorab nicht erkennen. Der Browser bricht ihn ab; er erreicht weder Netz noch Speicher. Fremde Projekte mit Shadern vor dem Einspielen ansehen.
 - **Fremde Prüfungen und Aufzeichnungen** dürfen weiterhin Werte im Projekt ändern, die sich mit Rückgängig zurücknehmen lassen (etwa `balance.set`).
 - **Kennung des Telefons, öffentlicher Quelltext, Besitz des Passworts:** wie in `SICHERHEIT.md` beschrieben.
+
+## Prüfungen zum Abschluss
+
+- `tsc --noEmit` und `npm run build`: ohne Fehler.
+- `tests/editor.*` 307, `tests/pack.*` 156, `tests/server.*` 114 grün; 3 übersprungen (`server.webserver` braucht einen installierten Webserver, der hier fehlt).
+- Mehrspieler, Menü und Kollision 223, Figurenmaterial und Beschworene 173 grün. Der vollständige Figurenblock (82 Dateien) lief nach 20 Minuten in die Zeitgrenze, bis dahin 624 bestandene Tests und kein Fehler; der Rest davon ist hier nicht gelaufen.
+- `e2e/editor-zugang.mjs` 16 von 16, `e2e/editor-trennung.mjs` 12 von 12 Schritten. Ein früherer Durchgang des Trennungslaufs lief beim Laden der Zuflucht in die Zeitgrenze, während nebenher gebaut wurde; er trat danach nicht wieder auf.
+- Nach dem Einmischen aller sechs Abnahmen erneut: Typprüfung und Bau ohne Fehler, Editor 329, Paket und Entwicklerzugang grün; die neuen Eingriffe in den Spielkern durchgesehen. Die Browserläufe und Messungen stammen vom Stand davor.
