@@ -46,6 +46,15 @@ export const quantile = (sorted: readonly number[], p: number): number => { if (
 const ascending = (l: readonly number[]) => [...l].sort((a, b) => a - b);
 /** Tiefwert: Bilder je Sekunde, gerechnet aus dem Mittel des langsamsten Anteils der Bilder */
 export function lowFps(gaps: readonly number[], share: number): number { if (gaps.length < 1 / share / 2) return NaN; const l = ascending(gaps), n = Math.max(1, Math.round(l.length * share)); return 1000 / mean(l.slice(-n)); }
+/**
+ * Prüft, ob der Browser beim JS-Speicher laufende Werte nennt. Teilt sich die Seite ihren Prozess mit anderen, friert Chrome die Zahl für etwa 20 Minuten ein und rundet sie grob:
+ * Sie sähe aus wie gemessen und wäre es nicht. Darum zählt sie erst, wenn sie sich zum ersten Mal bewegt hat; ein laufendes Spiel belegt ständig neuen Speicher.
+ */
+export class HeapSense {
+  private first = NaN; private reads = 0; live = false;
+  read(mb: number): number { if (!Number.isFinite(mb)) return NaN; this.reads++; if (Number.isNaN(this.first)) this.first = mb; else if (mb !== this.first) this.live = true; return this.live ? mb : NaN; }
+  get why(): string { return this.live ? '' : !this.reads ? 'Nur Chrome und Edge nennen den JS-Speicher.' : this.reads < 8 ? 'Wartet auf den zweiten Messwert.' : 'Der Browser hält diesen Wert an, statt ihn laufend zu messen. Ein Neustart von Chrome oder Edge ohne Startoptionen hilft; genaue Werte gibt es immer mit „--enable-precise-memory-info“.'; }
+}
 export interface Summary { frames: number; seconds: number; fps: { now: number; min: number; avg: number; max: number; low1: number; low01: number }; gap: { avg: number; p50: number; p95: number; p99: number; max: number }; game: { avg: number; p95: number; max: number }; editor: number; wait: number; gpu: number; gpuP95: number; calls: { avg: number; max: number }; tris: { avg: number; max: number }; heap: { from: number; to: number; max: number }; sections: Record<SectionKey, { avg: number; p95: number; max: number }>; hitches: number; /** Anteil der Bilder über den Grenzwerten */ over: { calls: number; tris: number; gap: number } }
 export interface Limits { calls: number; tris: number; /** ms je Bild */ gap: number }
 /** Vorgabe für das iPhone (docs/WORKPACKAGES.md): höchstens 150 Zeichenaufrufe und 250.000 Dreiecke; dazu 30 Bilder je Sekunde als unterste Grenze */
