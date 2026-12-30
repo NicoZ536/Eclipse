@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Motion } from '../../../pack/motion/clips';
 import { type FoundPart, partsOf } from '../../../pack/motion/parts/find';
-import { modelOfFigure } from '../../../pack/motion/parts/models';
+import { modelOf, modelOfFigure } from '../../../pack/motion/parts/models';
 import { type Frame, against, frame, nearRel, toRel } from '../../../pack/motion/parts/frame';
 import type { PartRig } from '../../../pack/motion/parts/play';
 import type { Hand, Hold, PartKey, PartTrack, Rel } from '../../../pack/shape/parts';
@@ -27,7 +27,7 @@ export interface PartsPart extends PartsShelf {
   attach(t: Target | null): void; readonly target: Target | null; readonly found: readonly FoundPart[]; readonly model: string; /** … samt dem, was ein Held trägt */ readonly modelKey: string; readonly chosen: string | null; choose(id: string | null): void; tool: PartTool; on(fn: (n: PartsNews) => void): () => void; readonly hover: string | null;
   /** letzte Änderung aus dem Bild */ readonly edits: { rel: Rel; phase: 'begin' | 'live' | 'end' | 'cancel' };
   /** jetzige Lage gegen einen Halt */ rel(id: string, h: Hold): Rel | null; /** passende Lage in der Faust oder am Boden */ snug(id: string, how: 'fist' | 'stick' | 'lay', hand?: Hand): Rel | null; /** Lage der Hand am Teil, wenn sie es hier anfasst */ grip(id: string, hand: Hand): { p: Rel['p']; r: Rel['r'] } | null; /** Hände, die das Teil gerade halten, sonst die nächste */ holding(id: string): Hand[]; hands(): Hand[];
-  picture(id: string): string | null; /** Abstand, um den eine folgende Hand ihr Teil verfehlt (m) */ missed(): number; place(id: string): { x: number; y: number } | null; refresh(): void; /** Knochen, an denen etwas hängen kann */ bones(): string[]; /** Sitz des Anfassers in der Ruhelage */ pivot(id: string): [number, number, number]; readonly dragging: boolean;
+  picture(id: string): string | null; /** Abstand, um den eine folgende Hand ihr Teil verfehlt (m) */ missed(): number; place(id: string): { x: number; y: number } | null; refresh(): void; /** Knochen, an denen etwas hängen kann */ bones(): string[]; /** Sitz des Anfassers in der Ruhelage */ pivot(id: string): [number, number, number]; readonly dragging: boolean; /** So passt ein fremdes Modell an die Stelle dieses Teils; ohne Teil in die Hand */ fitFor(id: string | null, from: string): Promise<Rel>;
 }
 const ALL = ['x', 'y', 'z'] as const, SHAPES: Record<PartTool, GripShape> = { pos: { move: ALL, turn: [], size: 'none', free: 'view' }, rot: { move: [], turn: ALL, size: 'none' }, size: { move: [], turn: [], size: 'uniform' } }, UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion();
 /** So tief (m) steckt eine Spitze im Boden, so weit neigt sie sich (rad) */ const DEEP = 0.1, LEAN = 0.1, /** Abstand vom Leib (m), in dem ein Teil in den Boden kommt: weit genug für die Füße, nah genug für die Hand */ OUT = 0.34;
@@ -95,6 +95,11 @@ export default (kit: Kit): PartsPart => {
     hands() { const f = fig(); return f && f.S.rig.kind === 'biped' && f.S.rig.index.has('handR') ? ['R', 'L'] : []; }, picture(id) { const r = rigOf(); return r ? touch.picture(r, id) : null; }, missed() { const m = rigOf()?.missed ?? {}; return Math.max(0, m.R ?? 0, m.L ?? 0); },
     place(id) { const w = rigOf()?.worldOf(id); if (!w) return null; const s = kit.view.project(w.p.x, w.p.y, w.p.z); return s.visible ? { x: s.x, y: s.y } : null; }, refresh() { /* rechnet der Besitzer */ tell('shape'); }, bones() { const f = fig(); return f ? f.S.rig.names : []; },
     pivot(id) { const r = rigOf(), p = r?.found.parts[r.index(id)], f = fig(); return !p ? [0, 0, 0] : p.way === 'bone' ? (f!.S.rest[f!.S.rig.id(p.bone)]!.toArray() as [number, number, number]) : p.at; },
+    async fitFor(id, from) {
+      const g = await modelOf(from); g.computeBoundingBox(); const b = g.boundingBox!, size = b.getSize(new THREE.Vector3()), long = Math.max(size.x, size.y, size.z, 1e-3), f = fig(), p = id === null ? null : rigOf()?.found.parts[rigOf()!.index(id)], own = p ? Math.max(...p.hi.map((x, i) => x - p.lo[i]!)) : (f?.model.height ?? 1.8) * 0.45, cut = (x: number) => Math.round(x * 1e4) / 1e4; /* Was zu groß ist, schrumpft auf das Maß des Teils; Kleineres bleibt, wie es ist */ const s = Math.max(0.02, cut(Math.min(1, own / long)));
+      if (!p || p.kind === 'weapon') { /* Ausrüstung und Dinge stehen aufrecht, eine Waffe zeigt nach vorn; Teile anderer Figuren liegen schon richtig */ const held = from.startsWith('figure:'), gear = from.startsWith('item:'); return { p: held || gear ? [0, 0, 0] : [cut((-(b.min.x + b.max.x) / 2) * s), cut(((b.min.z + b.max.z) / 2) * s), cut(-b.min.y * s)], r: held ? [0, 0, 0] : [90, 0, 0], s: gear || held ? 1 : s }; }
+      const c = b.getCenter(new THREE.Vector3()).multiplyScalar(s); return { p: p.at.map((x, i) => cut((p.lo[i]! + p.hi[i]!) / 2 - x - c.getComponent(i))) as Rel['p'], r: [0, 0, 0], s };
+    },
     async shelfOf(id) { const m = await modelOfFigure(id), l = partsOf(m).parts.filter((p) => p.kind !== 'piece' || p.area >= 0.03), names = nameParts(m.key, l); return l.map((p) => ({ id: p.id, name: names.get(p.id)! })); },
   };
   return part;

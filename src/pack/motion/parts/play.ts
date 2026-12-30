@@ -23,13 +23,13 @@ export interface Placed { part: FoundPart; /** jetzige Lage im Raum der Figur */
 
 export class PartRig {
   readonly found: Parted; private states = new Map<string, State>(); private dress: Dress; private laid = new Map<string, Placed>(); /** Figur einer anderen Rolle des Films */ other: (who: string) => { fig: RiggedFigure; rig: PartRig } | null = () => null;
-  private look: FigureParts | null = null; private looks: Course = { id: 'looks', tracks: [], t: 0, w: 1 }; private kids = new Map<number, number[]>();
+  private look: FigureParts | null = null; /** Teile, die ein anderes Modell zeigen */ private swaps: string[] = []; private looks: Course = { id: 'looks', tracks: [], t: 0, w: 1 }; private kids = new Map<number, number[]>();
   constructor(readonly fig: RiggedFigure) { this.found = partsOf(fig.model); this.dress = new Dress(fig, this.found); }
   /** Hat das Modell inzwischen andere Netze oder ein anderes Skelett? */ get stale() { return partsOf(this.fig.model) !== this.found; }
   index(id: string) { return findPart(this.found, id); }
   /** Teile, die eine Rolle spielen, seit der Editor sie anfasst: Sie werden gelöst, auch wenn sie noch an ihrem Platz sind */ readonly wanted = new Set<string>();
   /** dauerhafte Änderungen */
-  setLook(l: FigureParts | null) { if (l === this.look) return; this.look = l; this.looks = { id: 'looks', tracks: Object.entries(l?.looks ?? {}).map(([id, x]) => trackOfLook(id, x)), t: 0, w: 1 }; for (const k of [...this.states.keys()]) if (k.startsWith('looks|')) this.states.delete(k); }
+  setLook(l: FigureParts | null) { if (l === this.look) return; this.look = l; this.looks = { id: 'looks', tracks: Object.entries(l?.looks ?? {}).map(([id, x]) => trackOfLook(id, x)).filter(isMoving), t: 0, w: 1 }; this.swaps = Object.keys(l?.looks ?? {}).filter((id) => l!.looks[id]!.swap); for (const k of [...this.states.keys()]) if (k.startsWith('looks|')) this.states.delete(k); }
   /** von vorn: Kein Wechsel hat bisher stattgefunden */ reset(source?: string) { for (const k of [...this.states.keys()]) if (!source || k.startsWith(`${source}|`)) this.states.delete(k); }
   /** Lage eines Teils, wie sie gerade gilt */ at(id: string): Placed | null { const i = this.index(id); return i < 0 ? this.laid.get(id) ?? null : this.laid.get(this.found.parts[i]!.id) ?? null; }
 
@@ -121,11 +121,11 @@ export class PartRig {
     const { S } = this.fig, i = S.rig.id(part.bone), was = this.boneFrame(i), size = hidden ? 1e-4 : now.s; if (!hidden && alike(was, now)) return; const by = now.q.clone().multiply(q.copy(was.q).invert()), k = size / (was.s || 1e-6);
     S.p[i]!.copy(now.p); S.q[i]!.copy(now.q); S.s[i] = size; for (const n of this.under(i)) { S.p[n]!.sub(was.p).multiplyScalar(k).applyQuaternion(by).add(now.p); S.q[n]!.premultiply(by); S.s[n] = S.s[n]! * k; }
   }
-  /** Hat diese Figur gerade etwas zu tun? */ private needs(l: readonly Course[]) { return this.wanted.size > 0 || l.some((c) => c.tracks.some(isMoving)) || !!this.look && Object.keys(this.look.extras).length > 0; }
+  /** Hat diese Figur gerade etwas zu tun? */ private needs(l: readonly Course[]) { return this.wanted.size > 0 || l.some((c) => c.tracks.some(isMoving)) || this.swaps.length > 0 || !!this.look && Object.keys(this.look.extras).length > 0; }
   /** nach allen Bewegungen, vor Stoff und Haar */
   run(L: Local, courses: readonly Course[], dt: number): void {
     const all = this.looks.tracks.length ? [this.looks, ...courses] : courses; this.done.clear(); this.busy.clear(); this.laid.clear(); this.lead.clear(); this.list = all; delete this.missed.R; delete this.missed.L; if (untouchable(this.fig.model.key)) return; if (!this.needs(all)) { this.dress.clear(); return; }
-    const ids = new Set<number>(); for (const c of all) for (const t of c.tracks) if (!t.mute) { const n = this.index(t.part); if (n >= 0) ids.add(n); } for (const id of this.wanted) { const n = this.index(id); if (n >= 0) ids.add(n); } if (this.look) for (const id of Object.keys(this.look.looks)) { const n = this.index(id); if (n >= 0) ids.add(n); }
+    const ids = new Set<number>(); for (const c of all) for (const t of c.tracks) if (!t.mute) { const n = this.index(t.part); if (n >= 0) ids.add(n); } for (const id of this.wanted) { const n = this.index(id); if (n >= 0) ids.add(n); } for (const id of this.swaps) { const n = this.index(id); if (n >= 0) ids.add(n); }
     // Zuerst, was die Hände führt; danach stehen die Arme, und der Rest hängt sich an sie
     const led = [...ids].filter((n) => all.some((c) => c.w > 0 && c.tracks.some((t) => !t.mute && this.index(t.part) === n && (['R', 'L'] as const).some((h) => handAt(t.part, t.keys, keyAt(t.keys, c.t), c.t, h))))); for (const n of led) this.place(n); this.grab(L, led.flatMap((n) => { const p = this.laid.get(this.found.parts[n]!.id)!; return this.goals(p.part, p.home, p.now, p.hands, this.lead.get(p.part.id) ?? {}); }));
     for (const n of ids) this.place(n); for (const n of ids) { const p = this.laid.get(this.found.parts[n]!.id)!; if (p.part.way === 'bone') this.carry(p.part, p.now, p.hidden || this.swapped(p.part.id)); }
