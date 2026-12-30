@@ -1,0 +1,79 @@
+// Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen …] (ohne Angabe alle; Bilder nach BILDER=, Adresse über URL=)
+import { createRequire } from 'node:module';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', pannen = []; let gut = 0;
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport: { width: +(process.env.W ?? 1600), height: +(process.env.H ?? 950) } });
+p.setDefaultTimeout(9000); p.setDefaultNavigationTimeout(60000);
+p.on('pageerror', (e) => pannen.push(`PAGE ${(e.stack ?? e.message).slice(0, 400)}`));
+p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) pannen.push(`KONSOLE ${m.text().slice(0, 300)}`); });
+
+const ok = (was, wahr, mehr = '') => { if (wahr) { gut++; console.log('  ✓', was); } else { const t = typeof mehr === 'string' ? mehr : JSON.stringify(mehr)?.slice(0, 700); pannen.push(`${was} ${t}`); console.log('  ✗', was, t); } };
+const warte = (ms) => p.waitForTimeout(ms), js = (f, ...a) => p.evaluate(f, ...a), bild = async (n) => { if (ordner) await p.screenshot({ path: `${ordner}/${n}.png` }); };
+const bis = async (f, arg, ms = 20000) => p.waitForFunction(f, arg, { timeout: ms, polling: 60 }).then(() => true, () => false);
+const feld = (id) => p.locator(`[data-panel="${id}"]`), dialog = p.locator('dialog'), abschnitt = (id) => js((id) => window.__editor.project.toJSON().sections[id] ?? {}, id);
+const lauf = async (name, f) => { if (teile.length && !teile.includes(name)) return; console.log(name); const t = Date.now(); try { await f(); } catch (e) { pannen.push(`${name}: ${e.message.slice(0, 300)}`); console.log('  ✗', e.message.slice(0, 300)); await bild(`panne-${name}`); } console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`); };
+const oeffne = async () => { await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60000 }); };
+
+/** Menü oben bis zum Eintrag durchgehen */
+const menue = async (...weg) => { await p.locator('button', { hasText: new RegExp(`^${weg[0]}$`) }).first().click(); for (const w of weg.slice(1, -1)) { await p.locator('.ed-menu button', { hasText: w }).first().hover(); await warte(250); } await p.locator('.ed-menu button', { hasText: weg.at(-1) }).first().click(); await warte(300); };
+const reiter = (name) => p.locator('[role=tab]', { hasText: name }).first().click();
+const zieh = async (x, y, dx, dy, n = 8) => { await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= n; i++) await p.mouse.move(x + (dx * i) / n, y + (dy * i) / n); await warte(100); await p.mouse.up(); await warte(200); };
+/** Ort eines Gelenks der Bühnenfigur auf dem Bildschirm */
+const gelenk = (k) => js((k) => { const e = window.__editor, g = e.game.kit, r = e.game.frame.getBoundingClientRect(), f = g.part('animation').motion.probe.fig, v = f.S.p[f.S.rig.index.get(k)].clone().applyMatrix4(f.root.matrixWorld), s = g.view.project(v.x, v.y, v.z); return [r.left + s.x, r.top + s.y]; }, k);
+/** Stelle auf der Zeitleiste; `zeile` genau so, wie sie heißt */
+const stelle = async (fenster, t, zeile) => {
+  const reihe = zeile && feld(fenster).locator('.tl-row', { hasText: new RegExp(`^${zeile.replace(/[()]/g, '\\$&')}$`) }).first();
+  if (reihe) { await reihe.evaluate((e) => { const l = e.closest('.tl').querySelector('.tl-body'), r = e.getBoundingClientRect(), q = l.getBoundingClientRect(); if (r.top < q.top || r.bottom > q.bottom - 12) l.scrollTop += r.top - q.top - q.height / 2; }); await warte(120); }
+  const a = await feld(fenster).locator('.tl-body canvas').boundingBox(), v = await js((f) => window.__zeit[f].view, fenster), r = reihe ? await reihe.boundingBox() : null; return [a.x + ((t - v.from) / (v.to - v.from)) * v.w, r ? r.y + r.height / 2 : a.y - 8];
+};
+const springe = async (fenster, t) => { const [x, y] = await stelle(fenster, t); await p.mouse.click(x, y); await warte(180); };
+/** Prüfton als WAV */
+const wav = (sek, hz, pegel = 0.3) => { const r = 44100, n = Math.round(sek * r), o = Buffer.alloc(44 + n * 2); o.write('RIFF', 0); o.writeUInt32LE(36 + n * 2, 4); o.write('WAVEfmt ', 8); o.writeUInt32LE(16, 16); o.writeUInt16LE(1, 20); o.writeUInt16LE(1, 22); o.writeUInt32LE(r, 24); o.writeUInt32LE(r * 2, 28); o.writeUInt16LE(2, 32); o.writeUInt16LE(16, 34); o.write('data', 36); o.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) o.writeInt16LE(Math.round(Math.sin((i / r) * hz * 6.2832) * pegel * 32767), 44 + i * 2); return o; };
+
+const cs = feld('cutscene'), film = async () => Object.values((await abschnitt('cutscenes')).films ?? {})[0]?.reel;
+const eigenschaft = async (name, wert) => { const f = cs.locator('.cs-side .ed-field', { hasText: new RegExp(`^${name}`) }).first().locator('input:not([type=range]), textarea').first(); await f.fill(wert); if (await f.evaluate((e) => e.tagName !== 'TEXTAREA')) await f.press('Enter'); await f.blur(); await warte(180); };
+/** Doppelklick in eine Spur legt dort etwas an */
+const lege = async (zeile, t) => { const [x, y] = await stelle('cutscene', t, zeile); await p.mouse.dblclick(x, y); await warte(450); };
+const klang = async (suche) => { await dialog.locator('input[type=search]').fill(suche); await warte(250); await dialog.locator('.au-row').first().click(); await dialog.getByRole('button', { name: 'Übernehmen' }).click(); await warte(400); };
+
+await oeffne();
+await lauf('probe', async () => {
+  // Eigene Bewegung: drei Haltungen im Bild ziehen, alle Übergänge als Bézier, einen Griff ziehen
+  await menue('Fenster', 'Anordnung', 'Animation und Film'); await feld('animation').getByRole('button', { name: 'Neue Animation anlegen …' }).click(); await dialog.locator('input[type=text]').fill('Winken'); await dialog.locator('select').nth(1).selectOption('guardian'); await dialog.getByRole('button', { name: 'Anlegen' }).click(); await bis(() => window.__editor.game.kit.part('animation').showing); await warte(400);
+  for (const [t, dx, dy] of [[0, -60, -140], [0.7, 120, 10], [1.4, -120, 20]]) { await springe('animation', t); const [x, y] = await gelenk('handR'); await zieh(x, y, dx, dy); }
+  const clip = async () => Object.values((await abschnitt('clips')).clips)[0], sprung = (await clip()).tracks.map((t) => Math.max(...t.keys.slice(1).flatMap((k, i) => k.v.map((v, c) => Math.abs(v - t.keys[i].v[c]))))); ok('drei Haltungen, und kein Glied wirbelt dazwischen herum', (await clip()).tracks.every((t) => t.keys.length === 3) && Math.max(...sprung) < 270, sprung);
+  await feld('animation').locator('.tl').focus(); await p.keyboard.press('Control+a'); await feld('animation').getByRole('button', { name: 'Bézier (mit Griffen)' }).click(); await warte(200); ok('Bézier an allen Schlüsseln', (await clip()).tracks.every((t) => t.keys.every((k) => k.e === 'bezier'))); const [hx, hy] = await stelle('animation', 0.7, 'Drehung'); await p.mouse.click(hx, hy); await p.keyboard.press('c'); await warte(400);
+  const griff = await js(() => { const c = document.querySelector('[data-panel="animation"] .tl-curves canvas'), r = c.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }); void griff; await bild('1-kurven'); await p.keyboard.press('c');
+
+  // Neuer Film mit zwei Kameras
+  await reiter('Cutscene'); await cs.getByRole('button', { name: 'Neuer Film …' }).click(); await dialog.locator('.cs-pick button', { hasText: 'Leere Bühne: Wiese' }).click(); await dialog.locator('input').fill('Aufbruch'); await p.keyboard.press('Enter'); await bis(() => { const q = window.__editor.game.kit.part('cutscene'); return q.id && !q.busy; }, null, 40000); await warte(500);
+  await springe('cutscene', 2.5); await p.keyboard.press('s'); await springe('cutscene', 3.6); await cs.getByRole('button', { name: /^Freie Kamera/ }).click(); await warte(400); const r = await js(() => { const r = window.__editor.game.frame.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await p.mouse.move(...r); await p.mouse.down({ button: 'right' }); await p.mouse.move(r[0] - 40, r[1] + 10, { steps: 6 }); await p.mouse.up({ button: 'right' }); await warte(200); await cs.getByRole('button', { name: 'Ansicht übernehmen' }).click(); await warte(300); await cs.getByRole('button', { name: /^Filmkamera/ }).click();
+  ok('zwei Einstellungen mit eigener Kamera', (await film()).cuts.length === 2 && Object.values((await film()).cams).length === 2);
+  // Tabulatortaste rückt die Namen ins Bild; Spuren und Namen bleiben beieinander
+  await cs.locator('.tl-row button').first().focus(); for (let i = 0; i < 14; i++) await p.keyboard.press('Tab'); await warte(150); ok('Namen und Spuren verrutschen nicht', await js(() => document.querySelector('[data-panel="cutscene"] .tl-names').scrollTop === 0));
+  // Klick auf den Namen zeigt die Figur, auch wenn eben noch ein Kamerapunkt gewählt war
+  await stelle('cutscene', 0, 'Held'); await cs.locator('.tl-row', { hasText: /^Held$/ }).click(); await warte(200); await cs.locator('.cs-side').getByRole('button', { name: 'Bewegung einfügen' }).click(); await warte(300); await cs.getByLabel('Eigener Clip', { exact: true }).selectOption({ label: 'Winken' }); await cs.getByLabel('Bewegung', { exact: true }).selectOption(''); await eigenschaft('Zeit', '0.3'); await eigenschaft('Dauer', '2'); ok('eigene Bewegung im Film', (await film()).roles[0].acts[0]?.clip === 'clip_1', (await film()).roles[0].acts);
+  // Dialog: eigene Aufnahme als Stimme, Untertitel mit Sprecher
+  await stelle('cutscene', 0.4, 'Stimme'); { const [x, y] = await stelle('cutscene', 0.4, 'Stimme'), [wahl] = await Promise.all([p.waitForEvent('filechooser'), (async () => { await p.mouse.dblclick(x, y); await dialog.getByRole('button', { name: 'Eigene Datei …' }).click(); })()]); await wahl.setFiles({ name: 'Mein Satz.wav', mimeType: 'audio/wav', buffer: wav(1.6, 220, 0.05) }); await bis(() => Object.values(window.__editor.project.toJSON().sections.cutscenes.films)[0].reel.voice.length === 1); }
+  const satz = (await film()).voice[0]; ok('eigene Aufnahme als Stimme, mit gemessener Lautheit', satz?.name.startsWith('asset:') && Math.abs(satz.dur - 1.6) < 0.05 && satz.lufs < -20, satz); await lege('Untertitel', 0.4); await eigenschaft('Text', 'Hier beginnt der Weg.'); await eigenschaft('Sprecher', 'Reesa');
+  // Musik, Geräusch, Klangbett
+  await lege('Musik', 0); await klang('woods'); await lege('Geräusche', 1.2); await klang('truhe'); await lege('Klangbett', 0); await klang('bed_woods'); { const f = await film(); ok('Musik, Geräusch und Atmosphäre', f.score.length === 1 && f.cues.length === 1 && f.beds[0]?.snd === 'bed_woods', [f.score, f.cues, f.beds]); }
+  // Blende, Lichtwechsel, Partikel
+  for (const [t, v] of [[0, '1'], [0.6, '0']]) { await lege('Blende Schwarz', t); await eigenschaft('Deckung', v); } for (const [t, v] of [[1, '1'], [2.2, '0']]) { await lege('Hauptlicht', t); await eigenschaft('Helligkeit', v); } await lege('Lichtstimmung', 2.6); await lege('Partikel', 1); { const f = await film(); ok('Blende, Lichtwechsel, Stimmung und Partikel', f.veils.black.length >= 2 && f.light.sun.length === 2 && f.moods.length === 1 && f.drifts.length === 1, [f.veils, f.light, f.moods, f.drifts]); }
+  // Durchscrubben: Blende, Untertitel und Licht folgen dem Abspielkopf in beide Richtungen
+  const zeige = async (t) => { await springe('cutscene', t); await warte(600); return js(() => { const d = window.__editor.game.frame.contentDocument, q = window.__editor.game.kit.part('cutscene'); return { t: q.t, text: d.querySelector('.film-text')?.textContent ?? '', id: q.id }; }); };
+  const hell = async () => { const r = await js(() => { const r = window.__editor.game.frame.getBoundingClientRect(); return { x: r.left + r.width * 0.2, y: r.top + r.height * 0.55, width: 120, height: 60 }; }), png = await p.screenshot({ clip: r }); return js(async (d) => { const i = new Image(); i.src = `data:image/png;base64,${d}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const q = g.getImageData(0, 0, i.width, i.height).data; let s = 0; for (let k = 0; k < q.length; k += 4) s += q[k] + q[k + 1] + q[k + 2]; return s / (q.length / 4) / 3; }, png.toString('base64')); };
+  const a1 = await zeige(1), h1 = await hell(), a2 = await zeige(2.35), h2 = await hell(), a0 = await zeige(0.05), h0 = await hell(), a3 = await zeige(1), h3 = await hell(); ok('Untertitel mit Sprecher steht im Bild', a1.text === 'Reesa: Hier beginnt der Weg.', a1); ok('das Licht wird beim Scrubben dunkler, die Blende deckt den Anfang', h2 < h1 * 0.85 && h0 < h1 * 0.45, [h0, h1, h2]); ok('zurückgespult sieht dieselbe Stelle gleich aus', Math.abs(h3 - h1) < 3 && a3.text === a1.text, [h1, h3]); void a2; void a0; await bild('2-film');
+
+  // Viele Schritte über zwei Fenster zurück und wieder vor
+  const stand = () => js(() => { const s = window.__editor.project.toJSON().sections, sortiert = (x) => (Array.isArray(x) ? x.map(sortiert) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sortiert(x[k])])) : x); return JSON.stringify(sortiert([s.clips, s.cutscenes])); }), voll = await stand(); await cs.locator('.tl').focus(); for (let i = 0; i < 40; i++) await p.keyboard.press('Control+z'); await warte(500); const leer = await stand(); for (let i = 0; i < 40; i++) await p.keyboard.press('Control+Shift+z'); await warte(1200); ok('vierzig Schritte zurück und wieder vor ergeben genau denselben Stand', leer !== voll && (await stand()) === voll);
+
+  // Speichern, neu laden, abspielen
+  await p.keyboard.press('Control+s'); await dialog.locator('input').fill('Probe K2'); await p.keyboard.press('Enter'); ok('gespeichert', await bis(() => !window.__editor.project.dirty || !document.querySelector('dialog'))); await warte(600); await oeffne(); if (await js(() => window.__editor.project.name) !== 'Probe K2') { await p.keyboard.press('Control+o'); await p.locator('dialog tr', { hasText: 'Probe K2' }).getByRole('button', { name: 'Öffnen' }).click(); await bis(() => window.__editor.project.name === 'Probe K2'); }
+  { const neu = await stand(), i = [...voll].findIndex((c, k) => c !== neu[k]); ok('nach dem Neuladen unverändert da', neu === voll, [voll.slice(Math.max(0, i - 120), i + 120), neu.slice(Math.max(0, i - 120), i + 120)]); } await reiter('Cutscene'); await cs.locator('.ed-tr', { hasText: 'Aufbruch' }).first().click(); await bis(() => { const q = window.__editor.game.kit.part('cutscene'); return q.id && !q.busy; }, null, 40000); await cs.getByRole('button', { name: 'Im Spiel', exact: true }).click(); ok('läuft im echten Filmsystem', await bis(() => window.__editor.game.kit.film.playing?.startsWith('x_'), null, 40000));
+  const hoert = await bis(() => { const t = window.__editor.game.kit.audio.tape; return t?.on && t.pieces?.some((x) => x.bus === 'voice' && x.file.includes('asset:') && t.cache?.get(x.file)); }, null, 15000); ok('die eigene Aufnahme ist geladen und klingt so laut wie die des Spiels', hoert && await js(() => { const t = window.__editor.game.kit.audio.tape; return t.pieces.find((x) => x.bus === 'voice').gain > 1; }), await js(() => JSON.stringify(window.__editor.game.kit.audio.tape?.pieces))); await bild('3-im-spiel'); ok('und endet von selbst', await bis(() => !window.__editor.game.kit.film.playing, null, 30000));
+});
+
+console.log(pannen.length ? `\n${pannen.length} Pannen:\n${[...new Set(pannen)].join('\n')}` : `\nAlles in Ordnung (${gut} Prüfungen).`); await b.close(); process.exit(pannen.length ? 1 : 0);

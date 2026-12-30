@@ -42,6 +42,7 @@ const scopes = new Map<HTMLElement, (e: KeyboardEvent) => boolean>();
 export function keyScope(el: HTMLElement, fn: (e: KeyboardEvent) => boolean): () => void { scopes.set(el, fn); return () => { scopes.delete(el); }; }
 if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => {
   const t = e.target as HTMLElement | null; if (!t?.closest || t.closest('input:not([type=checkbox]):not([type=range]), textarea, select, [contenteditable=true], .ed-menu, dialog') || document.querySelector('.ed-menu')) return;
+  /* Eingabe drückt den gewählten Knopf, Pfeile stellen den gewählten Regler: Beides gehört dem Bedienelement, nicht der Zeitleiste */ if (e.key === 'Enter' && t.closest('button, input')) return; if (t.closest('input[type=range]') && /^(Arrow|Home|End|Page)/.test(e.key)) return;
   for (const [el, fn] of scopes) if (el.isConnected && el.contains(t) && fn(e)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
 }, true);
 let clip: { data: unknown } | null = null;
