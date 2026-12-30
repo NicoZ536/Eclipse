@@ -63,7 +63,7 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | Ziehen | Anfasser folgen der Maus, Alt zieht zehnmal feiner, der Griff des Gewählten geht vor | fertig |
 | G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | in Arbeit |
 | G2 | Figuren im Film einzeln animieren | in Arbeit |
-| G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | in Arbeit |
+| G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | fertig, [werkstatt-g3.md](werkstatt-g3.md) |
 | G4 | Objektwerkstatt | in Arbeit |
 | G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
 | G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen | in Arbeit |
