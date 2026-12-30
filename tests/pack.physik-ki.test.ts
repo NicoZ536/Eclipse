@@ -13,6 +13,7 @@ import { shape as P, type PhysicsData } from '../src/pack/shape/physics';
 import { TEMPERS } from '../src/sim/ai/temper';
 import { allBodies } from '../src/sim/colliders';
 import * as registry from '../src/sim/registry';
+import { kill } from '../src/sim/combat/damage';
 import { RULES } from '../src/sim/rules';
 import { World, zeroStats } from '../src/sim/World';
 import { emptyMap } from './physik-ki.kit';
@@ -52,6 +53,13 @@ describe('Arten', () => {
   });
 });
 
+describe('Abgeleitete Bosse', () => {
+  it('kämpfen und fallen wie ihr Vorbild, ohne dessen Kennung zu tragen', () => {
+    const p = pack(), w = world(); p.enter(w); p.set('entities', E.check({ kinds: { x_hirsch: { base: 'hollow_stag', name: 'Junghirsch', hp: 500 }, x_rabe: { base: 'raven_hunter', name: 'Rabenbruder', hp: 500 } } }));
+    for (const id of ['x_hirsch', 'x_rabe']) { const a = w.spawnEnemy(id as never, w.map.spawn.x + 5, w.map.spawn.z); let casts = 0; for (let i = 0; i < 900; i++) { w.step(); casts += w.drain().filter((e) => e.type === 'cast' && e.actorId === a.id).length; } expect(casts, id).toBeGreaterThan(0); kill(w, a, w.players[0]!); expect(() => run(w, 700)).not.toThrow(); expect(w.actor(a.id), id).toBeUndefined(); }
+  });
+});
+
 describe('Verhalten', () => {
   const fight = (kinds: object, n = 900) => { const p = pack(), w = world(); p.enter(w); p.set('behaviour', B.check({ kinds })); const a = w.spawnEnemy('lost', w.map.spawn.x + 3, w.map.spawn.z), casts: string[] = []; a.stats.maxHp = a.hp = 1e6; for (let i = 0; i < n; i++) { w.step(); for (const e of w.drain()) if (e.type === 'cast' && e.actorId === a.id && e.phase === 'windup') casts.push(e.ability); } return { a, casts, w }; };
   it('Angriffslust, gesperrte und zusätzliche Fähigkeiten wirken', () => {
@@ -67,6 +75,10 @@ describe('Physik', () => {
   it('Reibung, Masse und Stoßkraft bestimmen den Weg eines Stoßes', () => {
     const far = (d: Partial<PhysicsData>) => { const { w } = put(d); return shoved(w, w.spawnEnemy('lost', w.map.spawn.x + 3, w.map.spawn.z + 5)); }, usual = far({}); expect(usual).toBeGreaterThan(1.8); expect(usual).toBeLessThan(2.2);
     expect(far({ world: { friction: 2 } }) / usual).toBeCloseTo(0.5, 1); expect(far({ world: { push: 0.5 } }) / usual).toBeCloseTo(0.5, 1); expect(far({ bodies: { lost: { mass: 12.15 } } }) / usual).toBeCloseTo(0.5, 1); expect(far({ world: { push: 0 } })).toBe(0);
+  });
+  it('Schwerkraft teilt die Sprunghöhe, angehaltene Physik bewegt nichts und lässt die Uhr laufen', () => {
+    const top = (gravity: number) => { const { w } = put({ world: { gravity } }), a = w.spawnEnemy('lost', 20, 20); a.mem.brain = 'dummy'; run(w, 60); a.action = { id: 'x', phase: 'recover', t: 0, windup: 0, active: 0, recover: 1, aim: 0, aimX: 0, aimZ: 0, targetId: 0, hit: 0 }; a.mem.dash = { dir: 0, speed: 0, t: 0, dur: 0.5, h: 2, id: 'x' }; let y = 0; for (let i = 0; i < 30; i++) { w.step(); y = Math.max(y, a.y); } return y; }; expect(top(1)).toBeCloseTo(2, 1); expect(top(4)).toBeCloseTo(0.5, 1);
+    const { w } = put({}), a = w.spawnEnemy('lost', 20, 20), t = w.state.time; a.mem.brain = 'dummy'; w.push(a, 0, 3); const { x, z, kz } = a; w.mem.stilled = true; run(w, 60); expect([a.x, a.z, a.kz]).toEqual([x, z, kz]); expect(w.state.time).toBeGreaterThan(t + 0.9); w.mem.stilled = false; run(w, 200); expect(a.z - z).toBeCloseTo(3, 0);
   });
   it('Halbmesser je Art gilt für stehende und neue Figuren und geht zurück', () => { const { p, w } = put({}), a = w.spawnEnemy('lost', w.map.spawn.x + 4, w.map.spawn.z), elite = w.spawnEnemy('lost', w.map.spawn.x + 7, w.map.spawn.z, { elite: ['swift'] }), r = elite.radius; p.set('physics', P.check({ bodies: { lost: { radius: 0.9 } } })); expect(a.radius).toBeCloseTo(0.9, 9); expect(elite.radius).toBeCloseTo(r * 2, 9); expect(w.spawnEnemy('lost', w.map.spawn.x - 4, w.map.spawn.z).radius).toBe(0.9); p.set('physics', P.empty()); expect(a.radius).toBeCloseTo(0.45, 9); expect(RULES).toMatchObject({ gravity: 1, friction: 1, grip: 1, push: 1, bodies: null, cloth: null, allCloth: null }); });
   it('Requisiten: ohne Körper geht man hindurch, mit eigener Form stößt man dort an', () => {
