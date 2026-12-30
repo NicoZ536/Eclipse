@@ -64,13 +64,19 @@ export class Motion {
   }
 
   // ---- Figuren
+  /** fertig gelöste Haltung der Vorschaufigur, ehe ein Clip darüberkam */ private solved = new WeakMap<RiggedFigure, { S: BoneState; q: THREE.Quaternion[]; p: THREE.Vector3[]; s: Float32Array }>();
+  /** Legt die Clips noch einmal auf dieselbe Haltung, ohne dass Zeit vergeht. Ein winziger Rechenschritt täte es nicht: Griffe und Füße nehmen ihre Geschwindigkeit aus der Schrittweite und sprängen. Liefert `false`, wenn es noch nichts zu wiederholen gibt. */
+  again(f: RiggedFigure, a: Actor): boolean {
+    const k = this.solved.get(f), F = f as unknown as { chains: ChainSim; onChain: number[]; skel: { boneMatrices: Float32Array; touch(): void }; effects(a: Actor, dt: number, s: null): void }, { S } = f; if (!k || k.S !== S || !this.users) return false; this.unscale(f); k.q.forEach((x, i) => S.q[i]!.copy(x)); k.p.forEach((x, i) => S.p[i]!.copy(x)); S.s.set(k.s); F.effects(a, 1e-5, null);
+    const was = this.now, wasWho = this.who; this.now = f; this.who = a; try { f.root.updateWorldMatrix(true, false); F.chains.step(f.root.matrixWorld, 1e-5, f.root.scale.x); } finally { this.now = was; this.who = wasWho; } for (const i of F.onChain) { const s = S.s[i]!; S.follow(i); S.s[i] = s; } S.toMatrices(F.skel.boneMatrices); F.skel.touch(); this.surface(f); return true;
+  }
   /** örtliche Haltung einer Figur, wie sie der Clip zuletzt gelesen hat */ localOf(f: RiggedFigure): Local { let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); return L; }
   /** Lässt die Clips einer Figur von vorn beginnen. */ restart(f: RiggedFigure) { this.live.delete(f); }
   /** Zeit eines Clips an dieser Figur, falls er gerade wirkt */ timeOf(f: RiggedFigure, id: string): number | null { const s = this.live.get(f)?.get(id); return s && s.w > 0 ? s.t : null; }
   private unscale(f: RiggedFigure) { const x = this.sized.get(f); if (!x) return; this.sized.delete(f); if (x.S === f.S) f.S.s.set(x.own); }
   private run(f: RiggedFigure, a: Actor, dt: number) {
     const given = this.forced.get(f), own = this.ask(a, f, dt), force = own ? [...(given ?? []), own] : given, docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !docs && this.probe?.fig !== f) return; let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); this.figs.add(f); const spy = this.probe?.fig === f ? this.probe : null, peek = () => { L.q.forEach((x, i) => spy!.q[i]!.copy(x)); L.p.forEach((x, i) => spy!.p[i]!.copy(x)); spy!.s.set(L.s); }, look = () => { L.read(); peek(); }, stop = spy?.layer ? { layer: spy.layer, look: peek } : undefined;
-    const sizes = f.S.s.slice();
+    const sizes = f.S.s.slice(); if (this.lead.has(f)) { let k = this.solved.get(f); if (k?.S !== f.S) this.solved.set(f, (k = { S: f.S, q: f.S.q.map((x) => x.clone()), p: f.S.p.map((x) => x.clone()), s: sizes })); else { f.S.q.forEach((x, i) => k!.q[i]!.copy(x)); f.S.p.forEach((x, i) => k!.p[i]!.copy(x)); k.s = sizes; } }
     if (docs) { let map = this.live.get(f); if (!map) this.live.set(f, (map = new Map())); for (const [id, d] of docs) { if (spy?.id === id) look(); if (this.paused.has(id)) continue; let s = map.get(id); if (!s) map.set(id, (s = { w: 0, t: 0, was: -1, on: false, born: 0 })); this.advance(s, d, momentOf(f, a, d), dt); if (this.eager.has(f)) s.w = s.on ? 1 : 0; const lead = d.clock === 'sec' && s.on && d.target.kind === 'figure' && d.target.move !== 'always' ? this.lead.get(f) : undefined; if (lead) s.t = Math.min(d.dur, lead()); if (s.w > 0) { pose(L, d, s.t, s.w, spy?.id === id ? stop : undefined); if (s.on && !this.silent.has(f)) this.events(d, s, a, f.root.position); } } }
     if (spy && !docs?.some(([id]) => id === spy.id)) look(); if (force) for (const x of force) pose(L, x.doc, x.t, x.w, x === force[0] ? stop : undefined); if (sizes.some((x, i) => x !== f.S.s[i])) this.sized.set(f, { S: f.S, own: sizes });
   }

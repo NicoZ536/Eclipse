@@ -8,11 +8,11 @@ import { BoneState } from '../../../../render/figures/anim/biped';
 import { RiggedFigure } from '../../../../render/figures/figure';
 import type { FigureModel } from '../../../../render/figures/model';
 import type { QualitySettings } from '../../../../render/quality';
-import type { Motion } from '../../../../pack/motion/clips';
+import { type Motion, momentOf } from '../../../../pack/motion/clips';
 import { type Fit, fitting } from '../../../../pack/motion/keyfit';
 import { Subject, type Timing } from '../../../../pack/motion/subject';
 import { Local, ORDER, pose } from '../../../../pack/motion/skeleton';
-import type { ClipDoc, Track } from '../../../../pack/shape/clips';
+import { type ClipDoc, type Track, blankClip } from '../../../../pack/shape/clips';
 import type { Key } from '../../../../pack/shape/keys';
 
 const DEG = 180 / Math.PI, e = new THREE.Euler();
@@ -36,12 +36,13 @@ export class Sampler {
     const blind = () => { loose.chains.step = () => { this.shot?.(); }; }; loose.stand = function (this: Loose) { stand.call(this); blind(); }; blind(); this.subject = new Subject(f, base, motion);
   }
   *run(move: string, take: number): Generator<void, Reel> {
-    const s = this.subject, clock = clockOf(move), idle = move === 'idle', timing = { ...s.show(move, take) }; if (idle) s.timing = { ...timing, dur: IDLE[1] }; const dur = s.timing.dur, fps = dur > 2.6 ? 30 : 60, n = Math.max(2, Math.round(dur * fps)), r = this.fig.S.rig, out: Reel = { rig: r, move, take, clock, timing, fps, sec: [], u: [], q: [], p: [], s: [], at: [], steps: [] }; yield;
+    const s = this.subject, clock = clockOf(move), idle = move === 'idle', timing = { ...s.show(move, take) }; if (idle) s.timing = { ...timing, dur: IDLE[1] }; const dur = s.timing.dur, fps = dur > 2.6 ? 30 : 60, n = Math.max(2, Math.ceil(dur * fps - 1e-6)), r = this.fig.S.rig, out: Reel = { rig: r, move, take, clock, timing, fps, sec: [], u: [], q: [], p: [], s: [], at: [], steps: [] }; yield;
     let L: Local | null = null; const read = () => { const S = this.fig.S; if (L?.S !== S) L = new Local(S); L.read(); };
-    for (let k = 0; k <= n; k++) {
-      const t = (k / n) * dur; this.shot = read; s.seek(t, k === 0); this.shot = null; if (!L) read(); const l = L!, u = Math.round((clock === 'sec' ? t : s.uOf(t)) * 1e4) / 1e4; if (k % 6 === 5) yield; if (out.u.length && u <= out.u[out.u.length - 1]!) continue;
-      const N = r.names.length, q = new Float32Array(N * 4), p = new Float32Array(N * 3), at = new Float32Array(N * 3); l.q.forEach((x, i) => x.toArray(q, i * 4)); l.p.forEach((x, i) => x.toArray(p, i * 3)); l.S.p.forEach((x, i) => x.toArray(at, i * 3)); out.sec.push(t); out.u.push(u); out.q.push(q); out.p.push(p); out.s.push(l.s.slice()); out.at.push(at);
-    }
+    /* Die Zeit, wie sie der Clip im Spiel sieht: Zwischen zwei Bildern läuft sie bei schnellen Schlägen nicht gleichmäßig */ const own: ClipDoc = { ...blankClip('', { kind: 'figure', figure: '', move }), clock }, clockAt = (t: number) => { const x = clock === 'sec' ? -1 : momentOf(this.fig, s.actor, own); return Math.round((clock === 'sec' ? t : x !== null && x >= 0 ? x : s.uOf(t)) * 1e4) / 1e4; }, N = r.names.length;
+    const take_ = (t: number, fresh: boolean, at: number): boolean => { this.shot = read; s.seek(t, fresh); this.shot = null; if (!L) read(); const l = L!, u = clockAt(t); if (at > 0 && u <= out.u[at - 1]!) return false; if (at < out.u.length && u >= out.u[at]!) return false; const q = new Float32Array(N * 4), p = new Float32Array(N * 3), w = new Float32Array(N * 3); l.q.forEach((x, i) => x.toArray(q, i * 4)); l.p.forEach((x, i) => x.toArray(p, i * 3)); l.S.p.forEach((x, i) => x.toArray(w, i * 3)); out.sec.splice(at, 0, t); out.u.splice(at, 0, u); out.q.splice(at, 0, q); out.p.splice(at, 0, p); out.s.splice(at, 0, l.s.slice()); out.at.splice(at, 0, w); return true; };
+    for (let k = 0; k <= n; k++) { take_(Math.min(dur, k / fps), k === 0, out.u.length); if (k % 6 === 5) yield; }
+    /* Wo ein Glied von Bild zu Bild weit springt, genügt ein Bild je Sechzigstel nicht: dort noch die Stelle dazwischen, jede von vorn gerechnet, damit nichts anderes herauskommt als beim Abspielen */
+    if (!idle && fps === 60) for (const gap of [0.012, 0.006]) { const far = 0.055 * Math.max(1, this.fig.model.height / 1.8), wide: number[] = []; for (let k = 0; k + 1 < out.at.length; k++) { let d = 0; const a = out.at[k]!, b = out.at[k + 1]!; for (const i of bonesOf(r).ids) d = Math.max(d, Math.hypot(a[i * 3]! - b[i * 3]!, a[i * 3 + 1]! - b[i * 3 + 1]!, a[i * 3 + 2]! - b[i * 3 + 2]!)); if (d > far && out.sec[k + 1]! - out.sec[k]! > gap) wide.push(k); } for (const k of wide.slice(0, 40).reverse()) { take_((out.sec[k]! + out.sec[k + 1]!) / 2, true, k + 1); yield; } }
     if (clock !== 'gait' && out.u[0]! < 0.02 * out.u[out.u.length - 1]!) out.u[0] = 0; if (idle) { const n = seam(out); for (const l of [out.sec, out.u, out.q, out.p, out.s, out.at]) l.length = n + 1; timing.dur = out.sec[n]!; } out.steps = stepsIn(out); return out;
   }
   dispose() { this.subject.dispose(); this.fig.dispose(); }

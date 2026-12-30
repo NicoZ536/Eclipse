@@ -105,6 +105,6 @@ function* choose(T: Float64Array, live: readonly Line[], from: number, to: numbe
   }
   const deep = Math.max(most, must.length + 2) - 1, sum: Float64Array[] = [], came: Int32Array[] = []; let last = new Float64Array(n).fill(Infinity); last[0] = 0;
   for (let k = 0; k < deep; k++) { const next = new Float64Array(n).fill(Infinity), by = new Int32Array(n); for (let b = 1; b < n; b++) for (let a = 0; a < b; a++) { const c = last[a]! + cost[a * n + b]!; if (c < next[b]!) { next[b] = c; by[b] = a; } } sum.push(next); came.push(by); last = next; }
-  let pick = deep - 1, low = Infinity; for (let k = 0; k < deep; k++) { const c = sum[k]![n - 1]! + (k + 1) * live.length * 0.55 + (k + 2 < least ? 1e6 : 0); if (c < low) { low = c; pick = k; } }
+  let pick = deep - 1, low = Infinity; for (let k = 0; k < deep; k++) { const c = sum[k]![n - 1]! + (k + 1) * live.length * 0.25 + (k + 2 < least ? 1e6 : 0); if (c < low) { low = c; pick = k; } }
   const out = [to]; for (let k = pick, b = n - 1; k >= 0; k--) { b = came[k]![b]!; out.push(spots[b]!); } return out.reverse();
 }
