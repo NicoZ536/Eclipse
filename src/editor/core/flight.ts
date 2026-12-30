@@ -50,3 +50,6 @@ export const SIDES = { front: { yaw: Math.PI, pitch: 0 }, back: { yaw: 0, pitch:
 export type Side = keyof typeof SIDES;
 /** Blick von einer Seite auf eine Stelle, im selben Abstand */
 export function sided<P extends Pose>(p: P, c: Point, far: number, side: Side): P { const s = SIDES[side], q = { ...p, yaw: p.yaw + turnTo(p.yaw, s.yaw), pitch: s.pitch }, { f } = basis(q.yaw, q.pitch); return { ...q, x: c.x - f.x * far, y: c.y - f.y * far, z: c.z - f.z * far }; }
+
+/** Mausweg jenseits der Schwelle, ab der aus einem Klick ein Zug wird; `null` = noch ein Klick */
+export function beyond(dx: number, dy: number, slack: number): [number, number] | null { const way = Math.hypot(dx, dy); if (way < slack || !way) return null; const k = (way - slack) / way; return [dx * k, dy * k]; }

@@ -38,6 +38,13 @@ describe('Freie Kamera', () => {
   });
 });
 
+describe('Schwelle beim Ziehen', () => {
+  it('zieht nur die Schwelle ab, auch wenn schon der erste Schritt groß ist', () => {
+    expect(flight.beyond(3, 0, 4)).toBeNull(); expect(flight.beyond(0, 0, 0)).toBeNull(); const a = flight.beyond(60, 0, 4)!; expect(a[0]).toBeCloseTo(56, 9); const b = flight.beyond(30, 40, 5)!; expect(b[0]).toBeCloseTo(27, 9); expect(b[1]).toBeCloseTo(36, 9);
+    /* langsam und schnell kommen gleich weit */ let slow = 0, open = false, from = 0; for (let x = 1; x <= 60; x++) { if (open) { slow += x - from; from = x; } else { const d = flight.beyond(x - from, 0, 4); if (d) { open = true; slow += d[0]; from = x; } } } expect(slow).toBeCloseTo(a[0], 9);
+  });
+});
+
 describe('Rad, zwei Finger, Kneifen', () => {
   const e = (o: Partial<WheelLike>): WheelLike => ({ deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, timeStamp: 0, ...o });
   it('erkennt Mäuse und Trackpads an dem, was die Browser melden', () => {

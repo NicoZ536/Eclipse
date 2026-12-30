@@ -1,6 +1,7 @@
 import type { PanelView } from '../core/module';
 import type { Ctx } from '../core/module';
 import { placeName } from '../core/game';
+import { beyond } from '../core/flight';
 import { prefs } from '../core/prefs';
 import type { Kit, Start } from '../game/kit';
 import type { ViewPointer, ViewTool } from '../game/view';
@@ -17,7 +18,7 @@ import { navSettings } from './navigate/bar';
 /** Schmaler und hochkant hielte das Spiel an und bäte, das Fenster breiter zu ziehen. Der Editor verkleinert dann lieber das Bild. */ const NARROW = 500;
 export const SIZES: Record<string, { label: string; w: number; h: number } | null> = { frei: null, iphone: { label: 'iPhone 15 Pro quer', w: 852, h: 393 }, ipad: { label: 'iPad quer', w: 1180, h: 820 }, small: { label: 'Kleines Telefon quer', w: 667, h: 375 }, large: { label: 'Großes Telefon quer', w: 932, h: 430 }, tall: { label: 'Telefon hochkant', w: 393, h: 852 }, laptopS: { label: '1366 × 768', w: 1366, h: 768 }, laptop: { label: '1440 × 900', w: 1440, h: 900 }, hd: { label: '1920 × 1080', w: 1920, h: 1080 }, wide: { label: '2560 × 1080', w: 2560, h: 1080 } };
 
-/** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1;
+/** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1; /** Bildpunkte, ab denen aus einem Klick ein Zug wird */ const SLACK = 4;
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
 export class Viewport {
   /** Führung der Kamera, gleich ob Szene, Bühne oder Film im Bild steht */ readonly nav: Navigator; /** Menü „Mehr“ der Kameraleiste */ readonly menu: () => MenuItem[]; private hush: () => void; private strip: { el: HTMLElement; draw(): void };
@@ -99,8 +100,8 @@ export class Viewport {
     d.pan = p.button === 1 || (p.button === 0 && (!!this.space || (p.alt && p.shift))); d.turn = p.button === 0 && p.alt && !d.pan; if (d.pan) this.cursor('grabbing'); if (this.space && p.button === 0) this.space.used = true; if (p.button === 0 && !d.pan && !d.turn) d.tool = k.view.tools.find((t) => t.down(p)) ?? null;
   }
   private moved(k: Kit, p: ViewPointer) {
-    const d = this.held, v = k.view; if (d.button < 0) { if (this.space) return; for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; d.last = p;
-    /* erst ab vier sichtbaren Punkten ist es ein Ziehen; dieser Weg zählt nicht mit, damit nichts springt */ if (!d.moved) { if (Math.hypot(dx, dy) < 4 * v.unit) return; d.moved = true; d.x = p.x; d.y = p.y; return; } d.x = p.x; d.y = p.y;
+    const d = this.held, v = k.view; if (d.button < 0) { if (this.space) return; for (const t of v.tools) t.move?.(p, false); return; } let dx = p.x - d.x, dy = p.y - d.y; d.last = p;
+    /* Erst ab vier sichtbaren Punkten ist es ein Ziehen. Nur diese Schwelle fällt weg, nicht der ganze erste Schritt: Bei schneller Maus ist der groß. */ if (!d.moved) { const over = beyond(dx, dy, SLACK * v.unit); if (!over) return; d.moved = true; [dx, dy] = over; } d.x = p.x; d.y = p.y;
     if (d.tool) { if (d.tool.exact) Object.assign(d.at, { x: p.x, y: p.y }); else { const s = (p.alt ? FINE : 1) * prefs.now.nav.pull; d.at.x += dx * s; d.at.y += dy * s; } d.tool.move?.(this.seen(k, p), true); return; }
     if (d.pan) this.nav.pan(dx, dy); else if (d.turn) this.nav.turn(dx, dy); else if (d.button === 2) this.nav.look(dx, dy);
   }
