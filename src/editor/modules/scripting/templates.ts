@@ -11,7 +11,7 @@ type Row = [type: string, values?: Record<string, ScriptValue>, at?: [number, nu
 const build = (name: string, a: Around | null, exact: boolean, rows: Row[], wires: string[], more: Partial<Script> = {}): Script => {
   const ids = rows.map(() => newId('n')); return {
     id: newId('s'), name, on: true, scope: !a ? {} : exact ? { region: a.region, seed: a.seed, ...(a.quest ? { quest: a.quest } : {}) } : { region: a.region }, vars: [], places: [], frames: [], ...more,
-    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at?.[0] ?? 40 + i * 260, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
+    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at ? Math.round(40 + (at[0] - 40) * 1.16) : 40 + i * 302, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
   };
 };
 const place = (id: string, kind: ScriptPlace['kind'], name: string, a: Around | null, dx: number, dz: number, more: Partial<ScriptPlace> = {}): ScriptPlace => (a ? { id, name, kind, base: 'map', x: Math.round((a.x + dx) * 10) / 10, z: Math.round((a.z + dz) * 10) / 10, ...more } : { id, name, kind, base: 'start', x: dx, z: dz, ...more });

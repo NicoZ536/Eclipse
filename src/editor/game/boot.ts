@@ -33,6 +33,8 @@ const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { 
 /** Eigene Ablage neben der des Gasts und der Konten */ const OWNER = 'editor-sandkasten';
 
 async function boot(): Promise<Kit> {
+  // Die Spieloberfläche holt sich den Fokus, sobald ein Bild erscheint. Im Rahmen nähme sie ihn dem Editor weg, mitten im Tippen: Sie bekommt ihn nur, wenn der Rahmen ihn schon hat.
+  const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (document.hasFocus()) focus.call(this, o); };
   // Das Projekt enthält den eingespielten Inhalt schon (Modul settings): Karten kommen hier ohne ihn, sonst gälte er doppelt.
   charts.spawn = () => browserWorker(() => new Worker(new URL('./maps.worker.ts', import.meta.url), { type: 'module' }));
   const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
