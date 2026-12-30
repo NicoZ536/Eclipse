@@ -63,7 +63,7 @@ export class Runner {
 
   /** Lässt die Welt laufen, bis `done` zutrifft. Grenze ist die Spielzeit, damit ein langsamer Rechner kein anderes Ergebnis liefert. */
   private pass(most: number, done: (w: World) => boolean, drive: ((w: World) => void) | null = null, seen: typeof this.seen = null, real = false): Promise<boolean> {
-    const w = this.need(), kit = this.ctx.game.need(), end = w.state.tick + Math.max(1, Math.round(most * 60)), rec = kit.part<RecorderPart>('recorder'); this.drive = drive; let over: boolean | null = null, last = w.state.tick, idle = performance.now(), crash: unknown = null;
+    const w = this.need(), kit = this.ctx.game.need(), end = w.state.tick + Math.max(1, Math.round(most * 60)), rec = kit.part<RecorderPart>('recorder'); this.drive = drive; let over: boolean | null = null, last = w.state.tick, idle = 0, looked = performance.now(), crash: unknown = null;
     this.seen = (x, e) => { seen?.(x, e); if (over !== null) return; if (done(x)) over = true; else if (x.state.tick >= end) over = false; if (over !== null) kit.clock.paused = true; };
     const fast = this.pace === 'schnell' && !real && !this.single; kit.clock.paused = fast;
     return new Promise((ok, no) => {
@@ -71,7 +71,7 @@ export class Runner {
         const fin = (f: () => void) => { off(); this.drive = null; this.seen = null; kit.clock.paused = true; f(); };
         if (this.stop) return fin(() => no(new Stopped())); if (this.ctx.game.kit?.world !== w) return fin(() => no(new Fail('Die Szene hat gewechselt.'))); if (crash) return fin(() => no(crash)); if (over !== null) return fin(() => ok(over!));
         if (fast) { try { rec.rush(w, 24, () => over !== null || this.stop); } catch (e) { crash = e; } }
-        if (w.state.tick !== last) { last = w.state.tick; idle = performance.now(); } else if (performance.now() - idle > 20_000) fin(() => no(new Fail('Das Spiel steht still.')));
+        /* Ein Bild, das selbst lange rechnet, ist kein Stillstand */ const now = performance.now(); idle += Math.min(now - looked, 250); looked = now; if (w.state.tick !== last) { last = w.state.tick; idle = 0; } else if (idle > 20_000) fin(() => no(new Fail('Das Spiel steht still.')));
       });
     });
   }

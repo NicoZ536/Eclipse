@@ -9,6 +9,7 @@ import { LINE, type MenuItem, contextMenu, openMenu } from '../../ui/menu';
 import { type Card, SLOTS, States, clock } from './shelf';
 import type { StatesPart } from './game';
 import { bookmark } from './keep';
+import { whenFree } from '../../ui/press';
 
 /** Testzustände: ganze Lagen sichern und genau so wiederherstellen. */
 export default { id: 'states', title: 'Testzustände', setup(ctx) {
@@ -54,7 +55,7 @@ export default { id: 'states', title: 'Testzustände', setup(ctx) {
       clear(list, l.length ? l.map((c) => { const e = h('div.st-card', { class: picked === c.id ? 'picked' : '', tabindex: '0', title: c.note || undefined, ondblclick: () => void states.load(c.id).catch(fail), onkeydown: (k: KeyboardEvent) => { if (k.target !== e) return; if (k.key === 'Enter') void states.load(c.id).catch(fail); else if (k.key === 'F2') void rename(c).catch(fail); else if (k.key === 'Delete') void drop(c).catch(fail); else return; k.preventDefault(); k.stopPropagation(); } }, pic(c.image), h('div.st-text', h('b', c.name), h('small', about(c)), c.note ? h('small.st-note', c.note) : null, h('small', when.format(c.savedAt))), h('div.st-acts', button('Laden', () => void states.load(c.id).catch(fail), { title: 'Diese Lage wiederherstellen (Doppelklick)' }), iconButton('more', 'Mehr', (ev) => openMenu(menu(c), ev.clientX, ev.clientY)))); contextMenu(e, () => menu(c)); return e; })
         : h('p.ed-empty', q ? 'Nichts gefunden.' : running() ? 'Noch nichts gesichert. „Lage sichern“ hält alles fest, was gerade geschieht: Gegner, Geschosse, Auftrag, Wanderer und Kamera. Später machst du genau dort weiter.' : 'Starte zuerst eine Szene. Dann hält „Lage sichern“ alles fest, was gerade geschieht.'));
     };
-    find.addEventListener('input', draw); view.tidy.add(states.on(draw)); view.tidy.add(game.on('world', draw)); view.tidy.add(game.bus.on('ready', draw)); view.onVisible((on) => { if (on) void states.refresh().catch(fail); }); draw();
+    const later = () => whenFree(host, draw); find.addEventListener('input', draw); view.tidy.add(states.on(later)); view.tidy.add(game.on('world', later)); view.tidy.add(game.bus.on('ready', later)); view.onVisible((on) => { if (on) void states.refresh().catch(fail); }); draw();
   } }] };
 } } satisfies EditorModule;
 

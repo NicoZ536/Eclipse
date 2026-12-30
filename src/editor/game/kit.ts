@@ -48,6 +48,7 @@ export interface Kit {
   /** Gebiete, Aufträge, Klassen, Gegner */ readonly catalog: Catalog; /** Name eines Bewohners */ folk(id: string): string | undefined; /** Die laufende Szene, so dass `start` sie genau wiederholt */ where(): Start;
   /** Startet eine Szene mit dem Wanderer des Sandkastens; ohne Wanderer entsteht einer. */ start(s: Start): Promise<void>;
   /** Dieselbe Szene von vorn, mit demselben Zufallsstand */ restart(): Promise<void>;
+  /** Wartet auf `done`, solange der Aufbau einer Szene vorankommt; `why` ist die Meldung nach einer Minute Stillstand. */ built(done: () => boolean, why: string): Promise<void>;
   /** Setzt den Spielstand des Sandkastens (Kopie). */ useProfile(p: ProfileSave): void;
   /** Wanderer für den Sandkasten */ hero(name: string, cls: ClassId, level?: number): void;
 }

@@ -1,3 +1,4 @@
+import { patiently } from '../src/editor/core/patience';
 import { describe, expect, it, vi } from 'vitest';
 import { Commands, parseLine } from '../src/editor/core/commands';
 import { diff, invert, patch } from '../src/editor/core/diff';
@@ -85,4 +86,22 @@ describe('Szene, Tasten, Zahlen, Uhr', () => {
   it('richtet sich nach dem Buchstaben, nicht nach der Lage der Taste', () => { const e = (o: object) => ({ ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...o }) as KeyboardEvent; expect(chordOf(e({ key: 'z', code: 'KeyY', metaKey: true }))).toBe('Ctrl+Z'); expect(chordOf(e({ key: 'Z', code: 'KeyY', ctrlKey: true, shiftKey: true }))).toBe('Ctrl+Shift+Z'); expect(chordOf(e({ key: ' ', code: 'Space' }))).toBe('Space'); expect(chordOf(e({ key: '!', code: 'Digit1', shiftKey: true }))).toBe('Shift+1'); });
   it('rechnet Eingaben aus und lehnt alles andere ab', () => { expect([calc('1,5*2'), calc('-(2+3)*4'), calc('10/4-1'), calc('.5')]).toEqual([3, -20, 1.5, 0.5]); expect([calc('alert(1)'), calc('1/0'), calc('2+'), calc(''), calc('1 2x')]).toEqual([null, null, null, null, null]); });
   it('zählt Einzelschritte genau und zerlegt große Schritte', () => { const c = new Clock(); expect(c.plan(0.016)).toEqual([0.016]); c.step(2); expect([c.plan(1), c.plan(1), c.plan(1)].map((l) => l[0]! > 0)).toEqual([true, true, false]); c.paused = false; c.scale = 8; expect(c.plan(0.05).reduce((a, b) => a + b, 0)).toBeCloseTo(0.4); expect(Math.max(...c.plan(0.05))).toBeLessThanOrEqual(0.1); });
+});
+
+describe('Warten am Fortschritt', () => {
+  /** Uhr und Taktgeber von Hand: `tick(ms)` lässt Zeit vergehen. */
+  const run = async (o: Partial<Parameters<typeof patiently>[0]>, play: (tick: (ms: number) => void) => void): Promise<string> => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+    try { let out = 'offen'; patiently({ done: () => false, sign: () => 0, why: 'steht', still: 1000, ...o }).then(() => { out = 'fertig'; }, (e: Error) => { out = e.message; }); play((ms) => { vi.advanceTimersByTime(ms); }); await Promise.resolve(); await Promise.resolve(); return out; } finally { vi.useRealTimers(); }
+  };
+  it('gibt nur nach langem Stillstand auf', async () => {
+    let n = 0; expect(await run({}, (t) => t(900))).toBe('offen'); expect(await run({}, (t) => t(1200))).toBe('steht'); expect(await run({ sign: () => n }, (t) => { for (let i = 0; i < 20; i++) { t(900); n++; } })).toBe('offen');
+  });
+  it('erkennt Fertig und Gescheitert sofort und reicht Fehler weiter', async () => {
+    expect(await run({ done: () => true }, (t) => t(60))).toBe('fertig'); expect(await run({ failed: () => new Error('kaputt') }, (t) => t(60))).toBe('kaputt'); expect(await run({ done: () => { throw new Error('Szene fort'); } }, (t) => t(60))).toBe('Szene fort');
+  });
+  it('zählt Zeit nicht, in der der Browser am Stück rechnet', async () => {
+    const real = performance.now.bind(performance); let skip = 0; const spy = vi.spyOn(performance, 'now').mockImplementation(() => real() + skip);
+    try { let out = 'offen'; void patiently({ done: () => false, sign: () => 0, why: 'steht', still: 400, every: 10 }).catch((e: Error) => { out = e.message; }); for (let i = 0; i < 4; i++) { skip += 90_000; await new Promise((r) => setTimeout(r, 15)); } expect(out).toBe('offen'); } finally { spy.mockRestore(); }
+  });
 });

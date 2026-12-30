@@ -6,7 +6,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 
 /** Öffnet einen eigenen Editor. Jeder Teil läuft für sich, damit einer den anderen nicht beeinflusst. */
 async function editor(name, size = { width: 1366, height: 768 }) {
-  const context = await browser.newContext({ viewport: size, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await context.newPage(), noise = [];
+  const context = await browser.newContext({ viewport: size, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), p = await context.newPage(), noise = []; /* DROSSEL=4: viermal so langsamer Rechner */ if (process.env.DROSSEL) await (await context.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.DROSSEL });
   p.on('pageerror', (e) => { if (!/Probefehler/.test(e.message)) noise.push(e.stack ?? e.message); });
   await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ welcome: false, toured: true })); });
   await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 60_000 }); p.setDefaultTimeout(9000);

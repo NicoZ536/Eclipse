@@ -3,6 +3,7 @@
 import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const parts = process.argv.slice(2), want = (n) => !parts.length || parts.includes(n), W = +(process.env.W ?? 1600), H = +(process.env.H ?? 950), dir = process.env.BILDER;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: W, height: H }, acceptDownloads: true }); p.setDefaultTimeout(15000);
+/* DROSSEL=4 rechnet viermal so langsam: So zeigt sich, was nur auf langsamen Rechnern scheitert */ if (process.env.DROSSEL) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.DROSSEL });
 const errors = []; p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 300)); }); p.on('pageerror', (e) => errors.push((e.stack ?? e.message).slice(0, 400)));
 let ok = 0, bad = 0; const t0 = Date.now(), check = (what, good, detail = '') => { if (good) ok++; else bad++; console.log(`${good ? '  ok ' : 'FEHLT'} ${what}${good ? '' : ` ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`}`); };
 /** Läuft im äußeren Fenster; `e` ist der Ctx, `k` das Kit, `w` die Welt, `me` der eigene Held */

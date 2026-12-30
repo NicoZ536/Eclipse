@@ -27,6 +27,7 @@ export async function serve(context, real = { text: '' }) {
 /** Öffnet den Editor und gibt Helfer zurück. `failed` sammelt, was nicht stimmt. */
 export async function openEditor(context, name, failed, size = { width: 1600, height: 950 }) {
   const p = await context.newPage(), noise = [], begun = Date.now(); await p.setViewportSize(size); p.setDefaultTimeout(9000);
+  /* DROSSEL=4: viermal so langsamer Rechner */ if (process.env.DROSSEL) await (await context.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.DROSSEL });
   p.on('pageerror', (e) => noise.push((e.stack ?? e.message).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load|50\d|404|409|^Probemeldung$/.test(m.text())) noise.push(m.text().slice(0, 300)); });
   /** `e` ist der Ctx, `k` das Kit, `w` die Welt, `me` der eigene Held */
   const ask = (fn, arg) => p.evaluate(([s, a]) => { const e = window.__editor, k = e.game.kit, w = k?.world, me = w?.actor(k.session?.localId); return (0, eval)(`(${s})`)({ e, k, w, me, app: k?.app, a }); }, [fn.toString(), arg]);
