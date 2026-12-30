@@ -11,7 +11,7 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 82, date: '2026-12-30', lines: [
     'Das Spiel zeichnet viel sparsamer: weniger Ruckeln, weniger Wärme, dasselbe Bild.',
-    'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich danach, was euer Gerät schafft.',
+    'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich nach eurem Gerät.',
     'Röcke, Umhänge, Bärte und Zöpfe schwingen jetzt bei allen Figuren mit.',
     'Das Spiel startet schneller, und Karten sind früher fertig.',
     'Über dem Land im Morgen fliegen Schwalben.',
