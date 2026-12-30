@@ -54,7 +54,7 @@ export class Editor {
     const base = this.base, was = this.section.data; this.section.edit(`${this.name(id)}: ${label}`, (d) => { const had = d.films[id], next: FilmDoc = { ...(had ?? { reel: {} }), reel: diff(base, r) }; if (M.isEmpty(next)) delete d.films[id]; else d.films[id] = next; }, merge && `${id}/${merge}`); if (this.section.data === was) this.sync();
   }
   newId = () => `${OWN}${Date.now().toString(36)}${(this.count++).toString(36)}`;
-  private put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
+  /** Legt einen fertigen eigenen Film ins Projekt; liefert seine Kennung */ put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
   async create(name: string, ground: string) { await this.open(this.put({ own: true, name, reel: M.starter(ground, this.newId) }, `Film „${name}“ anlegen`)); }
   async duplicate(id = this.id) { if (!id) throw new Error('Wähle links einen Film.'); const base = isOwn(id) ? null : await this.need().load(id), r = merge(base, this.section.data.films[id]); if (!r) return; await this.open(this.put({ own: true, name: `${this.name(id)} (Kopie)`, reel: M.duplicate(r, this.newId) }, `${this.name(id)}: verdoppeln`)); }
   rename(name: string, id = this.id) { const s = name.trim(); if (!id || !s || s === this.name(id)) return; this.section.edit(`Film umbenennen`, (d) => { if (s === this.info(id)?.name && d.films[id] && !d.films[id]!.own) { delete d.films[id]!.name; if (M.isEmpty(d.films[id]!)) delete d.films[id]; return; } (d.films[id] ??= { reel: {} }).name = s; }); }
