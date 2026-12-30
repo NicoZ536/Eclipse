@@ -14,7 +14,7 @@ const RAD = Math.PI / 180, de = new Intl.NumberFormat('de-DE', { maximumFraction
 
 /** Anfasser für Objekte: verschieben, drehen, vergrößern, auch mehrere zugleich. Zeichnung und Rechnung kommen vom gemeinsamen Anfasser (`game/grip.ts`). */
 export class Gizmo implements ViewTool, GripSeat {
-  host: GizmoHost | null = null; cursor = 'move'; readonly kind: GripKind; readonly grip: Grip; readonly at: T.Vector3; private pull: { part: GripPart; from: Target[]; pivot: Vec3; now: { ref: string; t: Transform }[]; label: string; began: boolean; first: ViewPointer } | null = null;
+  host: GizmoHost | null = null; cursor = 'move'; /** `shape`, solange die Werkstatt ihn für ihre Teile leiht */ kind: GripKind; readonly grip: Grip; readonly at: T.Vector3; private pull: { part: GripPart; from: Target[]; pivot: Vec3; now: { ref: string; t: Transform }[]; label: string; began: boolean; first: ViewPointer } | null = null;
   constructor(private kit: Kit, kind: GripKind = 'scene', layer = 'gizmo') { this.kind = kind; this.at = new kit.THREE.Vector3(); this.grip = new Grip(kit, () => kit.view.layer(layer), () => this.kind); kit.on('frame', () => this.draw()); }
   get dragging() { return !!this.pull; }
   /** Gedreht wird um die eigenen Achsen nur einzeln; mehrere haben keine gemeinsamen. */ get spaces(): readonly Space[] { return (this.host?.targets().length ?? 0) > 1 ? ['world', 'view'] : ['own', 'world', 'view']; }

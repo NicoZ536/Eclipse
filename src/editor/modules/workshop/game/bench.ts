@@ -1,4 +1,5 @@
 /** Der Gegenstand auf der Bühne: Teile als einzelne Netze, Auswahl, Punkte, Pinsel, Grundriss, Vergleich mit einem Helden. */
+import type { Gizmo } from '../../scene/game/gizmo';
 import * as THREE from 'three';
 import type { RegionId } from '../../../../contracts/ids';
 import type { Actor } from '../../../../contracts/sim';
@@ -34,10 +35,10 @@ export class Bench implements ViewTool {
   // ---- Auf und zu
   private stash: { tools: ViewTool[]; pickers: ((ray: THREE.Ray, x: number, y: number) => Hit | null)[] } | null = null;
   enter() {
-    if (this.stage.open) return; this.stage.enter(); const { view } = this.kit, gizmo = this.kit.part<{ gizmo?: ViewTool }>('scene')?.gizmo; this.stash = { tools: view.tools.splice(0), pickers: [...view.pickers] }; view.pickers.clear(); view.pickers.add(this.picker); /* Pinsel, Gummiband und Auswahl der Szene ruhen; der gemeinsame Anfasser arbeitet weiter */ if (gizmo) view.tools.push(gizmo); view.tools.push(this); view.layer('werkstatt').visible = true; view.hub = this.hub; view.scope = 'buehne:werkstatt';
+    if (this.stage.open) return; this.stage.enter(); const { view } = this.kit, gizmo = this.kit.part<{ gizmo?: Gizmo }>('scene')?.gizmo; this.stash = { tools: view.tools.splice(0), pickers: [...view.pickers] }; view.pickers.clear(); view.pickers.add(this.picker); /* Pinsel, Gummiband und Auswahl der Szene ruhen; der gemeinsame Anfasser arbeitet weiter */ if (gizmo) { gizmo.kind = 'shape'; view.tools.push(gizmo); } view.tools.push(this); view.layer('werkstatt').visible = true; view.hub = this.hub; view.scope = 'buehne:werkstatt';
   }
   /** Mitte des Gezeigten: Um sie dreht sich die Kamera, zu ihr führen die Knöpfe der Kameraleiste */ private readonly hub = { x: 0, y: 0.5, z: 0, show: (what: 'pick' | 'all') => this.frame(what === 'pick' && this.selected.length ? this.selected : undefined) };
-  private restore() { const s = this.stash; if (!s) return; this.stash = null; const { view } = this.kit; if (view.hub === this.hub) { view.hub = null; view.scope = 'scene'; } view.tools.splice(0, view.tools.length, ...s.tools); view.pickers.clear(); for (const p of s.pickers) view.pickers.add(p); view.clear('werkstatt'); view.layer('werkstatt').visible = false; this.kit.window.document.documentElement.style.cursor = ''; }
+  private restore() { const s = this.stash; if (!s) return; this.stash = null; const { view } = this.kit; const gizmo = this.kit.part<{ gizmo?: Gizmo }>('scene')?.gizmo; if (gizmo) gizmo.kind = 'scene'; if (view.hub === this.hub) { view.hub = null; view.scope = 'scene'; } view.tools.splice(0, view.tools.length, ...s.tools); view.pickers.clear(); for (const p of s.pickers) view.pickers.add(p); view.clear('werkstatt'); view.layer('werkstatt').visible = false; this.kit.window.document.documentElement.style.cursor = ''; }
   leave() { this.restore(); this.stage.leave(); this.clear(); }
   private clear() { for (const s of this.shown.values()) this.free(s); this.shown.clear(); this.doc = null; this.selected = []; this.main = null; this.body = null; this.marks.clear(); this.edgeMarks.clear(); this.seen = ''; this.showFigure(null); this.play = { on: false, t: 0 }; }
   private free(s: Shown) { this.root.remove(s.o); s.mesh?.geometry.dispose(); if (s.mat) s.mat.dispose(); }
