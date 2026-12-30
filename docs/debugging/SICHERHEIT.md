@@ -17,7 +17,7 @@ Der Menüpunkt „Debugging-Modus“ erscheint nur bei angemeldetem Entwicklerko
 - Die Rolle ändert im Spiel nichts. Simulation, Mehrspieler, Beute und Konten fragen sie nirgends ab.
 - Der Editor startet das Spiel in einem Sandkasten (`src/editor/game/sandbox.ts`): eigener Vorsatz für alle Schlüssel im Browserspeicher, kein Zugriff auf die Schnittstelle des Spielservers, keine WebSocket-Verbindung, keine Zählpixel. Ein Debugging-Lauf kann daher weder den echten Spielstand noch andere Spieler erreichen.
 - Der Netzwerk-Prüfstand simuliert Host und Mitspieler vollständig im Browser.
-- Der echte Spielstand wird nur gelesen, als Kopie. Zurück führt kein Weg.
+- Der echte Spielstand wird nur gelesen, als Kopie: `GET /api/dev/saves` (Liste der Fassungen) und `GET /api/dev/save` (eine Fassung), beide mit derselben Prüfung und nur für das eigene Konto. Zurück führt kein Weg.
 
 ## Grenzen, ehrlich benannt
 
