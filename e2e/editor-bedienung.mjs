@@ -1,7 +1,8 @@
 // Grundstruktur, Einstieg und zwanzig Aufgaben mit echter Maus und Tastatur: node e2e/editor-bedienung.mjs [Ordner für Bilder] [Teil …]
-// Teile: einstieg, fenster, anordnung, tasten, suche, verlauf, staende, bild, lesbar, groessen, aufgaben1, aufgaben2, aufgaben3. Höchstens drei laufen zugleich (GLEICH=).
+// Teile: einstieg, fenster, anordnung, tasten, suche, verlauf, staende, bild, lesbar, groessen, aufgaben1, aufgaben2, aufgaben3. Höchstens zwei laufen zugleich (GLEICH=).
+import { MIT_START, RUHIG } from './editor-adresse.mjs';
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; const { chromium } = createRequire(import.meta.url)('playwright');
-const [ordner = `${tmpdir()}/eclipse-editor-bedienung`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const URL_ = process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig';
+const [ordner = `${tmpdir()}/eclipse-editor-bedienung`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, good = 0; const zaehler = [];
 
 async function seite(name, { szene = false, neu = false, W = 1366, H = 768 } = {}) {
@@ -9,10 +10,10 @@ async function seite(name, { szene = false, neu = false, W = 1366, H = 768 } = {
   const js = (f, ...a) => p.evaluate(async ([f, a]) => (0, eval)(`(${f})`)(window.__editor, ...a), [String(f), a]), da = async () => { await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 }); };
   // Ohne Grafikkarte zeichnet der Rechner jedes Bild selbst: niedrige Güte und wenige Bilder je Sekunde, damit der Durchlauf zügig bleibt
   const sparen = () => js((e) => { const k = e.game.kit; k.app.updateSettings((x) => { x.quality = 'low'; }); const real = k.window.requestAnimationFrame.bind(k.window); k.window.requestAnimationFrame = (f) => k.window.setTimeout(() => real(f), 250); });
-  await p.goto(neu ? URL_.split('?')[0] : URL_); await da(); await sparen(); p.setDefaultTimeout(15000);
+  await p.goto(neu ? MIT_START : RUHIG); await da(); await sparen(); p.setDefaultTimeout(45000); /* Lädt nebenan eine Szene, steht die Seite ohne Grafikkarte bis zu 11 s still (gemessen) */
   const s = { p, js, fehler, name, klicks: 0, tasten: 0,
     ok(was, x, mehr = '') { if (x) good++; else bad++; console.log(`${x ? '  ok ' : 'FEHL '} ${name}: ${was}${x ? '' : ` ${typeof mehr === 'string' ? mehr : JSON.stringify(mehr)}`}`); return !!x; }, warte: (ms) => p.waitForTimeout(ms), bild: (n) => p.screenshot({ path: `${ordner}/${name}-${n}.png` }),
-    bis: (f, a, zeit = 20000) => p.waitForFunction(([f, a]) => (0, eval)(`(${f})`)(window.__editor, a), [String(f), a], { timeout: zeit, polling: 150 }).then(() => true, () => false),
+    bis: (f, a, zeit = 45000) => p.waitForFunction(([f, a]) => (0, eval)(`(${f})`)(window.__editor, a), [String(f), a], { timeout: zeit, polling: 150 }).then(() => true, () => false),
     /** Klick, der für „Klicks je Aufgabe“ zählt */ async klick(l, o) { s.klicks++; await (typeof l === 'string' ? p.locator(l).first() : l).click(o); }, async punkt(x, y, o) { s.klicks++; await p.mouse.click(x, y, o); }, async taste(k) { s.tasten++; await p.keyboard.press(k); },
     async suche(t) { await s.taste('Control+p'); await p.keyboard.type(t); await s.warte(350); await s.taste('Enter'); },
     stelle: (x, y, z) => js((e, x, y, z) => { const r = e.game.frame.getBoundingClientRect(), q = e.game.kit.view.project(x, y, z); return { x: r.left + q.x, y: r.top + q.y }; }, x, y, z), held: () => js((e) => { const a = e.game.kit.world.actor(e.game.kit.session.localId); return { x: a.x, z: a.z }; }),
@@ -108,7 +109,7 @@ const teile = {
       }
       return [...new Set(out)];
     };
-    for (const breit of [0, 320]) for (const id of alle) { if (breit && id === 'viewport') continue; await js((e, id, w) => { if (!w) return e.dock.open(id); e.dock.close(id); e.dock.layout.floats = [{ x: 400, y: 60, w, h: 600, tabs: { type: 'tabs', tabs: [id], active: id } }]; e.dock.use(e.dock.layout); }, id, breit); await s.warte(350); /* unter Last stellt sich ein Fenster erst nach einem Augenblick auf seine Breite ein */ let l = await js(pruefe, id); if (l.length) { await s.warte(900); l = await js(pruefe, id); } for (const m of l) mangel.push(`${id}${breit ? ', 320 px' : ''}: ${m}`); if (breit) await js((e, id) => e.dock.close(id), id); }
+    for (const breit of [0, 320]) for (const id of alle) { if (breit && id === 'viewport') continue; await js((e, id, w) => { if (!w) return e.dock.open(id); e.dock.close(id); e.dock.layout.floats = [{ x: 400, y: 60, w, h: 600, tabs: { type: 'tabs', tabs: [id], active: id } }]; e.dock.use(e.dock.layout); }, id, breit); await s.warte(350); /* unter Last stellt sich ein Fenster erst nach einem Augenblick auf seine Breite ein */ let l = await js(pruefe, id); for (let i = 0; l.length && i < 12; i++) { await s.warte(900); l = await js(pruefe, id); } for (const m of l) mangel.push(`${id}${breit ? ', 320 px' : ''}: ${m}`); if (breit) await js((e, id) => e.dock.close(id), id); }
     s.ok(`${alle.length} Fenster angedockt und 320 px schmal: alles lesbar, benannt und im Fenster`, !mangel.length, mangel.slice(0, 12)); await s.ende();
   },
   async groessen() {
@@ -146,5 +147,5 @@ const teile = {
   },
 };
 const offenText = (id, t) => `(e) => (document.querySelector('[data-panel="${id}"]')?.innerText ?? '').includes(${JSON.stringify(t)})`;
-const liste = Object.entries(teile).filter(([n]) => !nur.length || nur.includes(n)); await Promise.all(Array.from({ length: +(process.env.GLEICH ?? 3) }, async () => { for (let t = liste.shift(); t; t = liste.shift()) { try { await t[1](); } catch (e) { bad++; console.log(`FEHL  ${t[0]}: ${e.message.slice(0, 400)}`); } } }));
+const liste = Object.entries(teile).filter(([n]) => !nur.length || nur.includes(n)); await Promise.all(Array.from({ length: +(process.env.GLEICH ?? 2) }, async () => { for (let t = liste.shift(); t; t = liste.shift()) { try { await t[1](); } catch (e) { bad++; console.log(`FEHL  ${t[0]}: ${e.message.slice(0, 400)}`); } } }));
 if (zaehler.length) console.log(`\nKlicks je Aufgabe: ${zaehler.map(([t, k, n]) => `${t}: ${k}+${n}`).join(' · ')}`); console.log(`\n${good} gut, ${bad} schlecht`); await b.close(); process.exit(bad ? 1 : 0);

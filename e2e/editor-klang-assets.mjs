@@ -1,5 +1,6 @@
 // Audio Editor und Asset Browser von Hand bedienen und die Wirkung im laufenden Spiel nachweisen: node e2e/editor-klang-assets.mjs [teil …] (Teile: klang austausch schleife pult quellen musik raum dateien modell ziehen schmal; ohne Angabe alle)
 // Braucht `npm run dev`. Bilder nach BILDER= (sonst keine). Bilder aus der Zuflucht nie ins Repo legen.
+import { RUHIG } from './editor-adresse.mjs';
 import { mkdirSync, readFileSync } from 'node:fs'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const teile = process.argv.slice(2), will = (t) => !teile.length || teile.includes(t), BILDER = process.env.BILDER; if (BILDER) mkdirSync(BILDER, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1366, height: 768 } }); const msg = []; p.on('pageerror', (e) => msg.push(`PAGE ${(e.stack ?? e.message).slice(0, 400)}`)); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Bad Gateway/.test(m.text())) msg.push(m.text().slice(0, 300)); });
@@ -21,7 +22,7 @@ const glb = (quader) => { const P = [], I = [], prim = [], mats = []; for (const
 const datei = (name, mimeType, buffer) => ({ name, mimeType, buffer });
 
 /* Wer hier prüft, kennt den Rundgang schon; sonst läge sein Kärtchen über den Bedienelementen */ await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"toured":true,"welcome":false}'); });
-await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); if (!(await warte(() => window.__editor?.game?.kit, null, 90000))) { console.log('Der Editor startet nicht.', msg); process.exit(1); }
+await p.goto(RUHIG); if (!(await warte(() => window.__editor?.game?.kit, null, 90000))) { console.log('Der Editor startet nicht.', msg); process.exit(1); }
 await js(() => { localStorage.removeItem('eclipse-editor-favoriten'); window.__editor.commands.run('window.reset'); }); await befehl('scene.start("woods", "", "wanderer", 7)'); await js(() => { window.__editor.game.kit.clock.scale = 1; });
 
 if (will('klang')) {
