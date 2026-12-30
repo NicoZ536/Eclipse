@@ -44,6 +44,8 @@ export interface NodeFinding extends Finding { node?: string }
 export function checkLinks(s: Script, r: typeof registry): NodeFinding[] {
   const out: NodeFinding[] = [], nodes = new Map(s.nodes.map((n) => [n.id, n])), fed = new Set(s.wires.map((w) => `${w.b}.${w.bp}`)), say = (level: Finding['level'], node: string, text: string) => out.push({ level, node, text });
   if (s.scope.region && !r.Regions.find(s.scope.region) && s.scope.region !== 'hub') out.push({ level: 'error', text: `Das Gebiet „${s.scope.region}“ gibt es nicht.` });
+  // Expeditionen würfeln ihre Karte jedes Mal neu; nur die Zuflucht ist immer dieselbe.
+  if (s.scope.region !== 'hub') { if (s.scope.seed !== undefined) out.push({ level: 'warn', text: `Gilt nur auf der Karte mit Startwert ${s.scope.seed}. Im normalen Spiel ist jede Karte neu gewürfelt, dort läuft es so gut wie nie. Wähle bei „gilt“ ein Gebiet oder einen Auftrag.` }); else for (const p of s.places) if (p.base === 'map') out.push({ level: 'warn', text: `Der Ort „${p.name}“ steht an einer festen Stelle der Karte, das Skript gilt aber auf verschiedenen Karten. Stelle seinen Bezug auf Startplatz oder Bossarena.` }); }
   for (const n of s.nodes) {
     const d = NODES.get(n.type); if (!d) { say('error', n.id, `Die Bausteinart „${n.type}“ gibt es nicht.`); continue; }
     if (!d.value && !d.when && !fed.has(`${n.id}.in`)) say('warn', n.id, `${d.title}: Hier kommt kein Ablauf an.`);
