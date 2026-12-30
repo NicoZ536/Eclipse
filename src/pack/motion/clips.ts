@@ -40,6 +40,7 @@ export class Motion {
   /** Vorgaben je Figur, stärker als alles aus dem Projekt */ readonly forced = new WeakMap<RiggedFigure, Forced[]>(); /** während der Bearbeitung ausgesetzte Clips */ readonly paused = new Set<string>(); /** Figuren der Vorschau: Clips gelten sofort ganz, ohne Einblendung */ readonly eager = new WeakSet<RiggedFigure>(); /** … und lösen dort keine Ereignisse in der Welt aus */ readonly silent = new WeakSet<RiggedFigure>();
   /** Vorschau freier Clips: Kennung → feste Zeit statt der eigenen Uhr */ readonly held = new Map<string, number>(); /** Der Editor sieht hier die Haltung, ehe der bearbeitete Clip darüberkommt */ probe: { fig: RiggedFigure; id: string; q: THREE.Quaternion[]; p: THREE.Vector3[]; s: Float32Array } | null = null;
   private byFigure = new Map<string, [string, ClipDoc][]>(); private free: [string, ClipDoc][] = []; private live = new WeakMap<RiggedFigure, Map<string, Live>>(); private locals = new WeakMap<object, Local>(); private off: (() => void)[] = []; private users = 0; private now: RiggedFigure | null = null; private who: Actor | null = null; private figs = new Set<RiggedFigure>();
+  /** Auf Zuruf laufende Clips je Figur (Kennung des Wesens) */ private asked = new Map<number, { doc: ClipDoc; s: Live; left: number; all: number }>();
   /** Zeit der freien Clips (Objekte, Kamera) */ private clocks = new Map<string, Live>(); private called = new Map<string, number>(); private roots = new Map<string, { o: THREE.Object3D; base: Base }[]>(); private looked = 0; private rigged: { update: (...a: never[]) => void } | null = null;
   constructor(private host: ViewHost, private noise: (e: { name: string; gain: number; rate: number; x: number; z: number }) => void) {}
 
@@ -64,7 +65,7 @@ export class Motion {
   /** Lässt die Clips einer Figur von vorn beginnen. */ restart(f: RiggedFigure) { this.live.delete(f); }
   /** Zeit eines Clips an dieser Figur, falls er gerade wirkt */ timeOf(f: RiggedFigure, id: string): number | null { const s = this.live.get(f)?.get(id); return s && s.w > 0 ? s.t : null; }
   private run(f: RiggedFigure, a: Actor, dt: number) {
-    const force = this.forced.get(f), docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !docs && this.probe?.fig !== f) return; let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); this.figs.add(f); const spy = this.probe?.fig === f ? this.probe : null, look = () => { L.read(); L.q.forEach((x, i) => spy!.q[i]!.copy(x)); L.p.forEach((x, i) => spy!.p[i]!.copy(x)); spy!.s.set(L.s); };
+    const given = this.forced.get(f), own = this.ask(a, f, dt), force = own ? [...(given ?? []), own] : given, docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !docs && this.probe?.fig !== f) return; let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); this.figs.add(f); const spy = this.probe?.fig === f ? this.probe : null, look = () => { L.read(); L.q.forEach((x, i) => spy!.q[i]!.copy(x)); L.p.forEach((x, i) => spy!.p[i]!.copy(x)); spy!.s.set(L.s); };
     if (docs) { let map = this.live.get(f); if (!map) this.live.set(f, (map = new Map())); for (const [id, d] of docs) { if (spy?.id === id) look(); if (this.paused.has(id)) continue; let s = map.get(id); if (!s) map.set(id, (s = { w: 0, t: 0, was: -1, on: false, born: 0 })); this.advance(s, d, momentOf(f, a, d), dt); if (this.eager.has(f)) s.w = s.on ? 1 : 0; if (s.w > 0) { pose(L, d, s.t, s.w); if (s.on && !this.silent.has(f)) this.events(d, s, a, f.root.position); } } }
     if (spy && !docs?.some(([id]) => id === spy.id)) look(); if (force) for (const x of force) pose(L, x.doc, x.t, x.w);
   }
@@ -82,12 +83,19 @@ export class Motion {
   }
   /** Farbe, Deckkraft und Sichtbarkeit: nach `effects`, das sie in jedem Bild neu setzt */
   private surface(f: RiggedFigure) {
-    const force = this.forced.get(f), map = this.live.get(f), docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !map) return; const all: Forced[] = []; if (docs && map) for (const [id, d] of docs) { const s = map.get(id); if (s && s.w > 0 && !this.paused.has(id)) all.push({ doc: d, t: s.t, w: s.w }); } if (force) all.push(...force);
+    const given = this.forced.get(f), q = this.askedOf(f), own = q && { doc: q.doc, t: q.s.t, w: q.s.w }, force = own ? [...(given ?? []), own] : given, map = this.live.get(f), docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !map) return; const all: Forced[] = []; if (docs && map) for (const [id, d] of docs) { const s = map.get(id); if (s && s.w > 0 && !this.paused.has(id)) all.push({ doc: d, t: s.t, w: s.w }); } if (force) all.push(...force);
     for (const x of all) for (const t of x.doc.tracks) { if (t.bone || t.mute || !t.keys.length) continue; const u = f.mat.u; if (t.prop === 'opacity') { const k = 1 + (Math.min(1, Math.max(0, valuesAt(t.keys, x.t)[0]!)) - 1) * x.w; if (k < 1) { u.uFade.value = Math.min(u.uFade.value, k); f.mat.cut(true); if (k < 0.03) f.mesh.visible = false; if (f.shadow && k < 0.4) f.shadow.visible = false; } } else if (t.prop === 'visible') { if (valuesAt(t.keys, x.t)[0]! < 0.5 && x.w >= 0.5) { f.mesh.visible = false; if (f.shadow) f.shadow.visible = false; } } else if (t.prop === 'color') { const [r, g, b, k] = valuesAt(t.keys, x.t) as [number, number, number, number], s = Math.min(1, Math.max(0, k)) * x.w; if (s > u.uFlash.value.w) { col.setRGB(r, g, b, THREE.SRGBColorSpace); u.uFlash.value.set(col.r, col.g, col.b, s); } } }
   }
 
   // ---- Objekte und Kamera
   /** Startet einen Clip mit dem Auslöser „auf Zuruf“ */ call(id: string) { this.called.set(id, 1); }
+  /** Lässt ein Wesen `sec` Sekunden lang einen eigenen Clip machen. Ist er kürzer, wiederholt er sich, sofern er es soll; sonst blendet er aus. */
+  perform(actorId: number, id: string, sec: number) { const doc = this.docs[id]; if (!doc || doc.target.kind !== 'figure' || forbidden(doc)) return; this.asked.set(actorId, { doc, s: { w: 0, t: 0, was: -1, on: false, born: 0 }, left: sec, all: Math.max(0.01, sec) }); this.hook(true, 'ask'); }
+  /** Führt den zugerufenen Clip eines Wesens weiter; null = es hat keinen */
+  private ask(a: Actor, f: RiggedFigure, dt: number): Forced | null {
+    const q = this.asked.get(a.id); if (!q || this.silent.has(f)) return null; q.left -= dt; /* Zählt der Clip nicht in Sekunden, füllt er die ganze Zeit einmal */ this.advance(q.s, q.doc, q.left <= q.doc.fadeOut || a.dead ? null : q.doc.clock === 'sec' ? -1 : (1 - q.left / q.all) * q.doc.dur, dt); if (q.left <= 0 || (!q.s.on && q.s.w <= 0)) { this.asked.delete(a.id); return null; } if (q.s.on) this.events(q.doc, q.s, a, f.root.position); return { doc: q.doc, t: q.s.t, w: q.s.w };
+  }
+  private askedOf(f: RiggedFigure) { if (!this.asked.size) return null; for (const [id, x] of (this.host.render as unknown as { stage?: { figs: Map<number, unknown> } }).stage?.figs ?? []) if (x === f) return this.asked.get(id) ?? null; return null; }
   private due(w: When, id: string, at: { x: number; z: number } | null): boolean {
     if (w.on === 'always') return true; if (w.on === 'call') return this.called.has(id); if (w.on === 'near') { const s = this.host.app.session, me = s?.state.actors.find((a) => a.id === s.localId); return !!me && !!at && Math.hypot(me.x - at.x, me.z - at.z) <= w.radius; }
     const s = this.host.app.session; if (!s) return false; for (const f of this.figs) { if (nameOf(f.model.key) !== w.figure) continue; const a = s.state.actors.find((x) => (this.host.render as unknown as { stage?: { figs: Map<number, unknown> } }).stage?.figs.get(x.id) === f); if (a && moveTime(f, inner(f), a, w.move, undefined, 'sec') !== null) return true; } return false;
@@ -108,7 +116,7 @@ export class Motion {
   }
   /** Stellt alle Objekte wieder so hin, wie das Spiel sie kennt. */
   private release() { for (const l of this.roots.values()) for (const x of l) restore(x.o, x.base); this.roots.clear(); this.figs.clear(); }
-  world() { this.clocks.clear(); this.called.clear(); this.release(); }
+  world() { this.clocks.clear(); this.called.clear(); this.asked.clear(); this.hook(false, 'ask'); this.release(); }
 }
 
 // ---- einzelne Objekte

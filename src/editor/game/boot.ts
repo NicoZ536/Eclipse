@@ -81,6 +81,8 @@ async function boot(): Promise<Kit> {
   const picture = new Proxy(render, { get: (r, k) => { if (k === 'frame') return (s: never, dt: number) => { if (drawing) r.frame(s, dt); }; if (k === 'handle') return (e: SimEvent, s: never) => { r.handle(e, s); kit.emit('sim', e); }; const v = Reflect.get(r, k, r); return typeof v === 'function' ? v.bind(r) : v; }, set: (r, k, v) => Reflect.set(r, k, v, r) });
   const hands = new Proxy(input, { get: (i, k) => { if (k === 'sample') return (...a: Parameters<typeof input.sample>) => { const p = gate.editing() ? emptyInput() : i.sample(...a); return kit.inputFilter ? kit.inputFilter(p) : p; }; const v = Reflect.get(i, k, i); return typeof v === 'function' ? v.bind(i) : v; }, set: (i, k, v) => Reflect.set(i, k, v, i) });
   app = new App(profile, store, picture, hands, audio, undefined, undefined, kit.film); render.seats = () => app.seats; render.aiming = () => input.aiming;
+  // Wer den Editor mitten in einem Lauf neu lädt, hat keine Expedition abgebrochen: Die Meldung darüber hielte jede Szene an und verdeckte sie.
+  app.dismissRecovered();
   // Ein gewünschter Zufallsstand gilt für die nächste Karte: So lässt sich jede Lage genau wiederholen.
   const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed, ...(door ? { door } : {}) } : m; };
   mountUI(root, app, input, picture, audio); addEventListener('resize', () => render.resize());

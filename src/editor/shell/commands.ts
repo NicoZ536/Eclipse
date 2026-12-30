@@ -16,7 +16,7 @@ export function shellCommands(ctx: Ctx, viewport: Viewport, layouts: Layouts): C
   const open = async (id: string) => { await project.open(id); history.clear(); if (game.kit?.world) await game.need().restart(); else if (!project.raw<{ start?: unknown }>('settings').start && commands.get('scene.resume')?.when?.()) await commands.run('scene.resume'); };
   return [
     { id: 'view.play', title: 'Spielen', group: 'Ansicht', run: () => { game.mode = 'play'; } }, { id: 'view.edit', title: 'Bearbeiten', group: 'Ansicht', run: () => { game.mode = 'edit'; } },
-    { id: 'view.toggleMode', title: 'Zwischen Spielen und Bearbeiten wechseln', group: 'Ansicht', key: 'F5', always: true, run: () => { game.mode = game.mode === 'play' ? 'edit' : 'play'; } },
+    { id: 'view.toggleMode', title: 'Zwischen Spielen und Bearbeiten wechseln', group: 'Ansicht', key: 'F5', always: true, run: () => { game.mode = game.mode === 'play' ? 'edit' : 'play'; /* Wer spielen will, muss das Spiel auch sehen */ if (game.mode === 'play') ctx.dock.open('viewport'); } },
     { id: 'view.toggleFree', title: 'Freie Kamera ein- und ausschalten', group: 'Ansicht', key: 'F8', always: true, run: () => { const v = game.need().view; if (v.free) v.free = false; else v.takeOver(); } },
     { id: 'view.focus', title: 'Auswahl ins Bild rücken', group: 'Ansicht', key: 'F', run: () => viewport.focus() },
     { id: 'view.toggleUi', title: 'Spieloberfläche ein- und ausblenden', group: 'Ansicht', key: 'F9', always: true, run: () => viewport.toggleUi() },

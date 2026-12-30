@@ -7,6 +7,10 @@ import { NODES, fits } from '../src/pack/scripting/nodes';
 import { BUDGET, debug, fire, peek, resumeScript, stateOf, stepScript } from '../src/pack/scripting/run';
 import { type Script, type ScriptNode, type ScriptPlace, type ScriptValue, checkScript, shape } from '../src/pack/shape/scripts';
 import applier, { checkLinks } from '../src/pack/sim/scripts';
+import { emptyEdits, make, shape as sceneShape } from '../src/pack/shape/scene';
+import scene from '../src/pack/sim/scene';
+import { useOf } from '../src/pack/sim/scene/things';
+import { toBool } from '../src/pack/scripting/nodes';
 import * as registry from '../src/sim/registry';
 import { World } from '../src/sim/World';
 import { setupFor, spec } from './helpers';
@@ -61,6 +65,46 @@ describe('Ablauf', () => {
   });
   it('eigene Ereignisse erreichen andere Skripte', () => { const a = script([['start'], ['raise', { name: 'los' }]], ['0.out>1.in'], { id: 'a' }), b = script([['custom', { name: 'los' }], ['hint', { text: 'gehört' }]], ['0.out>1.in'], { id: 'b' }); expect(toasts(go(world([a, b]).w, 0.2))).toEqual(['gehört']); });
   it('gilt nur, wo es soll', () => { const s = (scope: Script['scope']) => script([['start'], ['hint', { text: 'hier' }]], ['0.out>1.in'], { scope }), run = (x: Script) => toasts(go(world([x]).w, 0.1)).length; expect([run(s({})), run(s({ region: 'woods' })), run(s({ region: 'citadel' })), run(s({ region: 'woods', seed: 5 })), run(s({ seed: 6 })), run({ ...s({}), on: false })]).toEqual([1, 1, 0, 1, 0, 0]); });
+});
+
+describe('Jeder Ablauf behält seine eigenen Werte', () => {
+  it('fallen mehrere Gegner im selben Schritt, bekommt jeder Ablauf seinen Ort, auch nach einer Pause', () => {
+    const s = script([['killed'], ['delay', { s: 0.3 }], ['fx', { fx: 'shrine_bless' }]], ['0.out>1.in', '1.out>2.in', '0.at>2.at']), { w, p } = world([s]); w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); go(w, 0.1);
+    const foes = [2, 4, 6].map((d) => w.spawnEnemy('lost', p.x + d, p.z, { level: 1 })), at = foes.map((f) => Math.round(f.x)); for (const f of foes) w.damage(null, f, { amount: 1e9, flat: true, element: 'physical', secondary: true, unblockable: true, dot: true });
+    const seen = go(w, 0.6).flatMap((e) => (e.type === 'fx' && e.fx === 'shrine_bless' ? [Math.round(e.x)] : [])); expect(seen.sort()).toEqual(at.sort());
+  });
+  it('„Für jeden“ mit einer Pause trifft jeden einmal, nicht den letzten mehrmals', () => {
+    const s = script([['start'], ['spawn', { foe: 'lost', n: 3, at: 'start', spread: 4 }], ['each'], ['delay', { s: 0.2 }], ['status', { status: 'haste', s: 5 }]], ['0.out>1.in', '1.out>2.in', '1.made>2.who', '2.body>3.in', '3.out>4.in', '2.one>4.who']), { w } = world([s]); go(w, 0.5);
+    const foes = w.state.actors.filter((a) => a.defId === 'lost'); expect(foes.length).toBeGreaterThanOrEqual(3); expect(foes.filter((a) => w.has(a, 'haste')).length).toBe(3);
+  });
+  it('Ja/Nein lässt sich mit geschriebenem „ja“ und „nein“ vergleichen', () => {
+    expect([toBool('nein'), toBool('Falsch'), toBool('ja'), toBool('')]).toEqual([false, false, true, false]);
+    const s = (b: ScriptValue) => script([['start'], ['getvar', { name: 'auf' }], ['compare', { op: 'eq', b }], ['if'], ['hint', { text: 'gleich' }]], ['0.out>3.in', '1.v>2.a', '2.v>3.cond', '3.yes>4.in'], { vars: [{ name: 'auf', type: 'bool', value: true }] }); expect(toasts(go(world([s('ja')]).w, 0.1))).toEqual(['gleich']); expect(toasts(go(world([s('nein')]).w, 0.1))).toEqual([]);
+  });
+});
+
+describe('Weitere Ereignisse', () => {
+  it('Treffer, Fähigkeit, Aufheben, Stufe und entdeckter Raum lösen aus und liefern ihre Werte', () => {
+    const s = script([['struck', { min: 5 }], ['hint'], ['ability'], ['hint', { text: 'Fähigkeit' }], ['levelup'], ['hint'], ['found'], ['hint', { text: 'Raum' }], ['picked', { kind: 'gold' }], ['hint', { text: 'Gold' }]], ['0.out>1.in', '0.n>1.text', '2.out>3.in', '4.out>5.in', '4.n>5.text', '6.out>7.in', '8.out>9.in']), { w, p } = world([s]); const first = toasts(go(w, 0.2)); expect(first).toContain('Raum');
+    w.emit({ type: 'hit', srcId: 0, dstId: p.id, x: p.x, z: p.z, amount: 7, crit: false, element: 'fire', heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }); w.emit({ type: 'hit', srcId: 0, dstId: p.id, x: p.x, z: p.z, amount: 2, crit: false, element: 'fire', heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }); expect(toasts(go(w, 0.05))).toEqual(['7']);
+    w.emit({ type: 'pickup', playerId: p.id, kind: 'resource', resource: 'gold', amount: 3 }); expect(toasts(go(w, 0.05))).toEqual(['Gold']); p.level += 1; expect(toasts(go(w, 0.05))).toEqual([String(p.level)]); w.inputs.get(p.id)!.buttons = 1; expect(toasts(go(w, 1))).toContain('Fähigkeit');
+  });
+});
+
+describe('Zusammenspiel mit dem Szenen-Editor', () => {
+  /** Beide Abschnitte zugleich, in beiden Reihenfolgen des Einspielens gleich */
+  const both = (scripts: Script[], made: Record<string, ReturnType<typeof make>>) => { const p = new Pack<SimHost>({ registry }, [scene, applier] as unknown as Applier<object, SimHost>[], (e) => { throw e; }), sp = spec('woods', 5); p.set('scene', sceneShape.check({ scenes: { woods: { ...emptyEdits(), made } }, layers: {} })); p.set('scripts', { scripts }); const plain = new World(sp).map; p.map(plain, sp); const w = new World(sp, plain); w.addPlayer(setupFor()); p.enter(w); return { w, end: () => { p.set('scripts', { scripts: [] }); p.set('scene', sceneShape.empty()); p.enter(null); } }; };
+  const spot = () => { const m = new World(spec('woods', 5)).map; return m.spawn; };
+  it('ein Bereich des Szenen-Editors dient als Zone, auch als Rechteck', () => {
+    const { x, z } = spot(), s = script([['enter', { zone: 'scene:made:a' }], ['hint', { text: 'drin' }]], ['0.out>1.in']); expect(checkLinks(s, registry)).toEqual([]); const { w, end } = both([s], { a: { ...make('trigger', [x + 6, 0, z], { form: 'box' }), size: [2, 3, 8] } }), p = w.players[0]!;
+    expect(toasts(go(w, 0.1))).toEqual([]); p.x = x + 6.8; p.z = z + 3.5; expect(toasts(go(w, 0.05))).toEqual(['drin']); end();
+  });
+  it('öffnet Truhen und Tore, die „nur durch Skript“ aufgehen, und startet Spawnpunkte', () => {
+    const { x, z } = spot(), s = script([['timer', { after: 0.5, repeat: false }], ['gate', { gate: 'scene:made:t' }], ['gate', { gate: 'scene:made:g' }], ['scene', { what: 'scene:made:s' }]], ['0.out>1.in', '1.out>2.in', '2.out>3.in']);
+    const { w, end } = both([s], { t: make('thing', [x + 3, 0, z], { what: 'chest', opens: 'script' }), g: make('gate', [x + 9, 0, z], { opens: 'script' }), s: make('spawn', [x, 0, z + 4], { enemy: 'lost', count: 2, when: 'trigger' }) }); go(w, 0.2);
+    const chest = useOf(w, 'made:t')!, gate = w.state.gates.at(-1)!, foes = () => w.state.actors.filter((a) => a.mem.packSpawn === 's').length; expect([!!chest.data.sealed, gate.closed, foes()]).toEqual([true, true, 0]); go(w, 0.6); expect([!!chest.data.sealed, gate.closed, foes()]).toEqual([false, false, 2]); expect(chest.prompt).not.toBe(''); end();
+  });
+  it('eine eigene Animation geht als Ansage mit Wesen und Dauer hinaus', () => { const s = script([['start'], ['anim', { clip: 'own:winken', s: 0.4 }], ['hint', { text: 'fertig' }]], ['0.out>1.in', '1.out>2.in']), { w, p } = world([s]), e = go(w, 0.2); expect(checkLinks(s, registry)).toEqual([]); expect(e).toContainEqual({ type: 'script', what: 'clip', name: 'winken', actorId: p.id, v: 0.4 }); expect(p.action).not.toBeNull(); expect(toasts(e)).toEqual([]); expect(toasts(go(w, 0.4))).toEqual(['fertig']); });
 });
 
 describe('Gleichlauf', () => {

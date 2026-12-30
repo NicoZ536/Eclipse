@@ -5,6 +5,10 @@
 import type { Actor, Gate, Interactable, LevelMap } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import type { Script, ScriptPlace } from '../shape/scripts';
+import { type Thing, stageOf } from '../sim/scene/place';
+import { useOf } from '../sim/scene/things';
+
+import { within } from '../sim/scene/play';
 
 export type Ref = string;
 export interface Spot { x: number; z: number; r: number }
@@ -14,6 +18,13 @@ export interface Made { [key: string]: number }
 /** Lage eines Orts auf dieser Karte. Ohne Bossarena gibt es keinen Ort mit diesem Bezug. */
 export function spotOf(map: LevelMap, p: ScriptPlace): Spot | null {
   const at = p.base === 'start' ? map.spawn : p.base === 'boss' ? map.arena : { x: 0, z: 0 }; return at && { x: at.x + p.x, z: at.z + p.z, r: p.r ?? 1 };
+}
+/** Objekt des Szenen-Editors zu einer Angabe `scene:made:<Kennung>`; null = steht nicht auf dieser Karte */
+export const sceneThing = (w: World, text: string): Thing | null => (text.startsWith('scene:') ? stageOf(w.map).things.find((t) => t.ref === text.slice(6)) ?? null : null);
+/** Was davon in der Welt zu greifen ist: Tor, Benutzbares, die Gegner eines Spawnpunkts, wer in einem Bereich steht */
+function sceneRefs(w: World, ref: string): Ref[] {
+  const n = stageOf(w.map).gates.get(ref), g = n === undefined ? undefined : w.state.gates[n], u = useOf(w, ref), t = sceneThing(w, `scene:${ref}`); if (g) return [`g:${g.id}`]; if (u) return [`t:${u.id}`];
+  if (t?.kind === 'spawn') return w.state.actors.filter((a) => a.mem.packSpawn === t.id && !a.dead).map((a) => `a:${a.id}`); return t?.kind === 'trigger' ? w.state.actors.filter((a) => !a.dead && within(t, a.x, a.z)).map((a) => `a:${a.id}`) : [];
 }
 const near = <T extends { x: number; z: number }>(l: readonly T[], x: number, z: number, max = Infinity): T | undefined => { let best: T | undefined, bd = max * max; for (const o of l) { const d = (o.x - x) ** 2 + (o.z - z) ** 2; if (d <= bd) { bd = d; best = o; } } return best; };
 const point = (s: string): [number, number] | null => { const m = /^(-?[\d.]+),(-?[\d.]+)$/.exec(s); return m ? [Number(m[1]), Number(m[2])] : null; };
@@ -28,6 +39,7 @@ export function resolve(w: World, script: Script, made: Made, by: Ref, text: str
   const cut = text.search(/[:@]/), head = text.slice(0, cut), rest = text.slice(cut + 1);
   if (head === 'enemy') { const l = foes().filter((a) => a.defId === rest); return ids(l); }
   if (head === 'place') { const id = made[`${script.id}/${rest}`], p = script.places.find((q) => q.id === rest); return id !== undefined && p ? [`${p.kind === 'gate' ? 'g' : 't'}:${id}`] : p ? inside(w, script, rest) : []; }
+  if (head === 'scene') return sceneRefs(w, rest);
   if (head === 'gate') { const p = point(rest); return one(p ? near(w.state.gates, p[0], p[1], 4) : undefined, 'g'); }
   if (head === 'thing') { const [kind, pos] = rest.split('@'), p = point(pos ?? ''); return one(p ? near(w.state.interactables.filter((i) => i.kind === kind), p[0], p[1], 4) : undefined, 't'); }
   return [];
@@ -46,6 +58,7 @@ export const nameOfRef = (w: World, r: Ref): string => { const a = actorOf(w, r)
 export function resolveSpot(w: World, script: Script, made: Made, by: Ref, text: string): Spot | null {
   const at = text.startsWith('@') ? point(text.slice(1)) : null; if (at) return { x: at[0], z: at[1], r: 1 };
   if (text.startsWith('place:')) { const p = script.places.find((q) => q.id === text.slice(6)); return p ? spotOf(w.map, p) : null; }
+  const t = sceneThing(w, text); if (t) return { x: t.at[0], z: t.at[2], r: Math.max(0.5, Math.max(t.size[0], t.size[2]) / 2) };
   if (text === 'start') return { ...w.map.spawn, r: 2 }; if (text === 'arena') return w.map.arena; if (text === 'goal') return w.state.run.goal && { ...w.state.run.goal, r: 2 };
   const r = resolve(w, script, made, by, text)[0]; return r ? spotOfRef(w, r) : null;
 }
