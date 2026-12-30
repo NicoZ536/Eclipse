@@ -77,4 +77,4 @@ Ihnen stößt nichts zu. `forbidden` und `forbiddenRole` weisen Treffer, Fallen,
 ## Geprüft
 
 - Reine Rechnung und Anwendung: `tests/editor.timeline`, `editor.animation`, `editor.cutscene`, `pack.clips`, `pack.cutscenes`.
-- Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|einsatz]`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.
+- Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|runde|einsatz]`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.

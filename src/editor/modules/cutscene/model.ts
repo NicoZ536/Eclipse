@@ -50,8 +50,14 @@ function slot(r: Reel, ref: Ref, format: Format): Slot | null {
 }
 export const timeOf = (r: Reel, ref: Ref, format: Format): number | null => { if (ref.row === 'cuts') { const i = r.cuts.findIndex((c) => c.id === ref.id); return i < 0 ? null : starts(r.cuts)[i]!; } return slot(r, ref, format)?.get() ?? null; };
 
+/** An einem Schnitt liegen der letzte Punkt der alten und der erste der neuen Einstellung übereinander. Bewegt wird der, der in die gezogene Richtung überhaupt kann. */
+function twin(r: Reel, i: Placed, format: Format): string {
+  const [id, n] = cutKey(i.id), c = r.cuts.findIndex((x) => x.id === id), k = r.cams[id]?.[format][n], at = starts(r.cuts)[c]; if (!k || at === undefined) return i.id; const cut = r.cuts[c]!, now = at + k.t, after = i.t > now && k.t >= cut.dur - 0.02 ? r.cuts[c + 1] : undefined, before = i.t < now && k.t <= 0.02 ? r.cuts[c - 1] : undefined;
+  if (after) { const m = r.cams[after.id]?.[format].findIndex((x) => x.t <= 0.02) ?? -1; if (m >= 0) return `${after.id}#${m}`; } if (before) { const m = r.cams[before.id]?.[format].findIndex((x) => x.t >= before.dur - 0.02) ?? -1; if (m >= 0) return `${before.id}#${m}`; } return i.id;
+}
 /** Verschiebt und dehnt; `how` = `trim` ändert Anfang oder Ende. Schlüssel bleiben sortiert, die neuen Verweise kommen zurück. */
 export function move(r: Reel, items: readonly Placed[], format: Format, how: 'move' | 'stretch' | 'trim'): Ref[] {
+  items = items.map((i) => (i.row === 'cam' && how === 'move' && items.length === 1 ? { ...i, id: twin(r, i, format) } : i));
   const out: Ref[] = [], cuts = items.filter((i) => i.row === 'cuts'), rest = items.filter((i) => i.row !== 'cuts');
   // Eine gewählte Rolle bewegt ihre eigenen Schlüssel schon mit
   const roles = new Set(rest.filter((i) => i.row.startsWith('r/')).map((i) => i.row.slice(2))), list = rest.filter((i) => i.row.startsWith('r/') || !roles.has(roleOf(r, i.row)?.id ?? '')), spots = list.map((i) => ({ i, s: slot(r, i, format) }));
