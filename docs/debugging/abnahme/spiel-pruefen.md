@@ -25,7 +25,7 @@ Läufe: `node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|p
 | Quests zurücksetzen | geht | „Von vorn“, Kapitel zurücksetzen | Auftrag wieder offen | A gameplay, S fortschritt |
 | Level wechseln | geht | „Szene wählen …“ mit Startwert | anderes Gebiet, gewählter Startwert | A gameplay |
 | Spielzeit verändern | geht | „Zeit dieses Laufs“, „Spielzeit gesamt“ | Uhr des Laufs, Spielzeit des Wanderers | A gameplay |
-| Spielgeschwindigkeit verändern | geht | „Spieltempo“, `game.setTimeScale` | Schritte je Sekunde an der Uhr des Rechners: 0,5× gegen 2× | A gameplay |
+| Spielgeschwindigkeit verändern | geht | „Spieltempo“, `game.setTimeScale` | Schritte je Sekunde an der Uhr des Rechners: 0,2× gegen 0,8× | A gameplay |
 | Bereich für Testzustände | geht | Fenster „Testzustände“ | Liste, Bilder, Schnellplätze | S staende |
 | Situationen speichern und wiederherstellen | geht | Strg+1, 1, „Lage sichern“, Doppelklick | Prüfsumme der ganzen Welt samt Zufall gleich, auch nach Neuladen und aus einer Datei in einem fremden Editor | S staende, A gameplay, probe |
 
