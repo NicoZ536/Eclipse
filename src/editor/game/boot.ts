@@ -1,4 +1,5 @@
 import './sandbox';
+import { memory as installed } from '../../app/install';
 import '../../sim/content';
 import * as THREE from 'three';
 import { App } from '../../app/App';
@@ -91,7 +92,7 @@ async function boot(): Promise<Kit> {
   pack = new Pack<ViewHost>(kit, Object.values(APPLIERS).map((m) => m.default as unknown as Applier<object, ViewHost>), (e, id) => fault(e, `Abschnitt „${id}“: `));
   const parts = new Map<string, unknown>(); for (const [path, m] of Object.entries(PARTS)) { const id = /modules\/([^/]+)\//.exec(path)![1]!; try { parts.set(id, m.default(kit)); } catch (e) { fault(e, `Spielteil „${id}“: `); } }
 
-  document.getElementById('boot')?.remove(); app.go('title');
+  installed.told = true; /* Die Einladung, das Spiel als App einzurichten, stünde im Editor nur im Weg */ document.getElementById('boot')?.remove(); app.go('title');
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
     // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.

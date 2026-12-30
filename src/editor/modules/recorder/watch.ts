@@ -3,7 +3,7 @@ import { type Cast, FRAME_EVERY, type Happening, type Kind, type Tape } from './
 
 const KEYS: Record<keyof typeof BTN, string> = { attack: 'Angriff', heavy: 'schwerer Angriff', dodge: 'Rolle', sprint: 'Sprint', a1: 'Fähigkeit 1', a2: 'Fähigkeit 2', a3: 'Fähigkeit 3', a4: 'Fähigkeit 4', ult: 'Ultimative', interact: 'Benutzen', potion: 'Trank', special: 'Spezialgegenstand', guard: 'Blocken' };
 const ROOM = { enter: 'betreten', locked: 'verschlossen', cleared: 'geräumt', wave: 'neue Welle' } as const;
-const PLAIN: readonly { path: string; label: string }[] = [{ path: 'run.phase', label: 'Lauf' }, { path: 'run.objective', label: 'Ziel' }, { path: 'run.quest.done', label: 'Auftrag erledigt' }, { path: 'run.quest.complete', label: 'Auftrag erfüllt' }, { path: 'run.bossDown', label: 'Boss besiegt' }, { path: 'run.enemiesLeft', label: 'Gegner übrig' }, { path: 'player.potions', label: 'Tränke' }, { path: 'player.level', label: 'Stufe' }, { path: 'player.downed', label: 'Spieler am Boden' }];
+const PLAIN: readonly { path: string; label: string }[] = [{ path: 'run.phase', label: 'Lauf' }, { path: 'run.objective', label: 'Ziel' }, { path: 'run.quest.done', label: 'Auftrag erledigt' }, { path: 'run.quest.complete', label: 'Auftrag erfüllt' }, { path: 'run.bossDown', label: 'Boss besiegt' }, { path: 'run.enemiesLeft', label: 'Gegner übrig' }, { path: 'player.potions', label: 'Tränke' }, { path: 'player.level', label: 'Level' }, { path: 'player.downed', label: 'Spieler am Boden' }];
 /** Berührungen, die nur das Spiel selbst feststellen kann */
 export interface Feel { /** woran die Figur anliegt */ touch(a: Actor): 'wall' | 'gate' | null }
 

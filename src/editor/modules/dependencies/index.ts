@@ -12,7 +12,7 @@ import { tree } from '../../ui/tree';
 import { type Edge, Graph, type Kind, type Thing, mentions } from './graph';
 import type { DependenciesPart } from './game';
 
-/** Arten, zugleich Reihenfolge in Listen. Tabellen mit gleichem Namen im Balancing lassen sich dort öffnen. */
+/** Arten, zugleich Reihenfolge in Listen. Tabellen mit gleichem Namen im Spielwerte lassen sich dort öffnen. */
 const KINDS: Record<string, Kind> = {
   project: { title: 'Dieses Projekt', one: 'Projekt', icon: 'folder' }, Enemies: { title: 'Gegner und Bosse', one: 'Gegner', icon: 'enemy', needed: true }, Named: { title: 'Benannte Gegner', one: 'Benannter Gegner', icon: 'enemy', needed: true }, Abilities: { title: 'Fähigkeiten', one: 'Fähigkeit', icon: 'gameplay', needed: true }, Regions: { title: 'Gebiete', one: 'Gebiet', icon: 'world' }, Quests: { title: 'Aufträge', one: 'Auftrag', icon: 'pin' },
   Items: { title: 'Gegenstände', one: 'Gegenstand', icon: 'cube' }, Legendaries: { title: 'Legendäre', one: 'Legendärer Gegenstand', icon: 'cube' }, Sets: { title: 'Sets', one: 'Set', icon: 'cube' }, Specials: { title: 'Besondere Gegenstände', one: 'Besonderer Gegenstand', icon: 'cube' }, Classes: { title: 'Klassen', one: 'Klasse', icon: 'person' }, Companions: { title: 'Begleiter', one: 'Begleiter', icon: 'person' }, Summons: { title: 'Beschworene', one: 'Beschworener', icon: 'person' }, Npcs: { title: 'Bewohner', one: 'Bewohner', icon: 'person' },
@@ -25,7 +25,7 @@ export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   const { game, project, commands, dock, docs, dialogs } = ctx, part = () => game.need().part<DependenciesPart>('dependencies'), error = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e), e); let graph: Graph | null = null, opens = new Map<string, () => void>(), current = '', go: ((key: string) => void) | null = null, wanted: 'broken' | null = null;
   const run = (id: string, ...a: unknown[]) => void commands.run(id, ...a).catch(error), stale = () => { graph = null; }; project.bus.on('section', stale); game.bus.on('ready', stale);
   linkSources.set('scripts', ((d: ScriptsData): Linked[] => d.scripts.map((s) => ({ id: s.id, name: s.name, links: part().script(s), open: () => dock.open('scripting') }))) as (d: never) => Linked[]);
-  /** Fähigkeiten heißen im Balancing je nach Gegner anders sortiert: Bosse haben ihre eigene Tabelle. */ const table = (t: Thing) => (t.kind === 'Enemies' && /^(Boss|Zwischengegner) /.test(t.note ?? '') ? 'Bosses' : t.kind);
+  /** Fähigkeiten heißen im Spielwerte je nach Gegner anders sortiert: Bosse haben ihre eigene Tabelle. */ const table = (t: Thing) => (t.kind === 'Enemies' && /^(Boss|Zwischengegner) /.test(t.note ?? '') ? 'Bosses' : t.kind);
   const make = (): Graph => {
     if (graph) return graph; const g = part().graph(), things = [...g.things], edges: Edge[] = [...g.edges], byId = new Map<string, Thing[]>(); for (const t of g.things) { const l = byId.get(t.id); if (l) l.push(t); else byId.set(t.id, [t]); } opens = new Map();
     const names = new Map(g.things.map((t) => [t.key, t.name])), put = (id: string, name: string, note: string, links: readonly { to: string; what: string }[], open?: () => void) => { const key = `project/${id}`; if (!links.length) return; things.push({ key, kind: 'project', id, name, note }); for (const l of links) edges.push({ from: key, to: l.to, what: l.what }); if (open) opens.set(key, open); };
@@ -42,7 +42,7 @@ export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   const actions = (t: Thing): { label: string; icon: string; run(): void }[] => {
     const out: { label: string; icon: string; run(): void }[] = [], open = opens.get(t.key), k = game.kit; if (open) out.push({ label: 'Öffnen', icon: 'open', run: open });
     if (t.kind === 'Regions') out.push({ label: 'Szene starten', icon: 'play', run: () => (t.id === 'hub' ? run('scene.hub') : run('scene.start', t.id)) }); if (t.kind === 'Quests') { const q = k?.catalog.quests.find((x) => x.id === t.id); if (q) out.push({ label: 'Auftrag starten', icon: 'play', run: () => run('scene.start', q.region, q.id) }); }
-    if (t.kind === 'Sounds' || t.kind === 'Music') out.push({ label: 'Anhören', icon: 'play', run: () => void part().listen(t.key).catch(error) }); if (BALANCED.has(t.kind) && commands.get('balance.show')) out.push({ label: 'Werte im Balancing', icon: 'scale', run: () => run('balance.show', `${table(t)}/${t.id}`) }); return out;
+    if (t.kind === 'Sounds' || t.kind === 'Music') out.push({ label: 'Anhören', icon: 'play', run: () => void part().listen(t.key).catch(error) }); if (BALANCED.has(t.kind) && commands.get('balance.show')) out.push({ label: 'In den Spielwerten zeigen', icon: 'scale', run: () => run('balance.show', `${table(t)}/${t.id}`) }); return out;
   };
   const menu = (t: Thing, e: MouseEvent) => { e.preventDefault(); const list: MenuItem[] = [{ label: 'Verbindungen zeigen', icon: 'link', run: () => show(t.key) }, ...actions(t), LINE, { label: 'Kennung kopieren', icon: 'copy', run: () => void navigator.clipboard.writeText(t.id).then(() => dialogs.toast('Kopiert', 'good'), () => ctx.log('warn', 'Der Browser gibt die Zwischenablage nicht frei.')) }]; openMenu(list, e.clientX, e.clientY); };
 
