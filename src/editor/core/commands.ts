@@ -14,6 +14,7 @@ export const safeFromFile = (id: string): boolean => !NEVER_FROM_FILE.test(id);
 
 export class Commands {
   private map = new Map<string, Command>(); /** mitlesen: Konsole, Aufzeichnung */ readonly heard = new Set<(id: string, args: readonly unknown[], result: unknown, error: Error | null) => void>();
+  /** Was fehlt, damit der Befehl geht? Setzt der Rahmen, der Szene und Auswahl kennt */ why: (c: Command) => string = () => '';
   add(...list: Command[]): () => void { for (const c of list) { if (!/^[a-z][\w-]*(\.[a-zA-Z][\w-]*)+$/.test(c.id)) throw new Error(`Unzulässiger Befehlsname „${c.id}“`); if (this.map.has(c.id)) throw new Error(`Der Befehl „${c.id}“ ist schon vergeben.`); this.map.set(c.id, c); } return () => { for (const c of list) this.map.delete(c.id); }; }
   get(id: string) { return this.map.get(id); }
   get all(): Command[] { return [...this.map.values()].sort((a, b) => a.id.localeCompare(b.id)); }
@@ -29,7 +30,7 @@ export class Commands {
   }
   async run(id: string, ...args: unknown[]): Promise<unknown> {
     const c = this.map.get(id); let result: unknown, error: Error | null = null;
-    try { if (!c) throw new CommandFault(`Den Befehl „${id}“ gibt es nicht.`); if (c.when && !c.when()) throw new CommandFault(`${c.title} ist gerade nicht möglich.`); result = await (c.run as (...a: unknown[]) => unknown)(...this.check(c, args)); return result; }
+    try { if (!c) throw new CommandFault(`Den Befehl „${id}“ gibt es nicht.`); if (c.when && !c.when()) throw new CommandFault(`${c.title} ist gerade nicht möglich.${this.why(c)}`); result = await (c.run as (...a: unknown[]) => unknown)(...this.check(c, args)); return result; }
     catch (e) { error = e instanceof Error ? e : new Error(String(e)); throw error; } finally { for (const f of this.heard) f(id, args, result, error); }
   }
   /** Liest eine Zeile der Form `name(wert, …)` oder `name wert …` und führt sie aus. */

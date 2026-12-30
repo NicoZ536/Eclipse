@@ -38,10 +38,14 @@ export class Project {
   rename(name: string) { this.name = name.trim() || 'Unbenanntes Projekt'; this.touch(); }
 
   toJSON(): ProjectBody { return structuredClone(this.body); }
+  /** Prüft fremde Abschnitte einzeln: Brauchbares kommt durch, zu jedem beschädigten steht in `faults`, was ihm fehlt. */
+  sift(sections: Record<string, unknown>): { sections: Record<string, unknown>; faults: string[] } {
+    const out: Record<string, unknown> = {}, faults: string[] = [];
+    for (const [id, data] of Object.entries(sections)) { if (id === '__proto__') { faults.push('Das Projekt enthält einen unzulässigen Abschnitt.'); continue; } const d = this.defs.get(id); try { out[id] = d?.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { faults.push(`Abschnitt „${d!.def.title}“: ${e instanceof Error ? e.message : e}`); } } return { sections: out, faults };
+  }
   /** Prüft fremden Inhalt, ohne etwas zu ändern. Jeder Abschnitt wird geprüft; unbekannte Abschnitte bleiben erhalten. */
   read(raw: unknown): ProjectBody {
-    const b = raw as Partial<ProjectBody> | null; if (!b || b.format !== 1 || typeof b.sections !== 'object' || !b.sections) throw new Error('Das ist kein Projekt dieses Editors.'); const sections: Record<string, unknown> = {};
-    for (const [id, data] of Object.entries(b.sections)) { if (id === '__proto__') throw new Error('Das Projekt enthält einen unzulässigen Abschnitt.'); const d = this.defs.get(id); if (!d) { sections[id] = structuredClone(data); continue; } try { sections[id] = d.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { throw new Error(`Abschnitt „${d.def.title}“: ${e instanceof Error ? e.message : e}`); } }
+    const b = raw as Partial<ProjectBody> | null; if (!b || b.format !== 1 || typeof b.sections !== 'object' || !b.sections) throw new Error('Das ist kein Projekt dieses Editors.'); const { sections, faults } = this.sift(b.sections); if (faults.length) throw new Error(faults.join(' '));
     return { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections };
   }
   /** Übernimmt fremden Inhalt (Import, älterer Stand). */

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GpuTimer } from '../src/editor/modules/profiler/game/gpu';
 import { Probe } from '../src/editor/modules/profiler/game/probe';
 import { Share } from '../src/editor/modules/profiler/share';
-import { COLUMNS, type ColumnKey, DEFAULT_LIMITS, type Frames, NO_FACTS, type Recording, SECTION_INDEX, compare, diagnose, explain, findHitches, framesOf, isHitch, lowFps, quantile, readRecording, summarize, toCsv } from '../src/editor/modules/profiler/stats';
+import { HeapSense, COLUMNS, type ColumnKey, DEFAULT_LIMITS, type Frames, NO_FACTS, type Recording, SECTION_INDEX, compare, diagnose, explain, findHitches, framesOf, isHitch, lowFps, quantile, readRecording, summarize, toCsv } from '../src/editor/modules/profiler/stats';
 import { World } from '../src/sim/World';
 import { world } from './helpers';
 
@@ -12,6 +12,9 @@ describe('Leistung: Kennwerte', () => {
   it('rechnet Mittel, Tiefwerte und Höchstwerte', () => { const f = frames(1000, (i) => ({ gap: i % 100 === 0 ? 50 : 10, calls: i, tris: 1000 })), s = summarize(f); expect(s.fps.low1).toBeCloseTo(20, 5); expect(s.fps.avg).toBeCloseTo(1000 / 10.4, 1); expect(s.gap.max).toBe(50); expect(s.gap.p50).toBe(10); expect(s.calls.max).toBe(999); expect(s.over.calls).toBeCloseTo(0.849, 3); expect(s.over.tris).toBe(0); expect(s.gpu).toBeNaN(); });
   it('gibt keinen Tiefwert aus, wenn dafür zu wenige Bilder da sind', () => { expect(lowFps(Array(100).fill(16), 0.001)).toBeNaN(); expect(lowFps(Array(100).fill(20), 0.01)).toBe(50); expect(quantile([], 0.5)).toBeNaN(); expect(summarize(frames(0, () => ({}))).fps.avg).toBeNaN(); });
   it('zählt Pausen nicht als Bilder', () => { expect(summarize(frames(100, (i) => ({ gap: i === 5 ? 5000 : 10 }))).fps.avg).toBeCloseTo(100, 3); });
+});
+describe('Leistung: JS-Speicher', () => {
+  it('glaubt dem Browser erst, wenn sich der Wert bewegt', () => { const m = new HeapSense(); expect(m.why).toMatch(/Nur Chrome/); for (let i = 0; i < 10; i++) expect(m.read(202.18)).toBeNaN(); expect(m.live).toBe(false); expect(m.why).toMatch(/hält diesen Wert an/); expect(m.read(110)).toBe(110); expect(m.read(110)).toBe(110); expect(m.why).toBe(''); expect(new HeapSense().read(NaN)).toBeNaN(); });
 });
 describe('Leistung: Ruckler', () => {
   it('meldet Ausreißer, nicht gleichmäßig langsame Bilder', () => { const l = Array(200).fill(16.7); l[100] = 60; expect(findHitches(l)).toEqual([100]); expect(findHitches(Array(200).fill(40))).toEqual([]); expect(isHitch(23, 5)).toBe(false); expect(isHitch(25, 16.7)).toBe(false); expect(isHitch(30, 16.7)).toBe(true); });
