@@ -6,7 +6,7 @@ import type { Steps } from '../figures/core/tables';
 
 export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make; /** Packt in Schritten aus, falls die Felder schon wieder freigegeben sind */ open?(): Steps }
 
-/** So lange (ms) bleiben ausgepackte Felder nach dem letzten Zugriff liegen */ export const HOLD = 20_000;
+/** So lange (ms) bleiben ausgepackte Felder nach dem letzten Zugriff liegen */ export const HOLD = 8000;
 /** Ausgepackt, zuletzt gebraucht wann? */ const unpacked = new Map<StoredModel, number>(); let sweeping = false;
 function sweep(): void {
   const now = performance.now(); for (const [m, at] of unpacked) if (now - at >= HOLD) { unpacked.delete(m); m.close(); }

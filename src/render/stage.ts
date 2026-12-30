@@ -8,7 +8,7 @@ import { DOORS } from '../data/doors';
 import { boardOpen, captainsOf } from '../data/hunts/captains';
 import { HUNTS_READY } from '../data/stages';
 import { tunnelsFrom } from '../data/tunnels';
-import { Companions, Regions, Summons } from '../sim/registry';
+import { Companions, Enemies, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
 import { speech, spoken } from './figures/anim/stir';
@@ -24,8 +24,9 @@ import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
-import { figureReady, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
+import { figureReady, hasFigure, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
 import { Guests } from './guests';
+import { questCast } from './questCast';
 import { Uploads } from './warm';
 import { EARLY_FOES } from '../sim/world/early';
 
@@ -101,6 +102,8 @@ export class FigureStage {
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
     for (const m of done) yield* rehearse(m); for (const m of done) yield* regainSolid(m);
   }
+  /** Nach der Ankunft in Scheiben: erst alles, was sicher kommt, dann, wer vielleicht kommt */
+  private *afterwards(ids: string[], later: string[], q: QualitySettings): Steps { yield* this.prepare(ids, q); yield* packsFor(later, AHEAD_MS); yield* this.prepare(later, q); }
   private bring = (g: THREE.BufferGeometry) => this.uploads.bring(g);
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
@@ -136,16 +139,16 @@ export class FigureStage {
    */
   /** Vor dem Aufbau einer Karte: Pakete aller Figuren holen, die dort stehen oder auftauchen können. Dauert es zu lange, geht es ohne sie weiter; dann erscheinen sie, sobald sie da sind. */
   *arriving(region: RegionId, s?: GameSession): Steps {
-    const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a));
+    const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a)); if (s) for (const id of questCast(s.state.spec).foes) ids.add(id);
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + figureOf(i.data.npc));
-    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures(LATER[region] ?? []);
+    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures([...(LATER[region] ?? []), ...(s ? questCast(s.state.spec).later : [])]);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {
     this.scene.add(this.herd); // vor dem Vorwärmen, das seinen Schattenstoff übersetzt
-    const r = Regions.find(region), ids = early ? [...castOf(region, s), ...EARLY_FOES.map((f) => f.id as string)] : castOf(region, s), q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, ...HUB_FOLK, ...peopleOf(s), 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
-    for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.prepare(ids, q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null } as unknown as Actor, q);
-    const figs = [...new Set([...ids, 'lost_soul'])].map((id) => sample(id, id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); // der Geist hat eigene Programme
+    const r = Regions.find(region), { foes, later } = s ? questCast(s.state.spec) : { foes: [], later: [] }, ids = [...new Set([...castOf(region, s), ...(early ? EARLY_FOES.map((f) => f.id as string) : []), ...foes])], q = this.q(); this.scouted.clear(); if (!this.filming()) releaseModels([...ids, ...later, ...HUB_FOLK, ...peopleOf(s), 'lost_soul', 'training_dummy'], (m) => groupMesh.get(m));
+    for (const _ of prewarmFigures(ids, q)) yield; this.queue = this.afterwards(ids, later.filter((id) => hasFigure(id) && !ids.includes(id)), q); const sample = (id: string, boss: boolean) => makeFigure({ ...IDLE_ACTOR, kind: 'enemy', team: 'foes', defId: id, boss: boss ? { phase: 1 } : null, ...(Enemies.find(id)?.midboss ? { midboss: { phase: 1 } } : {}) } as unknown as Actor, q);
+    /* genau die Stufe, in der sie im Spiel stehen (`chief` in figures/index.ts): Sonst entstünde hier am Stück ein zweites Modell, das nie jemand trägt */ const figs: Figure[] = []; for (const id of new Set([...ids, 'lost_soul' /* der Geist hat eigene Programme */])) { figs.push(sample(id, !!Enemies.find(id)?.boss || id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); yield; }
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
   }
   /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen, dazu den Programmtext der Gegner erreichbarer Gebiete: Sonst täte es `sync` beim ersten Bild am Stück. */
