@@ -47,14 +47,16 @@ Neue Abschnitte anderer Pakete gehen ohne Anmeldung mit: Prüfung, Spiel und Ser
 
 Abschnitte zusammen 8 MB (gepackt 3 MB), Regeln 400 kB, Datei 24 MB, je Fassung 80 MB in 400 Dateien, alle Fassungen 240 MB, 40 Fassungen. Bilder höchstens 8192 Punkte je Seite. Prüfung höchstens 150 s.
 
-**Speicher**, gemessen am gebauten Dienst (weich 448, hart 576 MiB): Ruhe rund 218 MiB (vorher 196), Prüfung 315 bis 341, Mission zu zweit mit Inhalt 330 bis 361, Prüfung während dieser Mission 401 (davon eigener Speicher 349, die Welt hielt 60 Schritte je Sekunde). Eine zweite Halle kostet einzeln gemessen 50 bis 100 MiB; dann ruht jede Prüfung. Zwei Hallen im laufenden Dienst sind nicht gemessen.
+**Speicher**, gemessen am gebauten Dienst (weich 448, hart 576 MiB): Ruhe rund 218 MiB (vorher 196), Prüfung 315 bis 353, Mission zu zweit mit Inhalt 330 bis 367, Prüfung während dieser Mission 401 bis 432 (davon eigener Speicher bis 380, die Welt hielt 60 Schritte je Sekunde). Bis zur weichen Grenze ist damit wenig Luft: Wächst das Regelwerk weiter, wächst jeder Faden mit. Eine zweite Halle kostet einzeln gemessen 50 bis 100 MiB; dann ruht jede Prüfung. Zwei Hallen im laufenden Dienst sind nicht gemessen.
 
 ## Geprüft
+
+Auf dem Stand mit F1, F3, G2 bis G4 und H1:
 
 - `npm run typecheck` und alle Server-, Netz-, Gruppen-, Lade-, Inhalts-, Spielstand-, Oberflächen- und Editortests. Neu: `release.check`, `server.release`, `server.halls`, `meta.resting`.
 - `node e2e/editor-engine-h2.mjs` gegen den fertigen Bau, mit den Rechten des Betriebs: `editor` (Vorlage bis Zurücknehmen mit der Maus), `test` (zu zweit in der Testfassung), `spiel` (zweites Konto, allein, zu zweit, Zurücknehmen mitten in der Runde, Neustart, Absturz, `eclipse inhalt`), `angriff` (50 Prüfungen), `umstieg` (von Schema 4 vor, zurück und wieder vor, Wiederherstellung).
 - `editor-zugang`, `editor-trennung`, `editor-freischaltung` (gegen Fassung 82; erwartet jetzt Schema 5) ohne Befund.
-- `editor-einspielen`: 30 von 31. „Tür im Bild in der Breite gezogen“ schlägt fehl, genauso dreimal von dreimal auf dem Stand vor diesem Paket.
+- `editor-einspielen`: 26 von 27. „Tür im Bild in der Breite gezogen“ schlägt fehl, genauso dreimal von dreimal auf dem Stand vor diesem Paket.
 - `laden.test` misst weiter dieselben Grenzen. Angepasst: Es gibt nun zwei Kartenhelfer mit gleichnamigen Teilen, der Test nimmt die des gewöhnlichen.
 
 - Schranke mit dem ausgelieferten Node: `angriff` lief damit durch (`ECLIPSE_NODE=<pfad>`). `nachweis.mjs` kennt jetzt den Werkmeister; auch über ihn startet nichts Fremdes und liest nichts außerhalb.
