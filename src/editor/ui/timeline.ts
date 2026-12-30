@@ -46,7 +46,7 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => {
 }, true);
 let clip: { data: unknown } | null = null;
 
-const HEAD = 26, EDGE = 6;
+/** Höhe der Achse: oben Marken, unten Zahlen */ const HEAD = 32, EDGE = 6;
 export function timeline(o: TimelineOptions): Timeline {
   const css = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), C = { bg: css('--bg') || '#121116', panel: css('--panel') || '#1b1a21', line: css('--line') || '#36333f', text: css('--text') || '#e6e1d6', dim: css('--dim') || '#9a94a4', gold: css('--gold') || '#d9b36a' };
   const ruler = h<HTMLCanvasElement>('canvas'), area = h<HTMLCanvasElement>('canvas'), names = h('div.tl-names-pane'), sizer = h('div'), body = h('div.tl-body', area, sizer), now = h('b'), beside = h('small'), corner = h('div.tl-corner', { title: 'Zeit und Bild des Abspielkopfs. Klick wechselt zwischen Bildern und Sekunden.' }, now, beside), thumb = h('i', { title: 'Ziehen verschiebt den Ausschnitt, an den Enden zoomt es' }), head = h('u'), over = h('div.tl-over', thumb, head), grip = h('div.tl-grip', { title: 'Breite der Namen' }), hollow = h('div.tl-empty', { hidden: true });
@@ -94,9 +94,9 @@ export function timeline(o: TimelineOptions): Timeline {
   }
   function drawRuler(t: M.Tick[], font: string) {
     const w = view.w, g = size(ruler, w, HEAD - 1), x = (s: number) => M.xOf(view, s); g.font = font; g.textBaseline = 'middle'; const a = x(0), b = x(dur); g.fillStyle = '#ffffff0a'; g.fillRect(a, 0, b - a, HEAD);
-    for (const k of t) { g.fillStyle = k.label !== null ? C.dim : '#ffffff30'; const at = Math.round(x(k.t)); g.fillRect(at, k.label !== null ? 13 : 19, 1, 14); if (k.label !== null) g.fillText(k.label, at + 4, 11); }
+    for (const k of t) { g.fillStyle = k.label !== null ? C.dim : '#ffffff30'; const at = Math.round(x(k.t)); g.fillRect(at, k.label !== null ? 16 : 25, 1, 16); if (k.label !== null) g.fillText(k.label, at + 4, 22); }
     if (o.durMove) { g.fillStyle = C.dim; g.fillRect(Math.round(b) - 1, 0, 2, HEAD); }
-    let last = -99; for (const m of [...marks].sort((p, q) => p.t - q.t)) { const at = x(shiftMark?.id === m.id ? shiftMark.t : m.t); if (at < -90 || at > w) continue; const wide = g.measureText(m.label).width + 9, y = at < last ? 13 : 1; g.fillStyle = m.color ?? '#8fb7e8'; g.beginPath(); g.moveTo(at, y); g.lineTo(at + wide, y); g.lineTo(at + wide, y + 12); g.lineTo(at + 4, y + 12); g.lineTo(at, y + 16); g.closePath(); g.fill(); g.fillStyle = '#101014'; g.fillText(m.label, at + 5, y + 7); last = y > 1 ? -99 : at + wide; }
+    let last = -99; for (const m of [...marks].sort((p, q) => p.t - q.t)) { const at = x(shiftMark?.id === m.id ? shiftMark.t : m.t); if (at < -90 || at > w) continue; const wide = g.measureText(m.label).width + 9, y = 1; if (at < last) { g.fillStyle = m.color ?? '#8fb7e8'; g.fillRect(at, 1, 2, 14); continue; } g.fillStyle = m.color ?? '#8fb7e8'; g.beginPath(); g.moveTo(at, y); g.lineTo(at + wide, y); g.lineTo(at + wide, y + 12); g.lineTo(at + 4, y + 12); g.lineTo(at, y + 16); g.closePath(); g.fill(); g.fillStyle = '#101014'; g.fillText(m.label, at + 5, y + 7); last = at + wide; }
     const h0 = x(time); g.fillStyle = C.gold; g.beginPath(); g.moveTo(h0 - 5.5, HEAD - 12); g.lineTo(h0 + 5.5, HEAD - 12); g.lineTo(h0 + 5.5, HEAD - 7); g.lineTo(h0, HEAD - 1); g.lineTo(h0 - 5.5, HEAD - 7); g.closePath(); g.fill();
     const asFrame = `Bild ${Math.round(time * fps)}`, asClock = `${M.clockText(time)} s`; now.textContent = unit === 'frames' ? asFrame : asClock; beside.textContent = unit === 'frames' ? asClock : asFrame;
     const all = Math.max(dur * 1.04, view.to), k = over.clientWidth / all || 0; thumb.style.left = `${Math.max(0, view.from) * k}px`; thumb.style.width = `${Math.max(16, (view.to - Math.max(0, view.from)) * k)}px`; head.style.left = `${time * k}px`;
@@ -198,6 +198,8 @@ export function timeline(o: TimelineOptions): Timeline {
     get selected() { return [...chosen.values()]; }, get row() { return row; }, set row(r) { row = r; mark(); }, get view() { return view; }, select: (r, say = false) => pick(r, say), fit: fitAll, setView, follow() { const v = M.follow(view, time); if (v !== view) setView(v); }, draw: paint, key, step, jump, dispose() { gone = true; off(); watch.disconnect(); cancelAnimationFrame(queued); },
   };
 }
+
+/** Nur beim Entwickeln: Prüfläufe finden damit Stellen auf der Zeitleiste. */ export function expose(name: string, tl: Timeline): void { if (import.meta.env?.DEV) ((window as unknown as { __zeit?: Record<string, Timeline> }).__zeit ??= {})[name] = tl; }
 
 /** Knöpfe zum Abspielen, wie sie zu jeder Zeitleiste gehören. `state` liest den Stand, `refresh` zeichnet neu. */
 export interface PlayBar { el: HTMLElement; refresh(): void }
