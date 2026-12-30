@@ -6,7 +6,7 @@ import { type ScriptValue, type VarType } from './scripts';
  * Name und Farben, Figur, Dinge, Spielfelder und Ablauf. Es läuft auf dem allgemeinen Kern (src/pack/game) und kennt nichts von Eclipse.
  * Karten und Blaupausen beschreiben denselben Inhalt: Aus jeder Karte entsteht eine Blaupause (./game/cards), und nur Blaupausen laufen.
  */
-export type GameKind = 'eclipse' | 'own';
+export type GameKind = 'base' | 'own';
 /** Eine Karte mit ihren Angaben; was sie bewirkt, steht in ./game/cards */
 export interface Card { id: string; card: string; on: boolean; values: Record<string, ScriptValue>; /** Kennung der eigenen Blaupause, die an ihrer Stelle läuft; die Karte ruht dann */ own?: string }
 /** Eigener Wert des Spiels. `save` überdauert das Ende der Runde und des Programms. */
@@ -92,13 +92,13 @@ export const safePicture = (v: unknown, max: number): string => (typeof v === 's
 
 export const shape: Shape<GameData> = {
   id: 'game', title: 'Spielrahmen und Regeln',
-  empty: () => ({ kind: 'eclipse', from: '', info: blankInfo(), players: 1, hero: blankHero(), things: [], levels: [], cards: [], values: [] }),
+  empty: () => ({ kind: 'base', from: '', info: blankInfo(), players: 1, hero: blankHero(), things: [], levels: [], cards: [], values: [] }),
   check(raw) {
     const r = obj(raw, 'Der Spielrahmen'), i = opt(r.info, 'Der Kopf des Spiels'), c = opt(i.colors, 'Die Farben'), b = blankInfo(), h = opt(r.hero, 'Die Figur'), bh = blankHero(), own = r.kind === 'own', seen = new Set<string>();
     const things = unique(list(r.things, 'Dinge', GAME_LIMITS.things, checkThing), 'Dinge'), levels = unique(list(r.levels, 'Spielfelder', GAME_LIMITS.levels, checkLevel), 'Spielfelder'), known = new Set(things.map((t) => t.id));
     for (const l of levels) for (const it of l.items) if (!known.has(it.thing)) fail(`„${l.name}“ benutzt ein Ding, das es nicht gibt (${it.thing}).`); if (own && !levels.length) fail('Dem eigenen Spiel fehlt ein Spielfeld.');
     return {
-      kind: own ? 'own' : 'eclipse', from: text(r.from, 40), players: Math.round(num(r.players, 1, 1, 4)),
+      kind: own ? 'own' : 'base', from: text(r.from, 40), players: Math.round(num(r.players, 1, 1, 4)),
       info: { name: text(i.name, 60) || b.name, author: text(i.author, 60), version: text(i.version, 20) || '1.0', about: text(i.about, 400), icon: safePicture(i.icon, GAME_LIMITS.icon), colors: { back: color(c.back, b.colors.back), panel: color(c.panel, b.colors.panel), text: color(c.text, b.colors.text), accent: color(c.accent, b.colors.accent) }, music: /^asset:[a-z0-9_-]{3,48}$/.test(String(i.music)) ? String(i.music) : one(i.music, MUSIC, '') },
       hero: { name: text(h.name, 40) || bh.name, look: h.look ? checkLook(h.look) : bh.look, speed: num(h.speed, bh.speed, 0, 40), jump: num(h.jump, bh.jump, 0, 30), air: Math.round(num(h.air, bh.air, 0, 9)), hp: num(h.hp, bh.hp, 1, 1e6), safe: num(h.safe, bh.safe, 0, 20), reach: num(h.reach, bh.reach, 0.5, 20), tints: Array.isArray(h.tints) && h.tints.length === 4 ? h.tints.map((x, k) => color(x, bh.tints[k]!)) : bh.tints },
       things, levels, cards: unique(list(r.cards, 'Karten', GAME_LIMITS.cards, checkCard), 'Karten'),

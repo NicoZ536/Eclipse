@@ -130,9 +130,9 @@ Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bauste
 
 ## Spielrahmen und eigene Spiele (Paket H5)
 
-Bericht: `engine-h5.md`. Abschnitte: `game` (Rahmen, Dinge, Spielfelder, Regelkarten, eigene Werte), `menus` (Fenster aus Bausteinen), `controls` (Tasten, Aktionen, Kamera), `texts` (Wortlaute, Sprachen). `game.kind` ist `eclipse` oder `own`; bei `own` wirkt in Eclipse keiner davon und auch keine Blaupause.
+Bericht: `engine-h5.md`. Abschnitte: `game` (Rahmen, Dinge, Spielfelder, Regelkarten, eigene Werte), `menus` (Fenster aus Bausteinen), `controls` (Tasten, Aktionen, Kamera), `texts` (Wortlaute, Sprachen). `game.kind` ist `base` (Eclipse) oder `own`; bei `own` wirkt in Eclipse keiner davon und auch keine Blaupause.
 
-- **Karten → Blaupausen:** `src/pack/shape/game/cards.ts`. Eine neue Karte ist ein Eintrag mit Feldern und `build(b, v)`; `eclipse: true` gibt sie auch dort.
+- **Karten → Blaupausen:** `src/pack/shape/game/cards.ts`. Eine neue Karte ist ein Eintrag mit Feldern und `build(b, v)`; `both: true` gibt sie auch dort.
 - **Bausteine der Regeln:** `src/pack/scripting/nodes/spiel.ts` (`g_…`). Sie fragen nur `Rules`; Eclipse liefert sie in `src/pack/scripting/rules.ts`, ein eigenes Spiel in `src/pack/game/world.ts`.
 - **Trennung:** `src/pack/scripting/realm.ts`. Ablauf, Plan, Besitzer und Bäume holen Bausteine und Verweise nur von dort, nie direkt aus `nodes.ts` oder `refs.ts`; sonst zieht jedes eigene Spiel Eclipse mit. Bausteine nur für eigene Spiele stehen in `src/pack/game/nodes.ts`.
 - **Ereignisse:** `{ type: 'script', what: 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende', … }`. Befehl des Spielers: `{ cmd: 'act', what: 'taste' | 'knopf', name, down }`.

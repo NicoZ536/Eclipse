@@ -1,6 +1,6 @@
 import './scripting.css';
 import type { Script, ScriptFrame, ScriptNode, ScriptPlace, ScriptScope, ScriptValue, ScriptVar, ScriptWire, ScriptsData } from '../../../pack/shape/scripts';
-import { ownBlocks } from './own';
+import { ownBlocks } from './realm';
 import { fits } from '../../../pack/shape/ports';
 import { SCRIPT_LIMITS, checkScript, shape } from '../../../pack/shape/scripts';
 import type { NodeFinding } from '../../../pack/sim/scripts';

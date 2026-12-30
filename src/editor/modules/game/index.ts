@@ -5,7 +5,7 @@ import type { Command } from '../../core/commands';
 import type { EditorModule } from '../../core/module';
 import { type Linked, linkSources } from '../../core/search';
 import type { PickItem } from '../../ui/picker';
-import { ownBlocks } from '../scripting/own';
+import { ownBlocks } from '../scripting/realm';
 import { cardDef } from '../../../pack/shape/game/cards';
 import { controlsPanel } from './controls';
 import { exportPanel } from './export';

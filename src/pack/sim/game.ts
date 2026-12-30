@@ -9,8 +9,8 @@ const applier: Applier<GameData, SimHost> = {
   shape,
   mount() {
     frame.data = shape.empty();
-    return { set(data, world) { frame.data = data; for (const f of frame.heard) f(); setRuleCards(data.kind === 'own' ? null : data.cards.filter((c) => c.on && cardDef(c.card)?.eclipse).flatMap((c) => compileCard(c) ?? []), world); } };
+    return { set(data, world) { frame.data = data; for (const f of frame.heard) f(); setRuleCards(data.kind === 'own' ? null : data.cards.filter((c) => c.on && cardDef(c.card)?.both).flatMap((c) => compileCard(c) ?? []), world); } };
   },
-  verify: (d) => (d.kind === 'own' ? [{ level: 'error', text: 'Ein eigenes Spiel lässt sich nicht in Eclipse einspielen. Gib es unter „Als eigenes Spiel ausgeben“ als Paket aus.' }] : d.cards.filter((c) => c.on && !cardDef(c.card)?.eclipse).map((c) => ({ level: 'warn' as const, text: `Die Regel „${cardDef(c.card)?.title ?? c.card}“ gibt es nur in eigenen Spielen.` }))),
+  verify: (d) => (d.kind === 'own' ? [{ level: 'error', text: 'Ein eigenes Spiel lässt sich nicht in Eclipse einspielen. Gib es unter „Als eigenes Spiel ausgeben“ als Paket aus.' }] : d.cards.filter((c) => c.on && !cardDef(c.card)?.both).map((c) => ({ level: 'warn' as const, text: `Die Regel „${cardDef(c.card)?.title ?? c.card}“ gibt es nur in eigenen Spielen.` }))),
 };
 export default applier;

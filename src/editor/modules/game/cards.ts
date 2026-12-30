@@ -27,7 +27,7 @@ export function textInput(get: () => string, set: (v: string) => void, o: { labe
 
 /** Karten eines Dings oder des Spiels: anlegen, ausfüllen, abschalten, als Blaupause anpassen */
 export function cardList(d: Desk, thing: () => Thing | undefined, cards: () => readonly Card[]): HTMLElement {
-  const of = thing() ? 'thing' : 'game', own = d.own, box = h('div.gm-cards'), known = CARDS.filter((c) => c.of === of && (own || c.eclipse));
+  const of = thing() ? 'thing' : 'game', own = d.own, box = h('div.gm-cards'), known = CARDS.filter((c) => c.of === of && (own || c.both));
   const field = (c: Card, def: CardDef, f: CardField): HTMLElement | null => {
     const value = (): ScriptValue => c.values[f.key] ?? f.value; if (f.when && String(c.values[f.when[0]] ?? def.fields.find((x) => x.key === f.when![0])?.value) !== String(f.when[1])) return null;
     const set = (v: ScriptValue, live = false) => d.editCard(c, thing(), `${def.title}: ${f.label}`, (x) => { x.values[f.key] = v; }, live || typeof v === 'number' ? f.key : undefined); let el: HTMLElement;

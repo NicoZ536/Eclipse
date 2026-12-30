@@ -41,7 +41,7 @@ Jede Karte zeigt unter „Was passiert genau?“ ihren Ablauf. **„Als Blaupaus
 - **Blaupausen** holten über Bausteine und Verweise rund 230 Dateien des Spiels herein. Jetzt fragt der Ablauf nur an einer Stelle nach (`src/pack/scripting/realm.ts`); Eclipse und eigene Spiele melden sich dort an.
 - **`World`, `Renderer`, `App`** setzen Klassen, Kapitel, Zuflucht, Beute und Konten voraus (350 bis 520 Dateien). Sie zu zerlegen hätte das bestehende Spiel gefährdet. Eigene Spiele laufen darum auf einem kleinen Kern (`src/pack/game`, 26 Dateien): fester Schritt von 60 Hz, eigene Physik, eigener Zufall, gleiche Eingaben ergeben gleiche Spiele.
 - **Eingaben:** `World.command` kannte keine freien Aktionen. Neu ist der Befehl `act`. Er wirkt nur mit laufenden Blaupausen, wird auf dem Spielserver geprüft und ist auf 40 je Sekunde und Spieler begrenzt.
-- **Editor:** Fenster, Menüs und Anleitungen setzten eine laufende Szene voraus. `Dock.only` blendet aus, was nicht passt; das Blaupausen-Fenster bekommt seine Bausteine über `modules/scripting/own.ts`.
+- **Editor:** Fenster, Menüs und Anleitungen setzten eine laufende Szene voraus. `Dock.only` blendet aus, was nicht passt; das Blaupausen-Fenster bekommt seine Bausteine über `modules/scripting/realm.ts`.
 
 ## Entscheidungen
 
