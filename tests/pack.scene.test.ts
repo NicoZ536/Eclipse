@@ -4,13 +4,17 @@ import type { LevelMap, MapSpec } from '../src/contracts/sim';
 
 import { Pack } from '../src/pack/pack';
 import type { Applier, SimHost } from '../src/pack/section';
-import { MADE, type SceneData, type SceneEdits, childrenOf, below, emptyEdits, keysFor, keysOf, make, sceneKey, shape, stateOf, stationsOf } from '../src/pack/shape/scene';
+import { MADE, type SceneData, type SceneEdits, OWN_SEED, blankOf, blanksOf, childrenOf, below, emptyEdits, keysFor, keysOf, make, sceneKey, shape, stateOf, stationsOf } from '../src/pack/shape/scene';
+import { ROOM_TYPES, THINGS } from '../src/pack/shape/things';
+import { BTN } from '../src/contracts/sim';
+import { flood, reached, walkMask } from '../src/sim/world/gen/walk';
 import { cellOf } from '../src/pack/shape/terrain';
 import scene from '../src/pack/sim/scene';
 import terrain from '../src/pack/sim/terrain';
 import { boxForm } from '../src/pack/sim/scene/bodies';
 import { keys, stageOf } from '../src/pack/sim/scene/place';
 import { clearSpawns, fireTrigger, within } from '../src/pack/sim/scene/play';
+import { eventsFor, useOf } from '../src/pack/sim/scene/things';
 import { originOf } from '../src/pack/sim/scene/work';
 import { navOf } from '../src/sim/ai/nav';
 import { allBodies, reshape } from '../src/sim/colliders';
@@ -78,4 +82,66 @@ describe('Auslöser und Spawnpunkte', () => {
   });
   it('öffnet und schließt Tore', () => { const i = base.gates.findIndex((g) => g.closed && g.look !== 'hidden'), k = keys('gate', originOf(base))[i], { x, z } = base.spawn, w = stand({ t: make('trigger', [x, 0, z], { gate: `gate:${k}`, gateDo: 'open' }) }); expect(w.state.gates[i]!.closed).toBe(true); run(w, 0.05); expect(w.state.gates[i]!.closed).toBe(false); });
   it('deaktivierte Objekte tun nichts', () => { const { x, z } = base.spawn, w = stand({ s: make('spawn', [x + 6, 0, z], { enemy: 'lost' }) }, { 'made:s': { off: true } }); run(w, 0.2); expect(foes(w).length).toBe(0); });
+});
+
+describe('Benutzbares und Tore', () => {
+  const near = (w: World, x: number, z: number) => { const a = w.players[0]!; a.x = a.px = x; a.z = a.pz = z; a.mem.interactHeld = a.mem.interactLock = false; }, use = (w: World, s = 1.6) => { const id = w.players[0]!.id, input = w.inputs.get(id); w.inputs.set(id, { ...(input ?? { seq: 0, mx: 0, mz: 0, ax: 0, az: 0 }), buttons: BTN.interact } as never); run(w, s); w.inputs.set(id, { ...w.inputs.get(id)!, buttons: 0 }); run(w, 0.05); };
+  const at = () => ({ x: base.spawn.x + 2, z: base.spawn.z }), thing = (p: Record<string, string | number | null>, dx = 0, dz = 0) => { const q = at(); return make('thing', [q.x + dx, 0, q.z + dz], p); }, stand = (made: SceneEdits['made'], more: Partial<SceneEdits> = {}) => { const p = pack(); p.set('scene', data({ made, ...more })); return { p, w: play(p) }; };
+  it('eine eigene Truhe steht in der Karte, lässt sich öffnen und gibt Beute', () => { const { w } = stand({ a: thing({ what: 'chest', tier: '3' }) }), i = useOf(w, 'made:a')!; expect(i.kind).toBe('chest'); expect(i.data.tier).toBe(3); expect([i.x, i.z]).toEqual([at().x, at().z]); near(w, i.x - 0.6, i.z); use(w); expect(i.state).toBe(2); expect(w.state.pickups.length).toBeGreaterThan(0); });
+  it('jede Art baut etwas Benutzbares, auch jedes Ereignis des Gebiets', () => {
+    for (const [what] of THINGS) { if (what === 'event') continue; const { w } = stand({ a: thing({ what }) }); expect(useOf(w, 'made:a'), what).toBeTruthy(); run(w, 0.1); }
+    for (const e of eventsFor('woods')) { const { w } = stand({ a: thing({ what: 'event', event: e.id }) }); expect(useOf(w, 'made:a'), e.id).toBeTruthy(); run(w, 0.1); }
+  });
+  it('live gesetzt, geändert und gelöscht ist dasselbe wie nach dem Neustart', () => {
+    const p = pack(); p.set('scene', data({}, 'x')); const w = play(p), n = w.state.interactables.length, rows = (x: World) => x.state.interactables.map((i) => JSON.stringify([i.kind, i.x, i.z, i.rot, i.state, i.prompt, i.radius, i.hold, i.roomId, i.kind === 'secret_wall' || i.kind === 'sealed_gate' ? 0 : i.data])).sort();
+    const e = data({ made: { a: thing({ what: 'chest' }), b: thing({ what: 'shrine' }, 0, 3), c: thing({ what: 'event', event: 'bone_dice' }, -3, 4) } }); p.set('scene', e); const q = pack(); q.set('scene', e); expect(rows(w)).toEqual(rows(play(q))); const id = useOf(w, 'made:a')!.id;
+    const moved = structuredClone(e); moved.scenes['woods#7']!.made.a!.at[0] += 1; useOf(w, 'made:a')!.state = 2; p.set('scene', moved); expect(useOf(w, 'made:a')).toMatchObject({ id, state: 2, x: at().x + 1 }); const other = structuredClone(moved); other.scenes['woods#7']!.made.a!.p.tier = '4'; p.set('scene', other); expect(useOf(w, 'made:a')).toMatchObject({ state: 0 }); expect(useOf(w, 'made:a')!.data.tier).toBe(4); p.set('scene', data({}, 'x')); expect(w.state.interactables.length).toBe(n);
+  });
+  it('Dinge der Karte lassen sich verschieben, umstellen und entfernen', () => {
+    const k = keys('use', originOf(base)), i = base.interactables.findIndex((q) => q.kind === 'chest' && !q.data.sealed), j = base.interactables.findIndex((q) => q.kind === 'shrine' || q.kind === 'resource'), p = pack(); p.set('scene', data({}, 'x')); const w = play(p); const n = w.state.interactables.length; p.set('scene', data({ changed: { [`use:${k[i]}`]: { x: 30, 'data.tier': 4 } }, about: { [`use:${k[j]}`]: { off: true } } }));
+    expect(useOf(w, `use:${k[i]}`)).toMatchObject({ x: 30, kind: 'chest' }); expect(useOf(w, `use:${k[i]}`)!.data.tier).toBe(4); expect(useOf(w, `use:${k[j]}`)).toBeUndefined(); expect(w.state.interactables.length).toBe(n - 1); p.set('scene', data({}, 'x')); expect(w.state.interactables.length).toBe(n); expect(useOf(w, `use:${k[i]}`)!.x).toBe(base.interactables[i]!.x);
+  });
+  it('Rätsel, Geheimwände und Tore der Karte finden sich nach jeder Änderung noch', () => { const p = pack(); p.set('scene', data({}, 'x')); const w = play(p), want = w.state.interactables.filter((q) => q.data.gate !== undefined).map((q) => q.data.gate); p.set('scene', data({ made: { g: make('gate', [at().x, 0, at().z], {}), a: thing({ what: 'chest' }, 1) } })); expect(w.state.gates.length).toBe(base.gates.length + 1); const has = w.state.interactables.filter((q) => q.data.gate !== undefined).map((q) => q.data.gate); expect(has).toEqual(want); for (const g of has) expect(w.state.gates.some((q) => q.id === g)).toBe(true); });
+  it('ein Schalter öffnet Tor und Truhe und startet einen Auslöser', () => {
+    const { w } = stand({ s: thing({ what: 'lever', then: 'made:t' }), c: thing({ what: 'chest', opens: 'lever', byLever: 'made:s' }, 0, 5), g: make('gate', [at().x + 6, 0, at().z], { opens: 'lever', byLever: 'made:s' }), t: make('trigger', [0, 0, 0], { text: 'Klack' }) }), gate = () => w.state.gates[base.gates.length]!, c = useOf(w, 'made:c')!, s = useOf(w, 'made:s')!; run(w, 0.1); expect(gate().closed).toBe(true); expect(c.prompt).toBe(''); near(w, c.x, c.z); use(w); expect(c.state).toBe(0); near(w, s.x, s.z); w.drain(); use(w, 0.6); expect(s.state).toBe(1); expect(gate().closed).toBe(false); expect(c.data.sealed).toBeUndefined(); expect(w.drain().filter((q) => q.type === 'toast' && q.text === 'Klack').length).toBe(1); near(w, c.x, c.z); use(w); expect(c.state).toBe(2);
+  });
+  it('ein Schlüssel verschwindet beim Aufheben und öffnet sein Tor; ein Schalter geht hin und her', () => {
+    const { w } = stand({ k: thing({ what: 'key' }), g: make('gate', [at().x + 6, 0, at().z], { opens: 'key', byKey: 'made:k' }), s: thing({ what: 'lever', flip: 'both' }, 0, 6), h: make('gate', [at().x + 8, 0, at().z], { opens: 'lever', byLever: 'made:s' }) }), n = base.gates.length, k = useOf(w, 'made:k')!; near(w, k.x, k.z); use(w, 0.6); expect(useOf(w, 'made:k')).toBeUndefined(); expect(w.state.gates[n]!.closed).toBe(false); expect(w.state.gates[n + 1]!.closed).toBe(true); const s = useOf(w, 'made:s')!; near(w, s.x, s.z); use(w, 0.6); expect(w.state.gates[n + 1]!.closed).toBe(false); near(w, s.x, s.z); use(w, 0.6); expect(w.state.gates[n + 1]!.closed).toBe(true);
+  });
+  it('Tore warten auf geräumte Räume und besiegte Spawnpunkte, Geheimwände auf eine Hand', () => {
+    const { w } = stand({ r: make('gate', [at().x + 6, 0, at().z], { opens: 'room', byRoom: 'r3' }), p: make('gate', [at().x + 8, 0, at().z], { opens: 'spawn', bySpawn: 'made:s' }), q: make('gate', [at().x, 0, at().z + 3], { opens: 'search', look: 'hidden' }), s: make('spawn', [at().x + 14, 0, at().z], { enemy: 'lost', count: 1 }) }), g = (r: string) => w.state.gates[stageOf(w.map).gates.get(r)!]!; run(w, 0.2); expect([g('made:r').closed, g('made:p').closed, g('made:q').closed]).toEqual([true, true, true]); w.state.run.cleared.push(w.map.rooms[3]!.id); for (const a of w.state.actors.filter((q) => q.kind === 'enemy' && q.mem.packSpawn)) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true }); run(w, 0.2); expect([g('made:r').closed, g('made:p').closed]).toEqual([false, false]); const i = useOf(w, 'made:q#1')!; near(w, i.x, i.z); use(w); expect(g('made:q').closed).toBe(false);
+  });
+});
+
+describe('Räume', () => {
+  const live = () => { const p = pack(); p.set('scene', data({}, 'x')); return { p, w: play(p) }; };
+  /** Freie Stelle im Fels, weit genug von allen Räumen */
+  const site = (r = 9) => { let best = { x: 0, z: 0, d: -1 }; for (let x = r + 8; x < base.w - r - 8; x += 3) for (let z = r + 8; z < base.h - r - 8; z += 3) { let open = 0; for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) open += base.solid[(z + j) * base.w + x + i] ? 0 : 1; const d = 1000 - open; if (d > best.d) best = { x, z, d }; } return best; };
+  const reach = (m: LevelMap, x: number, z: number) => reached(flood(walkMask(m, 0.5), m.w, m.spawn.x, m.spawn.z), m.w, x, z, /* Kern eines Raums + 3 m, wie im Kartenbau */ 5.3);
+  it('eine neue Kammer ist offen, erreichbar, eingerichtet und überall gleich', () => {
+    const at = site(), e = data({ made: { r: make('room', [at.x, 0, at.z], { no: 1 }) } }), p = pack(); p.set('scene', e); const m = fresh(), n = fresh(); p.map(m, SPEC); p.map(n, SPEC); expect(print(m)).toBe(print(n)); expect(m.rooms.length).toBe(base.rooms.length + 1); const r = m.rooms.at(-1)!; expect(r).toMatchObject({ x: at.x, z: at.z, type: 'combat' }); expect(r.links.length).toBe(1); expect(m.rooms.find((q) => q.id === r.links[0])!.links).toContain(r.id);
+    expect(m.solid[at.z * m.w + at.x]).toBe(0); expect(reach(m, at.x, at.z)).toBe(true); expect(m.props.filter((q) => Math.hypot(q.x - at.x, q.z - at.z) < 11).length).toBeGreaterThan(5); const { p: q, w } = live(); q.set('scene', e); expect(print(w.map)).toBe(print(m)); q.set('scene', data({}, 'x')); expect(print(w.map)).toBe(print(base));
+  });
+  it('jede Raumart lässt sich bauen und betreten', () => { const at = site(); for (const [type] of ROOM_TYPES) { const p = pack(); p.set('scene', data({ made: { r: make('room', [at.x, 0, at.z], { type }) } })); const w = play(p), r = w.map.rooms.at(-1)!; expect(r.type).toBe(type); expect(reach(w.map, at.x, at.z), type).toBe(true); if (type === 'elite' || type === 'boss') expect(w.state.gates.some((g) => g.roomId === r.id), type).toBe(true); if (type === 'treasure') expect(w.state.interactables.some((i) => i.kind === 'chest' && i.roomId === r.id)).toBe(true); run(w, 0.1); } });
+  it('die Karte wächst nach Osten und Süden mit', () => { const r = base.rooms.reduce((a, b) => (b.x > a.x ? b : a)), p = pack(), m = fresh(); p.set('scene', data({ made: { r: make('room', [base.w + 8, 0, r.z]) } })); p.map(m, SPEC); expect(m.w).toBeGreaterThan(base.w + 16); expect(m.solid.length).toBe(m.w * m.h); expect(reach(m, base.w + 8, r.z)).toBe(true); expect(m.solid[Math.floor(r.z) * m.w + Math.floor(r.x)]).toBe(0); });
+  it('Räume der Karte werden größer und kleiner, die Wege bleiben', () => {
+    const k = keys('room', originOf(base)), i = base.rooms.findIndex((r) => r.type === 'combat'), r = base.rooms[i]!, open = (m: LevelMap, R: number) => { let n = 0; for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) if (Math.hypot(x, z) < R && !m.solid[Math.floor(r.z + z) * m.w + Math.floor(r.x + x)]) n++; return n; }, R = Math.ceil(r.r + 5), p = pack(), small = fresh(), big = fresh();
+    p.set('scene', data({ changed: { [`room:${k[i]}`]: { r: r.r - 4 } } })); p.map(small, SPEC); p.set('scene', data({ changed: { [`room:${k[i]}`]: { r: r.r + 4 } } })); p.map(big, SPEC); expect(open(small, R)).toBeLessThan(open(base, R)); expect(open(big, R)).toBeGreaterThan(open(base, R)); for (const q of base.rooms) if (reach(base, q.x, q.z)) expect(reach(small, q.x, q.z), q.name).toBe(true);
+  });
+  it('eigene Begegnung: Arena schließt die Tore, zählt Wellen und belohnt', () => {
+    const at = site(), p = pack(); p.set('scene', data({ made: { r: make('room', [at.x, 0, at.z], { foes: 'arena', enemy: 'lost', count: 2, waves: 2, reward: '3' }) } })); const w = play(p), r = w.map.rooms.at(-1)!, gate = w.state.gates.filter((g) => g.roomId === r.id); expect(gate.length).toBeGreaterThan(0); expect(gate.every((g) => !g.closed)).toBe(true); for (const a of w.heroes) { a.x = a.px = at.x; a.z = a.pz = at.z; } run(w, 0.5); expect(gate.every((g) => g.closed)).toBe(true);
+    const foes = () => w.state.actors.filter((a) => a.kind === 'enemy' && !a.dead); for (let i = 0; i < 2; i++) { expect(foes().length).toBe(2); for (const a of foes()) w.damage(null, a, { amount: 1e9, flat: true, element: 'arcane', secondary: true }); run(w, 0.4); } expect(w.state.run.cleared).toContain(r.id); expect(gate.every((g) => !g.closed)).toBe(true); expect(w.state.interactables.some((i) => i.kind === 'chest' && i.data.tier === 3 && i.roomId === r.id)).toBe(true);
+  });
+  it('der gewählte Baustein bringt sein Wahrzeichen mit', () => { const at = site(), p = pack(), m = fresh(); p.set('scene', data({ made: { r: make('room', [at.x, 0, at.z], { module: 'Der Steinkreis' }) } })); p.map(m, SPEC); expect(m.props.some((q) => q.kind === 'monolith' && Math.hypot(q.x - at.x, q.z - at.z) < 4)).toBe(true); expect(reach(m, at.x, at.z)).toBe(true); });
+  it('keine Gegner heißt keine Gegner', () => { const k = keys('room', originOf(base)), i = base.rooms.findIndex((r) => r.type === 'combat'), r = base.rooms[i]!, p = pack(); p.set('scene', data({ changed: { [`room:${k[i]}`]: { foes: 'none' } } })); const w = play(p); for (const a of w.heroes) { a.x = a.px = r.x; a.z = a.pz = r.z; } run(w, 1); expect(w.state.actors.filter((a) => a.kind === 'enemy' && Math.hypot(a.x - r.x, a.z - r.z) < r.r).length).toBe(0); });
+  it('ein eigener Pfad führt den Durchgang', () => { const at = site(), p = pack(), m = fresh(), q = { x: at.x, z: at.z + 14 }; p.set('scene', data({ made: { r: make('room', [at.x, 0, at.z], { way: 'made:p' }), p: make('path', [0, 0, 0]), a: make('waypoint', [q.x, 0, q.z]) }, about: { 'made:a': { parent: 'made:p' } } })); p.map(m, SPEC); expect(m.solid[Math.floor(q.z) * m.w + q.x]).toBe(0); });
+});
+
+describe('Eigene Karte', () => {
+  const key = `woods#${OWN_SEED + 1}`, spec = { ...SPEC, seed: OWN_SEED + 1 }, blank = blankOf({ title: 'Prüfstand', w: 60, h: 50, ground: 2, fill: 2 });
+  it('ersetzt die gewürfelte Karte ganz und nimmt Räume und Dinge auf', () => {
+    const p = pack(); p.set('scene', data({ blank, made: { c: make('thing', [30, 0, 20]), r: make('room', [80, 0, 25]) } }, key)); const m = fresh(); p.map(m, spec); expect(m.w).toBeGreaterThan(90); expect(m.rooms.length).toBe(2); expect(m.gates.length).toBe(0); expect(m.interactables.some((i) => i.kind === 'chest')).toBe(true); expect(reach(m)).toBe(true); const w = new World(spec, m); w.addPlayer(setupFor()); p.enter(w); run(w, 2); expect(w.state.run.phase).toBe('active');
+  });
+  const reach = (m: LevelMap) => reached(flood(walkMask(m, 0.5), m.w, m.spawn.x, m.spawn.z), m.w, 80, 25, 5.3);
+  it('Größe ändern wirkt live, fremde Angaben werden begrenzt', () => { const p = pack(), m = fresh(); p.set('scene', data({ blank }, key)); p.map(m, spec); const w = new World(spec, m); w.addPlayer(setupFor()); p.enter(w); expect([w.map.w, w.map.h]).toEqual([60, 50]); p.set('scene', data({ blank: { ...blank, w: 90, ground: 11 } }, key)); expect([w.map.w, w.map.h]).toEqual([90, 50]); expect(w.map.ground[25 * 90 + 40]).toBe(11); expect(blankOf({ w: 9999, h: 1, fill: 99 })).toMatchObject({ w: 240, h: 24, fill: 7 }); expect(() => shape.check({ scenes: { a: { blank: 3 } } })).toThrow(/unlesbar/); expect(blanksOf(data({ blank }, key))).toEqual([{ key, region: 'woods', seed: OWN_SEED + 1, blank }]); });
 });

@@ -35,6 +35,30 @@ Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche
 - Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Stufe, Elite, Wellen und Pause. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
 - Beide lassen sich im Inspektor von Hand auslösen und zurücksetzen.
 
+### Benutzbares und Tore
+
+Rechtsklick › *Hier erstellen › Benutzbares* oder die Palette im Fenster „Welt“. Alles wirkt sofort im laufenden Spiel und steht nach dem Neustart genauso da.
+
+- **Truhe** (vier Güten), **Schrein** (Segen), **Feuerstelle**, **Rohstoff** (Art, Menge), **Aufzeichnung**, **Zerbrechliches**, **Heimkehr-Portal**, **Person** (Gestalt und Text).
+- **Händler und Ereignisse** stellt der Kartenbau mit Stand, Requisiten und Regeln auf. Zur Wahl steht, was in das Gebiet passt.
+- **Schalter** (einmal oder hin und her) und **Schlüssel** öffnen Tore und Truhen. *Löst dazu aus* startet einen Auslöser, sobald das Ding benutzt wurde: Meldung, Gegner, Klang, Kamera, weiteres Tor.
+- **Tor**: passt sich beim Setzen quer in den Durchgang ein. Es öffnet sich, sobald ein Raum geräumt oder ein Spawnpunkt besiegt ist, durch Schalter, Schlüssel, Auslöser oder Skript, oder als Geheimwand durch Untersuchen. Ein offenes Tor kann beim Kampf in einem Raum zufallen.
+- Truhen, Schreine, Tore und alles andere **der Karte** steht in der Hierarchie (Auslöser, Gebäude, Bewohner) und lässt sich genauso verschieben, umstellen, entfernen und wiederherstellen.
+- *Ausprobieren* im Inspektor: Tor öffnen oder schließen, Ding wieder unbenutzt hinstellen. Das ändert das Projekt nicht.
+- Ausgeblendetes Benutzbares und ausgeblendete Tore sind nicht da; unsichtbar, aber benutzbar gibt es nicht.
+
+### Räume
+
+- **Neuer Raum**: Rechtsklick › *Hier erstellen › Raum mit Durchgang*. Liegt die Stelle in einem Raum, sucht sich der neue daneben Platz im Fels. Er öffnet das Gelände, gräbt sich einen Durchgang zum nächsten oder gewählten Raum und wird mit den Bausteinen des Gebiets eingerichtet. Reicht er über den Ost- oder Südrand hinaus, wächst die Karte mit.
+- *Art* bestimmt, was darin steht: Schatz, Schrein, Lager, Händler, Ereignis, Rätsel, Elite mit Siegel, Boss … *Einrichtung* wählt einen bestimmten Baustein, *Anders einrichten* den nächsten Entwurf. *Form*, *Rand*, Größe, Drehung und *Verlauf* des Durchgangs (über einen eigenen Pfad) lassen sich vorgeben.
+- **Räume der Karte**: Halbmesser und Lage ändern den Boden mit (abschaltbar), *Einrichtung* räumt den Raum aus und richtet ihn neu ein.
+- **Begegnung**: wie im Spiel, keine Gegner, Wache, Hinterhalt oder Arena mit Toren; dazu Wellen, Gegnerart und Anzahl oder gemischte Trupps mit Stärke, Eliten, Truhe und Segen als Lohn. *Begegnung auf Anfang* räumt auf und lässt sie neu beginnen.
+- Die Wegprüfung meldet neue Räume und Dinge, zu denen kein Weg führt, und Arenen, deren Tore nicht dicht schließen.
+
+### Eigene leere Karten
+
+Strg+Umschalt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Boden, Umgebung, ganze Fläche oder nur ein Startraum. Die Karte startet sofort und gehört zum Projekt. Im selben Menü lässt sie sich starten, einstellen, kopieren und löschen; auch *Szene auswählen* führt sie auf. Solange kein Boss- oder Siegelraum darauf steht, hat sie kein Ziel und kein Ende.
+
 ### Fenster „Welt“
 
 - **Objekte**: alle Requisiten und Gebäude mit Vorschaubild, Suche und Kategorien. Einzeln setzen, mit dem Pinsel streuen (Radius, Dichte, Abstand, Abweichung von Größe und Drehung), Radiergummi.
@@ -50,10 +74,13 @@ Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche
 | `src/pack/sim/scene/work.ts` | Urfassung der Karte, Neuaufbau der geänderten, Wege und Körper verwerfen |
 | `src/pack/sim/scene/place.ts` | trägt Änderungen in die Karte ein |
 | `src/pack/sim/scene/bodies.ts`, `play.ts` | Kollisionskörper; Auslöser, Spawnpunkte, Streife |
+| `src/pack/sim/scene/things.ts`, `fights.ts` | Benutzbares bauen, mit der laufenden Welt abgleichen, Schalter, Schlüssel und Personen; eigene Begegnungen |
+| `src/pack/sim/scene/rooms.ts`, `yard.ts`, `blank.ts` | Räume, Durchgänge und Tore mit den Bausteinen des Kartenbaus auf einer fertigen Karte; Werkbank dafür; leere Karte |
 | `src/pack/sim/terrain.ts`, `src/pack/view/environment.ts` | Zellen; Farbwelt |
 | `src/pack/view/scene.ts`, `scene/looks.ts` | Grundkörper, Scheinwerfer, Partikel, Klang, Kamerablick |
 | `modules/scene/store.ts` | einzige Stelle, die den Abschnitt `scene` ändert |
-| `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `spot`, `made` und ihre Felder |
+| `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `use`, `spot`, `made` und ihre Felder |
+| `modules/scene/maps.ts` | eigene leere Karten |
 | `modules/scene/math.ts` | Rechnungen der Anfasser, ohne Bild |
 | `modules/scene/game/*` | im Spielrahmen: Anfasser, Symbole, Gummiband, Pinsel, Vorschaubilder, Nachbau |
 
@@ -71,7 +98,7 @@ terrain      { scenes: { "<szene>": { "x,z": Bodenart + 16 × Füllung } } }
 environment  { scenes: { "<gebiet>[/<auftrag>]": { Feld: Wert } } }
 ```
 
-Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge der Karte erkennt man an Art und ursprünglicher Lage: `prop:tree_pine@12.50,40.25`. Beides gilt zusammen, das Genauere gewinnt je Feld.
+Eine eigene leere Karte ist eine Szene mit einem Startwert ab 900000001 und dem Eintrag `blank`; er ersetzt die gewürfelte Karte als Urfassung. Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge der Karte erkennt man an Art und ursprünglicher Lage: `prop:tree_pine@12.50,40.25`. Beides gilt zusammen, das Genauere gewinnt je Feld.
 
 `view/scene.ts` hat die eigene Kennung `scene.view` und keine Daten: Es zeigt, was `sim/scene.ts` in die Karte gelegt hat. Ein Lader des Inhaltspakets muss beide Dateien anmelden, dazu `pack.map` vor dem Bau der Welt aufrufen und `pack.enter` danach.
 
@@ -81,7 +108,10 @@ Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge
 - Requisiten kennt das Spiel nur mit Lage am Boden, Drehung um die Hochachse und einer Größe. Mehr bietet der Editor dort nicht an.
 - Kollision ist flach. Grundkörper halten auf, wo sie zwischen Knie und Kopf im Weg sind; geneigte zählen mit ihrem Umkreis. Man kann auf nichts hinaufsteigen.
 - Scheinwerfer und Richtungslicht werfen keine Schatten; Schatten kommen nur von der Sonne. Das erste solche Licht einer Szene lässt die Grafikkarte einmal kurz neu übersetzen.
-- Neue Räume, Tore und benutzbare Dinge (Truhen, Schreine) lassen sich nicht anlegen, vorhandene Tore und Räume schon ändern. Eine geänderte Raumart wirkt erst nach „Szene neu starten“.
+- Karten wachsen nur nach Osten und Süden (bis 320 m), sonst verschöben sich alle Koordinaten. Im Westen und Norden braucht ein neuer Raum Platz innerhalb der Karte.
+- Meer (Nebelmeer) und Himmelskette stehen für eigene leere Karten nicht zur Wahl: Ihre Regeln brauchen Boote, Gezeiten oder Kettenglieder. Neue Räume gehen auch dort; im freien Nebelmeer ohne Bausteine.
+- Eine geänderte Raumart ohne neue Einrichtung ändert nur Kämpfe und Kartenzeichen, nicht, was im Raum steht.
+- Ziele von Aufträgen, Rätselplatten und Türen der Karte lassen sich verschieben und entfernen, aber nicht kopieren: Ihr Ablauf hängt am Auftrag.
 - Klangquellen hört man am Ort der Spielfigur, nicht an der freien Kamera. Der Browser gibt den Klang erst nach einem Klick frei.
 - Entdeckte Flächen der Übersichtskarte beginnen nach einer Änderung an der Karte neu.
 - Geprüft wurde ohne echte Grafikkarte (SwiftShader), auf der Stufe „niedrig“ und stichprobenhaft „mittel“.
@@ -89,5 +119,5 @@ Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge
 ## Geprüft
 
 - `tests/pack.scene.test.ts`, `tests/editor.scene.test.ts`: Karte auf jedem Gerät gleich, live gleich wie beim Neustart, Zurücknehmen ergibt die Urfassung, Kollision, Wege, Wellen, Auslöser, Anfasser, Namen aller Requisiten, Prüfung fremder Daten.
-- `node e2e/editor-szene.mjs [Ordner] [Teil …]` bedient mit echter Maus und Tastatur und liest die Wirkung aus dem laufenden Spiel: `greifen auswahl objekte palette gelaende luft regeln neustart`.
+- `node e2e/editor-szene.mjs [Ordner] [Teil …]` bedient mit echter Maus und Tastatur und liest die Wirkung aus dem laufenden Spiel: `greifen auswahl objekte benutzbar raeume karte palette gelaende luft regeln neustart`.
 - 3000 gewählte Objekte: verschieben, gruppieren, verdoppeln, löschen je unter 160 ms im Prüfrechner.

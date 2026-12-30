@@ -6,13 +6,17 @@ import type { World } from '../../../sim/World';
 import { dealDamage, healActor } from '../../../sim/combat/damage';
 import { EliteMods, Enemies } from '../../../sim/registry';
 import type { Vec } from '../../shape/scene';
-import { type Thing, stageOf } from './place';
+import type { LevelMap } from '../../../contracts/sim';
+import { type Stage, type Thing, stageOf } from './place';
+import { claimRooms, playFights, syncRooms } from './fights';
+import { type Lock, freshId, promptOf, sealUse, syncUses, useOf } from './things';
+import { roomNamed } from './yard';
 
 /** Ablauf eigener Auslöser und Spawnpunkte. Läuft nur dort, wo die Welt gerechnet wird; alle anderen bekommen Figuren und Ereignisse wie sonst auch. */
 interface SpawnState { on: boolean; wave: number; next: number; ids: number[]; done: boolean }
 interface TriggerState { inside: number[]; fired: number; last: number; due: { at: number; who: number[] }[] }
-interface Memory { spawns: Record<string, SpawnState>; triggers: Record<string, TriggerState> }
-const memory = (w: World): Memory => (w.mem.packScene ??= { spawns: {}, triggers: {} });
+interface Memory { spawns: Record<string, SpawnState>; triggers: Record<string, TriggerState>; /** Schloss → war zuletzt erfüllt */ locks: Record<string, boolean>; /** Ding → so oft benutzt */ used: Record<string, number> }
+const memory = (w: World): Memory => (w.mem.packScene ??= { spawns: {}, triggers: {}, locks: {}, used: {} });
 /** So viele Gegner eines Spawnpunkts stehen höchstens zugleich */ export const CROWD = 40;
 
 /** Liegt der Punkt im Bereich? `size` = Durchmesser bzw. Kantenlängen */
@@ -21,9 +25,42 @@ export function within(t: { at: Vec; rot: Vec; size: Vec; p: { form?: unknown } 
   const r = (t.rot[1] * Math.PI) / 180, c = exact.cos(r), s = exact.sin(r); return Math.abs(dx * c - dz * s) <= t.size[0] / 2 && Math.abs(dx * s + dz * c) <= t.size[2] / 2;
 }
 
+/** Gibt es hier etwas, das mitläuft? */ export const lively = (s: Stage): boolean => s.things.length > 0 || s.locks.length > 0 || s.then.size > 0 || s.fights.size > 0 || !!s.title;
 export function playScene(w: World): void {
-  const { things } = stageOf(w.map); if (!things.length) return; const m = memory(w);
+  const stage = stageOf(w.map), { things, locks, then } = stage; if (!lively(stage)) return; const m = memory(w); playFights(w); /* Auf eigenen Karten gibt es kein Ziel, außer man baut einen Boss oder Siegelraum */ if (stage.title && !w.map.rooms.some((r) => r.type === 'boss' || r.type === 'elite') && !w.state.run.bossId) { w.state.run.objective = stage.title; w.state.run.goal = null; }
   for (const t of things) { if (t.kind === 'trigger') trigger(w, m, t); else if (t.kind === 'spawn') spawn(w, m, t); }
+  for (const l of locks) lock(w, m, stage, l); for (const [ref, to] of then) follow(w, m, stage, ref, to);
+}
+
+// ---- Schlösser an Toren, Truhen und Schaltern
+function met(w: World, m: Memory, stage: Stage, l: Lock): boolean {
+  switch (l.opens) {
+    case 'room': { const r = roomNamed(w.map, stage.rooms, l.by); return !!r && w.state.run.cleared.includes(r.id); } case 'spawn': { const s = m.spawns[String(l.by).slice(5)]; return !!s?.done && !s.ids.length; }
+    case 'lever': return (useOf(w, String(l.by))?.state ?? 0) >= 1; case 'key': return !!w.mem.packKeys?.[String(l.by)]; default: return false;
+  }
+}
+function lock(w: World, m: Memory, stage: Stage, l: Lock) { if (l.opens === 'script') return; const now = met(w, m, stage, l), was = m.locks[l.ref] ?? false; if (now === was) return; m.locks[l.ref] = now; setLock(w, l.ref, !now); }
+/** Schließt oder öffnet ein Tor, eine Truhe oder einen Schalter: für Auslöser, Skripte und den Editor */
+export function setLock(w: World, ref: string, closed: boolean): boolean {
+  const stage = stageOf(w.map), i = stage.gates.get(ref), g = i === undefined ? undefined : w.state.gates[i]; if (g) { if (g.closed === closed) return false; g.closed = closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: g.id, closed }); else if (!closed) { const wall = useOf(w, `${ref}#1`); if (wall) wall.state = 2; } return true; }
+  const t = stage.things.find((q) => q.ref === ref), q = useOf(w, ref); if (!t || !q || !sealUse(q, closed, promptOf(t))) return false; if (!closed) w.emit({ type: 'fx', fx: 'seal_break', x: q.x, z: q.z, r: 1.6, element: 'arcane' }); return true;
+}
+/** Startet den Auslöser eines Dings, sobald es benutzt wurde */
+function follow(w: World, m: Memory, stage: Stage, ref: string, to: string) {
+  const t = stage.things.find((q) => q.ref === ref), i = useOf(w, ref), n = t?.p.what === 'key' ? (w.mem.packKeys?.[ref] ? 1 : 0) : i ? (Number(i.data.told ?? 0) || (i.state >= (t?.p.what === 'event' ? 2 : 1) ? 1 : 0)) : m.used[ref] ?? 0, was = m.used[ref] ?? 0; m.used[ref] = n; if (n <= was) return;
+  const q = stage.things.find((o) => o.ref === to && o.kind === 'trigger'); if (q) act(w, m, q, w.players.map((a) => a.id));
+}
+/** Neue Fassung der Karte: Tore und Benutzbares der laufenden Welt ziehen nach. */
+export function syncWorld(w: World, old: LevelMap, next: LevelMap): void {
+  const m = memory(w), a = stageOf(old), b = stageOf(next), from = new Map([...b.gates].map(([ref, n]) => [n, a.gates.get(ref)] as const)), list = w.state.gates.slice(), locks = JSON.stringify;
+  next.gates.forEach((g, i) => {
+    /* Tore der Karte behalten ihre Nummer, eigene findet man über ihren Namen */ const k = from.has(i) ? from.get(i) ?? (i < old.gates.length && !a.gates.size ? i : undefined) : i, live = k === undefined ? undefined : list[k], was = k === undefined ? undefined : old.gates[k]; if (!live || !was) { w.state.gates[i] = { ...g, id: freshId(w) }; return; }
+    const closed = live.closed; Object.assign(live, { x: g.x, z: g.z, rot: g.rot, len: g.len, look: g.look, roomId: g.roomId, also: g.also }); if (g.closed !== was.closed && closed !== g.closed) { live.closed = g.closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: live.id, closed: g.closed }); } w.state.gates[i] = live;
+  }); w.state.gates.length = next.gates.length;
+  syncRooms(w, old, next); claimRooms(w);
+  // Geänderte Bedingungen werden neu geprüft, von geschlossen aus
+  const before = new Map(a.locks.map((l) => [l.ref, locks(l)])); for (const l of b.locks) if (before.get(l.ref) !== locks(l)) { delete m.locks[l.ref]; setLock(w, l.ref, true); } for (const l of a.locks) if (!b.locks.some((q) => q.ref === l.ref)) delete m.locks[l.ref];
+  syncUses(w, old, next, (ref) => { delete m.used[ref]; delete m.locks[ref]; if (w.mem.packKeys) delete w.mem.packKeys[ref]; });
 }
 
 // ---- Auslöser
@@ -39,7 +76,7 @@ function act(w: World, m: Memory, t: Thing, who: readonly number[]) {
   const { p } = t, stage = stageOf(w.map), of = (ref: unknown) => stage.things.find((q) => q.ref === ref), actors = who.map((id) => w.actor(id)).filter((a): a is Actor => !!a && !a.dead);
   if (p.text) for (const a of w.players) w.emit({ type: 'toast', playerId: a.id, text: String(p.text), tone: p.tone as 'info' });
   if (p.spawn) { const q = of(p.spawn); if (q) startSpawn(m, q.id); }
-  if (p.gate) { const i = stage.gates.get(String(p.gate)), g = i === undefined ? undefined : w.state.gates[i], closed = p.gateDo === 'close' || (p.gateDo === 'toggle' && !g?.closed); if (g && g.closed !== closed) { g.closed = closed; w.emit({ type: 'gate', gateId: g.id, closed }); } }
+  if (p.gate) { const ref = String(p.gate), i = stage.gates.get(ref), shut = i === undefined ? !!useOf(w, ref)?.data.sealed : !!w.state.gates[i]?.closed; setLock(w, ref, p.gateDo === 'close' || (p.gateDo === 'toggle' && !shut)); }
   for (const a of actors) {
     if (p.heal) healActor(w, null, a, (a.stats.maxHp * Number(p.heal)) / 100); if (p.hurt) dealDamage(w, null, a, { amount: (a.stats.maxHp * Number(p.hurt)) / 100, flat: true, raw: true, unblockable: true, element: 'physical', x: t.at[0], z: t.at[2] });
     if (p.to) { const q = of(p.to); if (q && !a.dead) { const at = w.freeSpot(q.at[0], q.at[2], a.radius); a.x = a.px = at.x; a.z = a.pz = at.z; a.vx = a.vz = a.kx = a.kz = 0; w.emit({ type: 'fx', fx: 'portal', x: at.x, z: at.z, r: 1.4, element: 'arcane' }); } }
