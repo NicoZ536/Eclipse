@@ -4,7 +4,8 @@ import { type DocHead, type Docs, newDocId } from './docs';
 import { type History, single } from './history';
 
 /** Projekt: alle Änderungen am Spiel, nach Modulen getrennt. Es ist reines JSON und beschreibt nur Abweichungen; das Spiel selbst bleibt unverändert. */
-export interface ProjectBody { format: 1; note: string; createdAt: number; sections: Record<string, unknown> }
+export interface ProjectBody { format: 1; note: string; createdAt: number; sections: Record<string, unknown>; /** Beim Öffnen aussortierte Abschnitte im Urzustand. Sie bleiben im Projekt, damit nichts verloren geht. */ damaged?: Damaged[] }
+export interface Damaged { id: string; title: string; why: string; at: number; data: unknown }
 /** Abschnitt eines Moduls. `empty` liefert den Anfangszustand, `check` weist Unbrauchbares ab (Import). */
 export interface SectionDef<T> { id: string; title: string; empty(): T; check?(raw: unknown): T; /** Wie viele Änderungen stecken darin? Für die Übersicht */ count?(data: T): number }
 export class Section<T extends object> {
@@ -17,7 +18,7 @@ export class Section<T extends object> {
 }
 
 export class Project {
-  readonly bus = new Bus<{ /** `changes` null = ganz neuer Inhalt */ section: { id: string; changes: Change[] | null }; state: void }>();
+  readonly bus = new Bus<{ /** `changes` null = ganz neuer Inhalt */ section: { id: string; changes: Change[] | null }; state: void; /** Beim Öffnen gerettet: Diese Abschnitte waren unbrauchbar */ damaged: Damaged[] }>();
   id = newDocId('project'); name = 'Unbenanntes Projekt'; private body: ProjectBody = blank(); private defs = new Map<string, Section<object>>(); /** seit dem letzten Speichern geändert */ dirty = false; savedAt = 0;
   /** Womit ein neues Projekt beginnt: der eingespielte Inhalt des Spiels (Modul settings) */ baseline: () => Record<string, unknown> = () => ({}); /** Läuft, bevor der ganze Inhalt ersetzt wird; hier entstehen Sicherungen */ readonly replacing = new Set<() => void>();
   constructor(private docs: Docs, private history: History) {}
@@ -39,14 +40,14 @@ export class Project {
 
   toJSON(): ProjectBody { return structuredClone(this.body); }
   /** Prüft fremde Abschnitte einzeln: Brauchbares kommt durch, zu jedem beschädigten steht in `faults`, was ihm fehlt. */
-  sift(sections: Record<string, unknown>): { sections: Record<string, unknown>; faults: string[] } {
-    const out: Record<string, unknown> = {}, faults: string[] = [];
-    for (const [id, data] of Object.entries(sections)) { if (id === '__proto__') { faults.push('Das Projekt enthält einen unzulässigen Abschnitt.'); continue; } const d = this.defs.get(id); try { out[id] = d?.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { faults.push(`Abschnitt „${d!.def.title}“: ${e instanceof Error ? e.message : e}`); } } return { sections: out, faults };
+  sift(sections: Record<string, unknown>): { sections: Record<string, unknown>; faults: string[]; damaged: Damaged[] } {
+    const out: Record<string, unknown> = {}, faults: string[] = [], damaged: Damaged[] = [];
+    for (const [id, data] of Object.entries(sections)) { if (id === '__proto__') { faults.push('Das Projekt enthält einen unzulässigen Abschnitt.'); continue; } const d = this.defs.get(id); try { out[id] = d?.def.check ? d.def.check(structuredClone(data)) : structuredClone(data); } catch (e) { const why = e instanceof Error ? e.message : String(e), { title } = d!.def; faults.push(`Abschnitt „${title}“: ${why}`); damaged.push({ id, title, why, at: Date.now(), data: structuredClone(data) }); } } return { sections: out, faults, damaged };
   }
   /** Prüft fremden Inhalt, ohne etwas zu ändern. Jeder Abschnitt wird geprüft; unbekannte Abschnitte bleiben erhalten. */
   read(raw: unknown): ProjectBody {
     const b = raw as Partial<ProjectBody> | null; if (!b || b.format !== 1 || typeof b.sections !== 'object' || !b.sections) throw new Error('Das ist kein Projekt dieses Editors.'); const { sections, faults } = this.sift(b.sections); if (faults.length) throw new Error(faults.join(' '));
-    return { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections };
+    return { format: 1, note: String(b.note ?? ''), createdAt: Number(b.createdAt) || Date.now(), sections, ...(Array.isArray(b.damaged) && b.damaged.length ? { damaged: structuredClone(b.damaged) } : {}) };
   }
   /** Übernimmt fremden Inhalt (Import, älterer Stand). */
   use(raw: unknown): void {
@@ -59,8 +60,13 @@ export class Project {
   fork(name: string) { this.id = newDocId('project'); this.savedAt = 0; this.rename(name); }
   /** Inhalt aus einer Datei als eigenes Projekt. Ist er unbrauchbar, bleibt alles, wie es war. */
   adopt(raw: unknown, name: string) { this.use(raw); this.fork(name); }
+  /** Ein eigenes Projekt soll sich auch dann öffnen, wenn ein Abschnitt beschädigt ist: Der Rest kommt durch, der beschädigte Teil liegt unverändert daneben. */
+  private rescue(raw: ProjectBody): { body: ProjectBody; lost: Damaged[] } {
+    if (raw?.format !== 1 || typeof raw.sections !== 'object' || !raw.sections) return { body: raw, lost: [] }; const { sections, damaged } = this.sift(raw.sections);
+    return { body: damaged.length ? { ...raw, sections, damaged: [...(Array.isArray(raw.damaged) ? raw.damaged : []), ...damaged] } : raw, lost: damaged };
+  }
   /** `still` fragt nach dem Lesen, ob es noch passt: Wer inzwischen angefangen hat zu arbeiten, verlöre es sonst. Ergebnis: geöffnet? */
-  async open(id: string, still?: () => boolean): Promise<boolean> { const d = await this.docs.read<ProjectBody>(id); if (still && !still()) return false; if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); return true; }
+  async open(id: string, still?: () => boolean): Promise<boolean> { const d = await this.docs.read<ProjectBody>(id); if (still && !still()) return false; if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); const { body, lost } = this.rescue(d.body); this.use(body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); if (lost.length) this.bus.emit('damaged', lost); return true; }
   async save(o: { local?: boolean; force?: boolean } = {}): Promise<DocHead> { const at = JSON.stringify(this.body), h = await this.docs.save(this.id, 'project', this.name, this.toJSON(), o); this.savedAt = h.savedAt; if (!o.local && JSON.stringify(this.body) === at) this.dirty = false; this.bus.emit('state', undefined); return h; }
 }
 function blank(): ProjectBody { return { format: 1, note: '', createdAt: Date.now(), sections: {} }; }

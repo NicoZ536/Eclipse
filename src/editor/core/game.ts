@@ -1,5 +1,6 @@
 import type { Kit, KitEvents, Start } from '../game/kit';
 import { Bus } from './bus';
+import { patiently } from './patience';
 
 export interface GameEvents { /** Das Spiel steht bereit (auch nach jedem Neuladen) */ ready: Kit; /** Der Rahmen wird neu geladen, das alte Kit ist ungültig */ gone: void; mode: 'play' | 'edit' }
 /** Hält den Rahmen mit dem laufenden Spiel und reicht dessen Ereignisse über Neuladen hinweg weiter. */
@@ -13,8 +14,8 @@ export class GameLink {
   async load(again = false): Promise<Kit> {
     const nr = ++this.nr, was = again ? this.kit?.where() : undefined; if (this.kit) { this.kit = null; this.bus.emit('gone', undefined); } for (const f of this.offs.splice(0)) f();
     await new Promise<void>((ok, no) => { this.frame.onload = () => ok(); this.frame.onerror = () => no(new Error('Das Spiel ließ sich nicht laden.')); if (this.frame.src) this.frame.contentWindow!.location.reload(); else this.frame.src = this.url; });
-    const w = this.frame.contentWindow as (Window & typeof globalThis) | null, wait = performance.now(); while (!w?.eclipseKit) { if (performance.now() - wait > 20_000) throw new Error('Das Spiel im Editor meldet sich nicht.'); await new Promise((r) => setTimeout(r, 30)); }
-    const kit = await w.eclipseKit; if (nr !== this.nr) return this.ready(); this.kit = kit; for (const [type, set] of this.wired) for (const fn of set) this.offs.push(kit.on(type, fn as never)); this.dress(); this.bus.emit('ready', kit); if (was && was.place !== 'title') await kit.start(was); return kit;
+    const w = this.frame.contentWindow as (Window & typeof globalThis) | null, files = () => w?.performance.getEntriesByType('resource').length; if (!w?.eclipseKit) await patiently({ done: () => !!w?.eclipseKit, sign: files, still: 20_000, every: 30, why: 'Das Spiel im Editor meldet sich nicht.' });
+    const kit = await w!.eclipseKit!; if (nr !== this.nr) return this.ready(); this.kit = kit; for (const [type, set] of this.wired) for (const fn of set) this.offs.push(kit.on(type, fn as never)); this.dress(); this.bus.emit('ready', kit); if (was && was.place !== 'title') await kit.start(was); return kit;
   }
   ready(): Promise<Kit> { return this.kit ? Promise.resolve(this.kit) : new Promise((ok) => { const off = this.bus.on('ready', (k) => { off(); ok(k); }); }); }
   /** Lauscht auf das Spiel, gleich ob es schon läuft oder neu geladen wird. */

@@ -12,6 +12,7 @@ import type { Runner } from './runner';
 import { BLOCKS, type Step, type StepKind, type StepResult, newStep, newTest, readTest } from './shape';
 import type { Kept, Store } from './store';
 import { isSlot } from '../states/shelf';
+import { whenFree } from '../../ui/press';
 
 const SIGN = (ok: boolean | null | undefined) => icon(ok === true ? 'check' : ok === false ? 'close' : 'more', ok === true ? 'te-good' : ok === false ? 'te-bad' : 'ed-dim');
 export interface Desk { store: Store; runner: Runner; load: LoadCenter; /** letzte Ergebnisse je Prüfung */ last: Map<string, StepResult[]>; passed: Map<string, boolean>; run(list: Kept[]): Promise<void>; /** zeigt einen Reiter */ show(tab: 'tests' | 'load' | 'reports', id?: string): void; chosen: string }
@@ -67,7 +68,7 @@ export function mountTests(ctx: Ctx, desk: Desk, host: HTMLElement, view: PanelV
   const grab = (e: PointerEvent, t: Kept, i: number) => { if (e.button) return; e.preventDefault(); const cards = [...detail.querySelectorAll<HTMLElement>('.te-step')], mids = cards.map((c) => { const r = c.getBoundingClientRect(); return r.top + r.height / 2; }); let to = i; drag(e, (_x, _y, m) => { to = mids.filter((y, k) => k !== i && y < m.clientY).length; cards.forEach((c, k) => { c.classList.toggle('grabbed', k === i); c.classList.toggle('before', k !== i && (k < i ? k === to : k === to + 1)); c.classList.toggle('after', to === cards.length - 1 && k === cards.length - 1 && k !== i); }); }, (canceled) => { cards.forEach((c) => c.classList.remove('grabbed', 'before', 'after')); if (!canceled) shift(t, i, to); }); };
 
   // ---- Auffrischen
-  let due = false; const redraw = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; if (!view.visible) return; drawBar(); drawList(); drawDetail(); }); };
+  let due = false; const redraw = () => { if (due) return; due = true; requestAnimationFrame(() => { due = false; if (view.visible) whenFree(host, () => { drawBar(); drawList(); drawDetail(); }); }); };
   runner.changed.add(redraw); const kept = () => redraw(); store.changed.add(kept); view.tidy.add(() => { runner.changed.delete(redraw); store.changed.delete(kept); }); view.tidy.add(ctx.game.bus.on('ready', () => { listKey = ''; redraw(); })); view.onVisible((on) => { if (on) redraw(); });
   mountLoad(ctx, desk, pages.load, view, opts); const showReport = mountReports(ctx, desk, pages.reports, view); desk.show = (id, item) => { go(id); if (id === 'reports' && item) void showReport(item); if (id === 'tests' && item) pick(item); }; drawTabs(); drawBar(); drawList(); drawDetail();
 }

@@ -5,6 +5,7 @@ import { fieldList } from '../ui/fieldlist';
 import { clear, h, iconButton } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { LINE, openMenu } from '../ui/menu';
+import { whenFree } from '../ui/press';
 
 /** Inspektor: zeigt die Felder des gewählten Objekts, gleich aus welchem Modul es stammt. */
 export const inspector = (ctx: Ctx): PanelDef => ({
@@ -49,6 +50,6 @@ export const historyPanel = (ctx: Ctx): PanelDef => ({
       clear(ways, side.length ? h('h3', { title: 'Nach einem Rückgängig ging es anders weiter. Der frühere Weg ist nicht verloren: Ein Klick führt dorthin.' }, 'Verlassene Wege') : null, ...side.map((w) => h('ol.ed-history', ...w.map((e) => row(e, false, 'other')))));
       list.querySelector('.now')?.scrollIntoView({ block: 'nearest' });
     };
-    find.addEventListener('input', draw); draw(); view.tidy.add(history.bus.on('change', draw)); view.tidy.add(ctx.game.on('world', draw)); view.tidy.add(ctx.game.bus.on('gone', draw));
+    find.addEventListener('input', draw); draw(); const later = () => whenFree(host, draw); view.tidy.add(history.bus.on('change', later)); view.tidy.add(ctx.game.on('world', later)); view.tidy.add(ctx.game.bus.on('gone', later));
   },
 });

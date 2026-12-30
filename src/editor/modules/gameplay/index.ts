@@ -11,6 +11,7 @@ import { playerPane } from './player';
 import { skillsPane } from './skills';
 import { hubPane, storyPane } from './story';
 import { type Pane, liveTarget, partOf, whole } from './target';
+import { whenFree } from '../../ui/press';
 
 const BAR: Cheat[] = ['god', 'energy', 'cooldowns', 'ultimate', 'potions', 'mighty', 'unseen', 'ghost', 'frozen'];
 /** Gameplay-Editor: Eingriffe in den Wanderer, seinen Stand und den laufenden Lauf, dazu der dauerhafte Spielbeginn */
@@ -60,7 +61,7 @@ export default { id: 'gameplay', title: 'Gameplay', setup(ctx) {
     const made = new Map<string, Pane>(), chips = h('div.gp-bar', { role: 'toolbar', 'aria-label': 'Häufige Eingriffe' }), nav = h('div.gp-tabs', { role: 'tablist' }), body = h('div.ed-scroll.gp-body'); let at = 'player', drawn = ''; host.classList.add('gp');
     const drawBar = () => { const k = game.kit, on = k ? live().on : new Set<Cheat>(), odd = oddities().length, key = JSON.stringify([!!k, [...on], odd]); if (key === drawn) return; drawn = key; clear(chips, ...BAR.map((id) => { const c = k ? partOf(ctx).cheats[id] : null, active = on.has(id); return h('button.gp-chip', { type: 'button', 'data-cheat': id, 'aria-pressed': String(active), disabled: !k, title: c?.hint, onclick: () => void cheat(id) }, c ? `${c.name}${active ? ' an' : ''}` : '…'); }), button('Alles normal', () => normal(), { disabled: !odd, title: 'Schaltet jeden Eingriff ab, auch festgehaltene Werte und Zeitraffer (Umschalt+F8)', icon: 'undo' })); };
     const show = (id: string) => { at = id; clear(nav, ...tabs.map(([t, name, title]) => h('button', { type: 'button', role: 'tab', 'data-tab': t, 'aria-selected': String(t === at), title, onclick: () => show(t) }, name))); draw(); }, draw = () => { drawBar(); if (!game.kit) { clear(body, h('p.ed-empty', 'Das Spiel lädt …')); return; } let p = made.get(at); if (!p) { p = tabs.find(([t]) => t === at)![3](); made.set(at, p); } if (body.firstElementChild !== p.el) { clear(body, p.el); body.scrollTop = 0; } p.refresh(); };
-    host.append(chips, nav, body); show(at); const again = () => { if (view.visible) draw(); }; view.tidy.add(target.on(again)); ears.add(again); view.tidy.add(() => ears.delete(again)); view.tidy.add(game.bus.on('gone', () => { made.clear(); clear(body, h('p.ed-empty', 'Das Spiel lädt …')); })); view.tidy.add(game.bus.on('ready', again)); view.onVisible((on) => { if (on) draw(); });
+    host.append(chips, nav, body); show(at); const again = () => { if (view.visible) whenFree(host, draw); }; view.tidy.add(target.on(again)); ears.add(again); view.tidy.add(() => ears.delete(again)); view.tidy.add(game.bus.on('gone', () => { made.clear(); clear(body, h('p.ed-empty', 'Das Spiel lädt …')); })); view.tidy.add(game.bus.on('ready', again)); view.onVisible((on) => { if (on) draw(); });
     const t = setInterval(again, 300); view.tidy.add(() => clearInterval(t)); (host as HTMLElement & { show?(id: string): void }).show = show;
   } }] };
 } } satisfies EditorModule;

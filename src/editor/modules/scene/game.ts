@@ -1,4 +1,4 @@
-import type { LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
+import type { Actor, LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
 import { MANIFEST } from '../../../audio/manifest';
 import { infoOf } from '../../../audio/mix';
 import type { SceneSpec, Vec } from '../../../pack/shape/scene';
@@ -22,6 +22,8 @@ import { Thumbs, allPlans, loadModels, modelOf, variantsOf } from './game/models
 import { Redraw } from './game/redraw';
 import { Hands } from './game/hands';
 import { eventsFor, flat, refOfUse, renewUse, useOf } from '../../../pack/sim/scene/things';
+import { WORTH, type WorthKey } from '../../../pack/sim/scene/worth';
+import { scaleEnemy } from '../../../sim/world/director';
 import { modulesFor } from '../../../pack/sim/scene/rooms';
 import { fightState, resetFight } from '../../../pack/sim/scene/fights';
 import { setLock } from '../../../pack/sim/scene/play';
@@ -39,7 +41,7 @@ export interface ScenePart {
   nudge(id: string, t: Pick<Thing, 'at' | 'rot' | 'size'>): void;
   look(cam: { at: Vec; rot: Vec; fov: number } | null): void; pose(): { at: Vec; rot: Vec; fov: number };
   library(): Promise<{ kinds: { kind: string; n: number }[]; loops: string[]; sounds: string[]; elites: { id: string; name: string }[] }>; /** Ereignisse und Händler, die in dieses Gebiet passen */ events(): { id: string; name: string; shop: boolean }[]; thumb(kind: string, variant: number): Promise<string>; ready(kind: string, variant: number): Promise<void>;
-  fire(id: string): void; spawnNow(id: string): void; clearSpawns(id?: string): void; spawnState(id: string): { wave: number; alive: number; done: boolean } | null;
+  fire(id: string): void; spawnNow(id: string): void; clearSpawns(id?: string): void; /** lebende Gegner eines Spawnpunkts */ spawned(id: string): number[]; /** Wert, den die Art mit diesem Level und diesen Eigenschaften hier hätte */ usual(p: Readonly<Record<string, unknown>>, key: string): number; spawnState(id: string): { wave: number; alive: number; done: boolean } | null;
   /** Eintrag, zu dem ein Ding der laufenden Welt gehört */ refOf(id: number): string | null; /** unbenutzt wieder hinstellen */ renew(ref: string): void; used(ref: string): boolean | null; /** Tor oder Truhe von Hand schließen und öffnen */ lock(ref: string, closed: boolean): void; closed(ref: string): boolean | null;
   /** Engste Stelle quer durch den Durchgang; null, wenn dort kein freier Boden ist */ fit(x: number, z: number): { x: number; z: number; yaw: number; len: number } | null;
   /** Einrichtungen des Gebiets für eine Raumart */ modules(type: string): string[]; /** Stand der Begegnung in einem Raum */ fight(ref: string): string; refight(ref: string): void;
@@ -55,6 +57,12 @@ export default (kit: Kit): ScenePart => {
   const roomId = (ref: string): number | null => { const m = map(), o = m && originOf(m); if (!m || !o) return null; const own = stageOf(m).rooms.get(ref); if (own !== undefined) return own; const n = keys('room', o).indexOf(ref.slice(5)); return n < 0 ? null : m.rooms[n]?.id ?? null; };
   /** Laufendes Tor zu einem Eintrag: eigene und geänderte nennt die Bühne, unberührte zählt die Urfassung durch */
   const gateOf = (ref: string) => { const w = kit.world; if (!w) return undefined; const own = stageOf(w.map).gates.get(ref); if (own !== undefined) return w.state.gates[own]; const n = keys('gate', originOf(w.map)).indexOf(ref.slice(5)); return ref.startsWith('gate:') && n >= 0 && !stageOf(w.map).gates.size ? w.state.gates[n] : undefined; };
+  /** Rechnet an einer Figur, die nie in die Welt kommt, denselben Weg wie das Spiel */
+  const usual: ScenePart['usual'] = (p, key) => {
+    const w = kit.world, d = kit.registry.Enemies.find(String(p.enemy)); if (!w || !d) return 0; const elite = String(p.elite ?? '').split(',').filter((e) => EliteMods.find(e));
+    const a = { kind: 'enemy', defId: d.id, level: Number(p.level) || (w.mem.level as number) || 1, elite, boss: d.boss ? {} : null, midboss: d.midboss ? {} : undefined, stats: { maxHp: d.hp, power: d.power, armor: d.armor, moveSpeed: d.speed }, scale: 1, radius: 1, poise: 1, maxPoise: 1, mem: {} }; scaleEnemy(w, a as unknown as Actor);
+    return Math.round((a.stats as Record<string, number>)[WORTH[key as WorthKey]]! * 10) / 10;
+  };
   const part: ScenePart = {
     gizmo, band, brush, marks, redraw, hands,
     title() { const m = map(); return (m && stageOf(m).title) || ''; },
@@ -69,7 +77,8 @@ export default (kit: Kit): ScenePart => {
     pose() { const c = view.camera, d = c.getWorldDirection(new THREE.Vector3()), DEG = 180 / Math.PI; return { at: [c.position.x, c.position.y, c.position.z], rot: [Math.asin(Math.max(-1, Math.min(1, -d.y))) * DEG, Math.atan2(d.x, d.z) * DEG, 0], fov: Math.round(c.fov) }; },
     async library() { await allPlans(); const { PropDefs } = await import('../../../render/props/kit'), loop = (n: string) => { try { return !!infoOf(n).loop; } catch { return false; } }, names = Object.keys(MANIFEST.sfx).sort(); return { kinds: Object.keys(PropDefs).map((kind) => ({ kind, n: variantsOf(kind) })), loops: names.filter(loop), sounds: names.filter((n) => !loop(n)), elites: EliteMods.all().map((e) => ({ id: e.id, name: e.name })) }; },
     thumb: (kind, variant) => { const m = map(); return m ? thumbs.of(kind, variant, themeOf(m)) : Promise.resolve(''); }, ready: async (kind, variant) => { const m = map(); if (m) await loadModels([{ kind, variant }], themeOf(m)); },
-    fire: (id) => { if (kit.world) fireTrigger(kit.world, id); }, spawnNow: (id) => { if (kit.world) fireSpawn(kit.world, id); }, clearSpawns: (id) => { if (kit.world) clearSpawns(kit.world, id); }, spawnState: (id) => { const s = kit.world && spawnInfo(kit.world, id); return s ? { wave: s.wave, alive: s.ids.length, done: s.done } : null; },
+    fire: (id) => { if (kit.world) fireTrigger(kit.world, id); }, spawnNow: (id) => { if (kit.world) fireSpawn(kit.world, id); }, clearSpawns: (id) => { if (kit.world) clearSpawns(kit.world, id); }, spawned: (id) => (kit.world && spawnInfo(kit.world, id)?.ids) ?? [], usual,
+    spawnState: (id) => { const s = kit.world && spawnInfo(kit.world, id); return s ? { wave: s.wave, alive: s.ids.length, done: s.done } : null; },
     events: () => (map() ? eventsFor(map()!.regionId).map((e) => ({ id: e.id, name: e.name, shop: e.room === 'merchant' })) : []), refOf: (id) => (kit.world ? refOfUse(kit.world, id) : null), renew: (ref) => { if (kit.world) renewUse(kit.world, ref); }, used: (ref) => { const i = kit.world && useOf(kit.world, ref); return i ? i.state >= 1 : null; },
     lock: (ref, closed) => { const w = kit.world; if (!w || setLock(w, ref, closed)) return; const g = gateOf(ref); if (!g || g.closed === closed) return; g.closed = closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: g.id, closed }); }, closed: (ref) => { const w = kit.world; if (!w) return null; const g = gateOf(ref); if (g) return g.closed; const u = useOf(w, ref); return u ? !!u.data.sealed : null; },
     modules: (type) => (map() ? [...new Set(modulesFor(map()!.regionId, type).map((m) => m.name))] : []), fight: (ref) => { const id = roomId(ref); return id === null ? 'nicht in der Szene' : fightState(kit.world!, id); }, refight: (ref) => { const id = roomId(ref); if (id !== null) resetFight(kit.world!, id); },

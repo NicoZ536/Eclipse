@@ -31,7 +31,7 @@ async function physik() {
   // Figur setzen und im Bild anklicken
   const [id] = await befehl(`entity.spawn("lost", ${frei.x}, 0, ${frei.z})`); await befehl(`ai.pause(${id})`); await js(() => window.__editor.selection.set(null)); await schritte(50); let a = await figur(id), q = await punkt(a.x, a.z, 0.8); await p.mouse.click(q.x, q.y); await warte(150); gut('Klick im Bild wählt die Figur', (await js(() => window.__editor.selection.main)) === `actor:${id}`);
   // Halbmesser tippen, rückgängig
-  await feld('physics', 'Halbmesser', 0.9); gut('Halbmesser getippt', (await figur(id)).r === 0.9, (await figur(id)).r); await p.locator('.ed-status').click({ position: { x: 5, y: 5 } }); await p.keyboard.press('Control+z'); await warte(150); gut('Strg+Z stellt ihn zurück', (await figur(id)).r === 0.45, (await figur(id)).r);
+  await feld('physics', 'Halbmesser', 0.9); gut('Halbmesser getippt', (await figur(id)).r === 0.9, (await figur(id)).r); await p.keyboard.press('Control+z'); await warte(150); gut('Strg+Z stellt ihn zurück', (await figur(id)).r === 0.45, (await figur(id)).r);
   // Anfasser ziehen
   await p.keyboard.press('Alt+k'); await warte(200); a = await figur(id); await zieh(await punkt(a.x + a.r, a.z, 0.05), await punkt(a.x + 1.2, a.z, 0.05)); const r = (await figur(id)).r; gut('Goldener Punkt ändert den Halbmesser', Math.abs(r - 1.2) < 0.12, r); await bild('anfasser'); await p.keyboard.press('Control+z'); await warte(150); gut('… und zurück', (await figur(id)).r === 0.45);
   // Stoßen durch Ziehen

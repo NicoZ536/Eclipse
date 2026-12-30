@@ -3,6 +3,7 @@ import { memory as installed } from '../../app/install';
 import '../../sim/content';
 import * as THREE from 'three';
 import { App } from '../../app/App';
+import type { Loader, LoadSteps } from '../../app/loading';
 import { browserWorker, charts } from '../../app/charts';
 import { memory as installHint } from '../../app/install';
 import { LocalSession } from '../../app/LocalSession';
@@ -22,6 +23,7 @@ import * as registry from '../../sim/registry';
 import { mountUI } from '../../ui/UI';
 import { Pack } from '../../pack/pack';
 import type { Applier, ViewHost } from '../../pack/section';
+import { patiently } from '../core/patience';
 import { createCatalog, type Catalog } from './catalog';
 import { Clock } from './clock';
 import { Gate } from './gate';
@@ -48,7 +50,7 @@ async function boot(): Promise<Kit> {
   delete profile.openRun;
   const render = new Renderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw); render.onStir((n) => audio.stir?.(n));
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
-  let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
+  let steps = 0, failures = 0, lastFailure = ''; let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
 
   let catalog: Catalog | null = null, pack!: Pack<ViewHost>;
   const kit: Kit = {
@@ -68,12 +70,14 @@ async function boot(): Promise<Kit> {
       // Direkt aufbrechen: Im Sandkasten zählt kein Fortschritt, jedes Gebiet und jeder Auftrag ist offen.
       seed = s.place === 'run' ? s.seed ?? null : null; door = s.place === 'run' ? s.door ?? null : null; quest = s.place === 'run' ? q?.spec ?? null : undefined; try { if (s.place === 'hub') { app.prolog?.passed(); begin('hub', 'wanderer'); } else begin(s.region, s.difficulty ?? 'wanderer'); await settled(); } finally { seed = null; door = null; quest = undefined; }
     },
-    restart: () => kit.start(kit.where()),
+    restart: () => kit.start(kit.where()), built: (done, why) => built(done, why),
     useProfile: (p) => { app.quitToTitle(); app.useProfile(structuredClone(p)); },
     hero: (name, cls, level = 1) => { app.createCharacter(name, cls); const c = app.character; if (c && level > 1) c.level = level; },
   };
+  /** Wartet, bis `done` zutrifft, solange der Aufbau vorankommt: Der erste Aufbau übersetzt alle Shader und dauert ohne Grafikkarte leicht über eine Minute. */
+  const built = (done: () => boolean, why: string) => { const begun = failures; return patiently({ done, why, sign: () => `${steps}/${app.screen}`, failed: () => (failures > begun ? new Error(`Die Szene ließ sich nicht aufbauen: ${lastFailure}`) : null) }); };
   /** Wartet, bis die Welt steht und das Ladebild fort ist. */
-  const settled = () => new Promise<void>((ok, no) => { const from = performance.now(), t = setInterval(() => { if (app.screen === 'game' && kit.world) { clearInterval(t); ok(); } else if (performance.now() - from > 60_000) { clearInterval(t); no(new Error('Die Szene wurde nicht rechtzeitig fertig.')); } }, 50); });
+  const settled = () => built(() => app.screen === 'game' && !!kit.world, 'Der Aufbau der Szene steht seit einer Minute still.');
 
   LocalSession.prepare = (map, spec) => { kit.pack.map(map, spec); for (const [id, edit] of kit.mapEdits) { try { edit(map, spec); } catch (e) { fault(e, `Kartenänderung „${id}“: `); } } return map; };
   const fault = (e: unknown, before = '') => { const x = e instanceof Error ? e : new Error(String(e)); console.error(x); kit.emit('fault', { message: before + x.message, stack: x.stack, at: Date.now() }); };
@@ -87,6 +91,9 @@ async function boot(): Promise<Kit> {
   app.dismissRecovered();
   // Ein gewünschter Zufallsstand gilt für die nächste Karte: So lässt sich jede Lage genau wiederholen.
   const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed, ...(door ? { door } : {}) } : m; };
+  // Jeder fertige Bauschritt des Ladens zählt als Fortschritt; daran, nicht an der Uhr, hängt das Warten auf eine Szene.
+  const { loader } = app as unknown as { loader: Loader }, run = loader.run.bind(loader), counted = function* (l: LoadSteps): LoadSteps { try { for (const s of l) { if (s !== 'wait') steps++; yield s; } } finally { steps++; } };
+  loader.run = (v, make, fail, quiet) => run(v, () => counted(make()), (e) => { failures++; lastFailure = e instanceof Error ? e.message : String(e); fail(e); }, quiet);
   mountUI(root, app, input, picture, audio); addEventListener('resize', () => render.resize());
   for (const t of ['pointerdown', 'pointerup', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });
 

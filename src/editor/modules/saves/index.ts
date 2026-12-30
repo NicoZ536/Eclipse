@@ -20,6 +20,7 @@ import type { StatesPart } from '../states/game';
 import { arrange } from '../states/shelf';
 import type { Inspection } from './game';
 import { type Entry, type Kind, LOCKED, type Place, type SaveBody, Saves } from './shelf';
+import { whenFree } from '../../ui/press';
 
 const GROUPS: [Kind, string, string][] = [['running', 'Sandkasten', 'Der Stand, mit dem du hier gerade spielst'], ['copy', 'Kopien', 'Frei bearbeitbar, wirken nie auf dein echtes Spiel'], ['real', 'Echter Spielstand', 'Nur lesen'], ['stored', 'Automatische Sicherungen des Sandkastens', 'Nur lesen']];
 const when = new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' }), hours = (s: number) => (s < 3600 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1).replace('.', ',')} h`);
@@ -109,7 +110,7 @@ export default { id: 'saves', title: 'Spielstände', setup(ctx) {
       if (!current()) { clear(body, h('p.ed-empty', wrong ? 'Dieser Stand lässt sich nicht zeigen.' : 'Der Spielstand wird gelesen …')); return; } const key = `${e.id}/${tab}`; let p = panes.get(key); if (!p) { p = TABS.find(([id]) => id === tab)![3](e); if (LOCKED.has(e.kind) && ['bag', 'skills', 'hub', 'story'].includes(tab)) p.el.inert = true; panes.set(key, p); } if (body.firstElementChild !== p.el) clear(body, p.el); p.refresh();
     };
     let of = ''; const follow = () => { if (shown !== of) { of = shown; profile = null; wrong = ''; panes.clear(); const mine = ++turn; if (shown !== 'running') void saves.load(shown).then((p) => { if (mine === turn) { profile = p; draw(); } }, (err: Error) => { if (mine === turn) { wrong = err.message; draw(); } }); } draw(); };
-    view.tidy.add(saves.on(() => { if (view.visible) follow(); })); view.tidy.add(live.on(() => { if (view.visible) draw(); })); view.tidy.add(game.bus.on('gone', () => { panes.clear(); of = ''; clear(body, h('p.ed-empty', 'Das Spiel lädt …')); })); view.tidy.add(game.bus.on('ready', go(() => saves.refresh()))); view.onVisible((on) => { if (on) { follow(); go(() => saves.refresh())(); } });
-    const t = setInterval(() => { if (view.visible && shown === 'running') draw(); }, 1000); view.tidy.add(() => clearInterval(t)); follow();
+    view.tidy.add(saves.on(() => { if (view.visible) whenFree(host, follow); })); view.tidy.add(live.on(() => { if (view.visible) whenFree(host, follow); })); view.tidy.add(game.bus.on('gone', () => { panes.clear(); of = ''; clear(body, h('p.ed-empty', 'Das Spiel lädt …')); })); view.tidy.add(game.bus.on('ready', go(() => saves.refresh()))); view.onVisible((on) => { if (on) { follow(); go(() => saves.refresh())(); } });
+    const t = setInterval(() => { if (view.visible && shown === 'running') whenFree(host, follow); }, 1000); view.tidy.add(() => clearInterval(t)); follow();
   } }] };
 } } satisfies EditorModule;

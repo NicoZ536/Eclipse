@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { ChainSim } from '../../render/figures/anim/chains';
+import type { BoneState } from '../../render/figures/anim/biped';
 import type { Clip, Pose } from '../../render/figures/anim/pose';
 import { signatureOf } from '../../render/figures/anim/people';
 import { nameOf } from '../../render/figures/anim/gaits';
@@ -40,6 +41,7 @@ export class Motion {
   /** Vorgaben je Figur, stärker als alles aus dem Projekt */ readonly forced = new WeakMap<RiggedFigure, Forced[]>(); /** während der Bearbeitung ausgesetzte Clips */ readonly paused = new Set<string>(); /** Figuren der Vorschau: Clips gelten sofort ganz, ohne Einblendung */ readonly eager = new WeakSet<RiggedFigure>(); /** … und lösen dort keine Ereignisse in der Welt aus */ readonly silent = new WeakSet<RiggedFigure>();
   /** Vorschau freier Clips: Kennung → feste Zeit statt der eigenen Uhr */ readonly held = new Map<string, number>(); /** Der Editor sieht hier die Haltung, ehe der bearbeitete Clip darüberkommt */ probe: { fig: RiggedFigure; id: string; q: THREE.Quaternion[]; p: THREE.Vector3[]; s: Float32Array } | null = null;
   private byFigure = new Map<string, [string, ClipDoc][]>(); private free: [string, ClipDoc][] = []; private live = new WeakMap<RiggedFigure, Map<string, Live>>(); private locals = new WeakMap<object, Local>(); private off: (() => void)[] = []; private users = 0; private now: RiggedFigure | null = null; private who: Actor | null = null; private figs = new Set<RiggedFigure>();
+  /** Eigener Maßstab der Knochen, solange ein Clip ihn verändert hat. Das Spiel schreibt ihn nicht jedes Bild neu; ohne Zurückgeben wüchse die Figur Bild für Bild weiter. */ private sized = new Map<RiggedFigure, { S: BoneState; own: Float32Array }>();
   /** Auf Zuruf laufende Clips je Figur (Kennung des Wesens) */ private asked = new Map<number, { doc: ClipDoc; s: Live; left: number; all: number }>();
   /** Zeit der freien Clips (Objekte, Kamera) */ private clocks = new Map<string, Live>(); private called = new Map<string, number>(); private roots = new Map<string, { o: THREE.Object3D; base: Base }[]>(); private looked = 0; private rigged: { update: (...a: never[]) => void } | null = null;
   constructor(private host: ViewHost, private noise: (e: { name: string; gain: number; rate: number; x: number; z: number }) => void) {}
@@ -54,9 +56,9 @@ export class Motion {
   hook(on: boolean, by: string) { if (on) this.wants.add(by); else this.wants.delete(by); if (this.wants.size && !this.users) this.install(); else if (!this.wants.size && this.users) { for (const f of this.off.splice(0)) f(); this.users = 0; this.release(); } }
   private install() {
     this.users = 1; const self = this, F = RiggedFigure.prototype, update = F.update, step = ChainSim.prototype.step;
-    F.update = function (this: RiggedFigure, a, dt, s) { const was = self.now, wasWho = self.who; self.now = this; self.who = a; try { update.call(this, a, dt, s); } finally { self.now = was; self.who = wasWho; } self.surface(this); };
+    F.update = function (this: RiggedFigure, a, dt, s) { const was = self.now, wasWho = self.who; self.now = this; self.who = a; self.unscale(this); try { update.call(this, a, dt, s); } finally { self.now = was; self.who = wasWho; } self.surface(this); };
     ChainSim.prototype.step = function (this: ChainSim, ...args) { const f = self.now, a = self.who; if (f && a) self.run(f, a, args[1]); return step.apply(this, args); };
-    this.off.push(() => { F.update = update; ChainSim.prototype.step = step; }); const rig = (this.host.render as unknown as { rig?: { update: (s: unknown, dt: number) => void; cam: THREE.PerspectiveCamera } }).rig;
+    this.off.push(() => { F.update = update; ChainSim.prototype.step = step; for (const f of [...this.sized.keys()]) this.unscale(f); }); const rig = (this.host.render as unknown as { rig?: { update: (s: unknown, dt: number) => void; cam: THREE.PerspectiveCamera } }).rig;
     if (rig) { const before = rig.update; rig.update = (s, dt) => { before.call(rig, s, dt); self.around(rig.cam, dt); }; this.off.push(() => { rig.update = before; }); }
   }
 
@@ -64,10 +66,12 @@ export class Motion {
   /** örtliche Haltung einer Figur, wie sie der Clip zuletzt gelesen hat */ localOf(f: RiggedFigure): Local { let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); return L; }
   /** Lässt die Clips einer Figur von vorn beginnen. */ restart(f: RiggedFigure) { this.live.delete(f); }
   /** Zeit eines Clips an dieser Figur, falls er gerade wirkt */ timeOf(f: RiggedFigure, id: string): number | null { const s = this.live.get(f)?.get(id); return s && s.w > 0 ? s.t : null; }
+  private unscale(f: RiggedFigure) { const x = this.sized.get(f); if (!x) return; this.sized.delete(f); if (x.S === f.S) f.S.s.set(x.own); }
   private run(f: RiggedFigure, a: Actor, dt: number) {
     const given = this.forced.get(f), own = this.ask(a, f, dt), force = own ? [...(given ?? []), own] : given, docs = this.byFigure.get(nameOf(f.model.key)); if (!force && !docs && this.probe?.fig !== f) return; let L = this.locals.get(f.S); if (!L) this.locals.set(f.S, (L = new Local(f.S))); this.figs.add(f); const spy = this.probe?.fig === f ? this.probe : null, look = () => { L.read(); L.q.forEach((x, i) => spy!.q[i]!.copy(x)); L.p.forEach((x, i) => spy!.p[i]!.copy(x)); spy!.s.set(L.s); };
+    const sizes = f.S.s.slice();
     if (docs) { let map = this.live.get(f); if (!map) this.live.set(f, (map = new Map())); for (const [id, d] of docs) { if (spy?.id === id) look(); if (this.paused.has(id)) continue; let s = map.get(id); if (!s) map.set(id, (s = { w: 0, t: 0, was: -1, on: false, born: 0 })); this.advance(s, d, momentOf(f, a, d), dt); if (this.eager.has(f)) s.w = s.on ? 1 : 0; if (s.w > 0) { pose(L, d, s.t, s.w); if (s.on && !this.silent.has(f)) this.events(d, s, a, f.root.position); } } }
-    if (spy && !docs?.some(([id]) => id === spy.id)) look(); if (force) for (const x of force) pose(L, x.doc, x.t, x.w);
+    if (spy && !docs?.some(([id]) => id === spy.id)) look(); if (force) for (const x of force) pose(L, x.doc, x.t, x.w); if (sizes.some((x, i) => x !== f.S.s[i])) this.sized.set(f, { S: f.S, own: sizes });
   }
   /** Gewicht und Zeit eines Clips weiterführen. `at` null = die Bewegung läuft nicht, −1 = sie zählt in Sekunden */
   private advance(s: Live, d: ClipDoc, at: number | null, dt: number) {
@@ -90,7 +94,7 @@ export class Motion {
   // ---- Objekte und Kamera
   /** Startet einen Clip mit dem Auslöser „auf Zuruf“ */ call(id: string) { this.called.set(id, 1); }
   /** Lässt ein Wesen `sec` Sekunden lang einen eigenen Clip machen. Ist er kürzer, wiederholt er sich, sofern er es soll; sonst blendet er aus. */
-  perform(actorId: number, id: string, sec: number) { const doc = this.docs[id]; if (!doc || doc.target.kind !== 'figure' || forbidden(doc)) return; this.asked.set(actorId, { doc, s: { w: 0, t: 0, was: -1, on: false, born: 0 }, left: sec, all: Math.max(0.01, sec) }); this.hook(true, 'ask'); }
+  perform(actorId: number, id: string, sec: number) { const doc = Object.hasOwn(this.docs, id) ? this.docs[id] : undefined; if (!doc || doc.target.kind !== 'figure' || forbidden(doc)) return; this.asked.set(actorId, { doc, s: { w: 0, t: 0, was: -1, on: false, born: 0 }, left: sec, all: Math.max(0.01, sec) }); this.hook(true, 'ask'); }
   /** Führt den zugerufenen Clip eines Wesens weiter; null = es hat keinen */
   private ask(a: Actor, f: RiggedFigure, dt: number): Forced | null {
     const q = this.asked.get(a.id); if (!q || this.silent.has(f)) return null; q.left -= dt; /* Zählt der Clip nicht in Sekunden, füllt er die ganze Zeit einmal */ this.advance(q.s, q.doc, q.left <= q.doc.fadeOut || a.dead ? null : q.doc.clock === 'sec' ? -1 : (1 - q.left / q.all) * q.doc.dur, dt); if (q.left <= 0 || (!q.s.on && q.s.w <= 0)) { this.asked.delete(a.id); return null; } if (q.s.on) this.events(q.doc, q.s, a, f.root.position); return { doc: q.doc, t: q.s.t, w: q.s.w };
@@ -116,7 +120,7 @@ export class Motion {
   }
   /** Stellt alle Objekte wieder so hin, wie das Spiel sie kennt. */
   private release() { for (const l of this.roots.values()) for (const x of l) restore(x.o, x.base); this.roots.clear(); this.figs.clear(); }
-  world() { this.clocks.clear(); this.called.clear(); this.asked.clear(); this.hook(false, 'ask'); this.release(); }
+  world() { for (const f of [...this.sized.keys()]) this.unscale(f); this.clocks.clear(); this.called.clear(); this.asked.clear(); this.hook(false, 'ask'); this.release(); }
 }
 
 // ---- einzelne Objekte

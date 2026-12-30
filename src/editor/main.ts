@@ -25,6 +25,7 @@ import { button, clear, h } from './ui/dom';
 import { Dock } from './ui/dock';
 import { icon } from './ui/icons';
 import { LINE, type MenuItem, openMenu } from './ui/menu';
+import { watchPress } from './ui/press';
 
 const MODULES = import.meta.glob<{ default: EditorModule }>('./modules/*/index.ts', { eager: true });
 const root = document.getElementById('editor')!;
@@ -38,7 +39,7 @@ async function start() {
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
   addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) /* nur ein Hinweis des Browsers: Er misst im nächsten Bild weiter */ logs.add('error', e.message, 'Editor', e.error); }); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
-  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx); tips();
+  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx); tips(); watchPress();
   dock.add(explained({ id: 'viewport', title: 'Spiel', icon: 'gameplay', group: 'scene', home: 'center', min: { w: 320, h: 200 }, mount: (el, v) => viewport.mount(el, v) })); dock.add(explained(inspector(ctx))); dock.add(explained(historyPanel(ctx))); commands.add(...shellCommands(ctx, viewport, layouts));
   const welcome = new Welcome(ctx, layouts); dock.add(explained(welcome.panel())); const helped = (p: PanelDef): PanelDef => { const w = WAYS.find((x) => x.panel === p.id); return w ? { ...p, help: () => void welcome.go(w) } : p; }; commands.add(...welcome.commands());
   // Ein fehlerhaftes Modul nimmt nur seine eigenen Fenster mit.

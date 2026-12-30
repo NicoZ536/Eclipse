@@ -49,7 +49,7 @@ describe('Abschnitt Klang: Anwendung', () => {
 describe('Private Teile der Klangausgabe', () => {
   const has = (file: string, names: string[]) => { const text = readFileSync(new URL(`../src/audio/${file}.ts`, import.meta.url), 'utf8'); for (const n of names) expect(new RegExp(`\\b${n}\\b`).test(text), `${file}.ts: ${n}`).toBe(true); };
   it('heißen noch so', () => {
-    has('player', ['voices', 'again', 'play', 'ear', 'crowded', 'stop']); has('reverb', ['halls', 'done', 'now', 'map', 'free', 'fit', 'enter', 'load', 'mono']); has('mix', ['Sway']);
+    has('player', ['voices', 'again', 'play', 'ear', 'crowded', 'stop']); has('reverb', ['halls', 'done', 'now', 'map', 'free', 'fit', 'enter', 'load', 'mono']); has('mix', ['Sway']); has('loops', ['all', 'live', 'base', 'want', 'start', 'stop']);
     const dir = new URL('../src/audio/', import.meta.url), all = readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n'); for (const n of ['hallReturn', 'sliders', 'inputs', 'bed', 'want', 'pick', 'handle', 'stir']) expect(new RegExp(`\\b${n}\\b`).test(all), n).toBe(true);
   });
 });

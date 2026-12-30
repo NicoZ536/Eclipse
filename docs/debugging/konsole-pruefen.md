@@ -17,7 +17,7 @@ Quelltext: `src/editor/modules/{console,recorder,tests}`. Alle Fenster stehen un
 
 Ausgeführt wird ausschließlich, was im Befehlsregister steht (`ctx.commands`). Text wird nie als Programm ausgewertet. Meldungen der Browserkonsole aus dem Spielrahmen kommen mit der Herkunft „Browser“ an.
 
-Eigene Befehle: `scene.info/find/count/title`, `game.info/wait/endRun`, `object.get/set/fields` (jedes Feld des Inspektors), `debug.snapshot/snapshots/diff`, `animation.play/pause/resume/stop`, `player.*`, `entity.*`. Meldet ein anderes Modul denselben Namen an, gilt dessen Fassung (`console/commands.ts`, `spareCommands`).
+Eigene Befehle: `scene.info/find/count/title`, `game.info/wait/endRun`, `object.get/set/fields` (jedes Feld des Inspektors), `debug.snapshot/snapshots/diff/restore`, `animation.play/pause/resume/stop`, `player.*`, `entity.*`. Meldet ein anderes Modul denselben Namen an, gilt dessen Fassung (`console/commands.ts`, `spareCommands`).
 
 ## Aufzeichnung (`recorder`)
 
@@ -35,10 +35,14 @@ Neun Regeln laufen im Spiel mit: ungültige Zahlen, Figur außerhalb der Karte, 
 ## Prüfungen (`tests`)
 
 - **Prüfungen:** 13 mitgelieferte (Erscheinen, Kollision, Bewegung, Weg, Animation, KI, Kampf, ganzer Auftrag, Boss, Oberfläche, Bild, Leistung, Mehrspieler) und eigene aus Bausteinen mit Formular. Bausteine lassen sich ziehen, überspringen, verdoppeln; alles ist rückgängig machbar. Mitgelieferte werden als eigene Kopie angepasst.
-- **Ausführen:** einzeln, angehakt, als Gruppe, alle oder zehnmal hintereinander; so schnell wie möglich oder in Echtzeit. Der **Schrittbetrieb** hält vor jedem Baustein an (Alt+Eingabe geht weiter).
+- **Ausführen:** einzeln, angehakt, als Gruppe, alle oder beliebig oft hintereinander (rechte Taste, „Mehrmals hintereinander“); so schnell wie möglich oder in Echtzeit. Der **Schrittbetrieb** hält vor jedem Baustein an (Alt+Eingabe geht weiter).
 - **Aufnahme als Prüfung:** Aufnahmezeichen drücken, spielen, noch einmal drücken. Aus jeder Aufzeichnung wird im Menü der Aufzeichnung mit einem Klick eine Prüfung.
 - **Belastung:** viele Startwerte ohne Bild, gespielt vom selben Bot wie in `tests/world.bot.ts`. Jeder Lauf lässt sich danach im Spiel ansehen, kurz vor seinem Ende öffnen oder als Prüfung sichern.
-- **Berichte:** Jeder Lauf legt einen ab. Zwei lassen sich vergleichen (neu gescheitert, behoben, langsamer), jeder lässt sich als Seite sichern. Ein Fehlschlag bringt seine Aufzeichnung mit.
+- **Berichte:** Jeder Lauf legt einen ab. Zwei lassen sich vergleichen (neu gescheitert, behoben, langsamer), jeder lässt sich als Seite sichern und wieder laden. Läuft eine Prüfung mehrmals, zählt der Bericht, wie oft sie bestand, und der Vergleich stellt die Quoten gegenüber („10 von 10“ gegen „7 von 10“). Ein Fehlschlag bringt seine Aufzeichnung mit.
+
+## Weg zurück
+
+Prüfung, Wiedergabe und Szenenwechsel verlassen die laufende Lage. Jeder davon steht im Verlauf: Strg+Z bringt die Szene genau so zurück, wie sie davor war.
 
 ## Aufbau
 
@@ -63,7 +67,7 @@ Ablage: Aufzeichnungen, Prüfungen und Berichte in `ctx.docs` (`recording`, `tes
 
 ## Grenzen
 
-- **Änderungen von Hand im Inspektor** stehen in der Aufnahme, lassen sich aber nicht einspielen. Die Wiedergabe weicht dann ab und nennt den Schritt. Befehle werden dagegen wiederholt.
+- **Eingriffe von Hand** (Felder, Ziehen, Unverwundbar und andere Schalter) stehen als ganzer Stand im Band und laufen beim Nachspielen mit, höchstens 200 je Band. Danach sagt das Fenster, dass die Wiedergabe abweichen kann. Regeln, die Physik- oder KI-Fenster außerhalb der Welt halten (KI angehalten, eingefrorene Körper), wiederholt nur ihr Befehl.
 - **Nach Änderungen am Spiel oder Projekt** weichen alte Aufnahmen zu Recht ab. Für Prüfungen aus Aufnahmen lässt sich „jeder Schritt muss gleich sein“ abschalten.
 - **Der Anfang (`prolog`)** lässt sich nicht nachspielen: Dort führt ein Film mit.
 - **Belastungsläufe mit mehreren Spielern** sind auswertbar, aber nicht im Bild nachspielbar, denn im Bild steuert immer nur ein Held.

@@ -66,8 +66,8 @@ export default (kit: Kit): StatesPart => {
     const a = app(), s = Object.assign(Object.create(LocalSession.prototype) as object, { role: 'solo', world, localId: f.app.localId, runId: newId(), alpha: 0, acc: 0, out: [] } satisfies SessionInner) as unknown as LocalSession;
     // Die Hüllen der vorigen Anmeldung fallen weg, `boot` legt sofort neue darum
     delete (world as Partial<World>).step; delete (world as Partial<World>).command; if (!kit.app.character) a.profile = structuredClone(f.app.profile); kit.app.prolog?.stop(); if (kit.session) kit.app.quitToTitle(); a.profile = structuredClone(f.app.profile);
-    a.enterWorld({ place: world.state.spec.regionId, why: 'mate' }, () => s); const from = performance.now();
-    while (kit.session !== s || a.screen !== 'game' || a.loader.busy) { if (performance.now() - from > 60_000) throw new Error('Die Szene des Testzustands wurde nicht fertig.'); await new Promise((ok) => setTimeout(ok, 20)); } a.arriving = 0; return s;
+    a.enterWorld({ place: world.state.spec.regionId, why: 'mate' }, () => s);
+    await kit.built(() => kit.session === s && a.screen === 'game' && !a.loader.busy, 'Der Aufbau des Testzustands steht seit einer Minute still.'); a.arriving = 0; return s;
   };
   const restoreNow = (f: LiveState): RestoreReport | null => {
     const s = kit.session; if (!s || s.world !== f.world || app().loader.busy) return null; const open = talks(s.world, s.localId), missing = putSim(s.world, f.sim); dress(s, f, open); const r = check(s.world, f, missing); rec?.adopt(f.trace); return r;
