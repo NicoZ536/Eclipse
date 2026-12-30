@@ -93,6 +93,8 @@ await lauf('spiel', async () => {
   await bild('w6-spiel');
   // In der Szene: den Helden wählen, „Teile bewegen …“
   const held = await js(() => { const k = window.__editor.game.kit, n = k.session.localId, f = k.parts.stage.figs.get(n), e = window.__editor; e.game.mode = 'edit'; e.selection.set(`actor:${n}`); const v = f.root.position; k.view.takeOver(); k.view.focus(v.x, v.y + 1, v.z, 1.3); return f.model.key.split('|')[0]; }); await warte(400); await befehl('parts.scene'); await bis(() => document.querySelectorAll('.pt-chip').length > 5); await waehle('Schild'); ok('In der Szene ist der Held genauso bearbeitbar', (await leiste.locator('b').first().textContent()) === 'Schild'); await bild('w7-szene'); await mehr('Ausblenden'); await warte(400); ok('sein Schild ist an Ort und Stelle weg', (await imSpiel(held, 'wpnL'))?.hidden === true && (await teileVon(held))?.looks.wpnL.hide === true, [await imSpiel(held, 'wpnL'), await teileVon(held)]); await bild('w8-ohne-schild'); await ruecke(1); ok('und nach Rückgängig wieder da', !(await teileVon(held)));
+  // Bewohner stellt die Karte auf: Ihre Teile öffnet die Werkstatt
+  await p.locator('.dk-tab, [role=tab]', { hasText: 'Inspektor' }).first().click(); await p.locator('[data-panel="hierarchy"], .ed-tree').getByText('Talla', { exact: true }).first().click(); await warte(400); await p.getByRole('button', { name: 'Teile bewegen …' }).first().click(); await bereit(); await bis(() => document.querySelectorAll('.ws-bar').length > 0 && document.querySelectorAll('.pt-chip').length > 5); ok('Bei Bewohnern führt „Teile bewegen …“ in die Werkstatt', (await chips('Übungsschwert').count()) >= 1 && await p.locator('.ws-bar').isVisible());
 });
 
 // ---- Alle Arten von Figuren
