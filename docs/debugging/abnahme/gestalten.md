@@ -182,6 +182,10 @@ Kuschel und Gizmo: Tod, Treffer, Ausblenden, Umfärben, Schrumpfen und Austausch
 | Zwischen den Fenstern | Klänge, Requisiten, Figuren und Bilder ließen sich nicht in Film, Bewegung, Material und Oberfläche ziehen | `modules/assets/picture.ts`, Fenster der Ziele |
 | Material | Fell von Kuschel und Gizmo ließ sich umfärben und tauschen | `src/pack/shape/materials.ts` |
 | Projekt | wer gleich nach dem Start etwas anlegte, verlor es, wenn das letzte Projekt spät nachkam | `core/project.ts`, `modules/settings/index.ts` |
+| Film, Animation | bei 1366 × 768 lagen die Eigenschaften über der Zeitleiste; jetzt eine schließbare Spalte daneben | `ui/sidecolumn.ts`, beide Fenster |
+| Film, Animation | Hinweise des Spiels („Bewege dich mit W A S D“) standen über Film und Bühne | `cutscene/game.ts`, `animation/game/stage.ts`, `game/page.css` |
+| Film, Animation | wer aus einem offenen Film in die Animation ging und sie schloss, bekam ein Bild ohne Schauplatz und einen Fehler je Bild | `animation/game/stage.ts` |
+| Spiel | Vorladeliste der Kettentochter nannte die Zone `hot_chain` statt ihrer Klänge; einziger Fall in allen Listen | `src/audio/chain.ts`, `tests/audio.preload.test.ts` |
 | Schmale Fenster | abgeschnittene Zahlenfelder, Reiter und Hinweise bei 320 Punkten | `ui/editor.css`, `audio.css` |
 
 ## Brüche und Belastung
