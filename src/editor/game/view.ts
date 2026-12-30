@@ -8,7 +8,7 @@ export type { Point, Pose };
 /** Zeigerereignis im Bild des Spiels: Punkte, Richtung in der Welt und Stelle am Boden */
 export interface ViewPointer { x: number; y: number; button: number; buttons: number; shift: boolean; ctrl: boolean; alt: boolean; ray: THREE.Ray; ground: { x: number; z: number } | null; /** Stelle der Maus selbst, wenn `x`, `y` feiner laufen (Alt, Empfindlichkeit) */ raw?: { x: number; y: number } }
 /** Werkzeug, das den Zeiger im Bild bekommt (Anfasser, Pinsel). `down` gibt zurück, ob es das Ziehen übernimmt. */
-export interface ViewTool { down(p: ViewPointer): boolean; move?(p: ViewPointer, dragging: boolean): void; up?(p: ViewPointer): void; cancel?(): void; cursor?: string; /** folgt der Maus Punkt für Punkt (Pinsel, Gummiband): Die Empfindlichkeit gilt nicht */ exact?: boolean }
+export interface ViewTool { down(p: ViewPointer): boolean; move?(p: ViewPointer, dragging: boolean): void; up?(p: ViewPointer): void; cancel?(): void; cursor?: string; /** meint die Stelle unter der Maus selbst (Pinsel, Gummiband, Punkt am Boden): Empfindlichkeit und Alt gelten nicht */ exact?: boolean }
 export interface Hit { ref: string; /** Abstand vom Auge */ distance: number }
 
 /** Unter diesem Anteil ihrer Länge gilt eine Achse als schräg */ const FLAT = 0.66;
@@ -63,7 +63,7 @@ export class View {
   /** Blick ohne Tiefe: Gleich Großes ist überall gleich groß */ get flat() { return flight.isFlat(this.pose); }
   /** Abstand des Gezeigten; nach ihm richten sich Schärfe der Tiefe, Nebel und Schatten */ far = 20; private lent: { near: number; far: number } | null = null;
   /** Von sehr weit weg gesehen braucht die Kamera andere Grenzen, sonst wäre alles abgeschnitten. Sie gelten nur für dieses eine Bild: Danach findet jeder die gewohnten vor. */
-  private clip() { const c = this.camera; this.lent ??= { near: c.near, far: c.far }; c.near = Math.max(0.5, this.far * 0.35); c.far = this.far * 1.35 + 120; c.updateProjectionMatrix(); }
+  private clip() { const c = this.camera, high = 2 * flight.spread(this.pose.fov) * this.far; this.lent ??= { near: c.near, far: c.far }; /* Was weiter vorn liegt, als das Bild hoch ist, fällt weg: Sonst stünde beim Blick von der Seite immer ein Baum davor. */ c.near = Math.max(0.5, this.far - Math.max(4, high)); c.far = this.far * 1.2 + 120; c.updateProjectionMatrix(); }
 
   private guide() {
     const cam = this.camera; if (this.director?.(cam)) { this.settle(); return; } if (!this.free) return; const p = this.pose;

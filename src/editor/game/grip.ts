@@ -24,7 +24,7 @@ export interface GripSeat {
 }
 /** Ausgangswerte, an denen das Raster ausgerichtet wird; fehlen sie, zählt der Weg */ export interface GripBase { place?: THREE.Vector3; turn?: number; size?: { x: number; y: number; z: number } }
 
-/** Maße in Bildpunkten */ export const LONG = 86, RING = 74, QUAD: readonly [number, number] = [22, 42], BOX = 106; /** So nah an der Linie gilt der Griff als getroffen: 16 Punkte breit */ const NEAR = 8, MID = 10;
+/** Maße in Bildpunkten */ export const LONG = 86, RING = 70, QUAD: readonly [number, number] = [22, 42], BOX = 106; /** So nah an der Linie gilt der Griff als getroffen: 16 Punkte breit */ const NEAR = 8, MID = 10; /** Zeigt ein Pfeil steiler zum Auge, läge seine Spitze auf der Mitte */ const FACING = Math.max(STUB, 0.2);
 const AXES: readonly Axis[] = ['x', 'y', 'z'], OTHER: Record<Axis, [Axis, Axis]> = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] }, RAD = Math.PI / 180;
 export const COLOR: Record<Axis | 'hot' | 'free', number> = { x: 0xf0705a, y: 0x78cf6c, z: 0x5f9cf8, hot: 0xffd35c, free: 0xf4eee2 };
 const UNIT: Record<Axis, THREE.Vector3> = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, UP = UNIT.y;
@@ -37,9 +37,9 @@ function toLine(x: number, y: number, a: { x: number; y: number }, b: { x: numbe
 function inside(x: number, y: number, c: { x: number; y: number }[]) { let on = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const u = c[i]!, v = c[j]!; if (u.y > y !== v.y > y && x < ((v.x - u.x) * (y - u.y)) / (v.y - u.y) + u.x) on = !on; } return on; }
 const onMac = (w: Window | undefined) => /Mac|iPhone|iPad/.test(w?.navigator?.platform ?? '');
 
-/** Winkel aus dem Mausweg an einem Ring. Von der Seite gesehen zählt der Weg längs des Rings, sonst folgt der Winkel der Maus um die Mitte, je Bildpunkt höchstens zwei Bogenlängen: Auch quer durch die Mitte dreht nichts ruckartig weg. */
+/** Winkel aus dem Mausweg an einem Ring. Von der Seite gesehen zählt der Weg längs des Rings, sonst folgt der Winkel der Maus um die Mitte. Ein Bildpunkt zählt nie viel mehr als ein Bildpunkt auf dem Ring: Auch quer durch die Mitte dreht nichts ruckartig weg, und derselbe Weg zurück führt zum selben Winkel. */
 export class RingPull {
-  private line: { x: number; y: number } | null = null; private su = { x: 1, y: 0 }; private sw = { x: 0, y: 1 }; private squash = 1; private want = 0; private last = 0; private m: { x: number; y: number }; angle = 0; /** Richtung des Rings, an der gegriffen wurde */ readonly from = new THREE.Vector3();
+  private line: { x: number; y: number } | null = null; private su = { x: 1, y: 0 }; private sw = { x: 0, y: 1 }; private squash = 1; private last = 0; private m: { x: number; y: number }; angle = 0; /** Richtung des Rings, an der gegriffen wurde */ readonly from = new THREE.Vector3();
   constructor(view: View, at: THREE.Vector3, axis: THREE.Vector3, p: { x: number; y: number }, private radius: number) {
     const eye = view.camera.position.clone().sub(at).normalize(), s = Math.abs(eye.dot(axis)), front = eye.clone().addScaledVector(axis, -eye.dot(axis)); if (front.lengthSq() < 1e-8) front.set(1, 0, 0).addScaledVector(axis, -axis.x); if (front.lengthSq() < 1e-8) front.set(0, 1, 0); front.normalize();
     const u = new THREE.Vector3().crossVectors(front, axis).normalize(), w = new THREE.Vector3().crossVectors(axis, u).normalize(), unit = (d: THREE.Vector3) => { const q = view.slope(at, d), l = Math.hypot(q.x, q.y) || 1; return { x: q.x / l, y: q.y / l }; }, c = view.project(at.x, at.y, at.z); this.m = { x: p.x - c.x, y: p.y - c.y };
@@ -50,8 +50,7 @@ export class RingPull {
   /** Weg der Maus seit dem letzten Mal */
   step(dx: number, dy: number): number {
     if (!dx && !dy) return this.angle; this.m.x += dx; this.m.y += dy; if (this.line) return (this.angle += (dx * this.line.x + dy * this.line.y) / this.radius);
-    /* mitten im Ring sagt die Richtung nichts: Dort bleibt der Winkel stehen */ if (Math.hypot(this.m.x, this.m.y) > this.radius * 0.3) { const now = this.face(); let d = now - this.last; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.want += d; this.last = now; }
-    const most = (Math.hypot(dx, dy) / this.radius) * 2, d = this.want - this.angle; return (this.angle += Math.max(-most, Math.min(most, d)));
+    const most = (Math.hypot(dx, dy) / this.radius) * 1.15; /* mitten im Ring sagt die Richtung nichts: Dort bleibt der Winkel stehen */ if (Math.hypot(this.m.x, this.m.y) > this.radius * 0.3) { const now = this.face(); let d = now - this.last; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); this.last = now; this.angle += Math.max(-most, Math.min(most, d)); } return this.angle;
   }
 }
 
@@ -63,7 +62,7 @@ export class Grip {
   private pieces: Piece[] = []; private shape: GripShape = { move: [], turn: [], size: 'none' }; private built = ''; private held: Held | null = null; private pie: THREE.Mesh; private rim: THREE.LineSegments; private tag: HTMLElement | null = null; private big!: HTMLElement; private small!: HTMLElement;
   constructor(private kit: Pick<Kit, 'view' | 'window'>, private layer: () => THREE.Group, readonly kind: () => GripKind) {
     this.root.name = 'grip'; this.root.visible = false; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(74 * 3), 3)); geo.setIndex(Array.from({ length: 72 }, (_, i) => [0, i + 1, i + 2]).flat());
-    this.pie = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOR.hot, transparent: true, opacity: 0.32, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); this.rim = new THREE.LineSegments(line, new THREE.LineBasicMaterial({ color: COLOR.hot, transparent: true, depthTest: false })); for (const o of [this.pie, this.rim]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 13; this.root.add(o); }
+    this.pie = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: COLOR.hot, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); this.rim = new THREE.LineSegments(line, new THREE.LineBasicMaterial({ color: COLOR.hot, transparent: true, depthTest: false })); for (const o of [this.pie, this.rim]) { o.frustumCulled = false; o.visible = false; o.renderOrder = 13; this.root.add(o); }
     const doc = kit.window?.document; if (doc?.body) { this.tag = doc.createElement('div'); this.tag.className = 'ed-grip-tag'; this.tag.hidden = true; this.big = doc.createElement('b'); this.small = doc.createElement('small'); this.tag.append(this.big, this.small); doc.body.append(this.tag); }
   }
   get view() { return this.kit.view; } get dragging() { return !!this.held; } get part() { return this.held?.part ?? null; } get rules(): GripRules { return this.view.rules(this.kind()); }
@@ -108,7 +107,7 @@ export class Grip {
   // ---- Greifen
   private world(p: THREE.Vector3, q: THREE.Quaternion, k: number, x: number, y: number, z: number) { const v = new THREE.Vector3(x, y, z).multiplyScalar(k).applyQuaternion(q).add(p); return this.view.project(v.x, v.y, v.z); }
   /** Zeigt der Griff fast genau aufs Auge oder steht die Ebene auf der Kante? Dann ist er weder zu sehen noch zu greifen. */
-  private blunt(h: GripPart, at: THREE.Vector3, q: THREE.Quaternion) { if (h.kind === 'axis' || h.kind === 'size') return this.view.slope(at, UNIT[h.axis].clone().applyQuaternion(q)).share < STUB; if (h.kind !== 'plane') return false; const e = this.view.camera.position.clone().sub(at).normalize(); return Math.abs(e.dot(UNIT[h.axis].clone().applyQuaternion(q))) < 0.16; }
+  private blunt(h: GripPart, at: THREE.Vector3, q: THREE.Quaternion) { if (h.kind === 'axis' || h.kind === 'size') return this.view.slope(at, UNIT[h.axis].clone().applyQuaternion(q)).share < FACING; if (h.kind !== 'plane') return false; const e = this.view.camera.position.clone().sub(at).normalize(); return Math.abs(e.dot(UNIT[h.axis].clone().applyQuaternion(q))) < 0.16; }
   /** Griff unter der Maus */ hit(x: number, y: number): GripPart | null { return this.probe(x, y)?.part ?? null; }
   /** Griff unter der Maus mit seinem Abstand in sichtbaren Bildpunkten */
   probe(x: number, y: number): { part: GripPart; far: number } | null {

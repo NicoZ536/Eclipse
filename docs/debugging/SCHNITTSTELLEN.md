@@ -55,7 +55,7 @@ Bedienung für Neulinge (Abnahme K6): `shell/words.ts` nennt zu jedem Fenster Fa
 
 ## `Kit`: das laufende Spiel
 
-`THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.
+`THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`, `hub` = Mitte einer eigenen Bühne, `grip` = sichtbarer Anfasser; Kameraleiste und gemeinsamer Anfasser: [werkstatt-g3.md](werkstatt-g3.md)), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.
 
 Ereignisse: `world`, `frame`, `before`/`after` (jeder Simulationsschritt), `sim`, `fault`, `command`.
 
