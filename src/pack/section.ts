@@ -31,4 +31,9 @@ export interface Applied<T extends object> {
   /** Eine neue Welt ist da, vor ihrem ersten Schritt */ world?(w: World): void;
 }
 /** Anwendung eines Abschnitts, Standardexport von `sim/<id>.ts` (Host = SimHost) oder `view/<id>.ts` (Host = ViewHost) */
-export interface Applier<T extends object, H extends SimHost = ViewHost> { shape: Shape<T>; mount(host: H): Applied<T> }
+export interface Applier<T extends object, H extends SimHost = ViewHost> {
+  shape: Shape<T>; mount(host: H): Applied<T>;
+  /** Prüfung vor dem Einspielen und für den Prüfbericht: kaputte Verweise und unmögliche Werte. Nur Regeln (`sim/`) werden gefragt. */ verify?(data: Readonly<T>, host: H): Finding[];
+}
+/** Befund einer Prüfung; `error` verhindert das Einspielen */
+export interface Finding { level: 'error' | 'warn'; text: string }

@@ -84,7 +84,7 @@ export type RoomErrorCode =
 export type LeaveReason = 'left' | 'removed' | 'replaced' | 'timeout' | 'stopped';
 
 export type RoomClientMsg =
-  | { t: 'hello'; v: number; build: string }
+  | { t: 'hello'; v: number; build: string; /** Kennung des eingespielten Inhalts (src/pack), fehlt ohne */ pack?: string }
   | { t: 'open'; characterId: string; companion: CompanionId } | { t: 'join'; code: string; characterId: string; companion: CompanionId }
   /** Charakter gewechselt oder verändert: Der Server rechnet die Werte aus der gespeicherten Fassung `rev` neu */ | { t: 'hero'; characterId: string; companion: CompanionId; rev: number }
   | { t: 'ready'; v: boolean }

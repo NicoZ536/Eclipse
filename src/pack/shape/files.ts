@@ -1,0 +1,18 @@
+/** Dateien, die ein Projekt mitbringt (Bilder, Klänge, Modelle). In der Projektdatei stehen sie neben dem Projekt unter `files`, im Spiel liegen sie unter `public/inhalt/`. */
+export interface PackFile { /** Name ohne Ordner, etwa `a1b2c3.webp`; im Spiel erreichbar unter `inhalt/<name>` */ name: string; /** Inhalt, base64 */ data: string }
+export const FILE_LIMITS = { /** eine Datei */ bytes: 8_000_000, /** alle zusammen */ total: 40_000_000, /** Regeln als JSON: Sie laden mit dem Titel */ rules: 400_000 } as const;
+export const FILE_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'svg', 'mp3', 'ogg', 'wav', 'm4a', 'glb', 'bin', 'woff2', 'json'] as const;
+/** Ordner im Spiel, zugleich Anfang der Adresse */ export const FILE_ROOT = 'inhalt/';
+const NAME = new RegExp(`^[a-z0-9][a-z0-9_-]{0,79}\\.(${FILE_TYPES.join('|')})$`);
+
+export function checkFiles(raw: unknown): PackFile[] {
+  if (raw === undefined) return []; if (!Array.isArray(raw)) throw new Error('Die Liste der Dateien ist unlesbar.'); const seen = new Set<string>();
+  let total = 0;
+  return raw.map((f: Partial<PackFile> | null) => {
+    const name = String(f?.name ?? ''); if (!NAME.test(name)) throw new Error(`Unzulässiger Dateiname „${name}“. Erlaubt sind Kleinbuchstaben, Ziffern, „-“ und „_“ und die Endungen ${FILE_TYPES.join(', ')}.`);
+    if (seen.has(name)) throw new Error(`Die Datei „${name}“ kommt doppelt vor.`); seen.add(name);
+    if (typeof f?.data !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(f.data)) throw new Error(`Der Inhalt von „${name}“ ist beschädigt.`);
+    const size = Math.floor((f.data.length * 3) / 4); total += size; if (size > FILE_LIMITS.bytes) throw new Error(`„${name}“ ist mit ${(size / 1e6).toFixed(1)} MB zu groß, erlaubt sind ${FILE_LIMITS.bytes / 1e6} MB.`);
+    if (total > FILE_LIMITS.total) throw new Error(`Alle Dateien zusammen sind zu groß, erlaubt sind ${FILE_LIMITS.total / 1e6} MB.`); return { name, data: f.data };
+  });
+}

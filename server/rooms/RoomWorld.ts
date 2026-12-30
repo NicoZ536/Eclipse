@@ -3,6 +3,7 @@ import type { CompanionId } from '../../src/contracts/ids';
 import { World, type Seen } from '../../src/sim/World';
 import '../../src/sim/world/generator'; // Karten baut der Server selbst
 import '../../src/data/npcs'; // Gespräche der Bewohner, siehe sim/content
+import '../../src/pack/content/rules'; // eingespielter Inhalt des Editors
 import '../../src/data/quests/moments'; // Höhepunkte der Aufträge, siehe sim/content
 import { HostLink, SIGHT, personal, type Sightings } from '../../src/net/HostLink';
 import { SNAP_EVERY, Writer } from '../../src/net/protocol';
