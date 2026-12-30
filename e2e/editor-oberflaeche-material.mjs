@@ -6,6 +6,7 @@ const von = Date.now(); let gut = 0; const schlecht = []; const ok = (was, wahr,
 
 async function editor() {
   const p = await b.newPage({ viewport: { width: 1366, height: 768 } }), fehler = []; p.on('pageerror', (e) => fehler.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/api\/dev|502|404/.test(m.text())) fehler.push(m.text().slice(0, 300)); });
+  /* Wer hier prüft, kennt den Rundgang schon; sonst läge sein Kärtchen über den Bedienelementen */ await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"toured":true,"welcome":false}'); });
   await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 });
   const js = (f, a) => p.evaluate(f, a), befehl = (z) => js((z) => window.__editor.commands.line(z), z), ruhe = (ms = 350) => p.waitForTimeout(ms), bild = async (n) => { if (bilder) await p.screenshot({ path: `${bilder}/${n}.png` }); };
   /** Mitte eines Elements der Spieloberfläche in Bildpunkten der Seite */
