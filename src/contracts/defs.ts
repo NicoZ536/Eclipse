@@ -120,6 +120,7 @@ export interface EnemyDef {
   abilities: string[];
   /** Wahrnehmungsradius */ sense: number; /** bevorzugter Abstand */ keep: number;
   /** Kosten im Begegnungsbudget */ cost: number;
+  /** nur aus dem Inhaltspaket: abgeleitet von dieser Art · Modell einer anderen Figur · Einfärbung mit Stärke 0..1 */ kin?: string; figure?: string; coat?: [color: string, share: number];
   boss?: { id: BossId; title: string; /** Phasenwechsel unterhalb dieser Lebensanteile */ phases: number[]; epitaph: string };
   /** Zwischengegner: Gebiet, Beiname, Lebensanteil der Wendung */ midboss?: { id: MidbossId; region: RegionId; title: string; turn: number };
 }

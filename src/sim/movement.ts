@@ -2,6 +2,7 @@ import type { Actor, Gate, Interactable, LevelMap } from '../contracts/sim';
 import type { World } from './World';
 import { clamp, turnTowards, hypot } from '../core/math';
 import { Enemies } from './registry';
+import { RULES, bodyRule, frictionOf, stilled } from './rules';
 import { bodiesNear, bodyAt, bodyDist, GIANT, lintelsOf, looseOf } from './colliders';
 
 export function solidAt(map: LevelMap, x: number, z: number): boolean {
@@ -82,10 +83,10 @@ export interface MoveInputs { vx: number; vz: number; kx: number; kz: number }
 
 /** Integriert Bewegung. Wunschgeschwindigkeit steht in vx/vz (gesetzt von combat/actions), Impulse in kx/kz. */
 export function moveActors(w: World, dt: number) {
-  const list = w.state.actors;
+  if (stilled(w)) return; const list = w.state.actors;
   for (const a of list) {
     if (a.dead || seated(a) || w.held.has(a.id)) continue;
-    integrate(w.map, w.state.gates, a, dt);
+    travel(w, a, dt);
   }
   // Weiche Trennung: Akteure überlappen nicht, Spieler werden von Gegnern nicht geschoben, Verbündete weichen aus.
   const near = w.grid.take();
@@ -106,7 +107,7 @@ export function moveActors(w: World, dt: number) {
 }
 /** Nachgeholter Schritt eines einzelnen Spielers (`World.catchUp`): Außer Wänden bremst ihn nur, was sich nicht schieben lässt. */
 export function moveOne(w: World, a: Actor, dt: number) {
-  if (a.dead || seated(a)) return; integrate(w.map, w.state.gates, a, dt); if (a.downed || a.y > 1 || a.action?.id === 'dodge') return;
+  if (a.dead || seated(a)) return; travel(w, a, dt); if (a.downed || a.y > 1 || a.action?.id === 'dodge') return;
   const near = w.grid.take(), n = w.grid.collect(a.x, a.z, a.radius + 2, near);
   for (let i = 0; i < n; i++) {
     const b = near[i]!; if (b.team === a.team || !(b.boss || fixed(b)) || b.dead || b.downed || b.y > 1 || veiled(b)) continue;
@@ -135,11 +136,14 @@ function makeWay(w: World, haul: readonly Haul[]) {
 /** Wer im Boot sitzt, bewegt sich mit ihm (world/sea) */
 function seated(a: Actor) { if (a.team !== 'heroes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'aboard') return true; return false; }
 /** Unsichtbare Gegner sind auch nicht im Weg, sonst liefe man gegen Luft. */
-function veiled(a: Actor) { if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
+function veiled(a: Actor) { if (bodyRule(a, 'ghost')) return true; if (a.team !== 'foes') return false; const l = a.statuses; for (let i = 0; i < l.length; i++) if (l[i]!.id === 'invisible') return true; return false; }
 const yields = (a: Actor) => a.kind === 'companion' || a.kind === 'summon';
 /** Akteure mit Grundgeschwindigkeit 0 (Trainingspuppe, zu haltendes Feuer) sind unverrückbar. Status wie Betäubung zählt nicht. */
-const fixed = (a: Actor) => (a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0) || a.defId === 'ward_fire' || a.defId === 'ward_site';
-const mass = (a: Actor) => (fixed(a) ? Infinity : a.kind === 'player' ? 1000 : a.boss ? 5000 : a.kind === 'companion' ? 2 : a.kind === 'summon' ? 1 : a.radius * a.radius * 30 * (a.maxPoise >= 200 ? 8 : 1));
+const fixed = (a: Actor) => bodyRule(a, 'frozen') || (bodyRule(a, 'solid') ?? unmoved(a));
+const unmoved = (a: Actor) => (a.kind === 'enemy' && Enemies.find(a.defId)?.speed === 0) || a.defId === 'ward_fire' || a.defId === 'ward_site';
+const mass = (a: Actor) => (fixed(a) ? Infinity : bodyRule(a, 'mass') ?? ownMass(a));
+/** Masse, wie das Spiel sie ansetzt */
+export const ownMass = (a: Actor) => (a.kind === 'player' ? 1000 : a.boss ? 5000 : a.kind === 'companion' ? 2 : a.kind === 'summon' ? 1 : a.radius * a.radius * 30 * (a.maxPoise >= 200 ? 8 : 1));
 /** So weit löst sich je Tick höchstens eine Überlappung mit Bossen oder Unverrückbaren (6 m/s): kein Sprung nach einer Rolle; schnelle Bossstürme gehen durch den Spieler hindurch. */
 const EASE = 0.1;
 
@@ -160,14 +164,25 @@ function separate(w: World, a: Actor, b: Actor, ux: number, uz: number, o: numbe
 }
 /** In Teilschritten, damit der Mittelpunkt nie über eine Tor- oder Wandlinie springt. */
 function shift(w: World, a: Actor, dx: number, dz: number) {
+  if (bodyRule(a, 'through')) { a.x += dx; a.z += dz; return; }
   const n = Math.max(1, Math.ceil(hypot(dx, dz) / 0.3));
   for (let i = 0; i < n; i++) { const p = resolveAt(w.map, w.state.gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
 }
 
+/** Eigener Weg eines Akteurs in diesem Schritt, mit den Regeln für seinen Körper */
+function travel(w: World, a: Actor, dt: number) {
+  if (bodyRule(a, 'frozen')) { a.vx = a.vz = a.kx = a.kz = 0; return; }
+  if (bodyRule(a, 'through')) { a.x += (a.vx + a.kx) * dt; a.z += (a.vz + a.kz) * dt; fade(a, dt, frictionOf(a)); return; }
+  integrate(w.map, w.state.gates, a, dt, frictionOf(a));
+}
+/** Stöße klingen ab */
+function fade(a: Pick<Actor, 'kx' | 'kz'>, dt: number, friction: number) { const f = Math.exp(-6 * friction * dt); a.kx *= f; a.kz *= f; if (Math.abs(a.kx) + Math.abs(a.kz) < 0.05) a.kx = a.kz = 0; }
+/** Wie stark ein Stoß wirkt: Schwereres rückt weniger. Ohne Regeln genau 1. */
+export const shoveOf = (a: Actor) => { if (bodyRule(a, 'frozen')) return 0; const m = bodyRule(a, 'mass'); return m === undefined ? RULES.push : (RULES.push * ownMass(a)) / Math.max(0.01, m); };
 /** Auch von der clientseitigen Vorhersage benutzt. */
-export function integrate(map: LevelMap, gates: Gate[], a: Pick<Actor, 'x' | 'z' | 'vx' | 'vz' | 'kx' | 'kz' | 'radius'>, dt: number) {
+export function integrate(map: LevelMap, gates: Gate[], a: Pick<Actor, 'x' | 'z' | 'vx' | 'vz' | 'kx' | 'kz' | 'radius'>, dt: number, friction = RULES.friction) {
   const dx = (a.vx + a.kx) * dt, dz = (a.vz + a.kz) * dt, n = Math.max(1, Math.ceil(hypot(dx, dz) / 0.35));
   for (let i = 0; i < n; i++) { const p = resolveAt(map, gates, a.x + dx / n, a.z + dz / n, a.radius); a.x = p.x; a.z = p.z; }
-  const f = Math.exp(-6 * dt); a.kx *= f; a.kz *= f; if (Math.abs(a.kx) + Math.abs(a.kz) < 0.05) a.kx = a.kz = 0;
+  fade(a, dt, friction);
 }
 export const face = (a: Actor, dir: number, rate: number, dt: number) => { a.facing = turnTowards(a.facing, dir, rate * dt); };

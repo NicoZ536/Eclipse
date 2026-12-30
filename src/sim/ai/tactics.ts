@@ -11,6 +11,8 @@ import { grope, isBlind, lured } from '../world/noise';
 import { pickTarget, statusOf } from './senses';
 import { isGroup } from '../party';
 import { dangersFor, safeSpot, threatAt } from './danger';
+import { insight, type Verdict } from './insight';
+import { barredFor, rangeOf, temper } from './temper';
 
 /** Situation eines Gegners in diesem Tick */
 export interface Ctx { w: World; a: Actor; def: EnemyDef; t: Actor; /** Abstand Rand zu Rand */ gap: number; d: number; dir: number; now: number; dt: number }
@@ -26,13 +28,13 @@ const REST = 0.7;
 export const holdsSlot = (c: Ctx) => c.a.mem.slotOn === c.t.id && c.a.mem.slotUntil > c.now;
 /** `force`: Schwergewichte warten nicht, belegen aber ihren Anteil, sodass andere zurückstehen. */
 export function requestSlot(c: Ctx, ranged = false, hold = 2.6, force = false): boolean {
-  const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || (holdsSlot(c) && !!m.slotRanged === ranged)) return true; if ((m.next ?? 0) > now) return false;
+  const { w, a, t, now } = c, m = a.mem; if (a.mem.freeSlots || temper(a, 'eager') || (holdsSlot(c) && !!m.slotRanged === ranged)) return true; if ((m.next ?? 0) > now) return false;
   // In der Gruppe versperrt ein Schwergewicht niemandem für immer den Weg: Wer lange ansteht, rechnet es nicht mehr mit.
   const group = isGroup(w), wait = m.wait?.[+ranged] as Wait | undefined, late = group && wait?.on === t.id && now - wait.at < 3 && now - wait.from > PATIENCE;
   let used = 0; for (const b of w.state.actors) if (b !== a && !b.dead && b.mem.slotOn === t.id && b.mem.slotUntil > now && !!b.mem.slotRanged === ranged && !(late && b.mem.slotForce)) used += b.mem.slotCost;
   const cost = slotCost(c.def, a), cap = (ranged ? RANGED_CAP : MELEE_CAP)[w.state.spec.difficulty];
-  if (!force && ((used > 0 && used + cost > cap + 0.01) || (group && yieldsTo(w, a, t, now, ranged)))) { if (group) { if (wait && now - wait.at < 3) { wait.on = t.id; wait.at = now; } /* die Wartezeit zählt auch nach einem Zielwechsel weiter */ else (m.wait ??= {})[+ranged] = { on: t.id, from: now, at: now } satisfies Wait; } return false; }
-  if (m.wait) delete m.wait[+ranged]; if (group) m.slotForce = force; m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
+  if (!force && ((used > 0 && used + cost > cap + 0.01) || (group && yieldsTo(w, a, t, now, ranged)))) { if (group) { if (wait && now - wait.at < 3) { wait.on = t.id; wait.at = now; } /* die Wartezeit zählt auch nach einem Zielwechsel weiter */ else (m.wait ??= {})[+ranged] = { on: t.id, from: now, at: now } satisfies Wait; } insight.ear?.slot(a, t, false, used, cap); return false; }
+  insight.ear?.slot(a, t, true, used, cap); if (m.wait) delete m.wait[+ranged]; if (group) m.slotForce = force; m.slotOn = t.id; m.slotUntil = now + hold; m.slotCost = cost; m.slotRanged = ranged; return true;
 }
 /** Anstehen je Platzart: bei wem, seit wann, zuletzt gefragt */ interface Wait { on: number; from: number; at: number }
 /** In der Gruppe bleibt es voll: Leichte schlüpften sonst in jede Lücke, und ein Ritter käme den ganzen Kampf nicht dran. Wer lange ansteht, bekommt den nächsten Platz. */
@@ -51,13 +53,19 @@ function hindered(a: Actor, d: AbilityDef): boolean {
   return d.element !== 'physical' && SPELL_ANIMS.includes(d.anim) && !!statusOf(a, 'silence');
 }
 export function use(c: Ctx, id: string, rest: [number, number] = [0.8, 1.6], o: { min?: number; sight?: boolean; aim?: { x: number; z: number }; target?: Actor } = {}): boolean {
-  const { w, a, now } = c, d = Abilities.get(id), t = o.target ?? c.t, gap = o.target ? Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius) : c.gap;
-  if (a.action || (a.mem.next ?? 0) > now || gap + a.radius > d.range || (o.min && gap < o.min) || canCast(w, a, d) !== 'ok' || hindered(a, d)) return false;
-  if ((o.sight ?? true) && !lineClear(w, a.x, a.z, t.x, t.z, 0.1, true)) return false;
+  const { w, a, now } = c, d = Abilities.get(id), t = o.target ?? c.t, gap = o.target ? Math.max(0, dist(a.x, a.z, t.x, t.z) - a.radius - t.radius) : c.gap, range = rangeOf(a, d);
+  if (a.action || (a.mem.next ?? 0) > now || gap + a.radius > range || (o.min && gap < o.min) || canCast(w, a, d) !== 'ok' || hindered(a, d)) { if (insight.ear) explain(c, d, gap, range, o.min ?? 0); return false; }
+  if ((o.sight ?? true) && !lineClear(w, a.x, a.z, t.x, t.z, 0.1, true)) { insight.ear?.weigh(a, id, 'sight'); return false; }
   // Erst ausrichten, dann zuschlagen: kein Angriff aus dem Rücken heraus.
-  const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; return false; }
-  const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
-  const len = d.windup + d.active + d.recover; a.mem.next = now + len + w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; if (a.mem.tempo < 1) a.mem.hurry = id; return true;
+  const dir = angleTo(a.x, a.z, t.x, t.z); if (t.team !== a.team && d.aim !== 'self' && Math.abs(angleDiff(a.facing, dir)) > 0.9) { a.intent.face = dir; insight.ear?.weigh(a, id, 'turn'); return false; }
+  insight.ear?.weigh(a, id, 'ok', gap, range - a.radius); const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = o.aim?.x ?? t.x; i.aimZ = o.aim?.z ?? t.z; i.mx = i.mz = 0; i.face = null; i.guard = false;
+  const len = d.windup + d.active + d.recover; a.mem.next = now + len + (w.rng.range(rest[0], rest[1]) * REST * (a.mem.tempo ?? 1)) / (temper(a, 'aggression') ?? 1); if ((a.mem.slotUntil ?? 0) > now) a.mem.slotUntil = now + len + 0.1; a.mem.lastCast = id; if (a.mem.tempo < 1) a.mem.hurry = id; return true;
+}
+/** Nennt der Meldestelle den ersten Grund, in derselben Reihenfolge wie die Prüfung in `use` */
+function explain(c: Ctx, d: AbilityDef, gap: number, range: number, min: number) {
+  const { a, w, now } = c, say = (v: Verdict, have?: number, need?: number) => insight.ear!.weigh(a, d.id, v, have, need), can = canCast(w, a, d);
+  if (a.action) say('busy'); else if ((a.mem.next ?? 0) > now) say('rest', a.mem.next - now); else if (gap + a.radius > range) say('far', gap, range - a.radius); else if (min && gap < min) say('near', gap, min);
+  else if (barredFor(a, d.id)) say('barred'); else if (can !== 'ok') say(can === 'none' ? 'disabled' : can, can === 'cooldown' ? a.cooldowns[d.id] : can === 'energy' ? a.energy : a.stamina, can === 'energy' ? d.energy : d.stamina); else say('hindered');
 }
 export const ready = (c: Ctx, id: string) => (c.a.cooldowns[id] ?? 0) <= 0 && (c.a.mem.next ?? 0) <= c.now;
 
@@ -71,14 +79,14 @@ export function spread(c: Ctx, r = 1.5) {
   if (!sx && !sz) return; i.mx += sx * 0.8; i.mz += sz * 0.8; const l = hypot(i.mx, i.mz); if (l > 1) { i.mx /= l; i.mz /= l; }
 }
 export function approach(c: Ctx, speed = 1) {
-  const m = c.a.mem;
+  const m = c.a.mem; insight.ear?.does(c.a, 'approach', c.t);
   if (walkTo(c.w, c.a, c.t.x, c.t.z, speed, c.t.id)) m.shutOut = 0;
   else if ((m.shutOut = (m.shutOut ?? 0) + c.dt) > 2.5) { m.shutOut = 0; m.skipId = c.t.id; m.skipUntil = c.now + 6; m.target = 0; } // ausgesperrt: anderes Ziel oder Suche
   if (c.gap < 5) faceTarget(c); spread(c, 1);
 }
 /** Umkreist das Ziel im gewünschten Abstand und wechselt gelegentlich die Richtung. */
 export function orbit(c: Ctx, r: number, speed = 0.6) {
-  const { w, a, now } = c, m = a.mem; if (c.gap > r + 4) return approach(c, 1);
+  const { w, a, now } = c, m = a.mem; if (c.gap > r + 4) return approach(c, 1); insight.ear?.does(a, 'orbit', c.t);
   if (m.orbitUntil === undefined || now > m.orbitUntil) { m.orbitUntil = now + w.rng.range(1.4, 3.2); m.orbitSide = w.rng.chance(0.5) ? 1 : -1; m.orbitPause = w.rng.chance(0.3); }
   const err = c.gap - r, radial = Math.max(-1, Math.min(1, err * 0.7)), side = m.orbitPause ? 0 : m.orbitSide * (1 - Math.abs(radial) * 0.6);
   const vx = Math.sin(c.dir) * radial + Math.cos(c.dir) * side, vz = Math.cos(c.dir) * radial - Math.sin(c.dir) * side;
@@ -101,12 +109,12 @@ export function keepDistance(c: Ctx, keep = c.def.keep, speed = 1): boolean {
 export function retreat(c: Ctx, speed = 1): boolean {
   const { w, a } = c, n = navOf(w), away = c.dir + Math.PI; let best = NaN, bs = -Infinity;
   for (const o of FAN) { const an = away + o; let free = 0; for (let s = 1; s <= 4; s++) { if (!n.fits(a.x + Math.sin(an) * s, a.z + Math.cos(an) * s, a.radius)) break; free = s; } const v = free - Math.abs(o) * 1.1 + (a.mem.fleeSide ?? 0) * o * 0.2; if (free >= 1 && v > bs) { bs = v; best = an; } }
-  faceTarget(c); if (Number.isNaN(best)) return false; a.intent.mx = Math.sin(best); a.intent.mz = Math.cos(best); a.intent.speed = speed; a.intent.face = c.gap > 5 ? null : c.dir; spread(c, 1); return true;
+  faceTarget(c); if (Number.isNaN(best)) return false; insight.ear?.does(a, 'retreat', c.t); a.intent.mx = Math.sin(best); a.intent.mz = Math.cos(best); a.intent.speed = speed; a.intent.face = c.gap > 5 ? null : c.dir; spread(c, 1); return true;
 }
 /** Bewegt sich in den Rücken des Ziels. true, sobald die Flanke erreicht ist. */
 export function flank(c: Ctx, r = 1.4, speed = 1): boolean {
   const { a, t } = c, off = angleDiff(t.facing + Math.PI, angleTo(t.x, t.z, a.x, a.z)); if (Math.abs(off) < 0.75) return true;
-  if (c.gap > 5) { approach(c, speed); return false; }
+  if (c.gap > 5) { approach(c, speed); return false; } insight.ear?.does(a, 'flank', t);
   if (Math.abs(off) < 2.4 || !a.mem.flankSide) a.mem.flankSide = off > 0 ? -1 : 1; // frontal gegenüber: bei der gewählten Seite bleiben
   const s = a.mem.flankSide as number, an = angleTo(t.x, t.z, a.x, a.z) + s * 0.7, R = Math.max(r, Math.min(c.gap, 3)) + t.radius + a.radius;
   if (!walkTo(c.w, a, t.x + Math.sin(an) * R, t.z + Math.cos(an) * R, speed)) approach(c, speed); faceTarget(c); return false;
@@ -117,7 +125,7 @@ const EVADE_AHEAD = 1.1;
 export function sidestep(c: Ctx, useDodge: boolean): boolean {
   const { w, a } = c, list = dangersFor(w, a.team), hit = list.length ? threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD) : null; if (!hit) return false;
   if (a.mem.evadeSrc !== hit.srcId || (a.mem.evadeAt ?? 0) + 1.2 < c.now) { a.mem.evadeSrc = hit.srcId; a.mem.evadeAt = c.now; a.mem.evade = w.rng.chance(useDodge ? 0.45 : 0.6); }
-  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, EVADE_AHEAD); if (!p) return false;
+  if (!a.mem.evade) return false; const p = safeSpot(w, a, list, undefined, EVADE_AHEAD); if (!p) return false; insight.ear?.does(a, 'evade', hit.srcId);
   const an = angleTo(a.x, a.z, p.x, p.z); a.intent.mx = Math.sin(an); a.intent.mz = Math.cos(an); a.intent.speed = 1; a.intent.face = useDodge ? null : c.dir;
   if (useDodge && hit.in > 0 && hit.in < 0.3 && (a.mem.dodgeAt ?? 0) < c.now) { a.intent.dodge = true; a.mem.dodgeAt = c.now + w.rng.range(3.5, 5.5); } return true;
 }
@@ -125,7 +133,7 @@ export function sidestep(c: Ctx, useDodge: boolean): boolean {
 export function holdOutside(w: World, a: Actor) {
   const m = a.mem, i = a.intent, l = hypot(i.mx, i.mz); if (!m.evade || l < 0.05 || i.dodge || w.state.time - (m.evadeAt ?? -9) > 1.5) return;
   const list = dangersFor(w, a.team), k = (a.radius + 0.3) / l; if (!list.length || threatAt(list, a.x, a.z, a.radius, EVADE_AHEAD)) return;
-  if (threatAt(list, a.x + i.mx * k, a.z + i.mz * k, a.radius, EVADE_AHEAD)) i.mx = i.mz = 0;
+  if (threatAt(list, a.x + i.mx * k, a.z + i.mz * k, a.radius, EVADE_AHEAD)) { i.mx = i.mz = 0; insight.ear?.does(a, 'hold'); }
 }
 /** Gefährte im Umkreis, der die Bedingung erfüllt; der mit dem kleinsten Lebensanteil zuerst */
 export function weakestAlly(c: Ctx, r: number, max: number): Actor | null {
@@ -135,7 +143,7 @@ export function weakestAlly(c: Ctx, r: number, max: number): Actor | null {
 // ---------------------------------------------------------------- Rahmen
 /** Gemeinsamer Vorlauf: Schlaf, Regeneration, Alarm, Suche, Rückkehr. Liefert null, wenn das Hirn nichts weiter tun soll. */
 export function begin(w: World, a: Actor, dt: number): Ctx | null {
-  const m = a.mem, now = w.state.time, def = Enemies.get(a.defId);
+  const m = a.mem, now = w.state.time, usual = Enemies.get(a.defId), keep = temper(a, 'keep'), def = keep === undefined ? usual : { ...usual, keep };
   a.stamina = Math.min(a.stats.maxStamina, a.stamina + (a.guarding ? 0 : 14) * dt);
   if (!m.born) { m.born = now || 1e-3; if (w.state.time > 1 && w.nearest(a.x, a.z, 20, (b) => b.team !== a.team)) setAction(a, 'spawn', 0, 0, a.ownerId ? 0.5 : 0.7, 'spawn'); m.next = now + w.rng.range(0.5, 1.3); return null; }
   // Rasende und Windschnelle erholen auch ihre Fähigkeiten schneller; die Ausholzeit bleibt fair.
@@ -150,14 +158,14 @@ export function begin(w: World, a: Actor, dt: number): Ctx | null {
 }
 /** Ziel verloren: letzte bekannte Stelle absuchen, dann heimkehren und genesen. */
 function search(w: World, a: Actor, dt: number, now: number) {
-  const m = a.mem; if (!m.lostAt) m.lostAt = now;
+  const m = a.mem; if (!m.lostAt) m.lostAt = now; insight.ear?.does(a, now - m.lostAt < 3.5 && m.lastX !== undefined ? 'search' : 'home');
   if (now - m.lostAt < 3.5 && m.lastX !== undefined) { if (dist(a.x, a.z, m.lastX, m.lastZ) > 1) walkTo(w, a, m.lastX, m.lastZ, 0.7); else a.intent.face = a.facing + Math.sin(now * 2 + a.id) * 0.8; return; }
   if (dist(a.x, a.z, m.homeX, m.homeZ) > 1.5) { if (!walkTo(w, a, m.homeX, m.homeZ, 0.9)) m.homeX = a.x, m.homeZ = a.z; a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * 0.08 * dt); return; }
   m.alert = false; m.alarmed = false; m.alarmAt = 0; m.threat = {}; m.lostAt = 0;
 }
 /** Ruhiges Umherstreifen um den Ausgangspunkt; Gegner fern aller Helden schlafen. */
 function stroll(w: World, a: Actor, now: number) {
-  const m = a.mem; if ((w.state.tick + a.id) % 30 === 0) m.near = w.state.actors.some((h) => h.kind === 'player' && dist(h.x, h.z, a.x, a.z) < 38); if (!m.near) return;
+  const m = a.mem; if ((w.state.tick + a.id) % 30 === 0) m.near = w.state.actors.some((h) => h.kind === 'player' && dist(h.x, h.z, a.x, a.z) < 38); if (!m.near) { insight.ear?.does(a, 'sleep'); return; } insight.ear?.does(a, 'stroll');
   if (m.strollAt === undefined || now > m.strollAt) { m.strollAt = now + w.rng.range(2.5, 6); m.strolling = w.rng.chance(0.55); const an = w.rng.range(0, 6.283), r = w.rng.range(0.5, 3); m.strollX = m.homeX + Math.sin(an) * r; m.strollZ = m.homeZ + Math.cos(an) * r; }
   if (m.strolling && dist(a.x, a.z, m.strollX, m.strollZ) > 0.5) { const h = heading(w, a, m.strollX, m.strollZ); if (h) { a.intent.mx = Math.sin(h); a.intent.mz = Math.cos(h); a.intent.speed = 0.35; } }
 }

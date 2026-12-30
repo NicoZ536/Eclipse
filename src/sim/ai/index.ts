@@ -1,6 +1,6 @@
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
-import { Brains, Companions, EliteMods, Enemies, Summons } from '../registry';
+import { Brains, Companions, EliteMods, Enemies, Summons, kinOf } from '../registry';
 import { attachPassives } from './passives';
 import { navOf } from './nav';
 import { AFTERMATH } from './enemies';
@@ -19,6 +19,9 @@ import './midbosses';
 import { endBoss } from './bosses/core';
 import { endMidboss } from './midbosses/core';
 import { layInWait } from './soldierKit';
+import { insight } from './insight';
+import { temper } from './temper';
+import { tryExtra } from './extra';
 
 /** Schreibt für alle nicht vom Spieler gesteuerten Akteure `intent`. */
 export function runAI(w: World, dt: number) {
@@ -34,9 +37,10 @@ export function runAI(w: World, dt: number) {
       for (const id of a.elite) EliteMods.find(id)?.onTick?.(w, a, dt);
       if (w.has(a, 'stun') || w.has(a, 'freeze')) continue;
     }
-    const id = a.kind === 'enemy' ? (a.mem.brain as string | undefined) ?? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain;
-    Brains.get(id)(w, a, dt);
+    const id = (a.mem.brain as string | undefined) ?? temper(a, 'brain') ?? (a.kind === 'enemy' ? Enemies.get(a.defId).brain : a.kind === 'companion' ? Companions.get(a.defId).brain : Summons.get(a.defId).brain);
+    if (a.mem.brain || !tryExtra(w, a)) Brains.get(id)(w, a, dt);
     if (a.kind === 'enemy') holdOutside(w, a);
+    insight.ear?.done(a);
   }
 }
 /**
@@ -51,6 +55,6 @@ function seasoned(a: Actor) {
 /** Einmalig nach dem Tod: Elite-Nachwirkungen, herrenlose Helfer vergehen. */
 function bury(w: World, a: Actor) {
   if (a.boss) endBoss(w, a); if (a.midboss) endMidboss(w, a);
-  a.mem.buried = true; if (!a.ownerId || w.actor(a.ownerId)?.dead === false) AFTERMATH[a.defId]?.(w, a); for (const id of a.elite) EliteMods.find(id)?.onDeath?.(w, a);
+  a.mem.buried = true; if (!a.ownerId || w.actor(a.ownerId)?.dead === false) AFTERMATH[kinOf(a.defId)]?.(w, a); for (const id of a.elite) EliteMods.find(id)?.onDeath?.(w, a);
   for (const b of w.state.actors) if (b.ownerId === a.id && !b.dead && b.team === a.team) { b.dead = true; b.deadT = 0; b.action = null; w.emit({ type: 'fx', fx: 'summon_fade', x: b.x, z: b.z, r: 1, element: 'shadow' }); }
 }

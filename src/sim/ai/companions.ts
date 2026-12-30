@@ -19,6 +19,8 @@ import { currentOrder } from './orders';
 import { seen, statusOf } from './senses';
 import { bark } from './kit';
 import { shadeFor } from './shade';
+import { insight, type Verdict } from './insight';
+import { barredFor, rangeOf } from './temper';
 
 export interface Duo { w: World; a: Actor; /** Anführer (Besitzer) */ o: Actor; t: Actor | null; now: number; dt: number; dangers: Danger[] }
 
@@ -37,16 +39,20 @@ function chooseTarget(d: Duo): Actor | null {
   for (const b of w.state.actors) {
     if (b.team === a.team || !seen(w, a, b) || b.defId === 'training_dummy' || !(engaged(b) || b === focus) || (m.skipId === b.id && d.now < m.skipUntil)) continue; const dl = dist(b.x, b.z, o.x, o.z); if (dl > 18) continue;
     const s = (b === focus ? 6 : 0) + (b === cur ? 1.5 : 0) - dist(b.x, b.z, a.x, a.z) * 0.22 - dl * 0.1 + (b.mem.target === o.id && dl < 4 ? 1.5 : 0) + (1 - b.hp / b.stats.maxHp) * 1.5;
-    if (s > bs) { bs = s; best = b; }
+    insight.ear?.rate(a, b, s); if (s > bs) { bs = s; best = b; }
   }
-  m.target = best?.id ?? 0; return best;
+  insight.ear?.target(a, best, false); m.target = best?.id ?? 0; return best;
 }
 
 const gapTo = (a: Actor, b: Actor) => Math.max(0, dist(a.x, a.z, b.x, b.z) - a.radius - b.radius);
 export function cast(d: Duo, id: string, t: Actor, aim?: { x: number; z: number }): boolean {
-  const { w, a } = d, ab = Abilities.get(id); if (a.action && a.action.phase !== 'recover') return false; if (gapTo(a, t) + a.radius > ab.range || canCast(w, a, ab) !== 'ok') return false;
-  if (ab.range > 4 && t.team !== a.team && !lineClear(w, a.x, a.z, t.x, t.z)) return false;
-  const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = aim?.x ?? t.x; i.aimZ = aim?.z ?? t.z; i.mx = i.mz = 0; return true;
+  const { w, a } = d, ab = Abilities.get(id); if (a.action && a.action.phase !== 'recover') return false; const range = rangeOf(a, ab); if (gapTo(a, t) + a.radius > range || canCast(w, a, ab) !== 'ok') { if (insight.ear) explain(d, id, gapTo(a, t), range - a.radius); return false; }
+  if (ab.range > 4 && t.team !== a.team && !lineClear(w, a.x, a.z, t.x, t.z)) { insight.ear?.weigh(a, id, 'sight'); return false; }
+  insight.ear?.weigh(a, id, 'ok', gapTo(a, t), range - a.radius); const i = a.intent; i.cast = id; i.targetId = t.id; i.aimX = aim?.x ?? t.x; i.aimZ = aim?.z ?? t.z; i.mx = i.mz = 0; return true;
+}
+function explain(d: Duo, id: string, gap: number, far: number) {
+  const { w, a } = d, ab = Abilities.get(id), can = canCast(w, a, ab), say = (v: Verdict, have?: number, need?: number) => insight.ear!.weigh(a, id, v, have, need);
+  if (gap > far) say('far', gap, far); else if (barredFor(a, id)) say('barred'); else if (can !== 'ok') say(can === 'none' ? 'disabled' : can, can === 'cooldown' ? a.cooldowns[id] : can === 'energy' ? a.energy : a.stamina, can === 'energy' ? ab.energy : ab.stamina);
 }
 const off = (d: Duo, id: string) => (d.a.cooldowns[id] ?? 0) <= 0;
 /** Mitte der dichtesten Gegnergruppe um das Ziel */
@@ -79,14 +85,14 @@ function evade(d: Duo): boolean {
     if (m.driven > 2.6) m.driven = 0; if (obey(d)) { if (hit.in < 0.05 && !a.action && a.stamina > 30) a.intent.dodge = true; return true; }
   }
   if (m.fleeTo === undefined || d.now > m.fleeEnd || threatAt(d.dangers, m.fleeTo.x, m.fleeTo.z, a.radius, 1.5)) { m.fleeTo = safeSpot(w, a, d.dangers, d.o, 1.5) ?? undefined; m.fleeEnd = d.now + 0.5; }
-  if (!m.fleeTo) return false;
+  if (!m.fleeTo) return false; insight.ear?.does(a, 'evade', hit.srcId);
   const an = angleTo(a.x, a.z, m.fleeTo.x, m.fleeTo.z), far = dist(a.x, a.z, m.fleeTo.x, m.fleeTo.z), i = a.intent; i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 1.08; i.face = null;
   if (hit.in > -0.05 && far / (a.stats.moveSpeed * 1.08) > hit.in && hit.in < 0.4 && a.stamina > 30) i.dodge = true; return true;
 }
 // ---------------------------------------------------------------- Lagebefehl
 function obey(d: Duo): boolean {
   const { w, a, o } = d, ord = currentOrder(w); if (!ord) return false; const i = a.intent;
-  if (ord.kind === 'near') { if (dist(a.x, a.z, o.x, o.z) <= ord.r * 0.6 || !w.isAlive(o)) return false; walkTo(w, a, o.x, o.z, 1.1, o.id); return true; }
+  if (ord.kind === 'near') { if (dist(a.x, a.z, o.x, o.z) <= ord.r * 0.6 || !w.isAlive(o)) return false; insight.ear?.does(a, 'obey', ord.by); walkTo(w, a, o.x, o.z, 1.1, o.id); return true; }
   const open = ord.points.filter((p) => !p.done); if (!open.length) return false;
   const partner = w.players.filter((p) => w.isAlive(p)); let best = open[0]!, bs = Infinity;
   for (const p of open) {
@@ -94,7 +100,7 @@ function obey(d: Duo): boolean {
     // Beim Halten nimmt der Begleiter den Punkt, der den Spielern am fernsten liegt; steht dort schon jemand, den anderen.
     const s = ord.kind === 'safe' ? own : own * 0.25 - other + (other < p.r ? 40 : 0); if (s < bs) { bs = s; best = p; }
   }
-  if (dist(a.x, a.z, best.x, best.z) > best.r * 0.4) { walkTo(w, a, best.x, best.z, 1.1); i.face = null; return true; }
+  if (dist(a.x, a.z, best.x, best.z) > best.r * 0.4) { insight.ear?.does(a, 'obey', ord.by); walkTo(w, a, best.x, best.z, 1.1); i.face = null; return true; }
   a.mem.holding = d.now; return false; // auf Position: weiterkämpfen, aber nicht mehr weglaufen
 }
 // ---------------------------------------------------------------- Wiederbeleben
@@ -106,7 +112,7 @@ function fallen(d: Duo): Actor | null {
 }
 /** So viele Sekunden vor dem Ende des Gefallenen wartet er auf nichts mehr */ const IN_TIME = 14;
 function rescue(d: Duo): boolean {
-  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId].rescue; bark(w, a, l.text, 0, undefined, l.tone); }
+  const { w, a } = d, t = fallen(d); a.mem.reviving = 0; if (!t) return false; insight.ear?.does(a, 'rescue', t); if (!a.mem.rescueBark) { a.mem.rescueBark = true; const l = COMPANION_LINES[a.defId as CompanionId].rescue; bark(w, a, l.text, 0, undefined, l.tone); }
   if (a.defId === 'c_guardian' && dist(a.x, a.z, t.x, t.z) < 5 && cast(d, 'cg_challenge', a)) return true;
   // Brennt es am Gefallenen noch, wartet er am Rand: Beim ständigen Hinein und Hinaus verbrannte er sonst selbst
   const gap = dist(a.x, a.z, t.x, t.z), k = Math.min(1, 1.5 / Math.max(0.1, gap)); if (gap > 1.5 && gap < 7 && t.bleedout > IN_TIME && threatAt(d.dangers, t.x + (a.x - t.x) * k, t.z + (a.z - t.z) * k, a.radius + 0.15, 0.3, (h) => h.zone)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return true; }
@@ -115,7 +121,7 @@ function rescue(d: Duo): boolean {
 }
 // ---------------------------------------------------------------- Folgen
 function follow(d: Duo): boolean {
-  const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), i = a.intent;
+  insight.ear?.does(d.a, 'follow', d.o); const { w, a, o } = d, m = a.mem, dl = dist(a.x, a.z, o.x, o.z), i = a.intent;
   // Schräg hinter dem Spieler, damit weder Weg noch Sicht verstellt sind.
   const side = (m.side ??= a.id % 2 ? 1 : -1), back = o.facing + Math.PI - side * 0.7, moving = hypot(o.vx, o.vz) > 1; let x = o.x + Math.sin(back) * 2.4, z = o.z + Math.cos(back) * 2.4; if (!navOf(w).walkable(o.x, o.z, x, z, a.radius)) { x = o.x; z = o.z; }
   if (dl < 1.3) { const an = angleTo(o.x, o.z, a.x, a.z); i.mx = Math.sin(an); i.mz = Math.cos(an); i.speed = 0.6; i.face = null; return true; }
@@ -124,6 +130,7 @@ function follow(d: Duo): boolean {
 }
 /** Rückt sofort neben einen Verbündeten. */
 function warp(d: Duo, o: Actor) {
+  insight.ear?.does(d.a, 'warp', o);
   const { w, a } = d, m = a.mem, n = navOf(w); let p = w.freeSpot(o.x, o.z, a.radius);
   search: for (const k of [Math.PI, 2.4, -2.4, 1.6, -1.6, 0.8, -0.8, 0]) for (const r of [2, 1.2]) { const x = o.x + Math.sin(o.facing + k) * r, z = o.z + Math.cos(o.facing + k) * r; if (n.fits(x, z, a.radius) && n.walkable(o.x, o.z, x, z, a.radius)) { p = { x, z }; break search; } }
   w.emit({ type: 'fx', fx: 'companion_step', x: a.x, z: a.z, r: 1, element: 'spirit', x2: p.x, z2: p.z }); a.x = a.px = p.x; a.z = a.pz = p.z; a.vx = a.vz = 0; m.navUntil = 0; m.lostT = 0; m.target = 0; m.reach = true;
@@ -139,6 +146,7 @@ function catchUp(d: Duo): boolean {
 // ---------------------------------------------------------------- Stellung im Kampf
 /** Nahkampf: gegenüber dem Spieler, damit das Ziel in die Zange gerät und niemand im Weg steht. */
 function meleeSpot(d: Duo, t: Actor) {
+  insight.ear?.does(d.a, 'position', t);
   const { w, a, o } = d, gap = gapTo(a, t); if (gap > 4) { walkTo(w, a, t.x, t.z, 1.05, t.id); return; }
   const mine = angleTo(t.x, t.z, a.x, a.z), leader = angleTo(t.x, t.z, o.x, o.z), sep = angleDiff(leader, mine), r = t.radius + a.radius + 0.7;
   const want = dist(o.x, o.z, t.x, t.z) < 6 && Math.abs(sep) < 1.5 ? mine + (sep >= 0 ? 0.6 : -0.6) : mine; a.intent.face = mine + Math.PI;
@@ -146,6 +154,7 @@ function meleeSpot(d: Duo, t: Actor) {
 }
 /** Fernkampf: Abstand und freie Sicht, seitlich versetzt zur Schusslinie des Spielers. Bei Bossen weiter weg. */
 function rangedSpot(d: Duo, t: Actor, keep: number) {
+  insight.ear?.does(d.a, 'position', t);
   const { w, a, o } = d, n = navOf(w), m = a.mem, gap = gapTo(a, t); if (t.boss || t.midboss) keep += 1.5; a.intent.face = angleTo(a.x, a.z, t.x, t.z);
   const inLine = Math.abs(angleDiff(angleTo(o.x, o.z, t.x, t.z), angleTo(o.x, o.z, a.x, a.z))) < 0.3 && dist(o.x, o.z, a.x, a.z) < dist(o.x, o.z, t.x, t.z), ok = gap > keep * 0.6 && gap < keep * 1.3 && !inLine && lineClear(w, a.x, a.z, t.x, t.z);
   if (ok) { m.spot = undefined; return; }
@@ -185,7 +194,7 @@ function brain(id: string, act: (d: Duo) => boolean, place: (d: Duo, t: Actor) =
     const ord = currentOrder(w), down = ord ? fallen(d) : null, first = !!down && (ord!.kind !== 'safe' || dist(a.x, a.z, down.x, down.z) / a.stats.moveSpeed + (1 - down.revive) * 3 + 1.6 < ord!.until - d.now);
     if (first && rescue(d)) return; if (obey(d)) return; if (rescue(d)) return; const holding = d.now - (a.mem.holding ?? -9) < 0.3; if (holding) a.mem.lostT = 0; else if (catchUp(d)) return;
     // Wüste: erst aus dem Licht, dann kämpfen; wer im Schatten abkühlt, greift von dort aus an
-    d.t = chooseTarget(d); const cool = shadeFor(w, a, !!d.t, o); if (cool && dist(a.x, a.z, cool.x, cool.z) > 0.5) { walkTo(w, a, cool.x, cool.z, 1.1); a.intent.face = null; return; }
+    d.t = chooseTarget(d); const cool = shadeFor(w, a, !!d.t, o); if (cool && dist(a.x, a.z, cool.x, cool.z) > 0.5) { insight.ear?.does(a, 'shade'); walkTo(w, a, cool.x, cool.z, 1.1); a.intent.face = null; return; }
     if (act(d)) return; const t = d.t; if (!t) { if (!cool) follow(d); return; } if (cool) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; }
     if ((ord && ord.kind !== 'near' && holding) || (ord?.kind === 'near' && a.defId !== 'c_guardian' && dist(a.x, a.z, o.x, o.z) > ord.r * 0.35)) { a.intent.face = angleTo(a.x, a.z, t.x, t.z); return; } // im Lichtkreis bleiben statt pendeln
     place(d, t); if (a.mem.navOk === false && !a.intent.cast && !lineClear(w, a.x, a.z, t.x, t.z)) { a.mem.skipId = t.id; a.mem.skipUntil = d.now + 4; a.mem.target = 0; follow(d); }

@@ -360,6 +360,8 @@ export class Nav {
 /** Reicht einer der Körper näher als `gap` heran? */
 function pressed(l: Body[], x: number, z: number, gap: number): boolean { for (let i = 0; i < l.length; i++) if (bodyDist(l[i]!, x, z) < gap) return true; return false; }
 const navs = new WeakMap<World, Nav>();
+/** Vergisst alles über den Freiraum einer Karte, deren Körper sich geändert haben (colliders.ts, `reshape`); das Netz entsteht beim nächsten Schritt neu. */
+export function renewNav(map: LevelMap, w?: World | null) { prepared.delete(map); if (w) navs.delete(w); }
 export function navOf(w: World): Nav { let n = navs.get(w); if (!n) navs.set(w, (n = new Nav(w.map))); n.sync(w); return n; }
 
 /** Stößt sein Körper auf dem nächsten halben Schritt zu diesem Punkt an etwas Festes? */

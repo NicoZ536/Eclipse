@@ -4,6 +4,8 @@ import type { AbilityCtx, AbilityDef, HitSpec } from '../../contracts/defs';
 import type { World } from '../World';
 import { Abilities } from '../registry';
 import { angleDiff, angleTo, clamp, dist, hypot } from '../../core/math';
+import { RULES, gripOf } from '../rules';
+import { barredFor, temper } from '../ai/temper';
 import { face, lineClear } from '../movement';
 import { fv, runEffects } from './effects';
 import { hitShape, shapeHits } from './shapes';
@@ -20,11 +22,11 @@ export function setAction(a: Actor, id: string, windup: number, active: number, 
 /** Abklingzeit nach Werten und Talenten (`cd_<id>` = Verkürzung in Prozent). */
 export function cooldownOf(a: Actor, d: AbilityDef) {
   // Zusammen höchstens 55 % Verkürzung, sonst werden Schutzfähigkeiten zum Dauerzustand.
-  return d.cooldown * Math.max(0.45, (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100));
+  return (temper(a, 'cooldowns')?.[d.id] ?? d.cooldown) * (temper(a, 'cooldown') ?? 1) * Math.max(0.45, (1 - clamp(a.stats.cdr, 0, 0.5)) * (1 - clamp(fv(a, `cd_${d.id}`), 0, 80) / 100));
 }
 export function energyOf(a: Actor, d: AbilityDef) { return (d.energy ?? 0) * (1 - clamp(fv(a, `en_${d.id}`) + fv(a, 'st_thrift'), 0, 80) / 100); }
 export function canCast(w: World, a: Actor, d: AbilityDef): 'ok' | 'cooldown' | 'energy' | 'stamina' | 'none' {
-  if (a.dead || a.downed || w.has(a, 'stun') || w.has(a, 'freeze')) return 'none';
+  if (a.dead || a.downed || w.has(a, 'stun') || w.has(a, 'freeze') || barredFor(a, d.id)) return 'none';
   // Verstummt: Helden ohne Fähigkeiten, Gegner ohne Magie. Körperliche Hiebe bleiben.
   if (w.has(a, 'silence') && (d.slot === 'active' || d.slot === 'ultimate' || (d.slot === 'enemy' && d.element !== 'physical'))) return 'none';
   if ((a.cooldowns[d.id] ?? 0) > 0) return 'cooldown';
@@ -54,7 +56,7 @@ export function tryCast(w: World, a: Actor, id: string, aimX: number, aimZ: numb
   const energy = energyOf(a, d);
   a.energy -= energy; if (d.stamina) a.stamina = Math.max(0, a.stamina - d.stamina);
   const ult = d.slot === 'ultimate' && a.kind === 'player' ? a.ult : 0; if (ult) a.ult = 0;
-  if (d.cooldown) a.cooldowns[d.id] = cooldownOf(a, d);
+  const wait = cooldownOf(a, d); if (wait) a.cooldowns[d.id] = wait;
   const target = targetId ? w.actor(targetId) ?? null : null;
   if (d.aim === 'target' && target) { aimX = target.x; aimZ = target.z; }
   let aim = d.aim === 'self' ? a.facing : dist(a.x, a.z, aimX, aimZ) > 0.05 ? angleTo(a.x, a.z, aimX, aimZ) : a.facing;
@@ -222,7 +224,7 @@ function move(w: World, a: Actor, dt: number) {
   if (ds && (ds.t >= ds.dur || rooted || act?.id !== ds.id)) endDash(a);
   if (a.mem.dash && ds) {
     ds.t += dt; const p = clamp(ds.t / ds.dur, 0, 1);
-    a.vx = Math.sin(ds.dir) * ds.speed; a.vz = Math.cos(ds.dir) * ds.speed; if (ds.h) a.y = ds.h * 4 * p * (1 - p);
+    a.vx = Math.sin(ds.dir) * ds.speed; a.vz = Math.cos(ds.dir) * ds.speed; if (ds.h) a.y = (ds.h * 4 * p * (1 - p)) / RULES.gravity;
   } else if (act?.id === 'dodge') {
     const o = a.mem.dodge ?? DODGE, s = (o.dist / o.time) * 1.25 * (1 - 0.5 * (act.t / o.time)); a.vx = Math.sin(act.aim) * s; a.vz = Math.cos(act.aim) * s;
   } else if (act?.phase === 'active' && d?.lunge) {
@@ -231,7 +233,7 @@ function move(w: World, a: Actor, dt: number) {
   } else if (act?.phase === 'recover' && a.mem.lunge && (a.mem.lunge.targetId || a.kind !== 'player')) {
     a.mem.lunge = undefined; a.vx = tx; a.vz = tz; // am Ziel stehen bleiben, statt hineinzurutschen; Gegner nie weiter als angekündigt
   } else if (act?.phase === 'active') { a.vx = tx; a.vz = tz; }
-  else { const s = 1 - Math.exp(-(a.kind === 'player' ? 18 : 9) * dt); a.vx += (tx - a.vx) * s; a.vz += (tz - a.vz) * s; }
+  else { const s = 1 - Math.exp(-(a.kind === 'player' ? 18 : 9) * gripOf(a) * dt); a.vx += (tx - a.vx) * s; a.vz += (tz - a.vz) * s; }
 
   if (a.action) return;
   if (i.face !== null) face(a, i.face, 12, dt);
