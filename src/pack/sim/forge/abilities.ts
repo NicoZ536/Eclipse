@@ -18,7 +18,7 @@ const valuesOf = (n: ScriptNode) => ({ ...Object.fromEntries((NODES.get(n.type)?
 /** Macht aus einer Fähigkeit des Spiels ihre Beschreibung. Was sie im Programm tut, steht als Baustein „Originalablauf“ darin: So beginnt jede angepasste Fassung mit genau demselben Verhalten. */
 export function cardOf(d: AbilityDef): AbilityCard {
   const f: Flow = noFlow(); let n = 0, row = 0;
-  const event = (part: Part) => { const id = `e${++n}`; f.nodes.push({ id, type: EVENT[part], x: 20, y: 20 + row * 300, ...(part === 'tick' ? { values: { every: 0.05 } } : {}) }); return id; }, put = (from: string, i: number, type: string, values: Record<string, ScriptValue>) => { const id = `b${++n}`; f.nodes.push({ id, type, x: 300 + i * 270, y: 20 + row * 300, values }); f.wires.push({ a: from, ap: 'out', b: id, bp: 'in' }); };
+  const event = (part: Part) => { const id = `e${++n}`; f.nodes.push({ id, type: EVENT[part], x: 20, y: 20 + row * 300, ...(part === 'tick' ? { values: { every: 0.05 } } : {}) }); return id; }, put = (from: string, i: number, type: string, values: Record<string, ScriptValue>) => { const id = `b${++n}`; f.nodes.push({ id, type, x: 400 + i * 380, y: 20 + row * 300, values }); f.wires.push({ a: from, ap: 'out', b: id, bp: 'in' }); };
   for (const p of PARTS) { const hits = p === 'active' ? d.hits ?? [] : []; if (!d[HOOK[p]] && !hits.length) continue; const e = event(p); let i = 0; if (d[HOOK[p]]) put(e, i++, 'k_orig', { of: d.id, part: p }); for (const h of hits) put(e, i++, 'k_strike', valuesOfHit(h)); row++; }
   if (!f.nodes.length) event('active');
   const { id, name, desc, icon, slot, element, cooldown, windup, active, recover, anim, range, aim, tags } = d, more: Partial<AbilityCard> = {};

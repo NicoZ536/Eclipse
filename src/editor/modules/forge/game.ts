@@ -98,7 +98,7 @@ export default (kit: Kit): ForgePart => {
     if (kind === 'class') return out(game(r.Classes.all()).filter((c) => c.id !== id), { cls: id, n: 1 });
     const d = r.Enemies.find(id); if (!d) return null; const region = (r.Regions.all().find((g) => g.boss === id)?.id as string | undefined) ?? 'woods', level = Math.max(1, r.Regions.get(region as 'woods').level), moves = [...new Set(d.abilities)].flatMap((a) => { const x = r.Abilities.find(a); return x ? [{ id: a, name: abilityName(x), windup: x.windup, dmg: Math.max(0, ...(x.hits ?? []).map((h) => h.damage)) }] : []; });
     if (d.boss) return out(['hollow_stag', 'fallen_guardian', 'ash_tyrant'].filter((x) => x !== id).slice(0, 3).map((x) => ({ id: x, name: r.Enemies.get(x as EnemyId).name })), { region, level, moves });
-    return out(near(r.Enemies.all().filter((e) => !e.boss && !e.midboss && e.family !== 'dummy' && e.role !== 'dummy'), (e) => Math.abs(Math.log(e.cost / Math.max(0.1, d.cost))) * 2 + (e.role === d.role ? 0 : 1), 4), { region, level, moves, n: Math.max(1, Math.min(4, Math.round(5 / Math.max(0.5, d.cost)))) });
+    return out(near(r.Enemies.all().filter((e) => !e.boss && !e.midboss && e.family !== 'dummy' && e.role !== 'dummy'), (e) => Math.abs(Math.log(e.cost / Math.max(0.1, d.cost))) * 2 + (e.role === d.role ? 0 : 1), 4), { region, level, moves, n: Math.max(1, Math.min(6, Math.round(9 / Math.max(0.5, d.cost)))) });
   };
   // ---------------------------------------------------------------- Arena
   const YARD = 'forge-arena', seedOf = 4711;

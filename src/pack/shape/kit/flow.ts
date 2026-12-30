@@ -16,7 +16,7 @@ export type Chain = readonly (readonly [type: string, values?: Record<string, Sc
 export function flowOf(...chains: readonly Chain[]): Flow {
   const f = noFlow(); let n = 0;
   chains.forEach((chain, row) => chain.forEach(([type, values], i) => {
-    const id = `b${++n}`; f.nodes.push({ id, type, x: 20 + i * 250, y: 20 + row * 260, ...(values && Object.keys(values).length ? { values: { ...values } } : {}) }); if (i) f.wires.push({ a: `b${n - 1}`, ap: 'out', b: id, bp: 'in' });
+    const id = `b${++n}`; f.nodes.push({ id, type, x: 20 + i * 380, y: 20 + row * 260, ...(values && Object.keys(values).length ? { values: { ...values } } : {}) }); if (i) f.wires.push({ a: `b${n - 1}`, ap: 'out', b: id, bp: 'in' });
   }));
   return f;
 }

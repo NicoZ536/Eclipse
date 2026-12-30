@@ -13,7 +13,7 @@ export interface Template { id: string; kind: KindId; label: string; note: strin
 
 const skill = (o: Partial<AbilityCard> & { name: string }, ...chains: Chain[]): AbilityCard => ({ desc: '', icon: 'shield_bash', slot: 'active', element: 'physical', cooldown: 6, windup: 0.25, active: 0.15, recover: 0.3, anim: 'attack1', range: 3, aim: 'direction', tags: ['melee'], ...o, ...flowOf(...(chains.length ? chains : [[['k_act'], ['k_strike', { r: 2.6, arc: 110 }]] as Chain])) });
 /** Mehrere Schritte zugleich hinter „wirkt“ */
-const together = (o: Partial<AbilityCard> & { name: string }, ...steps: Chain[number][]): AbilityCard => { const c = skill(o, [['k_act']]); steps.forEach(([type, values], i) => { c.nodes.push({ id: `s${i}`, type, x: 300, y: 20 + i * 300, ...(values ? { values } : {}) }); c.wires.push({ a: 'b1', ap: 'out', b: `s${i}`, bp: 'in' }); }); return c; };
+const together = (o: Partial<AbilityCard> & { name: string }, ...steps: Chain[number][]): AbilityCard => { const c = skill(o, [['k_act']]); steps.forEach(([type, values], i) => { c.nodes.push({ id: `s${i}`, type, x: 400, y: 20 + i * 420, ...(values ? { values } : {}) }); c.wires.push({ a: 'b1', ap: 'out', b: `s${i}`, bp: 'in' }); }); return c; };
 const hero = (o: Partial<AbilityCard> & { name: string }): Partial<AbilityCard> & { name: string } => ({ slot: 'active', energy: 25, ...o }), foe = (o: Partial<AbilityCard> & { name: string }): Partial<AbilityCard> & { name: string } => ({ slot: 'enemy', cooldown: 4, windup: 0.7, recover: 0.5, icon: 'claw', ...o });
 export const SKILLS: Record<string, (own?: Partial<AbilityCard>) => AbilityCard> = {
   strike: (o) => skill(hero({ name: 'Neuer Hieb', desc: 'Ein weiter Schlag nach vorn.', ...o }), [['k_act'], ['k_strike', { r: 3, arc: 120, dmg: 160 }]]),
@@ -35,7 +35,7 @@ export const SKILLS: Record<string, (own?: Partial<AbilityCard>) => AbilityCard>
   tonic: (o) => skill({ name: 'Neuer Trank', desc: 'Heilt ein Viertel des Lebens und macht schneller.', slot: 'special', icon: 'life_return', element: 'spirit', cooldown: 25, windup: 0.1, active: 0.1, recover: 0.2, anim: 'interact', aim: 'self', range: 3, tags: ['heal'], ...o }, [['k_act'], ['k_mend', { whom: 'self', heal: 25 }], ['k_boost', { status: 'haste', dur: 5 }]]),
 };
 /* Beim Sprung folgt der Schlag erst nach der Landung */
-{ const plain = SKILLS.leap!; SKILLS.leap = (o) => { const c = plain(o); c.nodes.push({ id: 'b3', type: 'k_strike', x: 580, y: 20, values: { shape: 'circle', r: 3, dmg: 190, heavy: true } }); c.wires.push({ a: 'b2', ap: 'land', b: 'b3', bp: 'in' }); return c; }; }
+{ const plain = SKILLS.leap!; SKILLS.leap = (o) => { const c = plain(o); c.nodes.push({ id: 'b3', type: 'k_strike', x: 780, y: 20, values: { shape: 'circle', r: 3, dmg: 190, heavy: true } }); c.wires.push({ a: 'b2', ap: 'land', b: 'b3', bp: 'in' }); return c; }; }
 
 const mindOf = (id: string, skills: string[]): Mind => MINDS.find((m) => m.id === id)!.make(skills);
 const beast = (o: Partial<CreatureCard> & { name: string; figure: string; abilities: string[]; mind: Mind }): CreatureCard => ({ desc: 'Ein neues Wesen.', family: 'lost', role: 'swarm', hp: 220, power: 24, armor: 8, speed: 3.3, radius: 0.45, scale: 1, poise: 30, xp: 9, cost: 1.2, sense: 12, keep: 1.4, regions: { woods: 1 }, ...o });

@@ -6,8 +6,9 @@ export const nextId = (f: Flow): string => { let n = f.nodes.length + 1; const u
 export const wireKey = (w: ScriptWire): string => `${w.a}.${w.ap}>${w.b}.${w.bp}`;
 /** Schritte hinter einem Ausgang, in der Reihenfolge, in der sie laufen */
 export const follows = (f: Flow, id: string, port: string): ScriptNode[] => f.wires.filter((w) => w.a === id && w.ap === port && w.bp !== undefined).flatMap((w) => f.nodes.filter((n) => n.id === w.b));
+/** Abstand der Spalten: breiter als der breiteste Baustein */ const WIDE = 380;
 /** Freier Platz rechts vom Vorgänger, unter allem, was dort schon steht */
-function spot(f: Flow, from: ScriptNode | undefined, room = 300): { x: number; y: number } { const x = (from?.x ?? 20) + 280, near = f.nodes.filter((n) => Math.abs(n.x - x) < 200); return { x, y: near.length ? Math.max(...near.map((n) => n.y)) + room : from?.y ?? 20 }; }
+function spot(f: Flow, from: ScriptNode | undefined, room = 300): { x: number; y: number } { const x = (from?.x ?? 20) + WIDE, near = f.nodes.filter((n) => Math.abs(n.x - x) < 200); return { x, y: near.length ? Math.max(...near.map((n) => n.y)) + room : from?.y ?? 20 }; }
 /** Hängt einen Schritt an einen Ausgang; mehrere am selben Ausgang laufen zugleich. */
 export function addStep(f: Flow, type: string, from: { id: string; port: string } | null, values?: Record<string, ScriptValue>): string {
   const id = nextId(f), prev = from ? f.nodes.find((n) => n.id === from.id) : undefined; f.nodes.push({ id, type, ...(from ? spot(f, prev) : { x: 20, y: f.nodes.length ? Math.max(...f.nodes.map((n) => n.y)) + 300 : 20 }), ...(values && Object.keys(values).length ? { values } : {}) });
@@ -38,5 +39,5 @@ export function before(f: Flow, id: string): ScriptNode[] { const out: ScriptNod
 export function arrange(f: Flow, high: (id: string) => number = () => 220): void {
   const depth = new Map<string, number>(), into = (id: string, seen: Set<string>): number => { const had = depth.get(id); if (had !== undefined) return had; if (seen.has(id)) return 0; seen.add(id); const l = f.wires.filter((w) => w.b === id).map((w) => into(w.a, seen) + 1); seen.delete(id); const d = l.length ? Math.max(...l) : 0; depth.set(id, d); return d; };
   for (const n of f.nodes) into(n.id, new Set()); for (const n of f.nodes) if (VALUES.has(n.type)) { const next = f.wires.filter((w) => w.a === n.id).map((w) => depth.get(w.b)! - 1); if (next.length) depth.set(n.id, Math.max(0, Math.min(...next))); }
-  const y = new Map<number, number>(); for (const n of [...f.nodes].sort((a, b) => a.y - b.y)) { const d = depth.get(n.id)!, at = y.get(d) ?? 20; n.x = 20 + d * 290; n.y = at; y.set(d, at + Math.ceil((high(n.id) + 30) / 10) * 10); }
+  const y = new Map<number, number>(); for (const n of [...f.nodes].sort((a, b) => a.y - b.y)) { const d = depth.get(n.id)!, at = y.get(d) ?? 20; n.x = 20 + d * WIDE; n.y = at; y.set(d, at + Math.ceil((high(n.id) + 30) / 10) * 10); }
 }

@@ -14,7 +14,7 @@ export function plansFor(kind: KindId, id: string, v: Rivals): FightPlan[] {
   if (kind === 'ability') { const wear = (x: string) => ({ abilities: [x, x, x, x], ultimate: x }); return [...[id, ...v.ids].map((x): FightPlan => ({ ...yard, wear: wear(x) })), { ...yard, wear: { mute: true } }]; }
   if (kind === 'weapon') return [id, ...v.ids].map((x) => ({ ...yard, wear: { weapon: x, mute: true } }));
   if (kind === 'class') return [id, ...v.ids].map((x) => ({ ...base, cls: x as 'guardian', foes: [{ id: 'lost', n: 3 }, { id: 'shadow_hunter', n: 1 }, { id: 'ruin_archer', n: 1 }], limit: 120 }));
-  return [id, ...v.ids].map((x) => ({ ...base, foes: [{ id: x, n: v.n }], limit: kind === 'boss' ? 240 : 120 }));
+  return [id, ...v.ids].map((x) => ({ ...base, foes: [{ id: x, n: v.n }], /* Wer jeden Angriff liest, sieht keinen Unterschied */ skill: kind === 'boss' ? 'normal' : 'novice', limit: kind === 'boss' ? 240 : 120 }));
 }
 const lost = (r: FightResult) => 1 - r.left + r.downs;
 /** Wertet aus. Schwellen sind bewusst weit: Kämpfe streuen. */
@@ -33,7 +33,7 @@ export function judge(kind: KindId, id: string, name: string, v: Rivals, all: re
     if (hurt[0]! > typicalH * 2 && hurt[0]! > 0.5) say('warn', 'Sie steckt viel ein: mehr als doppelt so viel wie andere Klassen.'); if (!out.length) say('good', 'Passt zu den anderen Klassen.'); return { title: name, verdicts: out, table, heads, fights };
   }
   const h = hurt[0]! / typicalH, t = typicalT > 0 ? time[0]! / typicalT : 1, worst = mine.results.reduce((a, b) => ((b.worst ?? 0) > (a.worst ?? 0) ? b : a)), quick = v.moves.filter((m) => m.windup < 0.35 && m.dmg >= 0.5);
-  if (won[0] === 0 && middle(won.slice(1)) > 0) say('bad', 'Unfair: Der Bot verliert jeden Kampf, gegen Vergleichbares gewinnt er.'); else if (h > 2.2 && hurt[0]! > 0.4) say('bad', `Viel zu stark: Er kostet ${times(h)} Leben wie Vergleichbares.`); else if (h > 1.5 && hurt[0]! > 0.25) say('warn', `Recht stark: Er kostet ${times(h)} Leben wie Vergleichbares.`); else if (h < 0.35 && t < 0.8) say('bad', 'Zu schwach: Er ist schnell besiegt und tut kaum weh.'); else if (h < 0.3) say('warn', 'Harmlos: Er tut kaum weh.');
+  if (won[0] === 0 && middle(won.slice(1)) > 0) say('bad', 'Unfair: Der Bot verliert jeden Kampf, gegen Vergleichbares gewinnt er.'); else if (h > 2.2 && hurt[0]! > 0.4) say('bad', `Viel zu stark: Er kostet ${times(h)} Leben wie Vergleichbares.`); else if (h > 1.5 && hurt[0]! > 0.25) say('warn', `Recht stark: Er kostet ${times(h)} Leben wie Vergleichbares.`); else if (typicalH > 0.12 && h < 0.35 && t < 0.8) say('bad', 'Zu schwach: Er ist schnell besiegt und tut kaum weh.'); else if (typicalH > 0.12 && h < 0.3) say('warn', 'Harmlos: Er tut kaum weh.');
   if (t > 2) say('bad', `Zu zäh: Der Kampf dauert ${de(t, 1)}-mal so lange wie gegen Vergleichbares.`); else if (t > 1.5) say('warn', 'Recht zäh: Der Kampf dauert deutlich länger als gegen Vergleichbares.'); else if (t < 0.4) say('warn', 'Er fällt sehr schnell.');
   if ((worst.worst ?? 0) > 0.6) say('bad', `Unfair: Ein einziger Treffer kostet ${de(worst.worst! * 100)} % des Lebens.`); else if ((worst.worst ?? 0) > 0.4) say('warn', `Ein einziger Treffer kostet ${de(worst.worst! * 100)} % des Lebens. Kündige ihn lange genug an.`);
   for (const m of quick.slice(0, 3)) say(m.dmg >= 1 ? 'bad' : 'warn', `${m.dmg >= 1 ? 'Unfair: ' : ''}„${m.name}“ holt nur ${de(m.windup, 2)} s aus. Darauf kann kaum jemand reagieren.`); if (!v.moves.length) say('bad', 'Er hat keine Fähigkeit und kann niemanden treffen.');
