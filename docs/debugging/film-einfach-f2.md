@@ -50,18 +50,20 @@ Zwei Karten nach `simple/contract.ts`: `cameraCard` (`simple/camera.ts`) und `ca
 
 `src/pack/shape/cutscenes.ts` (`plan`, `walk` samt Prüfung), `src/pack/motion/troupe.ts` und `reels.ts` (Führen, Vorschau, die beiden Fehler oben), `src/pack/motion/subject.ts` (`lengthOf`), `cutscene/index.ts` (`window.__film`, nur beim Entwickeln). `panel.ts` ist unverändert.
 
-## Für den Rahmen (F1)
+## Zusammenspiel im gemeinsamen Rahmen
 
-- `hand.preview()` benutzt `range`, `loop` und `sound` des Spielteils und stellt sie danach zurück.
-- Reihenfolge und Dauer ändert der Rahmen wie gewohnt über `Editor.edit`; die einfache Kamera zieht dabei von selbst nach.
-- Ein Film ohne Messung (nur in „Genau“ geöffnet) bekommt sie beim ersten Ändern; dann folgt die Kamera einen Augenblick später im selben Schritt.
+- **Eine Bühne, eine Arbeit:** Vermessen (F2) und Vorschaubilder (F1) spielen dieselbe Bühne durch, nie zugleich. Vermessen geht vor. Beide arbeiten hinter dem Standbild von F1; was die Karten solange fragen, gilt so, wie es davor war.
+- **Bedienung bricht beides ab** (`drop`), auch Umsehen und Ziehen. Wer auf eine Messung wartet, bekommt sie danach, die Vorschaubilder machen ebenfalls weiter. Erst wenn der Film schließt, gehen Wartende leer aus (`giveUp`).
+- **Vorlagen (F3)** schreiben ihren `ShotPlan` jetzt als `plan` an die Einstellung: Die Karte „Kamera“ zeigt die Wahl, und die Kamera zieht nach. Ab der ersten Änderung rechnet `plan.ts` statt `shoot.ts`; der Blick kann sich dabei etwas verschieben.
+- **Genaues Ziehen:** Figuren folgen der Maus am Boden entlang, begrenzt mit `view.hold`; mit gehaltener Alt-Taste zehnmal feiner, auf wenige Zentimeter. „Kamera von hier“ braucht keine Taste.
 
 ## Geprüft
 
 - `tests/editor.film-einfach-f2.test.ts` (26): Kopf ganz im Bild für Kind, Held, Boss, Hirsch und Kater bei jeder Nähe, Seite und Bewegung, quer und hochkant auf fünf Bildformaten; Wände, Ecken, Hang, Decke, Zimmer, Nebenmann; Laufende; Stufen der Nähe; alle Handlungen; Plan speichern, laden, nachziehen.
 - `tests/pack.film-einfach-f2.test.ts` (4): Führen eines Darstellers im echten Filmsystem und Freigeben danach, Größe, Blickrichtung, Maße echter Figuren, Vorschau.
-- `node e2e/editor-film-f2.mjs [karte|figur|dazu|teil|sicht|merken|schmal]` mit echter Maus, samt Rückgängig, Speichern und Neuladen.
+- `node e2e/editor-film-f2.mjs [karte|figur|dazu|teil|sicht|merken|schmal|zugleich]` mit echter Maus im echten Rahmen, samt Rückgängig, Speichern und Neuladen.
 - `node e2e/editor-film-f2.mjs bogen:<Figur>[:hoch]` zeichnet jede Nähe × jede Seite auf einen Bogen (`BILDER=<Ordner>`). Angesehen: `guardian`, `npc_kid`, `ash_tyrant`, `hollow_stag`, `war_hound` quer; `npc_kid`, `ash_tyrant`, `hollow_stag` hochkant.
+- Unverändert grün: alle Tests `editor.*` und `pack.*`, dazu `node e2e/editor-animation.mjs film`, `dreh`, `teile`, `runde` und `einsatz`, jeder Teil für sich. `film` und `teile` in einem gemeinsamen Aufruf stören einander schon im Ausgangsstand.
 
 ## Grenzen
 

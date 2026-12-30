@@ -50,9 +50,9 @@ Sechs Sessions, die am Bau nicht beteiligt waren, prüfen jede Zeile des Auftrag
 
 | Paket | Aufgabe | Stand |
 |---|---|---|
-| F1 | Rahmen, Bilderleiste, Ansicht „Genau“ aufräumen | in Arbeit |
+| F1 | Rahmen, Bilderleiste, Ansicht „Genau“ aufräumen | übernommen, Browserlauf und Bilder geprüft |
 | F2 | Kamera und Figuren im Bild | in Arbeit |
-| F3 | Neuer Film, Text, Klang, Stimmung | in Arbeit |
+| F3 | Neuer Film, Text, Klang, Stimmung | übernommen, Browserlauf und Bilder geprüft |
 
 Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 

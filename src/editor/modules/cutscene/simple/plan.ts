@@ -2,11 +2,10 @@
  * Rechnung der Karte „Kamera“: aus wenigen Angaben (wen, wie nah, von wo, was sie tut) wird eine Kamerafahrt, quer und hochkant.
  * Reine Zahlen. Was im Bild steht und wie der Raum aussieht, misst der Spielteil (game/survey.ts) und reicht es als `Take` herein.
  */
-import { barsFor } from '../../../../film/frame';
-import { cameraAt } from '../../../../film/camera';
 import { type CamKey, type CamPath, type CutDoc, type Format, type P3, type PlanDoc, type Reel, type RoleDoc, starts } from '../../../../pack/shape/cutscenes';
 import { type Key, thin, valuesAt } from '../../../../pack/shape/keys';
 import type { Room } from '../game/solid';
+import { camAt } from '../model';
 import type { Drive, Framing, ShotPlan, Side } from './contract';
 
 export interface Box { lo: P3; hi: P3 }
@@ -42,7 +41,6 @@ export const sees = (x: Person, dur: number) => x.poses.some((q) => q.seen && q.
 /** Bildwinkel je Nähe, quer und hochkant */ const LENS: Record<Framing, [wide: number, tall: number]> = { wide: [42, 54], full: [36, 48], half: [32, 42], near: [28, 37], face: [24, 32] };
 /** Sicherer Teil des Bildes: zwischen den Balken und noch etwas Rand, für jedes Gerät. quer: vom Tablet bis zum breiten Schirm, hochkant: bis zum schmalen Telefon */
 const SAFE: Record<Format, { v: number; aspect: number }> = { wide: { v: 0.72, aspect: 1.44 }, tall: { v: 0.685, aspect: 0.45 } };
-export const visible = (aspect: number) => { const b = barsFor(aspect); return 1 - b.top - b.bottom; };
 /** Teil einer Figur, der bei dieser Nähe ganz im Bild sein soll, samt Luft darum; im Rahmen der Figur */
 export function portion(q: Pick<Pose, 'body' | 'head'>, f: Framing): Box {
   const h = q.head, b: Box = { lo: q.body.lo.map((x, k) => Math.min(x, h.lo[k]!)) as P3, hi: q.body.hi.map((x, k) => Math.max(x, h.hi[k]!)) as P3 }, H = Math.max(0.1, b.hi[1] - b.lo[1]), hh = Math.max(0.06, h.hi[1] - h.lo[1]), hc = mid(h), bc = mid(b), around = (c: P3, rx: number, rz: number, lo: number, hi: number): Box => ({ lo: [c[0] - rx, lo, c[2] - rz], hi: [c[0] + rx, hi, c[2] + rz] }), wx = (h.hi[0] - h.lo[0]) / 2, wz = (h.hi[2] - h.lo[2]) / 2, /* Geweih und Helmzier gehören bei „Halb“ noch dazu, erhobene Arme nicht ganz */ top = f === 'wide' || f === 'full' ? b.hi[1] : f === 'half' ? Math.min(b.hi[1], h.hi[1] + hh * 1.3) : h.hi[1];
@@ -152,7 +150,7 @@ export function aim(r: Reel, i: number, plan: ShotPlan, take: Take): Result | nu
 
 /** Freie Ansicht als Kamera: für die ganze Einstellung, nur ihren Anfang oder nur ihr Ende. Die andere Fassung wird abgeleitet. */
 export function viewFrom(path: CamPath | undefined, which: 'all' | 'start' | 'end', v: { p: P3; l: P3; fov: number }, dur: number, format: Format, space: Room | null = null): CamPath {
-  const key = (t: number, x: { p: P3; l: P3; fov: number }): CamKey => ({ t, p: x.p.map(r3) as P3, l: x.l.map(r3) as P3, fov: x.fov }), at = (t: number) => { const c = cameraAt(path!, t, format === 'wide' ? 1.78 : 0.46, true); return { p: c.p, l: c.l, fov: Math.round(c.fov * 10) / 10 }; };
+  const key = (t: number, x: { p: P3; l: P3; fov: number }): CamKey => ({ t, p: x.p.map(r3) as P3, l: x.l.map(r3) as P3, fov: x.fov }), at = (t: number) => { const c = camAt(path![format], t); return { p: c.p, l: c.l, fov: Math.round(c.fov * 10) / 10 }; };
   const keys = which === 'all' || !path ? [key(0, v)] : which === 'start' ? [key(0, v), key(r3(dur), at(dur))] : [key(0, at(0)), key(r3(dur), v)], k = format === 'wide' ? 1.3 : 1 / 1.3, w = format === 'wide' ? 1.28 : 1 / 1.28;
   const other = keys.map((q): CamKey => { let f = k; const d = Math.hypot(...sub(q.p, q.l)); if (f > 1 && space && d > 1e-3) { /* beim Zurückgehen nicht in die Wand */ const back = add(q.p, sub(q.p, q.l), (f - 1) + 0.3 / d), hit = space.blocked(q.p, back); if (hit !== null) f = Math.max(1, 1 + (hit - 0.3) / d); } return { t: q.t, p: add(q.l, sub(q.p, q.l), f).map(r3) as P3, l: q.l, fov: Math.round(clamp(q.fov! * w * (k > 1 ? k / f : 1), 12, 78) * 10) / 10 }; });
   return { ...(format === 'wide' ? { wide: keys, tall: other } : { wide: other, tall: keys }) };

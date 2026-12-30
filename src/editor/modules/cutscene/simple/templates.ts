@@ -2,6 +2,7 @@
  * Vorlagen für neue Filme. Aus Ort und Figuren entsteht ein ganzer Film: Einstellungen mit Kamera, Wege, Gesten, Beispielsätze, Musik und Umgebung.
  * Reine Rechnung ohne Oberfläche und Spiel. Zu jeder Einstellung liegt ihre einfache Beschreibung (`ShotPlan`) bei.
  */
+import { markOf } from './plan';
 import { isCat } from '../../../../pack/shape/clips';
 import { type CutDoc, type Reel, type RoleDoc, type VoiceDoc, emptyReel, readTime } from '../../../../pack/shape/cutscenes';
 import type { Key } from '../../../../pack/shape/keys';
@@ -65,7 +66,7 @@ class Set {
 
   finish(stars: readonly Star[], music: string | null): Made {
     const { r, o } = this, { place } = o, end = this.t, last = this.shots.at(-1)!; r.cuts = this.shots.map((s) => s.cut);
-    for (const s of this.shots) { const see = s.who.length ? s.who : stars; r.cams[s.cut.id] = shoot(place, s.plan, s.cut.dur, see.map((x): Actor => ({ id: x.id, body: x.body, at: (t) => x.walk.at(s.from + t) }))); }
+    for (const s of this.shots) { const see = s.who.length ? s.who : stars; r.cams[s.cut.id] = shoot(place, s.plan, s.cut.dur, see.map((x): Actor => ({ id: x.id, body: x.body, at: (t) => x.walk.at(s.from + t) }))); /* So zeigt die Karte „Kamera“, was gewählt ist, und zieht später nach */ s.cut.plan = { ...s.plan, mark: markOf(r.cams[s.cut.id]) }; }
     r.roles = stars.map((s): RoleDoc => ({ id: s.id, kind: 'figure', ref: s.p.ref, name: s.p.name, at: s.from, to: end, acts: s.acts.sort((a, b) => a.at - b.at), tracks: [{ bone: '', prop: 'pos', keys: ground(place, s.walk) }, { bone: '', prop: 'rot', keys: s.walk.rot.map((k) => ({ t: k.t, v: [0, Math.round((k.yaw + place.turn) * 10) / 10, 0], ...(k.e ? { e: k.e } : {}) })) }] }));
     r.dur = end; r.hold = round(end - 0.6); r.handover = round(end - 0.2); r.veils.black = [[0, 1], [0.9, 0], [round(end - 0.9), 0], [end, 1]]; if (last.cut.dur < 1.2) r.veils.black[2]![0] = round(end - 0.5);
     if (o.sounds.bed(place.bed)) r.beds.push({ at: 0, to: end, snd: place.bed, gain: 0.3, fade: 0.8 }); if (music && o.sounds.music(music)) r.score.push({ at: 0, to: end, track: music, gain: 0.7, fade: 1, out: 1.4 }); r.cues.sort((a, b) => a.at - b.at); return { reel: r, plans: this.plans };
