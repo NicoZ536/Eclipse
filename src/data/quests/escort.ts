@@ -74,7 +74,7 @@ function stopAt(w: World, m: Escort, a: Actor, t: { x: number; z: number }) {
   return { of: '', ...p };
 }
 /** Weg von Raum zu Raum, das letzte Stück bis zum Ziel. Kommt er nicht vom Fleck, schließt er zu den Helden auf. */
-function walk(w: World, a: Actor) {
+export function walk(w: World, a: Actor) {
   const m = memo(w), q = questOf(w); if (m.task >= 0 || q.complete) return; const now = w.state.tick / 60, near = w.players.filter((p) => w.isAlive(p) && !p.mem.absent).sort((x, y) => dist(x.x, x.z, a.x, a.z) - dist(y.x, y.z, a.x, a.z))[0];
   const gap = near ? dist(near.x, near.z, a.x, a.z) : Infinity; m.ahead = gap > 5 && gap < 60 && frontOf(w, a) > 3;
   const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { a.intent.face = exact.atan2(foe.x - a.x, foe.z - a.z); if (near && dist(near.x, near.z, a.x, a.z) > 4 && dist(foe.x, foe.z, a.x, a.z) < 5) walkTo(w, a, near.x, near.z, 1, near.id); return; }

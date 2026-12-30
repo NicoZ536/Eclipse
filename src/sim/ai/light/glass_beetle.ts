@@ -11,7 +11,7 @@ import { cone, enemy, lane, rayLen, res, trait } from './kit';
 
 /** Bahnen, Winkel dazwischen, Vorwarnung, Dauer des offenen Panzers */ export const PRISM = { n: 3, turn: 0.6, arm: 1, open: 4, len: 11 } as const;
 /** Anteil, der durch das geschlossene Glas kommt */ const GLASS = 0.62;
-const shell: EffectDef = { id: 'light_shell', incoming: ({ w, a, source }) => {
+export const shell: EffectDef = { id: 'light_shell', incoming: ({ w, a, source }) => {
   if (a.mem.openTo > w.state.time) return 1; if (source && source !== a && !(a.mem.clinkAt > w.state.time)) { a.mem.clinkAt = w.state.time + 0.25; w.emit({ type: 'fx', fx: 'glass_clink', x: a.x, z: a.z, r: 0.8, element: 'physical', dir: angleTo(a.x, a.z, source.x, source.z) }); } return GLASS;
 } };
 reg(Abilities,

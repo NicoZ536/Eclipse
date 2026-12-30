@@ -13,7 +13,7 @@ import { defineBoss, stalk, type Boss } from './core';
 /** Liegt der Schild gerade nicht vor ihm? */
 export const bare = (w: World, a: Actor) => a.mem.exposed > w.state.time || a.action?.id === 'stagger' || (a.action?.id === 'bd_gate' && a.action.phase === 'recover');
 export const covers = (w: World, a: Actor, s: { x: number; z: number }) => !bare(w, a) && Math.abs(angleDiff(a.facing, angleTo(a.x, a.z, s.x, s.z))) < FRONT;
-const gate: EffectDef = { id: 'cap_gate', incoming: ({ w, a, source }) => {
+export const gate: EffectDef = { id: 'cap_gate', incoming: ({ w, a, source }) => {
   if (!source || source === a || !covers(w, a, source)) return 1;
   if (!(a.mem.clangAt > w.state.time)) { a.mem.clangAt = w.state.time + 0.18; w.emit({ type: 'fx', fx: 'gate_clang', x: a.x + Math.sin(a.facing) * a.radius, z: a.z + Math.cos(a.facing) * a.radius, r: 1.2, element: 'physical', dir: a.facing }); } return 0;
 } };
