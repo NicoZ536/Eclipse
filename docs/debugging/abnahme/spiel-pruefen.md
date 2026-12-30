@@ -125,6 +125,7 @@ Vor den Läufen `spielstaende` und `probe` entstehen Spielstände des normalen S
 - **Eingriffe von Hand** ließen sich nicht nachspielen; eigene Schalter wie Unverwundbar verfälschten fremde Wiedergaben und blieben nach Prüfungen an.
 - **Wiedergabe überschrieb Schnellplätze**, wenn während der Aufnahme gesichert worden war.
 - **Aufnahme nach dem Laden eines Zustands** ging verloren oder ließ sich nicht starten.
+- **Sofort nach „Beenden“ abspielen:** Lieferte der Server die gesicherte Aufnahme erst danach, zeigte das Fenster nichts mehr von der laufenden Wiedergabe und nie ein Ergebnis.
 - **Anhalten** rechnete bei hohem Tempo bis zu vier Schritte weiter; Wiedergaben endeten dadurch hinter der Aufnahme.
 - **Berichtsvergleich** wertete von zehn Wiederholungen nur die erste.
 - **Schmales Spielbild** (unter 500 px, hochkant) hielt das Spiel an und ragte über das Nachbarfenster.

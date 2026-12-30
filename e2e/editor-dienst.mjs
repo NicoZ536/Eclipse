@@ -5,9 +5,9 @@ export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-an
 
 /** Spielserver im Speicher. Dokumente des Editors lassen sich lesen und schreiben, der echte Spielstand kennt nur GET; alles andere steht danach in `wrongs`. */
 export async function serve(context, real = { text: '' }) {
-  const docs = new Map(), wrongs = [];
+  const docs = new Map(), wrongs = [], /** Antwortzeit des Servers in ms */ slow = { ms: 0 };
   await context.route(/\/api\//, async (r) => {
-    const q = r.request(), u = new URL(q.url()), path = u.pathname.split('/api/')[1], id = u.searchParams.get('id'), d = docs.get(id);
+    const q = r.request(), u = new URL(q.url()), path = u.pathname.split('/api/')[1], id = u.searchParams.get('id'); if (slow.ms) await new Promise((ok) => { setTimeout(ok, slow.ms); }); const d = docs.get(id);
     const json = (v, status = 200, headers = {}) => r.fulfill({ status, contentType: 'application/json', headers, body: typeof v === 'string' ? v : JSON.stringify(v) }), head = (x, n = x.revs.length) => ({ id: x.id, rev: n, kind: x.kind, name: x.name, bytes: x.revs[n - 1].text.length, savedAt: x.revs[n - 1].at });
     if (path === 'dev') return json({ name: 'Pruefer', build: 'pruefung', limits: { docBytes: 4e6, totalBytes: 48e6, revs: 20, nameMax: 80 } });
     if (path === 'dev/docs') return json(id ? (d ? d.revs.map((_x, i) => head(d, i + 1)).reverse() : []) : [...docs.values()].map((x) => head(x)));
@@ -21,7 +21,7 @@ export async function serve(context, real = { text: '' }) {
     if (q.method() === 'GET' && path === 'dev/save') return r.fulfill({ status: 200, contentType: 'text/plain', body: real.text });
     wrongs.push(`${q.method()} ${path}`); return json({ message: 'fehlt' }, 404);
   });
-  return { docs, wrongs, real, /** Dokumente einer Art mit ihrem neuesten Inhalt */ of: (kind) => [...docs.values()].filter((x) => x.kind === kind).map((x) => ({ id: x.id, name: x.name, revs: x.revs.length, body: JSON.parse(x.revs.at(-1).text) })) };
+  return { docs, wrongs, real, slow, /** Dokumente einer Art mit ihrem neuesten Inhalt */ of: (kind) => [...docs.values()].filter((x) => x.kind === kind).map((x) => ({ id: x.id, name: x.name, revs: x.revs.length, body: JSON.parse(x.revs.at(-1).text) })) };
 }
 
 /** Öffnet den Editor und gibt Helfer zurück. `failed` sammelt, was nicht stimmt. */
