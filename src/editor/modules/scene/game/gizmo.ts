@@ -14,7 +14,7 @@ const RAD = Math.PI / 180, de = new Intl.NumberFormat('de-DE', { maximumFraction
 
 /** Anfasser für Objekte: verschieben, drehen, vergrößern, auch mehrere zugleich. Zeichnung und Rechnung kommen vom gemeinsamen Anfasser (`game/grip.ts`). */
 export class Gizmo implements ViewTool, GripSeat {
-  host: GizmoHost | null = null; cursor = 'move'; readonly kind: GripKind; readonly grip: Grip; readonly at: T.Vector3; private pull: { part: GripPart; from: Target[]; pivot: Vec3; now: { ref: string; t: Transform }[]; label: string; began: boolean; first: ViewPointer } | null = null;
+  host: GizmoHost | null = null; cursor = 'move'; /** `shape`, solange die Werkstatt ihn für ihre Teile leiht */ kind: GripKind; readonly grip: Grip; readonly at: T.Vector3; private pull: { part: GripPart; from: Target[]; pivot: Vec3; now: { ref: string; t: Transform }[]; label: string; began: boolean; first: ViewPointer } | null = null;
   constructor(private kit: Kit, kind: GripKind = 'scene', layer = 'gizmo') { this.kind = kind; this.at = new kit.THREE.Vector3(); this.grip = new Grip(kit, () => kit.view.layer(layer), () => this.kind); kit.on('frame', () => this.draw()); }
   get dragging() { return !!this.pull; }
   /** Gedreht wird um die eigenen Achsen nur einzeln; mehrere haben keine gemeinsamen. */ get spaces(): readonly Space[] { return (this.host?.targets().length ?? 0) > 1 ? ['world', 'view'] : ['own', 'world', 'view']; }
@@ -39,7 +39,7 @@ export class Gizmo implements ViewTool, GripSeat {
   move(p: ViewPointer, dragging: boolean) {
     const { grip } = this; if (!dragging || !this.pull) { const h = this.hit(p); if (partId(h) !== partId(grip.hot)) { grip.hot = h; this.kit.window.document.documentElement.style.cursor = h ? 'grab' : ''; } return; }
     const d = this.pull, host = this.host!; if (!d.began) { d.began = true; /* Kopieren heißt: mit Strg losgezogen. Erst unterwegs gedrückt, kehrt Strg das Einrasten um. */ host.begin(d.first.ctrl && (d.part.kind === 'axis' || d.part.kind === 'plane' || d.part.kind === 'free')); d.from = host.targets(); } const r = grip.pull(p); if (!r) return; const one = d.from.length === 1, was = d.from[0]?.t; if (!was) return; let extra = '';
-    if (r.kind === 'turn') { d.now = d.from.map((x) => ({ ref: x.ref, t: this.turn(x, r, one ? null : d.pivot) })); d.label = 'Drehen'; if (one) { const a = 'axis' in r.part ? r.part.axis : 'y', now = d.now[0]!.t.rotation; extra = this.plain(a, 'world', was && d.from[0]!.f) ? `${de.format(now[a])}°` : ''; } }
+    if (r.kind === 'turn') { d.now = d.from.map((x) => ({ ref: x.ref, t: this.turn(x, r, one ? null : d.pivot) })); d.label = 'Drehen'; if (one) { const a = 'axis' in r.part ? r.part.axis : 'y', now = d.now[0]!.t.rotation; extra = Math.abs(was.rotation[a]) > 1e-3 && this.plain(a, 'world', d.from[0]!.f) ? `${de.format(now[a])}°` : ''; } }
     else if (r.kind === 'size') { d.now = d.from.map((x) => ({ ref: x.ref, t: scaled(x.t, r.size, one ? null : d.pivot, x.f) })); d.label = 'Größe ändern'; if (one) extra = de.format(d.now[0]!.t.scale['axis' in r.part ? r.part.axis : 'x']); }
     else { d.now = d.from.map((x) => ({ ref: x.ref, t: moved(x.t, r.by, x.f) })); d.label = 'Verschieben'; if (one) { const f = d.from[0]!.f, q = d.now[0]!.t.position, l = f.move.filter((a) => Math.abs(r.by[a]) > 1e-4); extra = (l.length ? l : f.move.slice(0, 1)).map((a) => `${a.toUpperCase()} ${de.format(q[a])}`).join('  '); } }
     host.live(d.now); grip.say(p, r, extra);

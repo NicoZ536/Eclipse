@@ -1,6 +1,7 @@
 import type { PanelView } from '../core/module';
 import type { Ctx } from '../core/module';
 import { placeName } from '../core/game';
+import { beyond } from '../core/flight';
 import { prefs } from '../core/prefs';
 import type { Kit, Start } from '../game/kit';
 import type { ViewPointer, ViewTool } from '../game/view';
@@ -100,7 +101,7 @@ export class Viewport {
   }
   private moved(k: Kit, p: ViewPointer) {
     const d = this.held, v = k.view; if (d.button < 0) { if (this.space) return; for (const t of v.tools) t.move?.(p, false); return; } let dx = p.x - d.x, dy = p.y - d.y; d.last = p;
-    /* erst ab vier sichtbaren Punkten ist es ein Ziehen; nur diese Schwelle zählt nicht mit, damit nichts springt und schnelle Mäuse keinen Schritt verlieren */ if (!d.moved) { const way = Math.hypot(dx, dy), slack = SLACK * v.unit; if (way < slack) return; d.moved = true; const k = (way - slack) / way; dx *= k; dy *= k; } d.x = p.x; d.y = p.y;
+    /* Erst ab vier sichtbaren Punkten ist es ein Ziehen. Nur diese Schwelle fällt weg, nicht der ganze erste Schritt: Bei schneller Maus ist der groß. */ if (!d.moved) { const over = beyond(dx, dy, SLACK * v.unit); if (!over) return; d.moved = true; [dx, dy] = over; } d.x = p.x; d.y = p.y;
     if (d.tool) { if (d.tool.exact) Object.assign(d.at, { x: p.x, y: p.y }); else { const s = (p.alt ? FINE : 1) * prefs.now.nav.pull; d.at.x += dx * s; d.at.y += dy * s; } d.tool.move?.(this.seen(k, p), true); return; }
     if (d.pan) this.nav.pan(dx, dy); else if (d.turn) this.nav.turn(dx, dy); else if (d.button === 2) this.nav.look(dx, dy);
   }

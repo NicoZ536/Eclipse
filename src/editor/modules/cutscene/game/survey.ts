@@ -6,18 +6,24 @@ import type { P3 } from '../../../../pack/shape/cutscenes';
 import type { Box } from '../simple/plan';
 import { Solid } from './solid';
 
-interface Bones { /** Knochen, Kopf dabei?, Grenzen seiner Punkte in der Ruhelage */ list: { i: number; head: boolean; lo: THREE.Vector3; hi: THREE.Vector3 }[] }
+/** Äußerste Punkte je Knochen in 26 Richtungen, in der Ruhelage. Gedreht ergeben sie knappe Maße; Kästen wüchsen mit jeder Neigung des Kopfs. */
+interface Rim { i: number; points: THREE.Vector3[] }
+interface Bones { body: Rim[]; head: Rim[] }
 const known = new WeakMap<FigureModel, Bones>(), v = new THREE.Vector3(), w = new THREE.Vector3(), m4 = new THREE.Matrix4();
+const DIRS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => new THREE.Vector3(x, y, z)))).filter((d) => d.lengthSq() > 0).map((d) => d.normalize());
 /** Waffen, Umhang und wehendes Haar gehören nicht zum Maß: Sonst machte ein Speer aus jedem Menschen einen Riesen. */
 function bonesOf(m: FigureModel): Bones {
-  let b = known.get(m); if (b) return b; const { rig } = m, n = rig.names.length, chain = new Set(rig.chains.flatMap((c) => Array.from({ length: c.count }, (_, k) => c.first + k))), out: boolean[] = [], head: boolean[] = []; for (let i = 0; i < n; i++) { const p = rig.parent[i]!, name = rig.names[i]!; out[i] = chain.has(i) || /^wpn/.test(name) || (p >= 0 && out[p]!); head[i] = name === 'head' || (p >= 0 && head[p]!); }
-  const g = m.geometry, P = g.getAttribute('position'), S = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'), box = new Map<number, { lo: THREE.Vector3; hi: THREE.Vector3 }>(), end = P.count;
-  for (let k = 0; k < end; k++) { let best = 0, i = 0; for (let c = 0; c < 4; c++) { const x = W.getComponent(k, c); if (x > best) { best = x; i = S.getComponent(k, c); } } if (out[i] ?? true) continue; let x = box.get(i); if (!x) box.set(i, (x = { lo: new THREE.Vector3(1e9, 1e9, 1e9), hi: new THREE.Vector3(-1e9, -1e9, -1e9) })); v.fromBufferAttribute(P, k); x.lo.min(v); x.hi.max(v); }
-  b = { list: [...box].map(([i, x]) => ({ i, head: !!head[i], ...x })) }; known.set(m, b); return b;
+  const had = known.get(m); if (had) return had; const { rig } = m, chain = new Set(rig.chains.flatMap((c) => Array.from({ length: c.count }, (_, k) => c.first + k))), out: boolean[] = [], head: boolean[] = [];
+  rig.names.forEach((name, i) => { const p = rig.parent[i]!; out[i] = chain.has(i) || /^wpn/.test(name) || (p >= 0 && out[p]!); head[i] = name === 'head' || (p >= 0 && head[p]!); });
+  const g = m.geometry, P = g.getAttribute('position'), S = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'), owner = new Int16Array(P.count); for (let k = 0; k < P.count; k++) { let best = 0, i = 0; for (let c = 0; c < 4; c++) { const x = W.getComponent(k, c); if (x > best) { best = x; i = S.getComponent(k, c); } } owner[k] = out[i] ?? true ? -1 : i; }
+  const collect = (fits: (i: number, y: number) => boolean): Rim[] => { const by = new Map<number, { far: number[]; points: THREE.Vector3[] }>(); for (let k = 0; k < P.count; k++) { const i = owner[k]!; if (i < 0 || !fits(i, P.getY(k))) continue; v.fromBufferAttribute(P, k); let x = by.get(i); if (!x) by.set(i, (x = { far: DIRS.map(() => -Infinity), points: DIRS.map(() => new THREE.Vector3()) })); DIRS.forEach((d, n) => { const far = d.dot(v); if (far > x.far[n]!) { x.far[n] = far; x.points[n]!.copy(v); } }); } return [...by].map(([i, x]) => ({ i, points: x.points })); };
+  const body = collect(() => true), at = rig.names.indexOf('head'), high = (l: readonly Rim[]) => Math.max(...l.flatMap((x) => x.points.map((p) => p.y))), H = high(body) - Math.min(...body.flatMap((x) => x.points.map((p) => p.y))), joint = at < 0 ? 0 : rig.pos[at * 3 + 1]!, own = body.find((x) => x.i === at);
+  /* Kragen, Hals und Bart hängen oft am Kopfknochen: Zum Gesicht zählt nur, was über dem Halsgelenk liegt. Ein großes Geweih ist auch nicht das Gesicht, sonst zeigte „Nah“ beim Hirsch das halbe Tier. */
+  const neck = rig.kind === 'biped' ? joint + 0.01 : -Infinity, top = rig.kind === 'quad' && own && high([own]) - joint > H * 0.245 ? joint + H * 0.11 : Infinity; const bones = { body, head: at < 0 ? [] : collect((i, y) => head[i]! && y >= neck && y <= top) }; known.set(m, bones); return bones;
 }
 /** Maße einer Figur in ihrer jetzigen Haltung, im eigenen Rahmen und mit ihrem Maßstab */
 export function sizeOf(f: RiggedFigure): { body: Box; head: Box } {
-  const { S } = f, k = f.root.scale.y || 1, rest = f.model.rig.pos, all = new THREE.Box3(), top = new THREE.Box3(); for (const b of bonesOf(f.model).list) { const q = S.q[b.i]!, p = S.p[b.i]!, s = S.s[b.i] ?? 1; for (let c = 0; c < 8; c++) { v.set(c & 1 ? b.hi.x : b.lo.x, c & 2 ? b.hi.y : b.lo.y, c & 4 ? b.hi.z : b.lo.z); v.set(v.x - rest[b.i * 3]!, v.y - rest[b.i * 3 + 1]!, v.z - rest[b.i * 3 + 2]!).multiplyScalar(s).applyQuaternion(q).add(p).multiplyScalar(k); all.expandByPoint(v); if (b.head) top.expandByPoint(v); } }
+  const { S } = f, k = f.root.scale.y || 1, rest = f.model.rig.pos, { body, head } = bonesOf(f.model), all = new THREE.Box3(), top = new THREE.Box3(), put = (l: readonly Rim[], b: THREE.Box3) => { for (const { i, points } of l) { const q = S.q[i]!, p = S.p[i]!, s = S.s[i] ?? 1; for (const x of points) b.expandByPoint(v.set(x.x - rest[i * 3]!, x.y - rest[i * 3 + 1]!, x.z - rest[i * 3 + 2]!).multiplyScalar(s).applyQuaternion(q).add(p).multiplyScalar(k)); } }; put(body, all); put(head, top);
   if (all.isEmpty()) all.set(w.set(-0.3, 0, -0.3), v.set(0.3, f.model.height * k, 0.3)); if (top.isEmpty()) { top.copy(all); top.min.y = all.max.y - (all.max.y - all.min.y) * 0.25; } return { body: boxOf(all), head: boxOf(top) };
 }
 const boxOf = (b: THREE.Box3): Box => ({ lo: b.min.toArray().map(r) as P3, hi: b.max.toArray().map(r) as P3 }), r = (x: number) => Math.round(x * 1000) / 1000;

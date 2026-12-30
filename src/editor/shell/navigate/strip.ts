@@ -5,10 +5,10 @@ import { h } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { LINE, type MenuItem, openMenu } from '../../ui/menu';
 
-/** Einstellungen der Anfasser je Art. Die Szene behält ihre eigenen (Menü Ansicht › Einrasten), alle anderen stehen in den Vorlieben. */
-export function rulesOf(kind: GripKind): GripRules { if (kind === 'scene') return { space: options.space, snap: options.snap, grid: options.grid, turn: options.turn, scale: options.scale }; const n = prefs.now.nav; return { space: n.space[kind], snap: n.snap, grid: n.grid[kind], turn: n.turn, scale: options.scale }; }
+/** Einstellungen der Anfasser je Art. Szene und Werkstatt teilen sich ihre eigenen (Menü Ansicht › Einrasten; die Werkstatt stellt sie beim Öffnen feiner und gibt sie danach zurück), alle anderen stehen in den Vorlieben. */
+export function rulesOf(kind: GripKind): GripRules { if (kind === 'scene' || kind === 'shape') return { space: options.space, snap: options.snap, grid: options.grid, turn: options.turn, scale: options.scale }; const n = prefs.now.nav; return { space: n.space[kind], snap: n.snap, grid: n.grid[kind], turn: n.turn, scale: options.scale }; }
 export function setRules(kind: GripKind, p: Partial<GripRules>): void {
-  if (kind === 'scene') { setOptions(p); return; } const n = prefs.now.nav; prefs.nav({ ...(p.space ? { space: { ...n.space, [kind]: p.space } } : {}), ...(p.grid ? { grid: { ...n.grid, [kind]: p.grid } } : {}), ...(p.turn ? { turn: p.turn } : {}), ...(p.snap === undefined ? {} : { snap: p.snap }) });
+  if (kind === 'scene' || kind === 'shape') { setOptions(p); return; } const n = prefs.now.nav; prefs.nav({ ...(p.space ? { space: { ...n.space, [kind]: p.space } } : {}), ...(p.grid ? { grid: { ...n.grid, [kind]: p.grid } } : {}), ...(p.turn ? { turn: p.turn } : {}), ...(p.snap === undefined ? {} : { snap: p.snap }) });
 }
 const NAME: Record<Space, [string, string]> = { own: ['Eigene', 'Achsen des Gewählten: vorn bleibt vorn, auch wenn es gedreht ist'], world: ['Welt', 'Achsen der Welt: immer gleich ausgerichtet'], view: ['Blick', 'Achsen des Blicks: rechts, hoch und zur Kamera hin'] };
 const GRID: Record<GripKind, number[]> = { scene: [0.05, 0.1, 0.25, 0.5, 1, 2, 4], bone: [0.005, 0.01, 0.02, 0.05, 0.1], film: [0.05, 0.1, 0.25, 0.5, 1], shape: [0.01, 0.05, 0.1, 0.25, 0.5, 1] }, de = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 });

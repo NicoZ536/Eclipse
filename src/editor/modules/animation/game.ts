@@ -23,7 +23,7 @@ import { Abilities, Classes, Companions, Enemies, Summons } from '../../../sim/r
 import { WEAPON_NAME } from '../../../ui/core/format';
 import type { Kit } from '../../game/kit';
 import { type Frame, Handles, type Tool } from './game/handles';
-import { CLIPS, GESTURES, SCENES, boneName } from './game/names';
+import { CLIPS, GESTURES, SCENES, boneName } from './names';
 import { folkLabel } from '../assets/labels';
 import { Stage } from './game/stage';
 import { type Mix, type Source, blend } from './game/blend';

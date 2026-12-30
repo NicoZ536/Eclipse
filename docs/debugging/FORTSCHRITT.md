@@ -50,9 +50,9 @@ Sechs Sessions, die am Bau nicht beteiligt waren, prüfen jede Zeile des Auftrag
 
 | Paket | Aufgabe | Stand |
 |---|---|---|
-| F1 | Rahmen, Bilderleiste, Ansicht „Genau“ aufräumen | in Arbeit |
-| F2 | Kamera und Figuren im Bild | in Arbeit |
-| F3 | Neuer Film, Text, Klang, Stimmung | in Arbeit |
+| F1 | Rahmen, Bilderleiste, Ansicht „Genau“ aufräumen | übernommen, Browserlauf und Bilder geprüft |
+| F2 | Kamera und Figuren im Bild | übernommen, Browserlauf und Bilder geprüft |
+| F3 | Neuer Film, Text, Klang, Stimmung | übernommen, Browserlauf und Bilder geprüft |
 
 Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 
@@ -63,7 +63,7 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | Ziehen | Anfasser folgen der Maus, Alt zieht zehnmal feiner, der Griff des Gewählten geht vor | fertig |
 | G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | in Arbeit |
 | G2 | Figuren im Film einzeln animieren | in Arbeit |
-| G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | in Arbeit |
+| G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | übernommen, Browserlauf und Bilder geprüft |
 | G4 | Objektwerkstatt | in Arbeit |
 | G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
 | G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen | in Arbeit |

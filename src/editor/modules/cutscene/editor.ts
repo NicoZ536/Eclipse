@@ -11,11 +11,11 @@ import { plain, propLabel } from '../assets/labels';
 import { type Hub, hubOf } from '../audio/hub';
 import { soundLabel } from '../audio/choose';
 import * as M from './model';
-import { keep } from './simple/frame';
-import { CLIPS, GESTURES } from '../animation/game/names';
+import { CLIPS, GESTURES } from '../animation/names';
 import { Desk } from './pose/desk';
 import { shift } from './simple/deeds';
 import { follow } from './simple/plan';
+import { keep } from './simple/frame';
 
 /** Zustand und Handlungen des Cutscene Editors; Fenster und Befehle greifen beide hierauf zu. */
 export class Editor {
@@ -64,7 +64,7 @@ export class Editor {
     try { await Promise.resolve(); for (const c of cuts) await this.part?.measure(c); if (this.id !== id) return; const p = this.part!; this.section.edit(`${this.name(id)}: ${label}`, (d) => { const r = structuredClone(this.now()); follow(r, old, (c) => (cuts.includes(c.id) ? p.take(c.id) : null)); const had = d.films[id], next: FilmDoc = { ...(had ?? { reel: {} }), reel: diff(this.base, r) }; if (!M.isEmpty(next)) d.films[id] = next; }, `${id}/${merge}`); } catch { /* Film inzwischen geschlossen: Die Kamera bleibt, wo sie war */ }
   }
   newId = () => `${OWN}${Date.now().toString(36)}${(this.count++).toString(36)}`;
-  private put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
+  /** Legt einen fertigen eigenen Film ins Projekt; liefert seine Kennung */ put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
   async create(name: string, ground: string) { await this.open(this.put({ own: true, name, reel: M.starter(ground, this.newId) }, `Film „${name}“ anlegen`)); }
   async duplicate(id = this.id) { if (!id) throw new Error('Wähle links einen Film.'); const base = isOwn(id) ? null : await this.need().load(id), r = merge(base, this.section.data.films[id]); if (!r) return; await this.open(this.put({ own: true, name: `${this.name(id)} (Kopie)`, reel: M.duplicate(r, this.newId) }, `${this.name(id)}: verdoppeln`)); }
   rename(name: string, id = this.id) { const s = name.trim(); if (!id || !s || s === this.name(id)) return; this.section.edit(`Film umbenennen`, (d) => { if (s === this.info(id)?.name && d.films[id] && !d.films[id]!.own) { delete d.films[id]!.name; if (M.isEmpty(d.films[id]!)) delete d.films[id]; return; } (d.films[id] ??= { reel: {} }).name = s; }); }

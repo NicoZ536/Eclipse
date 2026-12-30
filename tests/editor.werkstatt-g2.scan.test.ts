@@ -7,7 +7,7 @@ import { makeDeck } from '../src/film/deck';
 import { FILM_PARTS } from '../src/film/late';
 import { SCRIPTS } from '../src/film/script';
 import * as P from '../src/editor/modules/cutscene/pose/model';
-import { scanFilm } from '../src/editor/modules/cutscene/pose/scan';
+import { scanFilm } from '../src/editor/modules/cutscene/game/scan';
 import { Motion } from '../src/pack/motion/clips';
 import { Reels } from '../src/pack/motion/reels';
 import { partsOf } from '../src/pack/motion/troupe';
