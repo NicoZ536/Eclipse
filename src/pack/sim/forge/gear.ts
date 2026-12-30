@@ -1,3 +1,4 @@
+import { TOKENS } from '../../scripting/nodes/kampf';
 import type { AbilityDef, ClassDef } from '../../../contracts/defs';
 import { CLASS_WEAPONS, RARITY_COLOR, RARITY_NAME, type ClassId, type Rarity, type WeaponType, WEAPON_KIN, weaponKin } from '../../../contracts/ids';
 import type { AffixStat, ItemSlotType } from '../../../contracts/meta';
@@ -51,6 +52,7 @@ export default { shape, mount({ registry: r }) {
       for (const [id, c] of Object.entries(d.traits)) { const i = TRAITS.findIndex((x) => x.id === id); if (i < 0 && !id.startsWith('x_')) continue; const { effects, ...rest } = c, was = TRAITS[i], t = { ...(was?.element ? { element: was.element } : {}), ...(was?.classes ? { classes: was.classes } : {}), ...rest, id } as TraitDef; place(TRAITS, i, t); index(traitIndex as Map<string, TraitDef>, id, t); link(id, effects); }
       for (const [id, c] of Object.entries(d.affixes)) { const i = AFFIXES.findIndex((x) => x.stat === id); if (i < 0 && !id.startsWith('x_')) continue; const { effects, ...rest } = c, a = { ...rest, stat: id as AffixStat } as AffixDef; place(AFFIXES, i, a); index(affixIndex as Map<string, AffixDef>, id, a); if (i < 0) { swaps.add(r.Effects, id, bundle(id, effects ?? [])); index(AFFIX_EFFECTS, id, c.format === 'percent' ? 100 : 1); } }
       for (const [id, c] of Object.entries(d.specials)) { const i = SPECIALS.findIndex((x) => x.id === id), a = r.Abilities.find(c.ability); if (!a || (i < 0 && !id.startsWith('x_'))) continue; if (c.ability !== id) { const own: AbilityDef = { ...a, id, slot: 'special', name: c.name, desc: c.desc, icon: c.icon, like: a.like ?? a.id, energy: 0 }; if (r.Abilities.find(id)) swaps.put(r.Abilities, id, own); else swaps.add(r.Abilities, id, own); } place(SPECIALS, i, { ...(SPECIALS[i] ?? {}), id, name: c.name, desc: c.desc, icon: c.icon, level: c.level, cost: c.cost } as SpecialDef); }
+      for (const [id, c] of Object.entries(d.tokens)) index(TOKENS, id, c.name);
       for (const [k, c] of Object.entries(d.rarities)) { const id = k as Rarity, def = RARITY_DEF[id]; if (c.name) swaps.set(RARITY_NAME, id, c.name); if (c.color) swaps.set(RARITY_COLOR, id, c.color); for (const f of ['weight', 'affixes', 'quality', 'base', 'minLevel'] as const) if (c[f] !== undefined) swaps.set(def, f, c[f] as never); }
   }
 }, verify(d, { registry: r }) {
