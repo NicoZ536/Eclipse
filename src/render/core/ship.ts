@@ -29,7 +29,7 @@ export function partsOf(g: THREE.BufferGeometry, known: Set<object> = new Set())
 function gather(root: THREE.Object3D, near: (o: THREE.Object3D) => boolean): Part[] {
   const known = new Set<object>(), first: Part[] = [], rest: Part[] = [];
   root.traverse((o) => {
-    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry) return; const to = near(o) ? first : rest; to.push(...partsOf(g, known));
+    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry || !(o.layers.mask & 1) /* wird nie selbst gezeichnet, etwa ein Muster, dessen Netz im Stapel liegt */) return; const to = near(o) ? first : rest; to.push(...partsOf(g, known));
     for (const a of [m.instanceMatrix, m.instanceColor]) if (a && m.isInstancedMesh && !known.has(a)) { known.add(a); to.push({ kind: 'field', what: a, bytes: a.array.byteLength }); }
     if ((o as THREE.BatchedMesh).isBatchedMesh) { const b = o as unknown as Batch; for (const t of [b._matricesTexture, b._indirectTexture, b._colorsTexture]) if (t && !known.has(t)) { known.add(t); to.push({ kind: 'texture', what: t, bytes: (t.image as { data?: ArrayBufferView } | null)?.data?.byteLength ?? 0 }); } }
   });
