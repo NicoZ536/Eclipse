@@ -10,3 +10,5 @@
 .te-report{display:flex;flex-direction:column;border:0;background:none;padding:5px 10px;text-align:left;cursor:pointer}.te-report:hover{background:var(--hover)}.te-report.on{background:var(--gold-soft)}.te-report small{color:var(--dim)}.te-compare{max-width:360px;margin-bottom:8px}.te-more{display:block;color:var(--dim)}
 .te-sums{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0 10px}.te-sums div{display:flex;flex-direction:column}.te-sums b{font-size:18px;font-variant-numeric:tabular-nums}.te-sums small{color:var(--dim)}.te-odd{color:var(--dim);overflow-wrap:anywhere}.te-fields{padding:6px 0}.te-fields .ed-field{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.te-start{position:sticky;bottom:0;padding:6px 12px 10px;background:var(--panel)}
 @container (max-width:520px){.te-page{flex-direction:column}.te-page[hidden]{display:none}.te-side{flex:0 1 42%;width:100%;border-right:0;border-bottom:1px solid var(--line)}.te-speed{display:none}.te-tab{padding:3px 7px}}
+
+.te-many,.te-against{margin-bottom:14px}.te-many h3{margin:12px 0 4px;font-size:1em}.te-detail .ed-table td{vertical-align:top}

@@ -7,7 +7,7 @@ import type { Kit } from '../../game/kit';
 import { GpuTimer } from './game/gpu';
 import { Probe } from './game/probe';
 import { type DrawCall, SceneScan, type SceneReport } from './game/scene';
-import { COLUMNS, type ColumnKey, type CounterKey, DEFAULT_LIMITS, type FrameFacts, type Frames, GAP_MAX, type Hitch, type Limits, NO_FACTS, type Recording, SECTIONS, SECTION_INDEX, type SpanRow, type Summary, explain, isHitch, quantile, summarize } from './stats';
+import { HeapSense, COLUMNS, type ColumnKey, type CounterKey, DEFAULT_LIMITS, type FrameFacts, type Frames, GAP_MAX, type Hitch, type Limits, NO_FACTS, type Recording, SECTIONS, SECTION_INDEX, type SpanRow, type Summary, explain, isHitch, quantile, summarize } from './stats';
 
 /** So viele Bilder reicht der Mitschnitt zurück (zwei Minuten bei 60 Bildern) */ const KEEP = 7200, /** längste Aufnahme */ MAX_FRAMES = 36_000, /** Speicher und Objektzahl nur alle so viele Bilder: Schon die Abfrage kostet */ SELDOM = 20, /** Verläufe, die für den Mitschnitt aufgehoben werden */ SPAN_KEEP = 400;
 const F = Object.fromEntries(COLUMNS.map((k, i) => [k, i])) as Record<ColumnKey, number>;
@@ -28,7 +28,7 @@ export interface ProfilerPart {
   /** Kennwerte der letzten Sekunden */ summary(seconds?: number): Summary;
   /** Aufnahme */ start(name?: string): void; stop(): Recording; readonly recording: { seconds: number; frames: number } | null;
   /** Merkt einen Zeitpunkt in Mitschnitt und Aufnahme vor */ mark(text: string): void;
-  detail(i: number): FrameDetail | null; /** Grafikzeit: Messung möglich? */ readonly gpu: { supported: boolean; why: string; /** Ersatz: Zeit, bis die Karte mit einem Bild fertig war, auf etwa 4 ms genau */ fence: number };
+  detail(i: number): FrameDetail | null; /** Grafikzeit: Messung möglich? */ readonly gpu: { supported: boolean; why: string; /** Ersatz: Zeit, bis die Karte mit einem Bild fertig war, auf etwa 4 ms genau */ fence: number }; /** JS-Speicher: Gibt der Browser laufende Werte heraus? `why` sagt, warum nicht */ readonly heap: { live: boolean; why: string };
   /** Untersucht das nächste gezeichnete Bild Aufruf für Aufruf */ capture(): Promise<SceneReport>; readonly scan: SceneScan;
   tiers(o: TierOptions): Promise<TierRow[]>; cancel(): void; readonly testing: boolean; setup(): Recording['setup']; device(): Recording['device'];
   /** Zeit (ms), die der äußere Editor seit dem letzten Abholen brauchte; setzt der äußere Teil */ outside: (() => number) | null;
@@ -87,15 +87,15 @@ export default (kit: Kit): ProfilerPart => {
   const begin = () => {
     const now = performance.now(); if (start) close(now); start = now; started = true; frameNo = store.end; row.fill(0); for (const k of ['gpu', 'gpuShadow', 'gpuDraw', 'gpuPost'] as const) put(k, NaN); facts = NO_FACTS(); lapped = false; rebind(); probe.begin(now); if (!zero) zero = now;
   };
-  let carry = { objects: NaN, heap: NaN };
+  let carry = { objects: NaN, heap: NaN }; const memory = new HeapSense();
   /** Zähler am Ende des Bildes, noch ehe der Editor sein Ereignis bekommt */
   const measure = () => {
     probe.enter(SECTION_INDEX.editor, 'Profiler'); const w = kit.world ?? kit.app.session, s = w?.state, mem = gl.info.memory, programs = gl.info.programs?.length ?? 0; timer.poll();
     put('textures', mem.textures); put('geometries', mem.geometries); put('programs', programs); if (seen.programs) { facts.programs = programs - seen.programs; facts.textures = mem.textures - seen.textures; facts.geometries = mem.geometries - seen.geometries; } Object.assign(seen, { programs, textures: mem.textures, geometries: mem.geometries });
     let foes = 0; if (s) for (const a of s.actors) if (a.team === 'foes' && !a.dead) foes++; put('actors', s?.actors.length ?? 0); put('foes', foes); put('things', s?.interactables.length ?? 0); put('shots', s?.projectiles.length ?? 0); put('zones', s?.zones.length ?? 0);
     const figs = kit.parts.stage.figs; if (figs.size !== figures.size || [...figs.keys()].some((k) => !figures.has(k))) { if (figures.size) for (const [id, f] of figs) if (!figures.has(id)) facts.figures.push(s?.actors.find((a) => a.id === id)?.name ?? f.who ?? 'Figur'); figures = new Set(figs.keys()); }
-    const a = kit.audio as unknown as { player?: { active: readonly unknown[] }; loops?: { active: number } }; put('voices', a.player?.active.length ?? 0); put('loops', a.loops?.active ?? 0); put('particles', particles());
-    if (frameNo % SELDOM === 0 || Number.isNaN(carry.objects)) { let n = 0; kit.parts.scene.traverse(() => { n++; }); carry.objects = n; const heap = ((kit.window.performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? NaN) / 1048576; if (heap < seen.heap - 2) facts.freed = seen.heap - heap; seen.heap = carry.heap = heap; } put('objects', carry.objects); put('heap', carry.heap);
+    const a = kit.audio as unknown as { player?: { active: readonly unknown[] }; utter?: { active: boolean } | null; loops?: { active: number }; decks?: Record<string, { decks?: { file: string; held: boolean; track: { paused: boolean; ended: boolean } | null; el: { paused: boolean; ended: boolean } }[] } | undefined> }; /* Einzelklänge und der Laut einer Person */ put('voices', (a.player?.active.length ?? 0) + (a.utter?.active ? 1 : 0)); let tracks = 0; for (const k in a.decks) for (const d of a.decks[k]?.decks ?? []) { const p = d.track ?? d.el; if (d.file && !d.held && !p.paused && !p.ended) tracks++; } put('tracks', tracks); put('loops', a.loops?.active ?? 0); put('particles', particles());
+    if (frameNo % SELDOM === 0 || Number.isNaN(carry.objects)) { let n = 0; kit.parts.scene.traverse(() => { n++; }); carry.objects = n; const heap = memory.read(((kit.window.performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? NaN) / 1048576); if (heap < seen.heap - 2) facts.freed = seen.heap - heap; seen.heap = carry.heap = heap; } put('objects', carry.objects); put('heap', carry.heap);
     let net = NaN; try { net = kit.part<{ rate?: number }>('network').rate ?? NaN; } catch { /* Prüfstand fehlt */ } put('net', net); fenced?.after(performance.now()); scan.tick(performance.now()); if (shot?.phase === 'gpu' && performance.now() > shot.until) finishShot(); probe.leave();
   };
   /** lebende Teilchen der Effekte: Jeder Eintrag trägt Beginn und Dauer */
@@ -135,6 +135,7 @@ export default (kit: Kit): ProfilerPart => {
       return { app: 'eclipse-profil', v: 1, id: '', name: r.name || `${r.place}, ${new Date(r.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`, at: r.at, place: r.place, start: r.start, seconds: Math.round(r.cols[F.gap]!.reduce((a, b) => a + b, 0)) / 1000, device: part.device(), setup: part.setup(), limits: { ...part.limits }, keys: [...COLUMNS], frames, hitches: r.hitches.map((h) => ({ ...h, t: h.t - shift })), spans: Object.fromEntries(Object.entries(r.spans).map(([k, l]) => [k, l.map((s): SpanRow => [s[0], Math.round(s[1] * 1000) / 1000, Math.round(s[2] * 1000) / 1000, s[3], s[4]])])), notes: r.notes.map((x) => ({ ...x, t: x.t - shift })) };
     },
     mark: note, get gpu() { return { supported: timer.supported, why: timer.why, fence }; },
+    get heap() { return { live: memory.live, why: memory.why }; },
     detail(i) { if (i < store.first || i >= store.end) return null; return { i, row: Object.fromEntries(COLUMNS.map((k) => [k, store.get(k, i)])) as Record<ColumnKey, number>, spans: spans.get(i) ?? null, hitch: hitches.find((h) => h.i === i) ?? null }; },
     capture() { if (shot) return Promise.reject(new Error('Es wird schon ein Bild untersucht.')); const off = part.watch(); return new Promise<SceneReport>((ok, no) => { const over = setTimeout(() => { if (shot?.phase === 'wait') { shot = null; no(new Error('Es wird gerade nichts gezeichnet. Ist das Spiel sichtbar?')); } }, 4000); shot = { calls: [], stage: 1, done: (r) => { clearTimeout(over); ok(r); }, fail: (e) => { clearTimeout(over); no(e); }, phase: 'wait', frame: -1, until: 0 }; }).finally(off); },
     async tiers(o) {

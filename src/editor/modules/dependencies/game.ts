@@ -20,7 +20,7 @@ import type { Edge, Thing } from './graph';
 
 export interface DependenciesPart { /** Alles, was das Spiel selbst mitbringt */ graph(): { things: Thing[]; edges: Edge[] }; /** Verweise eines Skripts */ script(s: Script): { to: string; what: string }[]; /** spielt einen Klang oder ein Stück vor */ listen(key: string): Promise<void> }
 const CLASS: Record<string, string> = { guardian: 'Wächter', shade: 'Schattenläufer', arcanist: 'Arkanist', soulcaller: 'Seelenrufer' }, SLOT: Record<string, string> = { light: 'leichter Angriff', heavy: 'schwerer Angriff', active: 'Fähigkeit', ultimate: 'Ultimative', enemy: 'Gegner', companion: 'Begleiter', special: 'Gegenstand' };
-const OF_LIST: Partial<Record<ListId, string>> = { enemies: 'Enemies', statuses: 'Statuses', regions: 'Regions', sounds: 'Sounds', music: 'Music', speakers: 'Npcs', elites: 'Elites' };
+const OF_LIST: Partial<Record<ListId, string>> = { enemies: 'Enemies', statuses: 'Statuses', regions: 'Regions', sounds: 'Sounds', music: 'Music', speakers: 'Npcs', elites: 'Elites', abilities: 'Abilities' };
 /** Zuordnungen, über die sich keine Änderung fortpflanzt */ const LOOSE = new Set(['nur für', 'gehört zu', 'erst nach', 'setzt voraus', 'Fundort', 'lässt fallen']);
 
 export default (kit: Kit): DependenciesPart => {

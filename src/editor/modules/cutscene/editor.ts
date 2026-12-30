@@ -7,14 +7,20 @@ import type { Section } from '../../core/project';
 import type { Ref } from '../../ui/timemath';
 import type { AnimPart } from '../animation/game';
 import type { CutPart, FilmInfo } from './game';
+import { plain, propLabel } from '../assets/labels';
+import { type Hub, hubOf } from '../audio/hub';
+import { soundLabel } from '../audio/choose';
 import * as M from './model';
 
 /** Zustand und Handlungen des Cutscene Editors; Fenster und Befehle greifen beide hierauf zu. */
 export class Editor {
   readonly bus = new Bus<{ /** Film, Auswahl oder Liste geändert */ change: void; time: void; pick: void }>(); readonly section: Section<CutsceneData>;
-  id: string | null = null; /** Original des offenen Films; null bei eigenen */ private base: Reel | null = null; private draft: Reel | null = null; private before: Reel | null = null; keys: Ref[] = []; private wired: CutPart | null = null; private memo: { doc: FilmDoc | undefined; reel: Reel | null } | null = null; private count = 0; busy = ''; /** Handgriffe des Fensters, die auch als Befehl gelten */ view: { tool(t: 'rot' | 'pos'): void; look(): void; key(): void; newFilm(): void; addCut(): void; format(f: 'wide' | 'tall'): void; run(id: string): void } | null = null;
+  id: string | null = null; /** zuletzt offener Film, um dort weiterzumachen */ last: string | null = null; /** Original des offenen Films; null bei eigenen */ private base: Reel | null = null; private draft: Reel | null = null; private before: Reel | null = null; keys: Ref[] = []; private wired: CutPart | null = null; private memo: { doc: FilmDoc | undefined; reel: Reel | null } | null = null; private count = 0; busy = ''; /** Handgriffe des Fensters, die auch als Befehl gelten */ view: { tool(t: 'rot' | 'pos'): void; look(): void; key(): void; newFilm(): void; addCut(): void; format(f: 'wide' | 'tall'): void; run(id: string): void } | null = null;
+  /** Klangverzeichnis, geteilt mit dem Fenster Audio */ readonly hub: Hub;
   constructor(readonly ctx: Ctx) {
+    this.hub = hubOf(ctx); this.hub.bus.on('rows', () => { if (this.id) this.bus.emit('change', undefined); });
     this.section = ctx.project.section(shape); this.section.watch(() => { this.draft = this.before = null; this.memo = null; if (this.id && isOwn(this.id) && !this.section.data.films[this.id]) this.close(); else this.sync(); }); ctx.project.bus.on('section', (e) => { if (e.id === 'clips' && this.id) this.sync(); });
+    /* „Spielen“ zeigt das Spiel: Die Filmvorschau macht den Platz frei, der Film bleibt im Projekt */ ctx.game.bus.on('mode', (m) => { if (m === 'play' && this.id) { this.last = this.id; this.close(); } });
     ctx.game.bus.on('gone', () => { this.wired = null; this.id = null; this.base = this.draft = this.before = null; this.memo = null; this.busy = ''; this.bus.emit('change', undefined); });
   }
   /** Clips des Animation Editors; der Abschnitt gehört ihm */ get clips(): Readonly<ClipData['clips']> { return this.ctx.project.ids.includes('clips') ? this.ctx.project.raw<ClipData>('clips').clips : {}; }
@@ -27,7 +33,8 @@ export class Editor {
   get t() { return this.part?.t ?? 0; } get playing() { return !!this.part?.playing; }
   name(id = this.id): string { if (!id) return ''; return this.section.data.films[id]?.name ?? this.part?.films().find((f) => f.id === id)?.name ?? id; }
   info(id: string): FilmInfo | undefined { return this.part?.films().find((f) => f.id === id); }
-  get names(): M.Names { const p = this.part; return { set: (x) => p?.setName(x) ?? x, mood: (x) => p?.moods().find((m) => m.id === x)?.name ?? x, drift: (x) => p?.drifts().find((d) => d.id === x)?.name ?? x, move: (r, a) => [a.move ? this.moveName(r, a.move) : '', a.clip ? this.clips[a.clip]?.name ?? 'Clip fehlt' : ''].filter(Boolean).join(' + ') || 'Stehen' }; }
+  get names(): M.Names { const p = this.part; return { set: (x) => p?.setName(x) ?? x, mood: (x) => p?.moods().find((m) => m.id === x)?.name ?? x, drift: (x) => p?.drifts().find((d) => d.id === x)?.name ?? x, sound: (use, x) => soundLabel(this.hub, use, x), move: (r, a) => [a.move ? this.moveName(r, a.move) : '', a.clip ? this.clips[a.clip]?.name ?? 'Clip fehlt' : ''].filter(Boolean).join(' + ') || 'Stehen' }; }
+  /** Deutscher Name eines Kulissenteils */ propName(id: string): string { return propLabel(id) ?? plain(id); }
   /** Figur hinter einer Rolle */ figure(r: RoleDoc): string { if (r.kind === 'part') return this.part?.parts().find((p) => p.ref === r.ref)?.figure ?? ''; return r.ref === 'hero' ? 'guardian' : r.ref === 'mate' ? 'c_arcanist' : r.ref; }
   moves(r: RoleDoc): { value: string; label: string }[] { try { return (this.anim.moves(this.figure(r)) ?? []).filter((m) => !['walk', 'run', 'sprint'].includes(m.key)).map((m) => ({ value: m.key, label: m.name })); } catch { return []; } } private moveName(r: RoleDoc, m: string) { return this.moves(r).find((x) => x.value === m)?.label ?? m; }
 
@@ -48,7 +55,7 @@ export class Editor {
   newId = () => `${OWN}${Date.now().toString(36)}${(this.count++).toString(36)}`;
   private put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
   async create(name: string, ground: string) { await this.open(this.put({ own: true, name, reel: M.starter(ground, this.newId) }, `Film „${name}“ anlegen`)); }
-  async duplicate(id = this.id) { if (!id) throw new Error('Wähle links einen Film.'); const base = isOwn(id) ? null : await this.need().load(id), r = merge(base, this.section.data.films[id]); if (!r) return; await this.open(this.put({ own: true, name: `${this.name(id)} (Kopie)`, reel: M.duplicate(r, this.newId) }, `${this.name(id)}: duplizieren`)); }
+  async duplicate(id = this.id) { if (!id) throw new Error('Wähle links einen Film.'); const base = isOwn(id) ? null : await this.need().load(id), r = merge(base, this.section.data.films[id]); if (!r) return; await this.open(this.put({ own: true, name: `${this.name(id)} (Kopie)`, reel: M.duplicate(r, this.newId) }, `${this.name(id)}: verdoppeln`)); }
   rename(name: string, id = this.id) { const s = name.trim(); if (!id || !s || s === this.name(id)) return; this.section.edit(`Film umbenennen`, (d) => { if (s === this.info(id)?.name && d.films[id] && !d.films[id]!.own) { delete d.films[id]!.name; if (M.isEmpty(d.films[id]!)) delete d.films[id]; return; } (d.films[id] ??= { reel: {} }).name = s; }); }
   /** Eigene Filme löschen, veränderte zurücksetzen */ remove(id = this.id) { if (!id || !this.section.data.films[id]) throw new Error('Dieser Film ist unverändert.'); const own = isOwn(id), name = this.name(id); this.section.edit(own ? `Film „${name}“ löschen` : `${name}: zurücksetzen`, (d) => { delete d.films[id]; }); }
   use(u: UseDoc) { const id = this.id; if (!id || !isOwn(id)) throw new Error('Filme des Spiels laufen an ihrer Stelle. Dupliziere ihn für einen eigenen Auslöser.'); if (u.on === 'replace') for (const [k, d] of Object.entries(this.section.data.films)) if (k !== id && d.use?.on === 'replace' && d.use.film === u.film) throw new Error(`„${this.name(k)}“ läuft schon statt dieses Films.`); this.section.edit(`${this.name()}: Einsatz ändern`, (d) => { d.films[id]!.use = u; }, `${id}/use`); }

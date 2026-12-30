@@ -5,8 +5,16 @@ export type Value = number | string | boolean | null | Value[] | { [k: string]: 
 export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** Gilt nur in seinem Werkzeug oder Fenster (`when`): Sein Kürzel geht dann allen übrigen vor und zählt nicht als doppelt belegt. */ local?: boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
 export class CommandFault extends Error { constructor(message: string, readonly at = 0) { super(message); this.name = 'CommandFault'; } }
 
+/**
+ * Befehle, die eine Aufzeichnung oder Prüfung auslösen darf. Beide kommen auch als fremde Datei: Sie sollen die laufende Szene steuern, aber weder Gespeichertes ersetzen
+ * oder löschen noch Dateien ausgeben, Fenster umbauen oder den Editor verlassen. Kurzbefehle prüft die Konsole Zeile für Zeile, darum ist ihr Sammelname hier gesperrt.
+ */
+const NEVER_FROM_FILE = /^(editor|window|settings|layer|help|kurz|tests|save\.(?!(check|compare|list)$)|project\.(?!startScene$)|state\.(?!(restore|quickLoad|compare|list|checksum)$)|map\.(?!start$)|recorder\.(?!list$)|assets\.(import|library)$|profiler\.export|console\.(clear|toggleMacro)$)/;
+export const safeFromFile = (id: string): boolean => !NEVER_FROM_FILE.test(id);
+
 export class Commands {
   private map = new Map<string, Command>(); /** mitlesen: Konsole, Aufzeichnung */ readonly heard = new Set<(id: string, args: readonly unknown[], result: unknown, error: Error | null) => void>();
+  /** Was fehlt, damit der Befehl geht? Setzt der Rahmen, der Szene und Auswahl kennt */ why: (c: Command) => string = () => '';
   add(...list: Command[]): () => void { for (const c of list) { if (!/^[a-z][\w-]*(\.[a-zA-Z][\w-]*)+$/.test(c.id)) throw new Error(`Unzulässiger Befehlsname „${c.id}“`); if (this.map.has(c.id)) throw new Error(`Der Befehl „${c.id}“ ist schon vergeben.`); this.map.set(c.id, c); } return () => { for (const c of list) this.map.delete(c.id); }; }
   get(id: string) { return this.map.get(id); }
   get all(): Command[] { return [...this.map.values()].sort((a, b) => a.id.localeCompare(b.id)); }
@@ -22,7 +30,7 @@ export class Commands {
   }
   async run(id: string, ...args: unknown[]): Promise<unknown> {
     const c = this.map.get(id); let result: unknown, error: Error | null = null;
-    try { if (!c) throw new CommandFault(`Den Befehl „${id}“ gibt es nicht.`); if (c.when && !c.when()) throw new CommandFault(`${c.title} ist gerade nicht möglich.`); result = await (c.run as (...a: unknown[]) => unknown)(...this.check(c, args)); return result; }
+    try { if (!c) throw new CommandFault(`Den Befehl „${id}“ gibt es nicht.`); if (c.when && !c.when()) throw new CommandFault(`${c.title} ist gerade nicht möglich.${this.why(c)}`); result = await (c.run as (...a: unknown[]) => unknown)(...this.check(c, args)); return result; }
     catch (e) { error = e instanceof Error ? e : new Error(String(e)); throw error; } finally { for (const f of this.heard) f(id, args, result, error); }
   }
   /** Liest eine Zeile der Form `name(wert, …)` oder `name wert …` und führt sie aus. */

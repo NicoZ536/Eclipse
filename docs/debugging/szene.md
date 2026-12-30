@@ -6,9 +6,9 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 
 | Was | Wie |
 |---|---|
-| Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, T alles zugleich; auch in der Leiste links |
+| Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, Y alles zugleich; auch in der Leiste links |
 | Weitere Werkzeuge | links in Gruppen (Hilfen, Welt, Figuren, Aussehen); das Schild unten beschriftet die Leiste |
-| Symbole im Bild | Umschalt+M blendet alle ein und aus, einzeln unter Ansicht › Symbole |
+| Symbole im Bild | Umschalt+O blendet alle ein und aus, einzeln unter Ansicht › Symbole |
 | Verschieben | Pfeil = eine Achse, Quadrat = Ebene, Mitte oder das gewählte Objekt selbst = frei am Boden |
 | Einrasten | G an und aus, Strg während des Ziehens kehrt es um. Schrittweiten: Ansicht › Einrasten |
 | Achsen | X wechselt zwischen Welt und Objekt (bei einem einzelnen Objekt) |
@@ -20,12 +20,16 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 | Ausrichten, verteilen | Objekt › Anordnen, auch im Kontextmenü |
 | Erstellen | Rechtsklick ins Bild › Hier erstellen, Menü Objekt › Erstellen oder aus dem Fenster „Welt“ ins Bild ziehen |
 | Einfügen | Strg+V setzt an die Stelle des Zeigers, auch in einer anderen Szene |
-| Durch eine Kamera sehen | Strg+Umschalt+K; Kamera aus dem jetzigen Blick: Strg+Umschalt+C |
+| Durch eine Kamera sehen | Alt+C; Kamera aus dem jetzigen Blick: Strg+Umschalt+C |
 | Requisiten platzieren | Umschalt+P, Gelände: Umschalt+B, Esc legt den Pinsel weg |
 
 Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.
 
 **Ausblenden** heißt unsichtbar, aber noch im Weg. **Deaktivieren** heißt: im Spiel gar nicht da. **Sperren** schützt vor Klick, Ziehen und Löschen. **Ebenen** blenden und sperren viele Objekte gemeinsam. Dinge der Karte lassen sich jederzeit mit „Original wiederherstellen“ zurückholen.
+
+**Figuren** der laufenden Welt lassen sich genauso umbenennen, ausblenden, sperren, deaktivieren, kopieren, gruppieren, einer Ebene zuordnen und an ein Objekt hängen: Sie gehen dann mit ihm mit. Das gilt bis zum Neustart der Szene. Einen Gegner macht *Fest auf der Karte behalten* im Kontextmenü zum Spawnpunkt, der im Projekt bleibt.
+
+**Weiterarbeiten.** Änderungen an einer gewürfelten Karte gehören zu ihrem Startwert. Die Hierarchie ohne Szene, *Szene starten* und *Szene › Weiterarbeiten an* nennen alle Szenen, die das Projekt verändert, und starten genau diese Karte.
 
 ### Eigene Objekte
 
@@ -57,7 +61,7 @@ Rechtsklick › *Hier erstellen › Benutzbares* oder die Palette im Fenster „
 
 ### Eigene leere Karten
 
-Strg+Umschalt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Boden, Umgebung, ganze Fläche oder nur ein Startraum. Die Karte startet sofort und gehört zum Projekt. Im selben Menü lässt sie sich starten, einstellen, kopieren und löschen; auch *Szene auswählen* führt sie auf. Solange kein Boss- oder Siegelraum darauf steht, hat sie kein Ziel und kein Ende.
+Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Boden, Umgebung, ganze Fläche oder nur ein Startraum. Die Karte startet sofort und gehört zum Projekt. Im selben Menü lässt sie sich starten, einstellen, kopieren und löschen; auch *Szene auswählen* führt sie auf. Solange kein Boss- oder Siegelraum darauf steht, hat sie kein Ziel und kein Ende.
 
 ### Fenster „Welt“
 
@@ -81,6 +85,8 @@ Strg+Umschalt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe
 | `modules/scene/store.ts` | einzige Stelle, die den Abschnitt `scene` ändert |
 | `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `use`, `spot`, `made` und ihre Felder |
 | `modules/scene/maps.ts` | eigene leere Karten |
+| `modules/scene/edited.ts` | geänderte Szenen eines Projekts finden und starten |
+| `modules/entities/live.ts` | Angaben zu Figuren: Ebene, Sperre, Elternobjekt |
 | `modules/scene/math.ts` | Rechnungen der Anfasser, ohne Bild |
 | `modules/scene/game/*` | im Spielrahmen: Anfasser, Symbole, Gummiband, Pinsel, Vorschaubilder, Nachbau |
 
@@ -95,7 +101,7 @@ Strg+Umschalt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe
 ```
 scene        { scenes: { "<szene>": { changed: { "<ref>": Werte }, made: { "<id>": Objekt }, about: { "<ref>": Name, Gruppe, Ebene … } } }, layers }
 terrain      { scenes: { "<szene>": { "x,z": Bodenart + 16 × Füllung } } }
-environment  { scenes: { "<gebiet>[/<auftrag>]": { Feld: Wert } } }
+environment  { scenes: { "<gebiet>[/<auftrag>][#<startwert>]": { Feld: Wert } } }
 ```
 
 Eine eigene leere Karte ist eine Szene mit einem Startwert ab 900000001 und dem Eintrag `blank`; er ersetzt die gewürfelte Karte als Urfassung. Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge der Karte erkennt man an Art und ursprünglicher Lage: `prop:tree_pine@12.50,40.25`. Beides gilt zusammen, das Genauere gewinnt je Feld.

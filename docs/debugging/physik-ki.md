@@ -12,7 +12,7 @@ Das Spiel rechnet in der Bodenebene: Kreise, feste Zellen, Körper der Requisite
 | Körper einer Figur ändern | Figur anklicken: Halbmesser, Masse, Reibung, Bodenhaftung, fest oder weich, stößt an Figuren, stößt an Wände, eingefroren, Geschwindigkeit, Stoß. Dieselben Felder stehen im Inspektor. „Für alle … übernehmen“ schreibt sie ins Projekt |
 | Im Bild anfassen | „Anfassen“ (Alt+K): goldene Punkte ziehen. Bäume, Steine und Mauern lassen sich dabei anklicken; ihre Formen gelten für alle Stücke dieser Art |
 | Stoßen | „Stoßen“ (Alt+J): Figur greifen und ziehen. Sie bleibt dort liegen, wo der Pfeil endet, sofern nichts im Weg steht |
-| Nur die Physik anhalten | Pause im Fenster (Umschalt+F6): KI, Angriffe und Uhren laufen weiter, niemand bewegt sich. Einzelschritt Umschalt+F7 |
+| Nur die Physik anhalten | Pause im Fenster (Umschalt+F6): KI, Angriffe und Uhren laufen weiter, niemand bewegt sich. Einzelschritt Strg+F7 |
 | Zeitlupe | 1×, ½, ¼, ⅒ |
 | Ganze Welt | Schwerkraft, Reibung, Bodenhaftung, Stoßkraft. 1 = wie im Spiel |
 | Stoff und Haar | Steifigkeit, Dämpfung, Schwere, Wind: für eine Figur zum Probieren, für ihr Modell oder für alle. „Anstoßen“ zeigt die Schwingung |
@@ -21,10 +21,10 @@ Das Spiel rechnet in der Bodenebene: Kreise, feste Zellen, Körper der Requisite
 
 | Aufgabe | So geht es |
 |---|---|
-| Alle auf einmal | An, Angehalten, Aus; daneben ein Einzelschritt (Alt+P, Alt+O) |
+| Alle auf einmal | An, Angehalten, Aus; daneben ein Einzelschritt (Alt+A, Alt+O) |
 | Im Bild zeigen | Zustand über dem Kopf, Ziel, Pfad, Wahrnehmung, Erkanntes, Wegenetz (Umschalt+I) |
 | **Wesen** | Liste mit Zustand und Leben. Darunter für die Auswahl: KI, Ziel (Alt+T), Gehen mit Wegpunkten (Alt+M), Versetzen (Alt+G), Heilen, Verdoppeln, Löschen, Freigeben. Dasselbe im Kontextmenü |
-| **Setzen** (N) | Art wählen und ins Bild klicken oder aus der Liste ins Bild ziehen. Stufe, Zahl, Seite, bis zu drei Elite-Eigenschaften, auf Wunsch mit stehender KI. Umschalt+Klick setzt weiter |
+| **Setzen** (N) | Art wählen und ins Bild klicken oder aus der Liste ins Bild ziehen. Stufe, Zahl, Seite, bis zu drei Elite-Eigenschaften, auf Wunsch mit stehender KI. *Fest auf der Karte* legt einen Spawnpunkt an, der im Projekt bleibt; *Bis zum Neustart* setzt nur eine Figur der laufenden Szene. Umschalt+Klick setzt weiter |
 | **Gedanken** | Zustand, Ziel, letzter Angriff mit Begründung, verworfene Fähigkeiten mit Zahlen („zu weit: 5,2 m, reicht 3,5 m“), Chancen der Bosse, wer bemerkt wird, Verlauf der letzten 80 Entscheidungen |
 | **Verhalten** | Fähigkeiten auslösen (sofort oder auf ein angeklicktes Ziel), Zustände, Werte. Hirn, Angriffslust, Wahrnehmung, Abstand, Verfolgung, Reichweite, Abklingzeiten, einzelne Fähigkeiten sperren oder ergänzen; für eine Figur oder die ganze Art |
 | **Arten** | Neue Gegnerart aus einer vorhandenen: Werte, Modell, Einfärbung, Größe, Widerstände, Verhalten, Fähigkeiten, Vorkommen je Gebiet. Vorhandene Arten lassen sich genauso ändern und mit einem Klick zurücksetzen |

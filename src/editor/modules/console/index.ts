@@ -19,7 +19,7 @@ export default { id: 'console', title: 'Konsole', setup(ctx) {
   // Erst wenn alle Module da sind, steht fest, welche Befehle noch niemand anbietet.
   queueMicrotask(() => { for (const c of spareCommands(ctx)) if (!ctx.commands.get(c.id)) ctx.commands.add(c); });
   return {
-    commands: [...ownCommands(ctx, shell), { id: 'console.open', title: 'Konsole öffnen', group: 'Konsole', key: 'Ctrl+Shift+K', always: true, run: () => { ctx.dock.open('console'); setTimeout(() => focusInput()); } }],
+    commands: [...ownCommands(ctx, shell), { id: 'console.open', title: 'Konsole öffnen', group: 'Konsole', key: 'F4', always: true, run: () => { ctx.dock.open('console'); setTimeout(() => focusInput()); } }],
     panels: [{ id: 'console', title: 'Konsole', icon: 'console', group: 'analyse', home: 'bottom', min: { w: 240, h: 120 }, mount: (host, view) => mountConsole(ctx, shell, host, view) }],
   };
 } } satisfies EditorModule;

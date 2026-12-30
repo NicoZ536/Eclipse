@@ -52,7 +52,9 @@ export class Docs {
   async save(id: string, kind: DevDocKind, name: string, body: unknown, o: { /** nur örtlich */ local?: boolean; force?: boolean } = {}): Promise<DocHead> {
     const have = await this.shelf.get(id), doc: LocalDoc = { id, kind, name, savedAt: Date.now(), base: have?.base ?? 0, dirty: true, body }; await this.shelf.put(doc); if (o.local || !this.remote) return doc;
     if (o.force) { const top = await this.remote.revs(id).catch(() => []); doc.base = top[0]?.rev ?? 0; }
-    try { const d = await this.remote.put(id, doc.base, kind, name, body), now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = !!now && now.savedAt !== doc.savedAt; await this.shelf.put(doc.dirty ? { ...now!, base: d.rev } : doc); return doc; }
+    try { const d = await this.remote.put(id, doc.base, kind, name, body), now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = false;
+      // Wer inzwischen örtlich gesichert hat (Selbstsicherung), behält seinen Stand; offen ist er nur, wenn er sich wirklich unterscheidet. Der Rückgabewert meint diese Fassung, und die liegt auf dem Server.
+      const later = !!now && now.savedAt !== doc.savedAt && JSON.stringify(now.body) !== JSON.stringify(body); await this.shelf.put(later ? { ...now!, base: d.rev, dirty: true } : doc); return doc; }
     catch (e) { if (e instanceof RemoteFault && e.status === 409) throw new DocConflict(id); if (e instanceof RemoteFault && e.status === 0) return doc; throw e; }
   }
   /** Holt den Serverstand und verwirft den örtlichen. */

@@ -7,7 +7,7 @@ import { button, clear, h, iconButton } from '../../ui/dom';
 import type { Heard, MusicForce } from './game';
 import { heardTab, hush, logTab } from './heard';
 import { hintsTab } from './hints';
-import { Hub, type Tab } from './hub';
+import { type Hub, type Tab, hubOf } from './hub';
 import { mixerTab } from './mixer';
 import { musicTab } from './music';
 import { BUS, STATES } from './names';
@@ -20,7 +20,7 @@ interface Page { frame(now: number): void; visible?(on: boolean): void; focus?()
 
 /** Audio Editor: Bestand, Mischpult, laufende Quellen, Protokoll, Musik, Räume. Alles greift an der echten Klangausgabe des laufenden Spiels an. */
 export default { id: 'audio', title: 'Klang', setup(ctx) {
-  const hub = new Hub(ctx), { game, scene } = ctx; let open: ((t: Tab) => void) | null = null; const show = (t: Tab) => { ctx.dock.open('audio'); open?.(t); };
+  const hub = hubOf(ctx), { game, scene } = ctx; let open: ((t: Tab) => void) | null = null; const show = (t: Tab) => { ctx.dock.open('audio'); open?.(t); };
   source(ctx, hub); const bus = { name: 'bus', type: 'string', options: SOUND_BUSES, strict: true } as const, ids = () => hub.rows.map((r) => r.id), known = (id: string) => { if (hub.rows.length && !hub.row(id)) throw new Error(`Den Klang „${id}“ gibt es nicht.`); return id; };
   const commands: Command[] = [
     { id: 'audio.play', title: 'Klang anhören', group: 'Klang', args: [{ name: 'klang', type: 'string', options: ids }], run: (id: string) => hub.need().play(known(id)) }, { id: 'audio.stop', title: 'Anhören beenden', group: 'Klang', run: () => hub.need().stop() },

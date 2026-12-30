@@ -1,6 +1,8 @@
 import { numberInput } from '../../ui/controls';
 import { button, clear, h, iconButton } from '../../ui/dom';
 import { openMenu } from '../../ui/menu';
+import { isPicture } from '../assets/picture';
+import { acceptAssets } from '../assets/transfer';
 import { bytes, hintOf, labelOf } from './labels';
 import type { Model } from './model';
 import { paint } from './paint';
@@ -9,7 +11,7 @@ type Channel = 'rgb' | 'r' | 'g' | 'b' | 'a'; const CHANNELS: [Channel, string, 
 /** Alle Texturen der Szene mit Größe, Speicher und Kanälen, dazu die eigenen Bilder des Projekts */
 export function texturesTab(m: Model) {
   const { ctx } = m; let shown = '', chosen = '', channel: Channel = 'rgb', layer = 0, thumbs = new Map<string, HTMLCanvasElement>(); const own = h('div.mat-gallery'), table = h('div.mat-textures'), sum = h('span.ed-dim'), big = h<HTMLCanvasElement>('canvas.mat-big', { width: 8, height: 8 }), about = h('div.mat-about');
-  const drop = h('section.mat-own', h('div.ed-row', h('b', 'Eigene Bilder'), h('span.ed-grow'), button('Hinzufügen …', () => void m.addImage(), { icon: 'plus', title: 'PNG, JPEG oder WebP, höchstens 1024 Punkte Kantenlänge' })), own); drop.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); drop.classList.add('over'); } }); drop.addEventListener('dragleave', () => drop.classList.remove('over')); drop.addEventListener('drop', (e) => { drop.classList.remove('over'); const l = [...(e.dataTransfer?.files ?? [])]; if (!l.length) return; e.preventDefault(); void (async () => { for (const f of l) await m.addImage(f); })(); });
+  const drop = h('section.mat-own', h('div.ed-row', h('b', 'Eigene Bilder'), h('span.ed-grow'), button('Hinzufügen …', () => void m.addImage(), { icon: 'plus', title: 'PNG, JPEG oder WebP, höchstens 1024 Punkte Kantenlänge' })), own); acceptAssets(drop, { accept: isPicture, drop: (l) => void (async () => { for (const i of l) await m.take(i); })().catch((e) => ctx.log('error', e.message)), files: (l) => void (async () => { for (const f of l) await m.addImage(f); })() });
   const el = h('div.ed-scroll', drop, h('section', h('div.ed-row.mat-line', h('b', 'Texturen der Szene'), h('span.ed-grow'), sum), about, table)), id = (t: { mat: string; uni: string }) => `${t.mat}/${t.uni}`;
   const detail = () => {
     const t = m.part.textures().find((x) => id(x) === chosen); if (!t) { clear(about); return; } const i = t.info; paint(big, m.part.texture(t.mat, t.uni, { channel, layer, max: 512 })); const n = numberInput({ get: () => layer, set: (v) => { layer = Math.round(v); detail(); }, min: 0, max: i.layers - 1, step: 1, label: 'Ebene' });

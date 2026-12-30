@@ -29,7 +29,7 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
 
   // ---- Kopf: aufnehmen, melden, wählen
   const rec = h<HTMLButtonElement>('button.ed-btn.rc-rec', { type: 'button', onclick: () => { if (deck.recording) deck.stop().then((id) => (id ? open(id) : undefined)).catch(failed); else { try { deck.start(); } catch (e) { failed(e); } } } }), oops = button('Das war ein Fehler', () => { deck.catchIt().then((id) => { ctx.dialogs.toast('Die letzten Sekunden sind gesichert.', 'good'); return open(id); }).catch(failed); }, { icon: 'warn', title: 'Sichert die letzten Sekunden samt Bild und Meldungen (Strg+Umschalt+B)' });
-  const pick = selectInput(() => [{ value: LIVE, label: deck.tape ? 'Laufende Szene' : 'Keine Szene' }, ...(source === 'fest' ? [{ value: 'fest', label: tape?.name || 'Eben aufgenommen' }] : []), ...deck.saved.map((d) => ({ value: d.id, label: d.name }))], () => source, (v) => void open(v), 'Aufzeichnung wählen'), state = h('span.rc-state');
+  const pick = selectInput(() => [{ value: LIVE, label: deck.ready ? 'Laufende Szene' : 'Keine Szene' }, ...(source === 'fest' ? [{ value: 'fest', label: tape?.name || 'Eben aufgenommen' }] : []), ...deck.saved.map((d) => ({ value: d.id, label: d.name }))], () => source, (v) => void open(v), 'Aufzeichnung wählen'), state = h('span.rc-state');
   const act = (tapeNeeded: boolean, fn: () => unknown) => () => { if (tapeNeeded && !tape) return; Promise.resolve().then(fn).catch(failed); };
   const more = (): MenuItem[] => {
     const own = source !== LIVE; return [
@@ -70,7 +70,7 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
   const pickActor = (e: Happening) => { if (e.a !== undefined && ctx.game.kit?.world?.actor(e.a) && tape && ghost.fits(tape)) ctx.selection.set(`actor:${e.a}`); };
   const fillList = () => {
     const all = matches(); let i = all.length; if (!follow) { i = all.findIndex((e) => e.t > cursor); if (i < 0) i = all.length; } const from = Math.max(0, Math.min(all.length - ROWS, i - ROWS / 2)); shown = all.slice(from, from + ROWS);
-    clear(list, shown.length ? shown.map(row) : h('p.ed-empty', !tape ? (deck.settings.on ? 'Starte eine Szene, dann wird von selbst mitgeschrieben.' : 'Das Mitschreiben ist ausgeschaltet. Du findest es im Menü oben rechts.') : find.value || hidden.size === ALL.length ? 'Kein Ereignis passt zur Auswahl.' : deck.torn || 'Noch ist nichts geschehen.'));
+    clear(list, shown.length ? shown.map(row) : h('p.ed-empty', !tape && deck.ready ? 'Das Spiel steht. Sobald es weiterläuft, wird von selbst mitgeschrieben.' : !tape ? (deck.settings.on ? 'Starte eine Szene, dann wird von selbst mitgeschrieben.' : 'Das Mitschreiben ist ausgeschaltet. Du findest es im Menü oben rechts.') : find.value || hidden.size === ALL.length ? 'Kein Ereignis passt zur Auswahl.' : deck.torn || 'Noch ist nichts geschehen.'));
     if (from > 0) list.prepend(h('small.rc-cut', `${from} frühere Ereignisse`)); if (follow) list.scrollTop = list.scrollHeight; else markRow(true);
   };
   const markRow = (centre = false) => { let best: Element | null = null; for (const r of list.querySelectorAll<HTMLElement>('.rc-ev')) { if (Number(r.dataset.t) <= cursor) best = r; r.classList.remove('on'); } if (follow || !best) return; best.classList.add('on'); best.scrollIntoView({ block: centre ? 'center' : 'nearest' }); };
@@ -78,9 +78,12 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
 
   // ---- Handgriffe an Aufnahmen
   const open = async (id: string) => { if (busy) return; busy = true; try { if (id === LIVE) { source = LIVE; tape = deck.tape; follow = true; cursor = tape?.ticks ?? 0; } else if (id !== 'fest') { tape = await deck.load(id); source = id; follow = false; cursor = tape.marks[tape.marks.length - 1]?.t ?? tape.from; } ghost.clear(); track.reset(); refresh(true); } catch (e) { failed(e); pick.refresh(); } finally { busy = false; } };
-  const resave = async (change: (f: ReturnType<Tape['toFile']>) => void) => { const f = tape!.toFile(); change(f); await deck.store(f, source); tape!.name = f.name; tape!.note = f.note; pick.refresh(); };
-  const rename = async () => { const n = await ctx.dialogs.prompt({ title: 'Aufzeichnung umbenennen', label: 'Name', value: tape!.name }); if (n) await resave((f) => { f.name = n; }); };
-  const note = async () => { const n = await ctx.dialogs.prompt({ title: 'Bemerkung zur Aufzeichnung', label: 'Was ist passiert?', value: tape!.note, ok: 'Sichern' }); if (n !== null) await resave((f) => { f.note = n; }); };
+  const resave = async (label: string, change: (f: ReturnType<Tape['toFile']>) => void) => {
+    const was = tape!.toFile(), now = structuredClone(was), id = source, go = async (f: typeof was) => { await deck.store(f, id); if (source === id && tape) { tape.name = f.name; tape.note = f.note; } pick.refresh(); }; change(now);
+    if (now.name === was.name && now.note === was.note) return; await go(now); ctx.history.record({ label: `Aufzeichnung „${was.name}“ ${label}`, scope: 'recorder', kind: 'store', redo: () => go(now), undo: () => go(was) });
+  };
+  const rename = async () => { const n = await ctx.dialogs.prompt({ title: 'Aufzeichnung umbenennen', label: 'Name', value: tape!.name }); if (n) await resave('umbenennen', (f) => { f.name = n; }); };
+  const note = async () => { const n = await ctx.dialogs.prompt({ title: 'Bemerkung zur Aufzeichnung', label: 'Was ist passiert?', value: tape!.note, ok: 'Sichern' }); if (n !== null) await resave('beschreiben', (f) => { f.note = n; }); };
   const drop = async () => { const f = tape?.toFile(), id = source; if (!f) return; await deck.remove(id); ctx.history.record({ label: `Aufzeichnung „${f.name}“ löschen`, scope: 'recorder', redo: () => deck.remove(id), undo: async () => { await deck.store(f, id); } }); await open(LIVE); ctx.dialogs.toast('Gelöscht. Strg+Z holt sie zurück.'); };
   const saveReport = async () => {
     const f = tape!.toFile(); if (source === LIVE) { f.picture = await deck.shot(); f.logs = ctx.logs.lines.slice(-60).map(({ at: a, level, from, text, count }) => ({ at: a, level, from, text, count })); } const words = await ctx.dialogs.prompt({ title: 'Fehlerbericht', label: 'Was war zu sehen, was hättest du erwartet?', value: f.note || f.marks[f.marks.length - 1]?.text || '', ok: 'Als Datei sichern' }); if (words === null) return;
@@ -97,7 +100,7 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
     if (deck.replay && deck.replay !== adopted) { adopted = deck.replay; if (deck.replay.tape !== tape) { tape = deck.replay.tape; source = 'fest'; follow = false; track.reset(); all = true; } }
     if (source === LIVE && tape !== deck.tape) { tape = deck.tape; follow = true; track.reset(); all = true; } if (follow && tape) cursor = tape.ticks; const r = replaying(); // Die Marke läuft mit, solange die Wiedergabe sich bewegt; steht sie, gehört die Marke dem Benutzer.
     if (r?.world && r.state !== 'loading' && r.world.state.tick !== moved) { moved = r.world.state.tick; cursor = Math.min(tape!.ticks, moved); follow = false; } if (!r) moved = -1;
-    rec.replaceChildren(icon(deck.recording ? 'stop' : 'record'), deck.recording ? `Beenden ${timeText((deck.tape?.ticks ?? 0) - deck.since!)}` : 'Aufnehmen'); rec.classList.toggle('on', deck.recording); rec.disabled = !deck.tape && !deck.recording; rec.title = deck.recording ? 'Beendet die Aufnahme und sichert sie (Strg+Umschalt+E)' : 'Zeichnet ab jetzt alles auf (Strg+Umschalt+E)'; oops.disabled = !deck.tape;
+    rec.replaceChildren(icon(deck.recording ? 'stop' : 'record'), deck.recording ? `Beenden ${timeText((deck.tape?.ticks ?? 0) - deck.since!)}` : 'Aufnehmen'); rec.classList.toggle('on', deck.recording); rec.disabled = !deck.ready && !deck.recording; rec.title = deck.recording ? 'Beendet die Aufnahme und sichert sie (Strg+Umschalt+E)' : 'Zeichnet ab jetzt alles auf (Strg+Umschalt+E)'; oops.disabled = !deck.tape;
     state.textContent = deck.torn || (deck.tape && source === LIVE ? `Rückschau ${deck.settings.back} s läuft mit` : ''); state.title = deck.torn; pick.refresh(); drawTransport(); track.draw(); if (all) fillList(); else if (r) markRow(); showState();
   };
   const onChange = (what: 'state' | 'list') => { stale = true; if (what === 'list') pick.refresh(); }; deck.changed.add(onChange); view.tidy.add(() => { deck.changed.delete(onChange); ghost.clear(); track.dispose(); });

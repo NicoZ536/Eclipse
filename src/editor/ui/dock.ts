@@ -18,7 +18,8 @@ export class Dock {
   /** Öffnet ein Fenster oder holt es nach vorn. */
   open(id: string) { const d = this.defs.get(id); if (!d) throw new Error(`Das Fenster „${id}“ gibt es nicht.`); if (this.big && this.big !== id) this.big = null; this.set(this.isOpen(id) ? L.activate(this.layout, id) : L.inside(L.placeAtEdge(this.layout, id, d.home), innerWidth, innerHeight)); }
   close(id: string) { const p = this.live.get(id); if (this.big === id) this.big = null; this.set(L.tidy(L.without(this.layout, id))); if (p) { for (const f of p.watch) f(false); p.tidy.dispose(); this.sizes.unobserve(p.el); p.el.remove(); this.live.delete(id); } }
-  toggle(id: string) { if (this.isOpen(id)) this.close(id); else this.open(id); }
+  /** Schließt nur, was man sieht; ein Fenster hinter einem anderen Reiter kommt nach vorn. */
+  toggle(id: string) { if (this.live.get(id)?.visible) this.close(id); else this.open(id); }
   maximize(id: string | null) { this.big = this.big === id ? null : id; this.draw(); }
   private set(l: L.Layout) { this.layout = l; this.draw(); }
 
@@ -40,10 +41,12 @@ export class Dock {
       if (n.type === 'tabs') return group(n); const box = h(`div.ed-split.${n.dir}`), kids = n.kids.map(node), fit = () => kids.forEach((k, i) => { k.style.flex = `${n.sizes[i]! * 1000} 1 0`; }); fit();
       kids.forEach((k, i) => { if (i) box.append(h('div.ed-bar', { role: 'separator', tabindex: '0', title: 'Ziehen oder Pfeiltasten: Größe ändern · Doppelklick: gleich groß', 'aria-orientation': n.dir === 'row' ? 'vertical' : 'horizontal', ondblclick: () => { n.sizes[i - 1] = n.sizes[i] = (n.sizes[i - 1]! + n.sizes[i]!) / 2; fit(); this.tell(); }, onkeydown: (e: KeyboardEvent) => { const way = e.key === (n.dir === 'row' ? 'ArrowLeft' : 'ArrowUp') ? -1 : e.key === (n.dir === 'row' ? 'ArrowRight' : 'ArrowDown') ? 1 : 0; if (!way) return; e.preventDefault(); e.stopPropagation(); const sum = n.sizes[i - 1]! + n.sizes[i]!, a = Math.min(sum * 0.9, Math.max(sum * 0.1, n.sizes[i - 1]! + way * 0.02)); n.sizes[i - 1] = a; n.sizes[i] = sum - a; fit(); this.tell(); }, onpointerdown: (e: PointerEvent) => { if (e.button) return; e.preventDefault(); const whole = n.dir === 'row' ? box.clientWidth : box.clientHeight, a = n.sizes[i - 1]!, b = n.sizes[i]!, least = Math.min(80 / whole, (a + b) / 3); drag(e, (dx, dy) => { const d = Math.max(least - a, Math.min(b - least, (n.dir === 'row' ? dx : dy) / whole)); n.sizes[i - 1] = a + d; n.sizes[i] = b - d; fit(); }, () => this.tell()); } })); box.append(k); }); return box;
     };
+    // Das vorderste Fenster liegt über den anderen, ohne umzuziehen: Beim Umhängen ginge der Klick verloren, der es nach vorn holt, und Listen sprängen an den Anfang
+    const lofts = new Map<L.Float, HTMLElement>(), stack = () => this.layout.floats.forEach((f, i) => { const w = lofts.get(f); if (w) w.style.zIndex = String(20 + Math.min(9, i)); });
     const root = this.big ? group({ type: 'tabs', tabs: [this.big], active: this.big }) : node(this.layout.root), floats = this.big ? [] : this.layout.floats.map((f) => {
       const w = h('div.ed-float', { style: `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px` }, group(f.tabs, f), h('i.ed-size', { onpointerdown: (e: PointerEvent) => { e.preventDefault(); const a = f.w, b = f.h; drag(e, (dx, dy) => { f.w = Math.max(220, a + dx); f.h = Math.max(140, b + dy); w.style.width = `${f.w}px`; w.style.height = `${f.h}px`; }, () => this.tell()); } }));
-      w.addEventListener('pointerdown', () => { if (this.layout.floats[this.layout.floats.length - 1] !== f) { this.layout.floats.push(...this.layout.floats.splice(this.layout.floats.indexOf(f), 1)); w.parentElement!.append(w); } }); return w;
-    });
+      w.addEventListener('pointerdown', () => { if (this.layout.floats[this.layout.floats.length - 1] !== f) { this.layout.floats.push(...this.layout.floats.splice(this.layout.floats.indexOf(f), 1)); stack(); } }); lofts.set(f, w); return w;
+    }); stack();
     this.el.replaceChildren(h('div.ed-root', root), ...floats, this.hint); for (const [e, t, l] of marks) { e.scrollTop = t; e.scrollLeft = l; } for (const e of this.el.querySelectorAll<HTMLElement>('.ed-tabs')) { this.fitTabs(e); this.heads.observe(e); }
     // Beim Umhängen ginge auch der Fokus verloren: zurück ins selbe Feld oder auf den neu gezeichneten Reiter
     if (focus) { const again = focus.isConnected ? focus : focus.dataset.tab ? this.el.querySelector<HTMLElement>(`[data-tab="${CSS.escape(focus.dataset.tab)}"]`) : null; if (again && again !== document.activeElement) again.focus({ preventScroll: true }); }
