@@ -9,6 +9,7 @@ import { whenFree } from '../../ui/press';
 import { ImportFault, assetStore } from '../assets/store';
 import { acceptAssets } from '../assets/transfer';
 import { libraryOf } from '../scene';
+import { extraCards } from './slots';
 import { loopItems, soundLabel, soundNames } from './sounds';
 import type { Desk } from './desk';
 import { figureCards } from './figures';
@@ -103,7 +104,7 @@ export function cardsPanel(desk: Desk, host: HTMLElement, view: PanelView): void
   // ---- Zeichnen
   let sig = ''; const signature = () => { const d = desk.doc; if (!desk.open) return 'zu'; if (desk.isFigure) return `f${JSON.stringify(desk.figure)}${JSON.stringify(ctx.project.raw('entities'))}`; return JSON.stringify([desk.target!.key, desk.ids, desk.tool, desk.marked > 0 ? desk.marked : 0, desk.floorSeen, desk.part.bench.brush.way, desk.clip?.on, desk.part.bench.play.on, d && structure(d)]); };
   /** Nur was den Aufbau der Karten ändert; reine Werte frischen sich an Ort und Stelle auf */ const structure = (d: NonNullable<Desk['doc']>) => [d.order.map((k) => { const p = d.parts[k]!; return [k, p.name, p.kind, !!p.bend, p.bend?.axis, p.ops?.length ?? 0, p.look ? [Object.keys(p.look), p.look.stuff, p.look.picture] : 0, p.move, p.p?.name]; }), d.body && [d.body.auto, d.body.cover, d.body.forms.length], d.tall];
-  const draw = () => { if (!view.visible) return; const now = signature(); if (now === sig) { for (const f of fresh) f(); return; } whenFree(box, () => { sig = signature(); fresh = []; strips.clear(); const top = box.scrollTop; if (!desk.open) clear(box, h('p.ed-empty', 'Hier stehen die Eigenschaften des geöffneten Gegenstands.')); else if (desk.isFigure) clear(box, ...figureCards(desk, card)); else clear(box, formCard(), lookCard(), listCard('Licht', 'light', 'light', 'Licht hinzufügen', 'Dieser Gegenstand leuchtet nicht von selbst.'), listCard('Klang', 'audio', 'sound', 'Klang hinzufügen', 'Dieser Gegenstand ist still.'), floorCard(), moveCard()); box.scrollTop = top; }); };
+  const draw = () => { if (!view.visible) return; const now = signature(); if (now === sig) { for (const f of fresh) f(); return; } whenFree(box, () => { sig = signature(); fresh = []; strips.clear(); const top = box.scrollTop; if (!desk.open) clear(box, h('p.ed-empty', 'Hier stehen die Eigenschaften des geöffneten Gegenstands.')); else if (desk.isFigure) clear(box, ...figureCards(desk, card)); else clear(box, formCard(), lookCard(), listCard('Licht', 'light', 'light', 'Licht hinzufügen', 'Dieser Gegenstand leuchtet nicht von selbst.'), listCard('Klang', 'audio', 'sound', 'Klang hinzufügen', 'Dieser Gegenstand ist still.'), floorCard(), moveCard(), ...[...extraCards].flatMap((f) => f(desk, card) ?? [])); box.scrollTop = top; }); };
   for (const e of ['open', 'doc', 'view'] as const) view.tidy.add(desk.bus.on(e, draw)); view.onVisible((on) => { if (on) { sig = ''; draw(); } }); draw();
 }
 const setText = (l: readonly number[]) => [...new Set(l)].sort((a, b) => a - b).join(',');
