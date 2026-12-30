@@ -1,7 +1,14 @@
 /**
- * Drei Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
+ * Vier Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
  */
 import * as THREE from 'three';
+
+/**
+ * Leinwand ohne Durchsicht. Three.js fordert immer eine durchsichtige an: Safari meldet sie dem Zusammensetzer dann als durchscheinend (`DisplayBufferDisplayDelegate::create(!attributes.alpha, …)` in WebKits
+ * RemoteGraphicsContextGLProxyCocoa.mm), und er mischt in jedem Bild den ganzen Bildschirm mit der leeren Seite dahinter. Unser Schlussbild deckt überall. Beim Löschen und Zeichnen kostet das nichts: ANGLE
+ * nimmt nur den Alphakanal vom Schreiben aus. Gezeichnet wird ins Bildziel der Nachbearbeitung, darum ohne eigene Tiefe und Glättung.
+ */
+export const solidContext = (canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined => (canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null) ?? undefined;
 
 /** `WEBGL_provoking_vertex`, fehlt in den Typen von TypeScript */ interface Provoking { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void }
 

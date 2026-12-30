@@ -33,7 +33,7 @@ const LINE = `uniform vec3 uInk; varying vec3 vP,vT; varying float vNear; ${SIGH
  * Läuft im normalen Durchgang mit und zeichnet nur die wenigen Objekte vor der Figur; geschlossen kostet es nichts.
  */
 export class SightContour {
-  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material; readonly cut: SightCut;
+  private masks: THREE.Mesh[] = []; private lines: THREE.InstancedMesh[] = []; private home = new THREE.Matrix4(); /** leeres Netz mit allen Feldern */ private none = primerGeometry(['position', 'normal', 'aMat', 'aUv', 'aMove', 'aMid', 'aFar']); /** Weitung entlang der Flächen (große Modelle) bzw. viermal versetzt (schlanke, auch Tücher und Ketten) */ private push: THREE.Material; private turn: THREE.Material; readonly cut: SightCut;
   /**
    * Rechteck um alle offenen Fenster in Bildpunkten des Ziels. Maske und Linie verwerfen außerhalb ohnehin alles (Ellipse bis 1,05), rechneten dafür aber jeden Bildpunkt des Modells, bei nahen Bäumen das halbe Bild.
    * `pad`: Die Linie steht um ihre Breite neben dem Punkt, für den gerechnet wird.

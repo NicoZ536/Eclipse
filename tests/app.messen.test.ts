@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { timer } from '../src/app/messen';
+import * as THREE from 'three';
+import { graphicsTrial, timer } from '../src/app/messen';
+import { TRIAL, without } from '../src/render/trial';
 import { wanted } from '../src/app/messwunsch';
 import { Laps, Trace } from '../src/render/trace';
 
@@ -15,6 +17,18 @@ describe('Messblatt', () => {
   });
   it('mittelt die Teile je Bild und nennt sie nur bei langen Bildern', () => {
     const l = new Laps(); l.add('Zeichnen', 2); l.add('Ton', 0.2); l.close(3); expect(l.last).toBe(''); l.add('Zeichnen', 12); l.close(13); expect(l.last).toBe('Zeichnen 12'); expect(l.take().get('Zeichnen')).toBe(7); expect(l.take().size).toBe(0);
+  });
+});
+describe('Grafikprobe', () => {
+  it('lässt jeden Teil zweimal weg, stellt danach das volle Bild wieder her und nennt die Ersparnis', async () => {
+    const cost: Record<string, number> = { voll: 8, punkte: 5, schatten: 7, leuchthof: 7.5, figuren: 6, leer: 2 }, order: (string | null)[] = []; let feed: ((ms: number) => void) | undefined, part = '';
+    const text = await graphicsTrial({ trial(p, done) { order.push(p); part = p ?? ''; feed = done; } }, () => {}, async () => { feed?.(cost[part]!); }); expect(order).toEqual([...TRIAL, ...TRIAL].map(([p]) => p as string | null).concat(null)); const rows = text.split('\n').slice(1).map((l) => l.split('\t'));
+    expect(rows.map((r) => r[1])).toEqual(['8.0', '5.0', '7.0', '7.5', '6.0', '2.0']); expect(rows[1]![2]).toBe('spart 3.0'); expect(rows[0]![3]).toBe('2 Messungen'); // was beim Umstellen gemessen wurde, zählt nicht
+  });
+  it('stellt nach jedem Bild alles wieder her, auch nach einem Fehler', () => {
+    const scene = new THREE.Scene(), a = new THREE.Group(), off = new THREE.Group(), sun = new THREE.DirectionalLight(); off.visible = false; scene.add(a, off, sun); const gl = { shadowMap: { autoUpdate: true, needsUpdate: false } } as unknown as THREE.WebGLRenderer; let seen = [true, true, true];
+    without('leer', gl, scene, [], () => { seen = [a.visible, off.visible, sun.visible]; }); expect(seen).toEqual([false, false, true]); expect([a.visible, off.visible]).toEqual([true, false]);
+    without('figuren', gl, scene, [a], () => { expect(a.visible).toBe(false); }); expect(a.visible).toBe(true); expect(() => without('schatten', gl, scene, [], () => { expect(gl.shadowMap.autoUpdate).toBe(false); throw new Error('x'); })).toThrow('x'); expect(gl.shadowMap.autoUpdate).toBe(true);
   });
 });
 describe('Langzeitverlauf', () => {
