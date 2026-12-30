@@ -1,5 +1,5 @@
 import './dependencies.css';
-import type { Script, ScriptsData } from '../../../pack/shape/scripts';
+import { type Script, type ScriptFn, type ScriptsData, usedNodes } from '../../../pack/shape/scripts';
 import type { DocHead } from '../../core/docs';
 import type { EditorModule, PanelView } from '../../core/module';
 import { linkSources, searchSources, type Linked, type SearchItem } from '../../core/search';
@@ -24,9 +24,9 @@ const DOCS: Partial<Record<DocHead['kind'], [string, string]>> = { project: ['Pr
 export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   const { game, project, commands, dock, docs, dialogs } = ctx, part = () => game.need().part<DependenciesPart>('dependencies'), error = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e), e); let graph: Graph | null = null, opens = new Map<string, () => void>(), current = '', go: ((key: string) => void) | null = null, wanted: 'broken' | null = null;
   const run = (id: string, ...a: unknown[]) => void commands.run(id, ...a).catch(error), stale = () => { graph = null; }; project.bus.on('section', stale); game.bus.on('ready', stale);
-  linkSources.set('scripts', ((d: ScriptsData): Linked[] => d.scripts.map((s) => ({ id: s.id, name: s.name, links: [...part().script(s), ...ownLinks(s)], open: () => run('script.open', s.id) }))) as (d: never) => Linked[]);
+  linkSources.set('scripts', ((d: ScriptsData): Linked[] => d.scripts.map((s) => ({ id: s.id, name: s.name, links: [...part().script(s, d.library), ...ownLinks(s, d.library)], open: () => run('script.open', s.id) }))) as (d: never) => Linked[]);
   /** Verweise eines Skripts auf eigene Animationen und Filme dieses Projekts */
-  const ownLinks = (s: Script) => s.nodes.flatMap((n) => Object.values(n.values ?? {}).flatMap((v) => (typeof v !== 'string' ? [] : n.type === 'anim' && v.startsWith('own:') ? [{ to: `project/clips/${v.slice(4)}`, what: 'Animation abspielen' }] : n.type === 'film' && v.startsWith('x_') ? [{ to: `project/cutscenes/${v}`, what: 'Filmszene' }] : [])));
+  const ownLinks = (s: Script, library?: readonly ScriptFn[]) => usedNodes(s, library).flatMap((n) => Object.values(n.values ?? {}).flatMap((v) => (typeof v !== 'string' ? [] : n.type === 'anim' && v.startsWith('own:') ? [{ to: `project/clips/${v.slice(4)}`, what: 'Animation abspielen' }] : n.type === 'film' && v.startsWith('x_') ? [{ to: `project/cutscenes/${v}`, what: 'Filmszene' }] : [])));
   /** Benannte Einträge, die auch ohne eigene Verweise dastehen: Skripte rufen sie auf */ const NAMED: Record<string, { key: string; /** Befehl mit der Kennung, sonst öffnet sich nur das Fenster */ open?: string; window: string }> = { clips: { key: 'clips', window: 'animation' }, cutscenes: { key: 'films', open: 'cutscene.open', window: 'cutscene' } };
   /** Fähigkeiten heißen im Spielwerte je nach Gegner anders sortiert: Bosse haben ihre eigene Tabelle. */ const table = (t: Thing) => (t.kind === 'Enemies' && /^(Boss|Zwischengegner) /.test(t.note ?? '') ? 'Bosses' : t.kind);
   const make = (): Graph => {

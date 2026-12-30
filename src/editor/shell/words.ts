@@ -24,7 +24,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   recorder: { term: 'Event Recorder, Bug Recorder', what: 'das Spiel aufzeichnen und genau so noch einmal ablaufen lassen', also: 'fehler nachstellen replay' },
   'recorder.guards': { term: 'Bug Detection', what: 'Regeln, die im laufenden Spiel von selbst auf Fehler achten', also: 'warnung' },
   tests: { term: 'Test & Simulation Center', what: 'Abläufe selbsttätig prüfen und Berichte vergleichen', also: 'simulation' },
-  scripting: { term: 'Visual Scripting Editor', what: 'Abläufe aus Bausteinen zusammenstecken, ohne Programmieren', also: 'knoten blueprint trigger logik' },
+  scripting: { term: 'Visual Scripting Editor (Blueprints)', what: 'Verhalten aus Bausteinen oder in Sätzen bauen, ohne Programmieren', also: 'visuelle skripte knoten blueprint trigger logik verhaltensbaum zustand automat funktion' },
   workshop: { term: 'Object Editor, Prefab Mode', what: 'einen Gegenstand allein auf leerer Bühne umbauen oder neu bauen', also: 'werkstatt objekt modell bauen formen teile blender mesh' },
   parts: { term: 'Sockets, Attachments', what: 'Schwert, Schild, Hut, Umhang … einer Figur lösen, bewegen, übergeben, austauschen', also: 'teile waffe loslassen greifen hand anhängen ausrüstung' },
   'workshop.cards': { term: 'Object Properties', what: 'Form, Farbe, Licht, Klang, Kollision und Verhalten des Teils in der Werkstatt', also: 'werkstatt eigenschaften' },
