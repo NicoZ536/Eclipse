@@ -62,7 +62,7 @@ function* reduce(f: Raw, c: CutDoc): Generator<void, FigScan> {
   return { nr: f.nr, figure: f.fig.model.key.split('|')[0]!, name: '', quad: rig.kind === 'quad', walks, face: faceOf(f.fig), pos: way[0]!.keys, rot: turn[0]!.keys, tracks };
 }
 /** Wenige gemeinsame Haltungen: erst zählen, an wie vielen Stellen sich wirklich etwas tut, dann wählt `keyfit` die Zeiten. Was dazwischen anders läuft, steckt weiter im Verlauf des Schauplatzes. */
-function* poses(l: Track[], dur: number): Generator<void, Track[]> {
+export function* poses(l: Track[], dur: number): Generator<void, Track[]> {
   if (!l.length || l[0]!.keys.length < 3) return l; const live = l.filter((t) => !flat(t.keys, t.prop === 'rot' ? 5 : 0.02)); if (!live.length) return l.map((t) => ({ ...t, keys: [t.keys[0]!] })); const N = l[0]!.keys.length, row = (i: number): Key => ({ t: l[0]!.keys[i]!.t, v: live.flatMap((t) => t.keys[i]!.v.map((x) => x / (t.prop === 'rot' ? 8 : 0.04))) }), all = Array.from({ length: N }, (_, i) => row(i)), pick = new Set([0, N - 1]), max = most(dur);
   while (pick.size < max) { const keys = [...pick].sort((a, b) => a - b).map((i) => all[i]!); let far = 1, at = -1; for (let i = 0; i < N; i++) { if (pick.has(i)) continue; const x = valuesAt(keys, all[i]!.t); for (let c = 0; c < x.length; c++) { const d = Math.abs(x[c]! - all[i]!.v[c]!); if (d > far) { far = d; at = i; } } } if (at < 0) break; pick.add(at); yield; }
   const got = yield* fitting({ dur, tracks: live }, { fps: FPS, deg: 8, m: 0.04, min: pick.size, max: Math.max(pick.size, 3) }), times = got.poses; return l.map((t) => ({ ...t, keys: times.map((x) => ({ t: r3(x), v: valuesAt(t.keys, x).map(r3) })) }));

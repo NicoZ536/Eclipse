@@ -14,14 +14,21 @@ const ONE = new THREE.Quaternion(), q = new THREE.Quaternion(), qa = new THREE.Q
 export function faceOf(f: RiggedFigure): { gaze: boolean; lids: boolean; brows: boolean; mouth: boolean } | null { const r = f.model.rig, o = { gaze: r.has('x_gaze'), lids: r.has('x_lid'), brows: r.has('x_browL'), mouth: r.has('x_mouthL') }; return o.gaze || o.lids || o.brows || o.mouth ? o : null; }
 /** Haltung, ehe die des Films darüberkommt: Der Editor rechnet seine Schlüssel dagegen */ export interface Before { q: THREE.Quaternion[]; p: THREE.Vector3[]; s: Float32Array }
 export const newBefore = (n: number): Before => ({ q: Array.from({ length: n }, () => new THREE.Quaternion()), p: Array.from({ length: n }, () => new THREE.Vector3()), s: new Float32Array(n) });
+/** Beobachtet eine Lage der Haltungen: davor und danach. 0 = Verlauf des Schauplatzes, 1 = eigene Haltung, 2 = Zusatz */ export interface Seen { rank: number; before: Before; after: Before }
+export const rankOf = (d: PoseDoc) => (d.base ? 0 : d.mode === 'full' ? 1 : 2);
+const snap = (L: Local, o: Before) => { L.q.forEach((x, i) => o.q[i]!.copy(x)); L.p.forEach((x, i) => o.p[i]!.copy(x)); o.s.set(L.s); };
 
-/** Legt alle Haltungen zur Filmzeit `t` auf die Figur */
-export function layPoses(L: Local, docs: readonly PoseDoc[], t: number, seen: Before | null = null): void {
-  const on = docs.filter((d) => !d.mute && t >= d.at && t < d.to); if (!on.length && !seen) return; L.read(); if (seen) { L.q.forEach((x, i) => seen.q[i]!.copy(x)); L.p.forEach((x, i) => seen.p[i]!.copy(x)); seen.s.set(L.s); } const { S } = L;
-  for (const d of on) {
-    const u = t - d.at, pins = (d.pin ?? []).flatMap((p) => { const i = S.rig.index.get(p); return i === undefined ? [] : [{ p, at: S.p[i]!.clone(), q: S.q[i]!.clone() }]; });
-    for (const k of d.tracks) { const i = S.rig.index.get(k.bone); if (i === undefined || k.mute || !k.keys.length) continue; const w = shareAt(d, k.bone, t); if (w > 0) one(L, i, k, d.base?.find((b) => b.bone === k.bone && b.prop === k.prop), u, w, wayOf(d, k.bone).mode === 'full'); }
-    L.write(); for (const p of pins) { reach(L, p.p, p.at, p.q); L.read(); }
+/** Legt alle Haltungen zur Filmzeit `t` auf die Figur: erst der veränderte Verlauf des Schauplatzes, dann eigene Haltungen, zuletzt Zusätze */
+export function layPoses(L: Local, docs: readonly PoseDoc[], t: number, seen: Seen | null = null): void {
+  const on = docs.filter((d) => !d.mute && t >= d.at && t < d.to); if (!on.length && !seen) return; L.read(); const { S } = L;
+  for (let rank = 0; rank < 3; rank++) {
+    if (seen?.rank === rank) snap(L, seen.before);
+    for (const d of on) {
+      if (rankOf(d) !== rank) continue; const u = t - d.at, pins = (d.pin ?? []).flatMap((p) => { const i = S.rig.index.get(p); return i === undefined ? [] : [{ p, at: S.p[i]!.clone(), q: S.q[i]!.clone() }]; });
+      for (const k of d.tracks) { const i = S.rig.index.get(k.bone); if (i === undefined || k.mute || !k.keys.length) continue; const w = shareAt(d, k.bone, t); if (w > 0) one(L, i, k, d.base?.find((b) => b.bone === k.bone && b.prop === k.prop), u, w, wayOf(d, k.bone).mode === 'full'); }
+      L.write(); for (const p of pins) { reach(L, p.p, p.at, p.q); L.read(); } L.hot.fill(0);
+    }
+    if (seen?.rank === rank) snap(L, seen.after);
   }
 }
 function one(L: Local, i: number, k: Track, base: Track | undefined, u: number, w: number, full: boolean): void {

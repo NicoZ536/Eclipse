@@ -11,6 +11,8 @@ import { plain, propLabel } from '../assets/labels';
 import { type Hub, hubOf } from '../audio/hub';
 import { soundLabel } from '../audio/choose';
 import * as M from './model';
+import { CLIPS, GESTURES } from '../animation/game/names';
+import { Desk } from './pose/desk';
 import { shift } from './simple/deeds';
 import { follow } from './simple/plan';
 
@@ -19,11 +21,13 @@ export class Editor {
   readonly bus = new Bus<{ /** Film, Auswahl oder Liste geändert */ change: void; time: void; pick: void }>(); readonly section: Section<CutsceneData>;
   id: string | null = null; /** zuletzt offener Film, um dort weiterzumachen */ last: string | null = null; /** Original des offenen Films; null bei eigenen */ private base: Reel | null = null; private draft: Reel | null = null; private before: Reel | null = null; keys: Ref[] = []; private wired: CutPart | null = null; private memo: { doc: FilmDoc | undefined; reel: Reel | null } | null = null; private count = 0; busy = ''; /** Handgriffe des Fensters, die auch als Befehl gelten */ view: { tool(t: 'rot' | 'pos'): void; look(): void; key(): void; newFilm(): void; addCut(): void; format(f: 'wide' | 'tall'): void; run(id: string): void } | null = null;
   /** Klangverzeichnis, geteilt mit dem Fenster Audio */ readonly hub: Hub;
+  /** Figur animieren (./pose) */ readonly desk: Desk;
   constructor(readonly ctx: Ctx) {
     this.hub = hubOf(ctx); this.hub.bus.on('rows', () => { if (this.id) this.bus.emit('change', undefined); });
     this.section = ctx.project.section(shape); this.section.watch(() => { this.draft = this.before = null; this.memo = null; if (this.id && isOwn(this.id) && !this.section.data.films[this.id]) this.close(); else this.sync(); }); ctx.project.bus.on('section', (e) => { if (e.id === 'clips' && this.id) this.sync(); });
     /* „Spielen“ zeigt das Spiel: Die Filmvorschau macht den Platz frei, der Film bleibt im Projekt */ ctx.game.bus.on('mode', (m) => { if (m === 'play' && this.id) { this.last = this.id; this.close(); } });
     ctx.game.bus.on('gone', () => { this.wired = null; this.id = null; this.base = this.draft = this.before = null; this.memo = null; this.busy = ''; this.bus.emit('change', undefined); });
+    this.desk = new Desk(this);
   }
   /** Clips des Animation Editors; der Abschnitt gehört ihm */ get clips(): Readonly<ClipData['clips']> { return this.ctx.project.ids.includes('clips') ? this.ctx.project.raw<ClipData>('clips').clips : {}; }
   get part(): CutPart | null { const k = this.ctx.game.kit; if (!k) return null; const p = k.part<CutPart>('cutscene'); if (p && p !== this.wired) { this.wired = p; p.on((n) => { if (n === 'tick') this.bus.emit('time', undefined); else if (n === 'pick') { this.fromPick(); } else if (n === 'edit') this.fromView(); else if (n === 'closed') { this.last = this.id ?? this.last; this.id = null; this.base = this.draft = this.before = null; this.memo = null; this.keys = []; this.bus.emit('change', undefined); } else this.bus.emit('change', undefined); }); } return p; }
@@ -38,7 +42,7 @@ export class Editor {
   get names(): M.Names { const p = this.part; return { set: (x) => p?.setName(x) ?? x, mood: (x) => p?.moods().find((m) => m.id === x)?.name ?? x, drift: (x) => p?.drifts().find((d) => d.id === x)?.name ?? x, sound: (use, x) => soundLabel(this.hub, use, x), move: (r, a) => [a.move ? this.moveName(r, a.move) : '', a.clip ? this.clips[a.clip]?.name ?? 'Clip fehlt' : ''].filter(Boolean).join(' + ') || 'Stehen' }; }
   /** Deutscher Name eines Kulissenteils */ propName(id: string): string { return propLabel(id) ?? plain(id); }
   /** Figur hinter einer Rolle */ figure(r: RoleDoc): string { if (r.kind === 'part') return this.part?.parts().find((p) => p.ref === r.ref)?.figure ?? ''; return r.ref === 'hero' ? 'guardian' : r.ref === 'mate' ? 'c_arcanist' : r.ref; }
-  moves(r: RoleDoc): { value: string; label: string }[] { try { return (this.anim.moves(this.figure(r)) ?? []).filter((m) => !['walk', 'run', 'sprint'].includes(m.key)).map((m) => ({ value: m.key, label: m.name })); } catch { return []; } } private moveName(r: RoleDoc, m: string) { return this.moves(r).find((x) => x.value === m)?.label ?? m; }
+  moves(r: RoleDoc): { value: string; label: string }[] { try { return (this.anim.moves(this.figure(r)) ?? []).filter((m) => !['walk', 'run', 'sprint'].includes(m.key)).map((m) => ({ value: m.key, label: m.name })); } catch { return []; } } /** Name einer Bewegung ohne Figur dazu */ moveLabel(m: string): string { const n = m.slice(m.indexOf(':') + 1); return GESTURES[m] ?? CLIPS[n as never] ?? n.replace(/^(at|hs|npc)_/, '').replace(/_/g, ' '); } private moveName(r: RoleDoc, m: string) { return this.moves(r).find((x) => x.value === m)?.label ?? m; }
 
   // ---- Öffnen
   async open(id: string): Promise<void> { const p = this.need(); if (this.id === id && p.id) return; this.busy = id; this.bus.emit('change', undefined); try { const base = isOwn(id) ? null : await p.load(id); if (isOwn(id) && !this.section.data.films[id]) throw new Error('Diesen Film gibt es nicht mehr.'); this.base = base; this.id = id; this.draft = this.before = null; this.memo = null; this.keys = []; p.open(id, this.now()); this.ctx.viewport?.reveal('cutscene'); /* Die meisten Filme beginnen im Schwarzen. Gezeigt wird die erste Stelle, an der man etwas sieht. */ p.seek(M.firstSight(this.now())); } catch (e) { this.id = null; throw e; } finally { this.busy = ''; this.bus.emit('change', undefined); } }
@@ -47,7 +51,7 @@ export class Editor {
 
   // ---- Ändern
   private step(fn: (r: Reel) => void): Reel { const base = this.before ?? (this.before = structuredClone(this.now())), r = structuredClone(base); fn(r); return r; }
-  /** Nur Vorschau, noch kein Schritt im Verlauf */ live(fn: (r: Reel) => void) { this.draft = this.step(fn); this.part?.update(this.draft); this.bus.emit('change', undefined); }
+  /** Nur Vorschau, noch kein Schritt im Verlauf. `calm` = mitten im Ziehen, das Bild rechnet erst danach von vorn. */ live(fn: (r: Reel) => void, calm = false) { this.draft = this.step(fn); this.part?.update(this.draft, calm); this.bus.emit('change', undefined); }
   cancel() { this.before = this.draft = null; this.sync(); }
   /** Ein Schritt im Verlauf. Gespeichert wird bei Filmen des Spiels nur, was vom Original abweicht. */
   edit(label: string, fn: (r: Reel) => void, merge?: string) {

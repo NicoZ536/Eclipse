@@ -1,6 +1,6 @@
 import type { Shape } from '../section';
 import { PROPS, type Prop, type Track, isCat } from './clips';
-import { checkKeys, valueAt } from './keys';
+import { checkKeys } from './keys';
 import { type ActMore, type AirDoc, type RoleMore, checkAct, checkAir, checkMore, forbiddenMore } from './poses';
 
 /**
@@ -108,8 +108,7 @@ const HARM = /death|downed|stagger|stun|hit|spawn|freeze|attack|heavy|thrust|sla
 /** Verständlicher Grund, warum das nicht geht, sonst null */
 export function forbiddenRole(r: Pick<RoleDoc, 'ref' | 'name' | 'acts' | 'tracks'> & RoleMore, cat = isCat(r.ref) || isCat(r.name)): string | null {
   if (!cat) return null; if (r.acts.some((a) => HARM.test(a.move ?? ''))) return 'Den Katern stößt nichts zu: Diese Bewegung gibt es für sie nicht.';
-  /* Mit eigenem Verlauf des Schauplatzes zählt, was davon abweicht */ const own = r.base ? r.tracks.map((k) => { const from = r.base!.find((b) => b.prop === k.prop)?.keys; return from ? { ...k, keys: k.keys.map((x) => ({ ...x, v: x.v.map((y, c) => y - valueAt(from, x.t, c)) })) } : k; }) : r.tracks;
-  for (const k of own) { if (k.prop === 'color') return 'Den Katern stößt nichts zu: Ihr Fell behält seine Farbe.'; if (k.prop === 'opacity' || k.prop === 'visible') return 'Den Katern stößt nichts zu: Sie lösen sich nicht auf. Lass sie lieber aus dem Bild laufen.'; if (k.prop === 'scale' && k.keys.some((x) => x.v[0]! < 0.7 || x.v[0]! > 1.6)) return 'Den Katern stößt nichts zu: Sie behalten etwa ihre Größe.'; if (k.prop === 'pos' && k.keys.some((x, i) => { const n = k.keys[i + 1]; return x.v[1]! > 1.8 || x.v[1]! < -0.4 || (!!n && Math.hypot(...n.v.map((v, c) => v - x.v[c]!)) / Math.max(0.05, n.t - x.t) > 9); })) return 'Den Katern stößt nichts zu: Sie laufen und springen, aber sie werden nicht geworfen und fallen nicht tief.'; if (k.prop === 'rot' && k.keys.some((x) => Math.abs(x.v[0]!) > 40 || Math.abs(x.v[2]!) > 40)) return 'Den Katern stößt nichts zu: Sie bleiben auf den Pfoten.'; }
+  for (const k of r.tracks) { if (k.prop === 'color') return 'Den Katern stößt nichts zu: Ihr Fell behält seine Farbe.'; if (k.prop === 'opacity' || k.prop === 'visible') return 'Den Katern stößt nichts zu: Sie lösen sich nicht auf. Lass sie lieber aus dem Bild laufen.'; if (k.prop === 'scale' && k.keys.some((x) => x.v[0]! < 0.7 || x.v[0]! > 1.6)) return 'Den Katern stößt nichts zu: Sie behalten etwa ihre Größe.'; if (k.prop === 'pos' && k.keys.some((x, i) => { const n = k.keys[i + 1]; return x.v[1]! > 1.8 || x.v[1]! < -0.4 || (!!n && Math.hypot(...n.v.map((v, c) => v - x.v[c]!)) / Math.max(0.05, n.t - x.t) > 9); })) return 'Den Katern stößt nichts zu: Sie laufen und springen, aber sie werden nicht geworfen und fallen nicht tief.'; if (k.prop === 'rot' && k.keys.some((x) => Math.abs(x.v[0]!) > 40 || Math.abs(x.v[2]!) > 40)) return 'Den Katern stößt nichts zu: Sie bleiben auf den Pfoten.'; }
   return forbiddenMore(r);
 }
 
