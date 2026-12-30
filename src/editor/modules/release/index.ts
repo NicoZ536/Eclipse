@@ -3,9 +3,8 @@ import { RELEASE_LIMITS, type ReleaseBrief, type ReleaseFinding } from '../../..
 import type { EditorModule, PanelView } from '../../core/module';
 import { whenFree } from '../../ui/press';
 import { button, clear, h, iconButton } from '../../ui/dom';
-import { type Item, items } from '../settings/changes';
 import { type Overview, type ReleaseClient, releaseClient } from './client';
-import { collectFiles, filledSections, openFinding, printOf, quickCheck } from './collect';
+import { changesOf, collectFiles, filledSections, openFinding, printOf, quickCheck } from './collect';
 
 type Page = 'check' | 'news' | 'try' | 'compare' | 'publish' | 'past';
 const PAGES: Record<Page, string> = { check: 'Prüfen', news: 'Neuigkeiten', try: 'Ausprobieren', compare: 'Vergleichen', publish: 'Veröffentlichen', past: 'Verlauf' }, STEPS: Page[] = ['check', 'news', 'try', 'compare', 'publish'];
@@ -76,7 +75,7 @@ export default { id: 'release', title: 'Veröffentlichen', setup(ctx) {
     const pageCompare = async () => {
       const my = ++nr, choice = against === undefined ? now?.active ?? null : against, r = mine(), pick = h<HTMLSelectElement>('select.ed-in', { 'aria-label': 'Vergleichen mit', style: 'max-width:340px', onchange: () => { against = pick.value === '' ? null : Number(pick.value); void pageCompare().catch(bad); } } as never, h('option', { value: '' }, 'Spiel ohne veröffentlichten Inhalt'), ...(now?.list ?? []).filter((x) => x.state === 'good').map((x) => h('option', { value: String(x.id) }, `Fassung ${x.id}: ${x.name}${x.id === now?.active ? ' (läuft)' : ''}`))); pick.value = choice === null ? '' : String(choice);
       const top = [...title('Vergleichen', 'Was wird für die Spieler anders? Links steht, was sich ändert, rechts vorher und nachher.'), h('div.ed-row', h('span.ed-dim', 'Dein Projekt gegen'), pick)]; if (!body.querySelector('.rl-diff')) clear(body, ...top, h('p.ed-empty', 'Vergleicht …')); const base = choice === null ? {} : (await api!.content(choice)).sections, to = filledSections(ctx); if (my !== nr || page !== 'compare') return;
-      const all = [...new Set([...Object.keys(base), ...Object.keys(to)])].sort().flatMap((id) => { const l: Item[] = items((base as Record<string, unknown>)[id] ?? project.emptyOf(id) ?? {}, to[id] ?? project.emptyOf(id) ?? {}); return l.length ? [{ id, l }] : []; });
+      const all = [...new Set([...Object.keys(base), ...Object.keys(to)])].sort().flatMap((id) => { const l = changesOf(ctx, id, (base as Record<string, unknown>)[id] ?? project.emptyOf(id) ?? {}, to[id] ?? project.emptyOf(id) ?? {}); return l.length ? [{ id, l }] : []; });
       clear(body, ...top, all.length ? null : h('div.rl-card', { style: 'margin-top:12px' }, h('b', 'Kein Unterschied.'), h('p', 'Dein Projekt und diese Fassung sind gleich.')), ...all.map(({ id, l }) => h('section.rl-diff', h('h3', project.titleOf(id), ' ', h('span.ed-dim', `${l.length} ${l.length === 1 ? 'Änderung' : 'Änderungen'}`)), h('ul', ...l.slice(0, 200).map((i) => h('li', h('span', i.what === 'fehlt' ? 'entfällt' : i.what), h('span', i.label), h('small', { title: i.text }, i.text)))), l.length > 200 ? h('p.dim', `… und ${l.length - 200} weitere`) : null)), r && ready() ? next('publish') : null);
     };
     const pagePublish = () => {

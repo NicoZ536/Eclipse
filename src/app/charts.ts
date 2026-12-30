@@ -20,7 +20,7 @@ export interface ChartWorker { postMessage(s: MapSpec | ChartsAhead): void; term
 /** Regeln der veröffentlichten Fassung: Jeder neue Helfer bekommt sie vor seiner ersten Karte, damit sie dort genauso entsteht wie auf dem Spielserver. */
 let charted: ContentFile['sections'] | null = null; export const chartWith = (sections: ContentFile['sections'] | null): void => { charted = sections; };
 /** Fügt zusammen, was der Helfer nacheinander schickt. Gelesen wird nur das Speicherstück: Die Karte selbst bleibt verpackt, bis jemand `data` anfasst. */
-export function browserWorker(make = () => new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' })): ChartWorker | null {
+export function browserWorker(make = () => (charted ? new Worker(new URL('./charts.content.worker.ts', import.meta.url), { type: 'module' }) : new Worker(new URL('./charts.worker.ts', import.meta.url), { type: 'module' }))): ChartWorker | null {
   if (typeof Worker === 'undefined') return null; const w = make(); let pack: ArrayBuffer | null = null;
   const own: ChartWorker = { postMessage: (m) => w.postMessage(m), terminate: () => { w.onmessage = w.onerror = null; w.terminate(); }, onmessage: null, onahead: null, onerror: null };
   w.onmessage = (e: MessageEvent) => { if (pack) { const made: Made = { get data() { return e.data as Chart; }, pack }; pack = null; own.onmessage?.(made); } else if (e.data === 'voraus') own.onahead?.(); else pack = e.data as ArrayBuffer; };

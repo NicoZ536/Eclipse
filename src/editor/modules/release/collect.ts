@@ -5,6 +5,10 @@ import { type AssetDoc, joinAsset, neededFiles } from '../../../pack/shape/asset
 import type { Ctx } from '../../core/module';
 import { same } from '../../core/diff';
 import { linkSources } from '../../core/search';
+import { type BalanceData, splitKey } from '../../../pack/shape/balance';
+import type { BalancePart } from '../balance/game';
+import { labelOf } from '../balance/labels';
+import { type Item, brief, items } from '../settings/changes';
 import type { SettingsPart } from '../settings/game';
 import { type UploadFile, shaOf } from './client';
 
@@ -33,4 +37,12 @@ export function openFinding(ctx: Ctx, f: ReleaseFinding): void {
     const entry = linkSources.get(section)?.(ctx.project.raw(section) as never).filter((e) => e.open && (f.text.includes(`„${e.name}“`) || f.text.includes(e.id))).sort((a, b) => b.name.length - a.name.length)[0]; if (entry) { entry.open!(); return; }
   } catch (e) { ctx.log('warn', `Die Stelle ließ sich nicht öffnen: ${(e as Error).message}`); }
   const panel = PANEL[section] ?? section; if (ctx.dock.has(panel)) ctx.dock.open(panel); else void ctx.commands.run('project.settings', 'changes');
+}
+/** Unterschiede eines Abschnitts in Worten. Spielwerte nennen Eintrag und Wert beim Namen; wo eine Seite nichts ändert, steht der Wert des gebauten Spiels. */
+export function changesOf(ctx: Ctx, id: string, a: unknown, b: unknown): Item[] {
+  const part = id === 'balance' ? ctx.game.kit?.part<BalancePart>('balance') : undefined; if (!part) return items(a, b); const x = (a as BalanceData).values ?? {}, y = (b as BalanceData).values ?? {}, tables = part.tables();
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].sort().flatMap((key): Item[] => {
+    const { table, row, path } = splitKey(key), r = tables.find((t) => t.id === table)?.rows.find((q) => q.id === row), was = x[key] ?? r?.values[path], now = y[key] ?? r?.values[path]; if (was === now) return [];
+    return [{ way: ['values', key], what: 'geändert', label: r ? `${r.name}: ${labelOf(path)}` : key, text: `${brief(was)} → ${brief(now)}` }];
+  });
 }
