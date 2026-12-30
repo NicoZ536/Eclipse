@@ -11,7 +11,7 @@ const DEG = 180 / Math.PI, BRANCH: Record<Actor['kind'], Branch> = { player: 'pl
 
 /** Objektquellen `actor` (Spieler, Begleiter, Gegner, Beschworene) und `thing` (Bewohner, Truhen, Schreine …). Sie zeigen die laufende Welt; Änderungen gelten, bis die Szene neu beginnt. */
 export default { id: 'entities', title: 'Wesen', setup(ctx) {
-  const { game, scene, history } = ctx, live = liveOf(ctx), part = () => game.need().part<EntityPart>('entities'); let sig = '';
+  const { game, scene, history } = ctx, live = liveOf(ctx), part = () => game.need().part<EntityPart>('entities'); let sig = ''; const told = new WeakMap<object, Set<string>>();
   // Kommt oder geht etwas, zeichnet die Hierarchie neu.
   game.on('frame', () => { const w = game.kit?.world, s = w ? `${w.state.actors.map((a) => `${a.id}${a.dead ? 'x' : ''}`).join()}|${w.state.interactables.map((o) => o.id).join()}` : ''; if (s !== sig) { sig = s; scene.changed(); } }); game.bus.on('gone', () => { sig = ''; scene.changed(); });
   scene.add(source(ctx, 'actor', { list: () => [...(game.kit?.world?.state.actors ?? []), ...parked((p) => p.actor)], find: (id) => game.kit?.part<EntityPart>('entities').actor(id), node: (a: Actor): SceneNode => ({ ref: `actor:${a.id}`, name: a.name, branch: BRANCH[a.kind], parent: null, icon: ICON[a.kind], note: a.dead ? 'besiegt' : a.kind === 'enemy' ? `Level ${a.level}` : a.kind === 'companion' ? 'Begleiter' : undefined, tags: [a.defId, a.kind, ...a.elite] }), fields: actorFields, height: (a) => part().height(a.id), turn: { get: (a) => a.facing, set: (a, v) => { a.facing = a.pf = v; } } }));
@@ -26,10 +26,10 @@ export default { id: 'entities', title: 'Wesen', setup(ctx) {
     return {
       id, list: () => s.list().map(node), get: (ref) => { const v = find(ref); return v ? node(v) : null; }, fields: (ref) => { const v = find(ref); return v ? [...place(c, ref), ...s.fields(v), ...liveFields(c, live, ref)] : []; },
       transform: (ref) => { const v = find(ref); return v ? read(v) : null; }, freedom: () => ({ move: ['x', 'z'], rotate: ['y'], scale: 'none' }),
-      setTransform(ref, t, phase) { if (!before.has(ref)) before.set(ref, read(must(ref))); write(ref, t); if (phase === 'live') return; const from = before.get(ref)!, to = read(must(ref)); before.delete(ref); history.record(here({ label: `${s.node(must(ref)).name} bewegen`, scope: 'entities', here: true, merge: `move/${ref}`, redo: () => write(ref, to), undo: () => write(ref, from) })); },
+      setTransform(ref, t, phase) { if (!before.has(ref)) before.set(ref, read(must(ref))); write(ref, t); if (phase === 'live') return; const from = before.get(ref)!, to = read(must(ref)); before.delete(ref); fleeting(ref, 'steht dort'); history.record(here({ label: `${s.node(must(ref)).name} bewegen`, scope: 'entities', here: true, merge: `move/${ref}`, redo: () => write(ref, to), undo: () => write(ref, from) })); },
       bounds: (ref) => { const v = find(ref); if (!v) return null; const h = s.height(v); return { center: { x: v.x, y: h / 2, z: v.z }, radius: Math.max(0.6, h / 2) }; },
       remove(refs) {
-        const back: (() => void)[] = [], label = refs.length > 1 ? `${refs.length} Objekte löschen` : `${s.node(must(refs[0]!)).name} löschen`;
+        const foe = refs.find((r) => part().actor(numberOf(r))?.kind === 'enemy'); if (foe) fleeting(foe, 'ist fort'); const back: (() => void)[] = [], label = refs.length > 1 ? `${refs.length} Objekte löschen` : `${s.node(must(refs[0]!)).name} löschen`;
         history.do(here({ label, scope: 'entities', here: true, redo: () => { back.length = 0; for (const r of refs) back.push(part().take(numberOf(r))); scene.changed(); }, undo: () => { for (const b of back.reverse()) b(); scene.changed(); } }));
       },
       setLocked: (ref, on) => live.tell([ref], on ? 'Sperren' : 'Entsperren', { locked: on }), setParent: (ref, to) => live.tell([ref], 'Umhängen', { parent: to ?? undefined }),
@@ -46,6 +46,8 @@ export default { id: 'entities', title: 'Wesen', setup(ctx) {
         paste(data: unknown, at: Vec3 | null) { const p = game.needWorld().players[0], c = { ...(data as ActorCopy), room: undefined }; return passing(add('Einfügen', [{ data: c, x: at?.x ?? (p?.x ?? 0) + 2, z: at?.z ?? p?.z ?? 0 }]))[0] ?? null; },
       } satisfies Partial<NodeSource> : {}),
     };
+    /** Gegner der Karte entstehen bei jedem Start neu. Das steht einmal je Szene da, wenn man einen verschiebt oder löscht. */
+    function fleeting(ref: string, what: 'steht dort' | 'ist fort') { const a = id === 'actor' ? part().actor(numberOf(ref)) : undefined, w = game.kit?.world; if (a?.kind !== 'enemy' || a.mem.packSpawn || live.quiet || !w || told.get(w)?.has(what)) return; told.set(w, (told.get(w) ?? new Set()).add(what)); ctx.dialogs.toast(`„${a.name}“ ${what}, bis die Szene neu beginnt. ${what === 'ist fort' ? 'Dauerhaft änderst du die Gegner der Karte an ihrem Raum (Hierarchie › Gelände).' : 'Dauerhaft: „Fest auf der Karte behalten“ (Rechtsklick oder Inspektor).'}`); }
     /** Eine Kopie lebt nur in der laufenden Szene; das soll niemand erst nach dem Neustart merken. */
     function passing(refs: string[]): string[] { const foe = refs.some((r) => part().actor(numberOf(r))?.kind === 'enemy'); if (refs.length) ctx.dialogs.toast(`${refs.length > 1 ? 'Die Kopien bleiben' : 'Die Kopie bleibt'}, bis die Szene neu beginnt.${foe ? ' Dauerhaft wird sie mit „Fest auf der Karte behalten“ (Rechtsklick oder Inspektor).' : ''}`); return refs; }
     /** Neue Figuren. Wiederholen setzt genau dieselben wieder ein, sonst fänden spätere Schritte sie nicht mehr. */

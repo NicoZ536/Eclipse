@@ -33,7 +33,12 @@ Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.
 
 ### Eigene Objekte
 
-Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche), Licht (Punkt, Scheinwerfer, Richtung), Kamera, Auslöser, Kollisionskörper, Spawnpunkt, Klangquelle, Partikel, Pfad mit Wegpunkten.
+Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche, eigenes Modell), Licht (Punkt, Scheinwerfer, Richtung), Kamera, Auslöser, Kollisionskörper, Spawnpunkt, Klangquelle, Partikel, Pfad mit Wegpunkten.
+
+- **Aus „Dateien“** gezogen werden Requisiten, Gegner, Klänge, Partikelbilder und eigene Modelle zu solchen Objekten; Tabelle in [klang-assets.md](klang-assets.md), *Dauerhaft platzieren*.
+- **Klangquelle:** durchgehend oder, mit *Alle*, in Abständen. Auch eigene Aufnahmen aus „Dateien“ stehen zur Wahl.
+- **Eigenes Modell:** Grundkörper mit eigenem Netz. *Größe* ist sein Maß in Metern; aufhalten kann er nur als Quader dieser Größe.
+- **Figuren der laufenden Szene** gehören nicht zum Projekt. Wer einen Gegner der Karte verschiebt, löscht, verdoppelt oder einfügt, liest das einmal; *Fest auf der Karte behalten* (Rechtsklick oder Inspektor) macht einen Spawnpunkt daraus.
 
 - Ein **Auslöser** reagiert auf Betreten, Verlassen oder Aufenthalt und kann eine Meldung zeigen, einen Spawnpunkt starten, ein Tor bewegen, heilen, verletzen, versetzen, einen Klang spielen, auf eine Kamera umschalten und das Bild erschüttern.
 - Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Level, Elite, Wellen und Pause. Unter *Werte* bekommen seine Gegner eigenes Leben, eigenen Schaden, Tempo und Rüstung; geleert gilt wieder die Art samt Level, Schwierigkeit und Gruppengröße. Änderungen wirken sofort, auch bei angehaltenem Spiel. Ein Klick auf den Gegner im Bild wählt den Spawnpunkt, denn nur dessen Werte bleiben; *Seine Figur wählen* führt zur lebenden Figur. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
@@ -83,6 +88,9 @@ Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Bod
 | `src/pack/sim/scene/rooms.ts`, `yard.ts`, `blank.ts` | Räume, Durchgänge und Tore mit den Bausteinen des Kartenbaus auf einer fertigen Karte; Werkbank dafür; leere Karte |
 | `src/pack/sim/terrain.ts`, `src/pack/view/environment.ts` | Zellen; Farbwelt |
 | `src/pack/view/scene.ts`, `scene/looks.ts` | Grundkörper, Scheinwerfer, Partikel, Klang, Kamerablick |
+| `src/pack/view/scene/models.ts` | Netze eigener Modelle: je Datei einmal gelesen, auf 1 m gebracht |
+| `src/pack/motion/sounds.ts` | leiht der Klangmaschine eigene Aufnahmen, für Filme und für die Karte |
+| `src/editor/modules/scene/place.ts` | stellt auf, was aus „Dateien“ kommt |
 | `modules/scene/store.ts` | einzige Stelle, die den Abschnitt `scene` ändert |
 | `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `use`, `spot`, `made` und ihre Felder |
 | `modules/scene/maps.ts` | eigene leere Karten |
