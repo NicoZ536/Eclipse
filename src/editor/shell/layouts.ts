@@ -6,7 +6,7 @@ import { LINE } from '../ui/menu';
 const KEY = 'eclipse-editor-fenster';
 /** Vorlagen; Fenster, deren Modul fehlt, fallen beim Prüfen heraus. */
 const side = (...extra: string[]) => L.tabs(['inspector', ...extra, 'history'], 'right'), mid = L.tabs(['viewport'], 'center');
-const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
+export const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
   scene: { label: 'Szene', layout: { root: L.split('row', [0.18, 0.6, 0.22], L.tabs(['hierarchy'], 'left'), L.split('col', [0.7, 0.3], mid, L.tabs(['console', 'assets'], 'bottom')), side()), floats: [] } },
   world: { label: 'Welt', layout: { root: L.split('row', [0.2, 0.58, 0.22], L.tabs(['world', 'hierarchy'], 'left'), L.split('col', [0.74, 0.26], mid, L.tabs(['assets', 'console'], 'bottom')), side('materials')), floats: [] } },
   motion: { label: 'Animation und Film', layout: { root: L.split('row', [0.16, 0.62, 0.22], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['animation', 'cutscene'], 'bottom')), side()), floats: [] } },

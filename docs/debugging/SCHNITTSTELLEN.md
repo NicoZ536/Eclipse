@@ -43,6 +43,8 @@ Bedienelemente nie neu erfinden: `ui/controls.ts` (Zahl mit Ziehen und Rechnen, 
 
 Auch da (Paket E9): `ui/picker.ts` (Auswahl mit Suche), `core/search.ts` (`searchSources` für Strg+P, `linkSources` für „Abhängigkeiten“), `core/prefs.ts` (Vorlieben), `Applier.verify` (Befunde im Prüfbericht) und `view: true` für die zweite Anwendung desselben Abschnitts. Fenster mit eigenen Tasten nennen sie in `data-own-keys`. Näheres: `skripte-projekt.md`.
 
+Bedienung für Neulinge (Abnahme K6): `shell/words.ts` nennt zu jedem Fenster Fachwort und Zweck; ein neues Fenster gehört dort hinein, dann stehen beide im Hinweis und in der Suche. `shell/ways.ts` enthält die Anleitungen der Startseite (Schritte mit Stelle, Text und der Frage „getan?“); `panel` verbindet sie mit dem Fragezeichen am Fenster. Kürzel, die nur im eigenen Werkzeug gelten, bekommen `local: true` neben `when` und gehen dann vor; `ctx.keys.clashes()` muss leer bleiben. `hint(feld, text)` aus `ui/controls.ts` erklärt eine unpassende Eingabe direkt am Feld.
+
 ## `Kit`: das laufende Spiel
 
 `THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.

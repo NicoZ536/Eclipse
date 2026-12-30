@@ -15,6 +15,7 @@ import { highlight } from './shell/highlight';
 import { Layouts } from './shell/layouts';
 import { historyPanel, inspector } from './shell/panels';
 import { Welcome } from './shell/start';
+import { tips } from './shell/tips';
 import { toolbar } from './shell/toolbar';
 import { Viewport } from './shell/viewport';
 import { WAYS } from './shell/ways';
@@ -33,11 +34,11 @@ async function start() {
   const dialogs = createDialogs(), logs = new Logs(), history = new History(), commands = new Commands(), docs = new Docs(window.indexedDB ? browserShelf() : memoryShelf(), access.remote), project = new Project(docs, history), selection = new Selection(), scene = new SceneIndex(), dock = new Dock();
   const frame = h<HTMLIFrameElement>('iframe', { title: 'Laufendes Spiel', allow: 'autoplay; fullscreen; gamepad' }), game = new GameLink(frame, new URL('editor-spiel.html', document.baseURI).href);
   const menus: { path: string; items: () => MenuItem[] }[] = [], tools: ToolButton[] = [];
-  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; keys.custom = prefs.now.keys; history.world = () => game.kit?.world ?? null;
+  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; commands.why = (c) => (!game.kit ? ' Das Spiel lädt noch.' : !game.kit.world && !/^(edit|project|history)\./.test(c.id) ? ' Dafür muss eine Szene laufen.' : /^(object|camera|path)\./.test(c.id) && !selection.all.length ? ' Wähle zuerst ein Objekt.' : ''); keys.custom = prefs.now.keys; history.world = () => game.kit?.world ?? null;
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
   addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) /* nur ein Hinweis des Browsers: Er misst im nächsten Bild weiter */ logs.add('error', e.message, 'Editor', e.error); }); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
-  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx);
+  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx); tips();
   dock.add(explained({ id: 'viewport', title: 'Spiel', icon: 'gameplay', group: 'scene', home: 'center', min: { w: 320, h: 200 }, mount: (el, v) => viewport.mount(el, v) })); dock.add(explained(inspector(ctx))); dock.add(explained(historyPanel(ctx))); commands.add(...shellCommands(ctx, viewport, layouts));
   const welcome = new Welcome(ctx, layouts); dock.add(explained(welcome.panel())); const helped = (p: PanelDef): PanelDef => { const w = WAYS.find((x) => x.panel === p.id); return w ? { ...p, help: () => void welcome.go(w) } : p; }; commands.add(...welcome.commands());
   // Ein fehlerhaftes Modul nimmt nur seine eigenen Fenster mit.

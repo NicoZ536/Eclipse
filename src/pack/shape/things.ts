@@ -51,4 +51,4 @@ export const ROOM_PARAMS: readonly Param[] = [
   ...FIGHT_PARAMS,
 ];
 /** Was sich an einem Raum der Karte zusätzlich zu Art, Lage und Halbmesser einstellen lässt */
-export const MAP_ROOM_PARAMS: readonly Param[] = [{ key: 'land', label: 'Boden folgt der Fläche', type: 'bool', of: true, hint: 'Größer öffnet das Gelände, kleiner lässt es zuwachsen. Aus: Nur der Bereich ändert sich, ab dem der Raum als betreten gilt' }, { key: 'module', label: 'Einrichtung', type: 'module', of: null, hint: 'Räumt den Raum aus und richtet ihn neu ein' }, { ...DRAFT }, ...FIGHT_PARAMS];
+export const MAP_ROOM_PARAMS: readonly Param[] = [{ key: 'land', label: 'Boden folgt mit', type: 'bool', of: true, hint: 'Größer öffnet das Gelände, kleiner lässt es zuwachsen. Aus: Nur der Bereich ändert sich, ab dem der Raum als betreten gilt' }, { key: 'module', label: 'Einrichtung', type: 'module', of: null, hint: 'Räumt den Raum aus und richtet ihn neu ein' }, { ...DRAFT }, ...FIGHT_PARAMS];
