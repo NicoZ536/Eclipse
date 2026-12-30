@@ -3,6 +3,7 @@ import type * as registry from '../../sim/registry';
 import type { Applier, Finding, SimHost } from '../section';
 import { NODES, OWN_CLIP, type Port, SIM_LISTS, fits } from '../scripting/nodes';
 import { applies, forget, furnish, register, runScripts, stateOf } from '../scripting/run';
+import { resting } from '../scripting/rest';
 import { type Script, type ScriptsData, shape } from '../shape/scripts';
 
 /** Skripte des laufenden Spiels: Sie hängen sich an den Schritt jeder Welt, in der eines gilt. */
@@ -10,7 +11,8 @@ let scripts: readonly Script[] = [];
 const hooked = new WeakSet<World>();
 function hook(w: World): void {
   furnish(w, scripts); if (hooked.has(w) || !scripts.some((s) => applies(s, w))) return; hooked.add(w);
-  const step = w.step.bind(w); w.step = (dt) => { step(dt); runScripts(w, scripts, dt ?? 1 / 60); };
+  const step = w.step.bind(w), catchUp = w.catchUp.bind(w); w.step = (dt = 1 / 60) => { if (resting(w, stateOf(w), dt)) return; step(dt); runScripts(w, scripts, dt); };
+  /* Eingaben während der Ruhe sind verbraucht, bewirken aber nichts */ w.catchUp = (a, dt) => { if (!stateOf(w).rest) catchUp(a, dt); };
 }
 const applier: Applier<ScriptsData, SimHost> = {
   shape,

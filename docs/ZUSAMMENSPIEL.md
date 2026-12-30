@@ -43,6 +43,7 @@ Sehen mehrere aus der Gruppe denselben Film zugleich, gehört er ihnen gemeinsam
 - **Ende:** Am Schluss hält das letzte Bild, bis alle so weit sind, höchstens 8 s.
 - **Wer nicht zählt:** wer den Film nicht sieht, die Verbindung verliert, die Gruppe verlässt, die Seite verdeckt oder das Telefon hochkant hält. Kommt er zurück, zählt er wieder. Wer erst mehr als 8 s nach dem Beginn so weit ist, sieht den Film für sich.
 - **Niemand hängt:** Alle Fristen gelten auch im Browser. Schweigt der Server, läuft der Film wie allein. Hat ein Spieler schon zugestimmt und ist niemand mehr da, endet der Film für ihn.
+- **Mitten in der Mission** (nur eingespielte Skripte): Die Welt ruht, bis alle fertig sind (`src/pack/scripting/rest.ts`).
 - **Aufbruch zum Boss:** Wer mitgeht und so weit ist, sieht den Film gemeinsam mit den anderen (`crew` in `start`); das Gebiet lädt dahinter. Der Merker kommt nach der Mission in den Spielstand, weil dieser solange dem Server gehört.
 
 ## Dazukommen
