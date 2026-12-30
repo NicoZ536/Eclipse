@@ -5,7 +5,8 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:400 14px/1.35 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 input,textarea,.ed-select{-webkit-user-select:text;user-select:text}button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:1.5px solid var(--gold);outline-offset:-1px}[hidden]{display:none!important}
-#editor{position:fixed;inset:0;display:grid;grid-template:auto minmax(0,1fr) auto/auto minmax(0,1fr)}
+/* Ohne eigene Stapelebene: Sonst lägen schwebende Fenster unter dem Bild des Spiels */
+#editor{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/auto minmax(0,1fr)}
 .ed-start{margin:auto;padding:24px;max-width:46em;grid-area:1/1/-1/-1;line-height:1.5}.ed-start b{display:block;font-size:20px;margin-bottom:6px}.ed-start a{color:var(--gold)}
 .ed-dim{color:var(--dim)}.ed-bad{color:var(--bad);margin:0;min-height:1.3em}.pad{padding:10px}.ed-grow{flex:1 1 0;min-width:0}.ed-row{display:flex;align-items:center;gap:6px;min-width:0}.ed-row.end{justify-content:flex-end;margin-top:12px}.ed-col{display:flex;flex-direction:column;gap:6px}
 .ed-empty{color:var(--dim);padding:14px;margin:0;text-align:center}.ed-icon{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
