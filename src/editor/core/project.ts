@@ -51,7 +51,8 @@ export class Project {
     this.body = body; this.history.clear(); this.touch(); for (const id of this.defs.keys()) this.bus.emit('section', { id, changes: null });
   }
   create(name = 'Unbenanntes Projekt') { for (const f of this.replacing) { try { f(); } catch (e) { console.error('Sicherung vor dem Ersetzen', e); } } this.id = newDocId('project'); this.name = name; this.savedAt = 0; this.body = blank(); this.use({ ...blank(), sections: structuredClone(this.baseline()) }); this.dirty = false; this.bus.emit('state', undefined); }
-  async open(id: string): Promise<void> { const d = await this.docs.read<ProjectBody>(id); if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); }
+  /** `still` fragt nach dem Lesen, ob es noch passt: Wer inzwischen angefangen hat zu arbeiten, verlöre es sonst. Ergebnis: geöffnet? */
+  async open(id: string, still?: () => boolean): Promise<boolean> { const d = await this.docs.read<ProjectBody>(id); if (still && !still()) return false; if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); this.use(d.body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); return true; }
   async save(o: { local?: boolean; force?: boolean } = {}): Promise<DocHead> { const at = JSON.stringify(this.body), h = await this.docs.save(this.id, 'project', this.name, this.toJSON(), o); this.savedAt = h.savedAt; if (!o.local && JSON.stringify(this.body) === at) this.dirty = false; this.bus.emit('state', undefined); return h; }
 }
 function blank(): ProjectBody { return { format: 1, note: '', createdAt: Date.now(), sections: {} }; }

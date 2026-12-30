@@ -11,10 +11,12 @@ export const SIZES: Record<string, { label: string; w: number; h: number } | nul
 
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
 export class Viewport {
-  size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, keys: new Set() }; private zoom = 1;
+  size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, keys: new Set() }; private zoom = 1; private wasFree = false;
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
   constructor(private ctx: Ctx) {
     const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
+    // Spielen zeigt das Spiel, wie es der Spieler sieht; zurück im Editor steht die freie Kamera wieder, wo sie war. F8 löst sie auch beim Spielen.
+    game.bus.on('mode', (m) => { const v = game.kit?.view; if (!v) return; if (m === 'play') { this.wasFree = v.free; v.free = false; } else if (this.wasFree) { this.wasFree = false; v.free = true; } });
   }
   mount(host: HTMLElement, view: PanelView) {
     const bar = h('div.ed-viewbar'), place = h('div.ed-place'); host.append(bar, place); this.place = place; this.bar(bar, view); view.onVisible((on) => { this.show(on); this.fit(); }); view.onResize(() => this.fit()); const again = () => this.fit(); this.ctx.dock.changed.add(again); view.tidy.add(() => { this.ctx.dock.changed.delete(again); this.show(false); this.place = null; });
