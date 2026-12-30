@@ -8,7 +8,7 @@ Der Editor wurde dafür selbst bedient (Startseite, Menüs, Suche mit Alltagswö
 | Effekt-Editor (Partikel) | ✗ | Anordnung „Effekte“: alle Effekte des Spiels und eigene in Schichten |
 | Vorlagen mit Verbindung (Prefabs) | ✗ | Fenster „Vorlagen“ |
 | Mehrere Objekte zugleich ändern | ◐ | Inspektor zeigt gemeinsame Felder, Ungleiches heißt „verschieden“ |
-| Fähigkeiten und Waffen | ✗ (nur Zahlen) | Fenster „Fähigkeiten und Waffen“ |
+| Fähigkeiten und Waffen | ✗ (nur Zahlen) | Fenster „Fähigkeiten“ mit Waffen und Schlägen |
 | Gespräche und Aufträge mit Verzweigung | ✗ (nur einzelner Skriptbaustein) | Fenster „Gespräche und Aufträge“ |
 | Lichtstimmung je Raum | ✗ | Welt › Stimmung, „Nur dieser Raum“ |
 | Messen im Bild | ✗ | Umschalt+L: Strecke, Kreis, Fläche, Laufzeit |
@@ -41,7 +41,14 @@ Alles liegt im Projekt (Abschnitte `effects`, `skills`, `story`, dazu `scene.tem
 - Raumstimmung ändert Licht, Nebel und Farben, nicht Wetter, Bewuchs oder Boden.
 - Aufträge und Merker gelten je Lauf, nicht darüber hinaus. Höchstens drei Antworten je Zeile. Ändert man eine Geschichte, beginnt sie in der laufenden Szene von vorn. Personen stehen wie jedes Objekt zuerst nur auf ihrer Karte; für jede gewürfelte Karte im Inspektor „Gilt für“ umstellen.
 
+## Prüfungen
+
+- Eigener Lauf `e2e/editor-werkstatt-g5.mjs`: zwölf Teile mit echter Maus, je mit Rückgängig, Speichern und Neuladen, wo der Teil etwas ändert, bei 1180×640 und 1440×820 bestanden. `e2e/editor-g5-einspielen.mjs`: Inhalt eingespielt, gebaut, allein und zu zweit im normalen Spiel gespielt, mit `--leeren` spurlos entfernt.
+- Bestehende Läufe Animation, Spiel, Klang, Skripte, Bedienung und alle Wege der Startseite bestanden. In `editor-bedienung` steigt die Zahl der kleinen Wege von sieben auf zehn, in `editor-wege` kamen die drei neuen dazu.
+- `editor-physik-ki` (2) und `editor-szene` (4) melden Abweichungen beim Ziehen mit Anfassern. Der Stand vor diesem Paket meldet genau dieselben sechs; sie gehören zum neuen Ziehen (G3).
+- Das normale Spiel ist gebaut auf das Byte so groß wie vorher.
+
 ## Geänderte fremde Dateien
 
-Alle Änderungen sind klein und nur ergänzend. Spiel: `src/data/items/bases.ts` (vorhandene Konstante `byId` exportiert), `src/contracts/sim.ts` (Ereignis `script` kennt `task`). Inhaltspaket: `src/pack/shape/{scene,cutscenes,environment}.ts`, `src/pack/view/{environment,scripts}.ts`, `src/pack/view/scene/looks.ts`, `src/pack/motion/troupe.ts`, `src/pack/sim/scripts.ts`, `src/pack/scripting/{nodes,links}.ts`. Editor: `core/fields.ts`, `ui/{fieldlist,picker}.ts`, `ui/editor.css`, `main.ts`, `shell/{panels,words,ways,layouts}.ts`, Module `scene`, `world`, `animation`, `cutscene`, `scripting` (jeweils nur die Auswahl eigener Effekte oder die Raumstimmung).
+Alle Änderungen sind klein und nur ergänzend. Spiel: `src/data/items/bases.ts` (vorhandene Konstante `byId` exportiert), `src/contracts/sim.ts` (Ereignis `script` kennt `task`). Inhaltspaket: `src/pack/shape/{scene,cutscenes,environment}.ts`, `src/pack/view/{environment,scripts}.ts`, `src/pack/view/scene/looks.ts`, `src/pack/motion/troupe.ts`, `src/pack/sim/scripts.ts`, `src/pack/scripting/{nodes,links}.ts`. Editor: `core/fields.ts`, `ui/{fieldlist,picker}.ts`, `ui/editor.css`, `main.ts`, `shell/{panels,words,ways,layouts,viewport}.ts`, Module `scene`, `world`, `animation`, `cutscene`, `scripting` (jeweils nur die Auswahl eigener Effekte oder die Raumstimmung). `viewport.ts`: Ein Klick ins Bild gibt dem Spiel die Tasten zurück; vorher blieben sie nach einem Ausflug in ein Fenster aus.
 
