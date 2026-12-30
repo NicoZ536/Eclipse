@@ -31,10 +31,12 @@ export async function openEditor(context, name, failed, size = { width: 1600, he
   /** `e` ist der Ctx, `k` das Kit, `w` die Welt, `me` der eigene Held */
   const ask = (fn, arg) => p.evaluate(([s, a]) => { const e = window.__editor, k = e.game.kit, w = k?.world, me = w?.actor(k.session?.localId); return (0, eval)(`(${s})`)({ e, k, w, me, app: k?.app, a }); }, [fn.toString(), arg]);
   const ok = (what, good, more = '') => { console.log(`${String(Math.round((Date.now() - begun) / 1000)).padStart(3)}s ${good ? '✓' : '✗'} ${name}: ${what}${good || more === '' ? '' : ` → ${JSON.stringify(more).slice(0, 500)}`}`); if (!good) failed.push(`${name}: ${what}`); return good; };
-  const until = async (what, fn, arg, ms = 12_000) => { for (const end = Date.now() + ms; ;) { const v = await ask(fn, arg).catch((x) => String(x)); if (v === true) return ok(what, true); if (Date.now() > end) return ok(what, false, v); await p.waitForTimeout(80); } };
+  const until = async (what, fn, arg, ms = 12_000) => { for (const end = Date.now() + ms; ;) { const v = await ask(fn, arg).catch((x) => String(x)); if (v === true) return ok(what, true); if (Date.now() > end) { if (process.env.BILDER) await p.screenshot({ path: `${process.env.BILDER}/${name}-fehl.png` }); return ok(what, false, v); } await p.waitForTimeout(80); } };
   // Ohne Grafikkarte kostet ein Bild fast eine Sekunde. Gezeichnet wird darum nur jedes 40., die Simulation läuft unverändert.
   const thin = () => ask(({ k }) => { const r = k.render; if (r.thinned) return; r.thinned = true; const draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (window.__draw || n++ % 40 === 0) draw(s, dt); }; });
   const ready = async () => { await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90_000 }); await thin(); };
+  // Ohne Startseite und Rundgang; die prüft der Lauf zur Bedienung.
+  await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ welcome: false, toured: true })); });
   await p.goto(ADDRESS); await ready();
   const run = (line) => p.evaluate((l) => window.__editor.commands.line(l).then(() => true, (e) => `FEHLER ${e.message}`), line), panel = (id) => p.locator(`[data-panel="${id}"]`), blur = () => p.evaluate(() => document.activeElement?.blur?.());
   const shots = process.env.BILDER, pic = async (id) => { if (!shots) return; await ask(({ e }) => { window.__draw = true; return new Promise((r) => { let n = 0; const off = e.game.on('frame', () => { if (++n > 2) { off(); r(); } }); setTimeout(r, 6000); }); }); await p.screenshot({ path: `${shots}/${name}-${id}.png` }); await ask(() => { window.__draw = false; }); };
