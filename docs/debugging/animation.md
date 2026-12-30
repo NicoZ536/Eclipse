@@ -25,6 +25,8 @@ Zwei Fenster und eine gemeinsame Zeitleiste. Beide arbeiten am laufenden Spiel u
 - Einstellungen aus jedem anderen Film einfügen. Kulisse, Darsteller und Spiel kommen mit.
 - Figuren, Kulissenteile und Lampen hinzufügen; vorhandene Darsteller und Teile des Schauplatzes verschieben, drehen, vergrößern, ausblenden oder mit einem eigenen Clip bewegen.
 - Quer- und Hochformat getrennt bearbeiten; das Hochformat lässt sich ableiten.
+- Stimmen, Geräusche und Musik aus dem Spiel oder als eigene Aufnahme, mit Lautstärke; eigene Dateien werden gemessen und auf die Lautheit des Spiels gebracht.
+- Klänge aus „Klang“ und „Dateien“, Requisiten und Figuren aus „Dateien“ lassen sich auf die Zeitleiste ziehen; Klänge und Effekte ebenso in „Animation“.
 - „Im Spiel“ zeigt den Film im echten Ablauf mit Ton, Balken und Überspringen.
 
 **Bedienung kurz**
@@ -71,10 +73,11 @@ Ihnen stößt nichts zu. `forbidden` und `forbiddenRole` weisen Treffer, Fallen,
 - Manche Schauplätze stellen Getragenes für sich hin, etwa Reesas Laterne. Es ist dann ein eigenes Kulissenteil und wird einzeln verschoben.
 - Je Farbe gibt es eine Blende, insgesamt drei: So viele zeigt das Filmsystem.
 - Eigene Auslöser ruhen in gemeinsamen Missionen, denn dort hält kein Film die Welt an.
-- Stimmen, Geräusche und Musik kommen aus dem Bestand des Spiels. Ton läuft nur bei Tempo 1.
+- Ton läuft nur bei Tempo 1.
 - Kamerafahrten im Film sind immer weich, wie im Filmsystem; hart wird es mit einem Schnitt.
 
 ## Geprüft
 
 - Reine Rechnung und Anwendung: `tests/editor.timeline`, `editor.animation`, `editor.cutscene`, `pack.clips`, `pack.cutscenes`.
 - Im Browser mit echter Maus und Tastatur: `npm run dev`, dann `node e2e/editor-animation.mjs [animation|spiel|schmal|film|dreh|teile|runde|einsatz]`. Mit `BILDER=<Ordner>` entstehen Bilder zum Ansehen, ohne Teil läuft alles nacheinander.
+- Abnahme Zeile für Zeile: [`abnahme/gestalten.md`](abnahme/gestalten.md), dazu `node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|start|werte]`.

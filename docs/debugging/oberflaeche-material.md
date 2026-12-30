@@ -76,6 +76,8 @@ Geprüft wird beim Laden: Angaben können ihre Regel nicht verlassen, Adressen a
 - **Eigene Bilder** werden auf 1024 Punkte Kantenlänge verkleinert.
 - **„Tod“** beendet die Reise wirklich, im Sandkasten. Beim nächsten Bildschirm beginnt die Szene neu.
 
+- **Kuschel und Gizmo:** Ihre Materialien lassen sich ansehen, aber nicht ändern oder austauschen. Das prüft auch der Projektabschnitt.
+
 ## Geprüft
 
 - `tests/pack.interface.test.ts`, `tests/pack.materials.test.ts`, `tests/editor.oberflaeche.test.ts`, dazu ein Fall in `tests/editor.core.test.ts`
@@ -88,7 +90,7 @@ Geprüft wird beim Laden: Angaben können ihre Regel nicht verlassen, Adressen a
 |---|---|
 | `src/editor/core/fields.ts`, `ui/fieldlist.ts` | Feld kann `reset` anbieten: Abweichung gold, Knopf zurück |
 | `src/editor/core/history.ts` | `dragging`: Ein Zug am Regler ist ein Schritt, gleich wie lange er dauert |
-| `src/editor/shell/viewport.ts` | drei Bildgrößen mehr; Auswahl der Bildgröße folgt Änderungen von außen |
+| `src/editor/shell/viewport.ts` | vier Bildgrößen mehr, darunter Hochformat; Auswahl der Bildgröße folgt Änderungen von außen |
 | `src/editor/ui/editor.css` | schwebende Fenster liegen über dem Spielbild; der gewählte Reiter behält seinen Namen |
 | `src/editor/main.ts` | harmloser Hinweis des Browsers (`ResizeObserver loop`) gilt nicht mehr als Fehler |
 | `src/render/figures/figure.ts`, `core/blend.ts` | Figurenmaterial trägt den Namen seines Modells; ohne Wirkung im Spiel |
