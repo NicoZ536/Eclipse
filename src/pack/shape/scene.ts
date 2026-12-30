@@ -71,7 +71,7 @@ export const MADE: Record<MadeKind, Kind> = {
   gate: { title: 'Tor', icon: 'lock', branch: 'buildings', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Sperrt einen Weg, bis seine Bedingung erfüllt ist', params: GATE_PARAMS },
   room: { title: 'Raum', icon: 'grid', branch: 'terrain', move: 'xz', rotate: 'y', scale: 'free', size: [18, 1, 18], y: 0, hint: 'Neue begehbare Fläche mit Durchgang, eingerichtet wie im Gebiet', params: ROOM_PARAMS },
 };
-export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + k.y, at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
+export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + (p.style === OWN_EFFECT ? 0 /* bringt seine Höhen selbst mit */ : k.y), at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
 
 // ---------------------------------------------------------------- Rechnungen
 /** Zustand samt allem, was von übergeordneten Objekten und Ebenen kommt */

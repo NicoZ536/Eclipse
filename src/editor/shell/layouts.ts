@@ -10,6 +10,7 @@ export const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
   scene: { label: 'Szene', layout: { root: L.split('row', [0.18, 0.6, 0.22], L.tabs(['hierarchy'], 'left'), L.split('col', [0.7, 0.3], mid, L.tabs(['console', 'assets'], 'bottom')), side()), floats: [] } },
   world: { label: 'Welt', layout: { root: L.split('row', [0.2, 0.58, 0.22], L.tabs(['world', 'hierarchy'], 'left'), L.split('col', [0.74, 0.26], mid, L.tabs(['assets', 'console'], 'bottom')), side('materials')), floats: [] } },
   motion: { label: 'Animation und Film', layout: { root: L.split('row', [0.16, 0.62, 0.22], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['animation', 'cutscene'], 'bottom')), side()), floats: [] } },
+  effects: { label: 'Effekte', layout: { root: L.split('row', [0.19, 0.55, 0.26], L.tabs(['effects', 'hierarchy'], 'left'), L.split('col', [0.62, 0.38], mid, L.tabs(['effects.layers', 'console'], 'bottom')), L.tabs(['effects.values', 'inspector', 'history'], 'right')), floats: [] } },
   logic: { label: 'Verhalten', layout: { root: L.split('row', [0.18, 0.56, 0.26], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['scripting', 'console'], 'bottom')), L.tabs(['ai', 'gameplay', 'physics', 'inspector'], 'right')), floats: [] } },
   analyse: { label: 'Untersuchen', layout: { root: L.split('row', [0.76, 0.24], L.split('col', [0.55, 0.45], mid, L.tabs(['profiler', 'network', 'recorder', 'console', 'tests'], 'bottom')), L.tabs(['inspector', 'history'], 'right')), floats: [] } },
 };
