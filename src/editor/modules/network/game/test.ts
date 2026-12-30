@@ -22,7 +22,7 @@ export function judge(line: LineSettings, seats: SeatResult[]): { verdict: Verdi
     if (!s.ready) { worse('bad', `${s.name} kam nicht in die Welt.`); continue; } if (s.end.length) worse('bad', `${s.name}: Endstand verschieden. ${s.end.slice(0, 3).join('; ')}${s.end.length > 3 ? ` und ${s.end.length - 3} weitere` : ''}`);
     const lost = s.tally.hostEvents - s.tally.seenEvents, gone = s.tally.drops > 0 || line.holeEvery > 0 || broken; if (lost > 0 && !gone) worse('bad', `${s.name}: ${lost} von ${s.tally.hostEvents} Treffern kamen nie an.`);
     if (s.tally.bad && !broken) worse('bad', `${s.name}: ${s.tally.bad} unlesbare Nachrichten, obwohl die Leitung nichts beschädigt.`);
-    if (s.own.p95 > DISTURB) worse('fair', `${s.name}: Die eigene Figur weicht oft um bis zu ${m(s.own.p95)} ab und springt zurück.`); else if (s.own.p95 > NOTICE) worse('fair', `${s.name}: Die eigene Figur weicht zeitweise um ${m(s.own.p95)} ab.`);
+    if (s.own.p95 > DISTURB) worse('fair', `${s.name}: Die eigene Figur weicht oft um bis zu ${m(s.own.p95)} ab und springt zurück.`); else if (s.own.p95 > NOTICE) worse('fair', `${s.name}: Die eigene Figur weicht zeitweise um ${m(s.own.p95)} ab, meist weil ein Treffer sie stößt, den ihr Gerät noch nicht kennt.`);
     if (s.tally.drops) worse('fair', `${s.name}: ${s.tally.drops} ${s.tally.drops === 1 ? 'Abbruch' : 'Abbrüche'}, längste Unterbrechung ${(Math.max(0, ...s.tally.away) / 1000).toFixed(1).replace('.', ',')} s.`);
   }
   if (!why.length) why.push('Alle sehen dasselbe, und niemand springt.'); return { verdict, why };
