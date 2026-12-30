@@ -12,7 +12,7 @@ Das Spiel rechnet in der Bodenebene: Kreise, feste Zellen, Körper der Requisite
 | Körper einer Figur ändern | Figur anklicken: Halbmesser, Masse, Reibung, Bodenhaftung, fest oder weich, stößt an Figuren, stößt an Wände, eingefroren, Geschwindigkeit, Stoß. Dieselben Felder stehen im Inspektor. „Für alle … übernehmen“ schreibt sie ins Projekt |
 | Im Bild anfassen | „Anfassen“ (Alt+K): goldene Punkte ziehen. Bäume, Steine und Mauern lassen sich dabei anklicken; ihre Formen gelten für alle Stücke dieser Art |
 | Stoßen | „Stoßen“ (Alt+J): Figur greifen und ziehen. Sie bleibt dort liegen, wo der Pfeil endet, sofern nichts im Weg steht |
-| Nur die Physik anhalten | Pause im Fenster (Umschalt+F6): KI, Angriffe und Uhren laufen weiter, niemand bewegt sich. Einzelschritt Strg+F7 |
+| Nur die Physik anhalten | Pause im Fenster (Strg+F6): KI, Angriffe und Uhren laufen weiter, niemand bewegt sich. Einzelschritt Strg+F7 |
 | Zeitlupe | 1×, ½, ¼, ⅒ |
 | Ganze Welt | Schwerkraft, Reibung, Bodenhaftung, Stoßkraft. 1 = wie im Spiel |
 | Stoff und Haar | Steifigkeit, Dämpfung, Schwere, Wind: für eine Figur zum Probieren, für ihr Modell oder für alle. „Anstoßen“ zeigt die Schwingung |

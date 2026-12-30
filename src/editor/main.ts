@@ -3,7 +3,7 @@ import { Commands } from './core/commands';
 import { Docs, browserShelf, memoryShelf } from './core/docs';
 import { GameLink } from './core/game';
 import { History } from './core/history';
-import { Keys } from './core/keys';
+import { Keys, chordText } from './core/keys';
 import { Logs } from './core/logs';
 import { type Ctx, type EditorModule, GROUPS, type ToolButton } from './core/module';
 import { prefs } from './core/prefs';
@@ -29,7 +29,7 @@ async function start() {
   const dialogs = createDialogs(), logs = new Logs(), history = new History(), commands = new Commands(), docs = new Docs(window.indexedDB ? browserShelf() : memoryShelf(), access.remote), project = new Project(docs, history), selection = new Selection(), scene = new SceneIndex(), dock = new Dock();
   const frame = h<HTMLIFrameElement>('iframe', { title: 'Laufendes Spiel', allow: 'autoplay; fullscreen; gamepad' }), game = new GameLink(frame, new URL('editor-spiel.html', document.baseURI).href);
   const menus: { path: string; items: () => MenuItem[] }[] = [], tools: ToolButton[] = [];
-  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; keys.custom = prefs.now.keys;
+  const log: Ctx['log'] = (level, text, detail) => { logs.add(level, text, 'Editor', detail); if (level === 'error') dialogs.toast(text, 'bad'); }, failed = (e: unknown) => log('error', e instanceof Error ? e.message : String(e), e), keys = new Keys(commands, failed); keys.playing = () => game.mode === 'play'; commands.why = (c) => (!game.kit ? ' Das Spiel lädt noch.' : !game.kit.world && !/^(edit|project|history)\./.test(c.id) ? ' Dafür muss eine Szene laufen.' : /^(object|camera|path)\./.test(c.id) && !selection.all.length ? ' Wähle zuerst ein Objekt.' : ''); keys.custom = prefs.now.keys;
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
   addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) /* nur ein Hinweis des Browsers: Er misst im nächsten Bild weiter */ logs.add('error', e.message, 'Editor', e.error); }); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
@@ -68,7 +68,7 @@ async function start() {
   await game.load(); logs.add('info', 'Das Spiel ist bereit.', 'Editor');
 }
 function showKeys(ctx: Ctx) {
-  const by = new Map<string, [string, string][]>(); for (const c of ctx.commands.all) { const k = ctx.keys.of(c); if (k) by.set(c.group, [...(by.get(c.group) ?? []), [k, c.title]]); }
+  const by = new Map<string, [string, string][]>(); for (const c of ctx.commands.all) { const k = ctx.keys.of(c); if (k) by.set(c.group, [...(by.get(c.group) ?? []), [chordText(k), c.title]]); }
   by.set('Im Bild', [['Rechte Taste + ziehen', 'Umsehen, dabei WASD und QE zum Fliegen'], ['Mittlere Taste + ziehen', 'Verschieben'], ['Alt + linke Taste', 'Um die Auswahl kreisen'], ['Mausrad', 'Heran und zurück']]);
   void ctx.dialogs.show('Tastenkürzel', () => h('div.ed-scroll', { style: 'max-height:70vh' }, ...[...by].map(([g, l]) => h('section', h('b', g), h('table.ed-table', ...l.map(([k, t]) => h('tr', h('td', { style: 'width:220px' }, h('kbd', k)), h('td', t))))))), true);
 }

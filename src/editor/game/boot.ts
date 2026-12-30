@@ -43,6 +43,8 @@ async function boot(): Promise<Kit> {
   const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());
+  // Im Sandkasten ist ein Neuladen kein abgebrochener Lauf: Die Abrechnung „Expedition unterbrochen“ hielte sonst die nächste Szene an
+  delete profile.openRun;
   const render = new Renderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw); render.onStir((n) => audio.stir?.(n));
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
   let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;

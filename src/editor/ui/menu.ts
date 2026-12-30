@@ -1,3 +1,4 @@
+import { chordText } from '../core/keys';
 import { h } from './dom';
 import { icon } from './icons';
 
@@ -16,7 +17,7 @@ export function openMenu(items: MenuItem[], x: number, y: number, level = 0): vo
   if (!level) { closeMenus(); before = document.activeElement; } else closeMenus(level); const list = items.filter((it, i, a) => it.label !== '-' || (i > 0 && i < a.length - 1 && a[i - 1]!.label !== '-')); if (!list.length) return;
   const el = h('div.ed-menu', { role: 'menu' }, ...list.map((it) => {
     if (it.label === '-') return h('hr'); const sub = it.items;
-    const b: HTMLElement = h('button', { type: 'button', role: 'menuitem', disabled: it.disabled, class: it.danger ? 'danger' : '', 'data-sub': sub ? '' : undefined, onclick: () => { if (sub) return show(); closeMenus(); it.run?.(); } }, h('i', it.checked ? icon('check') : it.icon ? icon(it.icon) : null), h('span', it.label), it.key ? h('kbd', it.key) : null, sub ? icon('right') : null);
+    const b: HTMLElement = h('button', { type: 'button', role: 'menuitem', disabled: it.disabled, class: it.danger ? 'danger' : '', 'data-sub': sub ? '' : undefined, onclick: () => { if (sub) return show(); closeMenus(); it.run?.(); } }, h('i', it.checked ? icon('check') : it.icon ? icon(it.icon) : null), h('span', it.label), it.key ? h('kbd', chordText(it.key)) : null, sub ? icon('right') : null);
     const show = () => { const r = b.getBoundingClientRect(); openMenu(typeof sub === 'function' ? sub() : sub ?? [], r.right - 2, r.top - 4, level + 1); }; b.addEventListener('pointerenter', () => { if (sub) show(); else closeMenus(level + 1); }); return b;
   }));
   document.body.append(el); open.push(el); const r = el.getBoundingClientRect(); el.style.left = `${Math.max(4, Math.min(x, innerWidth - r.width - 4))}px`; el.style.top = `${Math.max(4, Math.min(y, innerHeight - r.height - 4))}px`;

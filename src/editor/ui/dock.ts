@@ -40,10 +40,12 @@ export class Dock {
       if (n.type === 'tabs') return group(n); const box = h(`div.ed-split.${n.dir}`), kids = n.kids.map(node), fit = () => kids.forEach((k, i) => { k.style.flex = `${n.sizes[i]! * 1000} 1 0`; }); fit();
       kids.forEach((k, i) => { if (i) box.append(h('div.ed-bar', { role: 'separator', onpointerdown: (e: PointerEvent) => { if (e.button) return; e.preventDefault(); const whole = n.dir === 'row' ? box.clientWidth : box.clientHeight, a = n.sizes[i - 1]!, b = n.sizes[i]!, least = Math.min(80 / whole, (a + b) / 3); drag(e, (dx, dy) => { const d = Math.max(least - a, Math.min(b - least, (n.dir === 'row' ? dx : dy) / whole)); n.sizes[i - 1] = a + d; n.sizes[i] = b - d; fit(); }, () => this.tell()); } })); box.append(k); }); return box;
     };
+    // Das vorderste Fenster liegt über den anderen, ohne umzuziehen: Beim Umhängen ginge der Klick verloren, der es nach vorn holt, und Listen sprängen an den Anfang
+    const lofts = new Map<L.Float, HTMLElement>(), stack = () => this.layout.floats.forEach((f, i) => { const w = lofts.get(f); if (w) w.style.zIndex = String(20 + Math.min(9, i)); });
     const root = this.big ? group({ type: 'tabs', tabs: [this.big], active: this.big }) : node(this.layout.root), floats = this.big ? [] : this.layout.floats.map((f) => {
       const w = h('div.ed-float', { style: `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px` }, group(f.tabs, f), h('i.ed-size', { onpointerdown: (e: PointerEvent) => { e.preventDefault(); const a = f.w, b = f.h; drag(e, (dx, dy) => { f.w = Math.max(220, a + dx); f.h = Math.max(140, b + dy); w.style.width = `${f.w}px`; w.style.height = `${f.h}px`; }, () => this.tell()); } }));
-      w.addEventListener('pointerdown', () => { if (this.layout.floats[this.layout.floats.length - 1] !== f) { this.layout.floats.push(...this.layout.floats.splice(this.layout.floats.indexOf(f), 1)); w.parentElement!.append(w); } }); return w;
-    });
+      w.addEventListener('pointerdown', () => { if (this.layout.floats[this.layout.floats.length - 1] !== f) { this.layout.floats.push(...this.layout.floats.splice(this.layout.floats.indexOf(f), 1)); stack(); } }); lofts.set(f, w); return w;
+    }); stack();
     this.el.replaceChildren(h('div.ed-root', root), ...floats, this.hint); for (const [e, t, l] of marks) { e.scrollTop = t; e.scrollLeft = l; }
     for (const [id, p] of this.live) { const on = shown.has(id); if (on !== p.visible) { p.visible = on; for (const f of p.watch) f(on); } } this.tell();
   }

@@ -15,8 +15,11 @@ export class Viewport {
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
   constructor(private ctx: Ctx) {
     const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
+    // Auf einer anderen Karte stünde die freie Kamera irgendwo im Fels: Sie beginnt dort neu beim Helden. Dieselbe Szene von vorn lässt sie stehen.
+    let place = '', renew = 0; game.on('world', (w) => { const { regionId = '', seed = 0 } = w?.state.spec ?? {}, now = w ? `${regionId}#${seed}` : place, v = game.kit?.view; if (now !== place && v?.free) { v.free = false; renew = 2; } place = now; });
+    game.on('frame', () => { if (!renew || --renew) return; const v = game.kit?.view; if (v && !v.free && game.mode === 'edit') v.takeOver(); });
     // Spielen zeigt das Spiel, wie es der Spieler sieht; zurück im Editor steht die freie Kamera wieder, wo sie war. F8 löst sie auch beim Spielen.
-    game.bus.on('mode', (m) => { const v = game.kit?.view; if (!v) return; if (m === 'play') { this.wasFree = v.free; v.free = false; } else if (this.wasFree) { this.wasFree = false; v.free = true; } });
+    game.bus.on('mode', (m) => { /* mitten im Ziehen gewechselt: Das Loslassen käme nie an */ this.held.tool?.cancel?.(); this.held.tool = null; this.held.button = -1; this.held.keys.clear(); const v = game.kit?.view; if (!v) return; if (m === 'play') { this.wasFree = v.free; v.free = false; } else if (this.wasFree) { this.wasFree = false; v.free = true; } });
   }
   mount(host: HTMLElement, view: PanelView) {
     const bar = h('div.ed-viewbar'), place = h('div.ed-place'); host.append(bar, place); this.place = place; this.bar(bar, view); view.onVisible((on) => { this.stage.style.visibility = on ? 'visible' : 'hidden'; this.fit(); }); view.onResize(() => this.fit()); const again = () => this.fit(); this.ctx.dock.changed.add(again); view.tidy.add(() => { this.ctx.dock.changed.delete(again); this.stage.style.visibility = 'hidden'; this.place = null; });

@@ -53,6 +53,8 @@ export default (kit: Kit): ScenePart => {
   view.tools.push(brush as ViewTool, gizmo, band);
   const map = (): LevelMap | null => kit.world?.map ?? null, field = (): Field | null => kit.parts.env?.field ?? own(), own = () => { const m = map(); return m ? buildField(m) : null; }; let last: { o: Origin; base: Base } | null = null, count = 0;
   const roomId = (ref: string): number | null => { const m = map(), o = m && originOf(m); if (!m || !o) return null; const own = stageOf(m).rooms.get(ref); if (own !== undefined) return own; const n = keys('room', o).indexOf(ref.slice(5)); return n < 0 ? null : m.rooms[n]?.id ?? null; };
+  /** Laufendes Tor zu einem Eintrag: eigene und geänderte nennt die Bühne, unberührte zählt die Urfassung durch */
+  const gateOf = (ref: string) => { const w = kit.world; if (!w) return undefined; const own = stageOf(w.map).gates.get(ref); if (own !== undefined) return w.state.gates[own]; const n = keys('gate', originOf(w.map)).indexOf(ref.slice(5)); return ref.startsWith('gate:') && n >= 0 && !stageOf(w.map).gates.size ? w.state.gates[n] : undefined; };
   const part: ScenePart = {
     gizmo, band, brush, marks, redraw, hands,
     title() { const m = map(); return (m && stageOf(m).title) || ''; },
@@ -69,7 +71,7 @@ export default (kit: Kit): ScenePart => {
     thumb: (kind, variant) => { const m = map(); return m ? thumbs.of(kind, variant, themeOf(m)) : Promise.resolve(''); }, ready: async (kind, variant) => { const m = map(); if (m) await loadModels([{ kind, variant }], themeOf(m)); },
     fire: (id) => { if (kit.world) fireTrigger(kit.world, id); }, spawnNow: (id) => { if (kit.world) fireSpawn(kit.world, id); }, clearSpawns: (id) => { if (kit.world) clearSpawns(kit.world, id); }, spawnState: (id) => { const s = kit.world && spawnInfo(kit.world, id); return s ? { wave: s.wave, alive: s.ids.length, done: s.done } : null; },
     events: () => (map() ? eventsFor(map()!.regionId).map((e) => ({ id: e.id, name: e.name, shop: e.room === 'merchant' })) : []), refOf: (id) => (kit.world ? refOfUse(kit.world, id) : null), renew: (ref) => { if (kit.world) renewUse(kit.world, ref); }, used: (ref) => { const i = kit.world && useOf(kit.world, ref); return i ? i.state >= 1 : null; },
-    lock: (ref, closed) => { if (kit.world) setLock(kit.world, ref, closed); }, closed: (ref) => { const w = kit.world; if (!w) return null; const n = stageOf(w.map).gates.get(ref); return n === undefined ? (useOf(w, ref) ? !!useOf(w, ref)!.data.sealed : null) : !!w.state.gates[n]?.closed; },
+    lock: (ref, closed) => { const w = kit.world; if (!w || setLock(w, ref, closed)) return; const g = gateOf(ref); if (!g || g.closed === closed) return; g.closed = closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: g.id, closed }); }, closed: (ref) => { const w = kit.world; if (!w) return null; const g = gateOf(ref); if (g) return g.closed; const u = useOf(w, ref); return u ? !!u.data.sealed : null; },
     modules: (type) => (map() ? [...new Set(modulesFor(map()!.regionId, type).map((m) => m.name))] : []), fight: (ref) => { const id = roomId(ref); return id === null ? 'nicht in der Szene' : fightState(kit.world!, id); }, refight: (ref) => { const id = roomId(ref); if (id !== null) resetFight(kit.world!, id); },
     roomSpot(x, z, r) {
       const m = map(), here = m?.rooms.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2); if (!m || !here) return { x, z }; let best = { x, z }, top = -Infinity;
