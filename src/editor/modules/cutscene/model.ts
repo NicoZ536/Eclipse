@@ -142,6 +142,8 @@ export function setKey(x: RoleDoc, prop: Prop, t: number, v: readonly number[], 
 /** Ändert einen Wert so, wie man es erwartet: Hat die Eigenschaft höchstens einen Schlüssel, gilt er überall; sonst entsteht am Abspielkopf einer. */
 export function setValue(x: RoleDoc, prop: Prop, t: number, v: readonly number[]): void { const k = x.tracks.find((q) => q.prop === prop); if (!k?.keys.length) setKey(x, prop, x.at, v); else if (k.keys.length === 1) k.keys[0]!.v = [...v]; else setKey(x, prop, t, v); }
 
+/** Wert einer Schlüsselreihe zur Zeit `t` */ export const valueOf = (keys: readonly Key[], t: number): number[] => valuesAt(keys, t);
+
 // ---- Neue Filme
 /** Leere Bühne mit Held und Begleiter, Blende und Musik: sofort etwas zu sehen, alles veränderbar */
 export function starter(ground: string, id: () => string): Reel {

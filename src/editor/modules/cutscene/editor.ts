@@ -11,6 +11,8 @@ import { plain, propLabel } from '../assets/labels';
 import { type Hub, hubOf } from '../audio/hub';
 import { soundLabel } from '../audio/choose';
 import * as M from './model';
+import { shift } from './simple/deeds';
+import { follow } from './simple/plan';
 
 /** Zustand und Handlungen des Cutscene Editors; Fenster und Befehle greifen beide hierauf zu. */
 export class Editor {
@@ -49,8 +51,12 @@ export class Editor {
   cancel() { this.before = this.draft = null; this.sync(); }
   /** Ein Schritt im Verlauf. Gespeichert wird bei Filmen des Spiels nur, was vom Original abweicht. */
   edit(label: string, fn: (r: Reel) => void, merge?: string) {
-    const id = this.id; if (!id) throw new Error('Wähle links einen Film.'); const r = this.step(fn); this.before = this.draft = null; for (const x of r.roles) { const why = forbiddenRole(x) ?? (x.kind === 'part' && /cat_/.test(this.figure(x)) ? forbiddenRole(x, true) : null); if (why) { this.sync(); throw new Error(why); } }
+    const id = this.id; if (!id) throw new Error('Wähle links einen Film.'); const old = this.before ?? this.now(), r = this.step(fn); this.before = this.draft = null; for (const x of r.roles) { const why = forbiddenRole(x) ?? (x.kind === 'part' && /cat_/.test(this.figure(x)) ? forbiddenRole(x, true) : null); if (why) { this.sync(); throw new Error(why); } }
+    /* Wer eine einfache Kamera hat, dem zieht sie nach. Fehlt dafür die Messung, folgt sie gleich darauf. */ const lacks = follow(r, old, (c) => this.part?.take(c.id) ?? null); if (lacks.length) { merge ??= `nachziehen/${++this.count}`; void this.catchUp(id, old, lacks, label, merge); }
     const base = this.base, was = this.section.data; this.section.edit(`${this.name(id)}: ${label}`, (d) => { const had = d.films[id], next: FilmDoc = { ...(had ?? { reel: {} }), reel: diff(base, r) }; if (M.isEmpty(next)) delete d.films[id]; else d.films[id] = next; }, merge && `${id}/${merge}`); if (this.section.data === was) this.sync();
+  }
+  private async catchUp(id: string, old: Reel, cuts: string[], label: string, merge: string) {
+    try { await Promise.resolve(); for (const c of cuts) await this.part?.measure(c); if (this.id !== id) return; const p = this.part!; this.section.edit(`${this.name(id)}: ${label}`, (d) => { const r = structuredClone(this.now()); follow(r, old, (c) => (cuts.includes(c.id) ? p.take(c.id) : null)); const had = d.films[id], next: FilmDoc = { ...(had ?? { reel: {} }), reel: diff(this.base, r) }; if (!M.isEmpty(next)) d.films[id] = next; }, `${id}/${merge}`); } catch { /* Film inzwischen geschlossen: Die Kamera bleibt, wo sie war */ }
   }
   newId = () => `${OWN}${Date.now().toString(36)}${(this.count++).toString(36)}`;
   private put(d: FilmDoc, label: string): string { const id = this.newId(); this.section.edit(label, (s) => { s.films[id] = checkFilm(d, id); }); return id; }
@@ -80,8 +86,8 @@ export class Editor {
   private fromPick() { const p = this.part!, { cam, role } = p.picked, c = this.cut; this.keys = cam && c ? [{ row: 'cam', id: `${c.id}#${cam.key}` }] : role ? [{ row: `r/${role}`, id: 'span' }] : []; this.bus.emit('pick', undefined); }
   /** Änderungen aus dem Bild */
   private fromView() {
-    const p = this.part!, { list, phase } = p.edits; if (phase === 'begin') { if (p.playing) p.play(false); this.before = null; return; } const c = this.cut, fn = (r: Reel) => { for (const e of list) { if (e.kind === 'cam') { const k = r.cams[c!.id]?.[p.format][e.grip.key]; if (k) k[e.grip.kind] = e.to; } else { const x = r.roles.find((y) => y.id === e.id); if (x && !x.lock) M.setValue(x, e.prop, this.t, e.v); } } };
-    if (phase === 'cancel' || !list.length) return this.cancel(); if (phase === 'live') return this.live(fn); const e = list[0]!; try { this.edit(e.kind === 'cam' ? (e.grip.kind === 'p' ? 'Kamerapunkt verschieben' : 'Blickpunkt verschieben') : 'Im Bild bewegen', fn); } catch (x) { this.ctx.log('error', x instanceof Error ? x.message : String(x)); }
+    const p = this.part!, { list, phase } = p.edits; if (phase === 'begin') { if (p.playing) p.play(false); this.before = null; return; } const c = this.cut, fn = (r: Reel) => { for (const e of list) { if (e.kind === 'cam') { const k = r.cams[c!.id]?.[p.format][e.grip.key]; if (k) k[e.grip.kind] = e.to; } else if (e.kind === 'stand') { const i = M.cutIndex(r, Math.min(this.t, r.dur - 1e-3)), base = p.take(r.cuts[i]!.id)?.people.find((x) => x.who === e.who)?.poses[0]?.yaw; if (r.roles.some((x) => x.lock && (x.id === e.who || x.ref === e.who))) continue; shift(r, i, { who: e.who, name: e.name, newId: this.newId }, this.t, e.by, e.turn, p.room(), e.who.includes('|') ? base : 0); } else { const x = r.roles.find((y) => y.id === e.id); if (x && !x.lock) M.setValue(x, e.prop, this.t, e.v); } } };
+    if (phase === 'cancel' || !list.length) return this.cancel(); if (phase === 'live') return this.live(fn); const e = list[0]!; try { this.edit(e.kind === 'cam' ? (e.grip.kind === 'p' ? 'Kamerapunkt verschieben' : 'Blickpunkt verschieben') : e.kind === 'stand' ? `${e.name} ${e.turn ? 'drehen' : 'umstellen'}` : 'Im Bild bewegen', fn); if (e.kind === 'stand') p.who = e.who; } catch (x) { this.ctx.log('error', x instanceof Error ? x.message : String(x)); }
   }
   /** Teil des Schauplatzes übernehmen, um ihn zu bewegen */ adopt(ref: string): string { const have = this.reel?.roles.find((r) => r.kind === 'part' && r.ref === ref && this.t >= r.at && this.t < r.to); if (have) { this.select([{ row: `r/${have.id}`, id: 'span' }]); return have.id; } const p = this.need().parts().find((x) => x.ref === ref); if (!p) throw new Error('Das ist in dieser Einstellung nicht zu sehen.'); return this.addRole('part', ref, p.name); }
 }
