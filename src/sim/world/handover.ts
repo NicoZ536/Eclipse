@@ -4,7 +4,7 @@
  * aus geräumten Räumen und verbrauchten Dingen. Beutemengen und Segen sind nach Zeit und Räumen gedeckelt.
  */
 import { restChest } from './climb';
-import { DIFFICULTY_IDS, DOOR_IDS, EXPEDITION_REGIONS, type DoorId, RESOURCE_IDS } from '../../contracts/ids';
+import { DIFFICULTY_IDS, DOOR_IDS, EXPEDITION_REGIONS, isOwnRegion, type DoorId, RESOURCE_IDS } from '../../contracts/ids';
 import type { ItemInstance } from '../../contracts/meta';
 import type { Actor, DoorSpec, Interactable, RunPlayerLoot } from '../../contracts/sim';
 import type { Handover } from '../../contracts/social';
@@ -78,7 +78,7 @@ const takeDoor = (s: Raw): { door?: DoorSpec } => { const id = obj(s.door).id as
 /** Kopf der Übergabe: Ohne ihn lässt sich nicht einmal eine Karte erzeugen. null = keine Übergabe. */
 export function readHandover(raw: unknown): Handover | null {
   const h = obj(raw), s = obj(h.spec), r = obj(h.run); if (h.v !== 1 || !text(h.ticket) || !text(h.characterId) || !text(h.openRun) || !Number.isSafeInteger(h.rev) || h.rev < 0) return null;
-  if (!EXPEDITION_REGIONS.includes(s.regionId) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
+  if (!(EXPEDITION_REGIONS.includes(s.regionId) || isOwnRegion(s.regionId)) || !DIFFICULTY_IDS.includes(s.difficulty) || !Number.isInteger(s.seed) || s.seed < 0 || s.seed >= 2 ** 32) return null;
   return { v: 1, ticket: h.ticket, characterId: h.characterId, rev: h.rev, openRun: h.openRun, spec: { regionId: s.regionId, seed: s.seed, difficulty: s.difficulty, ...(text(s.quest) ? { quest: s.quest } : null), ...(s.regionId === 'skychain' && isDay(s.day) ? { day: s.day } : null), ...takeDoor(s), ...(s.early === true ? { early: true as const } : null), ...(EXPEDITION_REGIONS.includes(s.tunnel) ? { tunnel: s.tunnel } : null) }, run: r as Handover['run'], loot: obj(h.loot) as Handover['loot'], hero: obj(h.hero) as Handover['hero'], world: obj(h.world) as Handover['world'] };
 }
 /** Räume, die von `start` aus durch lauter besuchte Räume zu erreichen sind; Geheimräume zählen über ihren Nachbarn. */

@@ -27,7 +27,7 @@ const split = (from: string) => { const cut = from.lastIndexOf('/'); return { ki
 
 export class Sources {
   private files = new Map<string, MeshData>(); /** Teile von Figuren, schon als Netz */ private pieces = new Map<string, Mesh>(); private meshes = new Map<string, Mesh>(); private asked = new Map<string, Promise<void>>(); private loaded = new Set<string>();
-  /** Schlüssel einer Vorlage: Requisiten sehen in jedem Gebiet anders aus, alles Übrige überall gleich */ private key(from: string, theme: Theme) { return from.startsWith('prop:') ? `${theme.id}|${from}` : from; }
+  /** Schlüssel einer Vorlage: Requisiten sehen in jedem Gebiet anders aus, alles Übrige überall gleich */ private key(from: string, theme: Theme) { return from.startsWith('prop:') ? `${theme.id}|${from}` : /* Bauplan und Farben eigener Gegenstände ändern sich, während sie im Vorrat liegen */ from.startsWith('item:x_') ? `${JSON.stringify(lookOfItem(from.slice(5)))}|${from}` : from; }
   has(from: string, theme: Theme) { return /^(form:|text$)/.test(from) || this.loaded.has(this.key(from, theme)); }
   /** Lädt, was eine Vorlage braucht. Wirft verständlich, wenn es sie nicht gibt. */
   load(from: string, theme: Theme): Promise<void> {
@@ -47,7 +47,7 @@ export class Sources {
     if (m) this.meshes.set(key, m); return m;
   };
   /** Vergisst Vorlagen, deren Datei ausgetauscht wurde */
-  forget(test: (from: string) => boolean = () => true) { for (const l of [this.meshes, this.asked, this.files]) for (const k of [...l.keys()]) if (test(k.slice(k.indexOf('|') + 1))) l.delete(k); for (const k of [...this.loaded]) if (test(k.slice(k.indexOf('|') + 1))) this.loaded.delete(k); }
+  forget(test: (from: string) => boolean = () => true) { for (const l of [this.meshes, this.asked, this.files]) for (const k of [...l.keys()]) if (test(k.slice(k.lastIndexOf('|') + 1))) l.delete(k); for (const k of [...this.loaded]) if (test(k.slice(k.lastIndexOf('|') + 1))) this.loaded.delete(k); }
 }
 export const themeFor = (region: string): Theme => THEMES[region as RegionId] ?? THEMES.woods;
 /** gemeinsamer Vorrat von Spiel und Werkstatt */ export const sources = new Sources();

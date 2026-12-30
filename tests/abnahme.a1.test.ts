@@ -1,0 +1,40 @@
+/** Abnahme A1: Stellen, an denen ein Laie beim Bauen hängen blieb. */
+import { afterEach, describe, expect, it } from 'vitest';
+import '../src/sim/content';
+import type { SimHost } from '../src/pack/section';
+import * as registry from '../src/sim/registry';
+import creatures from '../src/pack/sim/forge/creatures';
+import objects from '../src/pack/sim/objects';
+import { checkFlowLinks } from '../src/pack/sim/forge/links';
+import { checkProject } from '../src/pack/scripting/links';
+import { checkStory } from '../src/pack/sim/story/faults';
+import { type CreatureCard, shape as creatureShape } from '../src/pack/shape/creatures';
+import { costumeOf, isOwnFigure } from '../src/pack/motion/costume';
+import { beforeArrival } from '../src/pack/motion/cues';
+import { figureOf, setOver } from '../src/data/npcs/book';
+import { mount } from './forge.kit';
+
+const foe: CreatureCard = { name: 'Regenfürst', desc: '', family: 'boss', role: 'boss', figure: 'cursed_knight', coat: ['#4a7ab8', 0.5], hp: 100, power: 10, armor: 0, speed: 4, radius: 0.5, scale: 1.3, poise: 50, xp: 10, cost: 1, sense: 20, keep: 2, abilities: ['lost_claw'], mind: { k: 'first', kids: [] } } as unknown as CreatureCard;
+const on = mount(creatures), put = (made: Record<string, CreatureCard>) => on.set(creatureShape.check({ made: structuredClone(made), changed: {} }), null);
+afterEach(() => { put({}); setOver([]); });
+
+describe('Eigene Figuren in Film und Animation', () => {
+  it('ein eigener Boss trägt Modell, Farbe und Größe seiner Karte', () => { put({ x_ulmar: foe }); expect(costumeOf('x_ulmar')).toEqual({ model: 'cursed_knight', kind: 'x_ulmar', scale: 1.3 }); expect(isOwnFigure('x_ulmar')).toBe(true); });
+  it('ein eigener Bewohner trägt die gewählte Gestalt', () => { setOver([{ id: 'x_ida', name: 'Ida', figure: 'swantje' } as never]); expect(costumeOf('npc_x_ida').model).toBe(`npc_${figureOf('x_ida')}`); expect(costumeOf('npc_x_ida').model).toBe('npc_swantje'); });
+  it('Figuren des Spiels bleiben, wie sie sind', () => { for (const id of ['cursed_knight', 'npc_maera', 'guardian']) expect(costumeOf(id)).toEqual({ model: id, scale: 1 }); });
+});
+describe('Eigener Film vor der Ankunft einer Gruppe', () => {
+  const l = [['x_a', { use: { on: 'win', region: 'x_moor', once: true } }], ['x_b', { use: { on: 'enter', region: 'x_moor', once: true } }], ['x_c', { use: { on: 'enter', region: 'woods', once: false } }]] as never;
+  it('läuft beim Betreten seines Gebiets, einmalige nur ein Mal', () => { expect(beforeArrival(l, 'x_moor', () => false)).toBe('x_b'); expect(beforeArrival(l, 'x_moor', (id) => id === 'x_b')).toBeNull(); expect(beforeArrival(l, 'woods', () => true)).toBe('x_c'); expect(beforeArrival(l, 'valtheris', () => false)).toBeNull(); });
+});
+describe('Prüfung meldet nur, was wirklich fehlt', () => {
+  const flow = { nodes: [{ id: 'a', type: 'k_act', x: 0, y: 0 }, { id: 'b', type: 'k_strike', x: 200, y: 0 }], wires: [{ a: 'a', ap: 'out', b: 'b', bp: 'in' }], vars: [] } as never;
+  it('Kampfereignisse in einer Fähigkeit sind dort richtig', () => { expect(checkFlowLinks(flow, 'Fähigkeit „Hieb“', registry).filter((f) => /andere Art von Blaupause/.test(f.text))).toEqual([]); });
+  it('ein geformtes eigenes Fundstück ersetzt nichts aus dem Spiel', () => {
+    const doc = (of: string) => ({ objects: { s: { name: 'Sturmsense', of, region: 'woods', order: [], parts: {} } } }) as never, say = (of: string) => (objects.verify as (d: never, h: SimHost) => { text: string }[])(doc(of), { registry } as unknown as SimHost); expect(say('item:x_sense')).toEqual([]); expect(say('item:gibt_es_nicht')).toHaveLength(1);
+    const gear = { gear: { items: { x_sense: { name: 'Sturmsense' } } } }, lost = (s: object) => checkProject(s as never).filter((f) => /Werkstatt/.test(f.text)); expect(lost({ ...gear, objects: doc('item:x_sense') as object })).toEqual([]); expect(lost({ objects: doc('item:x_sense') as object })).toHaveLength(1);
+  });
+  it('ein Auftrag mit eigener Belohnung ist in Ordnung, solange es sie gibt', () => {
+    const quests = { own: { x_q: { name: 'Q', why: '', by: '', region: 'woods', level: 0, free: true, hunt: false, repeat: 'once', needs: [], won: '', reward: [{ k: 'item', rarity: 'rare', base: 'x_sense' }], steps: [] } }, changed: {} }, faults = (s: object) => checkStory({ quests, ...s }, registry).filter((f) => /Gegenstand/.test(f.text)); expect(faults({ gear: { items: { x_sense: {} } } })).toEqual([]); expect(faults({})).toHaveLength(1);
+  });
+});

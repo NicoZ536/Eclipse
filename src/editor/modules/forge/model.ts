@@ -35,7 +35,13 @@ export class Desk {
   rule(k: string, v: number | null, label: string): void { this.home.classes.edit(`Kampfregeln: ${label}`, (d) => { const r = (d as ClassesData).rules; if (v === null) delete r[k]; else r[k] = v; }, `rule/${k}`); }
   /** Neuer Eintrag mit eigener Kennung */
   create(kind: KindId, card: Card): string { const taken = new Set((['ability', 'creature', 'effect', 'status', 'kind', 'class', 'spec', 'talent', 'boon', 'synergy', 'companion', 'summon', 'weapon', 'item', 'legend', 'set', 'trait', 'affix', 'special', 'token'] as KindId[]).flatMap((k) => this.tables(k, this.home[HOME[k].section].data).flatMap((t) => Object.keys(t)))), id = newId(nameOfCard(card) || 'neu', (x) => taken.has(x)); this.put(kind, id, card, `„${nameOfCard(card)}“ anlegen`); return id; }
+  private readonly stems = new Map<string, string>();
+  /** Was aus derselben Vorlage entstand und noch den alten Namen trägt („Glutaxt, Schlag 1“, „Ordan der Graue: Hieb“, das Fundstück), heißt nach dem Umbenennen mit. */
+  renamed(id: string, before: string, now: string): void {
+    const was = this.stems.get(id) ?? before; if (!was.trim() || !now.trim() || was === now) { if (was.trim()) this.stems.set(id, was); return; } this.stems.set(id, now);
+    for (const kind of ['ability', 'item'] as const) { const l = this.own(kind).filter(([x, c]) => x.startsWith(`${id}_`) && [was, `${was}, `, `${was}: `].some((p, i) => (i ? nameOfCard(c).startsWith(p) : nameOfCard(c) === p))).map(([x]) => x); if (l.length) this.home[HOME[kind].section].edit(`Name „${now}“ übernehmen`, (d) => { for (const t of this.tables(kind, d)) for (const x of l) if (t[x]) t[x]!.name = now + String(t[x]!.name).slice(was.length); }, `follow/${id}/${kind}`); }
+  }
   /** Wer verweist auf diesen Eintrag? */
-  users(id: string): string[] { const out: string[] = [], has = (v: unknown, depth = 0): boolean => (typeof v === 'string' ? v === id || v.endsWith(`:${id}`) : !!v && typeof v === 'object' && depth < 14 && Object.values(v).some((x) => has(x, depth + 1))); for (const k of Object.keys(HOME) as KindId[]) if (k !== 'boss' && k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && has(c)) out.push(nameOfCard(c)); return [...new Set(out)]; }
+  users(id: string): { kind: KindId; id: string; name: string }[] { const out: { kind: KindId; id: string; name: string }[] = [], has = (v: unknown, depth = 0): boolean => (typeof v === 'string' ? v === id || v.endsWith(`:${id}`) : !!v && typeof v === 'object' && depth < 14 && Object.values(v).some((x) => has(x, depth + 1))); for (const k of Object.keys(HOME) as KindId[]) if (k !== 'boss' && k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && has(c)) out.push({ kind: c.boss ? 'boss' : k, id: x, name: nameOfCard(c) }); return out; }
   sections(): Record<string, object> { return this.ctx.project.toJSON().sections as Record<string, object>; }
 }

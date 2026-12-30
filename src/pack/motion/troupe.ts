@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import type { FilmCast } from '../../contracts/film';
-import type { FigureLook } from '../../contracts/sim';
+import type { Actor, FigureLook } from '../../contracts/sim';
 import { THEMES, type Theme } from '../../render/environment/theme';
 import { figureModelSteps } from '../../render/figures';
 import type { Steps } from '../../render/figures/core/tables';
@@ -29,6 +29,7 @@ import type { Motion } from './clips';
 import type { PartRig } from './parts/play';
 import { nameOf } from '../../render/figures/anim/gaits';
 import { type Seen, layFace, layPoses } from './limbs';
+import { costumeOf } from './costume';
 import { type Doll, Lead, leadFrom } from './lead';
 import type { Local } from './skeleton';
 import { Speech } from './speech';
@@ -59,7 +60,7 @@ interface Part { o: THREE.Object3D; fig: RiggedFigure | null; key: string; name:
 export function partsOf(s: FilmSet): { figures: Part[]; things: Part[] } {
   const cast = (s as unknown as { cast?: { root: THREE.Object3D; fig: RiggedFigure; held?: { o: THREE.Object3D }[] }[] }).cast ?? [], figures = cast.map((p): Part => ({ o: p.root, fig: p.fig, key: p.fig.model.key.split('|')[0]!, name: '', held: (p.held ?? []).map((h) => h.o), doll: p as unknown as Doll })), roots = new Set(figures.map((f) => f.o)); return { figures, things: s.group.children.filter((o) => !roots.has(o) && !(o as THREE.Light).isLight).map((o): Part => ({ o, fig: null, key: '', name: o.name, held: [] })) };
 }
-interface Live { doc: RoleDoc; sig: string; root: THREE.Object3D; fig: RiggedFigure | null; act: Subject | null; lamp: THREE.PointLight | null; doing: number; seen: boolean; at: number; cat: boolean; /** Überblenden aus der vorigen Bewegung: Haltung davor und was noch bleibt (s) */ mix: { q: THREE.Quaternion[]; p: THREE.Vector3[]; left: number; all: number } | null; /** Lage in der laufenden Bewegung (s) */ u: number; free(): void }
+interface Live { doc: RoleDoc; sig: string; root: THREE.Object3D; fig: RiggedFigure | null; act: Subject | null; /** Größe der getragenen Gestalt, darauf kommt die aus dem Film */ size?: number; lamp: THREE.PointLight | null; doing: number; seen: boolean; at: number; cat: boolean; /** Überblenden aus der vorigen Bewegung: Haltung davor und was noch bleibt (s) */ mix: { q: THREE.Quaternion[]; p: THREE.Vector3[]; left: number; all: number } | null; /** Lage in der laufenden Bewegung (s) */ u: number; free(): void }
 interface Shift { o: THREE.Object3D; p: THREE.Vector3; /** Drehung als Winkel: Aus einem Quaternion zurückgerechnet zeigte `rotation.y` jenseits von 90° woandershin, und der Darsteller liefe rückwärts */ q: THREE.Euler; s: THREE.Vector3; visible: boolean; fig: RiggedFigure | null }
 const e = new THREE.Euler(), q = new THREE.Quaternion(), qb = new THREE.Quaternion(), tint = new THREE.Color(), v = new THREE.Vector3(), vb = new THREE.Vector3(), m4 = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1);
 const turnE = (v: readonly number[]) => e.set(v[0]! * DEG, v[1]! * DEG, v[2]! * DEG, 'YXZ');
@@ -82,8 +83,8 @@ export class Troupe {
     const { st } = this, base = { doc: r, sig: sigOf(r), doing: -2, seen: false, at: NaN, cat: false, mix: null, u: 0 };
     if (r.kind === 'lamp') { const lamp = new THREE.PointLight('#ffb35c', 0, r.reach ?? 9, 1.7); st.scene.add(lamp); return { ...base, root: lamp, fig: null, act: null, lamp, free: () => { st.scene.remove(lamp); lamp.dispose(); } }; }
     if (r.kind === 'prop') { const part = planOf(r.ref); if (part) yield* planSteps([part]); const m = new THREE.Mesh(propGeometry(r.ref, r.variant ?? 0, themeOf(r.theme)), st.mat); m.castShadow = m.receiveShadow = true; m.visible = false; st.scene.add(m); return { ...base, root: m, fig: null, act: null, lamp: null, free: () => { st.scene.remove(m); } }; }
-    const c = this.cast, who = r.ref === 'hero' ? { id: c.hero.classId as string, look: c.hero.look } : r.ref === 'mate' ? (c.mate ? { id: c.mate.defId, look: c.mate.look } : null) : { id: r.ref, look: lookOf(r.ref) }; if (!who) throw new Error('In dieser Gruppe geht niemand mit.'); if (!hasFigure(who.id)) throw new Error(`Die Figur „${who.id}“ gibt es nicht.`);
-    const fig = new RiggedFigure(this.speech.model(r.id, yield* figureModelSteps(who.id, who.look, 1)), st.d.q, who.look?.tint ?? ''), act = new Subject(fig, {}, this.motion); fig.root.matrixAutoUpdate = true; fig.root.rotation.order = 'YXZ'; /* sonst läse sie ihre Richtung jenseits von 90° falsch und ginge seitwärts */ fig.root.visible = false; st.scene.add(fig.root); return { ...base, root: fig.root, fig, act, lamp: null, cat: isCat(who.id), free: () => { act.dispose(); st.scene.remove(fig.root); fig.dispose(); } };
+    const c = this.cast, worn = costumeOf(r.ref), who = r.ref === 'hero' ? { id: c.hero.classId as string, look: c.hero.look } : r.ref === 'mate' ? (c.mate ? { id: c.mate.defId, look: c.mate.look } : null) : { id: worn.model, look: lookOf(worn.model) }; if (!who) throw new Error('In dieser Gruppe geht niemand mit.'); if (!hasFigure(who.id)) throw new Error(`Die Figur „${who.id}“ gibt es nicht.`);
+    const fig = new RiggedFigure(this.speech.model(r.id, yield* figureModelSteps(who.id, who.look, 1)), st.d.q, who.look?.tint ?? ''), act = new Subject(fig, /* Art und Farbe eigener Gegner malt ihr Zustand auf die Figur, wie im Spiel */ worn.kind ? { kind: 'enemy', defId: worn.kind as Actor['defId'] } : {}, this.motion); fig.root.matrixAutoUpdate = true; fig.root.rotation.order = 'YXZ'; /* sonst läse sie ihre Richtung jenseits von 90° falsch und ginge seitwärts */ fig.root.visible = false; st.scene.add(fig.root); return { ...base, root: fig.root, fig, act, size: worn.scale, lamp: null, cat: isCat(who.id), free: () => { act.dispose(); st.scene.remove(fig.root); fig.dispose(); } };
   }
   private drop(id: string) { const l = this.live.get(id); if (!l) return; l.free(); this.live.delete(id); }
   /** Darsteller einer Rolle, solange er im Bild ist */ rootOf(id: string): THREE.Object3D | null { const l = this.live.get(id); return l?.seen ? l.root : null; }
@@ -151,7 +152,7 @@ export class Troupe {
   /** Leere Kulisse: Ihre Darsteller samt dem, was sie tragen, treten ab. Die Kater nicht. */
   private clear(set: FilmSet, without: readonly number[]) { const l = partsOf(set), off = (o: THREE.Object3D | undefined) => { if (!o) return; this.lend(o, null); o.visible = false; }; for (const p of l.figures) if (!isCat(p.key)) { off(p.o); p.held.forEach(off); } for (const n of without) off(l.things[n]?.o); }
   private stand(l: Live, t: number) {
-    const { doc: d, root: o } = l, p = value(d, 'pos', t, [0, 0, 0]), r = value(d, 'rot', t, [0, 0, 0]), s = value(d, 'scale', t, [1])[0]!; o.position.set(p[0]!, p[1]!, p[2]!); o.quaternion.setFromEuler(e.set(r[0]! * DEG, r[1]! * DEG, r[2]! * DEG, 'YXZ')); if (!l.lamp) o.scale.setScalar(Math.max(0.001, s)); /* Die Figur setzt ihren Maßstab beim Bewegen selbst */ if (l.act) l.act.actor.scale = Math.max(0.001, s); o.visible = value(d, 'visible', t, [1])[0]! >= 0.5;
+    const { doc: d, root: o } = l, p = value(d, 'pos', t, [0, 0, 0]), r = value(d, 'rot', t, [0, 0, 0]), s = value(d, 'scale', t, [1])[0]!; o.position.set(p[0]!, p[1]!, p[2]!); o.quaternion.setFromEuler(e.set(r[0]! * DEG, r[1]! * DEG, r[2]! * DEG, 'YXZ')); if (!l.lamp) o.scale.setScalar(Math.max(0.001, s)); /* Die Figur setzt ihren Maßstab beim Bewegen selbst */ if (l.act) l.act.actor.scale = Math.max(0.001, s * (l.size ?? 1)); o.visible = value(d, 'visible', t, [1])[0]! >= 0.5;
   }
   /** `step` null = frisch hinstellen, sonst so viel weiter */
   private play(l: Pick<Live, 'doc' | 'fig' | 'act' | 'cat' | 'doing' | 'mix' | 'u'>, t: number, step: number | null) {

@@ -101,6 +101,13 @@ describe('Gruppe: Wartetafel', () => {
     const began = w.missions.open; w.missions.open = async function (...x: Parameters<typeof began>) { const e = await began.apply(this, x); if (typeof e !== 'string') (e as { inside?: unknown }).inside = (id: string) => inside.has(id); return e; }; await embark(a); await yes(b); await yes(c, false); expect(marks(a)).toEqual(['load', 'load']); inside.add(String(a.num)); const e = w.missions.list[0]!; w.missions.env.events.changed(e); await settle(); expect(marks(b)).toEqual(['here', 'load']); inside.add(String(b.num)); w.missions.env.events.changed(e); await w.run(0.5); expect([marks(a), marks(b)]).toEqual([null, null]); expect(w.errors).toEqual([]);
   });
 });
+describe('Gruppe: eigenes Gebiet einer veröffentlichten Fassung', () => {
+  // Der Hauptfaden kennt den Inhalt nicht; was der Held darf, rechnet der Helfer mit den Regeln seiner Fassung.
+  const MOOR = 'x_moor' as never, may = (p: P) => p.person!.hero!.base.regions.push(MOOR), ask = (p: P) => p.say({ t: 'embark', region: MOOR, difficulty: 'wanderer' });
+  it('die anderen werden gefragt, und die Gruppe bricht dorthin auf', async () => { const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P]; may(a); await ask(a); expect(b.last('embark')).toMatchObject({ region: 'x_moor' }); await yes(b); expect(w.missions.list[0]!.region).toBe('x_moor'); expect(w.errors).toEqual([]); });
+  it('wer es nicht betreten darf, erfährt das, statt vergeblich zu warten', async () => { const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P]; await ask(a); expect(a.sorry).toBe('not_allowed'); expect(b.last('embark')).toBeUndefined(); });
+  it('wer dort allein spielt, ist für die Gruppe dort; ein erfundenes Gebiet zählt nicht', async () => { const w = world(), [a, b] = await group(w, 'guardian', 'shade') as [P, P]; may(a); await a.solo(MOOR); expect(b.party!.run).toMatchObject({ region: 'x_moor', solo: true }); await a.solo('x_erfunden' as never); expect(b.party!.run).toBeNull(); });
+});
 describe('Gruppe: Auftrag', () => {
   beforeEach(() => usePace(true)); afterEach(() => usePace()); const open = () => chapterView(profile('W', 'guardian'), 'woods')!.offers.map((o) => o.spec.id), ask = (p: P, quest?: string, more = {}) => p.say({ t: 'embark', region: 'woods', difficulty: 'wanderer', quest, ...more });
   it('nennt den Gefragten den Auftrag, der wirklich gespielt wird, und zeigt ihn an der laufenden Mission', async () => {

@@ -1,3 +1,4 @@
+import { bodyOf } from './wardens';
 import './standIns';
 import type { BossId, RegionId } from '../contracts/ids';
 import { Regions } from '../sim/registry';
@@ -96,7 +97,7 @@ export class Scatter {
       case 'ember': return region === 'ashlands' ? { ...base, name: 'wx_ember_gust', every: [10, 25], layer: 'bed', at: around(DISTANCE.near), send: 0.2 } : null;
       case 'thunder': return region === 'sanctum' || region === 'ashlands' ? { ...base, name: 'wx_thunder_far', every: s.eclipse > 0.5 ? [45, 70] : [45, 110], layer: 'far', at: around(DISTANCE.far), send: 1 } : null;
       case 'sign': { const room = s.g.map?.rooms?.[s.roomIndex], name = (room && signOf(room.name)) ?? (dusk ? 'sig_whisper' : null); if (!name || (name === 'sig_frogs' && s.danger >= 0.05)) return null; const off = room && Math.hypot(room.x - me.x, room.z - me.z) > 4; return { ...base, name, every: [20, 50], layer: 'mid', at: off ? { x: room.x, z: room.z } : around(DISTANCE.near), send: 1 }; }
-      case 'boss': { const boss = Regions.find(region)?.boss; if (!boss || !arena || s.boss) return null; const n = this.seals(s); return n ? { ...base, name: FAR_BOSS[boss], every: slow(n > 1 ? [30, 60] : [60, 100], thin), layer: 'far', at: { x: arena.x, z: arena.z }, send: 1.2 } : null; }
+      case 'boss': { const boss = Regions.find(region)?.boss; if (!boss || !arena || s.boss) return null; const n = this.seals(s); return n ? { ...base, name: FAR_BOSS[bodyOf(boss)], every: slow(n > 1 ? [30, 60] : [60, 100], thin), layer: 'far', at: { x: arena.x, z: arena.z }, send: 1.2 } : null; }
     }
   }
   /** gebrochene Siegel */ private seals(s: Scene) { let n = 0; for (const r of s.g.map?.rooms ?? []) if (r.tags.includes('key') && s.g.state.run.cleared.includes(r.id)) n++; return n; }

@@ -3,7 +3,8 @@
  * Eigene Aufnahmen im Verzeichnis gehen immer vor. Muss vor allem geladen werden, was aus dem Verzeichnis Tabellen ableitet.
  */
 import { MANIFEST, PIECES, SOUNDS } from './manifest';
-import { KIN } from './wardens';
+import type { BossId } from '../contracts/ids';
+import { KIN, lendBody } from './wardens';
 
 const BOSS: Record<string, string> = { frost_nurse: 'drowned_oracle', snow_warden: 'fallen_guardian', light_keeper: 'drowned_oracle', chain_marshal: 'fallen_guardian', house_steward: 'fallen_guardian', cloth_weaver: 'drowned_oracle', councilman: 'fallen_guardian', town_crier: 'fallen_guardian', ...KIN }, REGION: Record<string, string> = { frostcrown: 'valtheris', lightsands: 'ashlands', skychain: 'citadel', mistsea: 'sanctum', morningland: 'woods', undercity: 'valtheris' };
 /** Wer noch keine eigenen Laute hat, leiht sie sich: Stimme desselben Bosses wie der Körper, außer sie passt nicht zur Person. */
@@ -14,6 +15,7 @@ export const LENT_VOICE: Record<string, string> = {
 const sound = (name: string, from: string, pack: string) => { const f = MANIFEST.sfx[from], s = SOUNDS[from]; if (!f || MANIFEST.sfx[name]) return; MANIFEST.sfx[name] = f; if (s) SOUNDS[name] = { ...s, pack }; };
 /** Boss `id` klingt wie `as`, soweit er nichts Eigenes hat; auch Bosse des Inhaltspakets */
 export function lendBoss(id: string, as: string): void {
+  if (id.startsWith('x_')) lendBody(id, as as BossId);
   for (const n of Object.keys(MANIFEST.sfx)) if (n.startsWith(`boss_${as}_`) || (n.startsWith('ak_boss_') && n.includes(as))) sound(n.replace(as, id), n, `boss:${id}`);
   MANIFEST.music[`boss_${id}`] ??= MANIFEST.music[`boss_${as}`]!; PIECES[`boss_${id}`] ??= PIECES[`boss_${as}`]!;
 }

@@ -13,5 +13,6 @@ export const allNpcs = (): NpcDef[] => (over.size ? [...new Map([...book, ...ove
 const over = new Map<string, NpcDef>();
 export const setOver = (l: readonly NpcDef[]): void => { over.clear(); for (const n of l) over.set(n.id, n); };
 /** Eintrag des Spiels, auch wenn ein geänderter davorliegt */ export const plainNpc = (id: string): NpcDef | undefined => book.get(id);
+/** Eigene Bewohner aus dem Editor */ export const ownFolk = (): NpcDef[] => [...over.values()].filter((n) => n.id.startsWith('x_'));
 export const figureOf = (id: string): string => over.get(id)?.figure ?? id;
 export const voiceOf = (id: string): string => over.get(id)?.voice ?? id;

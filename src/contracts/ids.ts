@@ -35,6 +35,8 @@ export type RegionId = 'hub' | 'woods' | 'valtheris' | 'sanctum' | 'ashlands' | 
   /** Die Kette hinauf: Aufstieg ohne Ende (sim/world/climb) */ | 'skychain' /** Nebelmeer: Inseln, dazwischen das Boot */ | 'mistsea' /** Land im Morgen, ganz am Ende */ | 'morningland' | 'undercity';
 /** Alle Gebiete, die es im Spiel gerade gibt; Nebengebiete nur, wenn ihre Etappe eingeschaltet ist (data/stages) */
 export const EXPEDITION_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', ...(FROST_READY ? ['frostcrown' as const] : []), ...(LIGHT_READY ? ['lightsands' as const] : []), ...(CHAIN_READY ? ['skychain' as const] : []), ...(SEA_READY ? ['mistsea' as const] : []), ...(UNDERCITY_READY ? ['undercity' as const] : []), ...(MORNING_READY ? ['morningland' as const] : [])];
+/** Kennung eines eigenen Gebiets aus dem Editor. Der Hauptfaden des Spielservers kennt dessen Inhalt nicht; ob es das Gebiet gibt und der Held hinein darf, sagt `Hero.base.regions`. */
+export const isOwnRegion = (v: unknown): v is RegionId => typeof v === 'string' && /^x_[a-z0-9_]{1,36}$/.test(v);
 /** Gebiete der Haupthandlung: Jedes öffnet sich mit dem Boss des vorigen. */
 export const STORY_REGIONS: RegionId[] = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel'];
 
