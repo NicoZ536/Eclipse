@@ -94,8 +94,8 @@ function materialTab(m: Model) {
     const e = m.data.edits[target()], sig = JSON.stringify([info.key, scope, ball, info.meshes, info.count, info.variants, info.uniforms.map((u) => [u.name, u.kind]), !!e?.overlay || !!m.effective(info.key).overlay, m.data.swaps[info.key], Object.entries(m.data.images).map(([id, i]) => id + i.name), [...m.part.live.misfits], m.part.live.faults.size, info.label]); if (sig !== shown) { shown = sig; redraw(info); } else fields.refresh(); pictures();
   };
   // Bilder lassen sich auf das ganze Fenster ziehen
-  const lay = (get: () => Promise<string | null>) => { if (!m.key) { ctx.dialogs.toast('Wähle erst ein Material, auf dem das Bild liegen soll. Oder zieh es im Bild auf eine Fläche.'); return; } const to = target(); get().then((id) => { if (id) m.lay(to, id); }, (e) => ctx.log('error', e.message)); };
-  acceptAssets(wrap, { accept: isPicture, drop: ([i]) => lay(() => m.take(i!)), files: ([f]) => lay(() => m.addImage(f)) });
+  const lay = (get: (onto: string) => Promise<string | null>) => { if (!m.key) { ctx.dialogs.toast('Wähle erst ein Material, auf dem das Bild liegen soll. Oder zieh es im Bild auf eine Fläche.'); return; } const to = target(); get(to).catch((e: Error) => ctx.log('error', e.message)); };
+  acceptAssets(wrap, { accept: isPicture, drop: ([i]) => lay((to) => m.take(i!, to)), files: ([f]) => lay((to) => m.addImage(f, to)) });
   return { el: wrap, refresh };
 }
 

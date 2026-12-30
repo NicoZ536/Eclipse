@@ -42,10 +42,12 @@ export class AssetStore {
     return { kind: k.kind, ext: k.ext, mime: k.mime, info };
   }
   /** Führt Bytes ein und legt sie ab. Der Eintrag im Projekt ist ein Schritt im Verlauf; das Dokument selbst bleibt in der Ablage. */
-  async add(name: string, bytes: Uint8Array<ArrayBuffer>, o: { want?: AssetKind; from?: string; info?: AssetInfo } = {}): Promise<string> {
-    const k = await this.inspect(name, bytes, o.want), same = await this.find(bytes); if (same) return same; const id = `asset-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, { entry, docs } = splitAsset(id, bytes, { name: plainName(name), kind: k.kind, ext: k.ext, mime: k.mime, info: { ...k.info, ...o.info }, ...(o.from ? { from: o.from } : {}) });
+  async add(name: string, bytes: Uint8Array<ArrayBuffer>, o: { want?: AssetKind; from?: string; info?: AssetInfo } = {}): Promise<string> { const s = await this.stow(name, bytes, o); s.keep(); return s.id; }
+  /** Wie `add`, trägt die Datei aber erst mit `keep` ins Projekt ein: So wird sie Teil eines größeren Schritts. */
+  async stow(name: string, bytes: Uint8Array<ArrayBuffer>, o: { want?: AssetKind; from?: string; info?: AssetInfo } = {}): Promise<{ id: string; keep(): void }> {
+    const k = await this.inspect(name, bytes, o.want), same = await this.find(bytes); if (same) return { id: same, keep: () => {} }; const id = `asset-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, { entry, docs } = splitAsset(id, bytes, { name: plainName(name), kind: k.kind, ext: k.ext, mime: k.mime, info: { ...k.info, ...o.info }, ...(o.from ? { from: o.from } : {}) });
     this.keep(id, bytes, k.mime); let far = true; for (const d of docs) { try { await this.ctx.docs.save(d.id, 'asset', entry.name.slice(0, 80), d.body); } catch (e) { far = false; this.ctx.log('warn', `„${entry.name}“ liegt nur auf diesem Rechner: ${e instanceof Error ? e.message : e}`); } } void far;
-    this.section.edit(`„${entry.name}“ einführen`, (d) => { d.files[id] = entry; }); return id;
+    return { id, keep: () => this.section.edit(`„${entry.name}“ einführen`, (d) => { d.files[id] = entry; }) };
   }
   async addFile(f: File, want?: AssetKind): Promise<string> { if (f.size > ASSET_MAX) throw new ImportFault(`„${f.name}“ ist mit ${fmt.bytes(f.size)} zu groß. Höchstens ${fmt.bytes(ASSET_MAX)} sind möglich.`); return this.add(f.name, new Uint8Array(await f.arrayBuffer()), { want }); }
   /** Dieselbe Datei zweimal einzuführen ergibt keinen zweiten Eintrag. */

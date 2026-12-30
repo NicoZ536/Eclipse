@@ -15,6 +15,7 @@ import { ownMaps } from './maps';
 import { markList } from './marking';
 import { type Axis, type Edge, FREE, align, copy, distribute } from './math';
 import { changed, options, setOptions } from './options';
+import { placeFromFiles } from './place';
 import { addSources, release } from './sources';
 import { type Clip, split, storeOf } from './store';
 import './scene.css';
@@ -25,7 +26,7 @@ const MODES: [Mode, string, string, string][] = [['select', 'Auswählen', 'selec
 
 /** Szenen-Editor: Anfasser im Bild, alle Dinge der Karte als Objekte, eigene Objekte, Gruppen, Ebenen und Kennzeichen. */
 export default { id: 'scene', title: 'Szene', setup(ctx) {
-  const { game, scene, selection, history, dialogs } = ctx, store = storeOf(ctx), live = liveOf(ctx), lib = libraryOf(ctx), part = () => game.need().part<ScenePart>('scene'), running = () => !!game.kit?.world, run = (id: string, ...a: unknown[]) => void ctx.commands.run(id, ...a).catch((e) => ctx.log('error', e.message)); addSources(store, lib); let looking: string | null = null;
+  const { game, scene, selection, history, dialogs } = ctx, store = storeOf(ctx), live = liveOf(ctx), lib = libraryOf(ctx), part = () => game.need().part<ScenePart>('scene'), running = () => !!game.kit?.world, run = (id: string, ...a: unknown[]) => void ctx.commands.run(id, ...a).catch((e) => ctx.log('error', e.message)); addSources(store, lib); placeFromFiles(ctx, store, lib); let looking: string | null = null;
   /** Gewählte Objekte, die sich bewegen lassen; wer schon über ein gewähltes mitgeht, zählt nicht doppelt */
   const movable = (): Target[] => { const l = selection.all.filter((r) => { const s = scene.source(r), n = scene.get(r); return !!s?.setTransform && !!n && !n.locked && !n.disabled; }), under = new Set(l.flatMap((r) => [...(store.exists(r) ? store.kids(r) : []), ...live.below(r)])); return l.filter((r) => !under.has(r)).flatMap((ref) => { const s = scene.source(ref)!, t = s.transform?.(ref); return t ? [{ ref, t, f: s.freedom?.(ref) ?? FREE }] : []; }); };
   const put = (l: { ref: string; t: Transform }[], label: string) => history.batch(label, () => { const own = l.filter((q) => store.exists(q.ref)); if (own.length) store.put(own, label); for (const { ref, t } of l) if (!store.exists(ref)) scene.source(ref)?.setTransform?.(ref, t, 'end'); }, 'scene');
@@ -72,9 +73,11 @@ export default { id: 'scene', title: 'Szene', setup(ctx) {
   // Gesetzte Gegner enden mit der Szene; als Spawnpunkt gehören sie zum Projekt
   scene.offer('actor', (ref) => {
     const a = game.kit?.world?.actor(Number(split(ref)[1])); const home = lasting(ref); if (home !== ref) return [{ label: 'Spawnpunkt wählen: dauerhaft ändern', icon: 'pin', run: () => selection.set(home) }]; if (a?.kind !== 'enemy' || a.dead) return [];
-    return [{ label: 'Fest auf der Karte behalten', icon: 'pin', run: () => tryIt(() => history.batch(`${a.name} fest auf die Karte`, () => { const p = { enemy: a.defId as string, count: 1, level: a.level, elite: a.elite.join() }, at: Vec = [a.x, 0, a.z]; scene.source(ref)!.remove!([ref]); selection.set(createAt(store, 'spawn', at, p)); dialogs.toast('Der Gegner ist jetzt ein Spawnpunkt: Er wird mitgespeichert und kommt bei jedem Start wieder.', 'good'); }, 'scene')) }];
+    return [{ label: 'Fest auf der Karte behalten', icon: 'pin', run: () => keep(ref) }];
   });
-  scene.extend('actor', (ref) => { const home = lasting(ref); return home === ref ? [] : [{ kind: 'action', key: 'home', label: 'Zum Spawnpunkt: dauerhaft ändern', group: 'Gehört zu einem Spawnpunkt', hint: 'Was du an dieser Figur änderst, gilt nur bis zum Neustart. Werte am Spawnpunkt bleiben.', run: () => { selection.set(home); ctx.dock.open('inspector'); } }]; });
+  const keep = (ref: string) => { const a = game.kit?.world?.actor(Number(split(ref)[1])); if (!a) return; tryIt(() => history.batch(`${a.name} fest auf die Karte`, () => { const p = { enemy: a.defId as string, count: 1, level: a.level, elite: a.elite.join() }, at: Vec = [a.x, 0, a.z]; scene.source(ref)!.remove!([ref]); selection.set(createAt(store, 'spawn', at, p)); dialogs.toast('Der Gegner ist jetzt ein Spawnpunkt: Er wird mitgespeichert und kommt bei jedem Start wieder.', 'good'); }, 'scene')); };
+  const passing = (ref: string) => { const a = game.kit?.world?.actor(Number(split(ref)[1])); return a?.kind === 'enemy' && !a.dead ? [{ kind: 'action' as const, key: 'keep', label: 'Fest auf der Karte behalten', group: 'Bis die Szene neu beginnt', hint: 'Diese Figur gehört nur zur laufenden Szene, samt allem, was du an ihr änderst. Als Spawnpunkt kommt sie ins Projekt.', run: () => keep(ref) }] : []; };
+  scene.extend('actor', (ref) => { const home = lasting(ref); return home === ref ? passing(ref) : [{ kind: 'action', key: 'home', label: 'Zum Spawnpunkt: dauerhaft ändern', group: 'Gehört zu einem Spawnpunkt', hint: 'Was du an dieser Figur änderst, gilt nur bis zum Neustart. Werte am Spawnpunkt bleiben.', run: () => { selection.set(home); ctx.dock.open('inspector'); } }]; });
   if (ctx.viewport) ctx.viewport.stands = lasting;
   const maps = ownMaps(ctx, store); ctx.menu('Szene/Eigene Karten', () => maps.menu()); ctx.menu('Szene/Weiterarbeiten an', () => { const l = editedScenes(ctx); return l.length ? l.map((e): MenuItem => ({ label: e.label, icon: e.own ? 'grid' : 'world', run: () => void startEdited(ctx, e).catch((x) => ctx.log('error', x.message)) })) : [{ label: 'Noch keine Szene geändert', disabled: true, run: () => {} }]; });
   ctx.menu('Objekt/Ebenen', () => (layerMenu().items as () => MenuItem[])());

@@ -30,8 +30,8 @@ function bench() {
   const kit = { THREE, world: world(), on, view: { pickers: new Set() }, parts: {}, folk: () => undefined, catalog: { regions: [{ id: 'woods', name: 'Wälder' }], quests: [{ id: 'q1', name: 'Der Auftrag' }] } } as unknown as Kit & { world: World };
   const part = entityPart(kit) as EntityPart; (kit as unknown as { part: unknown }).part = () => part;
   const game = { kit, on, bus: { on }, need: () => kit, needWorld: () => kit.world } as unknown as GameLink, history = new History(), project = new Project(new Docs(memoryShelf(), null), history); history.world = () => kit.world; project.section(shape);
-  const ctx = { game, history, project, scene: new SceneIndex(), selection: new Selection() } as unknown as Ctx; entities.setup(ctx); const foe = () => `actor:${kit.world.spawnEnemy('lost' as never, 12, 12).id}`;
-  return { ctx, kit, part, history, project, scene: ctx.scene, foe, frame: () => emit('frame', { dt: 0, ms: 0 }), other() { (kit as { world: World }).world = world(); emit('world', kit.world); }, src: ctx.scene.source('actor:')! };
+  const said: string[] = [], ctx = { game, history, project, scene: new SceneIndex(), selection: new Selection(), dialogs: { toast: (t: string) => { said.push(t); } } } as unknown as Ctx; entities.setup(ctx); const foe = () => `actor:${kit.world.spawnEnemy('lost' as never, 12, 12).id}`;
+  return { ctx, said, kit, part, history, project, scene: ctx.scene, foe, frame: () => emit('frame', { dt: 0, ms: 0 }), other() { (kit as { world: World }).world = world(); emit('world', kit.world); }, src: ctx.scene.source('actor:')! };
 }
 const go = (b: ReturnType<typeof bench>, ref: string, x: number) => { const t = b.scene.transform(ref)!; b.src.setTransform!(ref, { ...t, position: { ...t.position, x } }, 'end'); };
 
@@ -41,6 +41,9 @@ describe('Figuren als Objekte', () => {
   });
   it('nach einem Szenenwechsel bleibt der Verlauf begehbar und rührt die neue Szene nicht an', async () => {
     const b = bench(), ref = b.foe(); go(b, ref, 20); b.src.remove!([ref]); b.other(); const again = b.foe(), x = b.scene.transform(again)!.position.x; while (b.history.canUndo) await b.history.undo(); expect(b.scene.transform(again)!.position.x).toBe(x); while (b.history.canRedo) await b.history.redo(); expect(b.scene.get(again)).not.toBeNull();
+  });
+  it('eine Kopie sagt, dass sie mit der Szene endet und wie sie bleibt; Wiederholen schweigt', async () => {
+    const b = bench(); b.src.duplicate!([b.foe()]); expect(b.said).toEqual(['Die Kopie bleibt, bis die Szene neu beginnt. Dauerhaft wird sie mit „Fest auf der Karte behalten“ (Rechtsklick oder Inspektor).']); await b.history.undo(); await b.history.redo(); expect(b.said).toHaveLength(1);
   });
   it('umbenennen, ausblenden, sperren, deaktivieren, alles zurück', async () => {
     const b = bench(), ref = b.foe(), id = Number(ref.slice(6)); b.src.rename!(ref, 'Wache'); b.src.setHidden!(ref, true); b.src.setLocked!(ref, true); expect(b.scene.get(ref)).toMatchObject({ name: 'Wache', hidden: true, locked: true }); expect(b.part.hidden.has(id) && b.part.locked.has(id)).toBe(true);

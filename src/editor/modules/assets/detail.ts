@@ -8,6 +8,7 @@ import type { Shelf } from './browser';
 import { CLIP, type Entry, refsOf } from './catalog';
 import { fmt } from './directory';
 import type { Looks, Shown, Subject, Viewer } from './game';
+import { standable } from './place';
 import { acceptAssets } from './transfer';
 import { useFont } from './thumbs';
 import { drawWave, waves } from './waves';
@@ -51,7 +52,7 @@ export function detailPane(s: Shelf, view: PanelView) {
     const f = e.path ? s.dir?.byPath.get(e.path) : undefined, own = e.own ? store.files[e.own] : undefined, target = e.path ? kindOfPath(e.path) : null, drop = target ?? (e.path?.endsWith('.mp3') && !e.path.includes('/sfx/cat_') ? 'sound' : null), refs = s.dir ? refsOf(s.dir, e) : [], by = new Map<string, number[]>(); for (const r of refs) by.set(r.file, [...(by.get(r.file) ?? []), r.line]);
     const replace = drop ? [button('Eigene Datei …', () => void s.replace(e), { icon: 'import', primary: !swap, title: 'Datei vom Rechner einsetzen; du kannst sie auch auf die Vorschau ziehen' }), button('Andere aus dem Spiel …', () => void s.replaceBy(e), { icon: 'copy' }), swap ? button('Original zurück', () => s.restore(e), { icon: 'undo' }) : null] : [];
     const use = own && own.ext !== 'bin' || own ? [button('Einsetzen für …', () => void s.useFor(e), { icon: 'link', primary: true, title: 'Wähle, was diese Datei im Spiel ersetzen soll' })] : [];
-    const placeable = e.item.kind === 'prop' || e.item.kind === 'figure';
+    const placeable = standable(e.item) && !e.shy;
     clear(el, h('div.au-title', h('div', h('b', own ? own.name : e.name), h('small', e.sub)), iconButton('pin', s.favs.has(e.key) ? 'Aus den Favoriten nehmen' : 'Zu den Favoriten', () => { s.fav(e.key); draw(true); }, { active: s.favs.has(e.key) }), iconButton('more', 'Weitere Aktionen', (x) => s.menu(e, x.clientX, x.clientY))), stage,
       replace.length || use.length || placeable ? h('div.as-actions', ...replace, ...use, placeable ? button('In die Szene stellen', () => void s.place(e.item, null), { icon: 'spawn', title: 'Neben den Helden. Du kannst die Kachel auch direkt ins Bild ziehen.' }) : null) : null,
       swap ? h('p.as-note', icon('info'), `Im Spiel steht dafür „${swap.startsWith('asset:') ? store.files[swap.slice(6)]?.name ?? 'eine fehlende Datei' : swap.slice(swap.lastIndexOf('/') + 1)}“.`) : null, e.own && store.lost.has(e.own) ? h('p.as-note.bad', icon('warn'), store.lost.get(e.own)!) : null,

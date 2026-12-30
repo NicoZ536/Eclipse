@@ -23,6 +23,8 @@ export type AssetPart = ReturnType<typeof create>;
 export interface ModelUse { /** Datei ohne Endung */ file: string; kind: ImportedKind; ids: string[]; names: string[] }
 export interface MapUse { what: string; n: number }
 
+/** Vorbild für freistehende Modelle: nennt nur Art, Standfläche und wie viele Dreiecke jede Netzstufe haben darf */
+const PLINTH = { kind: 'prop', n: 2, position: Float32Array.of(-0.5, 0, -0.5, 0.5, 1, 0.5), lists: [16_000, 5000, 1500].map((n) => new Uint32Array(n * 3)) } as unknown as MeshData;
 /** Spielteil des Asset Browsers: Bestandslisten aus den Registern des Spiels, Vorschau, Umrechnen von Modellen, Platzieren in der laufenden Szene. */
 function create(kit: Kit) {
   const names = new Map<string, string>(); let named = false;
@@ -51,17 +53,19 @@ function create(kit: Kit) {
   /** Rechnet eine GLB für die Stelle einer Modelldatei um; `original` sind deren unveränderte Bytes */
   const convert = async (key: string, bytes: Uint8Array, original: ArrayBuffer, o: FitOptions) => convertGlb(await glb(key, bytes), decodeModel(original) as MeshData, o);
 
+  /** Macht ein Modell fähig, für sich auf der Karte zu stehen: eine GLB umgerechnet (`bytes`), eine Datei im Format des Spiels, wie sie ist. `size` = Maße in Metern. */
+  const standalone = async (key: string, bytes: Uint8Array): Promise<{ bytes: Uint8Array<ArrayBuffer> | null; size: [number, number, number] }> => {
+    const own = bytes[0] !== 0x52, made = own ? await convertGlb(await glb(key, bytes), PLINTH, { ownSize: true }) : null, d = decodeModel((made ?? bytes).slice().buffer), b = boxOf(d.position); if (d.kind === 'figure') throw new Error('Dieses Modell gehört zu einer Figur mit Knochen und steht nicht für sich. Aufstellen lässt sich die Figur selbst oder die ursprüngliche GLB.');
+    return { bytes: made, size: [0, 1, 2].map((k) => r2(b.max[k]! - b.min[k]!)) as [number, number, number] };
+  };
+
   // ---- In der laufenden Szene zeigen
   const need = () => { const w = kit.world; if (!w) throw new Error('Dafür muss eine Szene laufen. Starte oben eine.'); return w; };
-  /** Stellt eine Requisite in die laufende Karte; der Rückgabewert nimmt sie wieder fort. Gilt, bis die Szene neu beginnt. */
-  const putProp = (kind: string, x: number, z: number, variant = 0) => { const w = need(), p = { kind: kind as PropKind, x, z, rot: 0, scale: 1, variant, collide: 0 }; const add = async () => { if (kit.world !== w) throw new Error('Diese Szene läuft nicht mehr.'); w.map.props.push(p); await rebuildLevel(kit); }; return { add, take: async () => { const i = w.map.props.indexOf(p); if (i >= 0) w.map.props.splice(i, 1); if (kit.world === w) await rebuildLevel(kit); } }; };
-  /** Stellt eine Figur in die Welt: Gegner und Begleiter leben, andere gibt es nur als Vorschau */
-  const canSpawn = (id: string) => !!kit.registry.Enemies.find(id) || !!kit.registry.Companions.find(id); const putFigure = (id: string, x: number, z: number): number => { const w = need(), me = w.state.actors.find((a) => a.id === kit.session!.localId); if (kit.registry.Enemies.find(id)) return w.spawnEnemy(id as never, x, z, { level: me?.level ?? 1 }).id; const a = w.addCompanion(kit.session!.localId, id as never, me?.level ?? 1); a.x = a.px = x; a.z = a.pz = z; return a.id; };
   const playFx = (id: string, at?: { x: number; z: number }) => { const w = need(), me = w.state.actors.find((a) => a.id === kit.session!.localId), p = at ?? { x: (me?.x ?? 0) + 2.5, z: me?.z ?? 0 }; const e = { type: 'fx', fx: id, x: p.x, z: p.z, r: 2, element: 'arcane', dir: 0 } as SimEvent; kit.render.handle(e as never, kit.session as never); kit.emit('sim', e); };
   const { THREE } = kit; let ring: InstanceType<typeof THREE.LineLoop> | null = null; /** Kreis unter dem Zeiger beim Ziehen ins Bild */ const aim = (at: { x: number; z: number } | null, r = 0.8) => { if (!at) { kit.view.clear('ablegen'); ring = null; return; } if (!ring) { ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 48 }, (_, i) => new THREE.Vector3(Math.sin((i / 48) * Math.PI * 2), 0, Math.cos((i / 48) * Math.PI * 2)))), new THREE.LineBasicMaterial({ color: 0xf2c766, depthTest: false })); kit.view.layer('ablegen').add(ring); } ring.position.set(at.x, 0.06, at.z); ring.scale.setScalar(r); };
   return {
-    provide: (id: string, url: string) => packFiles.set(id, url), /** Adresse einer Projektdatei im gebauten Editor */ address: (path: string) => { const a = addressOfPath(path); return a && new URL(a, document.baseURI).href; }, readModel, convert, models, figures, props, clips: () => [...CLIPS], onMap, inFilms, textures, drawTexture, drawSprite, sprites: () => Object.keys(SPR), effects: (l: readonly string[]) => l.filter(hasRecipe), playFx, nameOf,
-    glyphs: () => Object.keys(GLYPHS), glyph: (id: string) => iconSvg(id), viewer: (c: HTMLCanvasElement) => new Viewer(kit, c), thumb: (s: Subject, size: number) => thumbnail(s, size), putProp, putFigure, canSpawn, aim, rebuild: () => rebuildLevel(kit), regions: () => kit.catalog.regions.map((r) => r.id as RegionId),
+    provide: (id: string, url: string) => packFiles.set(id, url), /** Adresse einer Projektdatei im gebauten Editor */ address: (path: string) => { const a = addressOfPath(path); return a && new URL(a, document.baseURI).href; }, readModel, convert, standalone, models, figures, props, clips: () => [...CLIPS], onMap, inFilms, textures, drawTexture, drawSprite, sprites: () => Object.keys(SPR), effects: (l: readonly string[]) => l.filter(hasRecipe), playFx, nameOf,
+    glyphs: () => Object.keys(GLYPHS), glyph: (id: string) => iconSvg(id), viewer: (c: HTMLCanvasElement) => new Viewer(kit, c), thumb: (s: Subject, size: number) => thumbnail(s, size), aim, rebuild: () => rebuildLevel(kit), regions: () => kit.catalog.regions.map((r) => r.id as RegionId),
   };
 }
 const r2 = (x: number) => Math.round(x * 100) / 100;

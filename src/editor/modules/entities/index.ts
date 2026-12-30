@@ -41,11 +41,13 @@ export default { id: 'entities', title: 'Wesen', setup(ctx) {
       ...(id === 'actor' ? {
         rename(ref: string, name: string) { const a = must(ref) as unknown as Actor, was = a.name, set = (n: string) => { a.name = n; scene.changed(); }; history.do(here({ label: `„${was}“ umbenennen`, scope: 'entities', redo: () => set(name), undo: () => set(was) })); },
         setHidden: (ref: string, on: boolean) => live.tell([ref], on ? 'Ausblenden' : 'Einblenden', { hidden: on }),
-        duplicate: (refs: readonly string[]) => add('Verdoppeln', refs.map((r) => { const a = must(r), data = part().copy(a.id); if (!data) throw new Error('Spieler lassen sich nicht verdoppeln.'); return { data, x: a.x + 1.2, z: a.z + 0.6 }; })),
+        duplicate: (refs: readonly string[]) => passing(add('Verdoppeln', refs.map((r) => { const a = must(r), data = part().copy(a.id); if (!data) throw new Error('Spieler lassen sich nicht verdoppeln.'); return { data, x: a.x + 1.2, z: a.z + 0.6 }; }))),
         copy: (ref: string) => part().copy(numberOf(ref)) ?? undefined,
-        paste(data: unknown, at: Vec3 | null) { const p = game.needWorld().players[0], c = { ...(data as ActorCopy), room: undefined }; return add('Einfügen', [{ data: c, x: at?.x ?? (p?.x ?? 0) + 2, z: at?.z ?? p?.z ?? 0 }])[0] ?? null; },
+        paste(data: unknown, at: Vec3 | null) { const p = game.needWorld().players[0], c = { ...(data as ActorCopy), room: undefined }; return passing(add('Einfügen', [{ data: c, x: at?.x ?? (p?.x ?? 0) + 2, z: at?.z ?? p?.z ?? 0 }]))[0] ?? null; },
       } satisfies Partial<NodeSource> : {}),
     };
+    /** Eine Kopie lebt nur in der laufenden Szene; das soll niemand erst nach dem Neustart merken. */
+    function passing(refs: string[]): string[] { const foe = refs.some((r) => part().actor(numberOf(r))?.kind === 'enemy'); if (refs.length) ctx.dialogs.toast(`${refs.length > 1 ? 'Die Kopien bleiben' : 'Die Kopie bleibt'}, bis die Szene neu beginnt.${foe ? ' Dauerhaft wird sie mit „Fest auf der Karte behalten“ (Rechtsklick oder Inspektor).' : ''}`); return refs; }
     /** Neue Figuren. Wiederholen setzt genau dieselben wieder ein, sonst fänden spätere Schritte sie nicht mehr. */
     function add(label: string, l: { data: ActorCopy; x: number; z: number }[]): string[] {
       let made: number[] = [], back: (() => void)[] | null = null;
