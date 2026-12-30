@@ -6,13 +6,10 @@ import type { Editor } from './editor';
 import * as M from './model';
 import * as P from './poses';
 
-/** Waffen eines Helden, wie sie an den Teilen heißen */
-export function heldNames(weapon: string | null | undefined, name: (w: string) => string): (h: 'R' | 'L') => string | undefined { return (h) => { if (!weapon || weapon === 'none') return undefined; if (weapon === 'sword_shield') return h === 'R' ? 'Schwert' : 'Schild'; if (weapon === 'bow') return h === 'L' ? 'Bogen' : 'Pfeil'; const n = name(weapon); return /dagger|blades/.test(weapon) ? `${n} ${h === 'R' ? 'rechts' : 'links'}` : h === 'R' ? n : undefined; }; }
-
 export function seatOf(ed: Editor): Seat | null {
   const part = ed.part, s = part?.showing; if (!part || !s || ed.thing || !ed.pick) return null;
   return { key: `clip:${s.figure}:${s.where}:${s.weapon ?? ''}`, figure: s.figure, tracks: () => ed.shown?.parts, time: () => ed.at, span: (sec) => { const c = ed.clock, t = ed.t, d = t > sec ? c.from(t) - c.from(t - sec) : c.from(t + sec) - c.from(t); return Math.max(1e-3, Math.abs(d)); }, near: () => (ed.shown ? P.near(ed.shown) : PM.NEAR),
-    from: () => { const d = ed.shown, at = ed.at; return d ? P.posesOf(d).map((x) => x.t).filter((t) => t < at - P.near(d)).pop() ?? 0 : 0; }, edit: (label, fn, phase, merge, pin) => ed.parts(label, fn, phase, merge, pin), cancel: () => ed.cancel(), pause: () => { if (ed.playing) ed.play(false); }, strike: () => (s.marks ? ed.clock.from(s.marks.strike) : null), weapon: heldNames(s.weapon, (w) => part.weaponName(w)),
+    from: () => { const d = ed.shown, at = ed.at; return d ? P.posesOf(d).map((x) => x.t).filter((t) => t < at - P.near(d)).pop() ?? 0 : 0; }, edit: (label, fn, phase, merge, pin) => ed.parts(label, fn, phase, merge, pin), cancel: () => ed.cancel(), pause: () => { if (ed.playing) ed.play(false); }, strike: () => (s.marks ? ed.clock.from(s.marks.strike) : null),
     target: { fig: () => part.rigged(), motion: part.motion, fixed: false, tracks: () => ed.shown?.parts, time: () => ed.at, source: ed.pick.move ? ed.id ?? '' : 'forced0', editable: () => !ed.playing, taken: (x, y) => part.jointAt(x, y), hub: () => part.hub(), picked: () => { if (part.bone !== null) part.pick(null); } } };
 }
 /** Hält Platz und Auswahl im Einklang mit dem Fenster */

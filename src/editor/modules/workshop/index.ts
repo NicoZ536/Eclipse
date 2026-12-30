@@ -11,6 +11,7 @@ import { workshopBar } from './bar';
 import { cardsPanel } from './cards';
 import { Desk } from './desk';
 import { partsPanel } from './panel';
+import { joinParts } from './parts';
 import { Shelf } from './shelf';
 
 /** Netz eines benutzbaren Dings der Karte; was hier fehlt, hat kein einzelnes Modell */
@@ -19,7 +20,7 @@ const USES: Record<string, string> = { chest: 'i_chest', shrine: 'i_shrine', cur
 /** Objektwerkstatt: ein Gegenstand allein auf leerer Bühne, ohne laufendes Spiel. */
 export default { id: 'workshop', title: 'Werkstatt', setup(ctx) {
   const desk = new Desk(ctx), shelf = new Shelf(ctx, desk), group = 'Werkstatt', { selection, dialogs, game } = ctx, fail = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e)), open = (key: string, name?: string) => shelf.open(key, name), on = () => desk.open && !desk.isFigure, meshy = () => on() && (desk.tool === 'points' || desk.tool === 'edges' || desk.tool === 'faces'), bench = () => desk.part.bench;
-  workshopBar(desk);
+  workshopBar(desk); joinParts(desk);
   // Namen eigener Gegenstände gelten in „Dateien“, Palette und Hierarchie
   let known = ''; const names = () => { const l = Object.entries(desk.objects.data.objects).filter(([, d]) => !d.of), now = JSON.stringify(l.map(([k, d]) => [k, d.name])); if (now === known) return; known = now; ownNames.clear(); for (const [id, d] of l) ownNames.set(kindOf(id), d.name); setTimeout(() => { libraryOf(ctx).renew(); ctx.scene.changed(); void ctx.commands.run('assets.refresh').catch(() => {}); }); }; desk.names = names; desk.objects.watch(names); game.bus.on('ready', () => { known = ''; setTimeout(names); });
 

@@ -26,7 +26,7 @@ export function joinParts(desk: Desk): PartsDesk {
 const known = new WeakMap<object, Map<string, string>>();
 /** Namen für die Zeilen aller Rollen, auch wenn gerade eine andere Figur bewegt wird */
 export function partNames(desk: Desk, table: PartsDesk): Required<Pick<P.RowNames, 'part' | 'hold'>> {
-  const rig = (x: { id: string; ref: string; kind: string }) => desk.poser?.rig(x.kind === 'part' ? x.ref : x.id) ?? null, all = (x: { id: string; ref: string; kind: string }) => { const f = rig(x); if (!f) return null; let m = known.get(f.model); if (!m) known.set(f.model, (m = nameParts(f.model.key.split('|')[0]!, desk.poser!.partsIn(f)))); return m; };
+  const rig = (x: { id: string; ref: string; kind: string }) => desk.poser?.rig(x.kind === 'part' ? x.ref : x.id) ?? null, all = (x: { id: string; ref: string; kind: string }) => { const f = rig(x); if (!f) return null; let m = known.get(f.model); if (!m) known.set(f.model, (m = nameParts(f.model.key, desk.poser!.partsIn(f)))); return m; };
   const part = (x: { id: string; ref: string; kind: string }, id: string) => { const f = rig(x)?.model.key.split('|')[0], own = f && Object.hasOwn(table.section.data.figures, f) ? table.section.data.figures[f] : null; return (own && Object.hasOwn(own.looks, id) && own.looks[id]!.name) || all(x)?.get(id) || (id === 'wpnR' ? 'Waffe rechts' : id === 'wpnL' ? 'Waffe links' : 'Teil'); };
   return { part, hold: (x, h, id) => holdName(h, { id, bone: '', way: 'bone' }, (q) => part(x, q), (w) => desk.ed.reel?.roles.find((r) => r.id === w)?.name ?? 'andere Figur') };
 }

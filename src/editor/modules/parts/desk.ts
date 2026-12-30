@@ -5,11 +5,11 @@ import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
 import type { PartsPart, PartTool, Target } from './game';
 import * as M from './model';
-import { type NameHelp, holdName, nameParts } from './names';
+import { holdName, nameParts } from './names';
 
 export interface Seat {
   /** Besitzer und Figur; ändert er sich, beginnt die Auswahl neu */ key: string; /** Kennung der Figur im Spiel */ figure: string; /** was das Bild braucht */ target: Omit<Target, 'key'>; tracks(): readonly PartTrack[] | undefined; /** Zeit in der Uhr der Schlüssel */ time(): number; /** … und eine Dauer in Sekunden darin */ span?(sec: number): number; near?(): number; /** ohne Zeitleiste: gilt immer */ timeless?: boolean;
-  /** Von hier an führt ein neuer Weg dorthin */ from?(): number; edit(label: string, fn: (l: PartTrack[]) => void, phase: 'live' | 'end', merge?: string, /** Name der Haltung, die hier zugleich festgehalten wird: Was später geschieht, soll nicht ändern, wo der Wechsel stattfand */ pin?: string): void; cancel(): void; /** hält das Abspielen an */ pause?(): void; /** Zeitpunkt des Treffers */ strike?(): number | null; weapon?: NameHelp['weapon']; /** andere Figuren im Bild */ others?(): { who: string; name: string }[]; /** Kennung einer anderen Figur, die dafür erst zur Rolle wird */ whoOf?(who: string): string;
+  /** Von hier an führt ein neuer Weg dorthin */ from?(): number; edit(label: string, fn: (l: PartTrack[]) => void, phase: 'live' | 'end', merge?: string, /** Name der Haltung, die hier zugleich festgehalten wird: Was später geschieht, soll nicht ändern, wo der Wechsel stattfand */ pin?: string): void; cancel(): void; /** hält das Abspielen an */ pause?(): void; /** Zeitpunkt des Treffers */ strike?(): number | null; /** andere Figuren im Bild */ others?(): { who: string; name: string }[]; /** Kennung einer anderen Figur, die dafür erst zur Rolle wird */ whoOf?(who: string): string;
 }
 export interface Row { id: string; name: string; kind: string; small: boolean; own: boolean; /** nicht mehr an seinem Platz */ away: boolean; hidden: boolean; extra: boolean }
 const same = (a: Hold, b: Hold) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,14 +24,14 @@ export class PartsDesk {
 
   // ---- Was es gibt
   private outfit(): FigureParts | null { const f = this.seat?.figure; return f && Object.hasOwn(this.section.data.figures, f) ? this.section.data.figures[f]! : null; }
-  private known(): Map<string, string> { const p = this.part, l = p?.found ?? []; if (this.namesOf !== l) { this.namesOf = l; const own = this.outfit(); this.names = nameParts(this.seat?.figure ?? '', l, { own: (id) => (own && Object.hasOwn(own.looks, id) ? own.looks[id]!.name : undefined), weapon: (h) => this.seat?.weapon?.(h) }); for (const [id, x] of Object.entries(own?.extras ?? {})) this.names.set(id, x.name); } return this.names; }
+  private known(): Map<string, string> { const p = this.part, l = p?.found ?? []; if (this.namesOf !== l) { this.namesOf = l; const own = this.outfit(); this.names = nameParts(p?.modelKey || this.seat?.figure || '', l, { own: (id) => (own && Object.hasOwn(own.looks, id) ? own.looks[id]!.name : undefined) }); for (const [id, x] of Object.entries(own?.extras ?? {})) this.names.set(id, x.name); } return this.names; }
   name(id: string | null = this.chosen): string { return (id && this.known().get(id)) || 'Teil'; }
   get chosen(): string | null { return this.seat ? this.part?.chosen ?? null : null; }
   choose(id: string | null) { this.seat?.pause?.(); this.part?.choose(id); }
   private get extra(): boolean { const o = this.outfit(), c = this.chosen; return !!o && !!c && Object.hasOwn(o.extras, c); }
   rows(): Row[] {
     const p = this.part, s = this.seat; if (!p || !s) return []; const names = this.known(), t = s.time(), l = s.tracks(), own = this.outfit(), order = { weapon: 0, gear: 1, hair: 2, cloth: 2, piece: 3 };
-    return [...[...p.found].sort((a, b) => order[a.kind] - order[b.kind] || (a.kind === 'piece' ? Number(a.grown) - Number(b.grown) || b.area - a.area : 0)).map((x): Row => { const k = M.nowKey(l, x.id, t); return { id: x.id, name: names.get(x.id) ?? x.id, kind: x.kind, small: x.kind === 'piece' && x.area < 0.03, own: !!M.trackOf(l, x.id) || !!(own && Object.hasOwn(own.looks, x.id) && !s.timeless), away: M.modeOf(k) !== 'with' || !same(k.to, { k: 'home' }), hidden: !!k.hide, extra: false }; }), ...Object.entries(own?.extras ?? {}).map(([id, x]): Row => ({ id, name: x.name, kind: 'extra', small: false, own: true, away: false, hidden: !!x.hide, extra: true }))];
+    return [...[...p.found].sort((a, b) => order[a.kind] - order[b.kind] || (a.kind === 'piece' ? Number(a.grown) - Number(b.grown) || b.area - a.area : 0)).map((x): Row => { const k = M.nowKey(l, x.id, t); return { id: x.id, name: names.get(x.id) ?? x.id, kind: x.kind, small: x.kind === 'piece' && (x.grown || x.area < 0.03), own: !!M.trackOf(l, x.id) || !!(own && Object.hasOwn(own.looks, x.id) && !s.timeless), away: M.modeOf(k) !== 'with' || !same(k.to, { k: 'home' }), hidden: !!k.hide, extra: false }; }), ...Object.entries(own?.extras ?? {}).map(([id, x]): Row => ({ id, name: x.name, kind: 'extra', small: false, own: true, away: false, hidden: !!x.hide, extra: true }))];
   }
   /** Halt eines beliebigen Teils in Worten */ holdName(h: Hold, id: string): string { return holdName(h, this.part?.found.find((x) => x.id === id) ?? null, (x) => this.name(x), (w) => this.whoName(w)); }
   private whoName(w: string) { const s = this.seat; return s?.others?.().find((o) => (s.whoOf?.(o.who) ?? o.who) === w || o.who === w)?.name ?? 'andere Figur'; }
