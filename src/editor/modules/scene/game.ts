@@ -22,6 +22,8 @@ import { Thumbs, allPlans, loadModels, modelOf, variantsOf } from './game/models
 import { Redraw } from './game/redraw';
 import { Hands } from './game/hands';
 import { eventsFor, flat, refOfUse, renewUse, useOf } from '../../../pack/sim/scene/things';
+import { modulesFor } from '../../../pack/sim/scene/rooms';
+import { fightState, resetFight } from '../../../pack/sim/scene/fights';
 import { setLock } from '../../../pack/sim/scene/play';
 import './game/scene.css';
 
@@ -40,6 +42,8 @@ export interface ScenePart {
   fire(id: string): void; spawnNow(id: string): void; clearSpawns(id?: string): void; spawnState(id: string): { wave: number; alive: number; done: boolean } | null;
   /** Eintrag, zu dem ein Ding der laufenden Welt gehört */ refOf(id: number): string | null; /** unbenutzt wieder hinstellen */ renew(ref: string): void; used(ref: string): boolean | null; /** Tor oder Truhe von Hand schließen und öffnen */ lock(ref: string, closed: boolean): void; closed(ref: string): boolean | null;
   /** Engste Stelle quer durch den Durchgang; null, wenn dort kein freier Boden ist */ fit(x: number, z: number): { x: number; z: number; yaw: number; len: number } | null;
+  /** Einrichtungen des Gebiets für eine Raumart */ modules(type: string): string[]; /** Stand der Begegnung in einem Raum */ fight(ref: string): string; refight(ref: string): void;
+  /** Stelle für einen neuen Raum: dort, wo gezeigt wurde, oder daneben im Fels, falls dort schon ein Raum liegt */ roomSpot(x: number, z: number, r: number): { x: number; z: number };
   check(): { lost: Lost[]; stuck: boolean } | null; theme(original?: boolean): Record<string, unknown> | null; hear(name: string): void;
 }
 export default (kit: Kit): ScenePart => {
@@ -48,6 +52,7 @@ export default (kit: Kit): ScenePart => {
   // Zuerst der Pinsel, dann die Anfasser, zuletzt das Gummiband
   view.tools.push(brush as ViewTool, gizmo, band);
   const map = (): LevelMap | null => kit.world?.map ?? null, field = (): Field | null => kit.parts.env?.field ?? own(), own = () => { const m = map(); return m ? buildField(m) : null; }; let last: { o: Origin; base: Base } | null = null, count = 0;
+  const roomId = (ref: string): number | null => { const m = map(), o = m && originOf(m); if (!m || !o) return null; const own = stageOf(m).rooms.get(ref); if (own !== undefined) return own; const n = keys('room', o).indexOf(ref.slice(5)); return n < 0 ? null : m.rooms[n]?.id ?? null; };
   const part: ScenePart = {
     gizmo, band, brush, marks, redraw, hands,
     base() { const m = map(), w = kit.world; if (!m || !w) return null; const o = originOf(m); if (last?.o === o) return last.base; const add = <T extends object>(l: readonly T[], k: string[]) => l.map((v, i) => ({ ...v, key: k[i]! })); last = { o, base: { id: ++count, w: m.w, h: m.h, region: m.regionId, spec: w.state.spec, props: add(o.props, keys('prop', o)), lights: add(o.lights, keys('light', o)), gates: add(o.gates, keys('gate', o)), rooms: add(o.rooms, keys('room', o)), uses: add(o.interactables.map(flat), keys('use', o)), spawn: o.spawn, arena: o.arena } }; return last.base; },
@@ -64,6 +69,11 @@ export default (kit: Kit): ScenePart => {
     fire: (id) => { if (kit.world) fireTrigger(kit.world, id); }, spawnNow: (id) => { if (kit.world) fireSpawn(kit.world, id); }, clearSpawns: (id) => { if (kit.world) clearSpawns(kit.world, id); }, spawnState: (id) => { const s = kit.world && spawnInfo(kit.world, id); return s ? { wave: s.wave, alive: s.ids.length, done: s.done } : null; },
     events: () => (map() ? eventsFor(map()!.regionId).map((e) => ({ id: e.id, name: e.name, shop: e.room === 'merchant' })) : []), refOf: (id) => (kit.world ? refOfUse(kit.world, id) : null), renew: (ref) => { if (kit.world) renewUse(kit.world, ref); }, used: (ref) => { const i = kit.world && useOf(kit.world, ref); return i ? i.state >= 1 : null; },
     lock: (ref, closed) => { if (kit.world) setLock(kit.world, ref, closed); }, closed: (ref) => { const w = kit.world; if (!w) return null; const n = stageOf(w.map).gates.get(ref); return n === undefined ? (useOf(w, ref) ? !!useOf(w, ref)!.data.sealed : null) : !!w.state.gates[n]?.closed; },
+    modules: (type) => (map() ? [...new Set(modulesFor(map()!.regionId, type).map((m) => m.name))] : []), fight: (ref) => { const id = roomId(ref); return id === null ? 'nicht in der Szene' : fightState(kit.world!, id); }, refight: (ref) => { const id = roomId(ref); if (id !== null) resetFight(kit.world!, id); },
+    roomSpot(x, z, r) {
+      const m = map(), here = m?.rooms.find((q) => Math.hypot(q.x - x, q.z - z) < q.r + 2); if (!m || !here) return { x, z }; let best = { x, z }, top = -Infinity;
+      for (const far of [5, 9, 14]) for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, px = Math.round(here.x + Math.sin(a) * (here.r + r + far)), pz = Math.round(here.z + Math.cos(a) * (here.r + r + far)); if (px < r + 5 || pz < r + 5 || px > 300 || pz > 300) continue; let open = 0, n = 0; for (let i = -r - 2; i <= r + 2; i += 2) for (let j = -r - 2; j <= r + 2; j += 2) { n++; const cx = Math.floor(px + i), cz = Math.floor(pz + j); if (cx >= 0 && cz >= 0 && cx < m.w && cz < m.h && !m.solid[cz * m.w + cx]) open++; } const near = Math.min(...m.rooms.filter((q) => q !== here).map((q) => Math.hypot(q.x - px, q.z - pz) - q.r - r), 20), score = -(open / n) * 60 + Math.min(4, near) * 4 - far * 0.6; if (score > top) { top = score; best = { x: px, z: pz }; } } return best;
+    },
     fit(x, z) { const m = map(); if (!m) return null; const open = (px: number, pz: number) => px >= 0 && pz >= 0 && px < m.w && pz < m.h && !m.solid[Math.floor(pz) * m.w + Math.floor(px)]; if (!open(x, z)) return null; let best: { x: number; z: number; yaw: number; len: number } | null = null; for (let k = 0; k < 24; k++) { const a = (k * Math.PI) / 24, ux = Math.cos(a), uz = -Math.sin(a), scan = (s: number) => { let d = 0; while (d < 14 && open(x + ux * d * s, z + uz * d * s)) d += 0.25; return d; }, l = scan(1), r = scan(-1), len = Math.min(24, l + r + 1.6); if (!best || len < best.len - 0.3) best = { x: x + (ux * (l - r)) / 2, z: z + (uz * (l - r)) / 2, yaw: (a * 180) / Math.PI, len: Math.round(len * 10) / 10 }; } return best; },
     check: () => { const m = map(); return m ? unreachable(m) : null; }, theme: (original) => { const m = map(); return m ? ((original ? originalTheme(m) : themeOf(m)) as unknown as Record<string, unknown>) : null; },
     hear: (name) => { const d = (kit.audio as unknown as { desk?: { play(c: object): void } }).desk; if (!d) throw new Error('Der Klang ist noch gesperrt. Klicke einmal ins Bild.'); d.play({ name, bus: 'ui', prio: 1, limits: [] }); },

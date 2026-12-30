@@ -8,6 +8,7 @@ import { EliteMods, Enemies } from '../../../sim/registry';
 import type { Vec } from '../../shape/scene';
 import type { LevelMap } from '../../../contracts/sim';
 import { type Stage, type Thing, stageOf } from './place';
+import { claimRooms, playFights, syncRooms } from './fights';
 import { type Lock, freshId, promptOf, sealUse, syncUses, useOf } from './things';
 import { roomNamed } from './yard';
 
@@ -24,8 +25,9 @@ export function within(t: { at: Vec; rot: Vec; size: Vec; p: { form?: unknown } 
   const r = (t.rot[1] * Math.PI) / 180, c = exact.cos(r), s = exact.sin(r); return Math.abs(dx * c - dz * s) <= t.size[0] / 2 && Math.abs(dx * s + dz * c) <= t.size[2] / 2;
 }
 
+/** Gibt es hier etwas, das mitläuft? */ export const lively = (s: Stage): boolean => s.things.length > 0 || s.locks.length > 0 || s.then.size > 0 || s.fights.size > 0 || !!s.title;
 export function playScene(w: World): void {
-  const stage = stageOf(w.map), { things, locks, then } = stage; if (!things.length && !locks.length && !then.size) return; const m = memory(w);
+  const stage = stageOf(w.map), { things, locks, then } = stage; if (!lively(stage)) return; const m = memory(w); playFights(w); /* Auf eigenen Karten gibt es kein Ziel, außer man baut einen Boss oder Siegelraum */ if (stage.title && !w.map.rooms.some((r) => r.type === 'boss' || r.type === 'elite') && !w.state.run.bossId) { w.state.run.objective = stage.title; w.state.run.goal = null; }
   for (const t of things) { if (t.kind === 'trigger') trigger(w, m, t); else if (t.kind === 'spawn') spawn(w, m, t); }
   for (const l of locks) lock(w, m, stage, l); for (const [ref, to] of then) follow(w, m, stage, ref, to);
 }
@@ -55,6 +57,7 @@ export function syncWorld(w: World, old: LevelMap, next: LevelMap): void {
     /* Tore der Karte behalten ihre Nummer, eigene findet man über ihren Namen */ const k = from.has(i) ? from.get(i) ?? (i < old.gates.length && !a.gates.size ? i : undefined) : i, live = k === undefined ? undefined : list[k], was = k === undefined ? undefined : old.gates[k]; if (!live || !was) { w.state.gates[i] = { ...g, id: freshId(w) }; return; }
     const closed = live.closed; Object.assign(live, { x: g.x, z: g.z, rot: g.rot, len: g.len, look: g.look, roomId: g.roomId, also: g.also }); if (g.closed !== was.closed && closed !== g.closed) { live.closed = g.closed; if (g.look !== 'hidden') w.emit({ type: 'gate', gateId: live.id, closed: g.closed }); } w.state.gates[i] = live;
   }); w.state.gates.length = next.gates.length;
+  syncRooms(w, old, next); claimRooms(w);
   // Geänderte Bedingungen werden neu geprüft, von geschlossen aus
   const before = new Map(a.locks.map((l) => [l.ref, locks(l)])); for (const l of b.locks) if (before.get(l.ref) !== locks(l)) { delete m.locks[l.ref]; setLock(w, l.ref, true); } for (const l of a.locks) if (!b.locks.some((q) => q.ref === l.ref)) delete m.locks[l.ref];
   syncUses(w, old, next, (ref) => { delete m.used[ref]; delete m.locks[ref]; if (w.mem.packKeys) delete w.mem.packKeys[ref]; });

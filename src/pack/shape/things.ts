@@ -33,3 +33,22 @@ export const THING_PARAMS: readonly Param[] = [
   { key: 'then', label: 'Löst dazu aus', type: 'trigger', of: null, group: 'Danach', hint: 'Startet diesen Auslöser, sobald es benutzt wurde: Meldung, Gegner, Tor, Klang, Kamera …' },
 ];
 export const REGION_OWN = REGION_RESOURCE as Partial<Record<string, string>>;
+
+// ---- Räume
+export const ROOM_TYPES: Options = [['combat', 'Kampf'], ['elite', 'Elite (Siegelraum)'], ['treasure', 'Schatz'], ['shrine', 'Schrein'], ['camp', 'Lager'], ['merchant', 'Händler'], ['event', 'Ereignis'], ['puzzle', 'Rätsel'], ['secret', 'Geheim'], ['boss', 'Boss'], ['path', 'Weg']];
+const FIGHT = 'Begegnung', own = (...l: string[]): Param['when'] => ['foes', ...l], real = own('guard', 'ambush', 'arena');
+/** Begegnung eines Raums, eigener wie vorhandener */
+export const FIGHT_PARAMS: readonly Param[] = [
+  { key: 'foes', label: 'Gegner', type: 'select', of: '', group: FIGHT, hint: 'Wer hier wartet und wie der Kampf beginnt', options: [['', 'wie im Spiel, je nach Art'], ['none', 'keine'], ['guard', 'Wache, von Weitem zu sehen'], ['ambush', 'Hinterhalt beim Betreten'], ['arena', 'Arena: Tore fallen zu']] },
+  num('waves', 'Wellen', 2, 1, 12, { step: 1, group: FIGHT, when: real }), { key: 'enemy', label: 'Wer', type: 'enemy', of: '', group: FIGHT, hint: 'Leer: gemischte Trupps des Gebiets', when: real }, num('count', 'Anzahl je Welle', 5, 1, 24, { step: 1, group: FIGHT, hint: 'Gilt, wenn eine Gegnerart gewählt ist', when: real }), num('power', 'Stärke', 1, 0.25, 4, { step: 0.05, unit: '×', group: FIGHT, hint: 'Größe der gemischten Trupps', when: real }), num('elites', 'Eliten in der letzten Welle', 0, 0, 6, { step: 1, group: FIGHT, when: real }),
+  { key: 'reward', label: 'Lohn', type: 'select', of: '0', group: FIGHT, options: [['0', 'keine Truhe'], ...TIERS], when: real }, { key: 'boon', label: 'Segen danach', type: 'bool', of: false, group: FIGHT, when: real },
+];
+const DRAFT = num('draft', 'Entwurf', 0, 0, 999, { step: 1, hint: 'Jede Zahl ergibt eine andere Einrichtung' });
+export const ROOM_PARAMS: readonly Param[] = [
+  { key: 'type', label: 'Art', type: 'select', of: 'combat', options: ROOM_TYPES }, { key: 'module', label: 'Einrichtung', type: 'module', of: '', hint: 'Bausteine, aus denen das Spiel selbst seine Räume baut' }, DRAFT, { key: 'event', label: 'Ereignis', type: 'event', of: '', when: ['type', 'merchant', 'event'] },
+  { key: 'form', label: 'Form', type: 'select', of: 'round', options: [['round', 'rund'], ['box', 'eckig']], group: 'Fläche' }, { key: 'edge', label: 'Rand', type: 'select', of: '', options: [['', 'wie im Gebiet'], ['smooth', 'glatt'], ['wild', 'zerklüftet']], group: 'Fläche' },
+  { key: 'link', label: 'Durchgang zu', type: 'link', of: '', group: 'Fläche' }, num('width', 'Breite', 5, 2, 14, { step: 0.5, unit: 'm', group: 'Fläche', hint: 'Breite des Durchgangs' }), { key: 'way', label: 'Verlauf', type: 'path', of: null, group: 'Fläche', hint: 'Ein eigener Pfad gibt dem Durchgang seinen Weg vor; sonst sucht er ihn selbst' },
+  ...FIGHT_PARAMS,
+];
+/** Was sich an einem Raum der Karte zusätzlich zu Art, Lage und Halbmesser einstellen lässt */
+export const MAP_ROOM_PARAMS: readonly Param[] = [{ key: 'land', label: 'Boden folgt der Fläche', type: 'bool', of: true, hint: 'Größer öffnet das Gelände, kleiner lässt es zuwachsen. Aus: Nur der Bereich ändert sich, ab dem der Raum als betreten gilt' }, { key: 'module', label: 'Einrichtung', type: 'module', of: null, hint: 'Räumt den Raum aus und richtet ihn neu ein' }, { ...DRAFT }, ...FIGHT_PARAMS];

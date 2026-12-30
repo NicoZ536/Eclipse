@@ -1,5 +1,5 @@
 import type { Shape } from '../section';
-import { GATE_PARAMS, THING_PARAMS } from './things';
+import { GATE_PARAMS, ROOM_PARAMS, THING_PARAMS } from './things';
 
 /**
  * Abschnitt `scene`: Änderungen an der Karte, nach Szene getrennt. Reine Daten samt der Rechnungen, die Editor und Spiel gleich machen müssen.
@@ -9,12 +9,14 @@ import { GATE_PARAMS, THING_PARAMS } from './things';
  */
 export type Vec = [x: number, y: number, z: number];
 export type Value = string | number | boolean | null;
-export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigger' | 'collider' | 'spawn' | 'sound' | 'particles' | 'waypoint' | 'path' | /** Benutzbares: Truhe, Schrein, Schalter … (things.ts) */ 'thing' | 'gate';
+export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigger' | 'collider' | 'spawn' | 'sound' | 'particles' | 'waypoint' | 'path' | /** Benutzbares: Truhe, Schrein, Schalter … (things.ts) */ 'thing' | 'gate' | 'room';
 /** Selbst erstelltes Objekt. `rot` in Grad; `p` sind die Eigenschaften seiner Art (MADE). */
 export interface Made { kind: MadeKind; at: Vec; rot: Vec; size: Vec; p: Record<string, Value>; /** hängt an einem Ort, den jede Karte hat (`start`, `boss`, `r3`), statt an festen Koordinaten */ anchor?: string; /** wo dieser Ort beim Bearbeiten lag */ from?: [x: number, z: number] }
 /** Eigene Angaben zu jedem Objekt, auch zu denen der Karte */
 export interface About { name?: string; parent?: string; locked?: boolean; /** unsichtbar, hält aber weiter auf */ hidden?: boolean; /** gar nicht da */ off?: boolean; tags?: string[]; layer?: string }
-export interface SceneEdits { /** ref → geänderte Werte eines Dings der Karte */ changed: Record<string, Record<string, Value>>; made: Record<string, Made>; about: Record<string, About> }
+/** Eigene leere Karte: ersetzt die gewürfelte ganz */
+export interface Blank { title: string; w: number; h: number; /** GROUND */ ground: number; /** SOLID, was die Fläche umgibt */ fill: number; /** Halbmesser des Startraums; 0 = die ganze Fläche ist offen */ room: number }
+export interface SceneEdits { blank?: Blank; /** ref → geänderte Werte eines Dings der Karte */ changed: Record<string, Record<string, Value>>; made: Record<string, Made>; about: Record<string, About> }
 export interface SceneData { scenes: Record<string, SceneEdits>; /** Ebenen: gelten für alle Szenen */ layers: Record<string, { hidden?: boolean; locked?: boolean }> }
 
 export const emptyEdits = (): SceneEdits => ({ changed: {}, made: {}, about: {} });
@@ -30,7 +32,7 @@ export function keysFor<T extends { x: number; z: number }>(list: readonly T[], 
 }
 
 // ---------------------------------------------------------------- Arten eigener Objekte
-export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place' | 'event' | 'trigger' | 'lever' | 'key' | 'room';
+export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place' | 'event' | 'trigger' | 'lever' | 'key' | 'room' | /** Baustein für Räume */ 'module' | /** Raum am anderen Ende des Durchgangs */ 'link';
 export interface Param { key: string; label: string; type: ParamType; of: Value; group?: string; hint?: string; unit?: string; min?: number; max?: number; step?: number; slider?: boolean; options?: readonly (readonly [value: string, label: string])[]; /** nur zeigen, wenn eine andere Angabe diesen Wert hat */ when?: readonly [key: string, ...values: Value[]] }
 export interface Kind { title: string; icon: string; branch: string; move: string; rotate: string; scale: 'none' | 'uniform' | 'free'; size: Vec; /** Höhe beim Erstellen */ y: number; /** Kurzbeschreibung für Menü und Tooltip */ hint: string; params: readonly Param[] }
 const num = (key: string, label: string, of: number, min: number, max: number, more: Partial<Param> = {}): Param => ({ key, label, type: 'number', of, min, max, step: 0.1, ...more });
@@ -60,6 +62,7 @@ export const MADE: Record<MadeKind, Kind> = {
   path: { title: 'Pfad', icon: 'link', branch: 'helpers', move: 'xz', rotate: 'y', scale: 'uniform', size: [1, 1, 1], y: 0, hint: 'Weg aus Wegpunkten, dem Gegner folgen', params: [{ key: 'loop', label: 'Am Ende', type: 'select', of: 'circle', options: [['circle', 'von vorn'], ['back', 'zurück']] }] },
   thing: { title: 'Benutzbares', icon: 'chest', branch: 'triggers', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Truhe, Schrein, Händler, Schalter, Schlüssel …', params: THING_PARAMS },
   gate: { title: 'Tor', icon: 'lock', branch: 'buildings', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Sperrt einen Weg, bis seine Bedingung erfüllt ist', params: GATE_PARAMS },
+  room: { title: 'Raum', icon: 'grid', branch: 'terrain', move: 'xz', rotate: 'y', scale: 'free', size: [18, 1, 18], y: 0, hint: 'Neue begehbare Fläche mit Durchgang, eingerichtet wie im Gebiet', params: ROOM_PARAMS },
 };
 export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + k.y, at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
 
@@ -68,7 +71,7 @@ export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, mor
 export interface State { hidden: boolean; off: boolean; locked: boolean }
 /** Fasst die Angaben mehrerer Kennungen zusammen, das Spätere gewinnt je Feld. */
 export function merge(list: readonly (SceneEdits | undefined)[]): SceneEdits {
-  const out = emptyEdits(); for (const e of list) { if (!e) continue; for (const [r, c] of Object.entries(e.changed)) out.changed[r] = { ...out.changed[r], ...c }; Object.assign(out.made, e.made); for (const [r, a] of Object.entries(e.about)) out.about[r] = { ...out.about[r], ...a }; } return out;
+  const out = emptyEdits(); for (const e of list) { if (!e) continue; if (e.blank) out.blank = e.blank; for (const [r, c] of Object.entries(e.changed)) out.changed[r] = { ...out.changed[r], ...c }; Object.assign(out.made, e.made); for (const [r, a] of Object.entries(e.about)) out.about[r] = { ...out.about[r], ...a }; } return out;
 }
 export const editsOf = (d: Readonly<SceneData>, s: SceneSpec): SceneEdits => merge(keysOf(s).map((k) => d.scenes[k]));
 export function stateOf(e: SceneEdits, layers: SceneData['layers'], ref: string): State {
@@ -80,6 +83,15 @@ export function below(kids: Map<string, string[]>, ref: string): string[] { cons
 /** Wegpunkte eines Pfads in ihrer Reihenfolge */
 export function stationsOf(e: SceneEdits, path: string): string[] { return Object.keys(e.made).filter((id) => e.made[id]!.kind === 'waypoint' && e.about[`made:${id}`]?.parent === path).sort((a, b) => Number(e.made[a]!.p.order ?? 0) - Number(e.made[b]!.p.order ?? 0) || (a < b ? -1 : 1)); }
 
+// ---------------------------------------------------------------- Eigene Karten
+/** Startwerte ab hier gehören eigenen Karten; gewürfelte liegen darunter */ export const OWN_SEED = 900_000_000;
+export const SMALLEST = 24, LARGEST = 240;
+const between = (v: number, a: number, b: number) => Math.min(b, Math.max(a, Math.round(v)));
+/** Bringt die Angaben in den erlaubten Bereich */
+export const blankOf = (b: Partial<Blank>): Blank => ({ title: (b.title ?? '').trim().slice(0, 80) || 'Testgelände', w: between(b.w ?? 80, SMALLEST, LARGEST), h: between(b.h ?? 80, SMALLEST, LARGEST), ground: between(b.ground ?? 0, 0, 15), fill: between(b.fill ?? 2, 1, 7), room: Math.max(0, Math.min(100, b.room ?? 0)) });
+/** Alle eigenen Karten eines Projekts */
+export const blanksOf = (d: Readonly<SceneData>): { key: string; region: string; seed: number; blank: Blank }[] => Object.entries(d.scenes).flatMap(([key, e]) => { const m = e.blank && /^([a-z]+)#(\d+)$/.exec(key); return m ? [{ key, region: m[1]!, seed: Number(m[2]), blank: e.blank! }] : []; });
+
 // ---------------------------------------------------------------- Prüfung
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const value = (v: unknown) => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)), vec = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
@@ -89,12 +101,12 @@ export const shape: Shape<SceneData> = {
   check(raw) {
     if (!plain(raw) || !plain(raw.scenes)) return fail('Die Szenen fehlen.'); const out: SceneData = { scenes: {}, layers: plain(raw.layers) ? (structuredClone(raw.layers) as SceneData['layers']) : {} };
     for (const [key, e] of Object.entries(raw.scenes)) {
-      if (!plain(e)) return fail(`Szene „${key}“ ist unlesbar.`); const edits = emptyEdits();
+      if (!plain(e)) return fail(`Szene „${key}“ ist unlesbar.`); const edits = emptyEdits(); if (e.blank !== undefined) { if (!plain(e.blank) || typeof e.blank.title !== 'string' || !['w', 'h', 'ground', 'fill', 'room'].every((k) => typeof (e.blank as Record<string, unknown>)[k] === 'number')) return fail(`Die Karte „${key}“ ist unlesbar.`); edits.blank = blankOf(e.blank as unknown as Blank); }
       for (const [ref, c] of Object.entries(plain(e.changed) ? e.changed : {})) { if (!plain(c) || !Object.values(c).every(value)) return fail(`Szene „${key}“: Die Änderung an „${ref}“ ist unlesbar.`); edits.changed[ref] = { ...c } as Record<string, Value>; }
       for (const [id, m] of Object.entries(plain(e.made) ? e.made : {})) { if (!plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Szene „${key}“: Das Objekt „${id}“ ist unlesbar.`); edits.made[id] = structuredClone(m) as unknown as Made; }
       for (const [ref, a] of Object.entries(plain(e.about) ? e.about : {})) if (plain(a)) edits.about[ref] = structuredClone(a) as About; else return fail(`Szene „${key}“: Die Angaben zu „${ref}“ sind unlesbar.`);
       out.scenes[key] = edits;
     } return out;
   },
-  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size, 0),
+  count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), 0),
 };
