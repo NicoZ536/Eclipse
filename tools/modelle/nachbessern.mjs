@@ -4,6 +4,7 @@
  *   Danach immer `node tools/modelle/rueckseiten.mjs <name …>`: Das Nachbessern wirft die Innenseiten offener Schalen weg, ohne sie klaffen Löcher
  *   LAGE=1 davor nennt je gezeichnetem Zug, wie weit er über der Haut steht: Mehr als 6 mm sieht man von der Seite
  *   node tools/modelle/nachbessern.mjs --gerade <name …>   dreht nur den Kopf nach `straight`, alles andere bleibt, wie es ist
+ *   node tools/modelle/nachbessern.mjs --lider [name …]    schließt nur die Lider fertiger Dateien dicht (`closeLids`); alles Übrige samt Innenseiten bleibt, `rueckseiten` ist nicht nötig
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
  *   node tools/modelle/nachbessern.mjs --stoff <name …>    nennt je Farbe Fläche, Ausdehnung und Knochen: zum Eintragen von `hang` (haengen.mjs)
  */
@@ -401,6 +402,55 @@ function seatHem(d, { hem, floor = 0.05 }) {
   return done;
 }
 
+/**
+ * Lider lebendiger Augen in einer fertigen Datei: Ihre Winkel sinken bis unter den Rand des Augenweißes (`seal` in gesicht.mjs) und schmiegen sich an die Haut, statt wie eine Klappe davor zu stehen. Sonst blitzt beim Lidschlag schräg gesehen Weiß hervor.
+ * Je Auge so eng, wie Iris und Weiß in jedem Lidschlag dahinter bleiben. Merker `lids` im Kopf der Datei
+ */
+function closeLids(d, shapes, skeleton) {
+  if (d.lids) return null; d.lids = 1; skeleton.seat(d);
+  const head = d.bones.indexOf('head'), lid = d.bones.indexOf('x_lid'), gaze = d.bones.indexOf('x_gaze'), at = head * 3, a = ((d.straight ?? 0) * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a), P = d.position, notes = [];
+  const flat = Array.from({ length: d.n }, (_, v) => { const x = P[v * 3] - d.rest[at], z = P[v * 3 + 2] - d.rest[at + 2]; return [x * c + z * n + d.rest[at], P[v * 3 + 1], z * c - x * n + d.rest[at + 2]]; }), tone = d.looks.map((l) => hex(l.c)), blinks = skeleton.poses.filter((p) => p.shut);
+  for (const group of new Set(shapes.map((s) => s.group))) {
+    const own = shapes.filter((s) => s.group === group), lids = own.filter((s) => s.sheet === 'lid'), white = own.find((s) => s.part === 'white'), tones = new Set(own.map((s) => s.tone)), box = [0, 1].map((k) => { const all = own.flatMap((s) => s.pts ?? s.rows.flat()).map((p) => p[k]); return [Math.min(...all) - 0.001, Math.max(...all) + 0.001]; });
+    const inside = (v) => flat[v][0] >= box[0][0] && flat[v][0] <= box[0][1] && flat[v][1] >= box[1][0] && flat[v][1] <= box[1][1], mine = flat.map((_, v) => tones.has(tone[d.look[v]]) && inside(v)), nodes = white.rows.flat();
+    const pale = [], iris = []; mine.forEach((m, v) => { if (!m) return; if (d.skinIndex[v * 4] === gaze) iris.push(v); else if (tone[d.look[v]] === white.tone && nodes.some(([x, y]) => Math.hypot(x - flat[v][0], y - flat[v][1]) < 0.0008)) pale.push(v); });
+    // Grund: die Fläche, auf der das Weiß liegt
+    const xs = pale.map((v) => flat[v][0]), ys = pale.map((v) => flat[v][1]), mid = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2], half = [(Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2], base = (x, y) => { const p = Math.max(-1.15, Math.min(1.15, (x - mid[0]) / half[0])), q = Math.max(-1.4, Math.min(1.4, (y - mid[1]) / half[1])); return [1, p, q, p * p, p * q, q * q]; };
+    const A = Array.from({ length: 6 }, (_, r) => Array.from({ length: 7 }, (_, k) => pale.reduce((s, v) => { const b = base(flat[v][0], flat[v][1]); return s + b[r] * (k < 6 ? b[k] : flat[v][2] - 0.001); }, k === r ? 1e-9 : 0)));
+    for (let i = 0; i < 6; i++) { let top = i; for (let r = i + 1; r < 6; r++) if (Math.abs(A[r][i]) > Math.abs(A[top][i])) top = r; [A[i], A[top]] = [A[top], A[i]]; for (let r = 0; r < 6; r++) { if (r === i) continue; const f = A[r][i] / A[i][i]; for (let k = i; k < 7; k++) A[r][k] -= f * A[i][k]; } }
+    const k6 = A.map((row, i) => row[6] / row[i]), ground = (x, y) => base(x, y).reduce((s, b, i) => s + b * k6[i], 0);
+    // Punkte des Lids: Farbe, Lage und Höhe über dem Grund
+    const held = new Map(); mine.forEach((m, v) => {
+      if (!m || pale.includes(v) || iris.includes(v) || flat[v][2] - ground(flat[v][0], flat[v][1]) < 0.0022) return; let best = [0.0009];
+      for (const s of lids) if (s.tone === tone[d.look[v]]) (s.pts ?? s.rows.flat()).forEach(([x, y], i) => { const l = Math.hypot(x - flat[v][0], y - flat[v][1]); if (l < best[0]) best = [l, s, i]; });
+      if (!best[1]) return; const [, s, i] = best, u = s.us ? s.us[i % s.us.length] : (flat[v][0] - mid[0]) / half[0], w = (s.rows ? s.bind[Math.floor(i / s.us.length)](u) : s.bind())(skeleton.head).x_lid; held.set(v, { u, w, was: [0, 1, 2, 3].reduce((t, k) => t + (d.skinIndex[v * 4 + k] === lid ? d.skinWeight[v * 4 + k] : 0), 0), lift: s.rows ? s.lift[Math.floor(i / s.us.length)] : s.lift });
+    });
+    if (!held.size || !pale.length || !iris.length) throw new Error(`${group}: Lid nicht gefunden`);
+    const rim = (u) => { const k = Math.min(1, Math.max(0, (Math.abs(u) - 0.35) / 0.6)); return k * k * (3 - 2 * k); }, T = []; for (let t = 0; t < d.lists[0].length; t += 3) { const f = [0, 1, 2].map((k) => d.lists[0][t + k]); if (f.every((v) => held.has(v))) T.push(f); }
+    const posed = (pose, v, z, w) => { const [x, y] = flat[v], p = pose('x_lid', x, y, z), q = pose('head', x, y, z); return [0, 1, 2].map((k) => p[k] * w + q[k] * (1 - w)); };
+    const cols = [...new Set([...held.values()].map((h) => Math.round(h.u * 20)))].sort((x, y) => x - y), colOf = (v) => cols.indexOf(Math.round(held.get(v).u * 20));
+    /** Abstand des Lids vor Iris und Weiß über alle Lidschläge: `hit(Fehlbetrag, Spalten)` für jede Stelle unter `gap` */
+    const least = (z, w, gap = 0, hit) => { const low = [Infinity, Infinity]; for (const pose of blinks) {
+      const L = new Map([...held.keys()].map((v) => [v, posed(pose, v, z.get(v), w(v))])), tris = T.map((f) => f.map((v) => L.get(v)));
+      [iris, pale].forEach((set, k) => { for (const o of set) {
+        const [x, y, deep] = pose(k ? 'head' : 'x_gaze', ...flat[o]); let best = -Infinity, at = -1; tris.forEach(([p, q, r], i) => { const D = (q[1] - r[1]) * (p[0] - r[0]) + (r[0] - q[0]) * (p[1] - r[1]); if (Math.abs(D) < 1e-12) return; const s = ((q[1] - r[1]) * (x - r[0]) + (r[0] - q[0]) * (y - r[1])) / D, t = ((r[1] - p[1]) * (x - r[0]) + (p[0] - r[0]) * (y - r[1])) / D; if (s > -1e-6 && t > -1e-6 && s + t < 1 + 1e-6) { const l = s * p[2] + t * q[2] + (1 - s - t) * r[2]; if (l > best) { best = l; at = i; } } });
+        if (at < 0) continue; low[k] = Math.min(low[k], best - deep); if (hit && best - deep < gap) hit(gap - best + deep, T[at].map(colOf));
+      } });
+    } return low; };
+    const old = new Map([...held.keys()].map((v) => [v, flat[v][2]])), before = least(old, (v) => held.get(v).was), GAP = 0.0006; let z = old, after = before, share = 1;
+    for (share of [1, 0.5, 0]) {
+      const w = (v) => { const h = held.get(v); return h.was + (h.w - h.was) * share; };
+      const snug = new Map([...held].map(([v, h]) => { let need = ground(flat[v][0], flat[v][1]) + 0.0012 + h.lift * 0.3; for (const pose of blinks) { const p = posed(pose, v, flat[v][2], w(v)); need = Math.max(need, ground(p[0], p[1]) + 0.0012 + h.lift * 0.3 - (p[2] - flat[v][2])); } return [v, Math.max(0, flat[v][2] - need) * rim(h.u)]; })), raise = cols.map(() => 0), lay = () => new Map([...held.keys()].map((v) => [v, flat[v][2] - Math.max(0, snug.get(v) - raise[colOf(v)])]));
+      for (let round = 0; round < 25; round++) { const push = cols.map(() => 0); least(lay(), w, GAP, (over, at) => { for (const i of at) push[i] = Math.max(push[i], over); }); if (!push.some((x) => x > 1e-5)) break; push.forEach((x, i) => { raise[i] += x; }); }
+      z = lay(); after = least(z, w); if (after[0] >= Math.min(before[0], 0.0002) - 1e-5) { for (const h of held.values()) h.w = h.was + (h.w - h.was) * share; break; }
+    }
+    const ends = [...held].filter(([, h]) => Math.abs(h.u) > 0.9), out = (m) => (ends.reduce((t, [v]) => t + m.get(v) - ground(flat[v][0], flat[v][1]), 0) / ends.length) * 1000;
+    for (const [v, h] of held) { const dz = z.get(v) - flat[v][2]; P[v * 3] -= n * dz; P[v * 3 + 2] += c * dz; [[0, head, 1 - h.w], [1, lid, h.w], [2, 0, 0], [3, 0, 0]].forEach(([k, b, w]) => { d.skinIndex[v * 4 + k] = b; d.skinWeight[v * 4 + k] = w; }); }
+    notes.push(`${group} ${held.size} Punkte${share < 1 ? `, Weg ${share}` : ''}, Winkel ${out(old).toFixed(1)} → ${out(z).toFixed(1)} mm über der Haut, Iris ${(before[0] * 1000).toFixed(1)} → ${(after[0] * 1000).toFixed(1)} mm, Weiß ${(before[1] * 1000).toFixed(1)} → ${(after[1] * 1000).toFixed(1)} mm`);
+  }
+  return notes.join('; ');
+}
+
 /** Rückt die Iris um `by` Meter vor */
 function nudge(d, by) { const eye = d.bones.indexOf('x_gaze'); if (by) for (let v = 0; v < d.n; v++) for (let k = 0; k < 4; k++) if (d.skinIndex[v * 4 + k] === eye) d.position[v * 3 + 2] += by * d.skinWeight[v * 4 + k]; }
 /**
@@ -467,6 +517,15 @@ await withTools(async (load) => {
     drape: async (d, { drape: hang, ...f }, { name }) => drape(d, { ...f, hang }, await rigOf(name), name),
   };
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
+  if (args.includes('--lider')) {
+    for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
+      const shapes = (FIXES[name] ?? []).flatMap((f) => f.draw?.filter((s) => s.live && /^eye/.test(s.group)) ?? []), path = `src/render/imported/${dir}/${name}.bin`; if (!shapes.length || !existsSync(path)) continue;
+      const d = read(path); d.position = Float64Array.from(d.position); const note = closeLids(d, shapes, await headOf(name)); if (!note) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
+      const { n: _n, places: _p, origin: _o, step, place, position, normal: _q, look, shade, thick, hatch: _h, skinIndex, skinWeight, lists, lining, ...head } = d, file = encodeModel({ head, step, place, position, look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2], ...(lining ? { lining } : {}) });
+      if (dir === 'data' && file.length > 150_000) throw new Error(`${name}: ${file.length} Bytes, mehr als 150 kB`); writeFileSync(path, file); console.log(`${dir}/${name}: ${note}`);
+    }
+    return;
+  }
   for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
     const path = `src/render/imported/${dir}/${name}.bin`; if (!existsSync(path)) continue; const d = read(path), notes = []; let sum = 0; const was = d.straight ?? 0, wish = (FIXES[name] ?? []).find((f) => f.straight), want = wish?.straight ?? 0; if (was || want) { d.position = Float64Array.from(d.position); d.normal = Float64Array.from(d.normal); } const skeleton = was || want ? await rigOf(name) : null; if (was) { nudge(d, -(d.iris ?? 0)); straighten(d, -was, skeleton); } if (was !== want) sum++;
     const drawn = new Set((FIXES[name] ?? []).flatMap((f) => f.draw?.map((s) => s.tone) ?? []));
