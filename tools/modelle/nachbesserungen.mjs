@@ -408,7 +408,7 @@ const LOOSE_FOLK = {
   sol_shield: [{ drape: 'rock*', tone: ['cdb27a'], inner: 0.06 }],
   sol_hook: [{ drape: 'rock*', tone: ['cdb27a', 'b8995f', 'a4672e'] }],
   wall_listener: [{ drape: 'rock*', tone: ['93584a', 'e8d8b4', '74463e'], inner: 0.06, box: [[-0.4, 0.4], [0.17, 1.2], [-0.4, 0.4]] }],
-  c_arcanist: [{ drape: 'coat*', most: 0.62, even: 0.16, tuck: 0.08, legs: [0.14, 0.14, 0.14], tone: ['eceef0', 'c4cedd', '46558a', '8ea6c6', '566da0'], on: ['leg*', 'hips', 'spine', 'shin*'], box: [[-0.6, 0.6], [0.3, 1.2], [-0.6, 0.6]] }],
+  c_arcanist: [{ drape: 'coat*', most: 1, sheet: 0.06, legs: [0.13, 0.12, 0.13], tone: ['eceef0', 'c4cedd', '46558a', '8ea6c6', '566da0'], on: ['leg*', 'hips', 'spine', 'shin*'], /* ohne die Stiefelschäfte in der Mitte, die das Blau des Saums tragen */ box: [[[-0.6, 0.6], [0.9, 1.2], [-0.6, 0.6]], [[-0.6, 0.6], [0.15, 0.9], [-0.6, -0.08]], [[-0.6, 0.6], [0.15, 0.9], [0.115, 0.6]], [[-0.6, -0.155], [0.15, 0.9], [-0.08, 0.115]], [[0.155, 0.6], [0.15, 0.9], [-0.08, 0.115]]] }],
   c_hunter: [{ drape: 'tun*', tone: ['6c8052', '556a44', '5c5038'] }],
   npc_corvin: [{ drape: 'coat*', tone: ['4c7a6c', '3f6258'] }],
   npc_frauke: [{ drape: 'schurz*', tone: ['8f562d', 'a46336'], on: ['leg*', 'hips', 'spine'] }],
@@ -447,7 +447,7 @@ const LOOSE_HAIR = {
   fog_singer: [{ drape: 'zopfh', idle: ['schleier*'], chain: strand('zopfh', 4, { radial: [0.3, 0, -1], onto: 'chest', stiff: 0.16, gravity: 12, drag: 1.6 }), tone: ['94829e'], off: ['hand*'], box: [[-0.2, 0.4], [0.4, 1.45], [-0.4, 0.03]], path: [[[0.05, 1.43, -0.1], [0.09, 1.2, -0.12], [0.16, 0.96, -0.11], [0.21, 0.72, -0.12], [0.24, 0.46, -0.16]]], most: 0.6, seam: 0.11 }, { drape: 'zopfv', chain: strand('zopfv', 2, { radial: [0.5, 0, 1], onto: 'chest' }), tone: ['94829e'], off: ['hand*'], box: [[0.02, 0.4], [1, 1.45], [0.03, 0.4]], path: [[[0.2, 1.43, 0.1], [0.2, 1.28, 0.14], [0.17, 1.1, 0.16]]], most: 0.8, seam: 0.06 }],
   film_linn: [{ drape: 'haar*', tone: ['d9c08a', 'b0925a'], on: ['head', 'sh*', 'chest', 'arm*'], box: [[-0.25, 0.25], [1.05, 1.42], [-0.3, 0.03]], top: 1.42 }],
   ember_fiend: [{ drape: 'hairflamme', idle: ['mane'], chain: strand('hairflamme', 2, { stiff: 0.25, gravity: -5, collide: false }), tone: ['ff941a', 'ff7a24', 'ffb52e'], on: ['head'], box: [[-0.3, 0.3], [1.26, 1.8], [-0.3, 0.16]], path: [[[0, 1.28, 0.05], [0, 1.48, 0.02], [0.01, 1.69, 0]]], most: 1 }],
-  c_arcanist: [{ drape: 'umhang*', idle: ['half*'], chain: cloak('umhang', 3, 3), tone: ['46558a'], on: ['armR', 'chest', 'shR'], box: [[-0.5, 0.22], [0.5, 1.36], [-0.5, -0.02]], top: 1.36 }],
+  c_arcanist: [{ drape: 'umhang*', idle: ['half*'], chain: cloak('umhang', 3, 3, { stiff: 0.14, gravity: 11, drag: 5 }), tone: ['46558a'], on: ['armR', 'chest', 'shR'], box: [[-0.5, 0.45], [0.5, 1.36], [-0.5, -0.02]], top: 1.36, most: 1, sheet: 0.06 }],
   ruin_archer: [{ drape: 'busch', chain: strand('busch', 2, { gravity: 3, stiff: 0.12, collide: false }), tone: ['75629c'], on: ['head'], box: [[-0.3, 0.3], [1.85, 2.3], [-0.5, 0.06]], path: [[[0, 2.08, 0.04], [0, 2.12, -0.16], [0, 2, -0.35]]], legs: [0.1, 0.08, 0.07] }],
 };
 for (const [name, list] of [...Object.entries(LOOSE_FOLK), ...Object.entries(LOOSE_HAIR)]) FIXES[name] = [...(FIXES[name] ?? []), ...list]; // neue Liste: manche teilen sich zwei Figuren
