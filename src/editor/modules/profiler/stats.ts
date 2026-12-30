@@ -27,7 +27,7 @@ export const COUNTERS = [
   { key: 'calls', label: 'Zeichenaufrufe', unit: '' }, { key: 'callsShadow', label: 'davon Schatten', unit: '' }, { key: 'callsPost', label: 'davon Nachbearbeitung', unit: '' }, { key: 'tris', label: 'Dreiecke', unit: '' }, { key: 'trisShadow', label: 'davon Schatten', unit: '' },
   { key: 'textures', label: 'Texturen', unit: '' }, { key: 'geometries', label: 'Netze', unit: '' }, { key: 'programs', label: 'Programme', unit: '' },
   { key: 'actors', label: 'Wesen', unit: '' }, { key: 'foes', label: 'Gegner', unit: '' }, { key: 'things', label: 'Weltobjekte', unit: '' }, { key: 'shots', label: 'Geschosse', unit: '' }, { key: 'zones', label: 'Zonen', unit: '' }, { key: 'objects', label: '3D-Objekte', unit: '' }, { key: 'particles', label: 'Partikel', unit: '' },
-  { key: 'voices', label: 'Klänge', unit: '' }, { key: 'loops', label: 'Klangschleifen', unit: '' }, { key: 'heap', label: 'JS-Speicher', unit: 'MB' }, { key: 'steps', label: 'Simulationsschritte', unit: '' }, { key: 'events', label: 'Ereignisse', unit: '' }, { key: 'net', label: 'Netzwerk', unit: 'KB/s' },
+  { key: 'voices', label: 'Klänge', unit: '' }, { key: 'loops', label: 'Klangschleifen', unit: '' }, { key: 'tracks', label: 'Musik und Atmosphäre', unit: '' }, { key: 'heap', label: 'JS-Speicher', unit: 'MB' }, { key: 'steps', label: 'Simulationsschritte', unit: '' }, { key: 'events', label: 'Ereignisse', unit: '' }, { key: 'net', label: 'Netzwerk', unit: 'KB/s' },
 ] as const;
 export type CounterKey = (typeof COUNTERS)[number]['key'];
 export type ColumnKey = CounterKey | SectionKey;
