@@ -30,8 +30,8 @@ export function shell(ed: Editor, o: ShellOptions): Shell {
   const kept = read(); let showing = false, gone = false;
 
   // ---- Über dem Bild: Fehler, Hinweise, Rückweg zur Filmkamera
-  const note = h('div.fi-note', { role: 'status', hidden: true }), alarm = h('div.fi-alarm', { role: 'alert', hidden: true }), over = h('div.fi-over', note, alarm); let asking: { text: string; cancel?: () => void } | null = null, noted = ''; ctx.viewport?.stage.append(over);
-  const seen = () => !!ed.id || showing || !!ed.busy, say = (text: string) => { clear(alarm, icon('warn'), h('span', text), iconButton('close', 'Meldung schließen', () => { alarm.hidden = true; }, { cls: 'small' })); alarm.hidden = false; };
+  const note = h('div.fi-note', { role: 'status', hidden: true }), alarm = h('div.fi-alarm', { role: 'alert', hidden: true }), over = h('div.fi-over', note, alarm); let saidAt = ed.doc, asking: { text: string; cancel?: () => void } | null = null, noted = ''; ctx.viewport?.stage.append(over);
+  const seen = () => !!ed.id || showing || !!ed.busy, say = (text: string) => { clear(alarm, icon('warn'), h('span', text), iconButton('close', 'Meldung schließen', () => { alarm.hidden = true; }, { cls: 'small' })); alarm.hidden = false; saidAt = ed.doc; };
   const offLogs = ctx.logs.on((l) => { if (!l || l.level !== 'error' || !seen()) return; say(l.from === 'Spiel' ? `Im Spiel ist ein Fehler aufgetreten: ${l.text}` : l.text); /* Die Meldung steht jetzt am Bild, zweimal braucht sie niemand */ if (document.querySelector('[data-panel=viewport]')?.isConnected) setTimeout(() => { for (const t of document.querySelectorAll('.ed-toast.bad')) if (t.textContent === l.text) t.remove(); }); });
   const esc = (e: KeyboardEvent) => { if (e.key !== 'Escape' || !asking) return; e.preventDefault(); e.stopImmediatePropagation(); const { cancel } = asking; prompt(null); go(() => cancel?.()); }; let heard: Window[] = [];
   function prompt(text: string | null, cancel?: () => void) { for (const w of heard) w.removeEventListener('keydown', esc, true); heard = []; asking = text === null ? null : { text, cancel }; if (asking) { heard = [window, ...(ctx.game.kit ? [ctx.game.kit.window as unknown as Window] : [])]; for (const w of heard) w.addEventListener('keydown', esc, true); } drawNote(); }
@@ -85,8 +85,8 @@ export function shell(ed: Editor, o: ShellOptions): Shell {
     const main: L.Split = { ...L.split('col', [1 - low, low], L.tabs(['viewport'], 'center'), L.tabs(['cutscene'], 'bottom')), held: true }; return { root: side ? L.split('row', [1 - right, right], main, L.tabs([CARDS], 'right')) : main, floats: [] };
   }
   function arrange() {
-    /* Schwebt das Filmfenster, hat der Benutzer es bewusst so gestellt */ const want = seen() && !ctx.dock.floating('cutscene') ? kept.look : null; const simple = want === 'einfach'; if (want !== arranged) { sizes(); arranged = want; ctx.arrange?.(want && layout(want)); /* Löst eine Bewegung den Film auf der Bühne ab, bleibt ihr Fenster stehen, auch wenn es vor dem Film nicht offen war */ if (!want) { const moved = ctx.dock.isOpen('animation'); setTimeout(() => { if (!gone && !moved && ctx.game.kit && ed.anim.showing && ctx.dock.has('animation')) ctx.dock.open('animation'); }); } }
-    const page = ctx.dock.el.closest<HTMLElement>('#editor'); if (page && page.classList.contains('filming') !== simple) { page.classList.toggle('filming', simple); requestAnimationFrame(() => ctx.viewport?.fit()); }
+    /* Schwebt das Filmfenster, hat der Benutzer es bewusst so gestellt */ const want = seen() && !ctx.dock.floating('cutscene') ? kept.look : null; const wide = want !== null; if (want !== arranged) { sizes(); arranged = want; ctx.arrange?.(want && layout(want)); /* Löst eine Bewegung den Film auf der Bühne ab, bleibt ihr Fenster stehen, auch wenn es vor dem Film nicht offen war */ if (!want) { const moved = ctx.dock.isOpen('animation'); setTimeout(() => { if (!gone && !moved && ctx.game.kit && ed.anim.showing && ctx.dock.has('animation')) ctx.dock.open('animation'); }); } }
+    const page = ctx.dock.el.closest<HTMLElement>('#editor'); if (page && page.classList.contains('filming') !== wide) { page.classList.toggle('filming', wide); requestAnimationFrame(() => ctx.viewport?.fit()); }
   }
   /** Neues Fenstermaß: Leiste und Karten behalten ihre Größe in Punkten, das Bild bekommt den Rest. Wer selbst gezogen hat, behält seine Anteile. */ let sizing = 0; const resized = () => { clearTimeout(sizing); sizing = window.setTimeout(() => { if (gone || !arranged || kept.sizes[arranged]) return; sizes(); if (kept.sizes[arranged] || !inner()) return; ctx.arrange?.(layout(arranged)); }, 160); }; addEventListener('resize', resized);
   /** Zeigt den Film im echten Ablauf und kommt danach an dieselbe Stelle zurück. */
@@ -96,7 +96,7 @@ export function shell(ed: Editor, o: ShellOptions): Shell {
 
   let failed = '';
   function draw() {
-    if (gone) return; const simple = kept.look === 'einfach', open = !!ed.id; arrange(); el.hidden = !simple; o.exact.hidden = simple; film.hidden = !open; start.hidden = open; drawCards(); drawNote(); if (!seen()) alarm.hidden = true; strip.show(simple && open); if (!simple) return;
+    if (gone) return; const simple = kept.look === 'einfach', open = !!ed.id; arrange(); el.hidden = !simple; o.exact.hidden = simple; film.hidden = !open; start.hidden = open; drawCards(); drawNote(); /* Die nächste gelungene Änderung räumt die Meldung weg */ if (!seen() || ed.doc !== saidAt) alarm.hidden = true; strip.show(simple && open); if (!simple) return;
     if (!open) { drawStart(); return; } drawBar(); drawTime(); strip.draw(); const p = ed.part, bad = JSON.stringify(p?.failed ?? {}); if (bad !== failed) { failed = bad; for (const [id, why] of Object.entries(p?.failed ?? {})) say(`„${ed.reel?.roles.find((x) => x.id === id)?.name ?? 'Jemand'}“ lässt sich nicht zeigen: ${why}`); }
   }
   slot.tell = () => { if (!gone) queueMicrotask(() => { if (!gone) { home(); drawCards(); } }); };

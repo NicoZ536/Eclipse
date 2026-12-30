@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import * as L from '../src/editor/core/layout';
+import type { Ctx } from '../src/editor/core/module';
+import { Layouts } from '../src/editor/shell/layouts';
 import * as M from '../src/editor/modules/cutscene/model';
 import * as F from '../src/editor/modules/cutscene/simple/frame';
 import { type Reel, checkFilm, emptyReel, levelAt, starts } from '../src/pack/shape/cutscenes';
@@ -51,4 +54,11 @@ describe('Film einfach: Vorschaubilder und Anzeige', () => {
   });
   it('ein Klick springt dorthin, wo man etwas sieht', () => { const r = film(); F.setPassage(r, 1, 'black'); F.setPassage(r, 2, 'cross'); expect(F.sight(r, 0)).toBeGreaterThan(0.7); expect(F.sight(r, 1)).toBeCloseTo(4.4, 1); expect(F.sight(r, 2)).toBeCloseTo(7.6, 1); expect(F.middle(r, 1)).toBe(5.5); });
   it('Zeiten, Dauer und erster Satz in Alltagsschreibweise', () => { expect([0, 3.4, 12, 61, 754.99].map(F.clock)).toEqual(['0:00', '0:03', '0:12', '1:01', '12:34']); expect([3, 2.5, 0.52].map(F.length)).toEqual(['3 s', '2,5 s', '0,5 s']); const r = film(); expect([0, 1, 2].map((i) => F.sentence(r, i))).toEqual(['A', 'Held: B', 'C']); r.captions = []; expect(F.sentence(r, 0)).toBe(''); });
+});
+describe('Film einfach: Anordnung auf Zeit', () => {
+  const known = ['viewport', 'hierarchy', 'inspector', 'cutscene', 'console'], film: L.Layout = { root: L.split('col', [0.6, 0.4], L.tabs(['viewport'], 'center'), L.tabs(['cutscene'], 'bottom')), floats: [] }, before = (): L.Layout => ({ root: L.split('row', [0.23, 0.77], L.tabs(['hierarchy'], 'left'), L.split('col', [0.7, 0.3], L.tabs(['viewport'], 'center'), L.tabs(['console', 'cutscene'], 'bottom', 'cutscene'))), floats: [{ x: 10, y: 20, w: 300, h: 200, tabs: L.tabs(['inspector']) }] });
+  const setup = () => { const dock = { layout: before(), big: null as string | null, has: (id: string) => known.includes(id), use(l: L.Layout) { this.layout = l; this.big = null; }, maximize(id: string) { this.big = id; } }, ctx = { dock } as unknown as Ctx, layouts = new Layouts(ctx); return { dock, ctx, layouts }; };
+  it('kommt genau zurück, auch groß gestellt und nach einem Wechsel der Ansicht dazwischen', () => { const { dock, ctx } = setup(); dock.big = 'viewport'; ctx.arrange!(film); expect(L.isOpen(dock.layout, 'hierarchy')).toBe(false); ctx.arrange!({ ...film, root: L.tabs(['viewport', 'cutscene']) }); ctx.arrange!(null); expect(dock.layout).toEqual(before()); expect(dock.big).toBe('viewport'); ctx.arrange!(null); expect(dock.layout).toEqual(before()); });
+  it('ein geschlossenes Fenster kommt nicht wieder', () => { const { dock, ctx } = setup(); ctx.arrange!(film); ctx.arrange!(null, 'cutscene'); expect(L.isOpen(dock.layout, 'cutscene')).toBe(false); expect(L.isOpen(dock.layout, 'hierarchy')).toBe(true); });
+  it('wer mittendrin selbst eine Anordnung wählt, behält sie', () => { const { dock, ctx, layouts } = setup(); ctx.arrange!(film); layouts.preset('scene'); const own = structuredClone(dock.layout); ctx.arrange!(null); expect(dock.layout).toEqual(own); });
 });
