@@ -192,6 +192,12 @@ Kuschel und Gizmo: Tod, Treffer, Ausblenden, Umfärben, Schrumpfen und Austausch
 - Angesehen bei 1920 × 1080, 1600 × 950, 1366 × 768 und 320 Punkten Breite.
 - Gemessen wurde mit Software-Grafik. Bildraten auf einem Rechner mit Grafikkarte sind damit nicht belegt.
 
+## Prüfstand
+
+- `npx tsc --noEmit` ohne Fehler; `tests/editor.*` und `tests/pack.*`: 527 grün; `tests/audio.*` und `tests/film*`: 626 grün; `npm run build` läuft durch.
+- Alle Teile von A, G, K und O grün. Nach dem letzten Einziehen des gemeinsamen Zweigs wiederholt: A `runde film animation`, G `probe start ziehen werte`, K `schleife schmal ziehen`, O `ui material`.
+- `node e2e/editor-klang-assets-bau.mjs`: Schrift, Bild, Klang und GLB im fertigen Bau hinter dem örtlichen Dienst, ohne Verstoß gegen die Inhaltsrichtlinie.
+
 ## Ergebnis
 
 Alle Zeilen der sechs Abschnitte: **geht**. Offen sind nur die oben begründeten Grenzen.
