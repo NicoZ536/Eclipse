@@ -10,3 +10,5 @@
 .wo-scope label{display:flex;gap:8px;align-items:flex-start;padding:4px 10px;cursor:pointer}.wo-scope small{display:block;color:var(--dim)}
 @container (max-width:350px){.wo-tabs button .ed-icon{display:none}}
 .wo-empty{padding:14px 10px;text-align:center;color:var(--dim)}.wo-empty p{margin:0 0 10px}.wo-empty .ed-row{justify-content:center;flex-wrap:wrap}
+/* Schmal käme der Hinweis Wort für Wort untereinander */
+.wo-hint{flex:1 1 130px}:has(>.wo-hint){flex-wrap:wrap}

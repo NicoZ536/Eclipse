@@ -37,7 +37,7 @@ export default { id: 'network', title: 'Netzwerk', setup(ctx) {
       { id: 'network.test', title: 'Synchronisationstest starten', group: 'Netzwerk', run: () => { ctx.dock.open('network'); tab = 'test'; told(); } },
       { id: 'network.summary', title: 'Kennwerte der Verbindungen', group: 'Netzwerk', run: () => need().summary() },
     ],
-    panels: [{ id: 'network', title: 'Netzwerk', icon: 'network', group: 'analyse', home: 'bottom', min: { w: 280, h: 240 }, mount }],
+    panels: [{ id: 'network', title: 'Netzwerk', icon: 'network', group: 'analyse', home: 'bottom', tall: true, min: { w: 280, h: 240 }, mount }],
   };
 
   function mount(host: HTMLElement, view: PanelView) {

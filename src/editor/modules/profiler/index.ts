@@ -37,7 +37,7 @@ export default { id: 'profiler', title: 'Leistung', setup(ctx) {
       { id: 'profiler.exportJson', title: 'Aufnahme als JSON sichern', group: 'Leistung', run: async () => exportJson(await current()) }, { id: 'profiler.exportCsv', title: 'Aufnahme als CSV für Excel sichern', group: 'Leistung', run: async () => exportCsv(await current()) },
       { id: 'profiler.summary', title: 'Kennwerte der letzten zehn Sekunden', group: 'Leistung', run: () => { const p = b.need(); if (!p.on) throw new Error('Es wird gerade nicht gemessen. Öffne das Fenster „Leistung“ oder starte eine Aufnahme.'); const s = p.summary(); return { fps: Math.round(s.fps.avg), tief1: Math.round(s.fps.low1), bildzeit: s.gap.p50, spiel: s.game.avg, editor: s.editor, aufrufe: Math.round(s.calls.avg), dreiecke: Math.round(s.tris.avg) }; } },
     ],
-    panels: [{ id: 'profiler', title: 'Leistung', icon: 'profiler', group: 'analyse', home: 'bottom', min: { w: 260, h: 200 }, mount(host, view) { mount(host, view); } }],
+    panels: [{ id: 'profiler', title: 'Leistung', icon: 'profiler', group: 'analyse', home: 'bottom', tall: true, min: { w: 260, h: 200 }, mount(host, view) { mount(host, view); } }],
   };
 
   function mount(host: HTMLElement, view: PanelView) {

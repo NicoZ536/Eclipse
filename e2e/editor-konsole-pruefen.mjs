@@ -1,6 +1,6 @@
 // Bedient Konsole, Aufzeichnung und Prüfungen des Editors mit echter Maus und Tastatur und weist die Wirkung im laufenden Spiel nach.
 // npm run dev, dann: node e2e/editor-konsole-pruefen.mjs [konsole|aufzeichnung|waechter|pruefungen …] · Adresse über URL=, Bilder nach BILDER=<ordner>
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { availableParallelism } from 'node:os'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 const wanted = process.argv.slice(2), shots = process.env.BILDER, failed = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
@@ -13,7 +13,11 @@ async function editor(name, size = { width: 1366, height: 768 }) {
   // Ohne Grafikkarte dauert ein Bild fast eine Sekunde. Gezeichnet wird darum nur jedes 40., die Simulation läuft unverändert weiter.
   const thin = () => ask(() => { const r = window.__editor.game.kit.render, draw = r.frame.bind(r); let n = 0; r.frame = (s, dt) => { if (window.__draw || n++ % 40 === 0) draw(s, dt); }; }); const start = Date.now();
   const ok = (what, good, more = '') => { console.log(`${((Date.now() - start) / 1000).toFixed(0).padStart(3)}s ${good ? '✓' : '✗'} ${name}: ${what}${good || more === '' ? '' : ` → ${JSON.stringify(more)}`}`); if (!good) failed.push(`${name}: ${what}`); };
-  const ask = (fn, arg) => p.evaluate(fn, arg), until = (fn, arg, ms = 30_000) => p.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+  const ask = (fn, arg) => p.evaluate(fn, arg), /** Wartet am Fortschritt: Solange eine Szene lädt, läuft die Frist nicht, sonst hinge das Ergebnis am Rechner. */ until = async (fn, arg, ms = 30_000) => {
+    for (let idle = 0, last = Date.now(), end = last + 300_000; idle < ms && last < end;) {
+      if (await p.evaluate(fn, arg).catch(() => false)) return true; const busy = await p.evaluate(() => { const k = window.__editor?.game?.kit; return !k || k.app.loader.busy; }).catch(() => true); await p.waitForTimeout(100); const now = Date.now(); if (!busy) idle += now - last; last = now;
+    } return false;
+  };
   /** wie `until`, für Bedingungen, die selbst etwas abwarten müssen */ const settle = async (fn, arg, ms = 30_000) => { for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(150)) if (await ask(fn, arg)) return true; return false; };
   const pic = async (id) => { if (!shots) return; await ask(() => { window.__draw = true; return new Promise((r) => { const off = window.__editor.game.on('frame', () => { off(); r(); }); }); }); await p.screenshot({ path: `${shots}/${name}-${id}.png` }); await ask(() => { window.__draw = false; }); };
   /** Ragt etwas aus seinem Fenster oder ist beschnitten? */
@@ -112,5 +116,7 @@ const PARTS = {
   },
 };
 const names = wanted.length ? wanted : Object.keys(PARTS);
-await Promise.all(names.map(async (n) => { try { await PARTS[n](); } catch (e) { console.log(`✗ ${n}: abgebrochen`, e.message.slice(0, 600)); failed.push(`${n}: abgebrochen`); } }));
+// Jeder Abschnitt rechnet ein eigenes Spiel samt Bild: mehr als eines je zwei Kerne bremsen sich nur aus
+const queue = [...names], lane = async () => { for (let n; (n = queue.shift());) { try { await PARTS[n](); } catch (e) { console.log(`✗ ${n}: abgebrochen`, e.message.slice(0, 600)); failed.push(`${n}: abgebrochen`); } } };
+await Promise.all(Array.from({ length: Math.max(1, Math.floor(availableParallelism() / 2)) }, lane));
 await browser.close(); console.log(failed.length ? `\n${failed.length} Mängel:\n${failed.join('\n')}` : '\nAlles in Ordnung.'); process.exit(failed.length ? 1 : 0);

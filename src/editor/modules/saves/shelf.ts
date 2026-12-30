@@ -18,6 +18,7 @@ export const LOCKED: ReadonlySet<Kind> = new Set<Kind>(['real', 'stored']);
  */
 export class Saves {
   copies: Entry[] = []; stored: Entry[] = []; real: Entry[] = []; /** warum keine echten Stände zu sehen sind */ realNote = ''; private bodies = new Map<string, SaveBody>(); private kept = new Map<string, ProfileSave>(); private timers = new Map<string, ReturnType<typeof setTimeout>>(); private ears = new Set<() => void>(); /** noch nicht abgelegt */ pending = new Set<string>();
+  private asked = 0; private listed = 0;
   constructor(private ctx: Ctx) {}
   on(fn: () => void) { this.ears.add(fn); return () => void this.ears.delete(fn); } tell() { for (const f of [...this.ears]) f(); }
   part(): SavesPart { return this.ctx.game.need().part<SavesPart>('saves'); }
@@ -25,7 +26,8 @@ export class Saves {
   find(what: string): Entry { const e = this.all.find((x) => x.id === what || x.id === `copy:${what}`) ?? this.all.find((x) => x.name.toLowerCase() === what.toLowerCase()); if (!e) throw new Error(`Den Spielstand „${what}“ gibt es nicht.`); return e; }
 
   async refresh() {
-    this.copies = (await this.ctx.docs.list('save')).map((d) => ({ id: `copy:${d.id}`, kind: 'copy' as const, name: d.name, savedAt: d.savedAt, note: '' }));
+    // Antwortet eine ältere Abfrage erst nach einer neueren, gilt die neuere.
+    const mine = ++this.asked, heads = await this.ctx.docs.list('save'); if (mine > this.listed) { this.listed = mine; this.copies = heads.map((d) => ({ id: `copy:${d.id}`, kind: 'copy' as const, name: d.name, savedAt: d.savedAt, note: '' })); }
     if (this.ctx.game.kit) { const l = await this.part().stored(); this.stored = l.map((s) => ({ id: `stored:${s.key}`, kind: 'stored' as const, name: s.name, savedAt: s.savedAt, note: s.profile ? this.brief(s.profile) : 'nicht lesbar' })); for (const s of l) if (s.profile) this.kept.set(`stored:${s.key}`, s.profile); }
     if (!this.ctx.docs.remote) { this.real = []; this.realNote = 'Echte Spielstände liegen auf dem Spielserver. Hier läuft der Editor ohne ihn.'; } else try { const l = await this.ctx.docs.remote.saves(); this.real = l.map((v) => ({ id: `real:${v.rev}`, kind: 'real' as const, name: v.current ? 'Aktueller Spielstand' : `Fassung ${v.rev}`, savedAt: v.savedAt, note: v.characters.map((c) => `${c.name}, Level ${c.level}`).join(' · ') })); this.realNote = l.length ? '' : 'Dein Konto hat noch keinen Spielstand auf dem Server.'; } catch (e) { this.real = []; this.realNote = e instanceof Error ? e.message : String(e); }
     this.tell();

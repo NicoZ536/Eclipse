@@ -115,6 +115,7 @@ export class Mission implements Expedition {
   }
 
   // ------------------------------------------------------------ Wünsche der Spieler
+  film(accountId: string, name: string | null) { const p = this.seatOf(accountId)?.link.player; if (p) p.mem.film = name ?? undefined; }
   input(accountId: string, data: Uint8Array) { this.seatOf(accountId)?.link.receive(data); }
   text(accountId: string, m: MissionMsg) {
     if (m.t === 'leave') return this.leave(accountId); const s = this.seatOf(accountId); if (!s) return;

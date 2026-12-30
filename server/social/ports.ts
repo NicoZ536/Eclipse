@@ -19,6 +19,7 @@ export interface Expedition {
   /** Reiht jemanden ein; er betritt die Welt bei der nächsten Ruhe. false = geht nicht mehr */ join(who: Traveler, /** neben wem er erscheint */ beside: string): boolean; /** Wunsch zurückgenommen */ unjoin(accountId: string): void;
   /** Leitung weg oder wieder da */ lost(accountId: string): void; resume(accountId: string, line: Line): void; leave(accountId: string): void;
   /** Nachricht aus der Welt. Takt, Länge und `t` hat die Leitung geprüft, die übrigen Felder sind roh. `pong` schickt die Leitung selbst; `ping` kommt wegen `seen`. */ text(accountId: string, m: MissionMsg): void;
+  /** Sein Gerät zeigt diesen Film; null = keinen mehr. Eingespielte Skripte lassen die Welt so lange ruhen. */ film?(accountId: string, name: string | null): void;
   /** Eingabepaket, in Länge und Takt geprüft */ input(accountId: string, data: Uint8Array): void;
   /** Neuer Stand oder anderer Charakter, frisch aus dem Konto gelesen; auch von jemandem, der noch wartet (`tint`: sein neuer Farbsatz) */ hero(accountId: string, hero: Hero, companion: CompanionId, tint?: Tint): void;
 }

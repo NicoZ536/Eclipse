@@ -1,6 +1,6 @@
 // Abnahme K3 (Gameplay, Spielstände, Testzustände, Konsole, Aufzeichnung, Prüfungen, Verlauf) mit echter Maus und Tastatur.
 // npm run dev, dann: node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|arten|brueche|druck …] · Adresse über URL=, Bilder nach BILDER=<ordner>
-import { readFileSync } from 'node:fs'; import { launch, openEditor, serve } from './editor-dienst.mjs';
+import { readFileSync } from 'node:fs'; import { availableParallelism } from 'node:os'; import { launch, openEditor, serve } from './editor-dienst.mjs';
 const wanted = process.argv.slice(2), failed = [], browser = await launch();
 const HEAL = 'Shift+F3', undo = (t) => t.p.keyboard.press('Control+z'), redo = (t) => t.p.keyboard.press('Control+Shift+z');
 
@@ -205,10 +205,12 @@ const PARTS = {
 const run5 = async (t, c) => { const r = await t.run(c); if (r !== true) t.ok(c, false, r); };
 
 const names = wanted.length ? wanted : Object.keys(PARTS);
-await Promise.all(names.map(async (n) => {
+// Jeder Abschnitt rechnet ein eigenes Spiel samt Bild: mehr als eines je zwei Kerne bremsen sich nur aus
+const queue = [...names], one = async (n) => {
   const context = await browser.newContext({ acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] }), server = await serve(context);
   try { await PARTS[n](context, server); if (server.wrongs.length) failed.push(`${n}: verbotene Zugriffe ${server.wrongs.join()}`); }
   catch (e) { failed.push(`${n}: abgebrochen`); console.log(`✗ ${n}: abgebrochen`, e.stack.slice(0, 900)); const p = context.pages()[0]; if (process.env.BILDER && p) await p.screenshot({ path: `${process.env.BILDER}/${n}-abbruch.png` }).catch(() => {}); }
   await context.close();
-}));
+};
+await Promise.all(Array.from({ length: Math.max(1, Math.floor(availableParallelism() / 2)) }, async () => { for (let n; (n = queue.shift());) await one(n); }));
 await browser.close(); console.log(failed.length ? `\n${failed.length} Mängel:\n${failed.join('\n')}` : '\nAlles in Ordnung.'); process.exit(failed.length ? 1 : 0);
