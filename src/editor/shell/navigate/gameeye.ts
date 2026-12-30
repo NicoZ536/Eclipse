@@ -30,7 +30,7 @@ export class GameEye implements Eye {
     /* Auf einer Bühne zählt die Tiefe der Figur, in der Szene der Boden unter der Maus. */ if (v.hub) { const c = v.hub, t = flight.dot({ x: c.x - p.x, y: c.y - p.y, z: c.z - p.z }, f); return t > 0.05 ? at(t) : null; } return this.floor(p, a, b);
   }
   show(what: 'pick' | 'all') {
-    const v = this.view!, flat = v.flat, film = this.film, anim = this.anim;
+    const v = this.view!; if (v.hub?.show) { v.hub.show(what); return; } const flat = v.flat, film = this.film, anim = this.anim;
     if (what === 'pick') { if ((film || v.hub) && v.grip) { v.focus(v.grip.at.x, v.grip.at.y, v.grip.at.z, v.hub ? 0.35 : 1.1, v.hub ? 0.9 : 2); return; } if (film) { film.look(); return; } if (v.hub) { this.show('all'); return; } this.pick(); return; }
     if (film) { const was = { ...film.picked }; film.picked.cam = null; film.picked.role = null; try { film.look(); } finally { Object.assign(film.picked, was); } return; }
     if (v.hub) { /* dieselbe Entfernung wie beim Öffnen, aber von da, wo man gerade steht */ const was = this.pose(), c = { ...v.hub }; if (!anim) { v.focus(c.x, c.y, c.z, 1.4); return; } anim.frame(); const f = v.forward(), d = (c.x - v.pose.x) * f.x + (c.y - v.pose.y) * f.y + (c.z - v.pose.z) * f.z, p = flight.framed({ ...was, fov: flight.WIDE_FOV }, c, 1, 1, 0), b = flight.basis(was.yaw, was.pitch).f; Object.assign(v.pose, p, { x: c.x - b.x * d, y: c.y - b.y * d, z: c.z - b.z * d }); if (flat) Object.assign(v.pose, flight.lens(v.pose, d, was.fov)); return; }

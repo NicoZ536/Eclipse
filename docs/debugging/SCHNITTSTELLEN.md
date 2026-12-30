@@ -82,7 +82,7 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 `Applier.mount(host)` liefert `set(data, world)`: immer der vollständige Stand. Die Anwendung merkt sich die ursprünglichen Werte beim ersten Anfassen und stellt alles wieder her, was nicht mehr in `data` steht. Damit funktionieren Rückgängig, Projektwechsel und Neuladen ohne eigenen Code. `map` greift in neue Karten ein, `world` in neue Welten. `sim`-Abschnitte laufen auf allen Geräten einer Gruppe und müssen überall dasselbe ergeben (kein Zufall, keine Uhr, Winkelfunktionen aus `core/exact`).
 
-Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
+Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `objects` `workshop` (G4) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
 
 ## Regeln
 

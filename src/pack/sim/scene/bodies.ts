@@ -19,3 +19,8 @@ export function bodyProp(at: Vec, yaw: number, form: 'circle' | 'box', w: number
   if (n === undefined) { n = table.length; table.push(form === 'circle' ? [[0, 0, w / 2]] : boxForm(w, d)); known.set(key, n); }
   return { kind: KIND, x: at[0], z: at[2], rot: yaw, scale: 1, variant: n, collide: cover ? 1 : 0.3, hidden: true };
 }
+/** Körper eines Gegenstands aus der Werkstatt an der Stelle seiner Requisite */
+export function formBody(at: PropPlacement, forms: readonly number[][], cover: boolean): PropPlacement {
+  const all = COLLIDERS as Record<string, Form[][]>, table = (all[KIND] ??= []), key = `forms/${JSON.stringify(forms)}`; let n = known.get(key); if (n === undefined) { n = table.length; table.push(forms.map((f) => [...f])); known.set(key, n); }
+  return { kind: KIND, x: at.x, z: at.z, rot: at.rot, scale: at.scale, variant: n, collide: cover ? 1 : 0.3, hidden: true };
+}
