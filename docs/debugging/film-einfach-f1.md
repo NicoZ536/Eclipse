@@ -42,3 +42,10 @@ Vorgabe: [`pakete/F-FILM-EINFACH.md`](pakete/F-FILM-EINFACH.md). Die ausführlic
 - Ohne F2 und F3 fehlen die fünf Karten. Text, Klang und Kamera lassen sich bis dahin in „Genau“ ändern, und Schritt 5 der Anleitung beschreibt eine noch leere Stelle.
 - Ein eigener Film, der auf diesem Rechner noch nie offen war, zeigt in der Startansicht ein Zeichen statt eines Bildes.
 - Solange Vorschaubilder entstehen, zeigt das Bild ein Standbild. Bei langen Filmen dauert das ohne Grafikkarte bis zu einer halben Minute.
+
+## Geprüft
+- Rechnung: `tests/editor.film-einfach.test.ts` (Übergänge, Umstellen, Dauer, Verdoppeln, welche Bilder neu entstehen, Anordnung auf Zeit); dazu alle `tests/editor.*` und `tests/pack.cutscenes.test.ts`, Typprüfung und Bau.
+- Browser mit echter Maus: `npm run dev`, dann `node e2e/editor-film-f1.mjs [start|leiste|karten|bewegen|spiel|genau]`. Die Karten und „Figur bewegen“ sind darin kleine Prüfstücke, die echten folgen mit F2, F3 und G2.
+- Vorhandene Läufe: `editor-animation`, `editor-abnahme-gestalten`, `editor-bedienung` und `editor-wege film`. Angepasst ist nur, was sich bewusst geändert hat: Sie öffnen „Genau“, Hochformat steht unter „Ansicht“, die Filmliste unter „Filme“, und „Szene filmen“ führt durch „Einfach“.
+- Bilder bei 1180 × 640 und 1440 × 820 angesehen, Mängel behoben.
+- Gemessen wurde nur ohne Grafikkarte; wie schnell Vorschaubilder auf einem gewöhnlichen Rechner entstehen, ist offen.
