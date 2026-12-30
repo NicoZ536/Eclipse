@@ -43,7 +43,7 @@ class Walk {
 const RAD = Math.PI / 180, STEP = 0.25;
 
 /** Ein Satz: wer, was und in welcher Stimmung */ type Say = [who: Star | null, text: string, tone?: Tone];
-interface Star { p: Person; id: string; body: Body; cat: boolean; walk: Walk; acts: RoleDoc['acts'] }
+interface Star { p: Person; id: string; body: Body; cat: boolean; walk: Walk; acts: RoleDoc['acts']; /** erst ab dann ist er da (s) */ from: number }
 interface Made { reel: Reel; plans: Record<string, ShotPlan> }
 export interface Order { template: TemplateId; place: Place; cast: readonly Person[]; id: () => string; sounds: Sounds }
 
@@ -51,7 +51,7 @@ export interface Order { template: TemplateId; place: Place; cast: readonly Pers
 class Set {
   readonly r = emptyReel(); readonly plans: Record<string, ShotPlan> = {}; t = 0; private shots: { cut: CutDoc; plan: ShotPlan; from: number; who: Star[] }[] = [];
   constructor(readonly o: Order) {}
-  star(p: Person, x: number, z: number, yaw: number): Star { const body = bodyOf(p.ref), wide = this.o.place.wide; return { p, id: this.o.id(), body, cat: isCat(p.ref), acts: [], walk: new Walk(body, Math.min(wide, Math.max(-wide, x)), z, yaw) }; }
+  star(p: Person, x: number, z: number, yaw: number): Star { const body = bodyOf(p.ref), wide = this.o.place.wide; return { p, id: this.o.id(), body, cat: isCat(p.ref), acts: [], from: 0, walk: new Walk(body, Math.min(wide, Math.max(-wide, x)), z, yaw) }; }
   /** Neue Einstellung; mit Sätzen dauert sie so lange, wie man sie liest */
   shot(who: Star | null, plan: Omit<ShotPlan, 'who'>, dur: number, says: Say[] = [], o: { cross?: number; lead?: number; see?: Star[] } = {}): { from: number; to: number; said: number[] } {
     const { r } = this, from = this.t, said: number[] = []; let t = from + (o.lead ?? LEAD);
@@ -66,7 +66,7 @@ class Set {
   finish(stars: readonly Star[], music: string | null): Made {
     const { r, o } = this, { place } = o, end = this.t, last = this.shots.at(-1)!; r.cuts = this.shots.map((s) => s.cut);
     for (const s of this.shots) { const see = s.who.length ? s.who : stars; r.cams[s.cut.id] = shoot(place, s.plan, s.cut.dur, see.map((x): Actor => ({ id: x.id, body: x.body, at: (t) => x.walk.at(s.from + t) }))); }
-    r.roles = stars.map((s): RoleDoc => ({ id: s.id, kind: 'figure', ref: s.p.ref, name: s.p.name, at: 0, to: end, acts: s.acts.sort((a, b) => a.at - b.at), tracks: [{ bone: '', prop: 'pos', keys: ground(place, s.walk) }, { bone: '', prop: 'rot', keys: s.walk.rot.map((k) => ({ t: k.t, v: [0, Math.round((k.yaw + place.turn) * 10) / 10, 0], ...(k.e ? { e: k.e } : {}) })) }] }));
+    r.roles = stars.map((s): RoleDoc => ({ id: s.id, kind: 'figure', ref: s.p.ref, name: s.p.name, at: s.from, to: end, acts: s.acts.sort((a, b) => a.at - b.at), tracks: [{ bone: '', prop: 'pos', keys: ground(place, s.walk) }, { bone: '', prop: 'rot', keys: s.walk.rot.map((k) => ({ t: k.t, v: [0, Math.round((k.yaw + place.turn) * 10) / 10, 0], ...(k.e ? { e: k.e } : {}) })) }] }));
     r.dur = end; r.hold = round(end - 0.6); r.handover = round(end - 0.2); r.veils.black = [[0, 1], [0.9, 0], [round(end - 0.9), 0], [end, 1]]; if (last.cut.dur < 1.2) r.veils.black[2]![0] = round(end - 0.5);
     if (o.sounds.bed(place.bed)) r.beds.push({ at: 0, to: end, snd: place.bed, gain: 0.3, fade: 0.8 }); if (music && o.sounds.music(music)) r.score.push({ at: 0, to: end, track: music, gain: 0.7, fade: 1, out: 1.4 }); r.cues.sort((a, b) => a.at - b.at); return { reel: r, plans: this.plans };
   }
@@ -106,9 +106,8 @@ export function compose(o: Order): Made {
     case 'boss': {
       const boss = cast.find((p) => p.boss) ?? cast.at(-1)!, party = cast.filter((p) => p !== boss), big = bodyOf(boss.ref), solo = !party.length, edge = Math.max(1.4, w); let x = -edge + 0.35;
       const heroes = party.map((p, i) => { const b = bodyOf(p.ref), s = set.star(p, i === 2 ? -edge + 0.2 : x, [0.1, -0.7, 0.75][i]!, 70); x += b.r * 0.6 + 0.5; return s; }), front = Math.max(-edge, ...heroes.map((h) => h.walk.at(0).x + h.body.r)), goal = solo ? 0 : Math.min(edge, Math.max(front + 1.5 + big.r, 0.5)), b = set.star(boss, edge, -Math.min(place.deep, 1.6), -40), track = `boss_${boss.ref}`, all = [...heroes, b], calm = b.cat;
-      /* Der Boss wartet außerhalb des Bildes, bis er an der Reihe ist: Bis dahin ist er nur für die Kamera nicht da. */
-      if (!solo) { const h = heroes[0]!, one = set.shot(null, { framing: 'full', side: 'frontRight', drive: 'in', amount: 0.7 }, 3.4, [says(h, calm ? 'Pst. Da kommt jemand.' : heroes.length > 1 ? 'Hört ihr das?' : 'Was war das?', 'surprised')], { see: heroes, lead: 1.1 }); if (!calm) { set.cue(one.from + 0.5, 'wx_thunder_far', 0.6); set.jolt(one.from + 0.7, 0.03, 0.7); } }
-      const come = set.t, far = Math.hypot(edge - goal, Math.min(place.deep, 1.6)), slow = 0.95, need = Math.max(2.6, far / slow + 0.7); b.walk.go(come + 0.2, goal, 0, { by: come + 0.2 + Math.max(0.6, far / slow) }); const enter = set.shot(b, { framing: 'full', side: 'front', drive: 'in', amount: 0.7 }, need, [[null, boss.name]], { lead: 0.9 }); b.walk.turn(enter.to - 0.5, solo ? 0 : -62); if (!calm) { set.steps(b, enter.from, enter.from + 0.2 + far / slow, 'heavy_step', 0.6); for (let t = enter.from + 0.45; t < enter.from + far / slow; t += 0.68) set.jolt(t, 0.016, 0.3); }
+      if (!solo) { const h = heroes[0]!, one = set.shot(null, { framing: 'full', side: 'frontLeft', drive: 'in', amount: 0.7 }, 3.4, [says(h, calm ? 'Pst. Da kommt jemand.' : heroes.length > 1 ? 'Hört ihr das?' : 'Was war das?', 'surprised')], { see: heroes, lead: 1.1 }); if (!calm) { set.cue(one.from + 0.5, 'wx_thunder_far', 0.6); set.jolt(one.from + 0.7, 0.03, 0.7); } }
+      const come = set.t; /* Vorher ist er nirgends zu sehen */ b.from = come; const far = Math.hypot(edge - goal, Math.min(place.deep, 1.6)), slow = 0.95, need = Math.max(2.6, far / slow + 0.7); b.walk.go(come + 0.2, goal, 0, { by: come + 0.2 + Math.max(0.6, far / slow) }); const enter = set.shot(b, { framing: 'full', side: 'front', drive: 'in', amount: 0.7 }, need, [[null, boss.name]], { lead: 0.9 }); b.walk.turn(enter.to - 0.5, solo ? 0 : -62); if (!calm) { set.steps(b, enter.from, enter.from + 0.2 + far / slow, 'heavy_step', 0.6); for (let t = enter.from + 0.45; t < enter.from + far / slow; t += 0.68) set.jolt(t, 0.016, 0.3); }
       const roar = set.t, r1 = set.shot(b, { framing: 'half', side: solo ? 'front' : 'frontLeft', drive: 'in', amount: 0.7 }, 3.2, [says(b, 'Wer wagt sich hierher?', 'threat')], { lead: calm ? 0.5 : 1.5 }); meow(set, b, r1.said[0]!); if (!calm) { set.act(b, roar + 0.15, 'clip:roar', 1.5); set.cue(roar + 0.35, o.sounds.cue(`boss_${boss.ref}_roar`) ? `boss_${boss.ref}_roar` : 'boss_fallen_guardian_roar', 0.9); set.jolt(roar + 0.5, 0.07, 1.1); }
       if (!solo) { const h = heroes[0]!, t = set.t; if (!calm) for (const x2 of heroes) set.act(x2, t + 0.05, 'do:startle', 1.1); const l = set.shot(h, { framing: 'half', side: 'frontRight', drive: 'in', amount: 0.6 }, 2.8, [says(h, calm ? `Es ist nur ${boss.name}.` : heroes.length > 1 ? 'Wir. Und wir gehen nicht wieder.' : 'Ich. Und ich gehe nicht wieder.', calm ? 'laugh' : 'angry')], { lead: 0.9 }); meow(set, h, l.said[0]!); }
       set.shot(null, { framing: 'full', side: 'front', drive: 'in', amount: 0.9 }, 3.2); return set.finish(all, calm ? place.music : o.sounds.music(track) ? track : 'boss_fallen_guardian');

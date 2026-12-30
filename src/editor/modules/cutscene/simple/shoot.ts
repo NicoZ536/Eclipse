@@ -14,7 +14,7 @@ export interface Actor { id: string; body: Body; /** Lage zur Zeit `t` seit Begi
 /** Sichtbare Höhe je Körpergröße */ const TALL: Record<Framing, number> = { wide: 1.95, full: 1.4, half: 0.8, near: 0.52, face: 0.34 };
 /** Zwischen den Balken bleibt im Querformat dieser Teil des Bildes; so breit ist es */ const SEEN = 0.79, RATIO = 1.78 / SEEN;
 const TURN: Record<Side, number> = { front: 0, frontLeft: 40, frontRight: -40, left: 80, right: -80, back: 180 }, DEG = Math.PI / 180;
-/** Weiter dreht sich die Kamera nicht aus der offenen Seite des Orts heraus (Grad) */ const MOST = 62;
+/** Weiter dreht sich die Kamera nicht aus der offenen Seite des Orts heraus (Grad): Je weiter weg sie steht, desto eher stünde sie sonst in einem Baum oder hinter einer Wand. */ const MOST: Record<Framing, number> = { wide: 14, full: 20, half: 34, near: 42, face: 46 };
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)), turnOf = (x: number) => ((((x + 180) % 360) + 360) % 360) - 180;
 
 export function shoot(place: Place, plan: ShotPlan, dur: number, all: readonly Actor[]): CamPath {
@@ -25,7 +25,7 @@ export function shoot(place: Place, plan: ShotPlan, dur: number, all: readonly A
     const x0 = Math.min(...poses.map((p) => p.x - p.body.r)), x1 = Math.max(...poses.map((p) => p.x + p.body.r)), z0 = Math.min(...poses.map((p) => p.z)), z1 = Math.max(...poses.map((p) => p.z)), top = Math.max(...poses.map((p) => p.body.h)), last = poses.at(-1)!;
     const near = !!one && (plan.framing === 'half' || plan.framing === 'near' || plan.framing === 'face'), look = near ? last : null, body = one?.body, size = body ? (body.quad ? Math.max(body.h, 0.9) : body.h) : top;
     /** sichtbare Höhe (m) */ const tall = Math.max(TALL[plan.framing] * size, near ? 0 : ((x1 - x0 + (z1 - z0) * 0.5) * (plan.framing === 'wide' ? 1.35 : 1.15) + 0.5) / RATIO);
-    const face = one ? (follow ? 0 : last.yaw) : 0, side = clamp(turnOf(face + TURN[plan.side]), -MOST, MOST) + (plan.drive === 'orbit' ? (u - 0.5) * 50 * k : 0), dir = side * DEG;
+    const face = one ? (follow ? 0 : last.yaw) : 0, side = clamp(turnOf(face + TURN[plan.side]), -MOST[plan.framing], MOST[plan.framing]) + (plan.drive === 'orbit' ? (u - 0.5) * MOST[plan.framing] * k : 0), dir = side * DEG;
     let cx = near ? look!.x + Math.sin(look!.yaw * DEG) * body!.lean : (x0 + x1) / 2, cz = near ? look!.z + Math.cos(look!.yaw * DEG) * body!.lean : (z0 + z1) / 2; const ground = floorAt(place, cx, cz);
     /* Wer zur Seite schaut, bekommt dort etwas Luft */ if (near) { const lead = Math.sin(turnOf(look!.yaw - side) * DEG) * tall * 0.22; cx += Math.cos(dir) * lead; cz -= Math.sin(dir) * lead; }
     const aim = ground + (near ? body!.eye - tall * (plan.framing === 'half' ? 0.2 : 0.1) : plan.framing === 'wide' ? size * 0.55 : size * 0.52);
