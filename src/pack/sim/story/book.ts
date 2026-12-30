@@ -1,6 +1,6 @@
 import type { RegionDef } from '../../../contracts/defs';
 import type { ChapterId, EnemyId, RegionId } from '../../../contracts/ids';
-import { EXPEDITION_REGIONS, REGION_RESOURCE } from '../../../contracts/ids';
+import { EXPEDITION_REGIONS, RARITY_NAME, REGION_RESOURCE, RESOURCE_NAME, type Rarity, type ResourceId } from '../../../contracts/ids';
 import { CHAPTERS, dropQuest, enterQuest, questText, type ChapterDef, type QuestText } from '../../../data/chapters';
 import { OWN_OFFERS } from '../../../data/chapters/own';
 import { LANDS, type Land } from '../../../data/lands';
@@ -20,6 +20,7 @@ import { Enemies, Regions } from '../../../sim/registry';
 import { siteOf } from '../../../sim/world/gen/sites';
 import { renewTalks } from '../../../sim/world/talk';
 import { talkMods } from '../../../sim/world/talkMods';
+import type { Effect } from '../../shape/kit/story';
 import type { QuestPatch } from '../../shape/quests';
 import type { Gate, OwnRegion, RegionPatch } from '../../shape/regions';
 import { forge } from '../gameplay';
@@ -62,13 +63,15 @@ function regions(): void {
 }
 /** Auftrag des Spiels mit geänderten Angaben; die Form bleibt */
 export function patched(t: QuestText, p: QuestPatch): QuestText { const { acts, ...plain } = p, out: QuestText = { ...t, ...plain }; if (acts) out.acts = Array.from({ length: Math.max(acts.length, t.acts?.length ?? 0) }, (_, i) => { const had = t.acts?.[i], more = acts[i]; return had || (more && Object.keys(more).length) ? { ...had, ...more } : null; }); return out; }
+/** Lohn in Worten für die Auftragskarte. Was der Spieler nicht als Lohn erkennt (Merker, Klang …), steht dort nicht. */
+export const payOf = (l: readonly Effect[]): string => l.flatMap((e) => (e.k === 'give' ? [e.what === 'xp' ? `${e.n} Erfahrung` : e.what === 'potion' ? (e.n === 1 ? 'ein Trank' : `${e.n} Tränke`) : `${e.n} ${RESOURCE_NAME[e.what as ResourceId]}`] : e.k === 'item' ? [`ein Fundstück (${RARITY_NAME[e.rarity as Rarity]})`] : e.k === 'boon' ? ['ein Segen'] : [])).join(', ').replace(/^e/, 'E');
 const howOwn = (kinds: string[]): string => (kinds.length ? `Erfüllt ${kinds.length === 1 ? 'einen Schritt' : `${kinds.length} Schritte`} der Reihe nach. Oben im Bild steht immer, was gerade zu tun ist.` : '');
 function quests(): void {
   const { own, changed } = stock.quests;
   for (const [id, p] of Object.entries(changed)) { const t = questText(id); if (!t) { missing.push(`Den Auftrag „${id}“ gibt es nicht.`); continue; } const next = patched(t, p); for (const k of Object.keys(p) as (keyof QuestPatch)[]) put(t, k, next[k] as never); }
   for (const [id, q] of Object.entries(own)) {
     const from = q.copy && questText(q.copy.from); if (q.copy && !from) { missing.push(`Für „${q.name}“ fehlt das Vorbild „${q.copy.from}“.`); continue; } const site = from ? (siteOf(`q_${from.id}`)?.id ?? from.sites[0]!) : 'x_own', at = (from && siteOf(site)?.region) || (q.region as RegionId); if (!Regions.find(at)) { missing.push(`„${q.name}“: Das Gebiet „${q.region}“ gibt es nicht.`); continue; }
-    const text: QuestText = from ? { ...patched(from, q.copy!.patch), id, root: from.root ?? from.id, sites: [site], name: q.name, ...(q.why ? { why: q.why } : {}), ...(q.by ? { by: q.by } : {}), ...(q.won ? { won: q.won } : {}), needs: undefined, from: undefined } : { id, kind: 'own', name: q.name, why: q.why, ...(q.by ? { by: q.by } : {}), what: 'Schritte', sites: [site], goal: q.steps[0]?.text ?? '', how: howOwn(q.steps.map((s) => s.kind)), found: [], won: q.won || 'Der Auftrag ist erfüllt!', at };
+    const text: QuestText = from ? { ...patched(from, q.copy!.patch), id, root: from.root ?? from.id, sites: [site], name: q.name, ...(q.why ? { why: q.why } : {}), ...(q.by ? { by: q.by } : {}), ...(q.won ? { won: q.won } : {}), needs: undefined, from: undefined } : { id, kind: 'own', name: q.name, why: q.why, ...(q.by ? { by: q.by } : {}), what: 'Schritte', sites: [site], goal: q.steps[0]?.text ?? '', how: howOwn(q.steps.map((s) => s.kind)), found: [], won: q.won || 'Der Auftrag ist erfüllt!', at, pay: payOf(q.reward) };
     enterQuest(text); OWN_OFFERS.set(id, { text, region: at, level: q.level || Regions.get(at).level, free: q.free, hunt: q.hunt, once: q.repeat === 'once', wants: wantsOf(q.needs) }); undo.push(() => { dropQuest(id); OWN_OFFERS.delete(id); });
   }
 }

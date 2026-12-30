@@ -13,6 +13,7 @@ import { questOf } from '../src/sim/world/quests';
 import * as registry from '../src/sim/registry';
 import { use } from '../src/sim/world/interactables';
 import type { World } from '../src/sim/World';
+import { payOf } from '../src/pack/sim/story/book';
 import { SHAPES, clear, enter, pack, put, quest, run, spec, step, strip, to } from './pack.story.kit';
 
 const p = pack(); afterEach(() => { clear(p); scripts.scripts = []; });
@@ -51,6 +52,7 @@ describe('Eigene Aufträge', () => {
 });
 
 describe('Am Portal und in den Daten', () => {
+  it('nennt auf der Karte den Lohn, den es wirklich gibt', () => { expect(payOf([{ k: 'give', what: 'gold', n: 120 }, { k: 'flag', flag: 'x_a' }, { k: 'item', rarity: 'epic' }])).toMatch(/^120 \S+, ein Fundstück \(\S+\)$/); expect(payOf([{ k: 'give', what: 'potion', n: 1 }])).toBe('Ein Trank'); expect(payOf([{ k: 'flag', flag: 'x_a' }])).toBe(''); });
   it('steht zur Wahl, wenn die Bedingung gilt; einmalige nur einmal', () => { put(p, 'quests', { own: { x_a: quest([step('a', 'goto')], { needs: [{ k: 'flag', flag: 'x_ja' }] }) } }); const s = newProfile(); s.characters = [newCharacter('Test', 'guardian')]; s.story.chapters = {}; const has = () => !!chapterView(s, 'woods')?.offers.some((o) => o.spec.id === 'x_a'); expect(has()).toBe(false); s.story.flags.x_ja = 1 as never; expect(has()).toBe(true); expect(questFor(s, 'woods', 'wanderer', 'x_a')?.id).toBe('x_a'); s.story.flags.won_x_a = 1 as never; expect(has()).toBe(false); });
   it('geänderte Aufträge kommen beim Entfernen zurück', () => { const t = CHAPTERS.woods!.pool.find((q) => q.acts) ?? CHAPTERS.woods!.pool[0]!, was = JSON.stringify(t); put(p, 'quests', { changed: { [t.id]: { name: 'Anders', acts: [{ count: 9 }] } } }); expect(questText(t.id)!.name).toBe('Anders'); clear(p); expect(JSON.stringify(questText(t.id))).toBe(was); expect(questText('x_a')).toBeUndefined(); });
   it('findet Sackgassen, Kreise und fehlende Angaben', () => { const f = (steps: object[]) => questFaults(SHAPES.quests.check({ own: { x_a: quest(steps) } }).own.x_a!).map((x) => x.text).join('\n'); expect(f([])).toMatch(/keinen Schritt/); expect(f([step('a', 'goto', { next: 'a' })])).toMatch(/im Kreis/); expect(f([step('a', 'goto', { next: 'zzz' })])).toMatch(/nicht gibt/); expect(f([step('a', 'goto', { next: 'end' }), step('b', 'goto')])).toMatch(/nie erreicht/); expect(f([step('a', 'decide')])).toMatch(/zwei Antworten/); expect(f([step('a', 'talk')])).toMatch(/mit wem/); expect(f([step('a', 'goto'), step('b', 'goto')])).toBe(''); });
