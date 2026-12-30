@@ -1,4 +1,5 @@
 /** Beute am Boden: aufspringende, schwebende Stücke mit Lichtsäule in Seltenheitsfarbe; beim Aufheben zieht es sie zum Helden. */
+import { turns } from '../../core/turns';
 import { finishSteps, type Steps } from '../figures/core/tables';
 import * as THREE from 'three';
 import { RARITIES, RARITY_COLOR, type Rarity } from '../../contracts/ids';
@@ -69,12 +70,17 @@ export function createLoot(kit: FxKit, /** aus `lootParts` */ models = finishSte
   const { ctx } = kit, fine = (g: THREE.BufferGeometry) => refine(g, ctx), time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, models, 90, ctx.q.tier === 'high');
   // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
   const slots = new Map<string, number>(); let gear: SolidBatch | null = null, /** noch nicht ganz auf der Grafikkarte */ coming: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
-  const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; };
+  const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; work = null; };
+  /** fragt alle Dateien zugleich an, nicht eine nach der anderen */ const ready = () => !todo.flatMap((e) => filesOf(e.id)).filter((name) => !importedSettled(name)).length;
+  /** Form und Detailstufen eines Stücks sind zwei Schritte: Zusammen dauern sie leicht länger als ein ganzes Bild */ let work: Generator<void, void> | null = null;
+  function* pieces(): Generator<void, void> { while (todo.length) { const e = todo.pop()!, raw = pieceOf(e, done.length + 40); yield; slots.set(e.id, done.push(fine(raw)) - 1); yield; } }
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
     if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
-    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; } if (!todo.length) return; if (todo.flatMap((e) => filesOf(e.id)).filter((name) => !importedSettled(name)).length) return; /* fragt alle zugleich an, nicht eine nach der anderen */ const t = performance.now(); do { const e = todo.pop()!; slots.set(e.id, done.push(fine(pieceOf(e, done.length + 40))) - 1); } while (todo.length && performance.now() - t < STOCK_MS);
-    if (!todo.length) { coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; }
+    if (!coming && !work && !todo.length && !done.length) return; if (!work && todo.length && !ready()) return; if (!turns.ask('beute')) return;
+    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; }
+    if (todo.length) work ??= pieces(); if (work) { const t = performance.now(); do if (work.next().done) { work = null; break; } while (performance.now() - t < STOCK_MS); return; }
+    coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; // eigenes Bild: Der Stapel kopiert alle Punkte auf einmal
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;

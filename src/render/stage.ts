@@ -4,6 +4,7 @@ import type { GameSession } from '../contracts/app';
 import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
 import { SMITH_IDS, SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
+import { turns } from '../core/turns';
 import { DOORS } from '../data/doors';
 import { boardOpen, captainsOf } from '../data/hunts/captains';
 import { HUNTS_READY } from '../data/stages';
@@ -205,8 +206,8 @@ export class FigureStage {
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); if (figs.size !== seen /* nicht actors.length: Wessen Paket noch lädt, hat keine Figur, und ein Verschwundener bliebe stehen */) for (const [id, f] of figs) if (f.seenAt !== frame) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); this.looks.delete(id); }
-    buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK, this.bring); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
+    buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK, this.bring, talk.k > 0 || talk.who ? () => { turns.claim('nah'); return true; } : () => turns.ask('nah')); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return turns.claim('figuren'); const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size) { turns.claim('figuren'); return this.run(this.urgent && this.easy ? SPARE : SLICE); } if (this.queue && !this.spare) { if (turns.ask('figuren')) this.run(SLICE); return; }
     if (!rest) return; const goal = s.reach?.[0]; if (this.queue && this.ahead && goal && goal !== this.ahead && !this.scouted.has(goal)) { this.scouted.delete(this.ahead); this.queue = null; } // am Portal gewählt: dieses Gebiet zuerst, Angefangenes geht später weiter
-    if (this.queue) return this.run(SPARE); this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
+    if (this.queue) { if (turns.ask('figuren')) this.run(SPARE); return; } this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
   }
 }

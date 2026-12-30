@@ -28,8 +28,8 @@ export function stencil(key: string, make: () => string): HTMLElement {
 }
 
 /** Schreibt nur bei Änderung in den DOM – für alles, was je Bild läuft. */
-const memo = Symbol('Stand'), spot = Symbol('Ort');
-type Marked = Element & { [memo]?: Map<string, unknown>; [spot]?: { x: number; y: number; tail: string } };
+const memo = Symbol('Stand'), flags = Symbol('Klassen'), spot = Symbol('Ort');
+type Marked = Element & { [memo]?: Map<string, unknown>; /** eigene Tabelle: Ein zusammengesetzter Schlüssel entstünde bei jeder Abfrage neu, im Gefecht hundertfach je Bild */ [flags]?: Map<string, boolean>; [spot]?: { x: number; y: number; tail: string } };
 function changed(el: Marked, key: string, v: unknown) { const m = (el[memo] ??= new Map()); if (m.get(key) === v) return false; m.set(key, v); return true; }
 /** Ein vorhandener Text wird überschrieben statt ausgetauscht: Ein neuer Knoten hieße für den Browser, dass sich der Baum geändert hat. */
 export const setText = (el: Element, v: string) => { if (!changed(el, 't', v)) return; const c = el.firstChild; if (v && c && c === el.lastChild && c.nodeType === 3) (c as Text).data = v; else el.textContent = v; };
@@ -41,10 +41,11 @@ export const setClass = (el: Element, name: string, on: boolean) => { if (el.cla
 export const setScale = (el: HTMLElement, frac: number, steps = 1000) => { const n = Math.round(Math.max(0, Math.min(1, frac)) * steps); if (changed(el, 's', n)) el.style.transform = `scaleX(${n / steps})`; };
 /** Deckkraft auf ein Hundertstel genau; nicht mit `setStyle(…,'opacity')` am selben Element mischen. */
 export const setAlpha = (el: HTMLElement, v: number) => { const n = Math.round(v * 100); if (changed(el, 'a', n)) el.style.opacity = String(n / 100); };
+const STYLE = { transform: '$transform', opacity: '$opacity', width: '$width', height: '$height', display: '$display', color: '$color', fontSize: '$fontSize', marginLeft: '$marginLeft', marginRight: '$marginRight' } as const;
 /** Orte eines Elements setzt entweder `setPlace` oder `setStyle(…,'transform')`, nie beides. */
-export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'height' | 'display' | 'color' | 'fontSize' | 'marginLeft' | 'marginRight', v: string) => { if (changed(el, '$' + name, v)) el.style[name] = v; };
+export const setStyle = (el: HTMLElement, name: 'transform' | 'opacity' | 'width' | 'height' | 'display' | 'color' | 'fontSize' | 'marginLeft' | 'marginRight', v: string) => { if (changed(el, STYLE[name], v)) el.style[name] = v; };
 /** Wie `setClass`, aber mit Gedächtnis: nur für Elemente, deren `className` niemand im Ganzen setzt und deren Klasse `name` sonst niemand ändert. */
-export const setFlag = (el: Element, name: string, on: boolean) => { if (changed(el, '.' + name, on)) el.classList.toggle(name, on); };
+export const setFlag = (el: Element & Marked, name: string, on: boolean) => { const m = (el[flags] ??= new Map()); if (m.get(name) === on) return; m.set(name, on); el.classList.toggle(name, on); };
 /** Ort in Bildpunkten auf ein Zehntel genau, dahinter eine feste Ausrichtung. Die Zeichenkette entsteht erst, wenn sich etwas bewegt hat. */
 export const setPlace = (el: HTMLElement & Marked, x: number, y: number, tail = '') => {
   const X = Math.round(x * 10), Y = Math.round(y * 10), p = (el[spot] ??= { x: NaN, y: NaN, tail: '' }); if (p.x === X && p.y === Y && p.tail === tail) return; p.x = X; p.y = Y; p.tail = tail; el.style.transform = `translate3d(${X / 10}px,${Y / 10}px,0)${tail}`;
