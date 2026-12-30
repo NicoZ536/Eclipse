@@ -19,8 +19,9 @@ Zwei Karten nach `simple/contract.ts`: `cameraCard` (`simple/camera.ts`) und `ca
 | `game/grab.ts` | Ring, Name, Drehknopf, Zielmarke |
 | `src/pack/motion/lead.ts` | führt Darsteller des Schauplatzes auf eigenen Füßen |
 
-- **Messen:** Die Einstellung läuft einmal ohne Bild durch. Festgehalten wird alle 0,17 s, wo jeder steht, wie groß er in seiner Haltung ist und wo sein Kopf sitzt (Helm, Geweih und Ohren zählen dazu, Waffen, Umhang und Haar nicht). Die Messung entsteht, sobald Ruhe ist.
+- **Messen:** Die Einstellung läuft einmal ohne Bild durch. Festgehalten wird alle 0,17 s, wo jeder steht, wie groß er in seiner Haltung ist und wo sein Kopf sitzt (Helm, Krone und Ohren zählen dazu; Waffen, Umhang und wehendes Haar nicht). Die Messung entsteht, sobald Ruhe ist.
 - **Bildausschnitt:** Der gewünschte Teil samt Kopf passt immer zwischen die Balken, vom Tablet bis zum schmalen Telefon.
+- **Geweih:** Bei Hirschen gilt der Schädel als Kopf. „Halb“ zeigt das Geweih noch ganz, „Nah“ und „Gesicht“ dürfen seine Spitzen anschneiden; sonst käme man dem Tier nie nahe.
 - **Freier Platz:** Ist die Sicht verstellt oder der Platz besetzt, probiert die Rechnung seitliche, höhere und nähere Stellen, die nächstliegende zuerst. Die Karte sagt es, wenn die Kamera danebensteht oder nirgends freie Sicht hat.
 - **Unterwegs:** „Folgt der Figur“ hält Abstand, „Steht still“ ist ein Stativ, das nachsieht; alle anderen Bewegungen gehen mit.
 
@@ -55,3 +56,16 @@ Zwei Karten nach `simple/contract.ts`: `cameraCard` (`simple/camera.ts`) und `ca
 - Reihenfolge und Dauer ändert der Rahmen wie gewohnt über `Editor.edit`; die einfache Kamera zieht dabei von selbst nach.
 - Ein Film ohne Messung (nur in „Genau“ geöffnet) bekommt sie beim ersten Ändern; dann folgt die Kamera einen Augenblick später im selben Schritt.
 
+## Geprüft
+
+- `tests/editor.film-einfach-f2.test.ts` (26): Kopf ganz im Bild für Kind, Held, Boss, Hirsch und Kater bei jeder Nähe, Seite und Bewegung, quer und hochkant auf fünf Bildformaten; Wände, Ecken, Hang, Decke, Zimmer, Nebenmann; Laufende; Stufen der Nähe; alle Handlungen; Plan speichern, laden, nachziehen.
+- `tests/pack.film-einfach-f2.test.ts` (4): Führen eines Darstellers im echten Filmsystem und Freigeben danach, Größe, Blickrichtung, Maße echter Figuren, Vorschau.
+- `node e2e/editor-film-f2.mjs [karte|figur|dazu|teil|sicht|merken|schmal]` mit echter Maus, samt Rückgängig, Speichern und Neuladen.
+- `node e2e/editor-film-f2.mjs bogen:<Figur>[:hoch]` zeichnet jede Nähe × jede Seite auf einen Bogen (`BILDER=<Ordner>`). Angesehen: `guardian`, `npc_kid`, `ash_tyrant`, `hollow_stag`, `war_hound` quer; `npc_kid`, `ash_tyrant`, `hollow_stag` hochkant.
+
+## Grenzen
+
+- Die Kulissen des Spiels sind nur zu der Seite ausgebaut, die ihr Film zeigt. Von der Gegenseite sieht man ihre Rückseiten.
+- In sehr engen Räumen gibt es Seiten ohne freie Sicht; die Karte sagt das.
+- Sitzende oder tragende Darsteller des Schauplatzes stehen auf, sobald sie gehen oder etwas machen; was sie in der Hand halten, bleibt darin.
+- Gemessen wird auf dem Rechner in Echtzeit je Einstellung einmal; bei langen Einstellungen mit vielen Figuren vergeht dabei ein Augenblick.
