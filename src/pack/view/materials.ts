@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { Applied, Applier, ViewHost } from '../section';
 import { type MatEdit, type MaterialsData, type ParamValue, STYLE, type ShaderText, type TexRef, editFor, isTone, shape, styleAt, sum } from '../shape/materials';
-import { NPCS } from '../../data/npcs';
 import { engraveUniforms, engravedMaterial } from '../../render/style/engraving';
 import type { WorldUniforms } from '../../render/core/world';
 import { type ShaderFault, tryShader } from './materials/compile';
@@ -41,7 +40,7 @@ export default {
     const own = new Map<THREE.Material, THREE.Material>(), ownBy = new Map<string, Map<THREE.Material, THREE.Material>>(), swapped = new Map<THREE.Mesh, { game: THREE.Material; ours: THREE.Material }>();
     const inverse = new THREE.Matrix4(), size = new THREE.Vector2(), images = new Map<string, THREE.Texture | null>(), alike = new Map<string, THREE.Texture>();
     const place = () => host.app.session?.map?.regionId ?? 'menue', view = () => (inside.back ? { scene: inside.back.scene, camera: inside.back.camera } : { scene: inside.scene, camera: inside.rig.cam });
-    const label = (id: string): string | undefined => { const r = host.registry; return r.Enemies.find(id)?.name ?? r.Classes.find(id)?.name ?? r.Companions.find(id)?.name ?? r.Summons.find(id)?.name ?? (id.startsWith('npc_') ? NPCS.find((n) => n.id === id.slice(4))?.name ?? spoken(id.slice(4)) : spoken(id)); };
+    const label = (id: string): string | undefined => { const r = host.registry; return r.Enemies.find(id)?.name ?? r.Classes.find(id)?.name ?? r.Companions.find(id)?.name ?? r.Summons.find(id)?.name ?? (id.startsWith('npc_') ? (host as { folk?(id: string): string | undefined }).folk?.(id.slice(4)) /* nur der Editor kennt sie; im Spiel braucht niemand den Namen */ ?? spoken(id.slice(4)) : spoken(id)); };
     const name = (m: THREE.Material): MatName => { let n = names.get(m); if (!n || (n.raw !== undefined && n.raw !== m.name)) names.set(m, (n = { ...nameOf(m, label), raw: m.name })); return n; };
     const patch = (m: THREE.Material): Patch => { let p = patches.get(m); if (!p) { p = new Patch(m); patches.set(m, p); m.addEventListener('dispose', () => { patches.delete(m); dressed.delete(m); if (origin.get(name(m).key) === m) origin.delete(name(m).key); }); } return p; };
 
