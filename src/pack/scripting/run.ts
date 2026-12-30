@@ -9,7 +9,7 @@ import { DialogHandlers } from '../../sim/registry';
 import { addEvent, eventDef } from '../../sim/world/events/registry';
 import type { World } from '../../sim/World';
 import { type Data, type LinkWhen, ownerOf, type Script, type ScriptValue, type ScriptVar } from '../shape/scripts';
-import { evenOut, furnish, SWITCH } from './furnish';
+import { clearAway, evenOut, SWITCH } from './furnish';
 import { type EventCtx, type Follow, isTable, type Run, toBool, toNumber, toText } from './nodes';
 import { begin, muster } from './owners';
 import { type Flat, type Plan, planOf } from './plan';
@@ -211,7 +211,7 @@ export function runScripts(w: World, scripts: readonly Script[], dt: number): vo
   catchUpStage(w); const home = stateOf(w), events = newEvents(w), raised = home.raised.splice(0), round: Round = { w, dt, events, raised }; let left: number = RUN_LIMITS.total;
   for (const { script, key, st } of muster(w, scripts, events)) {
     if (st.dead) continue; const watch = debug.watch, from = watch?.spent ? performance.now() : 0, plan = planOf(script), n = advance(round, plan, st, key, Math.max(1, left)); left -= n; watch?.spent?.(script.id, key, performance.now() - from, n);
-    if (st.ending || (st.once && !st.stack.length && !st.later.length && !st.jobs.length && !st.inbox?.length)) { delete home.state[key]; for (const m of Object.keys(home.made)) if (m.startsWith(`${key}/`)) furnish(w, scripts); }
+    if (st.ending || (st.once && !st.stack.length && !st.later.length && !st.jobs.length && !st.inbox?.length)) { delete home.state[key]; clearAway(w, key); }
   }
   evenOut(w, scripts); guide(w);
 }
@@ -233,7 +233,7 @@ export function fire(w: World, script: Script, id: string, by: Ref, key = script
   const st = stateFor(w, script, key) ?? begin(w, script, key); if (!st) return; if (st.dead) { delete st.dead; delete stateOf(w).faults?.[script.id]; } const who = by ? [by] : []; (st.out[id] ??= {}).who = who; follow(planOf(script), st, id, by, 'out', { [id]: { who } });
 }
 /** Vergisst den Stand einer Blaupause samt allen Exemplaren, damit sie neu beginnt */
-export function forget(w: World, id: string): void { const home = stateOf(w); delete home.faults?.[id]; for (const [key, st] of Object.entries(home.state)) if (key === id || st.of === id) delete home.state[key]; for (const [k, key] of Object.entries(home.auto ?? {})) if (!(key in home.state)) delete home.auto![k]; }
+export function forget(w: World, id: string): void { const home = stateOf(w); delete home.faults?.[id]; for (const [key, st] of Object.entries(home.state)) if (key === id || st.of === id) { delete home.state[key]; if (key !== id) clearAway(w, key); } for (const [k, key] of Object.entries(home.auto ?? {})) if (!(key in home.state)) delete home.auto![k]; }
 
 /** Meldet Schalter und Gesprächsantworten an. Der Eintrag steht in keinem Gebiet zur Auswahl und ändert daher keine Karte. */
 export function register(scripts: () => readonly Script[]): void {
