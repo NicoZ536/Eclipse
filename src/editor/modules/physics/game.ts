@@ -9,7 +9,7 @@ import { rangeOf } from '../../../sim/ai/temper';
 import { allBodies, bodyDist, lintelsOf, looseOf, reshape, type Body } from '../../../sim/colliders';
 import { guardOf } from '../../../sim/combat/guard';
 import { ownMass } from '../../../sim/movement';
-import { bodyRule, frictionOf, type BodyRule, type ClothRule } from '../../../sim/rules';
+import { RULES, bodyRule, frictionOf, type BodyRule, type ClothRule } from '../../../sim/rules';
 import type { ClothPatch, PropPatch } from '../../../pack/shape/physics';
 import { Pen } from './game/pen';
 import { coast, contacts, flight, impulseFor } from './game/motion';
@@ -35,7 +35,7 @@ interface Dressed { model: { key: string; rig: { chains: { name: string; first: 
 const TOUCH = 13;
 export default (kit: Kit): PhysicsPart => {
   const { THREE, view } = kit, fine = new Pen(kit, 'physics', 2), still = new Pen(kit, 'physics', 1, 16384), at = new THREE.Vector3(), layers = new Set<LayerId>(); still.fixed = 0.035;
-  let tool: PhysicsPart['tool'] = null, hooks: PhysicsHooks | null = null, held = false, owed = 0, chosen: number | null = null, marks: Mark[] = [], drawnFor = '', touched = { contacts: 0, shots: 0, bodies: 0 }, sketch: { kind: string; forms: number[][][] } | null = null, seenBodies: Body[] | null = null;
+  RULES.live = true; let tool: PhysicsPart['tool'] = null, hooks: PhysicsHooks | null = null, held = false, owed = 0, chosen: number | null = null, marks: Mark[] = [], drawnFor = '', touched = { contacts: 0, shots: 0, bodies: 0 }, sketch: { kind: string; forms: number[][][] } | null = null, seenBodies: Body[] | null = null;
   const hitsOf = new Map<number, { act: object; hit: number }>(), show = (id: LayerId) => layers.has(id), world = (): World => { if (!kit.world) throw new Error('Es läuft keine Szene.'); return kit.world; }, actor = (id: number) => kit.world?.state.actors.find((a) => a.id === id), figure = (id: number) => kit.parts.stage?.figs.get(id) as unknown as Dressed | undefined;
   const refresh = () => { const w = world(); reshape(w.map); renewNav(w.map, w); };
   /** Mitte des Bildes am Boden: Nur ringsum wird gezeichnet */

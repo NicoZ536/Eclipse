@@ -25,7 +25,7 @@ export const WORLD: Record<string, string> = {
   ...all('Zwischenspeicher oder Takt unter einer Sekunde', 'goalT calm careT here interiors seen eventList eventsAt crewT markT eyeT washT wadeT watt huntAimT jobList jobSeen seaAim pierEarly tideTold doorLook'),
   ...all('gibt es nur zu mehreren, umgezogen wird ein Alleinlauf', 'meets choosing chooseT'),
   ...all('nur in der Zuflucht: Dort beginnt kein Umzug, und die Kater setzen sich beim Aufstellen neu hin', 'cats'), ...all('nur in der Zuflucht: Ruhe vor dem einmaligen Hinweis auf den Altar', 'paths'),
-  ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'),
+  ...all('nur drinnen, dort zieht niemand um', 'huntLevel'), ...all('gilt nur, während ein Jagdkampf aufgestellt wird', 'huntSpawn'), ...all('erst nach dem Boss', 'jobsPaid'), ...all('nur in Tests', 'huntTest'), ...all('nur im Debugging-Modus: hält die Physik an, im Spiel nie gesetzt', 'stilled'),
   ...all('Wüste: Kurbeln und Lenken beginnen drüben frei, der letzte Überfall beim Licht fangen zählt wie ein Bosskampf', 'crankPause pinned stand'),
   ...all('Wüste: Belohnungen und Lampen am Start folgen aus den Merkern der Spieler, sobald jemand ankommt', 'sandFor roadLamps'),
   ...all('Unterstadt: Einen halb umgangenen Wachraum betritt man drüben neu, der Satz zur Überraschung kommt höchstens noch einmal', 'slipIn sneakTold'),
