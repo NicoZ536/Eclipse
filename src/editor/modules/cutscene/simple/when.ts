@@ -12,13 +12,13 @@ export function regionsOf(ed: Editor) { return [{ value: 'hub', label: 'Zuflucht
 export function whenText(ed: Editor, id: string): string { if (!isOwn(id)) return `Läuft im Spiel: ${ed.info(id)?.when || 'an seiner Stelle'}.`; const u = ed.section.data.films[id]?.use ?? { on: 'call' as const }, way = WAYS.find((w) => w.value === u.on)!.label; if (u.on === 'call') return 'Der Film läuft nie von allein.'; if ('film' in u) return `Der Film läuft ${way} „${ed.name(u.film)}“.`; return `Der Film läuft ${way} „${regionsOf(ed).find((r) => r.value === u.region)?.label ?? u.region}“, ${u.once ? 'nur beim ersten Mal' : 'jedes Mal'}.`; }
 
 export function mountWhen(ed: Editor, host: HTMLElement, tools: { go(f: () => unknown): void }): { draw(): void } {
-  const box = h('div.st-when'); host.append(box); let key = '';
+  const box = h('div.sf-when'); host.append(box); let key = '';
   const set = (u: UseDoc) => tools.go(() => { try { ed.use(u); } finally { key = ''; draw(); } });
   function draw() {
     const id = ed.id, p = ed.part, u = ed.doc?.use ?? ({ on: 'call' } as UseDoc), now = JSON.stringify([id, u, !!p, ed.name()]); if (now === key) return; key = now; if (!id || !p) { clear(box); return; }
     if (!isOwn(id)) { clear(box, h('p', whenText(ed, id)), h('p.ed-dim', 'Deine Änderungen gelten dort mit. Für einen eigenen Zeitpunkt leg eine Kopie an.')); return; }
     const here = p.here(), way = pick(WAYS, u.on, (v) => { const region = 'region' in u ? u.region : here?.region ?? 'woods', once = 'once' in u ? u.once : true; set(v === 'enter' || v === 'win' ? { on: v, region, once } : v === 'near' ? { on: 'near', region: here?.region ?? region, x: here?.x ?? 0, z: here?.z ?? 0, r: 5, once } : v === 'after' || v === 'replace' ? { on: v, film: 'film' in u ? u.film : 'laterne' } : { on: 'call' }); }, 'Wann der Film läuft');
-    const line = h('p.st-line', 'Der Film läuft ', way), more: HTMLElement[] = [];
+    const line = h('p.sf-line', 'Der Film läuft ', way), more: HTMLElement[] = [];
     if ('film' in u) line.append(' ', pick(p.films().map((f) => ({ value: f.id, label: ed.name(f.id) })), u.film, (film) => set({ ...u, film }), 'Welcher Film'));
     if ('region' in u) { line.append(' ', pick(regionsOf(ed), u.region, (region) => set({ ...u, region }), 'Welches Gebiet')); if (u.on === 'near') line.append(' im Umkreis von ', pick([...new Set([2, 5, 10, 20, u.r])].sort((a, b) => a - b).map((r) => ({ value: String(r), label: `${String(r).replace('.', ',')} Metern` })), String(u.r), (v) => set({ ...u, r: Number(v) }), 'Umkreis')); line.append(', ', pick([{ value: '1', label: 'nur beim ersten Mal' }, { value: '', label: 'jedes Mal' }], u.once ? '1' : '', (v) => set({ ...u, once: !!v }), 'Wie oft')); }
     line.append('.'); if (u.on === 'call') more.push(h('p.ed-dim', 'Du siehst ihn nur hier im Editor oder wenn ein Skript ihn aufruft.')); else more.push(h('p.ed-dim', 'In gemeinsamen Missionen laufen eigene Filme nicht.'));

@@ -44,15 +44,15 @@ export function removeLine(r: Reel, cutId: string, i: number): void { reflow(r, 
 /** Tauscht einen Satz mit seinem Nachbarn */
 export function swapLine(r: Reel, cutId: string, i: number, by: -1 | 1): boolean { const l = linesOf(r, cutId), n = l.findIndex((x) => x.i === i), other = l[n + by], me = l[n]; if (!me || !other || !me.auto || !other.auto) return false; reflow(r, cutId, false, () => { l.forEach((x, k) => order.set(x.cap, k)); order.set(me.cap, n + by); order.set(other.cap, n); }); return true; }
 
-/** So viele Sekunden fehlen der Einstellung, damit ihr Text ganz hineinpasst; 0 = er passt */
+/** So viele Sekunden fehlen der Einstellung, damit ihr Text ganz hineinpasst; 0 = er passt. Von Hand gesetzte Sätze liegen, wo sie sollen. */
 export function missing(r: Reel, cutId: string): number {
-  const s = spanOf(r, cutId), l = linesOf(r, cutId); if (!s || !l.length) return 0; let end = s.at; for (const x of l) end = x.auto ? Math.max(x.cap.from, end + 0.1) + lineTime(x.cap.text, x.voice) : Math.max(end, x.cap.to);
+  const s = spanOf(r, cutId), l = linesOf(r, cutId); if (!s || !l.some((x) => x.auto)) return 0; let end = s.at; for (const x of l) end = x.auto ? Math.max(x.cap.from, end + 0.1) + lineTime(x.cap.text, x.voice) : Math.max(end, x.cap.to);
   return Math.max(0, Math.round((end + tailOf(r, s) - s.end) * 10) / 10);
 }
 /** Macht eine Einstellung länger oder kürzer. Eine Kamerafahrt über die ganze Einstellung dehnt sich mit, am Filmende rücken Abblende und Ende nach. */
 export function grow(r: Reel, cutId: string, dur: number): void {
-  const s = spanOf(r, cutId); if (!s) return; const was = s.cut.dur, d = M.round(dur - was); if (Math.abs(d) < 1e-3) return; const { hold, handover } = r; if (s.last) for (const c of VEILS) for (const k of r.veils[c]) if (k[0] > s.end - 2 && k[0] < s.end - 1e-4 && k[0] >= s.at + 0.2) k[0] = M.round(k[0] + d);
-  M.trimCut(r, cutId, s.at, dur); if (s.last) { r.hold = M.clampT(hold + d); r.handover = M.clampT(handover + d); r.dur = Math.max(r.dur, r.handover); }
+  const s = spanOf(r, cutId); if (!s) return; const was = s.cut.dur, d = M.round(dur - was); if (Math.abs(d) < 1e-3) return; const { hold, handover } = r; /* was am Ende abblendet, bleibt am Ende */ const tail = s.last ? VEILS.flatMap((c) => r.veils[c].filter((k) => k[0] > s.end - 2 && k[0] < s.end - 1e-4 && k[0] >= s.at + 0.2)) : [];
+  M.trimCut(r, cutId, s.at, dur); for (const k of tail) k[0] = M.round(k[0] + d); if (s.last) { r.hold = M.clampT(hold + d); r.handover = M.clampT(handover + d); r.dur = Math.max(r.dur, r.handover); }
   const p = r.cams[cutId]; if (p) for (const f of ['wide', 'tall'] as const) if (p[f].length > 1 && p[f].at(-1)!.t >= was - 0.02) for (const k of p[f]) k.t = M.round((k.t / was) * dur);
 }
 /** Verlängert die Einstellung so, dass ihr Text hineinpasst, und legt ihn darin zurecht */ export const fit = (r: Reel, cutId: string): void => { const m = missing(r, cutId), s = spanOf(r, cutId); if (m > 0 && s) { reflow(r, cutId, true, () => {}); const left = missing(r, cutId); if (left > 0) grow(r, cutId, M.round(spanOf(r, cutId)!.cut.dur + left)); } };

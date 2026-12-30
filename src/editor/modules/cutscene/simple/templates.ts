@@ -122,7 +122,7 @@ export function compose(o: Order): Made {
     }
 
     case 'travel': {
-      const gap = (i: number) => i * 1.15, n = cast.length, stars = cast.map((p, i) => set.star(p, -w - gap(i) * 0.5, [0, -0.6, 0.3, -0.9][i]!, 90)), [a, b] = stars as [Star, Star?], pace = Math.min(...stars.map((s) => s.walk.speed)), roomy = w >= 2.9, line: Say[] = [[null, 'Sie gingen, bis keiner mehr die Tage zählte.']]; stars.forEach((s, i) => { s.walk.pos[0]!.x = -w - gap(i) + (roomy ? 1.2 : 0.6); });
+      const gap = (i: number) => i * 1.15, n = cast.length, stars = cast.map((p, i) => set.star(p, -w - gap(i) * 0.5, [0, -0.6, 0.3, -0.9][i]!, 90)), [a, b] = stars as [Star, Star?], pace = Math.min(...stars.map((s) => s.walk.speed)), /* Kater springen nicht von Ort zu Ort: Mit ihnen geht es in einem Stück */ roomy = w >= 2.9 && !stars.some((s) => s.cat), line: Say[] = [[null, 'Sie gingen, bis keiner mehr die Tage zählte.']]; stars.forEach((s, i) => { s.walk.pos[0]!.x = -w - gap(i) + (roomy ? 1.2 : 0.6); });
       const leg = (from: number, dur: number) => { for (const s of stars) { const p = s.walk.at(from); s.walk.go(from, p.x + pace * dur, p.z, { steady: true, by: from + dur }); set.steps(s, from, from + dur, place.step, 0.24); } }, back = (t: number, x: number) => stars.forEach((s, i) => s.walk.jump(t, x - gap(i), s.walk.at(t).z, 90));
       if (roomy) { /* Jede Einstellung zeigt ein neues Stück Weg */
         const d1 = Math.max(3.4, readTime(line[0]![1]) + 1.1); leg(0, d1); set.shot(null, { framing: 'wide', side: 'front', drive: 'right', amount: 0.4 }, d1, line, { lead: 0.8 });
