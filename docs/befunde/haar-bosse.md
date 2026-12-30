@@ -78,7 +78,6 @@ Jede Figur in Ruhe, Gang, zwei Angriffen, Taumeln und Sturz von vorn, seitlich u
 - **bath_warden:** Beim weiten Schritt schaut der hintere Schuh kurz seitlich am Saum heraus. Das eingeklappte Eis aus Phase 2 liegt jetzt hinter dem Rock und zieht sich nicht mehr auseinander.
 - **boat_warden:** Beim Ausholen zum ersten Angriff scheint am linken Knie ein handgroßes Stück Hose durch den offenen Mantel. Umfärben half nicht: Von vorn bekam die Hose gelbe Streifen.
 - **high_priest:** Im Sturz drückt von hinten ein Zipfel des Ärmels als kleiner Punkt durch die Robe.
-- **hollow_stag, Test `bosses.a` (hs_kick):** Der Tritt trifft laut Test zu ungenau. Das war schon auf dem Ausgangsstand `70b2a712` so.
 - **cap_ferryman:** Die Zöpfe sind in der Vorlage mit dem Hemd verwachsen. Sie schwingen deshalb nur zu gut einem Drittel mit, sonst zögen sich Fäden.
 - **cap_quarter:** Der Bauplan hat keine Ketten; die drei Pelze bewegt er über eigene Knochen. Sie wirken schwer und schwingen kaum. Nicht Teil dieses Auftrags.
 - **npc_osric, npc_frauke:** Dieselben Personen wie councilman und chain_daughter, aber Dateien von H2. Damit beide gleich schwingen, dieselben `hang`-Einträge übernehmen.
