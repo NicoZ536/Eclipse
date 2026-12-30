@@ -33,7 +33,7 @@ export interface EyeBuild {
 /** Eigener Mund: Breite, Fülle oben und unten, Amorbogen (1 = Grundform), `smile` hebt die Winkel (+) oder senkt sie (−), `skew` hebt den linken gegen den rechten; `round` über 1 = Fülle sitzt in der Mitte */
 export interface MouthBuild { w?: number; up?: number; low?: number; bow?: number; smile?: number; skew?: number; round?: number }
 /** Eigene Brauen: Bogen und Abfall außen (1 = Grundform), Anfang und Ende verschoben, `blunt` 0..1 = außen stumpf statt spitz */
-export interface BrowBuild { arch?: number; end?: number; from?: number; to?: number; blunt?: number }
+export interface BrowBuild { arch?: number; end?: number; from?: number; to?: number; blunt?: number; /** Anteil der Hautfarbe an den Enden, 1 = Grundform; 0 bei dunkler Braue, sonst steht dort ein rötliches Endstück */ fade?: number }
 /** Breite, Vorder- und Rückkante des Schädels je Höhe */
 const PROFILE: [y: number, w: number, zf: number, zb: number][] = [
   [0.006, 0.03, 0.352, 0.29], [0.014, 0.076, 0.384, 0.22], [0.032, 0.121, 0.404, 0.13], [0.061, 0.165, 0.414, 0.05], [0.105, 0.209, 0.419, -0.06], [0.157, 0.247, 0.422, -0.17], [0.217, 0.28, 0.425, -0.28], [0.3, 0.312, 0.428, -0.38], [0.42, 0.329, 0.43, -0.45], [0.53, 0.334, 0.432, -0.48],
@@ -114,7 +114,7 @@ export function fineFace(s: Sculpt, o: FineFace) {
     if (e.bag) patch(s.seg(8, 5), 2, (u, v) => { const t = lerp(0.06, 0.94, u), k = Math.sin(PI * u) ** 0.7; return on(ex(t), ey(t) - below(t) - 0.022 - v * (0.004 + 0.02 * e.bag! * k), 0.0072 - v * 0.002); }, (_u, v) => skin(blend(o.tone, o.deep, v > 0.9 ? 0.3 + 0.35 * e.bag! : 0.12 + 0.2 * e.bag!)), 'head', () => lit);
     // Braue: kräftig, fast gerade, außen spitz auslaufend
     const w0 = b.brow ?? {}, bx = (t: number) => lerp(0.064 + (w0.from ?? 0), 0.284 + (w0.to ?? 0), t), by = (t: number) => 0.598 + 0.021 * (w0.arch ?? 1) * soft(t / 0.66) - 0.024 * (w0.end ?? 1) * soft((t - 0.6) / 0.4) ** 1.3 + (b.browUp ?? 0) + 0.05 * (b.browTilt ?? 0) * (t - 0.45), bh = (t: number) => (0.041 - 0.012 * ch) * (b.browW ?? 1) * Math.min(1, 0.34 + t * 3.4) * (1 - 0.94 * (1 - 0.45 * (w0.blunt ?? 0)) * soft((t - 0.35) / 0.67)) + 0.002;
-    patch(s.seg(14, 7), 2, (u, v) => [g * bx(u), by(u) + (v - 0.5) * bh(u), 0.0085], (u) => flat(u < 0.07 ? blend(o.brow, o.tone, 0.35) : u > 0.75 ? blend(o.brow, o.tone, 0.16) : o.brow, 0.12), g > 0 ? 'x_browL' : 'x_browR');
+    patch(s.seg(14, 7), 2, (u, v) => [g * bx(u), by(u) + (v - 0.5) * bh(u), 0.0085], (u) => flat(u < 0.07 ? blend(o.brow, o.tone, 0.35 * (w0.fade ?? 1)) : u > 0.75 ? blend(o.brow, o.tone, 0.16 * (w0.fade ?? 1)) : o.brow, 0.12), g > 0 ? 'x_browL' : 'x_browR');
     // Nasenloch und Schattenkante des Flügels
     patch(4, 1, (u, v) => { const k = Math.sin(PI * u); return [g * lerp(0.014, 0.04, u) * (b.nose?.[1] ?? 1), 0.291 + 0.005 * k * (1 - ch * 0.3) + (v - 0.5) * 0.0075 * k, 0.005]; }, flat(blend(o.deep, line, 0.6), 0.2), 'head');
   }

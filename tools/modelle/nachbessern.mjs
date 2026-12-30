@@ -4,7 +4,7 @@
  *   Danach immer `node tools/modelle/rueckseiten.mjs <name …>`: Das Nachbessern wirft die Innenseiten offener Schalen weg, ohne sie klaffen Löcher
  *   LAGE=1 davor nennt je gezeichnetem Zug, wie weit er über der Haut steht: Mehr als 6 mm sieht man von der Seite
  *   node tools/modelle/nachbessern.mjs --gerade <name …>   dreht nur den Kopf nach `straight`, alles andere bleibt, wie es ist
- *   node tools/modelle/nachbessern.mjs --lider [name …]    schließt nur die Lider fertiger Dateien dicht (`closeLids`); alles Übrige samt Innenseiten bleibt, `rueckseiten` ist nicht nötig
+ *   node tools/modelle/nachbessern.mjs --lider [name …]    schließt nur die Lider fertiger Dateien dicht (`closeLids`) und bindet verwischte Züge neu (`rebindFace`); alles Übrige samt Innenseiten bleibt, `rueckseiten` ist nicht nötig
  *   node tools/modelle/nachbessern.mjs --inseln <name …>   nennt Farbinseln der Spieldatei: Farbe, umgebende Farbe, Fläche, Ort und Knochen
  *   node tools/modelle/nachbessern.mjs --stoff <name …>    nennt je Farbe Fläche, Ausdehnung und Knochen: zum Eintragen von `hang` (haengen.mjs)
  */
@@ -402,6 +402,19 @@ function seatHem(d, { hem, floor = 0.05 }) {
   return done;
 }
 
+/** Züge, deren Anteile nach dem Zeichnen verwischt wurden (`entspannen` gleicht Nachbarn an): Mund und Augen hängen wieder so an den Mimikknochen, wie gesicht.mjs es vorsieht. Sonst reißt der sprechende Mund auf */
+function rebindFace(d, shapes, skeleton) {
+  const at = d.bones.indexOf('head') * 3, a = ((d.straight ?? 0) * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a), P = d.position, bands = shapes.filter((s) => s.rows && s.sheet !== 'lid'), tone = d.looks.map((l) => hex(l.c)); let done = 0;
+  for (let v = 0; v < d.n; v++) {
+    const own = bands.filter((s) => s.tone === tone[d.look[v]]); if (!own.length) continue; const lid = d.bones.indexOf('x_lid'); if ([0, 1, 2, 3].some((k) => d.skinIndex[v * 4 + k] === lid && d.skinWeight[v * 4 + k] > 0.02)) continue;
+    const x = P[v * 3] - d.rest[at], z = P[v * 3 + 2] - d.rest[at + 2], px = x * c + z * n + d.rest[at], py = P[v * 3 + 1]; let best = [0.0007];
+    for (const s of own) s.rows.forEach((row, r) => row.forEach(([X, Y], i) => { const l = Math.hypot(X - px, Y - py); if (l < best[0]) best = [l, s, r, i]; }));
+    if (!best[1]) continue; const [, s, r, i] = best, want = Object.entries(s.bind[r](s.us[i])(skeleton.head)).filter(([, w]) => w > 0.004).map(([b, w]) => [d.bones.indexOf(b), w]); if (want.some(([b]) => b < 0)) continue;
+    const was = (b) => [0, 1, 2, 3].reduce((t, k) => t + (d.skinIndex[v * 4 + k] === b ? d.skinWeight[v * 4 + k] : 0), 0); if (want.every(([b, w]) => Math.abs(was(b) - w) < 0.02)) continue; done++;
+    for (let k = 0; k < 4; k++) { d.skinIndex[v * 4 + k] = want[k]?.[0] ?? 0; d.skinWeight[v * 4 + k] = want[k]?.[1] ?? 0; }
+  }
+  return done;
+}
 /**
  * Lider lebendiger Augen in einer fertigen Datei: Ihre Winkel sinken bis unter den Rand des Augenweißes (`seal` in gesicht.mjs) und schmiegen sich an die Haut, statt wie eine Klappe davor zu stehen. Sonst blitzt beim Lidschlag schräg gesehen Weiß hervor.
  * Je Auge so eng, wie Iris und Weiß in jedem Lidschlag dahinter bleiben. Merker `lids` im Kopf der Datei
@@ -519,8 +532,8 @@ await withTools(async (load) => {
   const fix = async (d, f, at) => { const use = Object.keys(TOOLS).find((k) => f[k]); return use ? TOOLS[use](d, f, at) : f.to && typeof f.to === 'object' ? rebind(d, f) : recolour(d, f, at.drawn); };
   if (args.includes('--lider')) {
     for (const name of names.length ? names : Object.keys(FIXES)) for (const dir of ['data', 'close']) {
-      const shapes = (FIXES[name] ?? []).flatMap((f) => f.draw?.filter((s) => s.live && /^eye/.test(s.group)) ?? []), path = `src/render/imported/${dir}/${name}.bin`; if (!shapes.length || !existsSync(path)) continue;
-      const d = read(path); d.position = Float64Array.from(d.position); const note = closeLids(d, shapes, await headOf(name)); if (!note) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
+      const shapes = (FIXES[name] ?? []).flatMap((f) => f.draw?.filter((s) => s.live) ?? []), path = `src/render/imported/${dir}/${name}.bin`; if (!shapes.length || !existsSync(path)) continue;
+      const d = read(path); d.position = Float64Array.from(d.position); const bound = rebindFace(d, shapes, await headOf(name)), note = [bound && `${bound} Punkte der Züge neu gebunden`, closeLids(d, shapes.filter((s) => /^eye/.test(s.group)), await headOf(name))].filter(Boolean).join('; '); if (!note) { console.log(`${dir}/${name}: nichts zu tun`); continue; }
       const { n: _n, places: _p, origin: _o, step, place, position, normal: _q, look, shade, thick, hatch: _h, skinIndex, skinWeight, lists, lining, ...head } = d, file = encodeModel({ head, step, place, position, look, shade: Float64Array.from(shade, (x) => (x / 255) * 1.4), thick: Float64Array.from(thick, (x) => x * THICK_STEP), skinIndex, skinWeight, near: lists[0], mid: lists[1], far: lists[2], ...(lining ? { lining } : {}) });
       if (dir === 'data' && file.length > 150_000) throw new Error(`${name}: ${file.length} Bytes, mehr als 150 kB`); writeFileSync(path, file); console.log(`${dir}/${name}: ${note}`);
     }
