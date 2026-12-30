@@ -2,7 +2,7 @@
 
 Geprüft im echten Browser mit Maus und Tastatur, bei 1366 × 768, 1920 × 1080, 2560 × 1440, 1024 × 700 und mit 320 px schmalen Fenstern. Alles hier Genannte steckt in `e2e/editor-bedienung.mjs`, sofern nicht anders vermerkt; der Lauf liest jede Wirkung im laufenden Spiel oder im Projekt nach.
 
-`npm run dev`, dann `node e2e/editor-bedienung.mjs [Bilderordner] [Teil …]`. Teile: einstieg, fenster, anordnung, tasten, suche, verlauf, staende, lesbar, groessen, aufgaben1 bis aufgaben3.
+`npm run dev`, dann `node e2e/editor-bedienung.mjs [Bilderordner] [Teil …]`. Teile: einstieg, fenster, anordnung, tasten, suche, verlauf, staende, bild, lesbar, groessen, aufgaben1 bis aufgaben3.
 
 ## Abschnitt 4: Grundstruktur
 
@@ -79,9 +79,23 @@ Geprüft im echten Browser mit Maus und Tastatur, bei 1366 × 768, 1920 × 1080,
 ## Einstieg
 
 - **Startseite** (F1, Menü „Hilfe“): fünf große Wege („Gegner setzen“, „Karte bauen“, „Szene filmen“, „Werte ändern“, „Fehler nachstellen“) und sieben kleinere, dazu Suche, Szene und Projekte. Jeder Weg stellt die Fenster auf, startet bei Bedarf eine Szene, öffnet das Werkzeug und zeigt am echten Bedienelement die ersten Schritte. Abschaltbar.
-- **Rundgang** beim ersten Öffnen, zehn Schritte, überspringbar. Er erkennt, wenn man das Gezeigte getan hat, und geht von selbst weiter. Er sperrt nichts.
+- **Begrüßung** beim ersten Öffnen: ein Streifen oben auf der Startseite bietet den Rundgang an, neun Schritte, überspringbar. Er verdeckt nichts. Er erkennt, wenn man das Gezeigte getan hat, und geht von selbst weiter. Er sperrt nichts.
 - **Fragezeichen** neben den Reitern: „So geht es“ für Fenster mit eigener Anleitung.
 - Ein Wechsel der Anordnung ist nie endgültig: „Vorherige Anordnung“ holt sie zurück.
+
+- Die Startseite macht dem Spielbild Platz, sobald eine Szene beginnt oder ein Werkzeug sich öffnet, das dort arbeitet.
+- Browserläufe öffnen `editor.html?ruhig`: ohne Startseite und Begrüßung.
+- `node e2e/editor-wege.mjs` spielt alle zwölf Wege durch; jeder Satz ist gegen das Bild geprüft.
+
+## Zweite Runde, Wünsche der Leitung
+
+| Wunsch | Stand |
+|---|---|
+| Spielanzeige, Gebietstitel und Hinweise stören beim Bearbeiten | aus beim Bearbeiten, an beim Spielen; F9 schaltet um und merkt sich die Wahl je Betrieb. Beim Fenster „Oberfläche“ immer an |
+| Zeitleisten unten zu niedrig | Film, Animation, Skripte, Aufzeichnung, Klang, Leistung, Netzwerk und Prüfungen bekommen knapp die Hälfte (höchstens 430 px). Konsole und Dateien schrumpfen zurück. Eine selbst gezogene Grenze bleibt |
+| Startseite liegt vor dem Bild, Begrüßung verdeckt Knöpfe | behoben, siehe oben |
+| Doppelte Kürzel über alle Module | `tests/editor.bedienung.test.ts` findet sie im Quelltext, der Lauf im fertigen Editor; nur `local` darf teilen |
+| „Gegner setzen“ setzt Spawnpunkte | Anleitung und Lauf angepasst |
 
 ## Zwanzig Aufgaben
 
