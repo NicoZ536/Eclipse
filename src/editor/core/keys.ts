@@ -7,7 +7,7 @@ export function chord(e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' 
 }
 /** Auf deutscher Tastatur liegt Z auf KeyY: Maßgeblich ist der Buchstabe, nicht die Lage. */
 export function chordOf(e: KeyboardEvent): string { return /^[a-z]$/i.test(e.key) ? chord({ ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey, key: e.key, code: '' }) : chord(e); }
-/** Kürzel, wie es auf einer deutschen Tastatur steht */ export const chordText = (k: string): string => k.replace('Ctrl+', 'Strg+').replace('Shift+', 'Umschalt+').replace(/Delete$/, 'Entf').replace(/Escape$/, 'Esc').replace(/Space$/, 'Leertaste').replace(/ArrowLeft$/, '←').replace(/ArrowRight$/, '→').replace(/ArrowUp$/, '↑').replace(/ArrowDown$/, '↓');
+/** Kürzel, wie es auf einer deutschen Tastatur steht */ export const chordText = (k: string): string => k.replace('Ctrl+', 'Strg+').replace('Shift+', 'Umschalt+').replace(/Delete$/, 'Entf').replace(/Escape$/, 'Esc').replace(/Space$/, 'Leertaste').replace(/Enter$/, 'Eingabe').replace(/Home$/, 'Pos1').replace(/End$/, 'Ende').replace(/PageUp$/, 'Bild↑').replace(/PageDown$/, 'Bild↓').replace(/ArrowLeft$/, '←').replace(/ArrowRight$/, '→').replace(/ArrowUp$/, '↑').replace(/ArrowDown$/, '↓');
 const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el?.closest && !!el.closest('input:not([type=checkbox]):not([type=range]), textarea, select, [contenteditable=true]'); };
 
 /** Tastenkürzel für Befehle. Belegungen lassen sich in den Projekteinstellungen ändern. */
@@ -15,8 +15,8 @@ export class Keys {
   /** eigene Belegung: Befehl → Kürzel, leer = keines */ custom: Record<string, string> = {}; /** bekommt das Spiel gerade die Tasten? */ playing: () => boolean = () => false;
   constructor(private commands: Commands, private failed: (e: unknown) => void) {}
   of(c: Command): string { return this.custom[c.id] ?? c.key ?? ''; }
-  /** Befehle, die sich ein Kürzel teilen, in der Reihenfolge, in der `handle` sie fragt */
-  private groups(): Command[][] { const by = new Map<string, Command[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k) by.set(k, [...(by.get(k) ?? []), c]); } return [...by.values()].filter((l) => l.length > 1); }
+  /** Befehle, die sich ein Kürzel teilen, sodass nur einer zum Zug kommt */
+  private groups(): Command[][] { const by = new Map<string, Command[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k && !c.local) by.set(k, [...(by.get(k) ?? []), c]); } return [...by.values()].filter((l) => l.length > 1); }
   /** Steht vor `l[i]` ein Befehl, der immer möglich ist, kommt `l[i]` nie an die Reihe. */
   private dead(l: Command[]): boolean { return l.some((c, i) => l.slice(0, i).some((x) => !x.when && (x.always || !c.always))); }
   /** Echte Doppelbelegungen: Ein Befehl ist mit seiner Taste nie zu erreichen, oder der Benutzer hat eine vergebene Taste gewählt. */
@@ -29,7 +29,7 @@ export class Keys {
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
     if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k)) return false;
-    const c = this.commands.all.find((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())); if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
+    const fits = this.commands.all.filter((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())), c = fits.find((x) => x.local) ?? fits[0]; if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
   };
   attach(w: Window): () => void { w.addEventListener('keydown', this.handle, true); return () => w.removeEventListener('keydown', this.handle, true); }
 }

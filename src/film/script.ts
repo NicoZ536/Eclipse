@@ -13,7 +13,7 @@ import { UNDER_CAMS, UNDER_SCRIPTS } from './under';
 export type SetId = 'hill' | 'yard' | 'forge' | 'sky' | 'tower' | 'field' | 'glade' | 'gate' | 'deep' | 'throne' | 'dark' | 'lamp' | 'road' | 'court' | 'pass' | 'dunes' | 'cellar' | 'garden' | /** eigener Schauplatz eines nachgeladenen Films */ LateFilmId;
 export interface Cut { id: string; /** Einstellung im Bauplan */ shot: number; set: SetId; at: number; dur: number; /** Erschütterungen in Schnittzeit */ jolts?: Jolt[] }
 /** Gesprochenes: `name` ist die Datei in public/audio/film */
-export interface Spoken { name: string; at: number; dur: number }
+export interface Spoken { name: string; at: number; dur: number; /** relativ zu den Aufnahmen des Spiels; fehlt = 1 */ gain?: number }
 export interface Caption { from: number; to: number; text: string }
 /** Gesetztes Geräusch; `snd` ist ein Name aus dem Geräuschverzeichnis */
 export interface Cue { at: number; snd: string; gain?: number; rate?: number; /** so lange, dann ausgeblendet; fehlt = ganz (s) */ dur?: number }

@@ -20,7 +20,7 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 | Ausrichten, verteilen | Objekt › Anordnen, auch im Kontextmenü |
 | Erstellen | Rechtsklick ins Bild › Hier erstellen, Menü Objekt › Erstellen oder aus dem Fenster „Welt“ ins Bild ziehen |
 | Einfügen | Strg+V setzt an die Stelle des Zeigers, auch in einer anderen Szene |
-| Durch eine Kamera sehen | Strg+Umschalt+K; Kamera aus dem jetzigen Blick: Strg+Umschalt+C |
+| Durch eine Kamera sehen | Alt+C; Kamera aus dem jetzigen Blick: Strg+Umschalt+C |
 | Requisiten platzieren | Umschalt+P, Gelände: Umschalt+B, Esc legt den Pinsel weg |
 
 Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.

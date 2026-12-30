@@ -28,8 +28,8 @@ const NONE = 'onBeforeCompile';
 /** Stabiler Name eines Materials: gleich in jedem Gebiet, auf jeder Qualitätsstufe und nach jedem Neuladen. */
 export function nameOf(m: THREE.Material, figure?: (id: string) => string | undefined): MatName {
   const made = String(m.customProgramCacheKey()); const s = m as THREE.ShaderMaterial, basic = m as THREE.MeshBasicMaterial;
-  if (made.startsWith('fig')) { const who = (m.name || '').split('|')[0]!; return who ? { key: `figur.${who}`, label: figure?.(who) ?? who, kind: 'figur' } : { key: 'figur.vorlage', label: 'Vorlage zum Vorwärmen', kind: 'technik' }; }
-  const world = /^w\d+(?:hs|h|f)?(?:l)?(?:d)?(?:\d+(?:\.\d\d?)?)?([A-Za-z]\w*)?$/.exec(made); if (world) { const what = world[1] ?? ''; return { key: `welt.${what || 'kulisse'}`, label: WORLD[what] ?? `Welt: ${what}`, kind: 'welt' }; }
+  if (made.startsWith('fig')) { const who = String(m.userData.figure ?? '').split('|')[0]!; return who ? { key: `figur.${who}`, label: figure?.(who) ?? who, kind: 'figur' } : { key: 'figur.vorlage', label: 'Vorlage zum Vorwärmen', kind: 'technik' }; }
+  const world = /* Die Zahl der Schraffur steht immer vor der Machart; ohne sie verlöre „film“ sein f an die Fassung */ /^w\d+(?:hs|h|f)?(?:l)?(?:d)?\d+(?:\.\d+)?([A-Za-z]\w*)?$/.exec(made); if (world) { const what = world[1] ?? ''; return { key: `welt.${what || 'kulisse'}`, label: WORLD[what] ?? `Welt: ${what}`, kind: 'welt' }; }
   if (s.isShaderMaterial) { const text = `${s.vertexShader}\n${s.fragmentShader}`; for (const [slug, label, kind, test] of SHADERS) if (test.test(text)) return { key: `${kind}.${slug}`, label, kind }; const id = sum([...attributes(s.vertexShader), '|', ...Object.keys(s.uniforms).sort()].join()); return { key: `sonst.shader-${id}`, label: `Shader ${id}`, kind: 'sonst' }; }
   if (m.name) return { key: `sonst.${m.name.replace(/[^\p{L}\p{N}_ -]/gu, '-').slice(0, 60)}`, label: m.name, kind: 'sonst' };
   if (made.startsWith('engrave:')) return { key: `welt.stich-${made.slice(8).replace(':', '-')}`, label: 'Gestochene Fläche', kind: 'welt' }; if (made.startsWith('ink:')) return { key: 'figur.umriss', label: 'Tuscherand', kind: 'figur' };

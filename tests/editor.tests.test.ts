@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Actor, WorldState } from '../src/contracts/sim';
-import { BLOCKS, type LoadReport, type Report, type TestResult, METRICS, builtIn, compareReports, conditionText, holds, loadSums, newStep, newTest, readTest } from '../src/editor/modules/tests/shape';
-import { reportPage } from '../src/editor/modules/tests/reportview';
+import { BLOCKS, type LoadReport, type Report, type TestResult, METRICS, builtIn, compareReports, conditionText, holds, loadSums, newStep, newTest, readReport, readTest, tally } from '../src/editor/modules/tests/shape';
+import { readReportFile, reportPage } from '../src/editor/modules/tests/reportview';
 import { world } from './helpers';
 
 const env = { since: 0, count: (t: string) => (t === 'hit' ? 2 : 0), errors: 0 };
@@ -20,5 +20,14 @@ describe('Berichte', () => {
   const t = (name: string, ok: boolean, ms: number, ticks = 600): TestResult => ({ id: name, name, ok, ms: 10, finds: [], logs: [], steps: [{ title: 'Leistung messen', ok, ms: 5, ticks, text: ok ? '' : 'zu <langsam>', data: { 'Rechenzeit ms': ms } }] }), rep = (...tests: TestResult[]): Report => ({ app: 'eclipse-report', format: 1, name: 'x', at: 0, build: '', tests });
   it('zeigen, was kaputtging, behoben ist und langsamer wurde', () => { const d = compareReports(rep(t('A', true, 10), t('B', false, 5), t('C', true, 5)), rep(t('A', false, 20), t('B', true, 5), t('D', true, 1))); expect(d.map((x) => [x.name, x.tone])).toEqual([['A', 'bad'], ['B', 'good'], ['C', 'same'], ['D', 'same']]); expect(d[0]!.more.join()).toMatch(/Rechenzeit ms: 10 → 20/); expect(d[2]!.now).toBe('nicht gelaufen'); });
   it('fassen Belastungsläufe zusammen und vergleichen sie je Startwert', () => { const run = (seed: number, end: 'Sieg' | 'hängt fest', minutes = 5) => ({ seed, end, minutes, kills: 1, downs: 0, rooms: '', tick: 0.1, text: '', finds: [] }), l = (...runs: ReturnType<typeof run>[]): LoadReport => ({ options: {} as never, runs, ms: 1 }), a = l(run(1, 'Sieg'), run(2, 'Sieg')), b = l(run(1, 'Sieg'), run(2, 'hängt fest')); expect(loadSums(b)).toMatchObject({ won: 50, stuck: 1 }); const d = compareReports({ ...rep(), load: a }, { ...rep(), load: b }); expect(d.find((x) => x.name === 'Siege')!.tone).toBe('bad'); expect(d.at(-1)!.more).toEqual(['Startwert 2: Sieg → hängt fest']); expect(loadSums(l()).won).toBe(0); });
+  it('zählen Wiederholungen, statt nur den ersten Lauf zu werten', () => {
+    const a = rep(t('A', true, 10), t('A', true, 12), t('A', true, 14)), b = rep(t('A', true, 10), t('A', false, 30), t('A', false, 30)), [d] = compareReports(a, b); expect([d!.was, d!.now, d!.tone]).toEqual(['3 von 3 bestanden', '1 von 3 bestanden', 'bad']); expect(d!.more.join()).toMatch(/Rechenzeit ms: 12 → 30/);
+    const [sum] = tally(b.tests); expect([sum!.runs, sum!.passed, sum!.why[0]![1]]).toEqual([3, 1, 2]);
+  });
+  it('gehen als Seite hinaus und unverändert wieder herein', () => { const r = rep(t('A', false, 10), t('B', true, 5)); expect(readReportFile(reportPage(r))).toEqual(r); expect(readReportFile(JSON.stringify(r))).toEqual(r); });
+  it('weisen fremde und beschädigte Dateien verständlich ab', () => {
+    for (const [text, why] of [['', /lesbaren/], ['{', /lesbaren/], ['null', /kein Bericht/], ['{"app":"eclipse-report","format":1}', /kein Bericht/], ['{"app":"eclipse-report","format":2,"tests":[]}', /neueren/], ['{"app":"eclipse-report","format":1,"tests":[],"load":{}}', /Angaben/]] as const) expect(() => readReportFile(text)).toThrow(why);
+    const r = readReport({ app: 'eclipse-report', format: 1, name: 5, at: 'x', tests: [null, { name: 'A', ok: 'ja', steps: [{ title: 'x', picture: 'javascript:alert(1)', data: { a: 1, b: 'x' } }] }] }); expect(r.tests).toHaveLength(2); expect(r.tests[1]).toMatchObject({ ok: false, steps: [{ data: { a: 1 }, ok: null }] }); expect(r.tests[1]!.steps[0]!.picture).toBeUndefined();
+  });
   it('geben fremden Text nicht als Quelltext weiter', () => { const html = reportPage(rep(t('A', false, 1))); expect(html).toContain('zu &lt;langsam&gt;'); expect(html).not.toContain('<langsam>'); });
 });

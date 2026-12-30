@@ -6,7 +6,7 @@ import { type Pane, guard, partOf } from './target';
 
 /** Versetzt den Wanderer; Rückgängig bringt ihn und seine Begleiter an den alten Platz. */
 export function teleport(ctx: Ctx, x: number, z: number, name = 'Teleport', exact = false): { x: number; z: number } {
-  const live = () => partOf(ctx).live, before = live().where(), at = live().teleport(x, z, exact), after = live().where(), put = (p: typeof before) => { live().putBack(p); ctx.scene.changed(); }; ctx.history.record({ label: name, scope: 'gameplay', merge: undefined, redo: () => put(after), undo: () => put(before) }); ctx.scene.changed(); return at;
+  const live = () => partOf(ctx).live, before = live().where(), at = live().teleport(x, z, exact), after = live().where(), put = (p: typeof before) => { live().putBack(p); ctx.scene.changed(); }; ctx.history.record({ label: name, scope: 'gameplay', here: true, redo: () => put(after), undo: () => put(before) }); ctx.scene.changed(); return at;
 }
 /** Werkzeug: Der nächste Klick ins Bild versetzt den Wanderer. Mit Umschalt bleibt es an. */
 export function teleportTool(ctx: Ctx, changed: () => void) {
@@ -24,7 +24,7 @@ export function teleportTool(ctx: Ctx, changed: () => void) {
 /** Ort, Gegner, Räume und der laufende Auftrag */
 export function placePane(ctx: Ctx, tool: { active: boolean; toggle(): void }): Pane {
   const live = () => partOf(ctx).live, list = h('div.gp-list'), quest = h('div.gp-quest'), here = h('small'), foes = h('small'), body = h('div'), empty = h('p.ed-empty', 'Noch läuft keine Szene. ', button('Szene starten …', () => void ctx.commands.run('scene.choose').catch(() => {}), { primary: true })), find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Ziel suchen: Boss, Truhe, Raum …', 'aria-label': 'Ziel suchen' }); let sig = '', group = '';
-  const act = (label: string, title: string, f: () => unknown, o: { danger?: boolean } = {}) => button(label, guard(ctx, () => { const r = f(); ctx.scene.changed(); draw(); return r; }), { title, danger: o.danger }), pick = button('Ins Bild klicken', guard(ctx, () => { tool.toggle(); draw(); }), { icon: 'pin', primary: true, title: 'Danach ins Bild klicken: Dorthin springt der Wanderer (T)' });
+  const act = (label: string, title: string, f: () => unknown, o: { danger?: boolean } = {}) => button(label, guard(ctx, () => { const r = f(); ctx.scene.changed(); draw(); return r; }), { title, danger: o.danger }), pick = button('Ins Bild klicken', guard(ctx, () => { tool.toggle(); draw(); }), { icon: 'pin', primary: true, title: 'Danach ins Bild klicken: Dorthin springt der Wanderer (Umschalt+T)' });
   const groups = selectInput(() => [{ value: '', label: 'Alles' }, ...[...new Set(ctx.game.kit?.session && live().read() ? live().targets().map((t) => t.group) : [])].map((g) => ({ value: g, label: g }))], () => group, (v) => { group = v; sig = ''; draw(); }, 'Art der Ziele'); find.oninput = () => { sig = ''; draw(); };
   const freeze = act('Einfrieren', 'Gegner stehen still, bis du sie wieder laufen lässt', () => ctx.commands.run('combat.freezeAll'));
   body.append(
