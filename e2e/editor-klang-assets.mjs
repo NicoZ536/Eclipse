@@ -20,7 +20,7 @@ const glb = (quader) => { const P = [], I = [], prim = [], mats = []; for (const
   let j = Buffer.from(JSON.stringify(g)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]); const kopf = Buffer.alloc(20); kopf.writeUInt32LE(0x46546c67, 0); kopf.writeUInt32LE(2, 4); kopf.writeUInt32LE(28 + j.length + bin.length, 8); kopf.writeUInt32LE(j.length, 12); kopf.writeUInt32LE(0x4e4f534a, 16); const bk = Buffer.alloc(8); bk.writeUInt32LE(bin.length, 0); bk.writeUInt32LE(0x004e4942, 4); return Buffer.concat([kopf, j, bk, bin]); };
 const datei = (name, mimeType, buffer) => ({ name, mimeType, buffer });
 
-await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); if (!(await warte(() => window.__editor?.game?.kit, null, 90000))) { console.log('Der Editor startet nicht.', msg); process.exit(1); }
+await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); if (!(await warte(() => window.__editor?.game?.kit, null, 90000))) { console.log('Der Editor startet nicht.', msg); process.exit(1); }
 await js(() => { localStorage.removeItem('eclipse-editor-favoriten'); window.__editor.commands.run('window.reset'); }); await befehl('scene.start("woods", "", "wanderer", 7)'); await js(() => { window.__editor.game.kit.clock.scale = 1; });
 
 if (will('klang')) {

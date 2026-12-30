@@ -19,7 +19,7 @@ export function shellCommands(ctx: Ctx, viewport: Viewport, layouts: Layouts): C
     { id: 'view.toggleMode', title: 'Zwischen Spielen und Bearbeiten wechseln', group: 'Ansicht', key: 'F5', always: true, run: () => { game.mode = game.mode === 'play' ? 'edit' : 'play'; /* Wer spielen will, muss das Spiel auch sehen */ if (game.mode === 'play') ctx.dock.open('viewport'); } },
     { id: 'view.toggleFree', title: 'Freie Kamera ein- und ausschalten', group: 'Ansicht', key: 'F8', always: true, run: () => { const v = game.need().view; if (v.free) v.free = false; else v.takeOver(); } },
     { id: 'view.focus', title: 'Auswahl ins Bild rücken', group: 'Ansicht', key: 'F', run: () => viewport.focus() },
-    { id: 'view.toggleUi', title: 'Spieloberfläche ein- und ausblenden', group: 'Ansicht', key: 'F9', always: true, run: () => viewport.toggleUi() },
+    { id: 'view.toggleUi', title: 'Spielanzeige ein- und ausblenden', group: 'Ansicht', key: 'F9', always: true, run: () => viewport.toggleUi() },
     { id: 'game.togglePause', title: 'Spiel anhalten oder weiterlaufen lassen', group: 'Spiel', key: 'F6', always: true, run: () => { const c = game.need().clock; c.paused = !c.paused; } },
     { id: 'game.pause', title: 'Spiel anhalten', group: 'Spiel', run: () => { game.need().clock.paused = true; } }, { id: 'game.resume', title: 'Spiel weiterlaufen lassen', group: 'Spiel', run: () => { game.need().clock.paused = false; } },
     { id: 'game.step', title: 'Einzelschritte ausführen', group: 'Spiel', key: 'F7', always: true, args: [{ name: 'Schritte', type: 'integer', optional: true, min: 1, max: 36000 }], run: (n = 1) => game.need().clock.step(n) },

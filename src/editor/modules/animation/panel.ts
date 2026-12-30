@@ -23,7 +23,7 @@ const hex = (v: readonly number[]) => `#${v.slice(0, 3).map((x) => Math.round(Ma
 
 /** Was aus „Audio“ und „Dateien“ zu einem Ereignis werden kann */ const fitsEvent = (i: AssetItem) => i.kind === 'soundname' || i.kind === 'sound' || (i.kind === 'clip' && i.ref.startsWith('fx:'));
 export const animationPanel = (ed: Editor): PanelDef => ({
-  id: 'animation', title: 'Animation', icon: 'animation', group: 'create', home: 'bottom', min: { w: 300, h: 170 },
+  id: 'animation', title: 'Animation', icon: 'animation', group: 'create', home: 'bottom', tall: true, min: { w: 300, h: 170 },
   mount(host, view) { build(ed, host, view); },
 });
 

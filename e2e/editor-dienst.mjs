@@ -1,6 +1,6 @@
 // Gemeinsames für die Browserläufe des Editors: Browser, nachgestellter Spielserver, kurze Helfer.
 import { createRequire } from 'node:module'; import { gunzipSync } from 'node:zlib'; const { chromium } = createRequire(import.meta.url)('playwright');
-export const ADDRESS = process.env.URL ?? 'http://127.0.0.1:5173/editor.html';
+export const ADDRESS = process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig';
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
 /** Spielserver im Speicher. Dokumente des Editors lassen sich lesen und schreiben, der echte Spielstand kennt nur GET; alles andere steht danach in `wrongs`. */
