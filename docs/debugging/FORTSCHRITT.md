@@ -5,15 +5,15 @@ Stand der Pakete; gepflegt von der Leitung beim Zusammenführen. Einzelheiten je
 | Paket | Bereiche | Stand |
 |---|---|---|
 | Grundlage | Fenster, Verlauf, Projekt, Ablage, Spielrahmen, Hierarchie, Object Inspector, Berechtigung | fertig |
-| E1 | Scene Editor, World Editor | zusammengeführt, in Abnahme ([Bericht](szene.md)) |
-| E2 | Animation Editor, Cutscene Editor, gemeinsame Zeitleiste | zusammengeführt, in Abnahme ([Bericht](animation.md)) |
-| E3 | Physics Editor, AI & Entity Editor | zusammengeführt, in Abnahme ([Bericht](physik-ki.md)) |
-| E4 | Gameplay Editor, Savegame Editor, Testzustände | zusammengeführt, in Abnahme ([Bericht](spiel.md)) |
-| E5 | Audio Editor, Asset Browser | zusammengeführt, in Abnahme ([Bericht](klang-assets.md)) |
-| E6 | UI Editor, Material & Shader Editor | zusammengeführt, in Abnahme ([Bericht](oberflaeche-material.md)) |
-| E7 | Performance Profiler, Network Debugger, gemeinsame Diagramme | zusammengeführt, in Abnahme ([Bericht](messen-netz.md)) |
-| E8 | Debug Console, Event & Bug Recorder, Test & Simulation Center | zusammengeführt, in Abnahme ([Bericht](konsole-pruefen.md)) |
-| E9 | Visual Scripting, Inhaltspaket und Einspielen, Balancing, Project Settings, Abhängigkeiten | zusammengeführt, in Abnahme ([Bericht](skripte-projekt.md)) |
+| E1 | Scene Editor, World Editor | fertig und abgenommen ([Bericht](szene.md)) |
+| E2 | Animation Editor, Cutscene Editor, gemeinsame Zeitleiste | fertig und abgenommen ([Bericht](animation.md)) |
+| E3 | Physics Editor, AI & Entity Editor | fertig und abgenommen ([Bericht](physik-ki.md)) |
+| E4 | Gameplay Editor, Savegame Editor, Testzustände | fertig und abgenommen ([Bericht](spiel.md)) |
+| E5 | Audio Editor, Asset Browser | fertig und abgenommen ([Bericht](klang-assets.md)) |
+| E6 | UI Editor, Material & Shader Editor | fertig und abgenommen ([Bericht](oberflaeche-material.md)) |
+| E7 | Performance Profiler, Network Debugger, gemeinsame Diagramme | fertig und abgenommen ([Bericht](messen-netz.md)) |
+| E8 | Debug Console, Event & Bug Recorder, Test & Simulation Center | fertig und abgenommen ([Bericht](konsole-pruefen.md)) |
+| E9 | Visual Scripting, Inhaltspaket und Einspielen, Balancing, Project Settings, Abhängigkeiten | fertig und abgenommen ([Bericht](skripte-projekt.md)) |
 
 ## Geprüft im fertigen Bau hinter dem echten Dienst
 
@@ -25,14 +25,19 @@ Sechs Sessions, die am Bau nicht beteiligt waren, prüfen jede Zeile des Auftrag
 
 | Abnahme | Bereich | Bericht | Stand |
 |---|---|---|---|
-| K1 | Szene, Welt, Physik, KI | szene-physik | läuft |
-| K2 | Animation, Cutscene, Klang, Oberfläche, Assets, Material | gestalten | läuft |
-| K3 | Gameplay, Spielstände, Konsole, Aufzeichnung, Prüfungen, Verlauf | spiel-pruefen | läuft |
-| K4 | Visuelle Skripte, Einspielen, Balancing, Netz, Leistung | logik-messen | läuft |
-| K5 | Berechtigung, Trennung vom normalen Spiel, Last, böswillige Eingaben | sicherheit | läuft |
-| K6 | Grundstruktur, Einstieg, einheitliche Bedienung | bedienung | läuft |
+| K1 | Szene, Welt, Physik, KI | [Bericht](abnahme/szene-physik.md) | bestanden |
+| K2 | Animation, Cutscene, Klang, Oberfläche, Assets, Material | [Bericht](abnahme/gestalten.md) | bestanden |
+| K3 | Gameplay, Spielstände, Konsole, Aufzeichnung, Prüfungen, Verlauf | [Bericht](abnahme/spiel-pruefen.md) | bestanden |
+| K4 | Visuelle Skripte, Einspielen, Balancing, Netz, Leistung | [Bericht](abnahme/logik-messen.md) | bestanden |
+| K5 | Berechtigung, Trennung vom normalen Spiel, Last, böswillige Eingaben | [Bericht](abnahme/sicherheit.md) | bestanden |
+| K6 | Grundstruktur, Einstieg, einheitliche Bedienung | [Bericht](abnahme/bedienung.md) | bestanden |
 
 ## Stand der Zusammenführung (30.12.)
 
-- Alle neun Pakete zusammen: Typprüfung ohne Fehler, 438 Tests von Editor, Inhaltspaket und Entwicklerzugang grün.
+- Alle neun Pakete und alle sechs Abnahmen zusammen: Typprüfung ohne Fehler, 1.574 Tests in 101 Dateien rund um Editor, Inhaltspaket, Entwicklerzugang, Oberfläche und Laden grün; der volle Testlauf und das Serverpaket laufen bei jedem Stand in der CI.
 - Spielkern mit und ohne Editor-Eingriffe Schritt für Schritt gleich: elf Gebiete, rund 316.000 Schritte, gleiche Prüfsummen.
+- Browserläufe `e2e/editor-*.mjs` bedienen jedes Fenster mit echter Maus und Tastatur. Sie gehören nacheinander gestartet: Neben einem vollen Testlauf reißen die Fristen.
+
+## Nicht gemessen
+
+- Bildraten auf einer echten Grafikkarte und Firefox: Geprüft wurde in Chromium ohne Grafikkarte.

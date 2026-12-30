@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 83, date: '2026-12-30', lines: [
+    'Beim Laden steht das Spiel nicht mehr still, und die Zuflucht ist beim ersten Start früher da.',
+    'Der Pferdeschwanz der Magierin schwingt frei und steckt nicht mehr im Umhang.',
+    'Viele Bewohner haben sauberere Gesichter: keine Flecken, keine Splitter, ruhigere Augenlider.',
+    'Hände liegen fester an Stäben und Geräten, Röcke stoßen seltener durch die Beine.',
+    'Schaut ein Kater weg, wendet er sich beim Streicheln zu euch um.',
+  ] },
   { nr: 82, date: '2026-12-30', lines: [
     'Das Spiel zeichnet viel sparsamer: weniger Ruckeln, weniger Wärme, dasselbe Bild.',
     'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich nach eurem Gerät.',
@@ -55,13 +62,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Viele Karten sind neu gebaut: eigene Orte, Umrisse und Wahrzeichen statt gleicher Räume.',
     'Figuren, Umhänge und Waffen sind von allen Seiten geschlossen, Schultern sitzen fester.',
     'An engen Stellen bleibt niemand mehr hängen, und die Beute eines Diebs ist immer erreichbar.',
-  ] },
-  { nr: 75, date: '2026-12-28', lines: [
-    'Gegner erscheinen nicht mehr in Objekten oder in Lücken, aus denen sie nicht herauskommen.',
-    'Eingesteckte Aufzeichnungen verschwinden und liegen nicht mehr weiter da.',
-    'Durch Aldrics Schild könnt ihr von hinten nicht mehr hindurchsehen.',
-    'Schwere Hämmer schwingen sauber über den Kopf, und Gegner wenden aus dem Lauf ohne Ruck.',
-    'Bäume tragen dichteres Laub, und das Lichtpferd setzt im Galopp richtig auf.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

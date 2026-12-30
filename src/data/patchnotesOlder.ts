@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 75, date: '2026-12-28', lines: [
+    'Gegner erscheinen nicht mehr in Objekten oder in Lücken, aus denen sie nicht herauskommen.',
+    'Eingesteckte Aufzeichnungen verschwinden und liegen nicht mehr weiter da.',
+    'Durch Aldrics Schild könnt ihr von hinten nicht mehr hindurchsehen.',
+    'Schwere Hämmer schwingen sauber über den Kopf, und Gegner wenden aus dem Lauf ohne Ruck.',
+    'Bäume tragen dichteres Laub, und das Lichtpferd setzt im Galopp richtig auf.',
+  ] },
   { nr: 74, date: '2026-12-28', lines: [
     'Fast alle Handschuhe, Beinteile und Stiefel sind neu geformt, dazu weitere Umhänge und Ringe.',
     'Viele Objekte sind neu: Statuen, Altäre, Treppen, Tische, Bäume mit vollem Laub.',
