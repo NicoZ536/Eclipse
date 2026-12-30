@@ -4,11 +4,11 @@
  */
 export class Share {
   private spent = 0; private depth = 0; active = false;
-  constructor(w: Window & typeof globalThis = window) {
+  constructor(w: Window & typeof globalThis = window, /** ms */ private clock = () => performance.now()) {
     const timed = (f: TimerHandler): TimerHandler => (typeof f !== 'function' ? f : (...a: unknown[]) => this.run(() => (f as (...x: unknown[]) => unknown)(...a)));
     const raf = w.requestAnimationFrame.bind(w), every = w.setInterval.bind(w), later = w.setTimeout.bind(w); w.requestAnimationFrame = (f) => raf((t) => this.run(() => f(t))); w.setInterval = ((f: TimerHandler, ms?: number, ...a: unknown[]) => every(timed(f), ms, ...a)) as typeof w.setInterval; w.setTimeout = ((f: TimerHandler, ms?: number, ...a: unknown[]) => later(timed(f), ms, ...a)) as typeof w.setTimeout;
   }
   /** Rechnet eine Arbeit dem Editor zu */
-  run<T>(f: () => T): T { if (!this.active || this.depth) return f(); this.depth++; const t = performance.now(); try { return f(); } finally { this.depth--; this.spent += performance.now() - t; } }
+  run<T>(f: () => T): T { if (!this.active || this.depth) return f(); this.depth++; const t = this.clock(); try { return f(); } finally { this.depth--; this.spent += this.clock() - t; } }
   take(): number { const v = this.spent; this.spent = 0; return v; }
 }
