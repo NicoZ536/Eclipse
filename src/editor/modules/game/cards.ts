@@ -25,6 +25,7 @@ export const row = (label: string, el: HTMLElement, hint = ''): HTMLElement => h
 export function checkbox(get: () => boolean, set: (v: boolean) => void, label = ''): Control { const c = h<HTMLInputElement>('input', { type: 'checkbox', 'aria-label': label, onchange: () => set(c.checked) }), refresh = () => { c.checked = get(); }; refresh(); return { el: c, refresh }; }
 export function textInput(get: () => string, set: (v: string) => void, o: { label?: string; long?: boolean; max?: number; place?: string } = {}): Control { const i = h<HTMLInputElement>(o.long ? 'textarea.ed-in' : 'input.ed-in', { ...(o.long ? { rows: '2' } : { type: 'text' }), maxlength: String(o.max ?? 300), 'aria-label': o.label, placeholder: o.place, onchange: () => set(i.value) }), refresh = () => { if (document.activeElement !== i) i.value = get(); }; refresh(); return { el: i, refresh }; }
 
+/** Regeln, die ein Spiel nur einmal haben kann */ const ONCE: ReadonlySet<string> = new Set(['lives', 'time', 'peace', 'all_foes']);
 /** Karten eines Dings oder des Spiels: anlegen, ausfüllen, abschalten, als Blaupause anpassen */
 export function cardList(d: Desk, thing: () => Thing | undefined, cards: () => readonly Card[]): HTMLElement {
   const of = thing() ? 'thing' : 'game', own = d.own, box = h('div.gm-cards'), known = CARDS.filter((c) => c.of === of && (own || c.both));
@@ -47,7 +48,7 @@ export function cardList(d: Desk, thing: () => Thing | undefined, cards: () => r
   }
   const drop = (c: Card) => { const t = thing(); d.game.edit(`Karte „${cardDef(c.card)?.title ?? c.card}“ entfernen`, (g) => { if (t) { const x = g.things.find((y) => y.id === t.id); if (x) x.cards = x.cards.filter((y) => y.id !== c.id); } else g.cards = g.cards.filter((y) => y.id !== c.id); }); };
   const add = (def: CardDef) => { const t = thing(), card = newCard(def.id, freshId('c')); for (const f of def.fields) if (f.kind === 'kind' && !f.none && !card.values[f.key]) card.values[f.key] = d.game.data.things.find((x) => x.id !== t?.id)?.id ?? ''; d.game.edit(`Karte „${def.title}“ hinzufügen`, (g) => { (t ? g.things.find((x) => x.id === t.id)!.cards : g.cards).push(card); }); };
-  box.append(button(of === 'thing' ? 'Verhalten hinzufügen …' : 'Regel hinzufügen …', (e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); openPicker({ x: r.left, y: r.bottom + 2 }, known.map((c) => ({ value: c.id, label: c.title, note: c.hint, icon: c.icon })), (id) => add(known.find((c) => c.id === id)!), { placeholder: 'Suchen …' }); }, { icon: 'plus', primary: !cards().length })); return box;
+  box.append(button(of === 'thing' ? 'Verhalten hinzufügen …' : 'Regel hinzufügen …', (e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); /* Zweimal „Leben“ kostete je Verlust zwei Leben */ openPicker({ x: r.left, y: r.bottom + 2 }, known.filter((c) => !ONCE.has(c.id) || !cards().some((x) => x.card === c.id)).map((c) => ({ value: c.id, label: c.title, note: c.hint, icon: c.icon })), (id) => add(known.find((c) => c.id === id)!), { placeholder: 'Suchen …' }); }, { icon: 'plus', primary: !cards().length })); return box;
 }
 /** Der Ablauf einer Blaupause in Worten, Zeile für Zeile */
 export function sentences(s: Script, shop: Desk['shop']): HTMLElement[] {
