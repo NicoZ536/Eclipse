@@ -1,10 +1,12 @@
 import { PRIO, type Cue } from '../../audio/desk';
-import { MANIFEST } from '../../audio/manifest';
+import { MANIFEST, SOUNDS } from '../../audio/manifest';
 import { partyOf } from '../../app/chapterFilm';
 import type { AnimClip } from '../../contracts/ids';
 import type { FilmId } from '../../contracts/film';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { setAction } from '../../sim/combat/actions';
+import { swaps } from '../../core/swap';
+import { packFiles } from '../files';
 import type { Applier, ViewHost } from '../section';
 import { type ScriptsData, shape } from '../shape/scripts';
 import { motionOf } from './clips';
@@ -23,6 +25,8 @@ function poseOwn(s: Foresight | null, id: number | undefined, clip: AnimClip, se
 export interface Ears { /** `who` braucht die Ansagen, solange `on` gilt */ use(who: string, on: boolean): void; /** beendet einen Film, den ein Skript gestartet hat */ hush(): void }
 const listening = new WeakMap<object, Ears>();
 export function earsOf(host: ViewHost): Ears { let e = listening.get(host.app); if (!e) listening.set(host.app, (e = listen(host))); return e; }
+/** Eingeführter Klang (`asset:<Datei>`) als gewöhnlicher Effekt; seine Lautheit gilt als üblich */
+function lendSound(name: string): boolean { const id = name.startsWith('asset:') ? name.slice(6) : '', url = id && packFiles.get(id); if (!url) return false; swaps.set(`audio/eigen/${id}`, url); MANIFEST.sfx[name] = [`eigen/${id}`]; SOUNDS[name] = { pack: 'kern', load: 'demand', rate: 48000, level: 0, lufs: [-16] }; return true; }
 function listen(host: ViewHost): Ears {
     const users = new Set<string>(); let off: (() => void) | null = null, piece = '', /** Film, den ein Skript gestartet hat */ shown = ''; const pan = { x: 0, z: 0, t: 0, s: 0 };
     const sounds = () => host.audio as unknown as Sounds;
@@ -43,7 +47,7 @@ function listen(host: ViewHost): Ears {
     };
     const hear = (e: SimEvent) => {
       if (e.type !== 'script') return;
-      if (e.what === 'sound') { const a = sounds(); if (!a.ctx || !MANIFEST.sfx[e.name]) return; const cue: Cue = { name: e.name, bus: 'world', prio: PRIO.key, db: e.v ?? 0, limits: [], ...(e.x !== undefined ? { at: { x: e.x, z: e.z! } } : {}) }; if (a.bank.has(e.name)) a.play(cue); else void a.bank.load(e.name).then(() => a.play(cue), () => {}); }
+      if (e.what === 'sound') { const a = sounds(); if (!a.ctx || (!MANIFEST.sfx[e.name] && !lendSound(e.name))) return; const cue: Cue = { name: e.name, bus: 'world', prio: PRIO.key, db: e.v ?? 0, limits: [], ...(e.x !== undefined ? { at: { x: e.x, z: e.z! } } : {}) }; if (a.bank.has(e.name)) a.play(cue); else void a.bank.load(e.name).then(() => a.play(cue), () => {}); }
       else if (e.what === 'music') music(e.name); else if (e.what === 'camera') camera(e.x ?? 0, e.z ?? 0, e.v ?? 3); else if (e.what === 'film') void film(e.name); else if (e.what === 'pose') poseOwn(host.app.session as unknown as Foresight | null, e.actorId, e.name as AnimClip, e.v ?? 1);
       else if (e.actorId === undefined) motionOf(host).call(e.name); else motionOf(host).perform(e.actorId, e.name, e.v ?? 1);
     };

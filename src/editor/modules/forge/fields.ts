@@ -1,6 +1,7 @@
 /** Kurzschreibweise für Felder: Jede Karte der Werkbank besteht daraus. Ein Feld ohne Schreibrecht zeigt nur. */
 import type { Field } from '../../core/fields';
-import type { PickItem } from '../../ui/picker';
+import { h, iconButton } from '../../ui/dom';
+import { type PickItem, pickInput } from '../../ui/picker';
 import type { Card, Desk } from './model';
 import type { ForgePart, KindId, ListName } from './game';
 
@@ -13,7 +14,7 @@ export function setAt(c: Card, path: Path, v: unknown): void {
 /** Baut die Felder eines Eintrags. `ro` = nur ansehen */
 export class Form {
   group = '';
-  constructor(readonly desk: Desk, readonly kind: KindId, readonly id: string, readonly card: () => Card, readonly ro: boolean) {}
+  constructor(readonly desk: Desk, readonly kind: KindId, readonly id: string, readonly card: () => Card, readonly ro: boolean, /** öffnet einen anderen Eintrag */ readonly open: (kind: KindId, id: string) => void, /** legt einen neuen aus der einfachsten Vorlage an und nennt seine Kennung */ readonly fresh: (kind: KindId, hint?: Card) => string) {}
   get part(): ForgePart { return this.desk.part(); }
   in(group: string): this { this.group = group; return this; }
   write(label: string, fn: (c: Card) => void, merge?: string): void { this.desk.edit(this.kind, this.id, label, fn, merge); }
@@ -26,8 +27,20 @@ export class Form {
   color(path: Path, label: string, o: More = {}): Field { return { kind: 'color', ...this.base(path, label, o), get: () => String(at(this.card(), path) ?? o.usual ?? '#808080'), ...this.put<string>(path, label) }; }
   select(path: Path, label: string, options: readonly (readonly [string, string])[], o: More = {}): Field { return { kind: 'select', ...this.base(path, label, o), options: options.map(([value, l]) => ({ value, label: l })), get: () => String(at(this.card(), path) ?? o.usual ?? ''), ...this.put<string>(path, label, o.usual) }; }
   pick(path: Path, label: string, list: ListName | (() => readonly PickItem[]), o: More = {}): Field { return { kind: 'pick', ...this.base(path, label, o), empty: o.empty ?? 'wählen …', items: () => { const l = typeof list === 'string' ? this.part.list(list) : list(); return o.empty === undefined ? l : [{ value: '', label: o.empty }, ...l]; }, get: () => String(at(this.card(), path) ?? ''), ...this.put<string>(path, label) }; }
+  /** Verweis auf einen anderen Eintrag der Werkbank: wählen, öffnen oder gleich neu anlegen. `strip` = Vorsatz im gespeicherten Wert */
+  ref(path: Path, label: string, list: ListName | (() => readonly PickItem[]), kind: KindId, o: More & { make?: Card } = {}): Field {
+    return { kind: 'custom', ...this.base(path, label, o), make: () => {
+      const items = () => { const l = typeof list === 'string' ? this.part.list(list) : list(); return o.empty === undefined ? l : [{ value: '', label: o.empty }, ...l]; }, get = () => String(at(this.card(), path) ?? ''), set = this.ro ? undefined : (v: string) => this.write(label, (c) => setAt(c, path, v), path);
+      const p = pickInput({ items, get, set, label, empty: o.empty ?? 'wählen …' }), go = iconButton('right', 'Öffnen und bearbeiten', () => { if (get()) this.open(kind, get()); }), make = o.make && set ? iconButton('plus', 'Neu anlegen und hier eintragen', () => { this.desk.ctx.history.batch(`${label}: neu anlegen`, () => set(this.fresh(kind, o.make))); }) : null, refresh = () => { p.refresh(); go.disabled = !get(); };
+      refresh(); return { el: h('span.ed-row.fg-ref', p.el, go, make), refresh };
+    } };
+  }
   /** Zeichen aus dem Spiel oder ein eigenes Bild */
-  icon(path = 'icon', o: More = {}): Field { return this.pick(path, 'Zeichen', () => [...ownImages(this.desk), ...this.part.list('icons')], { hint: 'Bild auf Knöpfen und in Listen. Eigene Bilder nimmst du unter „Dateien“ auf.', ...o }); }
+  icon(path = 'icon', o: More = {}): Field { return this.picture(path, 'Zeichen', () => [...ownImages(this.desk), ...this.part.list('icons')], { hint: 'Bild auf Knöpfen und in Listen. Eigene Bilder nimmst du unter „Dateien“ auf.', ...o }); }
+  private picture(path: Path, label: string, list: () => readonly PickItem[], o: More): Field {
+    const get = () => String(at(this.card(), path) ?? ''), set = this.ro ? undefined : (v: string) => this.write(label, (c) => setAt(c, path, v), path);
+    return { kind: 'custom', ...this.base(path, label, o), make: () => { const img = h('span.fg-glyph'), p = pickInput({ items: list, get, set, label }), refresh = () => { p.refresh(); img.innerHTML = get() ? this.part.icon(get(), String(this.card().element ?? '') || undefined) : ''; }; refresh(); return { el: h('span.ed-row', img, p.el), refresh }; } };
+  }
   /** Mehrere Einträge einer Liste als Kennzeichen, mit Namen */
   tags(path: Path, label: string, list: ListName, o: More = {}): Field { const items = () => this.part.list(list), nameOf = (id: string) => items().find((x) => x.value === id)?.label ?? id; return { kind: 'tags', ...this.base(path, label, o), suggestions: items().map((x) => x.label), get: () => ((at(this.card(), path) as string[] | undefined) ?? []).map(nameOf), ...(this.ro ? {} : { set: (l: readonly string[]) => this.write(label, (c) => { const ids = l.map((n) => { const e = items().find((x) => x.label === n || x.value === n); return e?.value ?? ''; }).filter(Boolean); setAt(c, path, ids.length ? [...new Set(ids)] : undefined); }, path) }) }; }
   words(path: Path, label: string, o: More = {}): Field { return { kind: 'text', ...this.base(path, label, o), get: () => ((at(this.card(), path) as string[] | undefined) ?? []).join(' '), ...(this.ro ? {} : { set: (v: string) => this.write(label, (c) => setAt(c, path, v.split(/[\s,]+/).filter(Boolean)), path) }) }; }

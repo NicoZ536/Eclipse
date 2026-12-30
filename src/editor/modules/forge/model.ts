@@ -31,6 +31,8 @@ export class Desk {
   edit(kind: KindId, id: string, label: string, fn: (c: Card) => void, merge?: string): void { this.home[HOME[kind].section].edit(`${nameOfCard(this.get(kind, id) ?? {}) || 'Werkbank'}: ${label}`, (d) => { for (const t of this.tables(kind, d)) if (Object.hasOwn(t, id)) fn(t[id]!); }, merge && `${kind}/${id}/${merge}`); }
   put(kind: KindId, id: string, card: Card, label: string): void { this.home[HOME[kind].section].edit(label, (d) => { const h = HOME[kind], root = d as Record<string, Record<string, Card>>; (h.split ? root[this.isNew(id) ? 'made' : 'changed']! : root[h.table!]!)[id] = structuredClone(card); }); }
   drop(kind: KindId, id: string, label: string): void { this.home[HOME[kind].section].edit(label, (d) => { for (const t of this.tables(kind, d)) delete t[id]; }); }
+  /** Kampfregel setzen; null = wieder wie im Spiel */
+  rule(k: string, v: number | null, label: string): void { this.home.classes.edit(`Kampfregeln: ${label}`, (d) => { const r = (d as ClassesData).rules; if (v === null) delete r[k]; else r[k] = v; }, `rule/${k}`); }
   /** Neuer Eintrag mit eigener Kennung */
   create(kind: KindId, card: Card): string { const taken = new Set((['ability', 'creature', 'effect', 'status', 'kind', 'class', 'spec', 'talent', 'boon', 'synergy', 'companion', 'summon', 'weapon', 'item', 'legend', 'set', 'trait', 'affix', 'special', 'token'] as KindId[]).flatMap((k) => this.tables(k, this.home[HOME[k].section].data).flatMap((t) => Object.keys(t)))), id = newId(nameOfCard(card) || 'neu', (x) => taken.has(x)); this.put(kind, id, card, `„${nameOfCard(card)}“ anlegen`); return id; }
   /** Wer verweist auf diesen Eintrag? */

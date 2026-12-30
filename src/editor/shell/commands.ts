@@ -6,7 +6,7 @@ import { button, chooseFile, download, h } from '../ui/dom';
 import { editedScenes } from '../modules/scene/edited';
 import { openPalette } from './palette';
 import type { Viewport } from './viewport';
-import type { Layouts } from './layouts';
+import { type Layouts, PRESETS } from './layouts';
 
 /** Befehle des Rahmens: Szene, Uhr, Bild, Bearbeiten, Projekt, Fenster. */
 export function shellCommands(ctx: Ctx, viewport: Viewport, layouts: Layouts): Command[] {
@@ -50,6 +50,7 @@ export function shellCommands(ctx: Ctx, viewport: Viewport, layouts: Layouts): C
     { id: 'window.open', title: 'Fenster öffnen', group: 'Fenster', args: [{ name: 'fenster', type: 'string', options: () => ctx.dock.panels.map((p) => p.id), strict: true }], run: (id: string) => ctx.dock.open(id) },
     { id: 'window.previous', title: 'Vorherige Anordnung', group: 'Fenster', when: () => layouts.canReturn, run: () => layouts.back() }, { id: 'window.next', title: 'Zum nächsten Fenster', group: 'Fenster', key: 'Ctrl+F6', run: () => ctx.dock.step(1) }, { id: 'window.prior', title: 'Zum vorigen Fenster', group: 'Fenster', key: 'Ctrl+Shift+F6', run: () => ctx.dock.step(-1) },
     { id: 'window.maximize', title: 'Fenster groß stellen', group: 'Fenster', key: 'F11', always: true, run: () => ctx.dock.maximize(ctx.dock.big ?? (document.activeElement?.closest<HTMLElement>('[data-panel]')?.dataset.panel ?? 'viewport')) },
+    { id: 'window.preset', title: 'Fensteranordnung wählen', group: 'Fenster', args: [{ name: 'vorlage', type: 'string', options: () => Object.keys(PRESETS) }], run: (id: string) => { if (!Object.hasOwn(PRESETS, id)) throw new Error(`Die Anordnung „${id}“ gibt es nicht.`); layouts.preset(id); } },
     { id: 'window.reset', title: 'Fenster zurücksetzen', group: 'Fenster', run: () => layouts.preset('scene') },
     { id: 'window.saveLayout', title: 'Fensteranordnung speichern …', group: 'Fenster', run: () => layouts.saveAs() },
     { id: 'editor.leave', title: 'Debugging-Modus verlassen', group: 'Editor', run: async () => { if (await spare('Beim Verlassen gehen sie verloren.')) { project.dirty = false; location.href = new URL('./', location.href).href; } } },

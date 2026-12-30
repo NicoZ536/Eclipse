@@ -89,7 +89,7 @@ export default { shape, mount({ registry: r }) {
 }, verify(data, { registry: r }) {
   const out: Finding[] = [], stands = new Map<string, string>();
   for (const [id, c] of [...Object.entries(data.made), ...Object.entries(data.changed)]) {
-    const say = (level: Finding['level'], text: string) => out.push({ level, text: `${c.boss ? 'Boss' : 'Gegner'} „${c.name}“: ${text}` }), skill = (x: string): AbilityDef | undefined => r.Abilities.find(x), gone = new Set<string>();
+    const say = (level: Finding['level'], text: string) => out.push({ level, text: `${c.boss ? 'Boss' : 'Gegner'} „${c.name}“: ${text}` }), skill = (x: string): boolean => x.startsWith('x_') || !!r.Abilities.find(x), gone = new Set<string>();
     if (data.changed[id] && !r.Enemies.find(id)) say('error', 'Diese Art gibt es im Spiel nicht mehr.'); if (!r.Enemies.find(c.figure)) say('error', `Die Figur „${c.figure}“ gibt es nicht.`); for (const x of c.abilities) if (!skill(x)) gone.add(x);
     for (const m of walkMind(c.mind)) if (m.k === 'do') { if ((m.what === 'use' || m.what === 'mend') && !skill(m.id ?? '')) gone.add(m.id ?? '(leer)'); if (m.what === 'orig' && !r.Brains.find(m.id ?? '')) say('error', `Das Verhalten „${m.id}“ gibt es nicht.`); }
     for (const m of c.boss?.moves ?? []) for (const x of [m.id, ...(m.then ?? [])]) if (!skill(x)) gone.add(x); for (const x of gone) say('error', `Die Fähigkeit „${x}“ gibt es nicht.`);

@@ -9,6 +9,7 @@ import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { awaitClose, awaitImported, importedSettled, whenImported } from '../imported';
+import { BODIES, frameOf } from '../imported/table';
 import { bakeSteps } from './core/sculpt';
 import { tidy } from './core/order';
 import { bodyFile, buildImported, filesOfFigure } from './imported';
@@ -66,22 +67,22 @@ const cache = new Map<string, FigureModel>();
 const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
-  /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(id in MODELS)) return yield* figureModelSteps('lost', look, detail); }
+  /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(frameOf(id) in MODELS)) return yield* figureModelSteps('lost', look, detail); }
   const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, () => closeShape(id, look)); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
   if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
 /** Bauplan samt Netzen: aus der Datei des Generators, wenn es eine gibt und sie zur Figur passt, sonst wie bisher */
 function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel> {
-  const plan = [HERO_MODELS[id], MODELS[id], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, build = () => plan(look, detail), body = bodyFile(id, look);
-  if (body) { const kind = kindOf(id), m = yield* buildImported(body, build, detail, NEAR[kind], FAR[kind]); if (m) return yield* ordered(m); }
-  const m = build(); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, id, detail, !!look.gear); return yield* ordered(m);
+  const like = frameOf(id), plan = [HERO_MODELS[like], MODELS[like], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, build = () => plan(look, detail), body = bodyFile(id, look);
+  if (body) { const kind = kindOf(like), m = yield* buildImported(body, build, detail, NEAR[kind], FAR[kind]); if (m) return yield* ordered(m); }
+  const m = build(); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, like, detail, !!look.gear); return yield* ordered(m);
 }
 /** Netze fürs Spiel so ordnen, dass die Grafikkarte jeden Eckpunkt möglichst einmal rechnet. Geister bleiben, bei Durchscheinendem zählt die Reihenfolge. */
 function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid) return m; for (const g of new Set([m.geometry, m.far!, m.solid])) { yield; tidy(g); } return m; }
 /** Dasselbe Modell für Nahaufnahmen: alles, was der Bauplan kennt, und der feine Körper, wenn es einen gibt */
 function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
   const body = bodyFile(id, look); if (!body) return yield* shape(id, look, 1);
-  const plan = HERO_MODELS[id] ?? MODELS[id]!, kind = kindOf(id), fine = yield* awaitClose(body.name);
+  const like = frameOf(id), plan = HERO_MODELS[like] ?? MODELS[like]!, kind = kindOf(like), fine = yield* awaitClose(body.name);
   return (yield* buildImported(fine ?? body, () => plan(look, 1), 1, NEAR[kind], FAR[kind])) ?? (yield* shape(id, look, 1));
 }
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
@@ -123,7 +124,7 @@ const chief = (a: Actor) => a.kind === 'player' || !!a.boss || !!a.midboss || a.
 /** Woran man eine Heldenfigur unterscheidet: Waffe, Stufe von Rüstung und Waffe, Farbe */
 export const lookKey = (l: FigureLook | null | undefined): string => (l ? `${l.weapon}|${l.armorTier}|${l.weaponTier}|${l.tint}|${gearKey(l)}` : '');
 /** Schützlinge tragen die Gestalt eines Bewohners */ export const figureId = (a: Actor): string => { const n = a.npc && `npc_${a.npc}`; return n && hasFigure(n) ? n : a.npc === 'war_hound' || a.npc === 'shell_crab' ? a.npc /* Ruriks Hunde und die zahme Krabbe Gerda auf der Seite der Helden */ : modelOf(a.defId); };
-/** Modell einer Gegnerart: ihr eigenes, sofern das Inhaltspaket kein anderes nennt */ export const modelOf = (id: string): string => (Enemies.find(id) ?? Companions.find(id) ?? Summons.find(id))?.figure ?? classKin(id);
+/** Modell einer Gegnerart: ihr eigenes, sofern das Inhaltspaket kein anderes nennt */ export const modelOf = (id: string): string => (BODIES.has(id) ? id : null) ?? (Enemies.find(id) ?? Companions.find(id) ?? Summons.find(id))?.figure ?? classKin(id);
 /** Kann diese Figur jetzt entstehen? Sonst ist ihr Paket noch unterwegs. */ export const canBuild = (a: Actor): boolean => { const id = figureId(a); return figureReady(id) || packFailed(id); };
 /** Steht das Modell dieser Figur schon bereit? Sonst kostet ihr Bau 50 bis 400 ms am Stück. */
 export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a.look ?? a.setup?.look ?? DEFAULT_LOOK; return cache.has(`${figureId(a)}|${detailFor(q, chief(a))}|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}`); };

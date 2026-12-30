@@ -11,6 +11,7 @@ export const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
   world: { label: 'Welt', layout: { root: L.split('row', [0.2, 0.58, 0.22], L.tabs(['world', 'hierarchy'], 'left'), L.split('col', [0.74, 0.26], mid, L.tabs(['assets', 'console'], 'bottom')), side('materials')), floats: [] } },
   motion: { label: 'Animation und Film', layout: { root: L.split('row', [0.16, 0.62, 0.22], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['animation', 'cutscene'], 'bottom')), side()), floats: [] } },
   logic: { label: 'Verhalten', layout: { root: L.split('row', [0.18, 0.56, 0.26], L.tabs(['hierarchy'], 'left'), L.split('col', [0.55, 0.45], mid, L.tabs(['scripting', 'console'], 'bottom')), L.tabs(['ai', 'gameplay', 'physics', 'inspector'], 'right')), floats: [] } },
+  forge: { label: 'Kampf und Figuren', layout: { root: L.split('row', [0.42, 0.58], mid, L.tabs(['forge', 'inspector', 'history'], 'right')), floats: [] } },
   analyse: { label: 'Untersuchen', layout: { root: L.split('row', [0.76, 0.24], L.split('col', [0.55, 0.45], mid, L.tabs(['profiler', 'network', 'recorder', 'console', 'tests'], 'bottom')), L.tabs(['inspector', 'history'], 'right')), floats: [] } },
 };
 /** Fensteranordnung: Vorlagen, eigene Anordnungen, und die letzte kommt beim nächsten Öffnen wieder. */

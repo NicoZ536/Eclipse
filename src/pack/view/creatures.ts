@@ -1,6 +1,7 @@
 import type { Applier } from '../section';
 import { type CreaturesData, shape } from '../shape/creatures';
+import { lender, type OwnModel } from './forge/models';
 import { earsOf } from './scripts';
 
-/** Ansagen aus den Abläufen eigener Gegner */
-export default { shape, view: true, mount: (host) => ({ set(data) { earsOf(host).use('creatures', [...Object.values(data.made), ...Object.values(data.changed)].some((c) => c.flow)); } }) } satisfies Applier<CreaturesData>;
+/** Ansagen aus den Abläufen eigener Gegner, dazu ihre eigenen Modelle */
+export default { shape, view: true, mount(host) { const lend = lender(host, 'figures'); return { set(data) { const all = [...Object.entries(data.made), ...Object.entries(data.changed)]; earsOf(host).use('creatures', all.some(([, c]) => c.flow)); lend(new Map(all.flatMap(([id, c]): [string, OwnModel][] => (c.model ? [[id, { ref: c.model, frame: c.figure }]] : [])))); } }; } } satisfies Applier<CreaturesData>;

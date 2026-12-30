@@ -47,6 +47,11 @@ export const WAYS: readonly Way[] = [
     { title: 'Folgen ansehen', text: 'Die Kampfrechnung zeigt, was die Änderung bedeutet: Wer gewinnt, und nach wie vielen Sekunden?', at: '[data-panel=balance] .ed-seg|Kampfrechnung' },
     { title: 'Zurück zum Spiel', text: 'Der Reiter „Spiel“ holt das Bild zurück. Geänderte Werte gelten dort schon.', at: '[data-tab=viewport]' }, save,
   ] },
+  { id: 'forge', title: 'Kampf bauen', icon: 'cut', note: 'Waffe, Fähigkeit, Gegner, Boss oder Klasse aus einer Vorlage', main: true, layout: 'forge', panel: 'forge', words: 'fähigkeit skill waffe gegenstand gegner boss klasse talent werkbank zauber', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('forge'); }, steps: [
+    { title: 'Anfang wählen', text: 'Jede Kachel legt etwas Fertiges an, das sofort spielbar ist. Oder wähle links oben eine Art und öffne etwas aus dem Spiel.', at: '[data-panel=forge]', watch: (ctx) => { const now = () => ['abilities', 'creatures', 'gear', 'classes'].map((x) => project(ctx, x)).join(), was = now(); return () => now() !== was; } },
+    { title: 'Karten ausfüllen', text: 'Jede Karte fasst zusammen, was zusammengehört. Was etwas bedeutet, steht beim Überfahren des Namens.', at: '[data-panel=forge] .fg-body' },
+    { title: 'Ausprobieren', text: 'Stellt es in eine Arena im Spielbild. Änderst du danach etwas, läuft es gleich noch einmal.', at: '[data-panel=forge] .fg-acts .primary' }, save,
+  ] },
   { id: 'bug', title: 'Fehler nachstellen', icon: 'warn', note: 'Letzte Sekunden sichern und genau so noch einmal ansehen', main: true, layout: 'analyse', panel: 'recorder', words: 'bug aufnehmen aufzeichnung replay test', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('recorder'); }, steps: [
     { ...play, title: 'Spielen', text: 'Spiele, bis der Fehler auftritt. Die letzten Sekunden laufen immer mit, du musst nichts einschalten.' },
     { title: 'Fehler melden', text: 'Sobald etwas nicht stimmt: Klicke hier. Eingaben, Bild und Meldungen sind dann gesichert.', at: '[data-panel=recorder] .ed-btn|Das war ein Fehler', keys: 'Strg+Umschalt+B', watch: () => { const n = () => document.querySelectorAll('[data-panel=recorder] .rc-pick option').length, was = n(); return () => n() > was; } },
