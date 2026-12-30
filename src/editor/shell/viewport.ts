@@ -7,6 +7,7 @@ import { button, clear, h, iconButton } from '../ui/dom';
 import { numberInput, selectInput } from '../ui/controls';
 
 /** Bildgrößen zum Prüfen der Oberfläche; `null` = so groß wie das Fenster */
+/** Schmaler und hochkant hielte das Spiel an und bäte, das Fenster breiter zu ziehen. Der Editor verkleinert dann lieber das Bild. */ const NARROW = 500;
 export const SIZES: Record<string, { label: string; w: number; h: number } | null> = { frei: null, iphone: { label: 'iPhone 15 Pro quer', w: 852, h: 393 }, ipad: { label: 'iPad quer', w: 1180, h: 820 }, small: { label: 'Kleines Telefon quer', w: 667, h: 375 }, large: { label: 'Großes Telefon quer', w: 932, h: 430 }, laptopS: { label: '1366 × 768', w: 1366, h: 768 }, laptop: { label: '1440 × 900', w: 1440, h: 900 }, hd: { label: '1920 × 1080', w: 1920, h: 1080 }, wide: { label: '2560 × 1080', w: 2560, h: 1080 } };
 
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
@@ -28,7 +29,7 @@ export class Viewport {
   private show(on: boolean) { const s = this.stage; s.style.visibility = 'visible'; s.style.opacity = on ? '1' : '0'; s.style.pointerEvents = on ? '' : 'none'; s.inert = !on; s.classList.toggle('away', !on); }
   /** Legt den Rahmen genau über seinen Platz und verkleinert feste Bildgrößen auf das, was hineinpasst. */
   fit() {
-    const p = this.place; if (!p?.isConnected) return; const r = p.getBoundingClientRect(), s = SIZES[this.size] ?? null, w = s?.w ?? Math.max(1, Math.round(r.width)), hh = s?.h ?? Math.max(1, Math.round(r.height)); this.zoom = s ? Math.min(1, r.width / w, r.height / hh) : 1; const f = this.ctx.game.frame.style;
+    const p = this.place; if (!p?.isConnected) return; const own = p.getBoundingClientRect(), seen = p.closest('.ed-body')?.getBoundingClientRect() ?? own, /* nie über das Nachbarfenster hinaus */ r = { left: own.left, top: own.top, width: Math.max(0, Math.min(own.right, seen.right) - own.left), height: Math.max(0, Math.min(own.bottom, seen.bottom) - own.top) }, s = SIZES[this.size] ?? null, slim = !s && r.width > 0 && r.width < NARROW && r.height > r.width ? r.width / NARROW : 1, w = s?.w ?? Math.max(1, Math.round(r.width / slim)), hh = s?.h ?? Math.max(1, Math.round(r.height / slim)); this.zoom = s ? Math.min(1, r.width / w, r.height / hh) : slim; const f = this.ctx.game.frame.style;
     Object.assign(this.stage.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: this.ctx.dock.floating('viewport') ? '30' : '1' }); f.width = `${w}px`; f.height = `${hh}px`; f.transform = `translate(${Math.max(0, (r.width - w * this.zoom) / 2)}px, ${Math.max(0, (r.height - hh * this.zoom) / 2)}px) scale(${this.zoom})`;
   }
 
