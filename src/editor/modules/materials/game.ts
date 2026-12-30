@@ -73,7 +73,7 @@ export default (kit: Kit): MaterialsPart => {
           scene.add(m); try { masked(scene, (x) => x === m, () => g.render(scene, cam)); } finally { scene.remove(m); }
         } else {
           const cam = (camera as T.PerspectiveCamera).clone(), size = kit.view.size, mine = new Set(l.flatMap((x) => x.meshes)); let cx = size.w / 2, cy = size.h / 2, w = size.w; const zoom = 0.34;
-          if (spot?.key === key) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else { const b = key.startsWith('figur.') ? bodyOf(s.meshes[0]!) : null; if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; } }
+          if (spot?.key === key) { cx = spot.x; cy = spot.y; w = size.w * zoom; } else { const b = (s.meshes[0] as T.SkinnedMesh).isSkinnedMesh ? bodyOf(s.meshes[0]!) : null; if (b) { const c = b.center, dir = cam.getWorldDirection(new THREE.Vector3()); cam.position.copy(c).addScaledVector(dir, -5 * b.radius); cam.fov = 24; cam.aspect = o.w / o.h; cam.clearViewOffset(); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); w = 0; } }
           if (w) { const h = (w * o.h) / o.w; cam.aspect = size.w / size.h; cam.setViewOffset(size.w, size.h, cx - w / 2, cy - h / 2, w, h); } masked(scene, (x) => mine.has(x), () => g.render(scene, cam));
         }
         const p = picture(rt); return o.shape === 'sphere' && !p.data.some((v, i) => i % 4 === 3 && v > 0) ? null : p; // Gras zieht sich zur Wurzel zusammen: keine Kugel

@@ -35,12 +35,12 @@ export default {
   shape,
   mount(host: ViewHost): MaterialsApplied {
     const inside = host.render as unknown as Inside; let data: Readonly<MaterialsData> = shape.empty(), idle = true, bypass = false;
-    const names = new WeakMap<THREE.Material, MatName>(), patches = new Map<THREE.Material, Patch>(), faults = new Map<string, ShaderFault[]>(), checked = new Map<string, boolean>(), misfits = new Map<string, string>(), trials = new Map<string, ShaderText>();
+    const names = new WeakMap<THREE.Material, MatName & { /** Name, aus dem er entstand; Überblendnetze wechseln die Figur */ raw?: string }>(), patches = new Map<THREE.Material, Patch>(), faults = new Map<string, ShaderFault[]>(), checked = new Map<string, boolean>(), misfits = new Map<string, string>(), trials = new Map<string, ShaderText>();
     const own = new Map<THREE.Material, THREE.Material>(), ownBy = new Map<string, Map<THREE.Material, THREE.Material>>(), swapped = new Map<THREE.Mesh, { game: THREE.Material; ours: THREE.Material }>();
     const inverse = new THREE.Matrix4(), size = new THREE.Vector2(), images = new Map<string, THREE.Texture | null>(), alike = new Map<string, THREE.Texture>();
     const place = () => host.app.session?.map?.regionId ?? 'menue', view = () => (inside.back ? { scene: inside.back.scene, camera: inside.back.camera } : { scene: inside.scene, camera: inside.rig.cam });
     const label = (id: string): string | undefined => { const r = host.registry; return r.Enemies.find(id)?.name ?? r.Classes.find(id)?.name ?? r.Companions.find(id)?.name ?? r.Summons.find(id)?.name; };
-    const name = (m: THREE.Material): MatName => { let n = names.get(m); if (!n) names.set(m, (n = nameOf(m, label))); return n; };
+    const name = (m: THREE.Material): MatName => { let n = names.get(m); if (!n || (n.raw !== undefined && n.raw !== m.name)) names.set(m, (n = { ...nameOf(m, label), raw: m.name })); return n; };
     const patch = (m: THREE.Material): Patch => { let p = patches.get(m); if (!p) { p = new Patch(m); patches.set(m, p); m.addEventListener('dispose', () => { patches.delete(m); dressed.delete(m); if (origin.get(name(m).key) === m) origin.delete(name(m).key); }); } return p; };
 
     // ---- Texturen
@@ -83,7 +83,7 @@ export default {
       if (live) for (const [key, l] of [...all]) if (data.swaps[key]) for (const s of l) { const to = goal(key, s.material); if (!to) continue; const miss = lacks(s.meshes[0]!, to); if (miss.length) { misfits.set(key, miss.join(', ')); continue; } misfits.delete(key); for (const mesh of s.meshes) { if (Array.isArray(mesh.material) || swapped.get(mesh)?.ours === mesh.material) continue; swapped.set(mesh, { game: mesh.material, ours: to }); mesh.material = to; stock = null; } }
       inverse.multiplyMatrices((camera as THREE.PerspectiveCamera).projectionMatrix, camera.matrixWorldInverse).invert(); const rt = inside.post?.target; if (rt) size.set(rt.width, rt.height); else gl.getDrawingBufferSize(size);
       const scope = { gl, texture, inverse, size }; for (const [key, l] of seen()) { const e = live ? editFor(data, key) : null; for (const s of l) {
-        const had = patches.get(s.material), trial = trials.size > 0 && [...trials.keys()].some((k) => k.startsWith(`${key}/`)); if (!e && !trial) { if (had && dressed.delete(s.material)) had.release(gl); continue; } const p = patch(s.material), text = shaderFor(key, e ?? {}, s.material, s.meshes[0]!), stamp = `${version}/${text ? sum(text.vertex + text.fragment) : ''}`; if (dressed.get(s.material) !== stamp) { dressed.set(s.material, stamp); p.set(e ?? {}, text, gl); } p.frame(scope); } }
+        const had = patches.get(s.material), trial = trials.size > 0 && [...trials.keys()].some((k) => k.startsWith(`${key}/`)); if (!e && !trial) { if (had && dressed.delete(s.material)) had.release(gl); continue; } const p = patch(s.material), text = shaderFor(key, e ?? {}, s.material, s.meshes[0]!), stamp = `${key}/${version}/${text ? sum(text.vertex + text.fragment) : ''}`; if (dressed.get(s.material) !== stamp) { dressed.set(s.material, stamp); p.set(e ?? {}, text, gl); } p.frame(scope); } }
       style(live); stock = null; pass = false; };
 
     // ---- Bildstil
