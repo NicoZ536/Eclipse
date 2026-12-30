@@ -388,6 +388,8 @@ export type SimEvent =
   | { type: 'denied'; playerId: number; reason: 'cooldown' | 'energy' | 'stamina' | 'range' | 'none' }
   /** Am Feuer gewählt: Anfangsfilm noch einmal ansehen oder die erste Mission noch einmal gehen */
   | { type: 'scene'; playerId: number; scene: 'film' | 'prolog' }
+  /** Ansage eines Skripts an Klang und Bild (src/pack/view/scripts): name = Klang, Stück oder Film, v = Pegel in dB oder Dauer in s */
+  | { type: 'script'; what: 'sound' | 'music' | 'camera' | 'film'; name: string; x?: number; z?: number; v?: number }
   | { type: 'runEnd'; victory: boolean };
 
 /** Zuverlässig übertragene Spielerbefehle (nicht pro Tick). */
