@@ -29,5 +29,5 @@ const hooked = new WeakSet<World>();
 /** Hängt die Werkbank an eine Welt, sobald es etwas zu tun gibt. */
 export function attend(w: World): void {
   if (hooked.has(w) || (!flows.size && !TICKS.size)) return; hooked.add(w); const step = w.step.bind(w);
-  w.step = (dt = 1 / 60) => { step(dt); for (const s of flows.values()) resumeFlow(w, s, dt); for (const f of TICKS.values()) f(w, dt); };
+  w.step = (dt = 1 / 60) => { step(dt); for (const s of flows.values()) resumeFlow(w, s, dt); for (const f of TICKS.values()) f(w, dt); for (const a of w.state.actors) if (a.mem.expires && !a.dead && w.state.time >= a.mem.expires) { a.dead = true; a.deadT = 0; a.action = null; w.emit({ type: 'fx', fx: 'summon_fade', x: a.x, z: a.z, r: 1, element: 'shadow' }); } };
 }

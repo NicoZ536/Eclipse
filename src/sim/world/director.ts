@@ -171,7 +171,7 @@ function updateBoss(w: World, dt: number) {
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
   if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }
 }
-function say(w: World, b: Actor, when: BossMoment, delay: number) { const l = bossLine(w, b.boss!.id, when); if (l) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text: l.text, tone: l.tone, voice: b.boss!.id }); }
+function say(w: World, b: Actor, when: BossMoment, delay: number) { if (b.mem.ownLines) return; const l = bossLine(w, b.boss!.id, when); if (l) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text: l.text, tone: l.tone, voice: b.boss!.id }); }
 function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const def = Enemies.get(e.defId).boss!, room = bossRoom(w), x = room?.x ?? e.x, z = room?.z ?? e.z, s = w.state;
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
