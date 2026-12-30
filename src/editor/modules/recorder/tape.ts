@@ -95,7 +95,7 @@ export class Tape {
   }
   static fromFile(raw: unknown): Tape {
     const f = raw as Partial<TapeFile> | null, bad = (why: string): never => { throw new Error(`Diese Aufzeichnung ist unbrauchbar: ${why}`); };
-    if (!f || f.app !== 'eclipse-recording') return bad('Sie stammt nicht aus dem Recorder.'); if (f.format !== 1) return bad('Sie kommt aus einer neueren Fassung.');
+    if (!f || f.app !== 'eclipse-recording') return bad('Sie stammt nicht aus diesem Editor.'); if (f.format !== 1) return bad('Sie kommt aus einer neueren Fassung.');
     if (!f.origin?.start || !f.origin.spec || !Array.isArray(f.inputs) || typeof f.prints !== 'string' || !Number.isInteger(f.ticks) || f.ticks! < 0 || f.ticks! > LONGEST) return bad('Es fehlen Angaben.');
     const t = new Tape(f.origin, f.made ?? { build: '', browser: '', screen: '', gpu: '', at: 0 }); t.room(f.ticks!); let n = 0;
     for (const r of f.inputs) { if (!Array.isArray(r) || r.length !== 7 || !r.every((v) => typeof v === 'number' && Number.isFinite(v))) return bad('Eine Eingabe ist beschädigt.'); for (let i = 0; i < r[0]! && n < f.ticks!; i++, n++) { t.move.set([r[1]!, r[2]!, r[3]!, r[4]!], n * 4); t.keys.set([r[5]!, r[6]!], n * 2); } }

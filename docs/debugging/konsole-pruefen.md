@@ -1,4 +1,4 @@
-# Konsole, Recorder, Wächter und Prüfungen (Paket E8)
+# Konsole, Aufzeichnung, Wächter und Prüfungen (Paket E8)
 
 Quelltext: `src/editor/modules/{console,recorder,tests}`. Alle Fenster stehen unter **Fenster → Untersuchen** und im Menü **Untersuchen**, die Vorlage **Anordnung → Untersuchen** ordnet sie passend an. Kein Projektabschnitt: Nichts davon gelangt ins Inhaltspaket oder ins Spiel der Spieler.
 
@@ -19,14 +19,14 @@ Ausgeführt wird ausschließlich, was im Befehlsregister steht (`ctx.commands`).
 
 Eigene Befehle: `scene.info/find/count/title`, `game.info/wait/endRun`, `object.get/set/fields` (jedes Feld des Inspektors), `debug.snapshot/snapshots/diff`, `animation.play/pause/resume/stop`, `player.*`, `entity.*`. Meldet ein anderes Modul denselben Namen an, gilt dessen Fassung (`console/commands.ts`, `spareCommands`).
 
-## Recorder (`recorder`)
+## Aufzeichnung (`recorder`)
 
 - **Rückschau:** Jede Szene wird vom ersten Schritt an mitgeschrieben. Einzelheiten bleiben für die letzten Sekunden (einstellbar, Vorgabe 30), Eingaben für die ganze Szene, denn nur so lässt sie sich wiederholen.
 - **Aufnehmen** (Strg+Umschalt+E) behält alle Einzelheiten. **Das war ein Fehler** (Strg+Umschalt+B) sichert die letzten Sekunden samt Bild, Gerät, Fassung und Meldungen. Bei Abstürzen und schweren Funden der Wächter geschieht das von selbst, höchstens zwölfmal je Sitzung.
-- **Zeitleiste:** neun Spuren (Eingaben, Bewegung, Kollisionen, Auslöser, Animationen, KI, Geschehen, Werte, Fehler). Klick wählt einen Zeitpunkt, Rad vergrößert, Doppelklick zeigt alles. Der aufgezeichnete Stand erscheint sofort als Ringe im Bild und als kleine Karte. „Werte beobachten“ im Menü nimmt weitere Werte auf, etwa `run.quest.done`.
+- **Zeitleiste:** neun Spuren (Eingaben, Bewegung, Kollisionen, Auslöser, Animationen, KI, Geschehen, Werte, Fehler). Es ist die gemeinsame Zeitleiste aus E2: Klick wählt einen Zeitpunkt, Strg und Rad vergrößern, Taste A zeigt alles, das Auge blendet eine Spur ein oder aus. Der aufgezeichnete Stand erscheint sofort als Ringe im Bild und als kleine Karte. „Werte beobachten“ im Menü nimmt weitere Werte auf, etwa `run.quest.done`.
 - **Im Spiel abspielen** beginnt dieselbe Szene neu und spielt die Eingaben Schritt für Schritt ein. **Hierher springen** rechnet ohne Bild bis zur Marke. **Ab hier selbst spielen** gibt dir die Steuerung.
 - **Abweichung:** Nach jedem Schritt wird eine Quersumme der Welt verglichen. Der erste ungleiche Schritt steht mit Bereich (Zufall, Spieler, andere Figuren, Geschosse, Objekte) und betroffener Figur im Fenster.
-- **Weitergeben:** als Datei oder als Fehlerbericht. Der Bericht ist eine einzige HTML-Seite, im Browser lesbar und im Recorder wieder ladbar.
+- **Weitergeben:** als Datei oder als Fehlerbericht. Der Bericht ist eine einzige HTML-Seite, im Browser lesbar und im selben Fenster wieder ladbar.
 
 ## Wächter (`recorder.guards`)
 
@@ -36,7 +36,7 @@ Neun Regeln laufen im Spiel mit: ungültige Zahlen, Figur außerhalb der Karte, 
 
 - **Prüfungen:** 13 mitgelieferte (Erscheinen, Kollision, Bewegung, Weg, Animation, KI, Kampf, ganzer Auftrag, Boss, Oberfläche, Bild, Leistung, Mehrspieler) und eigene aus Bausteinen mit Formular. Bausteine lassen sich ziehen, überspringen, verdoppeln; alles ist rückgängig machbar. Mitgelieferte werden als eigene Kopie angepasst.
 - **Ausführen:** einzeln, angehakt, als Gruppe, alle oder zehnmal hintereinander; so schnell wie möglich oder in Echtzeit. Der **Schrittbetrieb** hält vor jedem Baustein an (Umschalt+F7 geht weiter).
-- **Aufnahme als Prüfung:** Aufnahmezeichen drücken, spielen, noch einmal drücken. Aus jeder Aufzeichnung wird im Menü des Recorders mit einem Klick eine Prüfung.
+- **Aufnahme als Prüfung:** Aufnahmezeichen drücken, spielen, noch einmal drücken. Aus jeder Aufzeichnung wird im Menü der Aufzeichnung mit einem Klick eine Prüfung.
 - **Belastung:** viele Startwerte ohne Bild, gespielt vom selben Bot wie in `tests/world.bot.ts`. Jeder Lauf lässt sich danach im Spiel ansehen, kurz vor seinem Ende öffnen oder als Prüfung sichern.
 - **Berichte:** Jeder Lauf legt einen ab. Zwei lassen sich vergleichen (neu gescheitert, behoben, langsamer), jeder lässt sich als Seite sichern. Ein Fehlschlag bringt seine Aufzeichnung mit.
 
