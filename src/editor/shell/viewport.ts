@@ -20,14 +20,14 @@ export const SIZES: Record<string, { label: string; w: number; h: number } | nul
 /** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1;
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
 export class Viewport {
-  /** Führung der Kamera, gleich ob Szene, Bühne oder Film im Bild steht */ readonly nav: Navigator; /** Menü „Mehr“ der Kameraleiste */ readonly menu: () => MenuItem[]; private strip: { el: HTMLElement; draw(): void };
+  /** Führung der Kamera, gleich ob Szene, Bühne oder Film im Bild steht */ readonly nav: Navigator; /** Menü „Mehr“ der Kameraleiste */ readonly menu: () => MenuItem[]; private hush: () => void; private strip: { el: HTMLElement; draw(): void };
   /** Leertaste im Bild: gehalten und gezogen schiebt sie; nur getippt gilt sie wie sonst */ private space: { e: KeyboardEvent; used: boolean } | null = null;
   size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; /** Dieses Ziehen verschiebt oder dreht das Bild */ pan: boolean; turn: boolean; last: ViewPointer | null; x: number; y: number; moved: boolean; /** Zeiger, wie ihn das Werkzeug sieht: beginnt genau am Griff und läuft mit Alt zehnmal feiner */ at: { x: number; y: number }; keys: Set<string> } = { tool: null, button: -1, pan: false, turn: false, last: null, x: 0, y: 0, moved: false, at: { x: 0, y: 0 }, keys: new Set() }; private zoom = 1; private wasFree = false;
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
   /** Objekt, das ein Treffer im Bild meint; setzt der Szenen-Editor */ stands: (ref: string) => string = (ref) => ref;
   constructor(private ctx: Ctx) {
     const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage);
-    const eye = new GameEye(ctx, () => this.focus()), layer = navigation(this.stage, eye, { key: (id) => { const c = ctx.commands.get(id), k = c && ctx.keys.of(c); return k ? chordText(k) : 'ohne Taste'; }, ask: (value) => ctx.dialogs.prompt({ title: 'Ansicht merken', label: 'Name', value, ok: 'Merken' }), settings: () => void this.settings() }); this.nav = layer.nav; this.menu = layer.menu;
+    const eye = new GameEye(ctx, () => this.focus()), layer = navigation(this.stage, eye, { key: (id) => { const c = ctx.commands.get(id), k = c && ctx.keys.of(c); return k ? chordText(k) : 'ohne Taste'; }, ask: (value) => ctx.dialogs.prompt({ title: 'Ansicht merken', label: 'Name', value, ok: 'Merken' }), settings: () => void this.settings() }); this.nav = layer.nav; this.menu = layer.menu; this.hush = layer.hush;
     this.strip = gripStrip(() => { const k = game.kit; return k && game.mode === 'edit' ? k.view.grip : null; }, async (title, value) => { const t = await ctx.dialogs.prompt({ title, label: 'Wert', value: String(value).replace('.', ','), ok: 'Setzen' }), v = t ? Number(t.replace(',', '.')) : NaN; return Number.isFinite(v) ? v : null; }); this.stage.append(this.strip.el);
     game.on('frame', () => { eye.sync(); const bar = game.mode === 'edit' && !!game.kit && prefs.now.nav.bar; layer.show(bar && eye.ready); layer.draw(); if (!bar) this.nav.frame(); this.strip.draw(); });
     // Ein Film, der läuft, soll zu sehen sein: Die Leiste wartet, bis man sie sucht oder die Kamera selbst führt.
@@ -95,13 +95,13 @@ export class Viewport {
   private cursor(c: string) { const d = this.ctx.game.frame.contentDocument?.documentElement; if (d) d.style.cursor = c; }
 
   private press(k: Kit, e: PointerEvent, p: ViewPointer) {
-    const d = this.held; k.window.focus(); document.querySelectorAll('.ed-menu').forEach((m) => m.remove()); if (d.button >= 0) return; Object.assign(d, { button: p.button, x: p.x, y: p.y, moved: false, tool: null, last: p, at: { x: p.x, y: p.y } }); try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* Zeiger schon fort */ }
+    const d = this.held; k.window.focus(); this.hush(); document.querySelectorAll('.ed-menu').forEach((m) => m.remove()); if (d.button >= 0) return; Object.assign(d, { button: p.button, x: p.x, y: p.y, moved: false, tool: null, last: p, at: { x: p.x, y: p.y } }); try { (e.target as Element).setPointerCapture?.(e.pointerId); } catch { /* Zeiger schon fort */ }
     d.pan = p.button === 1 || (p.button === 0 && (!!this.space || (p.alt && p.shift))); d.turn = p.button === 0 && p.alt && !d.pan; if (d.pan) this.cursor('grabbing'); if (this.space && p.button === 0) this.space.used = true; if (p.button === 0 && !d.pan && !d.turn) d.tool = k.view.tools.find((t) => t.down(p)) ?? null;
   }
   private moved(k: Kit, p: ViewPointer) {
     const d = this.held, v = k.view; if (d.button < 0) { if (this.space) return; for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; d.last = p;
     /* erst ab vier sichtbaren Punkten ist es ein Ziehen; dieser Weg zählt nicht mit, damit nichts springt */ if (!d.moved) { if (Math.hypot(dx, dy) < 4 * v.unit) return; d.moved = true; d.x = p.x; d.y = p.y; return; } d.x = p.x; d.y = p.y;
-    if (d.tool) { const s = (p.alt ? FINE : 1) * (d.tool.exact ? 1 : prefs.now.nav.pull); d.at.x += dx * s; d.at.y += dy * s; d.tool.move?.(this.seen(k, p), true); return; }
+    if (d.tool) { if (d.tool.exact) Object.assign(d.at, { x: p.x, y: p.y }); else { const s = (p.alt ? FINE : 1) * prefs.now.nav.pull; d.at.x += dx * s; d.at.y += dy * s; } d.tool.move?.(this.seen(k, p), true); return; }
     if (d.pan) this.nav.pan(dx, dy); else if (d.turn) this.nav.turn(dx, dy); else if (d.button === 2) this.nav.look(dx, dy);
   }
   private lift(k: Kit, type: string, p: ViewPointer) {

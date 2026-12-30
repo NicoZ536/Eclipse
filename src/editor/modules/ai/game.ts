@@ -121,6 +121,7 @@ export default (kit: Kit): AiPart => {
 
   // ---- Werkzeuge
   const hand: ViewTool = {
+    exact: true,
     down(p: ViewPointer) { if (!tool || p.alt) return false; if (tool === 'target') { const h = view.pick(p.x, p.y); if (h?.ref.startsWith('actor:')) { hooks?.actor(Number(h.ref.slice(6)), p.shift); return true; } hooks?.done(); return true; } if (!p.ground) return false; if (tool === 'cast') { const h = view.pick(p.x, p.y), id = h?.ref.startsWith('actor:') ? Number(h.ref.slice(6)) : 0; if (id && !part.selected.includes(id)) { hooks?.actor(id, p.shift); return true; } } hooks?.ground(p.ground.x, p.ground.z, p.shift); return true; },
     move(p) { at = tool ? p.ground : null; }, up() {}, cancel() { hooks?.done(); },
   }; view.tools.unshift(hand);

@@ -8,7 +8,7 @@ export type { Point, Pose };
 /** Zeigerereignis im Bild des Spiels: Punkte, Richtung in der Welt und Stelle am Boden */
 export interface ViewPointer { x: number; y: number; button: number; buttons: number; shift: boolean; ctrl: boolean; alt: boolean; ray: THREE.Ray; ground: { x: number; z: number } | null; /** Stelle der Maus selbst, wenn `x`, `y` feiner laufen (Alt, Empfindlichkeit) */ raw?: { x: number; y: number } }
 /** Werkzeug, das den Zeiger im Bild bekommt (Anfasser, Pinsel). `down` gibt zurück, ob es das Ziehen übernimmt. */
-export interface ViewTool { down(p: ViewPointer): boolean; move?(p: ViewPointer, dragging: boolean): void; up?(p: ViewPointer): void; cancel?(): void; cursor?: string; /** folgt der Maus Punkt für Punkt (Pinsel, Gummiband): Die Empfindlichkeit gilt nicht */ exact?: boolean }
+export interface ViewTool { down(p: ViewPointer): boolean; move?(p: ViewPointer, dragging: boolean): void; up?(p: ViewPointer): void; cancel?(): void; cursor?: string; /** meint die Stelle unter der Maus selbst (Pinsel, Gummiband, Punkt am Boden): Empfindlichkeit und Alt gelten nicht */ exact?: boolean }
 export interface Hit { ref: string; /** Abstand vom Auge */ distance: number }
 
 /** Unter diesem Anteil ihrer Länge gilt eine Achse als schräg */ const FLAT = 0.66;

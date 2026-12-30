@@ -24,7 +24,7 @@ export interface GripSeat {
 }
 /** Ausgangswerte, an denen das Raster ausgerichtet wird; fehlen sie, zählt der Weg */ export interface GripBase { place?: THREE.Vector3; turn?: number; size?: { x: number; y: number; z: number } }
 
-/** Maße in Bildpunkten */ export const LONG = 86, RING = 74, QUAD: readonly [number, number] = [22, 42], BOX = 106; /** So nah an der Linie gilt der Griff als getroffen: 16 Punkte breit */ const NEAR = 8, MID = 10;
+/** Maße in Bildpunkten */ export const LONG = 86, RING = 70, QUAD: readonly [number, number] = [22, 42], BOX = 106; /** So nah an der Linie gilt der Griff als getroffen: 16 Punkte breit */ const NEAR = 8, MID = 10;
 const AXES: readonly Axis[] = ['x', 'y', 'z'], OTHER: Record<Axis, [Axis, Axis]> = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] }, RAD = Math.PI / 180;
 export const COLOR: Record<Axis | 'hot' | 'free', number> = { x: 0xf0705a, y: 0x78cf6c, z: 0x5f9cf8, hot: 0xffd35c, free: 0xf4eee2 };
 const UNIT: Record<Axis, THREE.Vector3> = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, UP = UNIT.y;

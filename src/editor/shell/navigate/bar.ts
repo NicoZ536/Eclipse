@@ -18,7 +18,7 @@ const SIDE: Record<Side, string> = { front: 'Vorn', back: 'Hinten', left: 'Links
 /** Befehl zu einer Seite; `view.back` ist schon „Zurück“ */ const CMD = (s: Side) => (s === 'back' ? 'view.behind' : `view.${s}`);
 
 /** Leiste im Bild: beschriftete Griffe zum Ziehen und Knöpfe für fertige Ansichten */
-export function navBar(nav: Navigator, o: { menu(): MenuItem[]; key(id: string): string }): { el: HTMLElement; draw(): void } {
+export function navBar(nav: Navigator, o: { menu(): MenuItem[]; key(id: string): string }): { el: HTMLElement; draw(): void; /** Hinweis weglegen: Wer schon im Bild arbeitet, braucht ihn nicht */ hush(): void } {
   const el = h('div.ed-nav', { role: 'toolbar', 'aria-label': 'Kamera' }), hint = h('div.ed-nav-hint', { hidden: true, role: 'status' }), said = h('span'); let timer = 0;
   const say = (t: string) => { said.textContent = t; hint.hidden = false; clearTimeout(timer); timer = window.setTimeout(() => { if (prefs.now.nav.hinted) hint.hidden = true; }, 2600); };
   const done = () => { prefs.nav({ hinted: true }); hint.hidden = true; };
@@ -34,7 +34,7 @@ export function navBar(nav: Navigator, o: { menu(): MenuItem[]; key(id: string):
     h('i'), act('pick', 'focus', 'Auswahl zeigen', `Rückt das Gewählte ins Bild (${o.key('view.focus')})`, () => nav.show('pick')), act('all', 'all', 'Alles zeigen', `Rückt alles ins Bild (${o.key('view.all')})`, () => nav.show('all')), back, h('i'), more);
   hint.append(said, h('button.ed-btn', { type: 'button', onclick: done }, 'Verstanden')); el.append(hint, row); nav.touched.add(() => { if (!prefs.now.nav.hinted) setTimeout(done, 900); });
   let was = '', told = false;
-  return { el, draw() {
+  return { el, hush() { if (told && !prefs.now.nav.hinted) done(); }, draw() {
     const hm = nav.eye.ready ? nav.eye.home : null, key = `${hm?.label}`; if (key !== was) { was = key; home.hidden = !hm; if (hm) { clear(home, icon('camera'), h('span', hm.label)); home.title = hm.title; } }
     if (!told && nav.eye.ready && !prefs.now.nav.hinted) { told = true; said.textContent = `Bild bewegen: Zieh an den Griffen. ${mac ? 'Auf dem Trackpad mit zwei Fingern streichen, spreizen zum Heranholen.' : 'Oder mittlere Maustaste ziehen, am Rad drehen, rechte Taste zum Umsehen.'}`; hint.hidden = false; }
   } };
