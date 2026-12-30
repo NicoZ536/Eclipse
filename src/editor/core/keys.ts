@@ -15,7 +15,14 @@ export class Keys {
   /** eigene Belegung: Befehl → Kürzel, leer = keines */ custom: Record<string, string> = {}; /** bekommt das Spiel gerade die Tasten? */ playing: () => boolean = () => false;
   constructor(private commands: Commands, private failed: (e: unknown) => void) {}
   of(c: Command): string { return this.custom[c.id] ?? c.key ?? ''; }
-  /** Befehle, die sich ein Kürzel teilen */ clashes(): string[][] { const by = new Map<string, string[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k) by.set(k, [...(by.get(k) ?? []), c.id]); } return [...by.values()].filter((l) => l.length > 1); }
+  /** Befehle, die sich ein Kürzel teilen, in der Reihenfolge, in der `handle` sie fragt */
+  private groups(): Command[][] { const by = new Map<string, Command[]>(); for (const c of this.commands.all) { const k = this.of(c); if (k) by.set(k, [...(by.get(k) ?? []), c]); } return [...by.values()].filter((l) => l.length > 1); }
+  /** Steht vor `l[i]` ein Befehl, der immer möglich ist, kommt `l[i]` nie an die Reihe. */
+  private dead(l: Command[]): boolean { return l.some((c, i) => l.slice(0, i).some((x) => !x.when && (x.always || !c.always))); }
+  /** Echte Doppelbelegungen: Ein Befehl ist mit seiner Taste nie zu erreichen, oder der Benutzer hat eine vergebene Taste gewählt. */
+  clashes(): string[][] { return this.groups().filter((l) => this.dead(l) || l.some((c) => this.custom[c.id])).map((l) => l.map((c) => c.id)); }
+  /** Gewollt geteilt: Je nach Fenster und Auswahl tut die Taste etwas anderes. */
+  shared(): string[][] { const real = new Set(this.clashes().map((l) => l[0])); return this.groups().map((l) => l.map((c) => c.id)).filter((l) => !real.has(l[0]!)); }
   handle = (e: KeyboardEvent): boolean => {
     const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); if (plain && typing(e.target)) return false;
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
