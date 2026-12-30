@@ -24,6 +24,8 @@ export const spec = (regionId: MapSpec['regionId'], seed: number): MapSpec => ({
 /** Karten für den Vergleich: die Zuflucht und jedes Gebiet mit einem Startwert */ const SPECS = [spec('hub', 7), ...EXPEDITION_REGIONS.map((r) => spec(r, 5))];
 const print = (m: LevelMap) => JSON.stringify(m, (_k, v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString('base64') : v));
 
+/** Karten des unveränderten Spiels, einmal gerechnet */ let plain: string[] | null = null;
+
 export interface Probe { findings: Finding[]; maps: string[] }
 /** Wendet die Regeln an, vergleicht Karten mit dem unveränderten Spiel und nimmt alles wieder zurück. */
 export function probe(p: ReadProject): Probe {
@@ -32,10 +34,10 @@ export function probe(p: ReadProject): Probe {
   // Erst alle prüfen: `verify` soll die ursprünglichen Register sehen, nicht die schon veränderten.
   for (const s of sim) { try { findings.push(...(appliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ ...f, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } }
   // Mit kaputten Verweisen sagen Karten nichts aus: gleich melden, statt lange zu rechnen.
-  if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const before = SPECS.map((s) => print(makeLevel(s)));
+  if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const before = (plain ??= SPECS.map((s) => print(makeLevel(s))));
   const pack = fill<SimHost>(host, sim.map((s) => [appliers.get(s.id)!, s.data] as const), blame); setTouch((map, sp) => pack.map(map, sp));
   try {
-    SPECS.forEach((s, i) => { let one: string, map: LevelMap; try { map = makeLevel(s); one = print(map); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); return; } if (one !== print(makeLevel(s))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId);
+    SPECS.forEach((s, i) => { let one: string, map: LevelMap; try { map = makeLevel(s); one = print(map); } catch (e) { findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ entsteht nicht mehr: ${e instanceof Error ? e.message : e}` }); return; } /* unverändert heißt schon zweimal gleich gerechnet */ if (one !== before[i] && one !== print(makeLevel(s))) findings.push({ level: 'error', text: `Die Karte „${s.regionId}“ kommt jedes Mal anders heraus. Gruppen liefen auseinander.` }); if (one !== before[i]) maps.push(s.regionId);
       try { const w = new World(s, map); pack.enter(w); pack.enter(null); for (let n = 0; n < 30; n++) w.step(); } catch (e) { findings.push({ level: 'error', text: `Im Gebiet „${s.regionId}“ hält die Welt an: ${e instanceof Error ? e.message : e}` }); } });
   } finally { setTouch(null); for (const s of sim) pack.set(s.id, appliers.get(s.id)!.shape.empty()); }
   return { findings, maps };

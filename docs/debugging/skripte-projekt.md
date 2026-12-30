@@ -4,9 +4,9 @@
 
 | Fenster | Wozu | Öffnen |
 |---|---|---|
-| Visual Scripting (`scripting`) | Verhalten aus Bausteinen zusammenstecken, im laufenden Spiel prüfen | Fenster → Verhalten, `script.new` |
+| Visuelle Skripte (`scripting`) | Verhalten aus Bausteinen zusammenstecken, im laufenden Spiel prüfen | Fenster → Verhalten, `script.new` |
 | Balancing (`balance`) | jede Zahl des Spiels als Tabelle, dazu echte Kampfrechnungen | Fenster → Daten, `balance.show` |
-| Project Settings (`settings`) | Name, Startszene, Änderungen, Stände, Vergleich, Tasten, Vorlieben, Ablage, Prüfbericht | Strg+, |
+| Projekt (`settings`) | Name, Startszene, Änderungen, Stände, Vergleich, Tasten, Vorlieben, Ablage, Prüfbericht | Strg+, |
 | Abhängigkeiten (`dependencies`) | wer benutzt was, kaputte Verweise | Fenster → Projekt, `dependencies.show` |
 | Suche | Befehle, Fenster, Objekte, Gegner, Fähigkeiten, Gegenstände, Aufträge, Klänge, Modelle, Dokumente | Strg+P |
 
@@ -31,7 +31,7 @@ Der Inhalt ersetzt den bisher eingespielten vollständig. Ein neues Projekt begi
 ## Aufbau
 
 - `src/pack/live.ts`, `liveView.ts`, `content/*`: Anwendung im echten Spiel. `rules.ts` (Regeln) laden Spiel, Spielserver und dessen Helfer, `maps.ts` der Kartenhelfer des Browsers, `view.ts` nur das Bild. Ohne Inhalt sind diese Dateien leer. `sum.ts` ist die Prüfsumme der Regeln: Sie geht im Gruß an den Spielserver mit; wer eine andere hat, gilt als veraltet und spielt nicht mit.
-- `tools/einspielen.mjs`, `tools/einspielen/{plan,probe}.ts`: lesen, prüfen (`Shape.check`, `Applier.verify`, Größen), Probekarten rechnen, schreiben. Dateien aus dem Abschnitt `assets` landen unter `public/inhalt/`.
+- `tools/einspielen.mjs` (Aufruf), `tools/einspielen/{run,plan,probe}.ts`: lesen, prüfen (`Shape.check`, `Applier.verify`, Größen), Probekarten rechnen, schreiben. Dateien aus dem Abschnitt `assets` landen unter `public/inhalt/`.
 - `src/pack/scripting/nodes.ts`: die eine Anmeldestelle für Bausteinarten. `run.ts` führt sie aus (höchstens 3000 Bausteine je Schritt, Zustand in `w.mem`, Zufall aus dem Weltzufall), `refs.ts` findet Objekte und Orte. Kein `eval`.
 - `src/pack/sim/balance.ts`: `balanceTables` meldet jede Zahlentabelle an, `boundsOf` hält Grenzen.
 - `src/editor/ui/graph.ts` (Knotenfläche) und `ui/picker.ts` (Auswahl mit Suche) sind gemeinsame Bausteine.
