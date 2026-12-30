@@ -20,7 +20,7 @@ const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite
 const CSS = `
 .bp-hud{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:inherit;color:#f4efe2}
 .bp-at{position:absolute;display:flex;flex-direction:column;gap:6px;max-width:min(46vw,420px)}
-.bp-top{top:max(74px,9vh);left:50%;transform:translateX(-50%);align-items:center}.bp-left{top:max(150px,22vh);left:max(18px,env(safe-area-inset-left))}.bp-right{top:max(210px,30vh);right:max(18px,env(safe-area-inset-right));align-items:flex-end}
+.bp-top{top:calc(var(--st, 0px) + 9.4rem);left:50%;transform:translateX(-50%);align-items:center}.bp-left{top:max(150px,22vh);left:max(18px,env(safe-area-inset-left))}.bp-right{top:max(210px,30vh);right:max(18px,env(safe-area-inset-right));align-items:flex-end}
 .bp-middle{top:38%;left:50%;transform:translate(-50%,-50%);align-items:center}.bp-bottom{bottom:max(150px,20vh);left:50%;transform:translateX(-50%);align-items:center}.bp-corner{bottom:max(150px,20vh);left:max(18px,env(safe-area-inset-left))}
 .bp-item{padding:4px 12px;border-radius:5px;background:#14121acc;border:1px solid #d9b36a55;font-size:clamp(14px,1.05vw,18px);line-height:1.3;text-shadow:0 1px 2px #000}.bp-item b{font-weight:700;font-variant-numeric:tabular-nums}
 .bp-bar{min-width:190px}.bp-bar i{display:block;height:9px;margin:3px 0 2px;border-radius:3px;background:#0008;border:1px solid #0009;overflow:hidden}.bp-bar i::before{content:'';display:block;height:100%;width:calc(var(--k)*100%);background:var(--c);transition:width .25s}
@@ -65,7 +65,7 @@ export function stageView(host: ViewHost, play: (name: string, db: number, at?: 
   const clear = () => { lamps.clear(); hums.clear(); hud?.remove(); hud = null; items.clear(); fade?.remove(); fade = null; title?.remove(); title = null; wish = null; clearSky(); Object.assign(lens, { k: 1, w: 0, actor: undefined }); Object.assign(lens.to, { k: 1, w: 0 }); };
   return {
     clear, dispose() { clear(); sheet?.remove(); sheet = null; },
-    hear(e) {
+    hear(e) { if (e.what === 'reset') { clear(); return; }
       const d = e.data; switch (e.what) {
         case 'light': if (d) lamps.set(e.name, { x: num(e.x, 0), z: num(e.z, 0), y: num(d.y, 1.8), color: hue(d.color, '#ffcf80'), power: num(d.power, 12), r: num(d.r, 8), flicker: d.flicker === true, ...(e.actorId === undefined ? {} : { actor: e.actorId }) }); else lamps.delete(e.name); return;
         case 'loop': if (d) hums.set(e.name, { ...(e.x === undefined ? {} : { x: e.x, z: e.z! }), sound: str(d.sound), db: num(d.db, 0), gap: Math.max(0.2, num(d.gap, 2)), t: 0 }); else hums.delete(e.name); return;

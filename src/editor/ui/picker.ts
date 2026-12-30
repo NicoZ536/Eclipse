@@ -4,15 +4,21 @@ import { clear, h } from './dom';
 import { icon } from './icons';
 
 /** Eintrag einer Auswahl; `group` fasst zusammen, `words` sind weitere Suchwörter */
-export interface PickItem { value: string; label: string; group?: string; note?: string; icon?: string; color?: string; words?: string; /** steht unter der Liste, solange der Eintrag hervorgehoben ist; erste Zeile Erklärung, zweite Beispiel */ help?: string }
+export interface PickItem { value: string; label: string; group?: string; note?: string; icon?: string; color?: string; words?: string; /** Text, der nur schwach zählt */ more?: string; /** steht unter der Liste, solange der Eintrag hervorgehoben ist; erste Zeile Erklärung, zweite Beispiel */ help?: string }
 /** Treffer, beste zuerst: Alle Wörter müssen vorkommen, der Anfang zählt mehr. */
 export function matches(items: readonly PickItem[], query: string): PickItem[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean); if (!words.length) return [...items];
-  const search = (l: readonly string[], all: boolean) => items.map((it) => { const name = it.label.toLowerCase(), text = `${name} ${it.group ?? ''} ${it.note ?? ''} ${it.words ?? ''} ${it.value}`.toLowerCase(); let s = 1, met = 0; for (const w of l) { if (!text.includes(w)) { if (all) return { it, s: 0 }; continue; } met++; s += name.startsWith(w) ? 8 : name.includes(w) ? 4 : 1; } return { it, s: met ? s + met * 3 - name.length / 200 : 0 }; }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.it);
-  const exact = search(words, true); if (exact.length) return exact;
+  /* Name vor Suchwort vor Erklärung; ein Wortanfang zählt mehr als ein Stück mitten im Wort */
+  const at = (text: string, w: string, start: number, inside: number) => (text.startsWith(w) || text.includes(` ${w}`) ? start : text.includes(w) ? inside : 0);
+  const search = (l: readonly string[], all: boolean) => items.map((it) => {
+    const name = it.label.toLowerCase(), words = `${it.words ?? ''}`.toLowerCase(), rest = `${it.group ?? ''} ${it.note ?? ''} ${it.more ?? ''} ${it.value}`.toLowerCase(); let s = 1, met = 0;
+    for (const w of l) { const v = (name.startsWith(w) ? 10 : at(name, w, 7, 4)) || at(words, w, 5, 2) || (rest.includes(w) ? 1 : 0); if (v) { met++; s += v; } else if (all) return { it, s: 0 }; }
+    return { it, s: met ? s + met * 3 - name.length / 200 : 0 };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.it);
+  const exact = search(words, true); if (exact.length && (words.length === 1 || exact.some((x) => words.some((w) => x.label.toLowerCase().includes(w))))) return exact;
   /* Ganze Sätze („der Gegner soll sterben“): Füllwörter zählen nicht, gebeugte Formen finden ihren Stamm */ const core = words.filter((w) => w.length > 2 && !FILLERS.has(w)).map((w) => (w.length > 5 ? w.replace(/(?:en|er|es|em|e|n|s|t)$/, '') : w)); return core.length ? search(core, false) : [];
 }
-const FILLERS = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'und', 'oder', 'soll', 'sollen', 'wenn', 'dann', 'ich', 'mit', 'von', 'vom', 'zum', 'zur', 'auf', 'aus', 'ist', 'wird', 'werden', 'machen', 'mach', 'lass', 'lassen', 'etwas', 'bitte', 'man', 'nach', 'bei', 'für', 'mir', 'will', 'möchte', 'kann', 'sich', 'alle']);
+const FILLERS = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'und', 'oder', 'soll', 'sollen', 'wenn', 'dann', 'ich', 'mit', 'von', 'vom', 'zum', 'zur', 'auf', 'aus', 'ist', 'wird', 'werden', 'machen', 'mach', 'lass', 'lassen', 'etwas', 'bitte', 'man', 'nach', 'bei', 'für', 'mir', 'will', 'möchte', 'kann', 'sich', 'alle', 'jemand', 'dass', 'geben', 'spieler', 'dem', 'hat', 'mal']);
 let shut: (() => void) | null = null;
 /** Suchbares Auswahlfeld an einer Stelle des Bildschirms. `pick` bekommt den Wert; Escape und Klick daneben brechen ab. */
 export function openPicker(at: { x: number; y: number }, items: readonly PickItem[], pick: (value: string) => void, o: { placeholder?: string; value?: string; empty?: string } = {}): void {

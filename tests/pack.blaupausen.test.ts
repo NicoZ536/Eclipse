@@ -7,7 +7,8 @@ import type { Applier, SimHost } from '../src/pack/section';
 import { NODES } from '../src/pack/scripting/nodes';
 import { instances, signal, startOwner, stopOwner } from '../src/pack/scripting/owners';
 import { debug, stateOf } from '../src/pack/scripting/run';
-import { checkFunction, checkScript, type Script, type ScriptFn, type ScriptGraph, type ScriptNode, type ScriptsData, type ScriptValue, shape } from '../src/pack/shape/scripts';
+import { checkForeign, checkProject } from '../src/pack/scripting/links';
+import { checkFunction, checkScript, type Script, type ScriptFn, type ScriptGraph, type ScriptNode, type ScriptsData, type ScriptValue, shape, usedNodes } from '../src/pack/shape/scripts';
 import applier, { checkLinks } from '../src/pack/sim/scripts';
 import * as registry from '../src/sim/registry';
 import { npcById } from '../src/data/npcs/book';
@@ -146,4 +147,18 @@ describe('Dauerhafte Werte', () => {
     const { w } = world([s]); w.players[0]!.setup!.own = { rekord: 4 }; const e = go(w, 0.1); expect(toasts(e)).toEqual(['7']); for (const x of e) if (x.type === 'story') recordStory(p, x.flag); expect(p.story.own).toEqual({ rekord: 7 }); expect(p.story.flags).toEqual({});
     for (const f of ['x=__proto__=1', 'x=a=', 'x=a={"b":1}', `x=${'a'.repeat(99)}=1`]) recordStory(p, f); expect(p.story.own).toEqual({ rekord: 7 }); expect(cleanOwn({ a: 1, b: [], c: NaN })).toEqual({ a: 1 }); expect(cleanOwn('x')).toBeUndefined();
   });
+});
+
+describe('Verweise nach draußen', () => {
+  const fn = (id: string, nodes: object[]) => ({ id, name: id, in: [], out: [], vars: [], frames: [], wires: [], nodes: nodes.map((n, i) => ({ id: `${id}${i}`, x: 0, y: 0, ...n })) });
+  it('werden auch in Funktionen, Ästen und der Sammlung gefunden', () => {
+    const s = checkScript({ id: 's', name: 'S', nodes: [{ id: 'c', type: 'call', x: 0, y: 0, values: { fn: 'lib' } }], wires: [], functions: [fn('eigen', [{ type: 'film', values: { film: 'x_weg' } }])], trees: [{ id: 't', name: 'T', root: { id: 'r', kind: 'do', type: 'film', values: { film: 'x_ast' } } }] }), library = [fn('lib', [{ type: 'film', values: { film: 'x_lib' } }])];
+    expect(checkForeign(s, {}).map((f) => [f.graph, f.node])).toEqual([['eigen', 'eigen0'], ['t', 'r']]); expect(checkProject({ scripts: { scripts: [s], library } }).map((f) => f.text)).toContainEqual(expect.stringContaining('Sammlung: lib'));
+    expect(usedNodes(s, library as never).map((n) => n.values?.film ?? n.type)).toEqual(['call', 'x_weg', 'x_ast', 'x_lib']);
+  });
+});
+it('nach dem Wiederherstellen einer Lage zeigt das Bild wieder, was dazugehört, und die Blaupause zählt dort weiter', () => {
+  const s = script([['start'], ['ticker', { gap: 1 }], ['addvar', { name: 'n' }], ['hud_text', { name: 'zahl' }]], ['0.out>1.in', '1.out>2.in', '2.out>3.in', '2.v>3.v'], { vars: [{ name: 'n', type: 'number', value: 0 }] }), { w } = world([s]); go(w, 2.5);
+  const shown = () => Object.values(stateOf(w).stage ?? {}).map((x) => x.data?.value), before = shown(), kept = structuredClone(w.mem.skripte); go(w, 3); expect(shown()).not.toEqual(before); w.mem.skripte = kept; const said = go(w, 0.05).filter((e) => e.type === 'script');
+  expect(said.map((e) => [e.what, e.data?.value])).toEqual([['reset', undefined], ['hud', before[0]]]); const next = Number(before[0]) + 1; go(w, 1); expect(shown()).toEqual([String(next)]);
 });
