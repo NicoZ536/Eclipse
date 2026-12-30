@@ -16,5 +16,5 @@ export const CHAIN_CUES: Record<string, [say: string, hit: string]> = {
   ar_slam: ['at_lift', ''], ar_sweep: ['at_lift', 'swing_big'], ar_rings: ['at_lift', ''], ar_whirl: ['at_lift', 'mb_chain_hit'], ar_ingots: ['at_lift', 'foe_heave'], ar_tug: ['at_breath', ''],
 };
 const heard = (...fx: string[]) => [...new Set(fx.map((f) => ownName(f) ?? CHAIN_FX[f]?.[0] ?? CHAIN_LAID[f]?.[0] ?? f))];
-export const SMITH_EXTRA: Record<SmithId, string[]> = { chain_daughter: heard('chain_rattle', 'chain_yank', 'hot_chain', 'anvil_strike', 'smith_fall', 'ab_hs_charge'), chain_father: heard('chain_rattle', 'chain_yank', 'glow_plate', 'anvil_strike', 'smith_fall') };
+export const SMITH_EXTRA: Record<SmithId, string[]> = { chain_daughter: heard('chain_rattle', 'chain_yank', 'imp_fire', 'hit_metal', 'anvil_strike', 'smith_fall', 'ab_hs_charge'), chain_father: heard('chain_rattle', 'chain_yank', 'glow_plate', 'anvil_strike', 'smith_fall') };
 /** Klänge der Regel und der Aufgaben: gehören zu jedem Kampf auf der Kette */ export const CHAIN_RULE: string[] = heard('chain_rattle', 'chain_yank', 'link_break', 'bolt_loose', 'bolt_tight', 'fix_spark', 'rivet_arc', 'weld_beam', 'glow_plate', /* Ketten der Gegner */ 'mb_chain_hit');

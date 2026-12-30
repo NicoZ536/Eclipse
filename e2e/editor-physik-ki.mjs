@@ -6,7 +6,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 
 async function editor(name, seed) {
   const p = await b.newPage({ viewport: { width: +(process.env.W ?? 1366), height: +(process.env.H ?? 768) } }), fehler = new Set(); p.on('console', (m) => { if (m.type() === 'error' && !/50[24]|404/.test(m.text())) fehler.add(m.text().slice(0, 300)); }); p.on('pageerror', (e) => fehler.add((e.stack ?? e.message).slice(0, 400)));
-  await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 120000 });
+  await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 120000 });
   const js = (fn, arg) => p.evaluate(fn, arg), befehl = (z) => js((z) => window.__editor.commands.line(z), z), warte = (ms) => p.waitForTimeout(ms);
   const gut = (was, ok, wert) => { if (!ok) schlecht++; console.log(`${ok ? 'ok    ' : 'FEHLER'} ${name}: ${was}${wert === undefined ? '' : ` (${typeof wert === 'string' ? wert : JSON.stringify(wert)})`}`); }, bild = async (n) => { if (!ordner) return; await js(() => { window.__bild = true; }); await warte(900); await p.screenshot({ path: `${ordner}/${name}-${n}.png` }); await js(() => { window.__bild = false; }); };
   /** Schritte der Welt abwarten statt Sekunden: Im Prüfrechner läuft das Bild langsam */ const schritte = async (n) => { const t = await js((schnell) => { const k = window.__editor.game.kit; window.__takt = k.clock.scale; if (schnell) k.clock.scale = 6; return k.world.state.tick; }, n >= 30); await p.waitForFunction((z) => window.__editor.game.kit.world.state.tick >= z, t + n, { timeout: 60000, polling: 30 }); await js(() => { window.__editor.game.kit.clock.scale = window.__takt; }); };
@@ -31,7 +31,7 @@ async function physik() {
   // Figur setzen und im Bild anklicken
   const [id] = await befehl(`entity.spawn("lost", ${frei.x}, 0, ${frei.z})`); await befehl(`ai.pause(${id})`); await js(() => window.__editor.selection.set(null)); await schritte(50); let a = await figur(id), q = await punkt(a.x, a.z, 0.8); await p.mouse.click(q.x, q.y); await warte(150); gut('Klick im Bild wählt die Figur', (await js(() => window.__editor.selection.main)) === `actor:${id}`);
   // Halbmesser tippen, rückgängig
-  await feld('physics', 'Halbmesser', 0.9); gut('Halbmesser getippt', (await figur(id)).r === 0.9, (await figur(id)).r); await p.keyboard.press('Escape'); await p.locator('.ed-status').click({ position: { x: 5, y: 5 } }); await p.keyboard.press('Control+z'); await warte(150); gut('Strg+Z stellt ihn zurück', (await figur(id)).r === 0.45, (await figur(id)).r);
+  await feld('physics', 'Halbmesser', 0.9); gut('Halbmesser getippt', (await figur(id)).r === 0.9, (await figur(id)).r); await p.keyboard.press('Control+z'); await warte(150); gut('Strg+Z stellt ihn zurück', (await figur(id)).r === 0.45, (await figur(id)).r);
   // Anfasser ziehen
   await p.keyboard.press('Alt+k'); await warte(200); a = await figur(id); await zieh(await punkt(a.x + a.r, a.z, 0.05), await punkt(a.x + 1.2, a.z, 0.05)); const r = (await figur(id)).r; gut('Goldener Punkt ändert den Halbmesser', Math.abs(r - 1.2) < 0.12, r); await bild('anfasser'); await p.keyboard.press('Control+z'); await warte(150); gut('… und zurück', (await figur(id)).r === 0.45);
   // Stoßen durch Ziehen

@@ -84,7 +84,8 @@ Kein Projektabschnitt: Messungen ändern nichts am Spiel. Aufnahmen liegen als D
 ## Grenzen
 
 - **Grafikzeit** braucht `EXT_disjoint_timer_query_webgl2`. Meist gibt es sie in Chrome und Edge am Rechner, in Safari und Firefox nicht. Dann steht „nicht verfügbar“ mit Grund und ersatzweise die Zeit, bis die Karte mit einem Bild fertig war (auf etwa 4 ms genau).
-- **JS-Speicher** nennen nur Chrome und Edge. Der **Grafikspeicher** ist aus Maßen und Formaten errechnet; kein Browser nennt ihn.
+- **JS-Speicher** nennen nur Chrome und Edge, und er schließt Puffer ein. Teilt sich die Seite ihren Prozess mit anderen, friert der Browser den Wert für etwa 20 Minuten ein; dann steht „nicht verfügbar“ statt einer alten Zahl.
+- **Audioquellen** zählen Einzelklänge und Schleifen; Musik und Atmosphäre stehen in einer eigenen Zeile. Der **Grafikspeicher** ist aus Maßen und Formaten errechnet; kein Browser nennt ihn.
 - Stil, Layout und Malen des Browsers stehen unter „Browser, Grafikkarte, Warten“; bei langen Bildern nennt Chrome sie einzeln, dann erscheinen sie als Ursache.
 - „Wie auf dem iPhone“ stimmt für Aufrufe und Dreiecke, nicht für Zeiten.
 - Ein Stapel zeichnet viele Requisiten in einem Aufruf. Seine Grafikzeit lässt sich nicht auf einzelne Requisiten verteilen, die Dreiecke schon.
@@ -98,4 +99,4 @@ Ohne Wirkung im Spiel: `World.lap` (Marken der Abschnitte eines Simulationsschri
 
 ## Prüfen
 
-`npx vitest run tests/editor.` (Rechnung, Messstellen, Leitung, Prüfstand, Test) und, bei laufendem `npm run dev`, `node e2e/editor-messen-netz.mjs [--bilder ordner]`: bedient beide Fenster mit Maus und Tastatur, prüft die Wirkung im laufenden Spiel und jede Ansicht bei 320, 350, 600 und 950 px Breite auf Überlauf, abgeschnittene Zahlen und umbrochene Leisten. Es zeichnet ohne Grafikkarte nicht wirklich; mit `--zeichnen` schon, dann aber sehr langsam.
+`npx vitest run tests/editor.` (Rechnung, Messstellen, Leitung, Prüfstand, Test) und, bei laufendem `npm run dev`, `node e2e/editor-messen-netz.mjs [--bilder ordner]`: bedient beide Fenster mit Maus und Tastatur, prüft die Wirkung im laufenden Spiel und jede Ansicht bei 320, 350, 600 und 950 px Breite auf Überlauf, abgeschnittene Zahlen und umbrochene Leisten. Es zeichnet ohne Grafikkarte nicht wirklich; mit `--zeichnen` schon, dann aber sehr langsam. Aufrufe, Dreiecke, Bilder je Sekunde, JS-Speicher und Netzbytes vergleicht der Lauf mit einer zweiten, unabhängigen Quelle.

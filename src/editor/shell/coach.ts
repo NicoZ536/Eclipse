@@ -10,7 +10,7 @@ export interface Step {
   /** bereitet den Schritt vor: Fenster öffnen, Reiter wählen */ enter?(ctx: Ctx): unknown;
   /** Liefert die Frage „getan?“. Ist sie einmal wahr, geht es von selbst weiter. */ watch?(ctx: Ctx): () => boolean;
 }
-export interface Guide { id: string; title: string; steps: readonly Step[]; /** läuft vor dem ersten Schritt; `false` bricht ab */ begin?(ctx: Ctx): Promise<boolean | void>; /** Schrift auf dem Knopf des ersten Schritts */ go?: string }
+export interface Guide { id: string; title: string; steps: readonly Step[]; /** läuft vor dem ersten Schritt; `false` bricht ab */ begin?(ctx: Ctx): Promise<boolean | void>; }
 
 /** Führt durch eine Anleitung: ein Kärtchen erklärt, ein Rahmen zeigt die Stelle. Nichts ist gesperrt, jederzeit lässt sich weiterarbeiten oder abbrechen. */
 export class Coach {
@@ -23,7 +23,7 @@ export class Coach {
 
   private async show(n: number) {
     const g = this.guide; if (!g) return; const s = g.steps[n]!; this.at = n; this.won = 0; this.asked = null; const held = this.card.contains(document.activeElement), last = n === g.steps.length - 1;
-    const head = h('header', h('b', s.title), h('small', g.steps.length > 1 ? `${n + 1} von ${g.steps.length}` : ''), iconButton('close', 'Anleitung beenden', () => this.stop(), { cls: 'small' })), next = button(last ? 'Fertig' : n === 0 && g.go ? g.go : 'Weiter', () => { if (last) this.stop(true); else void this.show(n + 1); }, { primary: true });
+    const head = h('header', h('b', s.title), h('small', g.steps.length > 1 ? `${n + 1} von ${g.steps.length}` : ''), iconButton('close', 'Anleitung beenden', () => this.stop(), { cls: 'small' })), next = button(last ? 'Fertig' : 'Weiter', () => { if (last) this.stop(true); else void this.show(n + 1); }, { primary: true });
     head.addEventListener('pointerdown', (e) => { if (e.button || (e.target as Element).closest('button')) return; e.preventDefault(); const r = this.card.getBoundingClientRect(); drag(e, (dx, dy) => { this.moved = { x: r.left + dx, y: r.top + dy }; this.place(); }); });
     clear(this.card, head, h('p', { 'aria-live': 'polite' }, s.text), h('footer', s.keys ? h('kbd', s.keys) : null, h('span.ed-coach-ok', { hidden: true }, 'Geschafft'), h('span.ed-coach-wait.ed-dim', { hidden: true }, 'Lädt …'), h('span.ed-grow'), n === 0 ? button('Überspringen', () => this.stop()) : button('Zurück', () => void this.show(n - 1)), next)); this.card.hidden = false; this.place();
     const wait = this.card.querySelector<HTMLElement>('.ed-coach-wait')!, slow = window.setTimeout(() => { wait.hidden = false; }, 400);

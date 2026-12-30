@@ -1,3 +1,4 @@
+import { under } from './scene/worth';
 import type { Actor } from '../../contracts/sim';
 import { AFFIXES } from '../../data/affixes';
 import { DOOR, GRIT, HUNT, QUEST_GRIT } from '../../data/stages';
@@ -31,18 +32,18 @@ export function balanceTables(r: typeof registry): BalanceTable[] {
   /** Leichte Angriffe heißen nach ihrer Waffe und der Stelle in der Schlagfolge */ const blows = new Map<string, string>(); for (const c of r.Classes.all()) for (const w of c.weapons) { let id: string | undefined = w.light; for (let n = 1; id && n < 9 && !blows.has(id); n++) { blows.set(id, `${w.name}, Schlag ${n}`); id = r.Abilities.find(id)?.next; } }
   const boss = (d: { boss?: unknown; midboss?: unknown }) => !!(d.boss || d.midboss);
   return [
-    { id: 'Classes', title: 'Klassen', hint: 'Grundwerte, Zuwachs je Stufe und Attribute der vier Klassen', rows: () => of(r.Classes.all(), (d) => d.role).map((x) => ({ ...x, name: x.name.replace(/^(Der|Die|Das) /, '') })) },
+    { id: 'Classes', title: 'Klassen', hint: 'Grundwerte, Zuwachs je Level und Attribute der vier Klassen', rows: () => of(r.Classes.all(), (d) => d.role).map((x) => ({ ...x, name: x.name.replace(/^(Der|Die|Das) /, '') })) },
     { id: 'Abilities', title: 'Fähigkeiten', hint: 'Schaden, Abklingzeit, Kosten, Tempo und Reichweite jeder Fähigkeit, auch die der Gegner. Schaden ist ein Faktor auf die Kraft.', rows: () => of(r.Abilities.all(), (d) => `${d.classId ? `${CLASS[d.classId]} · ` : ''}${d.slot === 'light' ? blows.get(d.id) ?? 'Leichter Angriff' : SLOT[d.slot]}`) },
-    { id: 'Enemies', title: 'Gegner', hint: 'Grundwerte auf Stufe 1. Stufe, Schwierigkeit und Gruppengröße kommen dazu.', rows: () => of(r.Enemies.all().filter((d) => !boss(d)), (d) => ROLE[d.role]) },
-    { id: 'Bosses', title: 'Bosse', hint: 'Bosse und Zwischengegner, Grundwerte auf Stufe 1', rows: () => of(r.Enemies.all().filter(boss), (d) => d.boss?.title ?? d.midboss?.title) },
-    { id: 'Companions', title: 'Begleiter', hint: 'Werte auf Stufe 1. Je Stufe kommen 13 % Leben, Kraft und Rüstung dazu.', rows: () => of(r.Companions.all(), (d) => d.role) },
+    { id: 'Enemies', title: 'Gegner', hint: 'Grundwerte auf Level 1. Level, Schwierigkeit und Gruppengröße kommen dazu.', rows: () => of(r.Enemies.all().filter((d) => !boss(d)), (d) => ROLE[d.role]) },
+    { id: 'Bosses', title: 'Bosse', hint: 'Bosse und Zwischengegner, Grundwerte auf Level 1', rows: () => of(r.Enemies.all().filter(boss), (d) => d.boss?.title ?? d.midboss?.title) },
+    { id: 'Companions', title: 'Begleiter', hint: 'Werte auf Level 1. Je Level kommen 13 % Leben, Kraft und Rüstung dazu.', rows: () => of(r.Companions.all(), (d) => d.role) },
     { id: 'Summons', title: 'Beschworene', hint: 'Kraft ist ein Anteil an der Kraft des Beschwörers.', rows: () => of(r.Summons.all(), () => undefined) },
     { id: 'Boons', title: 'Segen', hint: 'Effektstärke vervielfacht die Wirkung auf jedem Rang. Der Beschreibungstext im Spiel nennt weiter die ursprüngliche Zahl.', rows: () => of(r.Boons.all(), (d) => RARE[d.rarity]) },
     { id: 'Talents', title: 'Talente', hint: 'Effektstärke vervielfacht die Wirkung auf jedem Rang. Der Beschreibungstext im Spiel nennt weiter die ursprüngliche Zahl.', rows: () => of(r.Talents.all(), (d) => CLASS[d.classId]) },
     { id: 'Synergies', title: 'Synergien', hint: 'Sperrzeit je Ziel', rows: () => of(r.Synergies.all(), () => undefined) },
     { id: 'Statuses', title: 'Zustände', hint: 'Stapel und Takt', rows: () => of(r.Statuses.all(), (d) => (d.good ? 'gut' : 'schlecht')) },
-    { id: 'Regions', title: 'Gebiete', hint: 'Stufe des Gebiets und wie oft welcher Gegner vorkommt', rows: () => of(r.Regions.all(), (d) => d.subtitle) },
-    { id: 'Difficulty', title: 'Schwierigkeit', hint: 'Faktoren je Grad auf Leben, Schaden und Lohn; Stufen kommen oben drauf', rows: () => record(DIFFICULTY, (id) => GRADE[id] ?? id) },
+    { id: 'Regions', title: 'Gebiete', hint: 'Level des Gebiets und wie oft welcher Gegner vorkommt', rows: () => of(r.Regions.all(), (d) => d.subtitle) },
+    { id: 'Difficulty', title: 'Schwierigkeit', hint: 'Faktoren je Grad auf Leben, Schaden und Lohn; Level kommen oben drauf', rows: () => record(DIFFICULTY, (id) => GRADE[id] ?? id) },
     { id: 'Grit', title: 'Härte späterer Gebiete', hint: 'Zuschlag der Gebiete nach der Zitadelle', rows: () => record(GRIT, place) },
     { id: 'QuestGrit', title: 'Härte der Aufträge', hint: 'Erfahrung und Leben in den Kapiteln nach dem Ende', rows: () => record(QUEST_GRIT, place) },
     { id: 'Party', title: 'Gruppengröße', hint: 'Skalierung nach der Zahl der Spieler', rows: () => record(PARTY, (id) => (id === '1' ? 'Allein' : `${id} Spieler`)) },
@@ -128,7 +129,7 @@ const applier: Applier<BalanceData, SimHost> = {
 };
 export default applier;
 
-/** Gegner, die schon da sind, bekommen die neuen Werte anteilig: Stufe, Grad und Elite bleiben eingerechnet. */
+/** Gegner, die schon da sind, bekommen die neuen Werte anteilig: Level, Grad und Elite bleiben eingerechnet. */
 function retune(w: World, before: Map<string, Record<string, number>>, after: Map<string, Record<string, number>>) {
-  for (const a of w.state.actors) { if (a.kind !== 'enemy' || a.dead) continue; const x = before.get(a.defId), y = after.get(a.defId); if (!x || !y) continue; for (const k in LIVE) if (x[k] !== y[k] && x[k]! > 0) LIVE[k]!(a, y[k]! / x[k]!); }
+  for (const a of w.state.actors) { if (a.kind !== 'enemy' || a.dead) continue; const x = before.get(a.defId), y = after.get(a.defId); if (!x || !y) continue; under(a, () => { for (const k in LIVE) if (x[k] !== y[k] && x[k]! > 0) LIVE[k]!(a, y[k]! / x[k]!); }); }
 }

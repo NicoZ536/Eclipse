@@ -1,11 +1,11 @@
 # Audio Editor und Asset Browser (Paket E5)
 
-Zwei Fenster des Debugging-Modus: **Audio** (`audio`) und **Dateien** (`assets`). Alles wirkt sofort im laufenden Spiel, ist rückgängig zu machen und landet im Projekt. Das normale Spiel merkt nichts davon.
+Zwei Fenster des Debugging-Modus: **Klang** (`audio`) und **Dateien** (`assets`). Alles wirkt sofort im laufenden Spiel, ist rückgängig zu machen und landet im Projekt. Das normale Spiel merkt nichts davon.
 
 ## Bedienung
 
 ### Audio
-Öffnen: Menü *Fenster*, Strg+P „Audio“. Der Browser gibt Ton erst nach einem Klick frei: *Ton einschalten*.
+Öffnen: Menü *Fenster*, Strg+P „Klang“. Der Browser gibt Ton erst nach einem Klick frei: *Ton einschalten*.
 
 | Reiter | Was man dort tut |
 |---|---|
@@ -86,6 +86,10 @@ Textfelder des Inspektors nehmen Verweise ohne weiteres Zutun an.
 ### Dauerhaft platzieren (E1)
 Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, item, at) => ref | null)` angemeldete Stellen, dann `ctx.scene.source('scene:')?.paste?.({ asset: item }, at)`. Antwortet niemand, steht das Objekt nur in der laufenden Welt, bis die Szene neu beginnt; der Editor sagt das dazu.
 
+Ziele heute: Zeitleisten von Film und Animation (Klang, Effekt, Requisite, Figur), Materialfenster und Flächen der Szene (Bild), Spieloberfläche im Bearbeiten-Betrieb (Bild).
+
+Lautstärke und Schleifenpunkte gelten sofort auch für Dauerklänge, die gerade laufen (`Grip.follow`). Anderer Bus und andere Aufnahme lassen sie neu beginnen.
+
 ## Grenzen
 - Im Programm gezeichnete Symbole und Texturen haben keine Datei und lassen sich hier ansehen, nicht ersetzen (Materialien und Oberfläche: E6). Im Programm gebaute Requisiten ebenso.
 - Tonhöhe wirkt bei Einzel- und Dauerklängen, nicht bei Musikstücken in Schichten.
@@ -95,5 +99,5 @@ Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, it
 
 ## Geprüft
 - `tests/pack.sounds.test.ts`, `pack.assets.test.ts`, `editor.klang.test.ts`, `editor.dateien.test.ts`, `editor.verzeichnis.test.ts`: Prüfung, Grenzen, Anwenden und Zurücknehmen, Zerlegen, Messung gegen Referenzwerte, Erkennung und Ablehnung, Umrechnung. Benennt jemand private Teile der Klangausgabe um, schlägt `pack.sounds.test.ts` an.
-- `node e2e/editor-klang-assets.mjs [teil …]` bei laufendem `npm run dev`: bedient beide Fenster mit Maus und Tastatur und misst die Wirkung im laufenden Spiel. Teile: `klang austausch pult quellen musik raum dateien modell ziehen schmal`. Je Teil rund eine Minute; `BILDER=<Ordner>` legt Bilder ab.
+- `node e2e/editor-klang-assets.mjs [teil …]` bei laufendem `npm run dev`: bedient beide Fenster mit Maus und Tastatur und misst die Wirkung im laufenden Spiel. Teile: `klang austausch schleife pult quellen musik raum dateien modell ziehen schmal`. Je Teil rund eine Minute; `BILDER=<Ordner>` legt Bilder ab.
 - `node e2e/editor-klang-assets-bau.mjs` nach `npm run build && npm run server:build`: Schrift, Bild, Klang und GLB im fertigen Bau hinter dem örtlichen Dienst, ohne Verstoß gegen dessen Inhaltsrichtlinie.
