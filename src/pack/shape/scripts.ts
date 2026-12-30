@@ -82,6 +82,14 @@ export interface Script extends ScriptGraph {
 export interface ScriptsData { scripts: Script[]; /** Bausteinsammlung: Funktionen, die in jeder Blaupause zur Wahl stehen */ library?: ScriptFn[]; structs?: Struct[]; enums?: EnumList[] }
 
 export const ownerOf = (s: Script): Owner => s.owner ?? { kind: 'level' };
+/** Ein benutzter Baustein, egal ob auf der Fläche, in einer Funktion oder an einem Ast */
+export interface Used { id: string; type: string; values?: Record<string, ScriptValue>; /** Funktion oder Baum, worin er steht; leer = Hauptablauf */ graph: string; /** Eingänge, an denen eine Leitung hängt */ wired: ReadonlySet<string> }
+const usedIn = (g: ScriptGraph, graph: string): Used[] => g.nodes.map((n) => ({ id: n.id, type: n.type, ...(n.values ? { values: n.values } : {}), graph, wired: new Set(g.wires.filter((w) => w.b === n.id).map((w) => w.bp)) }));
+/** Alles, was eine Blaupause benutzt, samt der Funktionen aus der Sammlung, die sie aufruft */
+export function usedNodes(s: Pick<Script, 'nodes' | 'wires' | 'frames' | 'functions' | 'trees'>, library: readonly ScriptFn[] = []): Used[] {
+  const out = [...usedIn(s, ''), ...(s.functions ?? []).flatMap((f) => usedIn(f, f.id))]; const branch = (n: TreeNode, tree: string): void => { if (n.type) out.push({ id: n.id, type: n.type, ...(n.values ? { values: n.values } : {}), graph: tree, wired: new Set() }); for (const k of n.kids ?? []) branch(k, tree); }; for (const t of s.trees ?? []) branch(t.root, t.id);
+  const seen = new Set((s.functions ?? []).map((f) => f.id)); for (let i = 0; i < out.length; i++) { const n = out[i]!, f = n.type === 'call' && !seen.has(String(n.values?.fn)) ? library.find((x) => x.id === n.values?.fn) : undefined; if (f) { seen.add(f.id); out.push(...usedIn(f, f.id)); } } return out;
+}
 export const ownerId = (o: Owner): string => ('id' in o ? o.id : '');
 
 export const SCRIPT_LIMITS = {

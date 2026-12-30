@@ -27,6 +27,8 @@ export interface OwnerKind {
 }
 const kinds = new Map<OwnerKindId, OwnerKind>();
 /** Meldet an, wie Exemplare eines Besitzers entstehen; ersetzt eine frühere Anmeldung */ export const setOwnerKind = (k: OwnerKind): void => { kinds.set(k.kind, k); };
+/** Besitzer, für die eine Blaupause wirklich beginnt. Andere bietet der Editor erst an, wenn ein Paket sie anmeldet (auch ohne `find` und `happens`, falls es `startOwner` selbst aufruft). */
+export const startable = (kind: OwnerKindId): boolean => kind === 'level' || kind === 'game' || kind === 'type' || kinds.has(kind);
 setOwnerKind({ kind: 'creature', find: (w, id) => w.state.actors.filter((a) => a.defId === id && !a.dead).map((a) => `a:${a.id}`) });
 setOwnerKind({ kind: 'object', find: (w, id) => w.state.interactables.filter((i) => i.kind === id).map((i) => `t:${i.id}`) });
 setOwnerKind({ kind: 'quest', find: (w, id) => (w.state.spec.quest?.id === id ? [''] : []) });

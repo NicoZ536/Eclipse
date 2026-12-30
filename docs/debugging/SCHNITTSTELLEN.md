@@ -122,6 +122,7 @@ const [ref] = startOwner(w, { kind: 'menu', id: 'x_karte' }, { self: `a:${id}`, 
 signal(w, { ref }, 'm_geklickt', { by: `a:${id}`, out: { knopf: 'ok' } }); // stellt Ereignisbausteine zu, Ziel: ref, self oder owner
 stopOwner(w, { ref }); // „Ende“ läuft noch, danach ist alles fort
 setOwnerKind({ kind: 'item', find: (w, id) => … }); // Exemplare, die sich von selbst ergeben; ersetzt die Vorgabe
+setOwnerKind({ kind: 'menu' }); // nur anmelden, wenn das Paket `startOwner` selbst aufruft: Erst dann bietet der Editor diesen Besitzer an
 ```
 
 Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bausteine). Änderungen am Projekt lassen betroffene Exemplare neu beginnen. Stand: `w.mem.skripte`, reines JSON. Grenzen: `RUN_LIMITS` in `scripting/state.ts`; ein Fehler (auch ein geworfener) hält nur diese Blaupause an und nennt den Grund am Baustein.
