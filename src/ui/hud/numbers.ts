@@ -60,7 +60,7 @@ export class Numbers implements HudPart {
       // kurz und weich eintreten, ohne nachzuschwingen
       const pop = n.t < 0.12 && !calm ? 1.25 - (n.t / 0.12) * 0.25 : 1, a = Math.min(1, n.t / 0.06 + 0.4) * (q > 0.68 ? (1 - q) / 0.32 : 1);
       const zoom = Math.round(pop * n.size * 100); if (zoom !== n.zoom) { n.zoom = zoom; n.tail = ` translate(-50%,-50%) scale(${zoom / 100})`; }
-      setPlace(n.el, o.x, o.y - n.h / 2, n.tail); setAlpha(n.el, p.visible && free ? a : 0);
+      const seen = p.visible && free ? a : 0; if (seen >= 0.005) setPlace(n.el, o.x, o.y - n.h / 2, n.tail); /* im Gedränge ist ein gutes Drittel gerade unsichtbar: Die braucht der Browser nicht zu verschieben */ setAlpha(n.el, seen);
     }
   }
 }
