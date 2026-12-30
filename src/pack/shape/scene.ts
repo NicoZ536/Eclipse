@@ -1,4 +1,5 @@
 import type { Shape } from '../section';
+import { GATE_PARAMS, THING_PARAMS } from './things';
 
 /**
  * Abschnitt `scene`: Änderungen an der Karte, nach Szene getrennt. Reine Daten samt der Rechnungen, die Editor und Spiel gleich machen müssen.
@@ -8,7 +9,7 @@ import type { Shape } from '../section';
  */
 export type Vec = [x: number, y: number, z: number];
 export type Value = string | number | boolean | null;
-export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigger' | 'collider' | 'spawn' | 'sound' | 'particles' | 'waypoint' | 'path';
+export type MadeKind = 'empty' | 'prop' | 'shape' | 'light' | 'camera' | 'trigger' | 'collider' | 'spawn' | 'sound' | 'particles' | 'waypoint' | 'path' | /** Benutzbares: Truhe, Schrein, Schalter … (things.ts) */ 'thing' | 'gate';
 /** Selbst erstelltes Objekt. `rot` in Grad; `p` sind die Eigenschaften seiner Art (MADE). */
 export interface Made { kind: MadeKind; at: Vec; rot: Vec; size: Vec; p: Record<string, Value>; /** hängt an einem Ort, den jede Karte hat (`start`, `boss`, `r3`), statt an festen Koordinaten */ anchor?: string; /** wo dieser Ort beim Bearbeiten lag */ from?: [x: number, z: number] }
 /** Eigene Angaben zu jedem Objekt, auch zu denen der Karte */
@@ -29,7 +30,7 @@ export function keysFor<T extends { x: number; z: number }>(list: readonly T[], 
 }
 
 // ---------------------------------------------------------------- Arten eigener Objekte
-export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place';
+export type ParamType = 'number' | 'text' | 'bool' | 'select' | 'color' | /** Auswahl aus dem Spiel oder der Szene */ 'enemy' | 'elite' | 'sound' | 'loop' | 'propKind' | 'spawn' | 'gate' | 'camera' | 'path' | 'place' | 'event' | 'trigger' | 'lever' | 'key' | 'room';
 export interface Param { key: string; label: string; type: ParamType; of: Value; group?: string; hint?: string; unit?: string; min?: number; max?: number; step?: number; slider?: boolean; options?: readonly (readonly [value: string, label: string])[]; /** nur zeigen, wenn eine andere Angabe diesen Wert hat */ when?: readonly [key: string, ...values: Value[]] }
 export interface Kind { title: string; icon: string; branch: string; move: string; rotate: string; scale: 'none' | 'uniform' | 'free'; size: Vec; /** Höhe beim Erstellen */ y: number; /** Kurzbeschreibung für Menü und Tooltip */ hint: string; params: readonly Param[] }
 const num = (key: string, label: string, of: number, min: number, max: number, more: Partial<Param> = {}): Param => ({ key, label, type: 'number', of, min, max, step: 0.1, ...more });
@@ -45,7 +46,7 @@ export const MADE: Record<MadeKind, Kind> = {
     { key: 'form', label: 'Form', type: 'select', of: 'circle', options: [['circle', 'Kreis'], ['box', 'Rechteck']] }, { key: 'who', label: 'Reagiert auf', type: 'select', of: 'players', options: [['players', 'Spieler'], ['heroes', 'Spieler und Begleiter'], ['foes', 'Gegner']] }, { key: 'on', label: 'Wann', type: 'select', of: 'enter', options: [['enter', 'Beim Betreten'], ['leave', 'Beim Verlassen'], ['stay', 'Solange jemand darin steht']] },
     num('times', 'Wie oft', 1, 0, 999, { step: 1, hint: '0 = beliebig oft' }), num('delay', 'Verzögerung', 0, 0, 60, { unit: 's' }), num('every', 'Abstand', 1, 0.1, 60, { unit: 's', hint: 'Mindestzeit zwischen zwei Auslösungen' }),
     { key: 'text', label: 'Meldung', type: 'text', of: '', group: 'Dann: Meldung' }, { key: 'tone', label: 'Tonfall', type: 'select', of: 'info', group: 'Dann: Meldung', options: [['info', 'Hinweis'], ['good', 'Gut'], ['bad', 'Warnung'], ['epic', 'Großer Moment']] },
-    { key: 'spawn', label: 'Spawnpunkt starten', type: 'spawn', of: null, group: 'Dann: Welt' }, { key: 'gate', label: 'Tor', type: 'gate', of: null, group: 'Dann: Welt' }, { key: 'gateDo', label: 'Tor soll', type: 'select', of: 'open', group: 'Dann: Welt', options: [['open', 'sich öffnen'], ['close', 'sich schließen'], ['toggle', 'wechseln']] },
+    { key: 'spawn', label: 'Spawnpunkt starten', type: 'spawn', of: null, group: 'Dann: Welt' }, { key: 'gate', label: 'Tor oder Truhe', type: 'gate', of: null, group: 'Dann: Welt' }, { key: 'gateDo', label: 'Das soll', type: 'select', of: 'open', group: 'Dann: Welt', options: [['open', 'sich öffnen'], ['close', 'sich schließen'], ['toggle', 'wechseln']] },
     num('heal', 'Heilen', 0, 0, 100, { unit: '%', step: 1, group: 'Dann: Figuren', hint: 'Anteil des höchsten Lebens' }), num('hurt', 'Schaden', 0, 0, 100, { unit: '%', step: 1, group: 'Dann: Figuren', hint: 'Anteil des höchsten Lebens' }), { key: 'to', label: 'Versetzen nach', type: 'place', of: null, group: 'Dann: Figuren' },
     { key: 'sound', label: 'Klang', type: 'sound', of: '', group: 'Dann: Bild und Klang' }, { key: 'camera', label: 'Kamera zeigen', type: 'camera', of: null, group: 'Dann: Bild und Klang' }, num('shot', 'Dauer', 3, 0.2, 60, { unit: 's', group: 'Dann: Bild und Klang' }), num('shake', 'Erschütterung', 0, 0, 1, { slider: true, step: 0.05, group: 'Dann: Bild und Klang' })] },
   collider: { title: 'Kollisionskörper', icon: 'physics', branch: 'helpers', move: 'xz', rotate: 'y', scale: 'free', size: [2, 2, 2], y: 0, hint: 'Unsichtbare Sperre', params: [{ key: 'form', label: 'Form', type: 'select', of: 'box', options: [['box', 'Rechteck'], ['circle', 'Kreis']] }, { key: 'cover', label: 'Hält Geschosse auf', type: 'bool', of: true }] },
@@ -57,6 +58,8 @@ export const MADE: Record<MadeKind, Kind> = {
   particles: { title: 'Partikel', icon: 'effect', branch: 'effects', move: 'xyz', rotate: 'y', scale: 'free', size: [2, 1, 2], y: 0.5, hint: 'Glut, Staub, Nebel, Blätter …', params: [{ key: 'style', label: 'Art', type: 'select', of: 'embers', options: PARTICLES }, { key: 'color', label: 'Farbe', type: 'color', of: '#ff9a3c' }, num('count', 'Menge', 60, 1, 400, { step: 1, slider: true }), num('dot', 'Größe', 0.06, 0.02, 3, { unit: 'm', step: 0.01 }), num('life', 'Lebensdauer', 3, 0.3, 20, { unit: 's' }), num('rise', 'Steigen', 0.8, -4, 6, { unit: 'm/s', hint: 'Negativ = fallen' }), num('drift', 'Wind', 0.3, 0, 4, { unit: 'm/s' })] },
   waypoint: { title: 'Wegpunkt', icon: 'pin', branch: 'helpers', move: 'xz', rotate: '', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Station eines Pfads', params: [num('order', 'Reihenfolge', 0, 0, 999, { step: 1 }), num('wait', 'Warten', 0, 0, 60, { unit: 's' })] },
   path: { title: 'Pfad', icon: 'link', branch: 'helpers', move: 'xz', rotate: 'y', scale: 'uniform', size: [1, 1, 1], y: 0, hint: 'Weg aus Wegpunkten, dem Gegner folgen', params: [{ key: 'loop', label: 'Am Ende', type: 'select', of: 'circle', options: [['circle', 'von vorn'], ['back', 'zurück']] }] },
+  thing: { title: 'Benutzbares', icon: 'chest', branch: 'triggers', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Truhe, Schrein, Händler, Schalter, Schlüssel …', params: THING_PARAMS },
+  gate: { title: 'Tor', icon: 'lock', branch: 'buildings', move: 'xz', rotate: 'y', scale: 'none', size: [1, 1, 1], y: 0, hint: 'Sperrt einen Weg, bis seine Bedingung erfüllt ist', params: GATE_PARAMS },
 };
 export function make(kind: MadeKind, at: Vec, p: Record<string, Value> = {}, more: Partial<Made> = {}): Made { const k = MADE[kind]; return { kind, at: [at[0], at[1] + k.y, at[2]], rot: [0, 0, 0], size: [...k.size], p: { ...Object.fromEntries(k.params.map((q) => [q.key, q.of])), ...p }, ...more }; }
 

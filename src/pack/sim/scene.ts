@@ -2,18 +2,19 @@ import type { World } from '../../sim/World';
 import type { Applier, SimHost } from '../section';
 import { type SceneData, keysOf, shape } from '../shape/scene';
 import { placeScene, stageOf } from './scene/place';
-import { playScene } from './scene/play';
-import { hook, onStep, relay, rework, setStep } from './scene/work';
+import { playScene, syncWorld } from './scene/play';
+import { bindUses } from './scene/things';
+import { hook, onRelay, onStep, relay, rework, setStep } from './scene/work';
 
-onStep(playScene);
+onStep(playScene); onRelay(syncWorld);
 const touches = (d: Readonly<SceneData>, w: World) => keysOf(w.state.spec).map((k) => JSON.stringify(d.scenes[k]) ?? '').join('|') + JSON.stringify(d.layers);
 /** Änderungen an der Karte: Requisiten, Lichter, Tore, Räume und eigene Objekte samt Auslösern und Spawnpunkten */
 export default { shape, mount() {
-  let data: Readonly<SceneData> = shape.empty(), done = ''; setStep('scene', (map, spec, from) => placeScene(data, map, spec, from));
+  let data: Readonly<SceneData> = shape.empty(), done = ''; /* Wer gerade ändert, dessen Stand gilt */ const mine = () => setStep('scene', (map, spec, from) => placeScene(data, map, spec, from)); mine();
   return {
     // Nur wenn sich an der laufenden Karte etwas ändert, wird sie neu zusammengesetzt
-    set(d, w) { data = d; if (!w) { done = ''; return; } const now = touches(d, w); if (now === done) return; done = now; relay(w); },
-    map(map, spec) { if (keysOf(spec).some((k) => data.scenes[k])) rework('scene', map, spec); },
-    world(w) { done = touches(data, w); if (stageOf(w.map).things.length) hook(w); },
+    set(d, w) { data = d; if (!w) { done = ''; return; } const now = touches(d, w); if (now === done) return; done = now; mine(); relay(w); },
+    map(map, spec) { mine(); if (keysOf(spec).some((k) => data.scenes[k])) rework(map, spec); },
+    world(w) { done = touches(data, w); bindUses(w); const s = stageOf(w.map); if (s.things.length || s.locks.length || s.then.size) hook(w); },
   };
 } } satisfies Applier<SceneData, SimHost>;

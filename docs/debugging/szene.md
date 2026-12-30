@@ -35,6 +35,18 @@ Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche
 - Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Stufe, Elite, Wellen und Pause. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
 - Beide lassen sich im Inspektor von Hand auslösen und zurücksetzen.
 
+### Benutzbares und Tore
+
+Rechtsklick › *Hier erstellen › Benutzbares* oder die Palette im Fenster „Welt“. Alles wirkt sofort im laufenden Spiel und steht nach dem Neustart genauso da.
+
+- **Truhe** (vier Güten), **Schrein** (Segen), **Feuerstelle**, **Rohstoff** (Art, Menge), **Aufzeichnung**, **Zerbrechliches**, **Heimkehr-Portal**, **Person** (Gestalt und Text).
+- **Händler und Ereignisse** stellt der Kartenbau mit Stand, Requisiten und Regeln auf. Zur Wahl steht, was in das Gebiet passt.
+- **Schalter** (einmal oder hin und her) und **Schlüssel** öffnen Tore und Truhen. *Löst dazu aus* startet einen Auslöser, sobald das Ding benutzt wurde: Meldung, Gegner, Klang, Kamera, weiteres Tor.
+- **Tor**: passt sich beim Setzen quer in den Durchgang ein. Es öffnet sich, sobald ein Raum geräumt oder ein Spawnpunkt besiegt ist, durch Schalter, Schlüssel, Auslöser oder Skript, oder als Geheimwand durch Untersuchen. Ein offenes Tor kann beim Kampf in einem Raum zufallen.
+- Truhen, Schreine, Tore und alles andere **der Karte** steht in der Hierarchie (Auslöser, Gebäude, Bewohner) und lässt sich genauso verschieben, umstellen, entfernen und wiederherstellen.
+- *Ausprobieren* im Inspektor: Tor öffnen oder schließen, Ding wieder unbenutzt hinstellen. Das ändert das Projekt nicht.
+- Ausgeblendetes Benutzbares und ausgeblendete Tore sind nicht da; unsichtbar, aber benutzbar gibt es nicht.
+
 ### Fenster „Welt“
 
 - **Objekte**: alle Requisiten und Gebäude mit Vorschaubild, Suche und Kategorien. Einzeln setzen, mit dem Pinsel streuen (Radius, Dichte, Abstand, Abweichung von Größe und Drehung), Radiergummi.
@@ -81,7 +93,8 @@ Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge
 - Requisiten kennt das Spiel nur mit Lage am Boden, Drehung um die Hochachse und einer Größe. Mehr bietet der Editor dort nicht an.
 - Kollision ist flach. Grundkörper halten auf, wo sie zwischen Knie und Kopf im Weg sind; geneigte zählen mit ihrem Umkreis. Man kann auf nichts hinaufsteigen.
 - Scheinwerfer und Richtungslicht werfen keine Schatten; Schatten kommen nur von der Sonne. Das erste solche Licht einer Szene lässt die Grafikkarte einmal kurz neu übersetzen.
-- Neue Räume, Tore und benutzbare Dinge (Truhen, Schreine) lassen sich nicht anlegen, vorhandene Tore und Räume schon ändern. Eine geänderte Raumart wirkt erst nach „Szene neu starten“.
+- Neue Räume lassen sich noch nicht anlegen. Eine geänderte Raumart wirkt erst nach „Szene neu starten“.
+- Ziele von Aufträgen, Rätselplatten und Türen der Karte lassen sich verschieben und entfernen, aber nicht kopieren: Ihr Ablauf hängt am Auftrag.
 - Klangquellen hört man am Ort der Spielfigur, nicht an der freien Kamera. Der Browser gibt den Klang erst nach einem Klick frei.
 - Entdeckte Flächen der Übersichtskarte beginnen nach einer Änderung an der Karte neu.
 - Geprüft wurde ohne echte Grafikkarte (SwiftShader), auf der Stufe „niedrig“ und stichprobenhaft „mittel“.
