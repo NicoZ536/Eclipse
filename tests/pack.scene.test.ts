@@ -13,6 +13,7 @@ import { keys, stageOf } from '../src/pack/sim/scene/place';
 import { clearSpawns, fireTrigger, within } from '../src/pack/sim/scene/play';
 import { originOf } from '../src/pack/sim/scene/work';
 import { navOf } from '../src/sim/ai/nav';
+import { allBodies, reshape } from '../src/sim/colliders';
 import { isFree } from '../src/sim/movement';
 import * as registry from '../src/sim/registry';
 import { generateLevel } from '../src/sim/world/generator';
@@ -60,6 +61,10 @@ describe('Abschnitt scene: Kollision und Wege', () => {
   it('Körper und Wegfindung folgen der geänderten Karte', () => {
     const p = pack(); p.set('scene', data({}, 'x')); const w = play(p), { x, z } = w.map.spawn; run(w, 0.1); expect(isFree(w, x + 1, z + 1, 0.4)).toBe(true); const before = navOf(w); p.set('scene', data({ made: { a: make('collider', [x + 1, 0, z + 1], { form: 'box' }) } })); expect(isFree(w, x + 1, z + 1, 0.4)).toBe(false); run(w, 0.6); expect(navOf(w)).not.toBe(before); expect(navOf(w).clearance(x + 1, z + 1)).toBeLessThan(0);
   });
+});
+
+describe('Zusammenspiel mit dem Abschnitt physics', () => {
+  it('Regeln je Requisitenart überstehen eine geänderte Karte', () => { const p = pack(); p.set('scene', data({}, 'x')); const w = play(p), kind = w.map.props.find((q) => q.collide > 0 && !q.hidden)!.kind, of = () => allBodies(w.map).filter((b) => b.prop.kind === kind).length; expect(of()).toBeGreaterThan(0); reshape(w.map, { [kind]: { off: true } }); const n = of(); expect(n).toBe(0); p.set('scene', data({ made: { a: make('shape', [24, 0.5, 104]) } })); expect(of()).toBe(0); });
 });
 
 describe('Auslöser und Spawnpunkte', () => {

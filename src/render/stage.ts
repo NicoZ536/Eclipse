@@ -14,7 +14,7 @@ import { speech, spoken } from './figures/anim/stir';
 import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
-import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, prewarmFigures, releaseModels, type Figure } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
@@ -67,7 +67,7 @@ const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state
 /** Wer dort erst unterwegs oder nach dem Boss dazukommt: Seine Dateien holt das Spiel nebenher schon bei der Ankunft */
 const LATER: Partial<Record<RegionId, readonly string[]>> = { undercity: ['npc_osric', 'npc_greta', 'npc_woodcutter', 'npc_woodcutter1', 'npc_woodcutter2', 'npc_kid'], skychain: ['npc_frauke', 'npc_arnulf'], morningland: ['npc_albrecht', 'npc_berta', 'npc_jost', 'npc_lore', 'frost_nurse', 'snow_warden'] };
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. In der Zuflucht nur die Übungspuppe. */
-export const castOf = (region: RegionId, party: GameSession | null): string[] => { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => e.id as string), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(hunted(party) ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_') && (!/^(hunts|posse)$/.test(packOf(s) ?? '') || hunted(party)))]; };
+export const castOf = (region: RegionId, party: GameSession | null): string[] => { const r = Regions.find(region); return region === 'hub' ? ['training_dummy'] : [...(r?.enemies ?? []).map((e) => modelOf(e.id)), ...(r?.boss ? [r.boss] : []), ...(r?.mini ? [r.mini] : []), ...(region === 'skychain' ? SMITH_IDS : []), ...(region === 'mistsea' ? [...SEA_BOSS_IDS, 'boat_hull'] : []), ...(hunted(party) ? [...SOLDIER_IDS, ...captainsOf(region).map((c) => c.id as string)] : []), 'shadeling', ...Summons.all().map((s) => s.id as string).filter((s) => !s.startsWith('ward_') && (!/^(hunts|posse)$/.test(packOf(s) ?? '') || hunted(party)))]; };
 /** Nach dem Boss steht ein Gang offen: wer in den Gebieten dahinter lebt */
 export const beyondTunnel = (s: GameSession): string[] => (s.state.interactables?.some((i) => i.kind === 'tunnel') ? tunnelsFrom(s.state.spec.regionId).flatMap((r) => castOf(r, s)) : []);
 /** Alle Figuren der Welt: anlegen, bewegen, entfernen, Trefferstopp der Darstellung und schrittweises Vorladen. */
@@ -132,7 +132,7 @@ export class FigureStage {
    */
   /** Vor dem Aufbau einer Karte: Pakete aller Figuren holen, die dort stehen oder auftauchen können. Dauert es zu lange, geht es ohne sie weiter; dann erscheinen sie, sobald sie da sind. */
   *arriving(region: RegionId, s?: GameSession): Steps {
-    const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(a.defId);
+    const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a));
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + i.data.npc);
     /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures(LATER[region] ?? []);
   }

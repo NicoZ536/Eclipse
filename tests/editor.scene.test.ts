@@ -40,3 +40,7 @@ describe('Abschnitt environment', () => {
   it('der Auftrag geht dem Gebiet vor', () => { const d = { scenes: { woods: { fogNear: 1, fogFar: 9 }, 'woods/q': { fogFar: 5 } } }; expect(envOf(d, { regionId: 'woods', seed: 1, quest: { id: 'q' } })).toEqual({ fogNear: 1, fogFar: 5 }); expect(envOf(d, { regionId: 'woods', seed: 1 })).toEqual({ fogNear: 1, fogFar: 9 }); });
   it('weist Unbrauchbares ab', () => { expect(() => env.check({ scenes: { a: { fog: 'rot' } } })).toThrow(/Nebelfarbe/); expect(() => env.check({ scenes: { a: { weather: 'hagel' } } })).toThrow(/Wetter/); expect(env.check({ scenes: { a: { quatsch: 1 } } }).scenes.a).toEqual({}); });
 });
+
+describe('Werkzeugleiste', () => {
+  it('hält Bewegen offen und ordnet den Rest in Gruppen, auch Unbekanntes', async () => { const { sortTools } = await import('../src/editor/shell/toolbar'), b = (group: string, id = group) => ({ id, title: id, icon: 'cube', group, command: `x.${id}` }), r = sortTools([b('ai'), b('transform'), b('how'), b('physics'), b('neu')]); expect(r.fixed.map((t) => t.id)).toEqual(['transform']); expect(r.sets.map((s) => [s.title, s.tools.length])).toEqual([['Hilfen', 1], ['Figuren', 2], ['Weitere', 1]]); });
+});

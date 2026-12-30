@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Burst, FxCtx, Held, Range } from './types';
 import { SPR } from './types';
+import { RULES } from '../../sim/rules';
 import { Crowd, FX_LINE, FxPool, fxMaterial, glow, isGlut, lin, type FxUniforms } from './pool';
 
 const TAU = Math.PI * 2;
@@ -56,7 +57,7 @@ export function createParticles(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform)
         D[o] = b.x + dx * rad; D[o + 1] = b.y + (r && !b.rim && b.y > 0.35 ? (Math.random() - 0.5) * Math.min(r, 0.6) : 0); D[o + 2] = b.z + dz * rad; D[o + 3] = t0;
         D[o + 4] = Math.sin(yaw) * sp; D[o + 5] = pick(b.up, 0); D[o + 6] = Math.cos(yaw) * sp; D[o + 7] = life;
         D[o + 8] = pick(b.size, 0.3); D[o + 9] = b.grow ?? 1; D[o + 10] = rot; D[o + 11] = (b.spin ?? 0) * (Math.random() < 0.5 ? -1 : 1);
-        D[o + 12] = b.gravity ?? 0; D[o + 13] = b.drag ?? 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + Math.random() * (b.rot === undefined ? 0.98 : 0.49); /* feste Drehung: nie gespiegelt */
+        D[o + 12] = (b.gravity ?? 0) * RULES.gravity; D[o + 13] = b.drag ?? 0; D[o + 14] = b.stretch ?? 0; D[o + 15] = b.sprite + Math.random() * (b.rot === undefined ? 0.98 : 0.49); /* feste Drehung: nie gespiegelt */
         D[o + 16] = c.r * h; D[o + 17] = c.g * h; D[o + 18] = c.b * h; D[o + 19] = (b.alpha ?? 1) + (b.keep ? 2 : 0); D[o + 20] = e.r * h; D[o + 21] = e.g * h; D[o + 22] = e.b * h; D[o + 23] = add;
       }
     },

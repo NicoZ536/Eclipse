@@ -1,0 +1,13 @@
+/* Physik- und KI-Fenster: gemeinsame kleine Bausteine */
+.phys-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 8px;border-bottom:1px solid var(--line);flex:none}
+.phys-bar .ed-inline .ed-num{width:52px}
+.phys-seg{border:0;background:none;padding:2px 8px;min-height:24px;border-radius:4px;cursor:pointer;white-space:nowrap}.phys-seg:hover{background:var(--hover)}.phys-seg[aria-pressed=true]{background:var(--gold-soft);color:var(--gold)}
+.phys-sec{border-bottom:1px solid var(--line);padding-bottom:4px}.phys-sec .ed-sec i{display:flex}.phys-fold{padding:0 8px 6px}.phys-fold .ed-fields section{border:0;padding:0}.phys-fold .ed-field{padding-left:4px;padding-right:0}
+.phys-layers{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:3px}
+.phys-layer{display:flex;align-items:center;gap:6px;min-height:25px;padding:1px 7px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--dim);cursor:pointer;text-align:left;min-width:0;font-size:13.5px}.phys-layer span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phys-layer i{width:10px;height:10px;border-radius:3px;border:1.5px solid var(--c);flex:none}.phys-layer:hover{background:var(--hover)}.phys-layer[aria-pressed=true]{color:var(--text);border-color:var(--dim);background:var(--raised)}.phys-layer[aria-pressed=true] i{background:var(--c)}
+.phys-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:5px}.phys-row .ed-btn{min-height:24px;padding:2px 8px}
+.phys-note{margin:4px 0;color:var(--dim);line-height:1.35;-webkit-user-select:text;user-select:text}.phys-note b{color:var(--text);font-weight:700}
+.phys-head{display:flex;align-items:center;gap:6px;min-height:26px;font-weight:700}.phys-head small{color:var(--dim);font-weight:400}.phys-head span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phys-check{display:flex;align-items:center;gap:7px;min-height:24px;cursor:pointer}.phys-check input{accent-color:var(--gold)}
+.phys-hint{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:var(--raised);border-top:1px solid var(--gold);display:flex;gap:8px;align-items:center;z-index:3}.phys-hint span{flex:1 1 0}
+.phys-list{list-style:none;margin:0;padding:0}.phys-list li{display:flex;align-items:center;gap:6px;min-height:26px}.phys-list li>span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.phys-list small{color:var(--dim)}

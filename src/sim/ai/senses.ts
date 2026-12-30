@@ -7,8 +7,11 @@ import { angleDiff, angleTo, dist } from '../../core/math';
 import { lineClear } from '../movement';
 import { aliveHeroes } from './util';
 import { hears, isBlind, startles } from '../world/noise';
+import { insight } from './insight';
+import { temper } from './temper';
 
 export const LEASH = 34;
+export const leashOf = (a: Actor) => temper(a, 'leash') ?? LEASH;
 /** Statusinstanz ohne Allokation */
 export const statusOf = (a: Actor, id: string) => { for (const s of a.statuses) if (s.id === id) return s; return undefined; };
 /** Angreifbar: kampffähig, gegnerisch, nicht unsichtbar und kein getrennter Mitspieler */
@@ -35,21 +38,22 @@ export function raiseAlarm(w: World, a: Actor) {
 
 /** Wählt das Ziel. Spott zwingt, Unsichtbare werden vergessen, Bedrohung zieht an, Wechsel kostet Überwindung. */
 export function pickTarget(w: World, a: Actor, def: EnemyDef): Actor | null {
-  const m = a.mem, now = w.state.time, taunt = statusOf(a, 'taunt');
+  const m = a.mem, now = w.state.time, taunt = statusOf(a, 'taunt'), leash = leashOf(a), ear = insight.ear;
   // Wer die Verbindung verliert, ist unverwundbar: Sein Spott bindet niemanden mehr.
-  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !t.mem.absent) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); return t; } }
-  const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && sensed(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < LEASH;
+  if (taunt) { const t = w.actor(taunt.srcId); if (w.isAlive(t) && t.team !== a.team && !t.mem.absent) { m.target = t.id; m.alert = true; if (!m.alarmed) raiseAlarm(w, a); ear?.target(a, t, true); return t; } }
+  const cur = m.target ? w.actor(m.target) : undefined, curOk = !!cur && !(m.skipId === cur.id && now < m.skipUntil) && sensed(w, a, cur) && dist(a.x, a.z, cur.x, cur.z) < leash;
   if (curOk && now < (m.thinkAt ?? 0)) return cur!;
   m.thinkAt = now + 0.35 + (a.id % 5) * 0.04;
   const threat: Record<string, number> = (m.threat ??= {}); let sum = 1; for (const k in threat) { threat[k]! *= 0.93; sum += threat[k]!; }
-  if (!m.alert) { if (m.alarmAt && now >= m.alarmAt) m.alert = true; else { if (!w.state.actors.some((h) => h.team !== a.team && canPerceive(w, a, h, def.sense))) return null; m.alert = true; } }
+  if (!m.alert && sum === 1 && temper(a, 'passive')) { m.alarmAt = 0; return null; }
+  if (!m.alert) { if (m.alarmAt && now >= m.alarmAt) m.alert = true; else { if (!w.state.actors.some((h) => h.team !== a.team && canPerceive(w, a, h, temper(a, 'sense') ?? def.sense))) return null; m.alert = true; } }
   if (!m.alarmed) raiseAlarm(w, a);
   let best: Actor | null = null, bs = -Infinity;
   for (const h of w.state.actors) {
-    if (h.team === a.team || !sensed(w, a, h) || (m.skipId === h.id && now < m.skipUntil)) continue; const d = dist(a.x, a.z, h.x, h.z); if (d > LEASH) continue;
+    if (h.team === a.team || !sensed(w, a, h) || (m.skipId === h.id && now < m.skipUntil)) continue; const d = dist(a.x, a.z, h.x, h.z); if (d > leash) continue;
     const s = (12 - d) * 0.28 + ((threat[h.id] ?? 0) / sum) * 5 + (h === cur ? 1.3 : 0) + (h.kind === 'player' ? 0.8 : h.kind === 'summon' ? -1.2 : h.defId === 'c_guardian' ? 1.2 : 0) + (h.hp < h.stats.maxHp * 0.3 ? 0.5 : 0);
-    if (s > bs) { bs = s; best = h; }
+    ear?.rate(a, h, s); if (s > bs) { bs = s; best = h; }
   }
-  m.target = best?.id ?? 0; if (best) { m.lastX = best.x; m.lastZ = best.z; m.lostAt = 0; }
+  ear?.target(a, best, false); m.target = best?.id ?? 0; if (best) { m.lastX = best.x; m.lastZ = best.z; m.lostAt = 0; }
   return best;
 }

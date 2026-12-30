@@ -3,17 +3,22 @@ import { exact } from '../core/exact';
 import type { Interactable, LevelMap, PropPlacement } from '../contracts/sim';
 import { COLLIDERS } from '../data/colliders';
 
+/** Andere Körper für eine Requisitenart, aus dem Inhaltspaket: kein Körper, ein Faktor auf den Halbmesser oder eigene Formen wie in data/colliders */
+export interface PropRule { off?: boolean; grow?: number; forms?: number[][][] }
+
 /** Strecke von (x, z) um (dx, dz) mit Halbmesser r; Länge 0 = Kreis */
 export interface Body { x: number; z: number; dx: number; dz: number; /** 1 / Länge², 0 beim Kreis */ q: number; r: number; /** hält Geschosse auf */ cover: boolean; prop: PropPlacement }
 
 /** `collide` ist der Platzbedarf beim Aufstellen (0 = durchlässig); wo man wirklich anstößt, sagt die Form des Modells. */
-export function bodiesOf(p: PropPlacement): Body[] {
-  if (p.collide <= 0 || p.soft) return []; const forms = COLLIDERS[p.kind], cover = p.collide >= 0.35;
-  if (!forms) return [{ x: p.x, z: p.z, dx: 0, dz: 0, q: 0, r: p.collide, cover, prop: p }];
+export function bodiesOf(p: PropPlacement): Body[] { return ruledBodies(p); }
+/** dasselbe mit einer Regel des Inhaltspakets für diese Art */
+export function ruledBodies(p: PropPlacement, rule?: PropRule): Body[] {
+  if (p.collide <= 0 || p.soft || rule?.off) return []; const forms = rule?.forms ?? COLLIDERS[p.kind], grow = rule?.grow ?? 1, cover = p.collide >= 0.35;
+  if (!forms) return [{ x: p.x, z: p.z, dx: 0, dz: 0, q: 0, r: p.collide * grow, cover, prop: p }];
   const s = exact.sin(p.rot) * p.scale, c = exact.cos(p.rot) * p.scale, n = forms.length;
   return forms[(((p.body ?? p.variant) % n) + n) % n]!.map((f) => {
     const dx = f.length > 3 ? (f[3]! - f[0]!) * c + (f[4]! - f[1]!) * s : 0, dz = f.length > 3 ? (f[4]! - f[1]!) * c - (f[3]! - f[0]!) * s : 0, l = dx * dx + dz * dz;
-    return { x: p.x + f[0]! * c + f[1]! * s, z: p.z + f[1]! * c - f[0]! * s, dx, dz, q: l > 0 ? 1 / l : 0, r: f[2]! * p.scale, cover, prop: p };
+    return { x: p.x + f[0]! * c + f[1]! * s, z: p.z + f[1]! * c - f[0]! * s, dx, dz, q: l > 0 ? 1 / l : 0, r: f[2]! * p.scale * grow, cover, prop: p };
   });
 }
 /** Ab diesem Halbmesser ist ein Akteur so hoch (Koloss: gut 4 m), dass er sich unter niedrigen Bögen den Kopf stieße */
@@ -34,9 +39,17 @@ const BUCKET = 4, /** größter Akteur plus Reserve */ REACH = 1.5, NONE: Body[]
 /** `cells` ist ein lückenloses Raster ab (ox, oz); außerhalb liegt nichts */
 interface Index { /** Körper, die vergehen können */ loose: Body[]; looseKey: string; all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
 const index = new WeakMap<LevelMap, Index>();
-function indexOf(map: LevelMap): Index {
-  const known = index.get(map); if (known) return known; const all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
-  for (const p of map.props) for (const b of bodiesOf(p)) {
+function indexOf(map: LevelMap): Index { return index.get(map) ?? build(map); }
+/**
+ * Baut die Körper einer fertigen Karte neu, nach Änderungen an ihren Requisiten oder mit Regeln je Art. Der Kartenbau selbst kennt keine Regeln: Er läuft auch in Helfern, die das Inhaltspaket nicht haben, und muss überall dieselbe Karte liefern.
+ * Danach stimmt das Wegenetz nicht mehr, siehe `renewNav`.
+ */
+export function reshape(map: LevelMap, rules: Readonly<Record<string, PropRule>> | null | undefined = ruled.get(map)) { if (rules) ruled.set(map, rules); else ruled.delete(map); build(map); if (recent === map) recent = null; }
+const ruled = new WeakMap<LevelMap, Readonly<Record<string, PropRule>>>();
+/** Regeln einer Karte, um sie auf eine geänderte Fassung derselben Karte zu übertragen */ export const rulesOf = (map: LevelMap) => ruled.get(map);
+function build(map: LevelMap): Index {
+  const rules = ruled.get(map), all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
+  for (const p of map.props) for (const b of ruledBodies(p, rules?.[p.kind])) {
     all.push(b); const m = b.r + REACH, x0 = Math.floor((Math.min(b.x, b.x + b.dx) - m) / BUCKET), x1 = Math.floor((Math.max(b.x, b.x + b.dx) + m) / BUCKET), z0 = Math.floor((Math.min(b.z, b.z + b.dz) - m) / BUCKET), z1 = Math.floor((Math.max(b.z, b.z + b.dz) + m) / BUCKET);
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = (cx + 2048) * 4096 + cz + 2048, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
     ox = Math.min(ox, x0); oz = Math.min(oz, z0); ex = Math.max(ex, x1); ez = Math.max(ez, z1);
@@ -62,6 +75,4 @@ export function syncLoose(map: LevelMap, things: readonly Interactable[]) {
   let key = ''; for (const i of things) if (i.kind === 'wind_stone' && i.state !== 2) key += `${i.id}:${i.x}:${i.z};`; looseOf(map); const x = recentIndex!; if (x.looseKey === key) return; x.looseKey = key;
   x.loose = things.filter((i) => i.kind === 'wind_stone' && i.state !== 2).map((i) => { const r = (i.data.r as number | undefined) ?? i.radius; return { x: i.x, z: i.z, dx: 0, dz: 0, q: 0, r, cover: true, prop: { kind: 'wind_stone', x: i.x, z: i.z, rot: i.rot, scale: 1, variant: 0, collide: r } }; });
 }
-/** Nach einem Eingriff in die Karte (Inhaltspaket): Körper beim nächsten Fragen neu bestimmen */
-export function dropBodies(map: LevelMap) { index.delete(map); if (map === recent) recent = recentIndex = null; }
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;

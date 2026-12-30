@@ -5,8 +5,8 @@ import type { Hit } from '../../../game/view';
 /** Umriss eines Bereichs oder Verlauf eines Wegs, Koordinaten in der Welt */
 export type Line = { kind: 'circle'; at: [number, number, number]; r: number; rz?: number; yaw?: number } | { kind: 'box'; at: [number, number, number]; size: [number, number, number]; yaw: number } | { kind: 'way'; points: [number, number, number][]; closed?: boolean } | { kind: 'eye'; at: [number, number, number]; yaw: number; pitch: number; fov: number };
 /** Symbol eines Objekts ohne eigenes Bild (Licht, Auslöser, Spawnpunkt …) */
-export interface Mark { ref: string; /** Pfad des Zeichens, 16er Raster */ icon: string; x: number; y: number; z: number; color: string; lines?: Line[]; faint?: boolean; /** gesperrt: zu sehen, aber nicht anzuklicken */ dead?: boolean }
-const SIZE = 26, FAR = 70, MOST = 220, RAD = Math.PI / 180;
+export interface Mark { ref: string; /** Pfad des Zeichens, 16er Raster */ icon: string; x: number; y: number; z: number; color: string; lines?: Line[]; faint?: boolean; /** gesperrt: zu sehen, aber nicht anzuklicken */ dead?: boolean; /** Ding der Karte: kleiner, damit es das Bild nicht zudeckt */ small?: boolean; /** tritt zurück, solange eine Figur dort steht */ shy?: boolean }
+const SIZE = 26, SMALL = 0.65, FAR = 70, MOST = 220, RAD = Math.PI / 180;
 
 /** Symbole und Umrisse über dem Bild. Die Symbole bleiben gleich groß und lassen sich anklicken. */
 export class Marks {
@@ -31,7 +31,7 @@ export class Marks {
   }
   private draw() {
     const { kit } = this, layer = kit.view.layer('marks'); if (this.group.parent !== layer) layer.add(this.group); const on = kit.gate.editing() && !!kit.world; this.group.visible = on; if (!on) return; const cam = kit.view.camera.position; let n = 0;
-    for (const m of this.list) { const d = Math.hypot(m.x - cam.x, m.y - cam.y, m.z - cam.z); let s = this.sprites.get(m.ref); if (d > FAR || n >= MOST) { if (s) s.visible = false; continue; } n++; if (!s) { s = new kit.THREE.Sprite(this.material(m)); s.renderOrder = 5; this.sprites.set(m.ref, s); this.group.add(s); } s.visible = true; s.material = this.material(m); s.position.set(m.x, m.y, m.z); s.scale.setScalar(kit.view.scaleAt(m.x, m.y, m.z) * SIZE); }
+    for (const m of this.list) { const d = Math.hypot(m.x - cam.x, m.y - cam.y, m.z - cam.z); let s = this.sprites.get(m.ref); if (d > FAR || n >= MOST || (m.shy && kit.world!.state.actors.some((a) => Math.hypot(a.x - m.x, a.z - m.z) < 1.8))) { if (s) s.visible = false; continue; } n++; if (!s) { s = new kit.THREE.Sprite(this.material(m)); s.renderOrder = 5; this.sprites.set(m.ref, s); this.group.add(s); } s.visible = true; s.material = this.material(m); s.position.set(m.x, m.y, m.z); s.scale.setScalar(kit.view.scaleAt(m.x, m.y, m.z) * SIZE * (m.small ? SMALL : 1)); }
   }
   private pick(x: number, y: number): Hit | null { if (!this.kit.world) return null; let best: Hit | null = null, near = SIZE / 2 + 2; for (const m of this.list) { if (m.dead || !this.sprites.get(m.ref)?.visible) continue; const p = this.kit.view.project(m.x, m.y, m.z); if (!p.visible) continue; const d = Math.hypot(p.x - x, p.y - y); if (d < near) { near = d; best = { ref: m.ref, /* Symbole liegen über allem */ distance: d * 1e-4 }; } } return best; }
 }

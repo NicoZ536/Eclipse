@@ -10,7 +10,8 @@ import { clamp, dist2, hypot } from '../core/math';
 import { Classes, Companions, DialogHandlers, Enemies, Summons } from './registry';
 import { ActorGrid } from './spatial';
 import { bodiesNear, bodyDist, syncLoose } from './colliders';
-import { moveActors, moveOne, isFree, pathClear, solidAt } from './movement';
+import { moveActors, moveOne, isFree, pathClear, shoveOf, solidAt } from './movement';
+import { radiusOf } from './rules';
 import { makeLevel } from './world/maker';
 import { roomFor } from './world/placing';
 import { footing } from './world/footing';
@@ -160,7 +161,7 @@ export class World {
 
   private make(p: Partial<Actor> & Pick<Actor, 'kind' | 'team' | 'defId' | 'name' | 'stats' | 'x' | 'z'>): Actor {
     const a: Actor = {
-      id: this.nextId++, level: 1, facing: 0, px: p.x, pz: p.z, pf: 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, radius: 0.45, scale: 1,
+      id: this.nextId++, level: 1, facing: 0, px: p.x, pz: p.z, pf: 0, vx: 0, vz: 0, kx: 0, kz: 0, y: 0, radius: radiusOf(p.defId, 0.45), scale: 1,
       hp: p.stats.maxHp, shield: 0, energy: p.stats.maxEnergy, stamina: p.stats.maxStamina, ult: 0, poise: 50, maxPoise: 50, action: null, statuses: [], cooldowns: {},
       anim: { clip: 'idle', t: 0, dur: 0, seq: 0 }, guarding: false, downed: false, revive: 0, bleedout: 0, dead: false, deadT: 0, ownerId: 0,
       setup: null, potions: 0, elite: [], boss: null, look: null, intent: emptyIntent(), mem: {}, ...p,
@@ -222,12 +223,12 @@ export class World {
   }
 
   spawnEnemy(defId: EnemyId, x: number, z: number, o: SpawnOpts = {}): Actor {
-    const d = Enemies.get(defId); const at = footing(this, x, z, d.radius * (o.elite?.length ? STOUT : 1), { from: o.ownerId ? this.actor(o.ownerId) : undefined, roomId: o.roomId });
+    const d = Enemies.get(defId); const at = footing(this, x, z, radiusOf(defId, d.radius) * (o.elite?.length ? STOUT : 1), { from: o.ownerId ? this.actor(o.ownerId) : undefined, roomId: o.roomId });
     const stats = zeroStats();
     stats.maxHp = d.hp; stats.power = d.power; stats.armor = d.armor; stats.moveSpeed = d.speed; stats.maxStamina = 100;
     for (const k in d.resist ?? {}) stats.elem[k as Element] = 0;
     const a = this.make({
-      kind: 'enemy', team: 'foes', defId, name: d.name, level: o.level ?? 1, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z,
+      kind: 'enemy', team: 'foes', defId, name: d.name, level: o.level ?? 1, stats, radius: radiusOf(defId, d.radius), scale: d.scale, x: at.x, z: at.z,
       facing: this.rng.range(-Math.PI, Math.PI), maxPoise: d.poise, poise: d.poise, elite: o.elite ?? [], ownerId: o.ownerId ?? 0,
       boss: d.boss ? { id: d.boss.id, phase: 1, phases: d.boss.phases.length + 1, transition: 0 } : null,
       ...(d.midboss ? { midboss: { id: d.midboss.id, phase: 1, phases: 2, transition: 0 } } : {}),
@@ -239,9 +240,9 @@ export class World {
   }
 
   spawnSummon(defId: SummonId, owner: Actor, x: number, z: number, life?: number): Actor {
-    const d = Summons.get(defId); const at = this.freeSpot(x, z, d.radius, owner); const stats = zeroStats();
+    const d = Summons.get(defId); const at = this.freeSpot(x, z, radiusOf(defId, d.radius), owner); const stats = zeroStats();
     stats.maxHp = d.hp * (1 + owner.level * 0.12); stats.power = owner.stats.power * d.power; stats.moveSpeed = d.speed;
-    const a = this.make({ kind: 'summon', team: owner.team, defId, name: d.name, level: owner.level, stats, radius: d.radius, scale: d.scale, x: at.x, z: at.z, facing: owner.facing, ownerId: owner.id, look: defId === 'shadow_clone' ? owner.look : null });
+    const a = this.make({ kind: 'summon', team: owner.team, defId, name: d.name, level: owner.level, stats, radius: radiusOf(defId, d.radius), scale: d.scale, x: at.x, z: at.z, facing: owner.facing, ownerId: owner.id, look: defId === 'shadow_clone' ? owner.look : null });
     a.mem.life = life ?? d.life;
     this.emit({ type: 'spawn', actorId: a.id, look: 'summon' });
     return a;
@@ -273,7 +274,7 @@ export class World {
   /** Stößt weg (positiv) oder zieht heran (negativ), Betrag in Metern. */
   push(a: Actor, dir: number, meters: number) {
     if (a.boss || a.midboss || a.maxPoise >= 400) return;
-    const k = meters * 6; a.kx += Math.sin(dir) * k; a.kz += Math.cos(dir) * k;
+    const k = meters * 6 * shoveOf(a); a.kx += Math.sin(dir) * k; a.kz += Math.cos(dir) * k;
   }
 
   // ------------------------------------------------------------ Abfragen

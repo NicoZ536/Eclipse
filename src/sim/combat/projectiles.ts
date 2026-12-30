@@ -3,6 +3,8 @@ import type { Actor, Projectile } from '../../contracts/sim';
 import type { World } from '../World';
 import { angleTo, turnTowards } from '../../core/math';
 import { blocksShot } from '../movement';
+import { stilled } from '../rules';
+import { kinOf } from '../registry';
 import { guardOf } from './guard';
 import { foesNear } from './kit';
 import type { DamageSpec } from './damage';
@@ -11,7 +13,7 @@ import type { DamageSpec } from './damage';
 export const SHOT_TURN = new Map<string, (w: World, a: Actor, p: Projectile) => boolean>();
 /** mem.spec: DamageSpec beim Treffer; mem.explode: { r, amount } Flächenschaden; mem.onHit?: (w,p,target). */
 export function updateProjectiles(w: World, dt: number) {
-  const s = w.state; if (!s.projectiles.length) return;
+  const s = w.state; if (!s.projectiles.length || stilled(w)) return;
   for (const p of s.projectiles) {
     p.life -= dt; const t = p.targetId ? w.actor(p.targetId) : null;
     if (p.homing && t && w.isAlive(t)) p.dir = turnTowards(p.dir, angleTo(p.x, p.z, t.x, t.z), p.homing * dt);
@@ -20,7 +22,7 @@ export function updateProjectiles(w: World, dt: number) {
       p.x += (Math.sin(p.dir) * st) / n; p.z += (Math.cos(p.dir) * st) / n;
       if (blocksShot(w, p.x, p.z, 0.05)) { impact(w, p, 0); break; }
       const h = w.nearest(p.x, p.z, p.radius, (a) => a.team !== p.team && !seen.includes(a.id));
-      if (!h) continue; if (SHOT_TURN.get(h.defId)?.(w, h, p)) break;
+      if (!h) continue; if (SHOT_TURN.get(kinOf(h.defId))?.(w, h, p)) break;
       // Wer ausweicht, wird durchflogen – das Geschoss ist damit nicht verbraucht.
       seen.push(h.id); const dodged = rolls(w, h) && h.action!.phase === 'active', parries = h.mem.parries;
       strike(w, p, h); if (dodged) continue;
