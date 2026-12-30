@@ -15,11 +15,12 @@ import * as M from './model';
 /** Zustand und Handlungen des Cutscene Editors; Fenster und Befehle greifen beide hierauf zu. */
 export class Editor {
   readonly bus = new Bus<{ /** Film, Auswahl oder Liste geändert */ change: void; time: void; pick: void }>(); readonly section: Section<CutsceneData>;
-  id: string | null = null; /** Original des offenen Films; null bei eigenen */ private base: Reel | null = null; private draft: Reel | null = null; private before: Reel | null = null; keys: Ref[] = []; private wired: CutPart | null = null; private memo: { doc: FilmDoc | undefined; reel: Reel | null } | null = null; private count = 0; busy = ''; /** Handgriffe des Fensters, die auch als Befehl gelten */ view: { tool(t: 'rot' | 'pos'): void; look(): void; key(): void; newFilm(): void; addCut(): void; format(f: 'wide' | 'tall'): void; run(id: string): void } | null = null;
+  id: string | null = null; /** zuletzt offener Film, um dort weiterzumachen */ last: string | null = null; /** Original des offenen Films; null bei eigenen */ private base: Reel | null = null; private draft: Reel | null = null; private before: Reel | null = null; keys: Ref[] = []; private wired: CutPart | null = null; private memo: { doc: FilmDoc | undefined; reel: Reel | null } | null = null; private count = 0; busy = ''; /** Handgriffe des Fensters, die auch als Befehl gelten */ view: { tool(t: 'rot' | 'pos'): void; look(): void; key(): void; newFilm(): void; addCut(): void; format(f: 'wide' | 'tall'): void; run(id: string): void } | null = null;
   /** Klangverzeichnis, geteilt mit dem Fenster Audio */ readonly hub: Hub;
   constructor(readonly ctx: Ctx) {
     this.hub = hubOf(ctx); this.hub.bus.on('rows', () => { if (this.id) this.bus.emit('change', undefined); });
     this.section = ctx.project.section(shape); this.section.watch(() => { this.draft = this.before = null; this.memo = null; if (this.id && isOwn(this.id) && !this.section.data.films[this.id]) this.close(); else this.sync(); }); ctx.project.bus.on('section', (e) => { if (e.id === 'clips' && this.id) this.sync(); });
+    /* „Spielen“ zeigt das Spiel: Die Filmvorschau macht den Platz frei, der Film bleibt im Projekt */ ctx.game.bus.on('mode', (m) => { if (m === 'play' && this.id) { this.last = this.id; this.close(); } });
     ctx.game.bus.on('gone', () => { this.wired = null; this.id = null; this.base = this.draft = this.before = null; this.memo = null; this.busy = ''; this.bus.emit('change', undefined); });
   }
   /** Clips des Animation Editors; der Abschnitt gehört ihm */ get clips(): Readonly<ClipData['clips']> { return this.ctx.project.ids.includes('clips') ? this.ctx.project.raw<ClipData>('clips').clips : {}; }
