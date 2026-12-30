@@ -1,6 +1,8 @@
 import type { EditorModule } from '../../core/module';
 import './materials.css';
 import { PALETTES } from '../../../pack/shape/materials';
+import { isPicture } from '../assets/picture';
+import { acceptAssets } from '../assets/transfer';
 import { Model } from './model';
 import { materialsPanel } from './panel';
 import { shaderPanel } from './shader';
@@ -9,6 +11,8 @@ import { shaderPanel } from './shader';
 export default { id: 'materials', title: 'Material und Shader', setup(ctx) {
   const m = new Model(ctx), chosen = () => !!m.key;
   ctx.tool({ id: 'materials.pick', title: 'Material im Bild wählen', icon: 'material', group: 'look', command: 'materials.pick', active: () => m.picking });
+  // Ein Bild aus „Dateien“ auf eine Fläche der Szene ziehen; im Oberflächen-Betrieb gehört das Bild der Oberfläche.
+  if (ctx.viewport) acceptAssets(ctx.viewport.stage, { accept: (i) => isPicture(i) && ctx.viewport!.stage.dataset.uiedit !== 'on' && !!ctx.game.kit?.world, drop: ([i], e) => { const r = ctx.game.frame.getBoundingClientRect(), k = r.width / (ctx.game.frame.clientWidth || 1), key = m.part.pick((e.clientX - r.left) / k, (e.clientY - r.top) / k)[0]; if (!key) { ctx.dialogs.toast('Hier ist kein Material.'); return; } m.take(i!).then((id) => { if (!id) return; m.scan(); m.select(key); ctx.dock.open('materials'); m.lay(key, id); ctx.dialogs.toast(`„${i!.name}“ liegt jetzt auf „${m.nameOf(key)}“.`, 'good'); }, (x) => ctx.log('error', x.message)); } });
   return { panels: [materialsPanel(m), shaderPanel(m)], commands: [
     { id: 'materials.pick', title: 'Material im Bild wählen', group: 'Material', key: 'Shift+M', run: () => { if (!ctx.dock.isOpen('materials')) ctx.dock.open('materials'); m.picking = !m.picking; } },
     { id: 'materials.stopPicking', title: 'Materialwahl beenden', group: 'Material', key: 'Escape', when: () => m.picking, run: () => { m.picking = false; } },

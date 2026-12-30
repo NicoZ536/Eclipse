@@ -6,6 +6,8 @@ import { fieldList } from '../../ui/fieldlist';
 import { LINE, type MenuItem, openMenu } from '../../ui/menu';
 import { type TreeRow, tree } from '../../ui/tree';
 import type { Look, MatEdit, ParamValue, TexRef } from '../../../pack/shape/materials';
+import { isPicture } from '../assets/picture';
+import { acceptAssets } from '../assets/transfer';
 import type { MatInfo } from './game';
 import { driven, hintOf, labelOf, rangeOf } from './labels';
 import type { Model } from './model';
@@ -91,7 +93,8 @@ function materialTab(m: Model) {
     const e = m.data.edits[target()], sig = JSON.stringify([info.key, scope, ball, info.meshes, info.count, info.variants, info.uniforms.map((u) => [u.name, u.kind]), !!e?.overlay || !!m.effective(info.key).overlay, m.data.swaps[info.key], Object.entries(m.data.images).map(([id, i]) => id + i.name), [...m.part.live.misfits], m.part.live.faults.size, info.label]); if (sig !== shown) { shown = sig; redraw(info); } else fields.refresh(); pictures();
   };
   // Bilder lassen sich auf das ganze Fenster ziehen
-  wrap.addEventListener('dragover', (e) => { if (e.dataTransfer?.types.includes('Files') && m.key) e.preventDefault(); }); wrap.addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; if (!f || !m.key) return; e.preventDefault(); void m.addImage(f).then((id) => { if (id) m.edit(target(), 'Bild auflegen', (x) => { x.overlay = { size: 2, k: 1, mode: 'multiply', ...x.overlay, tex: { img: id } }; }); }); });
+  const lay = (get: () => Promise<string | null>) => { if (!m.key) { ctx.dialogs.toast('Wähle erst ein Material, auf dem das Bild liegen soll. Oder zieh es im Bild auf eine Fläche.'); return; } const to = target(); get().then((id) => { if (id) m.lay(to, id); }, (e) => ctx.log('error', e.message)); };
+  acceptAssets(wrap, { accept: isPicture, drop: ([i]) => lay(() => m.take(i!)), files: ([f]) => lay(() => m.addImage(f)) });
   return { el: wrap, refresh };
 }
 

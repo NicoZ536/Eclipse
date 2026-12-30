@@ -3,6 +3,8 @@ import type { Section } from '../../core/project';
 import { Bus } from '../../core/bus';
 import { type ImageEntry, type MatEdit, type MaterialsData, editFor, shape } from '../../../pack/shape/materials';
 import { chooseFile } from '../../ui/dom';
+import { pictureOf } from '../assets/picture';
+import type { AssetItem } from '../assets/transfer';
 import type { MatInfo, MaterialsPart, MatRow } from './game';
 
 const IMAGE_SIDE = 1024;
@@ -51,9 +53,11 @@ export class Model {
   async addImage(file?: File | null): Promise<string | null> {
     const f = file ?? (await chooseFile('image/png,image/jpeg,image/webp')); if (!f) return null; let bmp: ImageBitmap; try { bmp = await createImageBitmap(f); } catch { this.ctx.dialogs.toast('Diese Datei ist kein lesbares Bild. Es gehen PNG, JPEG und WebP.', 'bad'); return null; }
     const k = Math.min(1, IMAGE_SIDE / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k)); c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); let url = c.toDataURL('image/webp', 0.9); if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/png');
-    if (url.length > 2_900_000) { this.ctx.dialogs.toast('Dieses Bild ist zu groß. Verkleinere es auf höchstens 1024 Punkte Kantenlänge.', 'bad'); return null; } const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, e: ImageEntry = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height };
+    if (url.length > 2_900_000) { this.ctx.dialogs.toast('Dieses Bild ist zu groß. Verkleinere es auf höchstens 1024 Punkte Kantenlänge.', 'bad'); return null; } const same = Object.entries(this.data.images).find(([, i]) => i.url === url)?.[0]; if (same) return same; const id = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`, e: ImageEntry = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height };
     this.section.edit(`Bild „${e.name}“ hinzufügen`, (d) => { d.images[id] = e; }); if (k < 1) this.ctx.dialogs.toast(`„${e.name}“ auf ${c.width} × ${c.height} Punkte verkleinert`); return id;
   }
+  /** Legt ein Bild auf ein Material */ lay(key: string, img: string) { this.edit(key, 'Bild auflegen', (e) => { e.overlay = { size: 2, k: 1, mode: 'multiply', ...e.overlay, tex: { img } }; }); }
+  /** Holt Gezogenes aus „Dateien“ ins Projekt */ async take(i: AssetItem): Promise<string | null> { return this.addImage(await pictureOf(this.ctx, i)); }
   /** Wo wird ein Bild benutzt? */ usesOf(id: string): string[] { return Object.entries(this.data.edits).filter(([, e]) => (e.overlay && 'img' in e.overlay.tex && e.overlay.tex.img === id) || Object.values(e.textures ?? {}).some((t) => 'img' in t && t.img === id)).map(([k]) => this.nameOf(k)); }
   removeImage(id: string) { this.section.edit(`Bild „${this.data.images[id]?.name}“ löschen`, (d) => { delete d.images[id]; for (const [k, e] of Object.entries(d.edits)) { if (e.overlay && 'img' in e.overlay.tex && e.overlay.tex.img === id) delete e.overlay; for (const [n, t] of Object.entries(e.textures ?? {})) if ('img' in t && t.img === id) delete e.textures![n]; if (e.textures && !Object.keys(e.textures).length) delete e.textures; if (!Object.keys(e).length) delete d.edits[k]; } }); }
   /** Vorher und Nachher: nimmt alle Änderungen aus dem Bild, solange es gehalten wird */
