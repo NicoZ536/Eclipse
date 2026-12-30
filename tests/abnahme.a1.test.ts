@@ -12,6 +12,8 @@ import { type CreatureCard, shape as creatureShape } from '../src/pack/shape/cre
 import { costumeOf, isOwnFigure } from '../src/pack/motion/costume';
 import { beforeArrival } from '../src/pack/motion/cues';
 import { figureOf, setOver } from '../src/data/npcs/book';
+import { withoutSpares } from '../src/editor/core/search';
+import { Graph, type Thing, joinProject } from '../src/editor/modules/dependencies/graph';
 import { mount } from './forge.kit';
 
 const foe: CreatureCard = { name: 'Regenfürst', desc: '', family: 'boss', role: 'boss', figure: 'cursed_knight', coat: ['#4a7ab8', 0.5], hp: 100, power: 10, armor: 0, speed: 4, radius: 0.5, scale: 1.3, poise: 50, xp: 10, cost: 1, sense: 20, keep: 2, abilities: ['lost_claw'], mind: { k: 'first', kids: [] } } as unknown as CreatureCard;
@@ -36,5 +38,13 @@ describe('Prüfung meldet nur, was wirklich fehlt', () => {
   });
   it('ein Auftrag mit eigener Belohnung ist in Ordnung, solange es sie gibt', () => {
     const quests = { own: { x_q: { name: 'Q', why: '', by: '', region: 'woods', level: 0, free: true, hunt: false, repeat: 'once', needs: [], won: '', reward: [{ k: 'item', rarity: 'rare', base: 'x_sense' }], steps: [] } }, changed: {} }, faults = (s: object) => checkStory({ quests, ...s }, registry).filter((f) => /Gegenstand/.test(f.text)); expect(faults({ gear: { items: { x_sense: {} } } })).toEqual([]); expect(faults({})).toHaveLength(1);
+  });
+});
+describe('Suche und Abhängigkeiten im Projekt', () => {
+  it('eine Übersicht weicht dem Eintrag, der sich bearbeiten lässt', () => { const l = [{ label: 'Moor', spare: true }, { label: 'Moor' }, { label: 'Wald', spare: true }]; expect(withoutSpares(l)).toEqual([{ label: 'Moor' }, { label: 'Wald', spare: true }]); });
+  it('Verweise auf Eigenes sind heil, auch wenn das Ziel selbst nichts benutzt; Fehlendes bleibt kaputt', () => {
+    const thing = (key: string): Thing => ({ key, kind: 'project', id: key, name: key }), things = [thing('project/quests/x_q'), thing('project/regions/x_moor')], edges = ['regions/x_moor', 'dialogue/x_ida', 'dialogue/x_weg'].map((to) => ({ from: 'project/quests/x_q', to, what: '' }));
+    joinProject(things, edges, new Map([['project/dialogue/x_ida', thing('project/dialogue/x_ida')], ['project/dialogue/x_still', thing('project/dialogue/x_still')]])); const g = new Graph(things, edges);
+    expect(g.broken.map((b) => b.to)).toEqual(['dialogue/x_weg']); expect(g.users('project/dialogue/x_ida')).toHaveLength(1); expect(g.things.has('project/dialogue/x_still')).toBe(false);
   });
 });

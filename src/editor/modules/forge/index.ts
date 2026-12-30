@@ -38,7 +38,7 @@ export default { id: 'forge', title: 'Kampf und Figuren', setup(ctx) {
   const error = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e), e), guard = async (work: () => unknown) => { try { await work(); } catch (e) { error(e); dialogs.toast(e instanceof Error ? e.message : String(e), 'bad'); } };
   const kindOf = (id: string): KindId | null => { for (const k of KINDS) if (desk.own(k.id).some(([x]) => x === id)) return k.id; const p = desk.live(); if (p) for (const k of KINDS) if (p.entries(k.id).some((e) => e.id === id)) return k.id; return null; };
   const nameOf = (k: KindId, id: string): string => { const own = desk.get(k, id); return (own && nameOfCard(own)) || desk.live()?.entries(k).find((e) => e.id === id)?.name || id; };
-  const show = (k: KindId, id: string, tab: Tab = 'cards') => { kind = k; shown = { kind: k, id, tab }; if (!dock.isOpen('forge')) dock.open('forge'); surfaceOf?.open(); };
+  const show = (k: KindId, id: string, tab: Tab = 'cards') => { kind = k; shown = { kind: k, id, tab }; if (!dock.isShown('forge')) dock.open('forge'); surfaceOf?.open(); };
   /** Legt aus einer Vorlage an: ein Schritt im Verlauf, auch wenn mehrere Einträge entstehen */
   const build = (t: Template): string => history.batch(`${infoOf(t.kind).one} anlegen: ${t.label}`, () => t.make({ put: (k, card, id) => { const c = JSON.parse(JSON.stringify(card)) as Card; if (!id) return desk.create(k, c); desk.put(k, id, c, 'anlegen'); return id; }, card: (k, id) => desk.part().card(k, id) as Card | null }));
   const fresh = (k: KindId, hint: Card = {}): string => { const like = hint.like; delete hint.like; const t = TEMPLATES.find((x) => x.id === (k === 'ability' ? { light: 'ability.light', heavy: 'ability.heavy', ultimate: 'ability.ultimate', enemy: 'ability.claw', companion: 'ability.claw', special: 'ability.bomb' }[String(hint.slot)] ?? 'ability.strike' : '')) ?? TEMPLATES.find((x) => x.kind === k)!, id = build(t); if (Object.keys(hint).length) desk.edit(k, id, 'anlegen', (c) => { Object.assign(c, hint); if (typeof like === 'string' && !like.startsWith('x_')) c.like = like; }); return id; };
@@ -54,7 +54,7 @@ export default { id: 'forge', title: 'Kampf und Figuren', setup(ctx) {
   });
   const remove = async (k: KindId, id: string) => { const name = nameOf(k, id), users = desk.users(id); if (users.length && !(await dialogs.confirm({ title: `„${name}“ löschen?`, text: `${users.slice(0, 5).map((u) => `„${u.name}“`).join(', ')}${users.length > 5 ? ` und ${users.length - 5} weitere` : ''} ${users.length === 1 ? 'benutzt' : 'benutzen'} diesen Eintrag und ${users.length === 1 ? 'hat' : 'haben'} dann eine Lücke.`, ok: 'Löschen', danger: true }))) return; desk.drop(k, id, `„${name}“ löschen`); shown = null; surfaceOf?.open(); };
   /** Vorführen: braucht das Bild daneben */
-  const stage = (k: KindId, id: string) => guard(async () => { surfaceOf?.said('Die Arena wird aufgebaut …', true); await game.ready(); if (!dock.isOpen('viewport')) dock.open('viewport'); const said = await desk.part().stage(k, id); game.need().clock.paused = false; surfaceOf?.said(said); game.mode = 'play'; });
+  const stage = (k: KindId, id: string) => guard(async () => { surfaceOf?.said('Die Arena wird aufgebaut …', true); await game.ready(); if (!dock.isShown('viewport')) dock.open('viewport'); const said = await desk.part().stage(k, id); game.need().clock.paused = false; surfaceOf?.said(said); game.mode = 'play'; });
 
   const commands: Command[] = [
     { id: 'forge.new', title: 'Werkbank: Neu anlegen …', group: 'Kampf und Figuren', args: [{ name: 'vorlage', type: 'string', options: () => TEMPLATES.map((t) => t.id) }], run: (id: string) => { const t = TEMPLATES.find((x) => x.id === id); if (!t) throw new Error(`Die Vorlage „${id}“ gibt es nicht.`); return create(t); } },
@@ -130,5 +130,5 @@ export default { id: 'forge', title: 'Kampf und Figuren', setup(ctx) {
     view.tidy.add(game.bus.on('ready', () => { listKey = ''; draw(true); })); const pulse = window.setInterval(() => { if (view.visible && shown && !main.contains(document.activeElement) && desk.live()?.faults().length) head(shown); }, 1500); view.tidy.add(() => clearInterval(pulse)); view.tidy.add(() => running?.abort()); draw();
     return { open: () => { report = null; draw(); }, said: (t: string, busy = false) => { message = t; waiting = busy; draw(true); } };
   }
-  return { commands, panels: [{ id: 'forge', title: 'Kampf und Figuren', icon: 'enemy', group: 'create', home: 'right', min: { w: 330, h: 200 }, mount(host, view) { surfaceOf = surface(host, view); view.tidy.add(() => { surfaceOf = null; }); } }] };
+  return { commands, panels: [{ id: 'forge', title: 'Kampf und Figuren', icon: 'enemy', group: 'create', home: 'right', min: { w: 290, h: 200 }, mount(host, view) { surfaceOf = surface(host, view); view.tidy.add(() => { surfaceOf = null; }); } }] };
 } } satisfies EditorModule;

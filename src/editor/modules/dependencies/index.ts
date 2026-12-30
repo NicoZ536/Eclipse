@@ -9,7 +9,7 @@ import { icon } from '../../ui/icons';
 import { type MenuItem, LINE, openMenu } from '../../ui/menu';
 import { matches } from '../../ui/picker';
 import { tree } from '../../ui/tree';
-import { type Edge, Graph, type Kind, type Thing, mentions } from './graph';
+import { type Edge, Graph, type Kind, type Thing, joinProject, mentions } from './graph';
 import type { DependenciesPart } from './game';
 
 /** Arten, zugleich Reihenfolge in Listen. Tabellen mit gleichem Namen im Spielwerte lassen sich dort öffnen. */
@@ -30,16 +30,17 @@ export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   /** Benannte Einträge, die auch ohne eigene Verweise dastehen: Skripte rufen sie auf */ const NAMED: Record<string, { key: string; /** Befehl mit der Kennung, sonst öffnet sich nur das Fenster */ open?: string; window: string }> = { clips: { key: 'clips', window: 'animation' }, cutscenes: { key: 'films', open: 'cutscene.open', window: 'cutscene' } };
   /** Fähigkeiten heißen im Spielwerte je nach Gegner anders sortiert: Bosse haben ihre eigene Tabelle. */ const table = (t: Thing) => (t.kind === 'Enemies' && /^(Boss|Zwischengegner) /.test(t.note ?? '') ? 'Bosses' : t.kind);
   const make = (): Graph => {
-    if (graph) return graph; const g = part().graph(), things = [...g.things], edges: Edge[] = [...g.edges], byId = new Map<string, Thing[]>(); for (const t of g.things) { const l = byId.get(t.id); if (l) l.push(t); else byId.set(t.id, [t]); } opens = new Map();
-    const names = new Map(g.things.map((t) => [t.key, t.name])), put = (id: string, name: string, note: string, links: readonly { to: string; what: string }[], open?: () => void, always = false) => { const key = `project/${id}`; if (!links.length && !always) return; things.push({ key, kind: 'project', id, name, note }); for (const l of links) edges.push({ from: key, to: l.to, what: l.what }); if (open) opens.set(key, open); };
+    if (graph) return graph; const g = part().graph(), things = [...g.things], edges: Edge[] = [...g.edges], byId = new Map<string, Thing[]>(), quiet = new Map<string, Thing>(); for (const t of g.things) { const l = byId.get(t.id); if (l) l.push(t); else byId.set(t.id, [t]); } opens = new Map();
+    const names = new Map(g.things.map((t) => [t.key, t.name])), put = (id: string, name: string, note: string, links: readonly { to: string; what: string }[], open?: () => void, always = false) => { const key = `project/${id}`; if (open) opens.set(key, open); const thing: Thing = { key, kind: 'project', id, name, note }; if (!links.length && !always) { quiet.set(key, thing); return; } things.push(thing); for (const l of links) edges.push({ from: key, to: l.to, what: l.what }); };
     for (const { id, title } of project.sections) {
       const data = project.raw<Record<string, unknown>>(id), win = dock.has(id) ? () => dock.open(id) : undefined;
       if (id === 'balance') { const by = new Map<string, number>(); for (const k of Object.keys((data.values ?? {}) as object)) { const [t, row] = k.split('/'), key = `${t === 'Bosses' ? 'Enemies' : t}/${row}`; by.set(key, (by.get(key) ?? 0) + 1); } for (const [key, n] of by) if (KINDS[key.split('/')[0]!]) put(`balance/${key.replace('/', '.')}`, names.get(key) ?? key, title, [{ to: key, what: `${n} ${n === 1 ? 'Wert' : 'Werte'} geändert` }], () => run('balance.show', key)); continue; }
       const exact = linkSources.get(id); if (exact) { for (const l of exact(data as never)) put(`${id}/${l.id}`, l.name, title, l.links, l.open ?? win); continue; }
+      if (id === 'assets') for (const [k, v] of Object.entries((data.files ?? {}) as Record<string, { name?: string }>)) quiet.set(`project/assets/${k}`, { key: `project/assets/${k}`, kind: 'project', id: k, name: v.name ?? k, note: title });
       const own = NAMED[id]; if (own) { for (const [k, v] of Object.entries((data[own.key] ?? {}) as Record<string, { name?: string }>)) put(`${id}/${k}`, v.name ?? k, title, mentions(v, byId), () => (own.open ? run(own.open, k) : dock.open(own.window)), true); continue; }
       const lists = Object.values(data).filter((v): v is Record<string, unknown>[] => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === 'object' && x !== null && typeof (x as { id?: unknown }).id === 'string')); for (const x of lists.flat()) put(`${id}/${x.id as string}`, String(x.name ?? x.title ?? x.kind ?? x.id), title, mentions(x, byId), win); if (!lists.length) put(id, title, 'Projektabschnitt', mentions(data, byId), win);
     }
-    return (graph = new Graph(things, edges));
+    joinProject(things, edges, quiet); return (graph = new Graph(things, edges));
   };
 
   /** Was sich mit einem Eintrag tun lässt, das Naheliegende zuerst */
@@ -86,7 +87,7 @@ export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   const show = (key: string) => { const [t, ...rest] = key.split('/'), k = `${t === 'Bosses' ? 'Enemies' : t}/${rest.join('/')}`; if (!make().things.has(k)) throw new Error(`Zu „${key}“ sind keine Verbindungen bekannt.`); const was = go; current = was ? current : k; dock.open('dependencies'); go?.(k); };
 
   // Suche mit Strg+P
-  searchSources.set('game', () => (!game.kit ? [] : [...make().things.values()].filter((t) => t.kind !== 'Effects').map((t): SearchItem => ({ label: t.name, note: [KINDS[t.kind]!.one, t.note].filter(Boolean).join(' · '), words: t.id, icon: KINDS[t.kind]!.icon, run: () => show(t.key) }))));
+  searchSources.set('game', () => (!game.kit ? [] : [...make().things.values()].filter((t) => t.kind !== 'Effects' && !t.id.startsWith('werk_')).map((t): SearchItem => ({ label: t.name, note: [KINDS[t.kind]!.one, t.note].filter(Boolean).join(' · '), words: t.id, icon: KINDS[t.kind]!.icon, spare: true, run: () => show(t.key) }))));
   const spare = async (name: string) => !project.dirty || (await dialogs.confirm({ title: 'Ungespeicherte Änderungen', text: `„${project.name}“ hat ungespeicherte Änderungen. Beim Öffnen von „${name}“ gehen sie verloren.`, ok: 'Verwerfen', danger: true }));
   searchSources.set('docs', async () => (await docs.list()).map((d): SearchItem => ({ label: d.name, note: `${DOCS[d.kind]?.[0] ?? d.kind} · ${new Date(d.savedAt).toLocaleDateString('de-DE')}`, icon: DOCS[d.kind]?.[1] ?? 'folder', run: () => { if (d.kind === 'project') void spare(d.name).then(async (y) => { if (!y) return; await project.open(d.id); ctx.history.clear(); if (game.kit?.world) await game.need().restart(); }).catch(error); else run('project.settings', d.kind === 'snapshot' ? 'stands' : 'storage'); } })));
   return { commands: [{ id: 'dependencies.show', title: 'Verbindungen zeigen', group: 'Projekt', args: [{ name: 'tabelle/kennung', type: 'string', hint: 'etwa Enemies/lost' }], run: show }, { id: 'dependencies.broken', title: 'Kaputte Verweise zeigen', group: 'Projekt', run: () => { const was = go; wanted = 'broken'; dock.open('dependencies'); /* frisch geöffnet hat das Fenster den Wunsch schon erfüllt */ was?.(''); return make().broken.map((b) => `${b.from.key} → ${b.to}`); } }], panels: [{ id: 'dependencies', title: 'Abhängigkeiten', icon: 'link', group: 'project', home: 'center', min: { w: 280, h: 220 }, mount }] };

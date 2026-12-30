@@ -17,6 +17,12 @@ export class Graph {
   /** Einträge der genannten Arten, die niemand benutzt */ unused(kinds: Readonly<Record<string, Kind>>): Thing[] { return [...this.things.values()].filter((t) => kinds[t.kind]?.needed && !this.users_.has(t.key)); }
 }
 
+/** Verweise innerhalb des Projekts heißen `regions/x_moor`, ihr Knoten `project/regions/x_moor`. Dieser Schritt führt beide zusammen. `quiet` sind Einträge ohne eigene Verweise: Sie kommen nur dazu, wenn jemand sie benutzt. */
+export function joinProject(things: Thing[], edges: Edge[], quiet: ReadonlyMap<string, Thing>): void {
+  const known = new Set(things.map((t) => t.key));
+  for (const e of edges) { if (known.has(e.to)) continue; const key = e.to.startsWith('project/') ? e.to : `project/${e.to}`, silent = quiet.get(key); if (silent && !known.has(key)) { things.push(silent); known.add(key); } if (known.has(key)) e.to = key; }
+}
+
 /** Sucht in beliebigen Projektdaten nach Kennungen des Spiels. Es zählt ein ganzer Text, der so heißt; kurze Wörter nur, wenn der Feldname dazu passt. */
 export function mentions(data: unknown, byId: ReadonlyMap<string, readonly Thing[]>): { to: string; what: string }[] {
   const out = new Map<string, string>(), HINT: Record<string, RegExp> = { Enemies: /foe|enemy|def|boss|spawn/i, Abilities: /abilit|skill|cast/i, Regions: /region|area/i, Quests: /quest|mission/i, Sounds: /sound|sfx|cue/i, Music: /music|piece|track/i, Models: /model|mesh|figure/i, Statuses: /status|effect/i, Npcs: /npc|speaker|person|who/i, Items: /item|base|gear/i };

@@ -7,7 +7,8 @@ import './story.css';
 
 const WAYS: { value: UseDoc['on']; label: string }[] = [{ value: 'call', label: 'nie von allein' }, { value: 'enter', label: 'beim Betreten von' }, { value: 'near', label: 'an einer Stelle in' }, { value: 'win', label: 'nach dem Sieg in' }, { value: 'after', label: 'nach dem Film' }, { value: 'replace', label: 'statt des Films' }];
 const pick = (options: { value: string; label: string }[], value: string, set: (v: string) => void, label: string) => selectInput(options, () => value, set, label).el;
-export function regionsOf(ed: Editor) { return [{ value: 'hub', label: 'Zuflucht' }, ...(ed.part?.regions() ?? []).map((r) => ({ value: r.id, label: r.name }))]; }
+/** Alle Gebiete mit Namen. Eigene stehen auch dabei, wenn das Spiel sie noch nicht übernommen hat. */
+export function regionsOf(ed: Editor) { const own = ed.ctx.project.raw<{ own?: Record<string, { name: string }> }>('regions').own ?? {}, known = ed.part?.regions() ?? []; return [{ value: 'hub', label: 'Zuflucht' }, ...known.map((r) => ({ value: r.id, label: own[r.id]?.name ?? r.name })), ...Object.entries(own).filter(([id]) => !known.some((r) => r.id === id)).map(([id, r]) => ({ value: id, label: r.name }))]; }
 /** Der Satz als Text, etwa für Listen */
 export function whenText(ed: Editor, id: string): string { if (!isOwn(id)) return `Läuft im Spiel: ${ed.info(id)?.when || 'an seiner Stelle'}.`; const u = ed.section.data.films[id]?.use ?? { on: 'call' as const }, way = WAYS.find((w) => w.value === u.on)!.label; if (u.on === 'call') return 'Der Film läuft nie von allein.'; if ('film' in u) return `Der Film läuft ${way} „${ed.name(u.film)}“.`; return `Der Film läuft ${way} „${regionsOf(ed).find((r) => r.value === u.region)?.label ?? u.region}“, ${u.once ? 'nur beim ersten Mal' : 'jedes Mal'}.`; }
 
