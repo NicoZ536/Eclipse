@@ -11,6 +11,7 @@
  * `inner` (m): Oberschenkel und Futter, die im Stehen höher als das über dem Saum ganz unter dem Rock liegen, hängen mit an ihm: So stößt kein Knie hindurch. Nur für rundum geschlossene Röcke.
  * `idle`: Ketten des Bauplans, die hier nichts mehr zu tragen haben. Sie entfallen (`fit.idle`).
  * `even` (m, sonst 0,09): So weit laufen die Gewichte zwischen Saum und Bein ineinander, 0 = gar nicht.
+ * `tuck` (m): Das Futter eines Rocks rückt am Rücken so weit nach innen, am Saum und vorn, wo ein Mantel offen steht, gar nicht. Für Futter, das so dicht unter einer gröberen Außenlage liegt, dass es beim Schwingen durch sie scheint.
  * `path`: Gelenke von Hand, je Kette eine Liste von Punkten (Haar, Bart, Schweif, deren Lauf nicht senkrecht ist). `axis` [x, z]: Mitte des Rocks.
  */
 const linearToHex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255));
@@ -115,6 +116,10 @@ export function hang(d, wish, rig, name = '') {
     for (const [i, w] of beside(p)) { const n = chains[i].count, r = along(i, p) - 0.5, a = clamp(Math.floor(r), 0, n - 1), b = Math.min(n - 1, a + 1), t = clamp(r - a); add(ids[i][a], k * w * (b === a ? 1 : 1 - t)); if (b !== a) add(ids[i][b], k * w * t); }
     const best = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4).filter(([, w]) => w > 0.02), all = best.reduce((s, [, w]) => s + w, 0); done++;
     for (let j = 0; j < 4; j++) { d.skinIndex[v * 4 + j] = best[j]?.[0] ?? 0; d.skinWeight[v * 4 + j] = best[j] ? best[j][1] / all : 0; }
+  }
+  if (f.tuck) {
+    const facing = (v) => d.normal[v * 3] * (P[v * 3] - axis[0]) + d.normal[v * 3 + 2] * (P[v * 3 + 2] - axis[1]), outside = new Set(); for (let v = 0; v < d.n; v++) if (facing(v) >= 0) outside.add(d.place[v]);
+    for (let v = 0; v < d.n; v++) { if (!spots.has(d.place[v]) || outside.has(d.place[v]) || !at.has(d.place[v])) continue; const p = at.get(d.place[v]), x = p[0] - axis[0], z = p[2] - axis[1], r = Math.hypot(x, z), by = Math.min(f.tuck, r / 2.5) * rise((p[1] - low - 0.04) / 0.08) * rise((f.top - p[1]) / 0.1) * rise(-z / 0.1); P[v * 3] -= (x / r) * by; P[v * 3 + 2] -= (z / r) * by; }
   }
   even(d, new Set(at.keys()), f.even ?? 0.09); d.eased = [...(d.eased ?? []), mark]; return done;
 }
