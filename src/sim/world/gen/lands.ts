@@ -8,6 +8,7 @@ import { exact } from '../../../core/exact';
 import { Rng, hash2 } from '../../../core/rng';
 import { type HandLand, type Land, type LandProp, type RolledLand, type RoomDraft, readCells } from '../../../data/lands';
 import { BACK, COLLIDE, LIGHT } from './canvas';
+import { BLESSINGS } from './populate';
 import type { Layout, Slot } from './layouts';
 import type { RegionGen, RoomModule } from './regions/types';
 
@@ -22,8 +23,17 @@ export function handLevel(land: Land, hand: HandLand, seed: number): LevelMap {
   const props = hand.props.map(propOf), lights = props.flatMap((p) => { const l = LIGHT[p.kind]; return l ? [{ ...l, x: p.x, z: p.z, intensity: l.intensity * p.scale }] : []; });
   const rooms: MapRoom[] = hand.rooms.map((r) => ({ id: r.id, type: r.type, x: r.x, z: r.z, r: r.r, name: r.name, links: [], depth: 0, tags: [] })); if (!rooms.length) rooms.push({ id: 0, type: 'start', x: hand.start.x, z: hand.start.z, r: 6, name: '', links: [], depth: 0, tags: [] });
   const interactables: LevelMap['interactables'] = []; for (const d of hand.doors) { const put = (x: number, z: number, rot: number, tx: number, tz: number, prompt: string) => interactables.push({ kind: 'beat', x, z, rot, radius: 1.1, state: 0, prompt, hold: 0.3, roomId: nearest(rooms, x, z), data: { event: DOOR_EVENT, role: 'door', look: d.look, scale: 1, tx, tz } }); put(d.x, d.z, d.rot, d.tx, d.tz, d.name || 'Hineingehen'); if (d.back) put(d.tx, d.tz, d.rot + Math.PI, d.x, d.z, 'Hinausgehen'); }
-  joinRooms(rooms, solid, w, hand); const boss = rooms.find((r) => r.type === 'boss');
+  joinRooms(rooms, solid, w, hand); furnish(rooms, props, lights, interactables, seed); const boss = rooms.find((r) => r.type === 'boss');
   return { regionId: land.base, seed, w, h, solid, fill, ground, rooms, props, lights, interactables, gates: [], spawn: { ...hand.start }, arena: boss ? { x: boss.x, z: boss.z, r: boss.r } : null };
+}
+/** Was eine Raumart verspricht, steht auch da: Truhe, Schrein, Feuer. Alles Weitere setzt man im Fenster „Welt“ dazu. */
+function furnish(rooms: readonly MapRoom[], props: LevelMap['props'], lights: LevelMap['lights'], things: LevelMap['interactables'], seed: number): void {
+  const rng = new Rng(hash2(seed, 0x51de)), put = (r: MapRoom, t: Partial<LevelMap['interactables'][number]> & { kind: LevelMap['interactables'][number]['kind'] }) => things.push({ x: r.x, z: r.z, rot: BACK, radius: 0.8, state: 0, prompt: '', hold: 0, roomId: r.id, data: {}, ...t });
+  for (const r of rooms) switch (r.type) {
+    case 'treasure': case 'secret': put(r, { kind: 'chest', prompt: 'Truhe öffnen', hold: 0.6, data: { tier: r.type === 'secret' ? 3 : r.depth > 0.5 ? 2 : 1 } }); break;
+    case 'shrine': put(r, { kind: 'shrine', radius: 1, prompt: 'Am Schrein beten', hold: 0.8, data: { blessing: rng.pick(BLESSINGS) } }); break;
+    case 'camp': { put(r, { kind: 'campfire', radius: 1.2, prompt: 'Am Feuer rasten', hold: 1, data: { prop: true } }); props.push(propOf(['campfire', r.x, r.z, 0, 1, 0])); const l = LIGHT.campfire; if (l) lights.push({ ...l, x: r.x, z: r.z }); break; }
+  }
 }
 const nearest = (rooms: readonly MapRoom[], x: number, z: number) => { let id = -1, best = Infinity; for (const r of rooms) { const d = (r.x - x) ** 2 + (r.z - z) ** 2; if (d < r.r * r.r * 1.6 && d < best) { best = d; id = r.id; } } return id; };
 /** Nachbarschaft und Reihenfolge der Räume: Jede offene Zelle gehört dem Raum, der ihr zu Fuß am nächsten liegt; wo zwei Flächen sich berühren, führt ein Weg. Türen verbinden ebenso. */
