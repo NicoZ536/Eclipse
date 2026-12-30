@@ -44,6 +44,8 @@ async function boot(): Promise<Kit> {
   const gate = new Gate(window, () => document.documentElement.classList.contains('editing')); watchViewport();
   const canvas = document.getElementById('game') as HTMLCanvasElement, root = document.getElementById('ui')!;
   const store = createSaveStore(browserBackends(OWNER)), profile = await store.load().catch(() => newProfile());
+  // Im Sandkasten ist ein Neuladen kein abgebrochener Lauf: Die Abrechnung „Expedition unterbrochen“ hielte sonst die nächste Szene an
+  delete profile.openRun;
   const render = new Renderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw); render.onStir((n) => audio.stir?.(n));
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
   let app!: App, seed: number | null = null, door: MapSpec['door'] | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
@@ -90,7 +92,7 @@ async function boot(): Promise<Kit> {
 
   const watch = (w: World | null) => {
     if (w === seen) return; seen = w;
-    if (w) { const step = w.step.bind(w), command = w.command.bind(w); w.step = (dt) => { kit.emit('before', w); step(dt); kit.emit('after', w); }; w.command = (id, c) => { if (id === kit.session?.localId) kit.emit('command', c); command(id, c); }; }
+    if (w) { const step = w.step.bind(w), command = w.command.bind(w); w.step = (dt) => { const ran = !clock.paused; kit.emit('before', w); step(dt); kit.emit('after', w); /* Hält jemand in diesem Schritt an, rechnet das laufende Bild keinen weiteren. */ if (ran && clock.paused && kit.session) (kit.session as unknown as { acc: number }).acc = 0; }; w.command = (id, c) => { if (id === kit.session?.localId) kit.emit('command', c); command(id, c); }; }
     kit.pack.enter(w); kit.emit('world', w);
   };
   app.on('session', () => watch(kit.world));
@@ -101,8 +103,8 @@ async function boot(): Promise<Kit> {
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
     // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.
-    const live = app.screen === 'game' || app.screen === 'film', plan = live ? clock.plan(dt) : [dt];
-    try { plan.forEach((d, i) => { drawing = i === plan.length - 1; app.frame(d); }); drawing = true; view.drawOverlay(); } catch (e) { drawing = true; fault(e); }
+    const live = app.screen === 'game' || app.screen === 'film', going = live && !clock.paused, plan = live ? clock.plan(dt) : [dt];
+    try { plan.forEach((d, i) => { drawing = i === plan.length - 1; app.frame(going && clock.paused ? 0 : d); }); drawing = true; view.drawOverlay(); } catch (e) { drawing = true; fault(e); }
     const ms = performance.now() - t; render.load(ms); kit.emit('frame', { dt, ms });
   };
   requestAnimationFrame(loop); return kit;

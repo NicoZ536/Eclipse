@@ -39,6 +39,8 @@ export function placeAtEdge(l: Layout, id: string, home: Home): Layout {
   c.root = home === 'bottom' ? split('col', [0.7, 0.3], root, fresh) : home === 'left' ? split('row', [0.2, 0.8], fresh, root) : split('row', [0.78, 0.22], root, fresh); return tidy(c);
 }
 export function float(l: Layout, id: string, x: number, y: number, w = 460, h = 380): Layout { const c = without(l, id); c.floats.push({ x, y, w, h, tabs: tabs([id]) }); return tidy(c); }
+/** Rückt schwebende Fenster ganz ins Bild: Sonst käme man an die Ecke zum Ziehen oder an den Reiter nicht heran. */
+export function inside(l: Layout, width: number, height: number): Layout { for (const f of l.floats) { f.w = Math.max(220, Math.min(f.w, width - 16)); f.h = Math.max(140, Math.min(f.h, height - 72)); f.x = Math.max(8, Math.min(f.x, width - f.w - 8)); f.y = Math.max(36, Math.min(f.y, height - f.h - 32)); } return l; }
 export function activate(l: Layout, id: string): Layout { const c = structuredClone(l), g = groupOf(c, id); if (g) g.active = id; const i = c.floats.findIndex((f) => f.tabs === g); if (i >= 0) c.floats.push(...c.floats.splice(i, 1)); return c; }
 /** Prüft eine gespeicherte Anordnung; Fenster, die es nicht mehr gibt, fallen heraus, doppelte ebenso. */
 export function sound(raw: unknown, known: (id: string) => boolean): Layout | null {

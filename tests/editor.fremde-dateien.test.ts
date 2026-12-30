@@ -78,7 +78,7 @@ describe('Projektdatei', () => {
 
 describe('Befehle aus Dateien', () => {
   it('Aufzeichnung und Prüfung steuern die Szene, rühren aber nichts Gespeichertes an', () => {
-    for (const id of ['project.new', 'project.save', 'project.import', 'project.open', 'save.delete', 'save.reset', 'save.load', 'state.delete', 'state.quickSave', 'map.delete', 'editor.leave', 'window.reset', 'settings.keys', 'tests.run', 'recorder.play', 'kurz.alles', 'layer.new', 'assets.import']) expect([id, safeFromFile(id), replayable(id)]).toEqual([id, false, false]);
+    for (const id of ['project.new', 'project.save', 'project.import', 'project.open', 'save.delete', 'save.reset', 'save.load', 'state.delete', 'state.quickSave', 'map.delete', 'editor.leave', 'help.tour', 'project.openOne', 'window.reset', 'settings.keys', 'tests.run', 'recorder.play', 'kurz.alles', 'layer.new', 'assets.import']) expect([id, safeFromFile(id), replayable(id)]).toEqual([id, false, false]);
     for (const id of ['entity.spawn', 'player.teleport', 'player.setLevel', 'inventory.give', 'quest.start', 'object.set', 'ability.unlock', 'trigger.fire']) expect([id, replayable(id)]).toEqual([id, true]); for (const id of ['scene.start', 'game.wait', 'network.test', 'project.startScene', 'state.restore', 'console.print']) expect([id, safeFromFile(id)]).toEqual([id, true]);
   });
   it('ein Fehlerbericht trägt keinen fremden Code', () => {

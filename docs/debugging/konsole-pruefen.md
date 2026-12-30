@@ -2,7 +2,7 @@
 
 Quelltext: `src/editor/modules/{console,recorder,tests}`. Alle Fenster stehen unter **Fenster → Untersuchen** und im Menü **Untersuchen**, die Vorlage **Anordnung → Untersuchen** ordnet sie passend an. Kein Projektabschnitt: Nichts davon gelangt ins Inhaltspaket oder ins Spiel der Spieler.
 
-## Konsole (`console`, Strg+Umschalt+K)
+## Konsole (`console`, F4)
 
 | Was | Wie |
 |---|---|
@@ -35,7 +35,7 @@ Neun Regeln laufen im Spiel mit: ungültige Zahlen, Figur außerhalb der Karte, 
 ## Prüfungen (`tests`)
 
 - **Prüfungen:** 13 mitgelieferte (Erscheinen, Kollision, Bewegung, Weg, Animation, KI, Kampf, ganzer Auftrag, Boss, Oberfläche, Bild, Leistung, Mehrspieler) und eigene aus Bausteinen mit Formular. Bausteine lassen sich ziehen, überspringen, verdoppeln; alles ist rückgängig machbar. Mitgelieferte werden als eigene Kopie angepasst.
-- **Ausführen:** einzeln, angehakt, als Gruppe, alle oder zehnmal hintereinander; so schnell wie möglich oder in Echtzeit. Der **Schrittbetrieb** hält vor jedem Baustein an (Umschalt+F7 geht weiter).
+- **Ausführen:** einzeln, angehakt, als Gruppe, alle oder zehnmal hintereinander; so schnell wie möglich oder in Echtzeit. Der **Schrittbetrieb** hält vor jedem Baustein an (Alt+Eingabe geht weiter).
 - **Aufnahme als Prüfung:** Aufnahmezeichen drücken, spielen, noch einmal drücken. Aus jeder Aufzeichnung wird im Menü der Aufzeichnung mit einem Klick eine Prüfung.
 - **Belastung:** viele Startwerte ohne Bild, gespielt vom selben Bot wie in `tests/world.bot.ts`. Jeder Lauf lässt sich danach im Spiel ansehen, kurz vor seinem Ende öffnen oder als Prüfung sichern.
 - **Berichte:** Jeder Lauf legt einen ab. Zwei lassen sich vergleichen (neu gescheitert, behoben, langsamer), jeder lässt sich als Seite sichern. Ein Fehlschlag bringt seine Aufzeichnung mit.
