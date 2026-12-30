@@ -8,7 +8,7 @@ import { type ScriptValue, type VarType } from './scripts';
  */
 export type GameKind = 'eclipse' | 'own';
 /** Eine Karte mit ihren Angaben; was sie bewirkt, steht in ./game/cards */
-export interface Card { id: string; card: string; on: boolean; values: Record<string, ScriptValue> }
+export interface Card { id: string; card: string; on: boolean; values: Record<string, ScriptValue>; /** Kennung der eigenen Blaupause, die an ihrer Stelle läuft; die Karte ruht dann */ own?: string }
 /** Eigener Wert des Spiels. `save` überdauert das Ende der Runde und des Programms. */
 export interface GameValue { name: string; label: string; type: Exclude<VarType, 'object'>; value: ScriptValue; save: boolean }
 /** Werte, die jedes Spiel hat */
@@ -67,7 +67,7 @@ const list = <T>(v: unknown, what: string, max: number, fn: (r: Raw) => T): T[] 
 const unique = <T extends { id: string }>(l: T[], what: string): T[] => (new Set(l.map((x) => x.id)).size === l.length ? l : fail(`${what}: Eine Kennung kommt doppelt vor.`));
 
 const PLAIN = (v: unknown): ScriptValue => (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) ? v : text(v, GAME_LIMITS.text));
-export const checkCard = (r: Raw): Card => ({ id: id(r.id, 'Eine Karte'), card: id(r.card, 'Eine Karte'), on: r.on !== false, values: Object.fromEntries(Object.entries(opt(r.values, 'Eine Karte')).slice(0, 40).map(([k, v]) => [id(k, 'Eine Angabe'), PLAIN(v)])) });
+export const checkCard = (r: Raw): Card => ({ id: id(r.id, 'Eine Karte'), card: id(r.card, 'Eine Karte'), on: r.on !== false, values: Object.fromEntries(Object.entries(opt(r.values, 'Eine Karte')).slice(0, 40).map(([k, v]) => [id(k, 'Eine Angabe'), PLAIN(v)])), ...(r.own ? { own: id(r.own, 'Eine Blaupause') } : {}) });
 const checkLook = (v: unknown): Look => { const r = opt(v, 'Ein Aussehen'), model = typeof r.model === 'string' && /^asset:[a-z0-9][a-z0-9_-]{2,47}$/.test(r.model) ? r.model : undefined; return { form: one(r.form, FORMS, 'box'), color: color(r.color, '#8a8f98'), color2: color(r.color2, '#d8d2c4'), size: trio(r.size, [1, 1, 1], 0.05, 200), ...(model ? { model } : {}), ...(r.glow ? { glow: true } : {}), ...(r.spin ? { spin: true } : {}), ...(r.bob ? { bob: true } : {}) }; };
 const checkThing = (r: Raw): Thing => {
   const m = opt(r.move, 'Eine Bewegung'), s = r.shoot ? obj(r.shoot, 'Eine Bewaffnung') : null, b = blankMove();
