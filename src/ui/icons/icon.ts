@@ -1,4 +1,4 @@
-import type { Element } from '../../contracts/ids';
+import { type Element, weaponKin } from '../../contracts/ids';
 import { findBase } from '../../data/items';
 import { stencil } from '../core/dom';
 import { GLYPHS } from './glyphs';
@@ -19,6 +19,7 @@ export function glyphFor(id: string, element?: Element): string {
   const key = `${id}|${element ?? ''}`; let g = cache.get(key);
   if (g === undefined) {
     const look = id.startsWith('gear:') ? findBase(id.slice(5))?.look?.() : undefined; if (look) { g = gearGlyph(look); cache.set(key, g); return g; }
+    /* Eigene Waffenarten zeigen das Zeichen ihres Vorbilds */ if (id.startsWith('w_x_')) id = `w_${weaponKin(id.slice(2))}`;
     g = GLYPHS[id] ?? GLYPHS[CONTENT_ALIASES[id] ?? ALIASES[id] ?? ''];
     if (!g) { const low = id.toLowerCase(); for (const [word, target] of KEYWORDS) if (low.includes(word)) { g = GLYPHS[target]; break; } }
     g ??= GLYPHS[element ?? 'diamond'] ?? GLYPHS.diamond!; cache.set(key, g);

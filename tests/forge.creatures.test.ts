@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest';
+import { checkProject } from '../src/pack/scripting/links';
 import { Brains, Enemies, Regions } from '../src/sim/registry';
 import { bossSpecs } from '../src/sim/ai/bosses/core';
 import type { EnemyId } from '../src/contracts/ids';

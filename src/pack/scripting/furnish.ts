@@ -6,6 +6,7 @@ import type { World } from '../../sim/World';
 import type { Part, Script, ScriptPlace } from '../shape/scripts';
 import { applies, spawnInstance } from './owners';
 import { partSpot, placeOf, spotOf } from './refs';
+import { hide, show } from './stage';
 import { lineage, scriptOf, type ScriptState, stateOf, typeScript } from './state';
 
 /** Ereignis, an das Schalter der Blaupausen weiterleiten */ export const SWITCH = 'skript';
@@ -61,7 +62,13 @@ export function evenOut(w: World, scripts: readonly Script[]): void {
     const mark = `${Math.round(at.x * 100)},${Math.round(at.z * 100)},${Math.round(at.rot)}`, mem = (st.mem['@parts'] ??= {}); if (mem.at === mark) continue; const first = mem.at === undefined; mem.at = mark;
     for (const p of parts) {
       if (p.kind === 'behaviour') { const s = first ? typeScript(p.look ?? '', scripts) : undefined; if (s && s.id !== st.of) try { spawnInstance(w, s, { self: `x:${st.nr}` }, scripts); } catch (e) { (home.faults ??= {})[s.id] = e instanceof Error ? e.message : String(e); } continue; }
+      if (p.kind === 'light') { const l = partSpot(w, { self: `x:${st.nr}`, key }, p); if (l) show(w, 'light', { name: `${key}/${p.id}`, x: l.x, z: l.z, data: { color: p.color ?? '#ffcf80', power: 12, r: p.r ?? 8, y: 1.8, flicker: false } }); continue; }
       const o = fromPart(w, key, st, p); if (!o) continue; const id = home.made[`${key}/${p.id}`]; if (!first && id !== undefined && !fits(w, id, o)) continue; home.made[`${key}/${p.id}`] = put(w, id, o);
     }
   }
+}
+/** Räumt weg, was ein beendetes Exemplar hinterlassen hat */
+export function clearAway(w: World, key: string): void {
+  const home = stateOf(w); for (const [k, id] of Object.entries(home.made)) if (k.startsWith(`${key}/`)) { remove(w, id); delete home.made[k]; }
+  for (const s of Object.values(home.stage ?? {})) if (s.what === 'light' && s.name.startsWith(`${key}/`)) hide(w, 'light', s.name);
 }

@@ -83,7 +83,7 @@ export function checkLinks(own: Script, r: Registry, data: ScriptsData = { scrip
   for (const f of own.functions ?? []) checkFn(f.id, names);
   function checkFn(id: string, outer: readonly string[]) {
     const f = functionOf(own, data, id)!, at = { graph: id }; graph(f, id, [...f.vars.map((v) => v.name), ...outer]);
-    if (!f.nodes.some((n) => n.type === 'fn_in')) push('error', `Funktion „${f.name}“: Ihr Eingang fehlt.`, at); if (f.nodes.filter((n) => n.type === 'fn_in').length > 1) push('error', `Funktion „${f.name}“: Es darf nur einen Eingang geben.`, at);
+    if (!f.pure && !f.nodes.some((n) => n.type === 'fn_in')) push('error', `Funktion „${f.name}“: Ihr Eingang fehlt.`, at); if (f.nodes.filter((n) => n.type === 'fn_in').length > 1) push('error', `Funktion „${f.name}“: Es darf nur einen Eingang geben.`, at);
     if (f.out.length && !f.nodes.some((n) => n.type === 'fn_out')) push('warn', `Funktion „${f.name}“: Ohne „Ergebnis der Funktion“ kommen ihre Ausgänge nie an.`, at);
     if (f.pure) for (const n of f.nodes) if (NODES.get(n.type)?.run && n.type !== 'fn_out' && !(n.type === 'call' && functionOf(s, data, String(n.values?.fn))?.pure)) push('error', `Funktion „${f.name}“ rechnet nur einen Wert aus. „${NODES.get(n.type)!.title}“ kann darin nichts tun.`, { ...at, node: n.id });
   }
