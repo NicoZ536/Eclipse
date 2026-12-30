@@ -9,6 +9,7 @@ import { TINT, lanes } from './lanes';
 import { readFile, reportHtml } from './report';
 import { type Happening, KINDS, type Kind, Tape, timeText } from './tape';
 import { valueAt } from './watch';
+import { pressing } from '../../ui/press';
 
 const ALL = Object.keys(KINDS) as Kind[], LIVE = 'jetzt';
 /** So viele Zeilen zeigt die Liste um die Marke herum */ const ROWS = 400;
@@ -104,6 +105,6 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
     state.textContent = deck.torn || (deck.tape && source === LIVE ? `Rückschau ${deck.settings.back} s läuft mit` : ''); state.title = deck.torn; pick.refresh(); drawTransport(); track.draw(); if (all) fillList(); else if (r) markRow(); showState();
   };
   const onChange = (what: 'state' | 'list') => { stale = true; if (what === 'list') pick.refresh(); }; deck.changed.add(onChange); view.tidy.add(() => { deck.changed.delete(onChange); ghost.clear(); track.dispose(); });
-  let beat = 0, listed = 0; const timer = setInterval(() => { if (!view.visible) return; beat++; const live = source === LIVE && follow, n = tape?.events.length ?? 0; if (stale || live || replaying()) { const list_ = stale || (live && n !== listed && beat % 4 === 0); stale = false; refresh(false); if (list_ && !(list.matches(':hover') && live)) { listed = n; fillList(); } } }, 120); view.tidy.add(() => clearInterval(timer));
+  let beat = 0, listed = 0; const timer = setInterval(() => { /* Knöpfe und Zeilen bleiben unter gedrückter Maus stehen, nur die Zeitleiste zeichnet weiter */ const grip = pressing(host); if (!view.visible || (grip && !grip.closest('canvas'))) return; beat++; const live = source === LIVE && follow, n = tape?.events.length ?? 0; if (stale || live || replaying()) { const list_ = stale || (live && n !== listed && beat % 4 === 0); stale = false; refresh(false); if (list_ && !(list.matches(':hover') && live)) { listed = n; fillList(); } } }, 120); view.tidy.add(() => clearInterval(timer));
   view.onVisible((on) => { if (on) { stale = true; refresh(true); } else ghost.clear(); }); showSaved = (id) => void open(id); showLive = (t) => { void open(LIVE).then(() => { follow = false; seek(t); fillList(); }); }; view.tidy.add(ctx.game.bus.on('gone', () => ghost.clear())); refresh(true);
 }

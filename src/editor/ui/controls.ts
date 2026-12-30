@@ -2,6 +2,7 @@ import type { ColorField, Field, NumberField, SelectField, ValueField, VecField 
 import type { Vec3 } from '../core/scene';
 import { button, clear, drag, h } from './dom';
 import { icon } from './icons';
+import { whenFree } from './press';
 
 /** Bedienelement für einen Wert. `refresh` liest ihn neu ein, ohne eine laufende Eingabe zu stören. */
 export interface Control { el: HTMLElement; refresh(): void }
@@ -43,11 +44,16 @@ export function tagsInput(get: () => readonly string[], set?: (v: string[]) => v
 export function jsonView(get: () => unknown, set?: (path: (string | number)[], v: unknown) => void): Control {
   const box = h('div.ed-json'), open = new Set<string>(['']); let drawn = '';
   const row = (k: string, v: unknown, path: (string | number)[]): HTMLElement => {
-    const key = path.join('/'), deep = typeof v === 'object' && v !== null, many = deep ? Object.keys(v).length : 0, head = h('div.ed-json-row', deep ? h('button.ed-tw', { type: 'button', 'aria-expanded': String(open.has(key)), 'aria-label': `${k} auf- oder zuklappen`, onclick: () => { if (!open.delete(key)) open.add(key); drawn = ''; refresh(); } }, icon(open.has(key) ? 'down' : 'right')) : h('i'), h('span.k', k), deep ? h('small', Array.isArray(v) ? `[${many}]` : `{${many}}`) : leaf(v, path));
+    const key = path.join('/'), deep = typeof v === 'object' && v !== null, many = deep ? Object.keys(v).length : 0, head = h('div.ed-json-row', deep ? h('button.ed-tw', { type: 'button', 'aria-expanded': String(open.has(key)), 'aria-label': `${k} auf- oder zuklappen`, 'data-path': key, onclick: () => { if (!open.delete(key)) open.add(key); refresh(); } }, icon(open.has(key) ? 'down' : 'right')) : h('i'), h('span.k', k), deep ? h('small', Array.isArray(v) ? `[${many}]` : `{${many}}`) : leaf(v, path));
     return h('div', head, deep && open.has(key) ? h('div.ed-json-kids', ...Object.entries(v).slice(0, 500).map(([n, x]) => row(n, x, [...path, Array.isArray(v) ? Number(n) : n])), many > 500 ? h('small', `… ${many - 500} weitere`) : null) : null);
   };
   const leaf = (v: unknown, path: (string | number)[]): HTMLElement => { if (!set) return h('span.v', JSON.stringify(v) ?? 'undefined'); if (typeof v === 'boolean') { const c = h<HTMLInputElement>('input', { type: 'checkbox' }); c.checked = v; c.onchange = () => set(path, c.checked); return c; } const i = h<HTMLInputElement>('input.ed-in', { type: 'text', 'aria-label': path.join('.') }); i.value = typeof v === 'string' ? v : JSON.stringify(v) ?? ''; i.onchange = () => { if (typeof v === 'number') { const n = calc(i.value); if (n === null) { i.value = String(v); return; } set(path, n); } else if (typeof v === 'string') set(path, i.value); else { try { set(path, JSON.parse(i.value)); } catch { set(path, i.value); } } }; return i; };
-  const refresh = () => { const v = get(), key = JSON.stringify(v) ?? ''; if (key === drawn || box.contains(document.activeElement) && document.activeElement!.matches('input[type=text]')) return; drawn = key; clear(box, row('Wert', v, [])); }; refresh(); return { el: box, refresh };
+  /** Nur was zu sehen ist: Zählt im zugeklappten Ast etwas hoch (Spielzeit), bleibt der Baum stehen. */
+  const seen = (v: unknown, key = ''): unknown => { if (typeof v !== 'object' || v === null) return v === undefined ? 'undefined' : v; const l = Object.entries(v); return open.has(key) ? [Array.isArray(v), l.length, l.slice(0, 500).map(([n, x]) => [n, seen(x, key ? `${key}/${n}` : n)])] : [Array.isArray(v), l.length]; };
+  const refresh = () => whenFree(box, () => {
+    const v = get(), key = JSON.stringify(seen(v)), at = box.contains(document.activeElement) ? document.activeElement as HTMLElement : null; if (key === drawn || at?.matches('input[type=text]')) return; drawn = key; clear(box, row('Wert', v, []));
+    if (at?.dataset.path !== undefined) [...box.querySelectorAll<HTMLElement>('[data-path]')].find((b) => b.dataset.path === at.dataset.path)?.focus({ preventScroll: true });
+  }); refresh(); return { el: box, refresh };
 }
 
 /** Schreibt einen Wert; der Aufrufer entscheidet über Verlauf und Vorschau. */ export type Write = (f: ValueField, v: unknown, p: Phase) => void;

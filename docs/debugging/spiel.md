@@ -42,6 +42,10 @@ Ziehen: Gegenstand auf einen Platz legt an, ins Gepäck gibt oder legt ab; Fähi
 
 „Sichern“ legt den laufenden Stand als Kopie ab, „Echten holen“ den vom Server. Doppelklick lädt in den Sandkasten; Rückgängig bringt danach die vorige Lage zurück. Dazu Duplizieren, Umbenennen, Notiz, Zurücksetzen (wie beim Anlegen oder ganz neu), ältere Fassungen vom Server, Vergleichen, Datei hinaus und herein (Knopf oder hineinziehen). Reiter wie im Gameplay-Fenster, dazu „Rohdaten“ (der ganze Stand als Baum) und „Prüfung“ (dieselben Regeln und Umstellungen, mit denen das Spiel Stände lädt; „Übernehmen“ speichert das Ergebnis).
 
+## Verlauf
+
+Alles hier lässt sich zurücknehmen, auch Löschen, Überschreiben und Umbenennen von Testzuständen, Schnellplätzen und Spielstandkopien, jeder Szenenwechsel (auch ein versehentliches Strg+R) und alles vor „Spiel ganz neu laden“. Der Verlauf kennzeichnet, was dauerhaft im Projekt steht, was nur im Sandkasten gilt und was die Ablage betrifft. Wer nach einem Rückgängig anders weitermacht, findet den alten Weg unter „Verlassene Wege“ und kehrt mit einem Klick dorthin zurück.
+
 ## Befehle
 
 `player.*`, `inventory.*`, `ability.*`, `quest.*`, `combat.*`, `state.*`, `save.*`, `gameplay.reset`. Alle stehen in der Suche (Strg+P). Beispiele: `player.teleport 40 60`, `player.setSpeed 9`, `inventory.giveSet …`, `quest.start …`, `state.quickSave 1`, `save.copyReal`.

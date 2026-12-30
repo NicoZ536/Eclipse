@@ -34,7 +34,7 @@ export default (kit: Kit): NetworkPart => {
   };
   /** Nimmt die Umleitung an der gezeigten Welt wieder weg */
   const leave = () => { const c = shown?.client as (ClientSession & Record<string, unknown>) | null | undefined; if (c) for (const k of ['update', 'drain', 'command']) delete c[k]; /* `dispose` bleibt stumm: Gleich verabschiedet sich das Spiel von dieser Welt, sie gehört aber weiter dem Prüfstand */ if (shown) { shown.shown = false; shown.out = []; } const l = app().line; l.world = null; l.status = 'off'; l.ping = 0; shown = null; };
-  const until = (ok: () => boolean) => new Promise<void>((done, no) => { const from = performance.now(), t = setInterval(() => { if (ok()) { clearInterval(t); done(); } else if (performance.now() - from > 60_000) { clearInterval(t); no(new Error('Die Welt des Mitspielers wurde nicht rechtzeitig fertig.')); } }, 50); });
+  const until = (ok: () => boolean) => kit.built(ok, 'Der Aufbau der Welt des Mitspielers steht seit einer Minute still.');
 
   const part: NetworkPart = {
     get bench() { return bench; }, most: MOST, paused: false, speed: 1, get rate() { return bench ? bench.kbs : NaN; }, get shown() { return shown?.slot ?? null; }, get showing() { return moving; }, get testing() { return testing; },
