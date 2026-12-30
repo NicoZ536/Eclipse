@@ -19,7 +19,7 @@ const rawOf = (map: LevelMap): Origin => { let o = raws.get(map); if (!o) raws.s
 /** Legt unter die Karte eine andere Urfassung (eigene leere Karten); null = die gewürfelte */ let floor: (spec: MapSpec, map: LevelMap) => Origin | null = () => null;
 export const setFloor = (fn: typeof floor) => { floor = fn; };
 const copyOf = (m: Origin): Origin => ({ w: m.w, h: m.h, props: m.props.map((p) => ({ ...p })), lights: m.lights.map((l) => ({ ...l })), gates: m.gates.map((g) => ({ ...g })), rooms: m.rooms.map((r) => ({ ...r, tags: [...r.tags], links: [...r.links] })), interactables: m.interactables.map((i) => ({ ...i, data: { ...i.data } })), spawn: { ...m.spawn }, arena: m.arena && { ...m.arena }, solid: m.solid.slice(), fill: m.fill.slice(), ground: m.ground.slice() });
-/** Reihenfolge der Schritte: Räume und Dinge zuerst, das gemalte Gelände hat das letzte Wort */ const ORDER = ['scene', 'terrain'];
+/** Reihenfolge der Schritte: Räume und Dinge zuerst, dann Körper und Lichter geänderter Gegenstände, das gemalte Gelände hat das letzte Wort */ const ORDER = ['scene', 'objects', 'terrain'];
 const assemble = (map: LevelMap, spec: MapSpec, o: Origin) => { for (const id of ORDER) steps.get(id)?.(map, spec, o); };
 /** Was aus der alten Fassung vorab gerechnet war (Wege, Körper, Begehbarkeit), gilt nicht mehr und entsteht bei Bedarf neu. */
 export function refresh(map: LevelMap, like = map): void {

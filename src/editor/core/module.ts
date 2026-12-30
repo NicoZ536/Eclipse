@@ -6,6 +6,7 @@ import type { History } from './history';
 import type { Keys } from './keys';
 import type { Project } from './project';
 import type { SceneIndex, Selection } from './scene';
+import type { Layout } from './layout';
 import type { Dialogs } from '../ui/dialogs';
 import type { Dock } from '../ui/dock';
 import type { MenuItem } from '../ui/menu';
@@ -30,6 +31,7 @@ export interface Ctx {
   /** Eintrag in der Menüleiste, `path` etwa `Objekt/Erstellen` */ menu(path: string, items: () => MenuItem[]): void;
   /** Knopf in der Werkzeugleiste links */ tool(t: ToolButton): void; /** Zeichnet die Werkzeugleiste neu, wenn sich ein aktives Werkzeug ändert */ refreshTools?(): void;
   /** Bild des Spiels: Kontextmenü (`onMenu`), Bildgröße, Fokus */ viewport?: Viewport;
+  /** Anordnung auf Zeit, solange ein Werkzeug den ganzen Platz braucht (shell/layouts.ts). `null` bringt die vorherige genau zurück; `without` fehlt dann darin. */ arrange?(layout: Layout | null, without?: string): void;
 }
 export interface LogLine { at: number; level: 'info' | 'warn' | 'error'; text: string; /** Herkunft: Editor, Spiel, Modul */ from: string; detail?: unknown; count: number }
 export interface LogStore { readonly lines: readonly LogLine[]; on(fn: (l: LogLine | null) => void): () => void; clear(): void }

@@ -26,6 +26,8 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   'recorder.guards': { term: 'Bug Detection', what: 'Regeln, die im laufenden Spiel von selbst auf Fehler achten', also: 'warnung' },
   tests: { term: 'Test & Simulation Center', what: 'Abläufe selbsttätig prüfen und Berichte vergleichen', also: 'simulation' },
   scripting: { term: 'Visual Scripting Editor (Blueprints)', what: 'Verhalten aus Bausteinen oder in Sätzen bauen, ohne Programmieren', also: 'visuelle skripte knoten blueprint trigger logik verhaltensbaum zustand automat funktion' },
+  workshop: { term: 'Object Editor, Prefab Mode', what: 'einen Gegenstand allein auf leerer Bühne umbauen oder neu bauen', also: 'werkstatt objekt modell bauen formen teile blender mesh' },
+  'workshop.cards': { term: 'Object Properties', what: 'Form, Farbe, Licht, Klang, Kollision und Verhalten des Teils in der Werkstatt', also: 'werkstatt eigenschaften' },
   materials: { term: 'Material Editor', what: 'Farben, Schraffur und Texturen von Figuren und Welt ändern', also: 'farbe textur bildstil' },
   'materials.shader': { term: 'Shader Editor', what: 'den Grafikcode eines Materials bearbeiten', also: 'glsl' },
   balance: { term: 'Game Balancing', what: 'Werte aller Klassen, Gegner und Gegenstände als Tabelle, dazu Kampfrechnung', also: 'balance schaden leben tabelle' },

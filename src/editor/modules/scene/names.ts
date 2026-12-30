@@ -1,3 +1,4 @@
+import { ownNames } from '../assets/labels';
 /** Deutsche Namen und Ordnung aller Requisiten für Palette und Hierarchie. Neue Arten ohne Eintrag erscheinen unter „Weiteres“ mit ihrer Kennung. */
 const TABLE: Record<string, string> = {
   Natur: 'tree_pine Tanne|tree_dead Kahler Baum|tree_twisted Krummer Baum|tree_giant Riesenbaum|apple_tree Apfelbaum|dead_palm Kahle Palme|charred_tree Verkohlter Baum|stump Baumstumpf|log Baumstamm|driftwood Treibholz|bush Busch|fern Farn|reeds Schilf|kelp Tang|vines Ranken|thorns Dornen|roots Wurzeln|wheat Weizen|flower_bed Blumenbeet|mushroom_glow Leuchtpilz|coral Koralle|shells Muscheln|giant_clam Riesenmuschel',
@@ -10,10 +11,11 @@ const TABLE: Record<string, string> = {
   'Hafen und Meer': 'boat Boot|boat_wreck Bootswrack|ship_rib Schiffsrippe|ship_hull Schiffsrumpf|ship_stern Schiffsheck|mast Mast|figurehead Galionsfigur|anchor Anker|buoy Boje|mooring Poller|jetty Steg|nets Netze|net_rack Netzgestell|fish_rack Fischgestell|smoke_hut Räucherhütte',
   Gebäude: 'b_smithy Schmiede|b_archive Archiv|b_sanctuary Sanktuarium|b_market Markt|b_training Übungsplatz|b_portal Portal|farmhouse Bauernhaus|stilt_hut Pfahlhütte|bell_tower Glockenturm|lighthouse Leuchtturm|judge_seat Richterstuhl|stage_arch Bühnenportal|gallows Galgen',
 };
-export const CATEGORIES = [...Object.keys(TABLE), 'Weiteres'];
+/** Gegenstände aus der Werkstatt */ const OWN = 'Eigene';
+export const CATEGORIES = [OWN, ...Object.keys(TABLE), 'Weiteres'];
 const NAMES = new Map<string, { name: string; category: string }>(); for (const [category, l] of Object.entries(TABLE)) for (const e of l.split('|')) { const i = e.indexOf(' '); NAMES.set(e.slice(0, i), { name: e.slice(i + 1), category }); }
-export const propName = (kind: string) => NAMES.get(kind)?.name ?? kind;
-export const propCategory = (kind: string) => NAMES.get(kind)?.category ?? 'Weiteres';
+export const propName = (kind: string) => ownNames.get(kind) ?? NAMES.get(kind)?.name ?? kind;
+export const propCategory = (kind: string) => (ownNames.has(kind) ? OWN : NAMES.get(kind)?.category ?? 'Weiteres');
 const HOUSES = new Set(['gatehouse', 'tower_ruin', 'house_ruin', 'toll_gate', 'smoke_hut', 'dome_ribs', 'sun_gate', 'coal_tower']);
 export const isBuilding = (kind: string) => propCategory(kind) === 'Gebäude' || HOUSES.has(kind);
 

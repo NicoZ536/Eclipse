@@ -55,7 +55,7 @@ Bedienung für Neulinge (Abnahme K6): `shell/words.ts` nennt zu jedem Fenster Fa
 
 ## `Kit`: das laufende Spiel
 
-`THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.
+`THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`, `hub` = Mitte einer eigenen Bühne, `grip` = sichtbarer Anfasser; Kameraleiste und gemeinsamer Anfasser: [werkstatt-g3.md](werkstatt-g3.md)), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.
 
 Ereignisse: `world`, `frame`, `before`/`after` (jeder Simulationsschritt), `sim`, `fault`, `command`.
 
@@ -82,7 +82,7 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 `Applier.mount(host)` liefert `set(data, world)`: immer der vollständige Stand. Die Anwendung merkt sich die ursprünglichen Werte beim ersten Anfassen und stellt alles wieder her, was nicht mehr in `data` steht. Damit funktionieren Rückgängig, Projektwechsel und Neuladen ohne eigenen Code. `map` greift in neue Karten ein, `world` in neue Welten. `sim`-Abschnitte laufen auf allen Geräten einer Gruppe und müssen überall dasselbe ergeben (kein Zufall, keine Uhr, Winkelfunktionen aus `core/exact`).
 
-Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
+Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `objects` `workshop` (G4) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
 
 ## Blaupausen (Paket H1): Besitzer, eigene Bausteine, Exemplare
 
@@ -122,6 +122,7 @@ const [ref] = startOwner(w, { kind: 'menu', id: 'x_karte' }, { self: `a:${id}`, 
 signal(w, { ref }, 'm_geklickt', { by: `a:${id}`, out: { knopf: 'ok' } }); // stellt Ereignisbausteine zu, Ziel: ref, self oder owner
 stopOwner(w, { ref }); // „Ende“ läuft noch, danach ist alles fort
 setOwnerKind({ kind: 'item', find: (w, id) => … }); // Exemplare, die sich von selbst ergeben; ersetzt die Vorgabe
+setOwnerKind({ kind: 'menu' }); // nur anmelden, wenn das Paket `startOwner` selbst aufruft: Erst dann bietet der Editor diesen Besitzer an
 ```
 
 Aufrufen darf das nur, wer in der rechnenden Welt läuft (`src/pack/sim`, Bausteine). Änderungen am Projekt lassen betroffene Exemplare neu beginnen. Stand: `w.mem.skripte`, reines JSON. Grenzen: `RUN_LIMITS` in `scripting/state.ts`; ein Fehler (auch ein geworfener) hält nur diese Blaupause an und nennt den Grund am Baustein.

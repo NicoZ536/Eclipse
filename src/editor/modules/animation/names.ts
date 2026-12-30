@@ -1,5 +1,5 @@
 /** Anzeigenamen der Bewegungen und Knochen */
-import type { AnimClip } from '../../../../contracts/ids';
+import type { AnimClip } from '../../../contracts/ids';
 
 export const CLIPS: Record<AnimClip, string> = { idle: 'Stehen', walk: 'Gehen', run: 'Laufen', sprint: 'Sprinten', dodge: 'Ausweichen', attack1: 'Schlag 1', attack2: 'Schlag 2', attack3: 'Schlag 3', heavy: 'Schwerer Schlag', thrust: 'Stoß', sweep: 'Rundschlag', slam: 'Niederschlag', spin: 'Wirbel', leap: 'Sprung', dash: 'Sturm', cast: 'Zauber', castUp: 'Zauber nach oben', castGround: 'Zauber zum Boden', channel: 'Zauber halten', summon: 'Beschwören', throw: 'Werfen', bow: 'Bogenschuss', shout: 'Ruf', roar: 'Brüllen', guard: 'Decken', parry: 'Parieren', hit: 'Treffer', stagger: 'Taumeln', stun: 'Benommen', downed: 'Am Boden', death: 'Fallen', revive: 'Aufstehen', interact: 'Benutzen', spawn: 'Erscheinen', victory: 'Siegerhaltung' };
 export const SCENES: Record<string, string> = { intro: 'Auftritt', phase: 'Phasenwechsel', stagger: 'Taumeln', turn: 'Wendung', death: 'Fallen' };

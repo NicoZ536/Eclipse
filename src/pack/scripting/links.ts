@@ -3,7 +3,7 @@
  * Dazu Namen von Klängen und Musikstücken, die der Spielserver nicht kennt. Ein Abschnitt kennt nur sich selbst, darum prüft das hier der, der das ganze Projekt hat: der Editor am Baustein, der Prüfbericht und das Einspielen.
  */
 import type { NodeFinding } from '../sim/scripts';
-import type { Script, ScriptsData } from '../shape/scripts';
+import { type Script, type ScriptsData, usedNodes } from '../shape/scripts';
 import type { Finding } from '../section';
 import { MANIFEST } from '../../audio/manifest';
 import { isOwn } from './check';
@@ -30,9 +30,9 @@ function checkForge(sections: Sections): Finding[] {
 
 export function checkForeign(script: Script, sections: Sections): NodeFinding[] {
   const clips = entries(sections, 'clips', 'clips'), films = entries(sections, 'cutscenes', 'films'), out: NodeFinding[] = []; let made: Set<string> | null = null, own: Set<string> | null = null;
-  for (const n of script.nodes) for (const p of NODES.get(n.type)?.in ?? []) {
-    const v = n.values?.[p.id] ?? p.value; if (typeof v !== 'string' || script.wires.some((w) => w.b === n.id && w.bp === p.id)) continue; const say = (what: string) => out.push({ level: 'error', node: n.id, text: `${NODES.get(n.type)!.title}, ${p.label || 'Auswahl'}: ${what} gibt es im Projekt nicht mehr.` });
-    const known = p.list === 'sounds' ? MANIFEST.sfx : p.list === 'music' ? MANIFEST.music : null; if (known && v && !Object.hasOwn(known, v)) out.push({ level: 'error', node: n.id, text: `${NODES.get(n.type)!.title}, ${p.label}: „${v}“ gibt es nicht.` });
+  for (const n of usedNodes(script)) for (const p of NODES.get(n.type)?.in ?? []) {
+    const v = n.values?.[p.id] ?? p.value; if (typeof v !== 'string' || n.wired.has(p.id)) continue; const at = { level: 'error' as const, node: n.id, ...(n.graph ? { graph: n.graph } : {}) }, say = (what: string) => out.push({ ...at, text: `${NODES.get(n.type)!.title}, ${p.label || 'Auswahl'}: ${what} gibt es im Projekt nicht mehr.` });
+    const known = p.list === 'sounds' ? MANIFEST.sfx : p.list === 'music' ? MANIFEST.music : null; if (known && v && !Object.hasOwn(known, v)) out.push({ ...at, text: `${NODES.get(n.type)!.title}, ${p.label}: „${v}“ gibt es nicht.` });
     if ((isOwn(p, v) || v.startsWith('enemy:x_')) && !(own ??= ownIds(sections)).has(v.replace('enemy:', ''))) say('Diesen eigenen Eintrag');
     if (n.type === 'anim' && p.id === 'clip' && v.startsWith(OWN_CLIP) && !Object.hasOwn(clips, v.slice(OWN_CLIP.length))) say('Die eigene Animation');
     if (p.list === 'films' && v.startsWith(OWN_FILM) && !Object.hasOwn(films, v)) say('Den eigenen Film');
@@ -40,5 +40,5 @@ export function checkForeign(script: Script, sections: Sections): NodeFinding[] 
   }
   return out;
 }
-/** Alle Skripte eines Projekts */
-export const checkProject = (sections: Sections): Finding[] => [...checkForge(sections), ...((sections.scripts as ScriptsData | undefined)?.scripts ?? []).flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })))];
+/** Alle Blaupausen eines Projekts und die Funktionen der Sammlung */
+export const checkProject = (sections: Sections): Finding[] => [...checkForge(sections), ...[...((sections.scripts as ScriptsData | undefined)?.scripts ?? []), ...((sections.scripts as ScriptsData | undefined)?.library ?? []).map((f) => ({ ...f, name: `Sammlung: ${f.name}` }) as unknown as Script)].flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })))];

@@ -8,9 +8,10 @@ export type Standing = 'loop' | 'light' | 'weather' | 'hud' | 'zoom' | 'fade';
 /** So viel steht höchstens zugleich */ const MOST = 200;
 
 export interface Show { name: string; data: Outs; x?: number; z?: number; v?: number; /** nur für diesen Spieler */ playerId?: number; actor?: Ref }
+/** Bild, das die Geräte dieser Welt gerade zeigen. Nach dem Wiederherstellen einer Lage ist es ein anderes. Gehört nicht zum Stand, darum nicht in der Welt. */ const sent = new WeakMap<World, object>();
 /** Zeigt etwas an oder ändert es */
 export function show(w: World, what: Standing, o: Show): void {
-  const stage = (stateOf(w).stage ??= {}), { actor, ...rest } = o, key = `${what}/${o.playerId ?? ''}/${o.name}`; if (!(key in stage) && Object.keys(stage).length >= MOST) throw new Error(`Mehr als ${MOST} Lichter, Anzeigen und Klänge zugleich sind nicht möglich.`);
+  const home = stateOf(w), stage = (home.stage ??= {}); if (!sent.has(w)) sent.set(w, stage); const { actor, ...rest } = o, key = `${what}/${o.playerId ?? ''}/${o.name}`; if (!(key in stage) && Object.keys(stage).length >= MOST) throw new Error(`Mehr als ${MOST} Lichter, Anzeigen und Klänge zugleich sind nicht möglich.`);
   stage[key] = { what, ...rest, ...(actor ? { data: { ...o.data, follow: actor } } : {}) }; w.emit(told(stage[key]!));
 }
 /** Nimmt es weg; ohne Namen alles dieser Art */
@@ -21,7 +22,8 @@ export function hide(w: World, what: Standing, name?: string, playerId?: number)
 const told = (s: NonNullable<ReturnType<typeof stateOf>['stage']>[string]): Shown => { const { data, ...rest } = s, follow = typeof data?.follow === 'string' && data.follow.startsWith('a:') ? Number(data.follow.slice(2)) : undefined; return { type: 'script', ...rest, ...(data ? { data } : {}), ...(follow === undefined ? {} : { actorId: follow }) } as Shown; };
 /** Reicht Neuen und Wiedergekehrten nach, was schon steht */
 export function catchUpStage(w: World): void {
-  const home = stateOf(w); if (!home.stage || !Object.keys(home.stage).length) { if (home.shownTo) delete home.shownTo; return; }
+  const home = stateOf(w), old = sent.get(w); if (old !== home.stage) { if (old) w.emit({ type: 'script', what: 'reset', name: '' }); if (home.stage) sent.set(w, home.stage); else sent.delete(w); home.shownTo = []; }
+  if (!home.stage || !Object.keys(home.stage).length) { if (home.shownTo) delete home.shownTo; return; }
   const here = w.players.filter((p) => !p.mem.absent).map((p) => p.id), had = home.shownTo; if (had && had.length === here.length && here.every((id) => had.includes(id))) return;
   if (had) for (const id of here) if (!had.includes(id)) for (const s of Object.values(home.stage)) if (s.playerId === undefined || s.playerId === id) w.emit({ ...told(s), playerId: id }); home.shownTo = here;
 }

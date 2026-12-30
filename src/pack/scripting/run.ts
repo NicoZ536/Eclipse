@@ -25,7 +25,7 @@ export { type Env, type ScriptState, type ScriptWorld, stateOf, type Task } from
 /** Mithören für den Editor. Im Spiel ist hier nie jemand. `script` ist die laufende Blaupause, `place` die Stelle, an der Leitung oder Baustein gezeichnet sind (bei Geerbtem und Funktionen woanders). */
 export interface Watcher {
   /** Vor einem Baustein; `true` hält an, bevor er läuft */ before(script: string, task: Task, place: Flat['place'], key: string): boolean;
-  /** Leitungen, die gerade durchlaufen wurden */ passed(script: string, wire: number, place: Plan['wires'][number], key: string): void;
+  /** Leitungen, die gerade durchlaufen wurden */ passed(script: string, wire: number, place: Plan['wires'][number], key: string, /** gezeichneter Baustein oder Ast, bei dem sie ankommt */ to: string): void;
   fault(script: string, node: string, text: string): void;
   /** Baustein „Ins Protokoll schreiben“ */ note?(script: string, key: string, place: Flat['place'], text: string): void;
   /** Rechenzeit eines Exemplars in diesem Schritt */ spent?(script: string, key: string, ms: number, nodes: number): void;
@@ -149,7 +149,7 @@ function drain(w: World, plan: Plan, st: ScriptState, key: string, max: number, 
   while (st.stack.length && n < max) {
     const t = st.stack[st.stack.length - 1]!, node = plan.nodes.get(t.n); if (!node) { st.stack.pop(); n++; continue; }
     if (debug.watch && !(free && n === 0) && debug.watch.before(id, t, node.place, key)) { st.halt = true; return n; }
-    st.stack.pop(); n++; if (t.via !== undefined) debug.watch?.passed(id, t.via, plan.wires[t.via]!, key); if (!node.def.run) continue;
+    st.stack.pop(); n++; if (t.via !== undefined) debug.watch?.passed(id, t.via, plan.wires[t.via]!, key, node.place.node); if (!node.def.run) continue;
     try { const call = new Step(w, plan, st, key, node, t.by, t.o); if (!cross(call, plan, st, node, t)) { const f = node.def.run(call, t.p === '$again', t.p); follow(plan, st, node.id, t.by, f, call.next); } } catch (e) { fail(w, plan, st, node.id, reason(e)); return n; }
   }
   return n;
