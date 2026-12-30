@@ -1,5 +1,6 @@
 import { type ClipDoc, type ClipEvent, type ClipLayer, type ClipTarget, type EventKind, type PoseDoc, type Prop, PROPS, blankClip, checkClip, forbidden, shape } from '../../../pack/shape/clips';
 import type { Ease } from '../../../pack/shape/keys';
+import { retimeParts } from '../../../pack/shape/parts';
 import { Bus } from '../../core/bus';
 import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
@@ -97,7 +98,7 @@ export class Editor {
   /** Rechnet Clipzeit in Sekunden um, wenn eine Bindung entfällt */
   private async toSeconds(d: ClipDoc) {
     const p = this.part, s = this.showing, mine = !!p && !!s && !!this.pick?.move && d.target.kind === 'figure' && s.figure === d.target.figure && M.fits(d, s.figure, s.move, s.take); if (mine) await p.original(s.move, s.take); const k = (u: number) => Math.round((mine ? p.tOf(u) : u * (d.dur > 1.5 ? 0.35 : 1)) * 1e4) / 1e4, end = Math.max(0.1, k(d.dur));
-    if (mine) { /* Die Uhr der Bewegung läuft nicht gleichmäßig: Kurven werden darum neu angepasst und nicht nur verschoben */ d.tracks = await p.seconds(d.tracks); for (const l of d.layers ?? []) l.tracks = await p.seconds(l.tracks); for (const e of d.events) e.t = k(e.t); if (d.poses) d.poses = d.poses.map((x) => ({ ...x, t: k(x.t) })); } else P.warp(d, k); d.dur = end; d.clock = 'sec';
+    if (mine) { /* Die Uhr der Bewegung läuft nicht gleichmäßig: Kurven werden darum neu angepasst und nicht nur verschoben */ d.tracks = await p.seconds(d.tracks); for (const l of d.layers ?? []) l.tracks = await p.seconds(l.tracks); for (const e of d.events) e.t = k(e.t); if (d.poses) d.poses = d.poses.map((x) => ({ ...x, t: k(x.t) })); retimeParts(d.parts, k); } else P.warp(d, k); d.dur = end; d.clock = 'sec';
   }
   rename(name: string, p = this.pick, id = this.id) { if (id) this.section.edit(`„${name}“ umbenannt`, (s) => { s.clips[id]!.name = name; }); else if (p) this.section.edit(`„${name}“ umbenannt`, (s) => { s.names[`${p.figure}/${p.move}`] = name; }); }
   /** Eigenes verschwindet, Verändertes ist danach wieder wie im Spiel. */

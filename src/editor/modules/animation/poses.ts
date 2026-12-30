@@ -2,6 +2,7 @@
  * Haltungen als Ganzes: Eine Spalte der Zeitleiste ist eine Haltung aller Knochen. Hier stehen Körperteile, Sammelzeilen und alles, was eine Haltung
  * als Ganzes setzt, spiegelt, dehnt oder ihren Übergang formt. Alles auf Kopien, ohne Oberfläche und Spiel.
  */
+import { retimeParts } from '../../../pack/shape/parts';
 import type { ClipDoc, PoseMark, Track } from '../../../pack/shape/clips';
 import { type Handle, type Key, handleAt, valuesAt } from '../../../pack/shape/keys';
 import type { Ref } from '../../ui/timemath';
@@ -86,7 +87,7 @@ export function setFeel(d: ClipDoc, refs: readonly Ref[], feel: Feel): void {
 /** Verschiebt alle Zeiten nach `f` (steigend); Griffe dehnen sich mit ihrem Abschnitt. Ebenen, Ereignisse und Namen gehen mit. */
 export function warp(d: ClipDoc, f: (t: number) => number): void {
   for (const t of [...d.tracks, ...(d.layers ?? []).flatMap((l) => l.tracks)]) { const was = new Map<Key, number>(), before = t.keys.map((k) => ({ ...k })); t.keys = t.keys.map((k) => { const n = { ...k, t: round(f(k.t)) }; was.set(n, k.t); return n; }).filter((k, i, l) => !i || k.t > l[i - 1]!.t); regrip(t.keys, was, before); }
-  for (const e of d.events) e.t = round(f(e.t)); if (d.poses) d.poses = d.poses.map((p) => ({ ...p, t: round(f(p.t)) }));
+  for (const e of d.events) e.t = round(f(e.t)); if (d.poses) d.poses = d.poses.map((p) => ({ ...p, t: round(f(p.t)) })); retimeParts(d.parts, f);
 }
 /** Neue Dauer des Abschnitts zwischen zwei Haltungen. Zählt der Clip in Sekunden, rückt alles dahinter nach und er wird länger; sonst teilt sich der Rest die übrige Zeit, denn die Länge gibt das Spiel vor. */
 export function stretchSpan(d: ClipDoc, a: number, b: number, len: number): void {
