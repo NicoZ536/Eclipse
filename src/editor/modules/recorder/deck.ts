@@ -1,6 +1,7 @@
 import type { World } from '../../../sim/World';
 import type { SimEvent } from '../../../contracts/sim';
 import type { Kit } from '../../game/kit';
+import { safeFromFile } from '../../core/commands';
 import type { DocHead } from '../../core/docs';
 import { newDocId } from '../../core/docs';
 import { placeName } from '../../core/game';
@@ -18,6 +19,7 @@ export type Replay = { tape: Tape; world: World | null; /** lädt: Szene entsteh
 const KEY = 'eclipse-editor-recorder', DEFAULT: Settings = { back: 30, auto: true, paths: [], on: true };
 /** Befehle, die nichts an der Welt ändern: Sie gehören nicht in eine Wiederholung. Testzustände und Spielstände erst recht nicht, sonst überschriebe eine Wiedergabe Gesichertes. */
 export const OUTSIDE = /^(state|save|settings|tool|brush|camera|cutscene|interface|materials|balance|dependencies|map|player\.teleportTool|console|kurz|window|editor|project|view|scene|recorder|tests?|debug|edit|profiler|network|assets?|audio|animation|physics\.toggle|game\.(pause|resume|togglePause|step|setTimeScale|wait|info))(\.|$)/;
+/** Gilt beim Aufnehmen und beim Abspielen: Eine Aufzeichnung kann aus einer fremden Datei stammen. */ export const replayable = (id: string): boolean => !OUTSIDE.test(id) && safeFromFile(id);
 /** Ihre Wirkung steht vollständig im mitgeschriebenen Stand; ein zweites Mal ausgeführt, meldeten sie sich nur doppelt. */
 const IN_PATCH = /^(player|inventory|ability|quest|combat|entity|gameplay|thing|game)\./;
 /** So viele Eingriffe von Hand trägt ein Band; jeder kostet einige Kilobyte */ export const PATCHES = 200;
@@ -39,7 +41,7 @@ export class Deck {
     game.on('command', (c) => { if (game.kit?.world === this.world) this.orders.push({ c: structuredClone(c) }); });
     game.on('fault', (f) => this.mark({ why: 'fault', text: f.message, stack: f.stack }));
     game.bus.on('gone', () => { this.enter(null); this.replay = null; this.tell('state'); });
-    let heardAt = 0; ctx.commands.heard.add((id, args, _r, error) => { heardAt = performance.now(); if (!error && this.world && !OUTSIDE.test(id)) { this.pending.push({ id, args: args.map((v) => v ?? null) }); this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor: ${id}(${args.map((v) => JSON.stringify(v) ?? '').join(', ')})` }); } });
+    let heardAt = 0; ctx.commands.heard.add((id, args, _r, error) => { heardAt = performance.now(); if (!error && this.world && replayable(id)) { this.pending.push({ id, args: args.map((v) => v ?? null) }); this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor: ${id}(${args.map((v) => JSON.stringify(v) ?? '').join(', ')})` }); } });
     // Handgriffe im Inspektor sind keine Befehle. Sie lassen sich nicht einspielen, erklären aber eine spätere Abweichung.
     let last = ''; ctx.history.bus.on('change', () => { const e = ctx.history.entries.filter((x) => x.done).pop(), key = e ? `${e.id}/${e.at}` : ''; const fresh = e && key !== last && !['recorder', 'tests'].includes(e.scope); last = key; if (fresh) setTimeout(() => { if (this.world && performance.now() - heardAt > 60) this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor, von Hand: ${e.label}` }); }); });
     void this.refresh();
@@ -142,7 +144,7 @@ export class Deck {
     if (this.settings.on && !this.torn && (w !== this.world || w.state.tick !== this.tape?.ticks)) this.resume(w);
     this.remember(w);
     const r = this.replay; if (!r || r.world !== w || r.state === 'done') return; const t = w.state.tick + 1; if (t > r.tape.ticks) return; const { id } = r.tape.origin.hero;
-    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); const { history } = this.ctx, cut = within(r.tape.patches, t)[0]; history.quiet++; try { for (const o of within(r.tape.tools, t)) if (!cut || !IN_PATCH.test(o.id)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`)); } finally { history.quiet--; } if (cut) { this.part().place(cut); /* Auch das Band dieser Wiedergabe soll sich nachspielen lassen. */ if (this.tape && this.world === w) this.tape.patches.push(cut); }
+    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); const { history } = this.ctx, cut = within(r.tape.patches, t)[0]; history.quiet++; try { for (const o of within(r.tape.tools, t)) if (!replayable(o.id)) r.notes.push(`${o.id}: wird beim Nachspielen nicht ausgeführt, denn der Befehl greift über die Szene hinaus.`); else if (!cut || !IN_PATCH.test(o.id)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`)); } finally { history.quiet--; } if (cut) { this.part().place(cut); /* Auch das Band dieser Wiedergabe soll sich nachspielen lassen. */ if (this.tape && this.world === w) this.tape.patches.push(cut); }
     w.inputs.set(id, r.tape.input(t));
   }
   private check(w: World) {

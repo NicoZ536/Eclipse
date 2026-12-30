@@ -4,6 +4,8 @@ import { Bus } from '../../core/bus';
 import { type InterfaceData, type PartKind, type UiDevice, type UiPart, shape, within } from '../../../pack/shape/interface';
 import { SIZES } from '../../shell/viewport';
 import { chooseFile } from '../../ui/dom';
+import { pictureOf } from '../assets/picture';
+import type { AssetItem } from '../assets/transfer';
 import type { UiPartApi } from './game';
 import { nameOf } from './labels';
 import { type Choice, type Reach, type Rung, choices } from './selectors';
@@ -26,7 +28,7 @@ export class UiModel {
   toRem(px: number): string { return Math.abs(px) < 0.01 ? '0px' : `${Number((px / this.rem).toFixed(3))}rem`; }
 
   // ---- Bearbeiten im Bild
-  get on() { return this.on_; } set on(v: boolean) { if (v === this.on_) return; this.on_ = v; if (v) { this.ctx.game.mode = 'edit'; this.ctx.selection.set(null); this.ctx.dock.open('viewport'); const vp = this.ctx.viewport; if (vp && !vp.ui) vp.toggleUi(); } if (this.ready) this.part.pick(v); this.bus.emit('mode', v); this.ctx.refreshTools?.(); }
+  get on() { return this.on_; } set on(v: boolean) { if (v === this.on_) return; this.on_ = v; /* Abgelegte Bilder gehören jetzt der Oberfläche, nicht der Szene */ if (this.ctx.viewport) this.ctx.viewport.stage.dataset.uiedit = v ? 'on' : 'off'; if (v) { this.ctx.game.mode = 'edit'; this.ctx.selection.set(null); this.ctx.dock.open('viewport'); const vp = this.ctx.viewport; if (vp && !vp.ui) vp.toggleUi(); } if (this.ready) this.part.pick(v); this.bus.emit('mode', v); this.ctx.refreshTools?.(); }
   private watching = false;
   /** Solange das Fenster offen ist, meldet die Oberfläche ihren Umbau. */
   watch(on = true) {
@@ -81,10 +83,12 @@ export class UiModel {
   private dress() { if (!this.ready) return; if (this.preset.id !== 'free' || this.dressed) { this.part.device(this.preset.device); this.part.safe(this.preset.safe); this.dressed = this.preset.id !== 'free'; } } private dressed = false;
   async show(id: string) { await this.part.show(id); const panel = this.root.querySelector<HTMLElement>('[data-dialog],[data-panel]'); if (panel) this.select(panel); else this.select(null); this.bus.emit('tree', undefined); }
 
-  async image(): Promise<string | null> {
-    const f = await chooseFile('image/png,image/jpeg,image/webp'); if (!f) return null; let b: ImageBitmap; try { b = await createImageBitmap(f); } catch { this.ctx.dialogs.toast('Diese Datei ist kein lesbares Bild. Es gehen PNG, JPEG und WebP.', 'bad'); return null; }
+  /** Bild aus „Dateien“: auf ein gewähltes eigenes Bild gezogen ersetzt es dieses, sonst entsteht ein neues, mitten an der Stelle `at` des Spielbilds */
+  async take(i: AssetItem, at?: { x: number; y: number }): Promise<void> { const id = await this.image(await pictureOf(this.ctx, i)); if (!id) return; const own = this.own; if (own && this.data.parts[own]?.kind === 'image') this.section.edit(`${this.data.parts[own]!.name}: Bild`, (d) => { d.parts[own]!.image = id; }); else { const { sel, free } = this.container(), r = free && at ? this.all(sel)[0]?.getBoundingClientRect() : undefined, pct = (v: number, of: number) => `${Math.round((v / Math.max(1, of)) * 1000) / 10}%`; this.insert('image', { image: id, name: i.name.slice(0, 60) || 'Bild', ...(r && at ? { css: { position: 'absolute', left: `calc(${pct(at.x - r.left, r.width)} - 3rem)`, top: `calc(${pct(at.y - r.top, r.height)} - 3rem)`, 'z-index': '5', width: '6rem', height: '6rem' } } : {}) }); } }
+  async image(file?: File): Promise<string | null> {
+    const f = file ?? await chooseFile('image/png,image/jpeg,image/webp'); if (!f) return null; let b: ImageBitmap; try { b = await createImageBitmap(f); } catch { this.ctx.dialogs.toast('Diese Datei ist kein lesbares Bild. Es gehen PNG, JPEG und WebP.', 'bad'); return null; }
     const k = Math.min(1, 1024 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k)); c.getContext('2d')!.drawImage(b, 0, 0, c.width, c.height); const webp = c.toDataURL('image/webp', 0.9), url = webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/png'); if (url.length > 1_900_000) { this.ctx.dialogs.toast('Dieses Bild ist zu groß.', 'bad'); return null; }
-    const id = newId(); this.section.edit(`Bild „${f.name}“ hinzufügen`, (d) => { d.images[id] = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height }; }); return id;
+    const same = Object.entries(this.data.images).find(([, i]) => i.url === url)?.[0]; if (same) return same; const id = newId(); this.section.edit(`Bild „${f.name}“ hinzufügen`, (d) => { d.images[id] = { name: f.name.replace(/\.\w+$/, '').slice(0, 80) || 'Bild', url, w: c.width, h: c.height }; }); return id;
   }
 }
 let last = 0; /** Kurze Kennung, auch bei mehreren im selben Augenblick eindeutig */ export const newId = (): string => { last = Math.max(last + 1, Date.now()); return last.toString(36); };

@@ -42,7 +42,9 @@ export class States {
   // ---- Laden mit Rückweg
   private async restore(s: LiveState | StateFile): Promise<RestoreReport> { this.busy = 'Wird geladen …'; this.tell(); try { return await this.part().restore(s, (x) => { this.busy = `Wird nachgespielt: ${Math.round(x * 100)} %`; this.tell(); }); } finally { this.busy = ''; this.tell(); this.ctx.scene.changed(); } }
   async apply(s: LiveState | StateFile, name: string, record = true): Promise<RestoreReport> {
-    const kit = this.ctx.game.need(), before = kit.session ? keep(this.ctx, this.part().capture()) : null, to = keep(this.ctx, s), r = await this.restore(s);
+    const kit = this.ctx.game.need(), before = kit.session ? keep(this.ctx, this.part().capture()) : null, to = keep(this.ctx, s); let r: RestoreReport;
+    // Ein beschädigter oder fremder Zustand kann mittendrin scheitern: Dann steht die vorige Lage wieder da, statt einer halben Welt.
+    try { r = await this.restore(s); } catch (e) { if (before && this.ctx.game.kit === kit) await this.restore(before()).catch((x: Error) => this.ctx.log('error', `Die vorige Lage ließ sich nicht wiederherstellen: ${x.message}`)); throw new Error(`„${name}“ lässt sich nicht laden: ${e instanceof Error ? e.message : e}`); }
     if (before && record) this.ctx.history.record({ label: `Testzustand laden: ${name}`, scope: 'states', kind: 'sandbox', redo: async () => { await this.restore(to()); }, undo: async () => { await this.restore(before()); } });
     if (r.missing.length) this.ctx.log('warn', `„${name}“ ist geladen, aber ${r.missing.length} laufende Abläufe ließen sich nicht wieder anstoßen. Lade den Stand kurz vor dem Kampf, wenn es darauf ankommt.`); else if (!r.exact) this.ctx.log('warn', `„${name}“ ist geladen, weicht aber in Einzelheiten ab: Er stammt aus einer anderen Fassung des Spiels.`); else this.ctx.dialogs.toast(`„${name}“ geladen`, 'good'); return r;
   }
@@ -83,7 +85,7 @@ export class States {
   async compare(a: string | null, b: string | null): Promise<Change[]> { const see = async (id: string | null) => arrange(this.part().plain(id === null ? this.part().capture() : await this.read(id))); return diff(await see(a), await see(b)); }
 }
 function cardOf(id: string, name: string, savedAt: number, b: StateBody): Card { return { id, name, savedAt, note: b.note ?? '', meta: b.meta ?? null, image: /^data:image\/jpeg;base64,[\w+/=]+$/.test(b.image ?? '') ? b.image! : '', far: false }; }
-function check(b: StateBody): StateBody { if (b?.format !== 1 || !b.sim?.graph?.nodes || !b.map?.graph?.nodes || !b.app?.profile) throw new Error('Dieser Testzustand ist unvollständig oder stammt aus einer anderen Fassung des Editors.'); return b; }
+function check(b: StateBody): StateBody { if (b?.format !== 1 || !b.sim?.graph?.nodes || !b.map?.graph?.nodes || !b.app?.profile || typeof b.meta?.region !== 'string' || typeof b.meta.hero !== 'string' || !Number.isFinite(b.meta.time)) throw new Error('Dieser Testzustand ist unvollständig oder stammt aus einer anderen Fassung des Editors.'); return b; }
 export const clock = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 /** Listen mit Kennungen werden zu benannten Einträgen: So steht im Vergleich „Wolf #41“ statt einer verrutschten Nummer. */
 export function arrange(v: unknown): unknown {

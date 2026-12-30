@@ -27,7 +27,7 @@ const STEP = 1 / 60, SPEED: Record<string, number> = { walk: 1.7, run: 4.6, spri
 function renew(f: Record<string, unknown>, key: string) { for (const [k, x] of Object.entries(f)) if (x instanceof Spring) x.set(['legW', 'upW', 'restW', 'stillW'].includes(k) ? 1 : 0); f.inertia = new Inertia(); f.loco = Object.assign(new Locomotion(), { phase: 0 }); f.gait4 = Object.assign(new QuadGait(), { phase: 0 }); f.pace = new Pace(); f.course = new Course(); f.body = Object.assign(new BodyDynamics(bodyOf(key)), { t: 3 }); f.pivot = 0; const F = f as unknown as { S: BoneState; model: { rig: ConstructorParameters<typeof BoneState>[0] }; stand(): void; _xc: unknown; chains: { t: number } }, stake = F.S.stake; F.S = new BoneState(F.model.rig); F.S.stake = stake; F._xc = undefined; F.stand(); F.chains.t = 5; }
 
 export class Subject {
-  readonly actor: Actor; private seq = 100; private inside: Inside; private move = 'idle'; private take = 0; timing: Timing = { dur: 4, u: [], marks: null, loops: true, end: 1 }; /** Lage in der Bewegung (s) */ t = 0; private speed = 0;
+  readonly actor: Actor; private seq = 100; private inside: Inside; private move = 'idle'; private take = 0; timing: Timing = { dur: 4, u: [], marks: null, loops: true, end: 1 }; /** Lage in der Bewegung (s) */ t = 0; private speed = 0; /** Der Stand stammt nur aus Sprüngen, nicht aus dem Abspielen: Nur von ihm aus darf `seek` weiterrechnen. */ private exact = false;
   constructor(readonly fig: RiggedFigure, base: Partial<Actor>, private motion: Motion) {
     this.actor = { ...IDLE_ACTOR, stats: { maxHp: 100 }, hp: 100, intent: { targetId: 0, aimX: 0, aimZ: 0 }, mem: {}, ...base, statuses: [], action: null, dead: false, deadT: 0, downed: false, anim: { clip: 'idle', t: 0, dur: 0, seq: 1 } } as unknown as Actor; this.inside = fig as unknown as Inside; motion.silent.add(fig);
     const pick = RiggedFigure.prototype as unknown as { pick: Inside['pick'] }; this.inside.pick = (key, l) => { const m = this.chosen; return m ? bakeMove(m, this.inside.stance, this.inside.quad) : pick.pick.call(fig, key, l); }; fig.rests = [];
@@ -67,15 +67,15 @@ export class Subject {
   }
   /** Weg des Bodens unter dem Laufband (m/s) */ get pace() { return this.speed; }
 
-  /** Springt an eine Stelle. Kleine Schritte vorwärts laufen durch, alles andere beginnt neu und rechnet bis dorthin. */
+  /** Springt an eine Stelle. Kleine Schritte vorwärts laufen durch, alles andere beginnt neu und rechnet bis dorthin. Nach dem Abspielen auch: Dort klingt der vorige Durchlauf nach, und dieselbe Zeit zeigte sonst mal die eine, mal die andere Haltung. */
   seek(t: number, fresh = false) {
-    t = Math.min(this.timing.dur, Math.max(0, t)); if (fresh || t < this.t - 1e-6 || t - this.t > 0.6) { this.reset(); this.begin(); if (this.move in SPEED) this.align(); this.step(1e-4); this.t = 0; } const n = Math.max(1, Math.ceil((t - this.t) / STEP - 1e-6)); if (t > this.t) { const h = (t - this.t) / n; for (let i = 0; i < n; i++) this.step(h); } this.t = t;
+    t = Math.min(this.timing.dur, Math.max(0, t)); if (fresh || !this.exact || t < this.t - 1e-6 || t - this.t > 0.6) { this.reset(); this.begin(); if (this.move in SPEED) this.align(); this.step(1e-4); this.t = 0; this.exact = true; } const n = Math.max(1, Math.ceil((t - this.t) / STEP - 1e-6)); if (t > this.t) { const h = (t - this.t) / n; for (let i = 0; i < n; i++) this.step(h); } this.t = t;
   }
   /** Laufen beginnt für die Zeitleiste immer am selben Punkt des Schritts */
   private align() { const { inside: f } = this, phase = () => (f.quad ? f.gait4.phase : f.loco.phase) % 1; for (let i = 0; i < 70; i++) this.step(STEP); let was = phase(); for (let n = 0; n < 300; n++) { this.step(STEP); const p = phase(); if (p < was - 0.5) break; was = p; } this.motion.restart(this.fig); }
   /** Läuft weiter; am Ende wieder von vorn, ohne dass die Figur dabei zuckt. Liefert, ob noch etwas läuft. */
   play(dt: number, loop: boolean): boolean {
-    let left = Math.min(dt, 0.1); while (left > 1e-6) { const h = Math.min(left, 1 / 40), room = this.timing.dur - this.t; if (h >= room) { this.step(room); left -= room; if (!loop) { this.t = this.timing.dur; return false; } this.t = 0; if (!(this.move in SPEED) && this.move !== 'idle' && !this.inside.clip?.loop) { this.begin(); this.motion.restart(this.fig); } else if (this.move === 'idle') this.motion.restart(this.fig); if (room <= 0) this.step(1e-4); } else { this.step(h); this.t += h; left -= h; } } return true;
+    this.exact = false; let left = Math.min(dt, 0.1); while (left > 1e-6) { const h = Math.min(left, 1 / 40), room = this.timing.dur - this.t; if (h >= room) { this.step(room); left -= room; if (!loop) { this.t = this.timing.dur; return false; } this.t = 0; if (!(this.move in SPEED) && this.move !== 'idle' && !this.inside.clip?.loop) { this.begin(); this.motion.restart(this.fig); } else if (this.move === 'idle') this.motion.restart(this.fig); if (room <= 0) this.step(1e-4); } else { this.step(h); this.t += h; left -= h; } } return true;
   }
   // ---- Darsteller im Film: Er steht nicht auf einem Laufband, sein Ort kommt von außen, und Bewegungen gehen ineinander über.
   /** Stellt ihn mitten in eine Bewegung, `t` Sekunden nach ihrem Beginn. `fig.root` steht schon richtig. */

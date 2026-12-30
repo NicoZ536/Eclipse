@@ -77,7 +77,7 @@ export const shape: Shape<MaterialsData> = {
     for (const [place, values] of Object.entries(mapped(r.style, 'Bildstil', (v) => mapped(v, 'Bildstil', (x) => param(x, 'Bildstil'))))) { const l = Object.entries(values).filter(([id]) => known.has(id)); if (l.length) out.style[place] = Object.fromEntries(l); }
     for (const [key, e] of Object.entries(mapped(r.edits, 'Materialien', checkEdit))) if (Object.keys(e).length) out.edits[key] = e;
     out.own = mapped(r.own, 'Eigene Materialien', (v) => { const o = obj(v, 'Eigenes Material'); return { name: String(o.name ?? 'Material').slice(0, 80), of: o.of ? label(o.of, 'Eigenes Material') : '' }; });
-    out.swaps = mapped(r.swaps, 'Austausch', (v) => label(v, 'Austausch'));
+    out.edits = spared(out.edits); out.swaps = spared(mapped(r.swaps, 'Austausch', (v) => label(v, 'Austausch')));
     out.images = mapped(r.images, 'Bilder', (v) => { const o = obj(v, 'Bild'); if (typeof o.url !== 'string' || !IMAGE.test(o.url) || o.url.length > IMAGE_MAX) fail('Ein Bild ist unlesbar oder zu groß.'); return { name: String(o.name ?? 'Bild').slice(0, 80), url: o.url as string, w: real(o.w, 'Bild', 1, 8192), h: real(o.h, 'Bild', 1, 8192) }; });
     return out;
   },
@@ -86,8 +86,13 @@ export const shape: Shape<MaterialsData> = {
 
 /** Stil, der in einem Gebiet gilt: überall Gesetztes, darüber das des Gebiets */
 export const styleAt = (d: Readonly<MaterialsData>, place: string): Record<string, ParamValue> => ({ ...d.style['*'], ...d.style[place] });
+/** Kuschel und Gizmo behalten Fell und Farbe: Sie werden nicht umgefärbt, nicht durchsichtig, nicht ausgeblendet und tragen kein fremdes Material. Eine Änderung an allen Figuren lässt sie aus. */
+export const isCatMaterial = (key: string): boolean => /^figur\.(npc_)?cat_|kuschel|gizmo/i.test(key);
+export const CAT_MATERIAL = 'Den Katern stößt nichts zu: Kuschel und Gizmo behalten Fell und Farbe.';
+const spared = <T,>(l: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(l).filter(([k]) => k.startsWith('eigen.') || !isCatMaterial(k)));
 /** Abweichungen eines Materials: erst alle seiner Art (`figur.*`), darüber seine eigenen */
 export function editFor(d: Readonly<MaterialsData>, key: string): MatEdit | null {
+  if (!key.startsWith('eigen.') && isCatMaterial(key)) return null;
   const wide = d.edits[`${key.slice(0, key.indexOf('.'))}.*`], own = d.edits[key]; if (!wide || !own) return own ?? wide ?? null;
   return { ...wide, ...own, look: { ...wide.look, ...own.look }, props: { ...wide.props, ...own.props }, uniforms: { ...wide.uniforms, ...own.uniforms }, textures: { ...wide.textures, ...own.textures }, shaders: { ...wide.shaders, ...own.shaders } };
 }

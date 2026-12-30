@@ -5,7 +5,7 @@ import { type SceneSpec, sceneKey } from './scene';
 export type EnvValue = string | number;
 export type EnvEdit = Record<string, EnvValue>;
 export interface EnvData { scenes: Record<string, EnvEdit> }
-export const envKeys = (s: SceneSpec): string[] => [...new Set([s.regionId, sceneKey(s)])];
+export const envKeys = (s: SceneSpec): string[] => [...new Set([s.regionId, sceneKey(s), sceneKey(s, true)])];
 export const envOf = (d: Readonly<EnvData>, s: SceneSpec): EnvEdit => Object.assign({}, ...envKeys(s).map((k) => d.scenes[k]));
 
 export interface EnvField { key: string; label: string; type: 'number' | 'color' | 'select'; group: string; min?: number; max?: number; step?: number; unit?: string; hint?: string; options?: readonly (readonly [string, string])[]; /** wirkt erst mit neu gebauter Umgebung; das geschieht nebenher */ build?: true }
@@ -49,7 +49,7 @@ export const shape: Shape<EnvData> = {
   id: 'environment', title: 'Umgebung', empty: () => ({ scenes: {} }),
   check(raw) {
     const s = (raw as Partial<EnvData> | null)?.scenes; if (typeof s !== 'object' || !s) throw new Error('Die Umgebungen fehlen.'); const out: EnvData = { scenes: {} };
-    for (const [key, e] of Object.entries(s)) { const o: EnvEdit = {}; for (const [k, v] of Object.entries(e ?? {})) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); o[k] = v; } out.scenes[key] = o; } return out;
+    for (const [key, e] of Object.entries(s)) { const o: EnvEdit = {}; for (const [k, v] of Object.entries(e ?? {})) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); /* Außerhalb der Grenzen stünde etwa eine Wettermenge, an der die Grafikkarte erstickt */ o[k] = typeof v === 'number' ? Math.min(f?.max ?? 24, Math.max(f?.min ?? 0, v)) : v; } out.scenes[key] = o; } return out;
   },
   count: (d) => Object.values(d.scenes).reduce((x, e) => x + Object.keys(e).filter((k) => k !== 'hour').length, 0),
 };

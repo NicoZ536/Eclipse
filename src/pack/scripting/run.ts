@@ -8,11 +8,12 @@ import { DialogHandlers, InteractableHandlers } from '../../sim/registry';
 import { addEvent, eventDef } from '../../sim/world/events/registry';
 import type { World } from '../../sim/World';
 import type { Script, ScriptNode, ScriptPlace, ScriptValue, ScriptWire } from '../shape/scripts';
-import { type EventCtx, type Follow, NODES, type NodeDef, type Run, toBool, toNumber, toText } from './nodes';
+import { type EventCtx, type Follow, NODES, type Outs, type NodeDef, type Run, toBool, toNumber, toText } from './nodes';
 import { type Made, type Ref, actorOf, resolve, resolveSpot, spotOf } from './refs';
 
-/** Offener Aufruf: dieser Baustein an diesem Eingang; `via` = Leitung, über die er kam */ export interface Task { n: string; p: string; by: Ref; via?: number }
-interface Later extends Task { t: number } interface Job { n: string; by: Ref; d: Record<string, ScriptValue> }
+/** Was die Bausteine davor in genau diesem Ablauf ergeben haben. So bleibt „Ort“ der des eigenen Gegners, auch wenn drei zugleich fallen oder der Ablauf erst nach einer Pause weitergeht. */ export type Env = Readonly<Record<string, Outs>>;
+/** Offener Aufruf: dieser Baustein an diesem Eingang; `via` = Leitung, über die er kam */ export interface Task { n: string; p: string; by: Ref; via?: number; o?: Env }
+interface Later extends Task { t: number } interface Job { n: string; by: Ref; d: Record<string, ScriptValue>; o?: Env }
 type Memory = Record<string, ScriptValue | undefined>;
 /** Stand eines Skripts in einer Welt */
 export interface ScriptState { vars: Record<string, ScriptValue | Ref[]>; mem: Record<string, Memory>; out: Record<string, Record<string, ScriptValue | Ref[]>>; stack: Task[]; later: Later[]; jobs: Job[]; /** angehalten von der Fehlersuche */ halt?: true; /** wegen eines Fehlers aus, samt Grund */ dead?: string }
@@ -41,38 +42,41 @@ function planOf(script: Script): Plan {
 
 /** Ein Baustein in Arbeit */
 class Call implements Run {
-  constructor(readonly w: World, private plan: Plan, readonly st: ScriptState, private home: ScriptWorld, private node: ScriptNode, private def: NodeDef, readonly by: Ref, private depth = 0, /** nur ansehen: würfelt nicht neu und schreibt nichts */ private look = false) {}
+  constructor(readonly w: World, private plan: Plan, readonly st: ScriptState, private home: ScriptWorld, private node: ScriptNode, private def: NodeDef, readonly by: Ref, private env: Env | undefined = undefined, private depth = 0, /** nur ansehen: würfelt nicht neu und schreibt nichts */ private look = false) {}
+  private got: Outs | null = null;
+  /** Umgebung für alles, was auf diesen Baustein folgt */ get next(): Env | undefined { const { got, env, node } = this; return got ? { ...env, [node.id]: { ...env?.[node.id], ...got } } : env; }
   get mem(): Memory { return (this.st.mem[this.node.id] ??= {}); }
   raw(port: string): ScriptValue | Ref[] {
     const wire = this.plan.from.get(`${this.node.id}.${port}`); if (wire) return this.read(wire.a, wire.ap);
     const p = this.def.in.find((x) => x.id === port), v = this.node.values?.[port] ?? p?.value ?? ''; return p?.type === 'object' ? resolve(this.w, this.plan.script, this.home.made, this.by, String(v)) : v;
   }
   private read(id: string, port: string): ScriptValue | Ref[] {
-    const n = this.plan.nodes.get(id), d = n && NODES.get(n.type); if (!n || !d) return ''; const kept = this.st.out[id]?.[port]; if (!d.value || (this.look && d.random)) return kept ?? '';
-    if (this.depth > DEPTH) throw new Error('Diese Werte hängen im Kreis voneinander ab.'); const v = d.value(new Call(this.w, this.plan, this.st, this.home, n, d, this.by, this.depth + 1, this.look), port); if (!this.look) (this.st.out[id] ??= {})[port] = v; return v;
+    const n = this.plan.nodes.get(id), d = n && NODES.get(n.type); if (!n || !d) return ''; const kept = this.env?.[id]?.[port] ?? this.st.out[id]?.[port]; if (!d.value || (this.look && d.random)) return kept ?? '';
+    if (this.depth > DEPTH) throw new Error('Diese Werte hängen im Kreis voneinander ab.'); const v = d.value(new Call(this.w, this.plan, this.st, this.home, n, d, this.by, this.env, this.depth + 1, this.look), port); if (!this.look) (this.st.out[id] ??= {})[port] = v; return v;
   }
   num(port: string) { return toNumber(this.raw(port)); } bool(port: string) { return toBool(this.raw(port)); } text(port: string) { return toText(this.w, this.raw(port)); }
   objects(port: string): Ref[] { const v = this.raw(port); return Array.isArray(v) ? v : typeof v === 'string' ? resolve(this.w, this.plan.script, this.home.made, this.by, v) : []; }
   actors(port: string) { return this.objects(port).flatMap((r) => { const a = actorOf(this.w, r); return a ? [a] : []; }); }
   spot(port: string) { const v = this.raw(port); return resolveSpot(this.w, this.plan.script, this.home.made, this.by, Array.isArray(v) ? v[0] ?? '' : String(v)); }
-  out(port: string, v: ScriptValue | Ref[]) { (this.st.out[this.node.id] ??= {})[port] = v; }
+  out(port: string, v: ScriptValue | Ref[]) { (this.got ??= {})[port] = v; (this.st.out[this.node.id] ??= {})[port] = v; }
   getVar(name: string) { return this.st.vars[name] ?? 0; }
   setVar(name: string, v: ScriptValue | Ref[]) { const d = this.plan.script.vars.find((x) => x.name === name); if (!d) throw new Error(`Die Variable „${name}“ gibt es nicht.`); this.st.vars[name] = d.type === 'number' ? toNumber(v) : d.type === 'bool' ? toBool(v) : d.type === 'text' ? toText(this.w, v) : Array.isArray(v) ? v : resolve(this.w, this.plan.script, this.home.made, this.by, String(v)); }
-  later(seconds: number, port: string) { this.st.later.push({ n: this.node.id, p: port, by: this.by, t: this.w.state.time + Math.max(0, seconds) }); }
-  begin(job: Record<string, ScriptValue>) { this.st.jobs = this.st.jobs.filter((j) => j.n !== this.node.id || j.by !== this.by); this.st.jobs.push({ n: this.node.id, by: this.by, d: job }); }
+  later(seconds: number, port: string) { this.st.later.push({ n: this.node.id, p: port, by: this.by, ...carry(this.next), t: this.w.state.time + Math.max(0, seconds) }); }
+  begin(job: Record<string, ScriptValue>) { this.st.jobs = this.st.jobs.filter((j) => j.n !== this.node.id || j.by !== this.by); this.st.jobs.push({ n: this.node.id, by: this.by, d: job, ...carry(this.next) }); }
   raise(name: string) { this.home.raised.push({ name, by: this.by }); }
-  reply() { return { s: this.plan.script.id, n: this.node.id, by: this.by }; }
+  reply() { return { s: this.plan.script.id, n: this.node.id, by: this.by, ...carry(this.next) }; }
   /** Eingänge und Ausgänge für die Anzeige */
   values(): { in: Record<string, string>; out: Record<string, string> } { const show = (v: ScriptValue | Ref[]) => toText(this.w, v), inn: Record<string, string> = {}, out: Record<string, string> = {}; for (const p of this.def.in) if (p.type !== 'flow') { const v = this.raw(p.id); inn[p.id] = p.type === 'place' && typeof v === 'string' ? place(this.spot(p.id)) : show(v); } for (const p of this.def.out) if (p.type !== 'flow') out[p.id] = show(this.def.value ? this.read(this.node.id, p.id) : this.st.out[this.node.id]?.[p.id] ?? ''); return { in: inn, out }; }
 }
+const carry = (o: Env | undefined): { o?: Env } => (o ? { o } : {});
 const place = (s: { x: number; z: number } | null) => (s ? `${s.x.toFixed(1)} | ${s.z.toFixed(1)}` : 'nirgends');
 
 /** Legt die Ziele eines Ausgangs auf den Stapel. Der oberste läuft zuerst, darum rückwärts. */
-function follow(plan: Plan, st: ScriptState, id: string, by: Ref, f: Follow): void {
+function follow(plan: Plan, st: ScriptState, id: string, by: Ref, f: Follow, env?: Env): void {
   if (f === undefined) return; const list = typeof f === 'string' ? [f] : f;
   for (const port of [...list].reverse()) {
-    if (port === '$again') { st.stack.push({ n: id, p: '$again', by }); continue; }
-    for (const { w, i } of [...(plan.to.get(`${id}.${port.replace(/^\+/, '')}`) ?? [])].reverse()) st.stack.push({ n: w.b, p: w.bp, by, via: i });
+    if (port === '$again') { st.stack.push({ n: id, p: '$again', by, ...carry(env) }); continue; }
+    for (const { w, i } of [...(plan.to.get(`${id}.${port.replace(/^\+/, '')}`) ?? [])].reverse()) st.stack.push({ n: w.b, p: w.bp, by, via: i, ...carry(env) });
   }
 }
 function fail(script: Script, st: ScriptState, node: string, text: string) { st.dead = text; st.stack = []; st.later = []; st.jobs = []; console.error(`Skript „${script.name}“, Baustein ${node}: ${text}`); debug.watch?.fault(script.id, node, text); }
@@ -83,7 +87,7 @@ function drain(w: World, plan: Plan, st: ScriptState, max: number, free = false)
   while (st.stack.length && n < max) {
     const t = st.stack[st.stack.length - 1]!; if (debug.watch && !(free && n === 0) && debug.watch.before(script.id, t)) { st.halt = true; return n; }
     st.stack.pop(); n++; if (t.via !== undefined) debug.watch?.passed(script.id, t.via); const node = plan.nodes.get(t.n), def = node && NODES.get(node.type); if (!node || !def?.run) continue;
-    try { follow(plan, st, node.id, t.by, def.run(new Call(w, plan, st, home, node, def, t.by), t.p === '$again', t.p)); } catch (e) { fail(script, st, node.id, e instanceof Error ? e.message : String(e)); return n; }
+    try { const call = new Call(w, plan, st, home, node, def, t.by, t.o), f = def.run(call, t.p === '$again', t.p); follow(plan, st, node.id, t.by, f, call.next); } catch (e) { fail(script, st, node.id, e instanceof Error ? e.message : String(e)); return n; }
   }
   return n;
 }
@@ -96,17 +100,17 @@ export function runScripts(w: World, scripts: readonly Script[], dt: number): vo
   const home = stateOf(w), events = newEvents(w), raised = home.raised.splice(0), active = scripts.filter((s) => applies(s, w)); if (!active.length) return;
   for (const script of active) {
     const st = (home.state[script.id] ??= fresh(script)), plan = planOf(script); if (st.dead) continue; const start: Task[] = []; delete st.halt;
-    const enter = (n: ScriptNode, by: Ref) => { for (const { w: x, i } of plan.to.get(`${n.id}.out`) ?? []) start.push({ n: x.b, p: x.bp, by, via: i }); };
-    for (const l of st.later) if (l.t <= w.state.time + 1e-9) for (const { w: x, i } of plan.to.get(`${l.n}.${l.p}`) ?? []) start.push({ n: x.b, p: x.bp, by: l.by, via: i });
+    const enter = (n: ScriptNode, by: Ref, got: Outs = {}) => { const o: Env = { [n.id]: { ...got, who: by ? [by] : [] } }; Object.assign((st.out[n.id] ??= {}), o[n.id]); for (const { w: x, i } of plan.to.get(`${n.id}.out`) ?? []) start.push({ n: x.b, p: x.bp, by, via: i, o }); };
+    for (const l of st.later) if (l.t <= w.state.time + 1e-9) for (const { w: x, i } of plan.to.get(`${l.n}.${l.p}`) ?? []) start.push({ n: x.b, p: x.bp, by: l.by, via: i, ...carry(l.o) });
     st.later = st.later.filter((l) => l.t > w.state.time + 1e-9);
     const jobs = st.jobs; st.jobs = [];
-    for (const j of jobs) { const n = plan.nodes.get(j.n), d = n && NODES.get(n.type); if (!n || !d?.step) continue; try { const f = d.step(new Call(w, plan, st, home, n, d, j.by), j.d, dt), on = f === undefined || (typeof f === 'string' && f.startsWith('+')); if (on) st.jobs.push(j); if (f !== undefined) { const keep = st.stack; st.stack = []; follow(plan, st, n.id, j.by, f); start.push(...st.stack.reverse()); st.stack = keep; } } catch (e) { fail(script, st, n.id, e instanceof Error ? e.message : String(e)); break; } }
+    for (const j of jobs) { const n = plan.nodes.get(j.n), d = n && NODES.get(n.type); if (!n || !d?.step) continue; try { const call = new Call(w, plan, st, home, n, d, j.by, j.o), f = d.step(call, j.d, dt), on = f === undefined || (typeof f === 'string' && f.startsWith('+')); if (on) st.jobs.push(j); if (f !== undefined) { const keep = st.stack; st.stack = []; follow(plan, st, n.id, j.by, f, call.next); start.push(...st.stack.reverse()); st.stack = keep; } } catch (e) { fail(script, st, n.id, e instanceof Error ? e.message : String(e)); break; } }
     if (st.dead) continue;
     for (const n of plan.events) {
       const d = NODES.get(n.type)!; try {
-        if (n.type === 'custom') { const name = String(n.values?.name ?? 'signal'); for (const r of raised) if (r.name === name) { (st.out[n.id] ??= {}).who = r.by ? [r.by] : []; enter(n, r.by); } continue; }
+        if (n.type === 'custom') { const name = String(n.values?.name ?? 'signal'); for (const r of raised) if (r.name === name) enter(n, r.by); continue; }
         const run = new Call(w, plan, st, home, n, d, ''), c: EventCtx = { w, events, dt, run, mem: run.mem };
-        for (const by of d.when!(c)) { (st.out[n.id] ??= {}).who = by ? [by] : []; enter(n, by); }
+        for (const hit of d.when!(c)) if (typeof hit === 'string') enter(n, hit); else enter(n, hit.by, hit.out);
       } catch (e) { fail(script, st, n.id, e instanceof Error ? e.message : String(e)); break; }
     }
     if (st.dead) continue;
@@ -121,12 +125,12 @@ export function stepScript(w: World, script: Script): Task | null { const st = s
 export function resumeScript(w: World, script: Script): void { const st = stateOf(w).state[script.id]; if (!st) return; delete st.halt; drain(w, planOf(script), st, BUDGET, true); }
 /** Werte an einem Baustein, ohne etwas zu verändern */
 export function peek(w: World, script: Script, id: string): { in: Record<string, string>; out: Record<string, string> } | null {
-  const st = stateOf(w).state[script.id], plan = planOf(script), n = plan.nodes.get(id), d = n && NODES.get(n.type); if (!st || !n || !d) return null; const by = st.stack[st.stack.length - 1]?.by ?? (Array.isArray(st.out[id]?.who) ? (st.out[id]!.who as Ref[])[0] ?? '' : '');
-  try { return new Call(w, plan, st, stateOf(w), n, d, by, 0, true).values(); } catch { return null; }
+  const st = stateOf(w).state[script.id], plan = planOf(script), n = plan.nodes.get(id), d = n && NODES.get(n.type); if (!st || !n || !d) return null; const top = st.stack[st.stack.length - 1], by = top?.by ?? (Array.isArray(st.out[id]?.who) ? (st.out[id]!.who as Ref[])[0] ?? '' : '');
+  try { return new Call(w, plan, st, stateOf(w), n, d, by, top?.o, 0, true).values(); } catch { return null; }
 }
 /** Startet den Ablauf hinter einem Ereignis von Hand, als hätte es `by` ausgelöst */
 export function fire(w: World, script: Script, id: string, by: Ref): void {
-  const st = (stateOf(w).state[script.id] ??= fresh(script)), plan = planOf(script); if (st.dead) { delete st.dead; } (st.out[id] ??= {}).who = by ? [by] : []; follow(plan, st, id, by, 'out');
+  const st = (stateOf(w).state[script.id] ??= fresh(script)), plan = planOf(script); if (st.dead) { delete st.dead; } const who = by ? [by] : []; (st.out[id] ??= {}).who = who; follow(plan, st, id, by, 'out', { [id]: { who } });
 }
 /** Vergisst den Stand eines Skripts, damit es neu beginnt */
 export const forget = (w: World, id: string): void => { delete stateOf(w).state[id]; };
@@ -137,7 +141,7 @@ const RAD = Math.PI / 180;
 /** Meldet Schalter und Gesprächsantworten an. Der Eintrag steht in keinem Gebiet zur Auswahl und ändert daher keine Karte. */
 export function register(scripts: () => readonly Script[]): void {
   if (!eventDef(SWITCH)) addEvent({ id: SWITCH, name: 'Skript', room: 'event', weight: 0, regions: [], place() {}, canUse: (_w, i) => i.state !== 2, use: () => { /* das Ereignis „Objekt benutzt“ hört mit */ } });
-  if (!DialogHandlers.find(SWITCH)) DialogHandlers.add(SWITCH, (w, _pid, option, data: { s: string; n: string; by: Ref }) => { const s = scripts().find((x) => x.id === data.s), st = s && stateOf(w).state[s.id]; if (s && st && !st.dead && ['a', 'b', 'c'].includes(option)) st.later.push({ n: data.n, p: option, by: data.by, t: w.state.time }); });
+  if (!DialogHandlers.find(SWITCH)) DialogHandlers.add(SWITCH, (w, _pid, option, data: { s: string; n: string; by: Ref; o?: Env }) => { const s = scripts().find((x) => x.id === data.s), st = s && stateOf(w).state[s.id]; if (s && st && !st.dead && ['a', 'b', 'c'].includes(option)) st.later.push({ n: data.n, p: option, by: data.by, ...carry(data.o), t: w.state.time }); });
 }
 /** Dinge, die ein Schalter darstellen kann: Arten, die an Ereignisse weiterleiten. Keine Truhe: Beim Umzug einer Mission auf den Spielserver zählte sie als echte. */
 export const SWITCH_LOOKS: readonly (readonly [string, string])[] = [['shrine', 'Schrein'], ['campfire', 'Feuer'], ['lore', 'Buch'], ['blood_altar', 'Altar'], ['cursed_shrine', 'Dunkler Schrein'], ['event', 'unsichtbar']];

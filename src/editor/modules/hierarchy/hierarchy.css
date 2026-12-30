@@ -1,0 +1,5 @@
+.hi-none{display:flex;flex-direction:column;gap:6px;padding:12px 10px;overflow:auto}
+.hi-none[hidden]{display:none}
+.hi-none p{margin:0 0 4px}
+.hi-none b{margin-top:4px;color:var(--dim);font-weight:600}
+.hi-none button{justify-content:flex-start;text-align:left}

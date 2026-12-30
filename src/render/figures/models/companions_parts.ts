@@ -53,7 +53,8 @@ export const faceSkin = (c: string, c2: string): Paint => ({ c, c2, noise: 0.05,
 
 // ---------------------------------------------------------------- Ilvara
 /** Hoher Pferdeschwanz auf Ketten: steigt am Hinterkopf auf und fällt lang über den Rücken. */
-export function tailChains(rig: Rig, y1: number): string[] { const c = rig.at('head'), H = rig.body.head; return capeChains(rig, { name: 'hair', parent: 'head', y0: c[1] + H * 1.02, y1, w0: 0.02, w1: 0.075, z0: c[2] - H * 0.72, z1: c[2] - H * 1.35, cols: 2, segs: 5, stiff: 0.13, drag: 5, gravity: 8, pad: 0.1 }); }
+/** Pferdeschwanz: schwingt aus, stellt sich aber nie über den Kopf (`lift`) */
+export function tailChains(rig: Rig, y1: number): string[] { const c = rig.at('head'), H = rig.body.head; return capeChains(rig, { name: 'hair', parent: 'head', y0: c[1] + H * 1.02, y1, w0: 0.02, w1: 0.075, z0: c[2] - H * 0.72, z1: c[2] - H * 1.35, cols: 2, segs: 5, stiff: 0.13, drag: 5, gravity: 8, pad: 0.1, lift: 1.3 }); }
 export function ponytail(s: Sculpt, names: string[], p: Paint, tie: Paint, y1: number) {
   const c = s.rig.at('head'), H = s.rig.body.head, y0 = c[1] + H * 1.02, base: V3 = [0, c[1] + H * 0.86, c[2] - H * 0.36], sk = chainSkin(s.rig, names) as (x: number, y: number, z: number, u: number, v: number) => (string | number)[];
   const follow: Skin = (x, y, z) => { const v = (y0 - y) / (y0 - y1); return v < 0.04 || z > c[2] - H * 0.55 ? ['head', 1] : sk(x, y, z, Math.min(1, Math.max(0, 0.5 + x * 5)), Math.min(1, v)); };

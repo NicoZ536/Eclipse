@@ -4,17 +4,18 @@ import type { Section } from '../../core/project';
 import { shape as behaviourShape, type BehaviourData, type TemperPatch } from '../../../pack/shape/behaviour';
 import { newId, shape as entitiesShape, type EntitiesData, type KindPatch, type NewKind } from '../../../pack/shape/entities';
 import { onlyHere } from '../physics/controls';
+import type { EntityPart } from '../entities/game';
 import type { AiPart, AiTool, SpawnSpec } from './game';
 import type { Mode } from './game/leash';
 import { type Usual, usualKinds } from './kinds';
 import type { ViewId } from './overlays';
 import type { TemperHome } from './temper';
 
-const KEY = 'eclipse-editor-ki';
+const KEY = 'eclipse-editor-ki', FIXED = 'eclipse-editor-ki.fest'; /** so viele nimmt ein Spawnpunkt je Welle */ export const CROWD = 24;
 /** Alles, was Fenster und Befehle gemeinsam tun: jede Änderung mit ihrem Schritt im Verlauf. */
 export class AiDesk {
   readonly entities: Section<EntitiesData>; readonly behaviour: Section<BehaviourData>; usual = new Map<string, Usual>(); views: ViewId[] = []; tool: AiTool = null; /** offene Fenster und Anzeigen, die Gedanken brauchen */ private open = 0; readonly heard = new Set<() => void>();
-  spawnSpec: SpawnSpec = { kind: 'enemy', defId: 'lost', level: 0, elite: [], count: 1, team: null, calm: false }; /** Fähigkeit, die der nächste Klick auslöst */ aimed = '';
+  spawnSpec: SpawnSpec = { kind: 'enemy', defId: 'lost', level: 0, elite: [], count: 1, team: null, calm: false, fixed: localStorage.getItem(FIXED) !== '0' }; /** Fähigkeit, die der nächste Klick auslöst */ aimed = '';
   constructor(readonly ctx: Ctx) {
     this.entities = ctx.project.section(entitiesShape); this.behaviour = ctx.project.section(behaviourShape); try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]') as ViewId[]; if (Array.isArray(v)) this.views = v; } catch { /* nichts gemerkt */ }
     ctx.game.bus.on('ready', (k) => { this.usual = usualKinds(k); const p = k.part<AiPart>('ai'); for (const v of this.views) p.views.add(v); this.pick(); this.listen(); p.hooks = { ground: (x, z, more) => this.ground(x, z, more), actor: (id, more) => this.hit(id, more), done: () => this.use(null) }; p.tool = this.tool; this.drops(k.window); this.tell(); });
@@ -48,9 +49,12 @@ export class AiDesk {
   private act(s: Step) { this.ctx.history.do(onlyHere(this.ctx, s)); }
   choose(id: string) { const R = this.ctx.game.need().registry, kind = R.Enemies.find(id) ? 'enemy' : R.Companions.find(id) ? 'companion' : R.Summons.find(id) ? 'summon' : null; if (!kind) throw new Error(`Die Art „${id}“ gibt es nicht.`); this.spawnSpec = { ...this.spawnSpec, kind, defId: id, ...(kind === 'enemy' ? {} : { elite: [] }) }; this.haunt(); }
   levelHere(): number { const w = this.ctx.game.kit?.world; return Math.max(1, Math.round((w?.mem.level as number | undefined) ?? w?.players[0]?.level ?? 1)); }
+  /** Nur Gegner ohne Seitenwechsel lassen sich als Spawnpunkt ins Projekt legen */ canFix(s = this.spawnSpec) { return s.kind === 'enemy' && s.team !== 'heroes'; }
+  setFixed(on: boolean) { this.spawnSpec = { ...this.spawnSpec, fixed: on, count: on ? Math.min(CROWD, this.spawnSpec.count) : this.spawnSpec.count }; try { localStorage.setItem(FIXED, on ? '1' : '0'); } catch { /* gilt dann nur bis zum Schließen */ } this.tell(); }
   spawn(x: number, z: number, spec = this.spawnSpec): number[] {
-    const { ctx } = this, s = { ...spec, level: spec.level || this.levelHere() }; ctx.game.needWorld(); let made: number[] = []; const name = this.nameOf(s.defId);
-    this.act({ label: s.count > 1 ? `${s.count} × ${name} setzen` : `${name} setzen`, scope: 'ai', redo: () => { made = this.part().spawn(s, x, z); ctx.scene.changed(); }, undo: () => { const w = ctx.game.kit?.world; for (const id of made) if (w?.actor(id)) w.removeActor(id); ctx.scene.changed(); } }); if (made.length) ctx.selection.set(made.map((i) => `actor:${i}`)); return made;
+    if (spec.fixed && this.canFix(spec)) { void this.ctx.commands.run('create.object', 'spawn', x, z, { enemy: spec.defId, count: Math.min(CROWD, spec.count), level: spec.level, elite: spec.elite.join() }).catch((e) => this.fail(e)); return []; }
+    const { ctx } = this, s = { ...spec, level: spec.level || this.levelHere() }; ctx.game.needWorld(); let made: number[] = [], back: (() => void)[] | null = null; const name = this.nameOf(s.defId), folk = () => this.ctx.game.need().part<EntityPart>('entities');
+    this.act({ label: s.count > 1 ? `${s.count} × ${name} setzen` : `${name} setzen`, scope: 'ai', redo: () => { /* Wiederholen setzt dieselben Figuren ein, sonst fänden spätere Schritte sie nicht */ if (back) for (const b of back.reverse()) b(); else made = this.part().spawn(s, x, z); back = null; ctx.scene.changed(); }, undo: () => { back = made.filter((id) => folk().actor(id)).map((id) => folk().take(id)); ctx.scene.changed(); } }); if (made.length) ctx.selection.set(made.map((i) => `actor:${i}`)); return made;
   }
   nameOf(id: string): string { const R = this.ctx.game.kit?.registry; return R?.Enemies.find(id)?.name ?? R?.Companions.find(id)?.name ?? R?.Summons.find(id)?.name ?? id; }
   teleport(ids: readonly number[], x: number, z: number) {

@@ -1,8 +1,10 @@
 import './sandbox';
+import { memory as installed } from '../../app/install';
 import '../../sim/content';
 import * as THREE from 'three';
 import { App } from '../../app/App';
 import { browserWorker, charts } from '../../app/charts';
+import { memory as installHint } from '../../app/install';
 import { LocalSession } from '../../app/LocalSession';
 import { createFilm } from '../../app/film';
 import { createAudio } from '../../audio/Audio';
@@ -33,6 +35,8 @@ const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { 
 /** Eigene Ablage neben der des Gasts und der Konten */ const OWNER = 'editor-sandkasten';
 
 async function boot(): Promise<Kit> {
+  // „Als App einrichten“ gilt dem Spiel, nicht dem Editor, und verdeckte hier nur das Bild
+  installHint.told = true;
   // Die Spieloberfläche holt sich den Fokus, sobald ein Bild erscheint. Im Rahmen nähme sie ihn dem Editor weg, mitten im Tippen: Sie bekommt ihn nur, wenn der Rahmen ihn schon hat.
   const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (document.hasFocus()) focus.call(this, o); };
   // Das Projekt enthält den eingespielten Inhalt schon (Modul settings): Karten kommen hier ohne ihn, sonst gälte er doppelt.
@@ -77,6 +81,8 @@ async function boot(): Promise<Kit> {
   const picture = new Proxy(render, { get: (r, k) => { if (k === 'frame') return (s: never, dt: number) => { if (drawing) r.frame(s, dt); }; if (k === 'handle') return (e: SimEvent, s: never) => { r.handle(e, s); kit.emit('sim', e); }; const v = Reflect.get(r, k, r); return typeof v === 'function' ? v.bind(r) : v; }, set: (r, k, v) => Reflect.set(r, k, v, r) });
   const hands = new Proxy(input, { get: (i, k) => { if (k === 'sample') return (...a: Parameters<typeof input.sample>) => { const p = gate.editing() ? emptyInput() : i.sample(...a); return kit.inputFilter ? kit.inputFilter(p) : p; }; const v = Reflect.get(i, k, i); return typeof v === 'function' ? v.bind(i) : v; }, set: (i, k, v) => Reflect.set(i, k, v, i) });
   app = new App(profile, store, picture, hands, audio, undefined, undefined, kit.film); render.seats = () => app.seats; render.aiming = () => input.aiming;
+  // Wer den Editor mitten in einem Lauf neu lädt, hat keine Expedition abgebrochen: Die Meldung darüber hielte jede Szene an und verdeckte sie.
+  app.dismissRecovered();
   // Ein gewünschter Zufallsstand gilt für die nächste Karte: So lässt sich jede Lage genau wiederholen.
   const spec = app as unknown as { specOf(r: string, d: string, s?: number, ...rest: unknown[]): MapSpec }, specOf = spec.specOf.bind(app); spec.specOf = (r, d, s, ...rest) => { if (quest !== undefined && r !== 'hub') rest[0] = quest; const m = specOf(r, d, s, ...rest); return seed !== null && r !== 'hub' ? { ...m, seed, ...(door ? { door } : {}) } : m; };
   mountUI(root, app, input, picture, audio); addEventListener('resize', () => render.resize());
@@ -91,7 +97,7 @@ async function boot(): Promise<Kit> {
   pack = new Pack<ViewHost>(kit, Object.values(APPLIERS).map((m) => m.default as unknown as Applier<object, ViewHost>), (e, id) => fault(e, `Abschnitt „${id}“: `));
   const parts = new Map<string, unknown>(); for (const [path, m] of Object.entries(PARTS)) { const id = /modules\/([^/]+)\//.exec(path)![1]!; try { parts.set(id, m.default(kit)); } catch (e) { fault(e, `Spielteil „${id}“: `); } }
 
-  document.getElementById('boot')?.remove(); app.go('title');
+  installed.told = true; /* Die Einladung, das Spiel als App einzurichten, stünde im Editor nur im Weg */ document.getElementById('boot')?.remove(); app.go('title');
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
     // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.

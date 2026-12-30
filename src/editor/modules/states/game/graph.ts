@@ -100,8 +100,10 @@ export function build(p: Packed, names: Names, kinds: Kinds, o: { live?: readonl
 /** Prüfsumme eines gepackten Geflechts: gleich genau dann, wenn alles gleich ist */
 export const sum = (p: Packed): string => digest(JSON.stringify(p));
 /** Lesbares, einfaches Abbild zum Ansehen und Vergleichen. Kreise und Verweise erscheinen als Kennung. */
+/** So viele Einträge zeigt das Abbild höchstens. Ein fremder Zustand kann sich so verflechten, dass er ausgerollt keinen Speicher der Welt füllte. */ export const PLAIN_MOST = 3_000_000;
 export function plain(p: Packed, depth = 40): unknown {
-  const open = new Set<number>(), go = (v: Val, d: number): unknown => {
+  let left = PLAIN_MOST; const open = new Set<number>(), go = (v: Val, d: number): unknown => {
+    if (--left < 0) throw new Error('Dieser Zustand ist zu verflochten, um ihn lesbar zu zeigen.');
     if (!Array.isArray(v)) return v; const k = v[0]; if (k === 'u' || k === 'h') return undefined; if (k === 'n') return v[1]; if (k === 'x') return `→ ${v[1]}`; const id = k as number, n = p.nodes[id]!;
     if ('f' in n) return `ƒ ${n.name || 'Ablauf'}`; if ('t' in n) return `${n.t} (${n.b.length} Zeichen)`; if (open.has(id) || d > depth) return 'o' in n && typeof n.o.id === 'number' ? `→ #${n.o.id}` : '→ …';
     open.add(id); const out = 'a' in n ? n.a.map((x) => go(x, d + 1)) : 's' in n ? n.s.map((x) => go(x, d + 1)) : 'm' in n ? Object.fromEntries(n.m.map(([a, b]) => [String(go(a, d + 1)), go(b, d + 1)])) : Object.fromEntries(Object.entries(n.o).map(([a, b]) => [a, go(b, d + 1)])); open.delete(id); return out;

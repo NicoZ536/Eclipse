@@ -31,4 +31,4 @@ export class GameLink {
   /** Dieselbe Szene von vorn */ restart(): Promise<void> { return this.start(this.need().where()); }
 }
 /** Name des laufenden Gebiets für die Anzeige */
-export const placeName = (kit: Kit): string => { const id = kit.world?.map.regionId; return !id ? '' : id === 'hub' ? 'Zuflucht' : kit.catalog.regions.find((r) => r.id === id)?.name ?? id; };
+export const placeName = (kit: Kit): string => { const id = kit.world?.map.regionId, own = id && kit.part<{ title(): string }>('scene').title(); return !id ? '' : own ? own : id === 'hub' ? 'Zuflucht' : kit.catalog.regions.find((r) => r.id === id)?.name ?? id; };

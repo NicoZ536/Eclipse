@@ -6,6 +6,7 @@ import '../../src/data/quests/moments';
 import { EXPEDITION_REGIONS } from '../../src/contracts/ids';
 import type { LevelMap, MapSpec } from '../../src/contracts/sim';
 import { fill } from '../../src/pack/live';
+import { checkProject } from '../../src/pack/scripting/links';
 import type { Applier, Finding, Shape, SimHost } from '../../src/pack/section';
 import * as registry from '../../src/sim/registry';
 import { World } from '../../src/sim/World';
@@ -33,6 +34,7 @@ export function probe(p: ReadProject): Probe {
   const host: SimHost = { registry }, blame = (e: unknown, id: string) => findings.push({ level: 'error', text: `Abschnitt „${p.sections.find((s) => s.id === id)?.title ?? id}“ lässt sich nicht anwenden: ${e instanceof Error ? e.message : e}` });
   // Erst alle prüfen: `verify` soll die ursprünglichen Register sehen, nicht die schon veränderten.
   for (const s of sim) { try { findings.push(...(appliers.get(s.id)!.verify?.(s.data as never, host) ?? []).map((f) => ({ ...f, text: `${s.title}: ${f.text}` }))); } catch (e) { blame(e, s.id); } }
+  findings.push(...checkProject(Object.fromEntries(p.sections.map((s) => [s.id, s.data]))));
   // Mit kaputten Verweisen sagen Karten nichts aus: gleich melden, statt lange zu rechnen.
   if (findings.some((f) => f.level === 'error')) return { findings, maps }; setTouch(null); const before = (plain ??= SPECS.map((s) => print(makeLevel(s))));
   const pack = fill<SimHost>(host, sim.map((s) => [appliers.get(s.id)!, s.data] as const), blame); setTouch((map, sp) => pack.map(map, sp));
