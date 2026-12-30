@@ -2,10 +2,16 @@ import type { Ctx } from '../../core/module';
 import type { AssetPart } from './game';
 import { type AssetItem, acceptAssets, carriedAssets } from './transfer';
 import type { AudioPart } from '../audio/game';
+import type { ScenePart } from '../scene/game';
 
 /** Andere Module (Szenen-Editor) melden hier, dass sie eine Datei dauerhaft platzieren können. Liefert die Kennung des neuen Objekts, null = nicht zuständig. */
 export type Placer = (ctx: Ctx, item: AssetItem, at: { x: number; z: number }) => string | null | Promise<string | null>;
 const placers: Placer[] = []; export function onPlaceAsset(p: Placer): void { placers.push(p); }
+/** Requisiten und Gegner werden Objekte des Szenen-Editors: im Projekt gespeichert, nach jedem Neustart der Szene wieder da, ein Schritt im Verlauf. Begleiter gehören zur Gruppe und stehen darum nur in der laufenden Welt. */
+const intoScene: Placer = async (ctx, item, at) => {
+  const kit = ctx.game.need(), make = async (kind: 'prop' | 'spawn', p: Record<string, unknown>) => (await ctx.commands.run('create.object', kind, at.x, at.z, p)) as string; if (!ctx.scene.source('made:')) return null;
+  if (item.kind === 'prop') return make('prop', { kind: item.ref, collide: kit.part<ScenePart>('scene').collide(item.ref) }); if (item.kind === 'figure' && kit.registry.Enemies.find(item.ref)) return make('spawn', { enemy: item.ref, count: 1 }); return null;
+}; onPlaceAsset(intoScene);
 export const placeable = (i: AssetItem) => ['prop', 'figure', 'soundname'].includes(i.kind) || (i.kind === 'clip' && i.ref.startsWith('fx:'));
 
 /** Stellt etwas in die Szene: über den Szenen-Editor, wenn er da ist, sonst in die laufende Welt, bis sie neu beginnt. Ohne Stelle: neben den Helden. */
@@ -15,7 +21,7 @@ export async function placeAsset(ctx: Ctx, item: AssetItem, at: { x: number; z: 
   for (const p of placers) { const ref = await p(ctx, item, to); if (ref) { ctx.selection.set(ref); return; } }
   // Der Szenen-Editor nimmt über seine Quelle `scene` Eingefügtes an (docs/debugging/klang-assets.md).
   const ref = ctx.scene.source('scene:')?.paste?.({ asset: item }, { x: to.x, y: 0, z: to.z }); if (ref) { ctx.selection.set(ref); return; }
-  if (item.kind === 'prop') { const p = part.putProp(item.ref, to.x, to.z); await p.add(); ctx.history.record({ label: `${item.name} aufstellen`, scope: 'assets', redo: p.add, undo: p.take }); ctx.dialogs.toast(`${item.name} steht in der laufenden Szene, bis sie neu beginnt.`); return; }
+  if (item.kind === 'prop') { const p = part.putProp(item.ref, to.x, to.z), done = p.add(); /* Der Schritt zählt sofort, nicht erst nach dem Neubau der Umgebung: Sonst nähme ein schnelles Strg+Z den Schritt davor zurück */ ctx.history.record({ label: `${item.name} aufstellen`, scope: 'assets', redo: p.add, undo: p.take }); await done; ctx.dialogs.toast(`${item.name} steht in der laufenden Szene, bis sie neu beginnt.`); return; }
   if (item.kind === 'figure') { if (!part.canSpawn(item.ref)) throw new Error(`„${item.name}“ lebt nicht als Gegner oder Begleiter und lässt sich darum nicht in die Szene stellen. Die Vorschau zeigt die Figur.`); let id = 0; const go = () => { id = part.putFigure(item.ref, to.x, to.z); ctx.scene.changed(); ctx.selection.set(`actor:${id}`); }; ctx.history.do({ label: `${item.name} erscheinen lassen`, scope: 'assets', redo: go, undo: () => { if (w.state.actors.some((a) => a.id === id)) w.removeActor(id); ctx.scene.changed(); } }); return; }
   throw new Error('Das lässt sich nicht in die Szene stellen. Ziehe es auf ein passendes Feld.');
 }

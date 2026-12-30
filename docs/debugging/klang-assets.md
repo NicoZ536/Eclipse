@@ -84,7 +84,7 @@ el.ondragstart = (e) => writeAssets(e.dataTransfer!, [{ kind: 'prop', ref: 'camp
 Textfelder des Inspektors nehmen Verweise ohne weiteres Zutun an.
 
 ### Dauerhaft platzieren (E1)
-Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, item, at) => ref | null)` angemeldete Stellen, dann `ctx.scene.source('scene:')?.paste?.({ asset: item }, at)`. Antwortet niemand, steht das Objekt nur in der laufenden Welt, bis die Szene neu beginnt; der Editor sagt das dazu.
+Beim Ablegen im Bild fragt `place.ts` der Reihe nach: mit `onPlaceAsset((ctx, item, at) => ref | null)` angemeldete Stellen, dann `ctx.scene.source('scene:')?.paste?.({ asset: item }, at)`. Requisiten und Gegner legt der Szenen-Editor als eigene Objekte an (`create.object`): gespeichert, rückgängig, nach jedem Neustart der Szene da. Begleiter gehören zur Gruppe. Antwortet niemand, steht das Objekt nur in der laufenden Welt, bis die Szene neu beginnt; der Editor sagt das dazu.
 
 Ziele heute: Zeitleisten von Film und Animation (Klang, Effekt, Requisite, Figur), Materialfenster und Flächen der Szene (Bild), Spieloberfläche im Bearbeiten-Betrieb (Bild).
 
