@@ -6,6 +6,7 @@ import { button, clear, h, iconButton } from '../../ui/dom';
 import { keysOf, sceneKey } from '../../../pack/shape/scene';
 import { type TerrainData, at, brush, cellOf, fillOf, groundOf, inside, region } from '../../../pack/shape/terrain';
 import type { ScenePart } from '../scene/game';
+import { noScene } from './empty';
 import { FILLS, GROUNDS } from '../scene/names';
 import { createAt } from '../scene/create';
 import { type Store, split } from '../scene/store';
@@ -60,7 +61,7 @@ export function groundTab(host: HTMLElement, view: PanelView, ctx: Ctx, g: Groun
   const draw = () => {
     const world = !!ctx.game.kit?.world, form = (f: Form, i: string, t: string) => iconButton(i, t, () => { g.form = f; if (g.active) g.start(); else draw(); }, { active: g.form === f }), name = g.paint?.kind === 'area' ? AREAS[g.paint.id].name : g.paint?.kind === 'ground' ? GROUNDS[g.paint.id] : g.paint?.kind === 'fill' ? FILLS.find((f) => f.id === (g.paint as { id: number }).id)!.name : g.paint?.kind === 'open' ? 'Begehbar' : 'Original'; size.refresh();
     clear(tools, h('div.ed-row', h('div.ed-seg', form('round', 'record', 'Runder Pinsel'), form('square', 'stop', 'Eckiger Pinsel'), form('box', 'maximize', 'Rechteck aufziehen'), form('bucket', 'material', 'Zusammenhängende Fläche füllen')), h('span.wo-hint', g.active ? `${name}: ${g.paint?.kind === 'area' ? 'Rechteck aufziehen' : g.form === 'bucket' ? 'Fläche anklicken' : 'über das Bild ziehen'}` : 'Unten wählen, dann ins Bild malen'), h('span.ed-grow'), g.active ? iconButton('close', 'Fertig (Esc)', () => g.stop()) : null), g.form === 'round' || g.form === 'square' ? h('div.wo-set', h('label.wo-num', 'Pinsel', size.el)) : null);
-    if (!world) { clear(list, h('p.ed-empty', 'Starte oben eine Szene, dann lässt sich ihr Boden bemalen.')); return; } const colors = g.colors(), n = g.count();
+    if (!world) { clear(list, noScene(ctx, 'Sobald eine Szene läuft, lässt sich ihr Boden bemalen.')); return; } const colors = g.colors(), n = g.count();
     clear(list, h('h3.wo-h', 'Boden (begehbar)'), h('div.wo-chips', ...GROUNDS.map((label, id) => chip({ kind: 'ground', id }, label, colors[id]!, id === 4 ? 'Knöcheltiefes Wasser, durch das man watet' : `Boden: ${label}`))), h('h3.wo-h', 'Hindernis (nicht begehbar)'), h('div.wo-chips', ...FILLS.map((f) => chip({ kind: 'fill', id: f.id }, f.name, f.color, f.hint))), h('h3.wo-h', 'Bereich aufziehen'), h('div.wo-chips', ...(Object.entries(AREAS) as [keyof typeof AREAS, (typeof AREAS)[keyof typeof AREAS]][]).map(([id, q]) => chip({ kind: 'area', id }, q.name, q.color, q.hint))), h('h3.wo-h', 'Zurücknehmen'), h('div.wo-chips', chip({ kind: 'open' }, 'Begehbar machen', '#8fd0ff', 'Entfernt Fels, Wald und Wasser; die Bodenart bleibt'), chip({ kind: 'origin' }, 'Original', '#6a6474', 'Stellt die Zellen wieder her, wie das Spiel sie baut')),
       h('p.wo-note', n ? `${n} Zellen geändert. ` : 'Noch nichts geändert. ', 'Kollision und Wege der Gegner folgen von selbst.'), n ? h('div.wo-pad', button('Gelände dieser Szene zurücksetzen', () => g.reset())) : null);
   };

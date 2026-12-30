@@ -9,3 +9,4 @@
 .wo-lost{display:flex;align-items:center;gap:8px;width:100%;padding:4px 10px;border:0;background:none;text-align:left;cursor:pointer;color:var(--text)}.wo-lost:hover{background:var(--hover)}.wo-lost span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wo-lost small{color:var(--dim)}.wo-lost .ed-icon,.wo-bad .ed-icon{color:var(--bad)}.wo-bad,.wo-good{display:flex;gap:8px;align-items:center;margin:6px 10px}.wo-good .ed-icon{color:var(--good)}
 .wo-scope label{display:flex;gap:8px;align-items:flex-start;padding:4px 10px;cursor:pointer}.wo-scope small{display:block;color:var(--dim)}
 @container (max-width:350px){.wo-tabs button .ed-icon{display:none}}
+.wo-empty{padding:14px 10px;text-align:center;color:var(--dim)}.wo-empty p{margin:0 0 10px}.wo-empty .ed-row{justify-content:center;flex-wrap:wrap}

@@ -1,0 +1,91 @@
+# Szene und Welt (Paket E1)
+
+Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Erstellen) und `src/editor/modules/world` (Fenster „Welt“). Alles, was man damit ändert, steht im Projekt und wirkt sofort im laufenden Spiel.
+
+## Bedienung
+
+| Was | Wie |
+|---|---|
+| Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, T alles zugleich; auch in der Leiste links |
+| Verschieben | Pfeil = eine Achse, Quadrat = Ebene, Mitte oder das gewählte Objekt selbst = frei am Boden |
+| Einrasten | G an und aus, Strg während des Ziehens kehrt es um. Schrittweiten: Ansicht › Einrasten |
+| Achsen | X wechselt zwischen Welt und Objekt (bei einem einzelnen Objekt) |
+| Mehrere wählen | Umschalt oder Strg + Klick, Gummiband im Leeren, Strg+A, Umschalt+S = alle gleichen |
+| Kopieren beim Ziehen | mit gedrückter Strg-Taste losziehen |
+| Auf den Boden setzen | Ende |
+| Schieben | Pfeiltasten, ein Rasterschritt |
+| Gruppieren | Strg+G, auflösen Strg+Umschalt+G; umhängen durch Ziehen in der Hierarchie |
+| Ausrichten, verteilen | Objekt › Anordnen, auch im Kontextmenü |
+| Erstellen | Rechtsklick ins Bild › Hier erstellen, Menü Objekt › Erstellen oder aus dem Fenster „Welt“ ins Bild ziehen |
+| Einfügen | Strg+V setzt an die Stelle des Zeigers, auch in einer anderen Szene |
+| Durch eine Kamera sehen | Strg+Umschalt+K; Kamera aus dem jetzigen Blick: Strg+Umschalt+C |
+| Requisiten platzieren | Umschalt+P, Gelände: Umschalt+B, Esc legt den Pinsel weg |
+
+Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.
+
+**Ausblenden** heißt unsichtbar, aber noch im Weg. **Deaktivieren** heißt: im Spiel gar nicht da. **Sperren** schützt vor Klick, Ziehen und Löschen. **Ebenen** blenden und sperren viele Objekte gemeinsam. Dinge der Karte lassen sich jederzeit mit „Original wiederherstellen“ zurückholen.
+
+### Eigene Objekte
+
+Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche), Licht (Punkt, Scheinwerfer, Richtung), Kamera, Auslöser, Kollisionskörper, Spawnpunkt, Klangquelle, Partikel, Pfad mit Wegpunkten.
+
+- Ein **Auslöser** reagiert auf Betreten, Verlassen oder Aufenthalt und kann eine Meldung zeigen, einen Spawnpunkt starten, ein Tor bewegen, heilen, verletzen, versetzen, einen Klang spielen, auf eine Kamera umschalten und das Bild erschüttern.
+- Ein **Spawnpunkt** nennt Gegnerart, Anzahl, Stufe, Elite, Wellen und Pause. Er beginnt sofort, bei Annäherung, durch einen Auslöser oder nach einem anderen Spawnpunkt. Mit einem Pfad gehen seine Gegner Streife, bis sie einen Helden bemerken.
+- Beide lassen sich im Inspektor von Hand auslösen und zurücksetzen.
+
+### Fenster „Welt“
+
+- **Objekte**: alle Requisiten und Gebäude mit Vorschaubild, Suche und Kategorien. Einzeln setzen, mit dem Pinsel streuen (Radius, Dichte, Abstand, Abweichung von Größe und Drehung), Radiergummi.
+- **Gelände**: 16 Bodenarten, sieben Hindernisse, Begehbar machen, Original. Runder und eckiger Pinsel, Rechteck, Füllen. „Bereich aufziehen“ legt Auslöser, Kollision oder Gegner in der gezogenen Größe an.
+- **Licht**: Vorlagen, Tageszeit als Regler oder als laufender Tag, danach jeder Wert einzeln: Sonne samt Höhe und Richtung, Schatten, Umgebungslicht, Nebel, Wetter, Bildfarben, Bewuchs, Wasser, Bodenfarben.
+- **Prüfen**: nennt Räume und Dinge, die durch eine Änderung vom Start aus nicht mehr zu Fuß erreichbar sind. Die Prüfung läuft nach jeder Änderung von selbst und warnt bei neuen Funden.
+
+## Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `src/pack/shape/scene.ts` | Form der Daten, Arten eigener Objekte (`MADE`: daraus entstehen Menü, Inspektor und Prüfung), Vererbung von Zuständen |
+| `src/pack/sim/scene/work.ts` | Urfassung der Karte, Neuaufbau der geänderten, Wege und Körper verwerfen |
+| `src/pack/sim/scene/place.ts` | trägt Änderungen in die Karte ein |
+| `src/pack/sim/scene/bodies.ts`, `play.ts` | Kollisionskörper; Auslöser, Spawnpunkte, Streife |
+| `src/pack/sim/terrain.ts`, `src/pack/view/environment.ts` | Zellen; Farbwelt |
+| `src/pack/view/scene.ts`, `scene/looks.ts` | Grundkörper, Scheinwerfer, Partikel, Klang, Kamerablick |
+| `modules/scene/store.ts` | einzige Stelle, die den Abschnitt `scene` ändert |
+| `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `spot`, `made` und ihre Felder |
+| `modules/scene/math.ts` | Rechnungen der Anfasser, ohne Bild |
+| `modules/scene/game/*` | im Spielrahmen: Anfasser, Symbole, Gummiband, Pinsel, Vorschaubilder, Nachbau |
+
+**Urfassung.** Beim ersten Eingriff wird die erzeugte Karte gesichert. Jede Änderung baut die laufende Karte neu aus Urfassung und Projekt; Zurücknehmen ist deshalb derselbe Weg wie Ändern. Die Welt bekommt dabei ein neues Kartenobjekt, wodurch alle Zwischenspeicher je Karte von selbst verfallen. Die Wegfindung folgt 20 Schritte nach der letzten Änderung.
+
+**Bild.** Sofort verschwindet das alte Stück aus seinem Stapel und das neue steht als einzelnes Netz da. Danach baut `Redraw` mit demselben Code wie beim Betreten die Umgebung neu, höchstens 7 ms je Bild, und tauscht sie am Ende aus. Der goldene Balken am oberen Bildrand zeigt, dass er läuft. Das Spiel hält dafür nicht an.
+
+**Hierarchie.** Zugeklappte Zweige zählen nur; Zeilen entstehen beim Aufklappen. Gleiche Dinge stehen ab 20 Einträgen in Unterordnern.
+
+## Projektabschnitte
+
+```
+scene        { scenes: { "<szene>": { changed: { "<ref>": Werte }, made: { "<id>": Objekt }, about: { "<ref>": Name, Gruppe, Ebene … } } }, layers }
+terrain      { scenes: { "<szene>": { "x,z": Bodenart + 16 × Füllung } } }
+environment  { scenes: { "<gebiet>[/<auftrag>]": { Feld: Wert } } }
+```
+
+Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge der Karte erkennt man an Art und ursprünglicher Lage: `prop:tree_pine@12.50,40.25`. Beides gilt zusammen, das Genauere gewinnt je Feld.
+
+`view/scene.ts` hat die eigene Kennung `scene.view` und keine Daten: Es zeigt, was `sim/scene.ts` in die Karte gelegt hat. Ein Lader des Inhaltspakets muss beide Dateien anmelden, dazu `pack.map` vor dem Bau der Welt aufrufen und `pack.enter` danach.
+
+## Grenzen
+
+- **Karten sind jedes Mal anders.** Außer in der Zuflucht legt jeder Startwert Räume und Requisiten neu. Änderungen an Dingen der Karte und am Gelände gelten deshalb nur für den Startwert, auf dem sie entstanden; auf anderen finden sie ihr Ziel nicht und bleiben ohne Wirkung. Was auf jeder Karte stehen soll, sind eigene Objekte mit „jede Karte dieser Szene“: Sie hängen an Start, Boss oder einem Raum.
+- Requisiten kennt das Spiel nur mit Lage am Boden, Drehung um die Hochachse und einer Größe. Mehr bietet der Editor dort nicht an.
+- Kollision ist flach. Grundkörper halten auf, wo sie zwischen Knie und Kopf im Weg sind; geneigte zählen mit ihrem Umkreis. Man kann auf nichts hinaufsteigen.
+- Scheinwerfer und Richtungslicht werfen keine Schatten; Schatten kommen nur von der Sonne. Das erste solche Licht einer Szene lässt die Grafikkarte einmal kurz neu übersetzen.
+- Neue Räume, Tore und benutzbare Dinge (Truhen, Schreine) lassen sich nicht anlegen, vorhandene Tore und Räume schon ändern. Eine geänderte Raumart wirkt erst nach „Szene neu starten“.
+- Klangquellen hört man am Ort der Spielfigur, nicht an der freien Kamera. Der Browser gibt den Klang erst nach einem Klick frei.
+- Entdeckte Flächen der Übersichtskarte beginnen nach einer Änderung an der Karte neu.
+- Geprüft wurde ohne echte Grafikkarte (SwiftShader), auf der Stufe „niedrig“ und stichprobenhaft „mittel“.
+
+## Geprüft
+
+- `tests/pack.scene.test.ts`, `tests/editor.scene.test.ts`: Karte auf jedem Gerät gleich, live gleich wie beim Neustart, Zurücknehmen ergibt die Urfassung, Kollision, Wege, Wellen, Auslöser, Anfasser, Namen aller Requisiten, Prüfung fremder Daten.
+- `node e2e/editor-szene.mjs [Ordner] [Teil …]` bedient mit echter Maus und Tastatur und liest die Wirkung aus dem laufenden Spiel: `greifen auswahl objekte palette gelaende luft regeln neustart`.
+- 3000 gewählte Objekte: verschieben, gruppieren, verdoppeln, löschen je unter 160 ms im Prüfrechner.
