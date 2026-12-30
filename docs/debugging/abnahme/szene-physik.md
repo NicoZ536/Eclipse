@@ -4,7 +4,7 @@ Geprüft im echten Browser mit Maus und Tastatur, Wirkung jeweils aus dem laufen
 
 ## Ergebnis auf dem gemeinsamen Stand
 
-Mit eingemischtem `claude/kind-ptolemy-tos089` (c97fa4af) sind beide Läufe vollständig grün: `editor-szene.mjs` 196 Schritte in 20 Teilen, `editor-physik-ki.mjs` 73 Schritte in 3 Teilen, kein Fehler. Die Teile liefen einzeln, höchstens drei zugleich. Typprüfung und Bau laufen durch, ebenso 512 Tests für Editor und Paket.
+Mit eingemischter Runde 2 (d708fca4) sind beide Läufe vollständig grün: `editor-szene.mjs` in 21 Teilen, `editor-physik-ki.mjs` in 3 Teilen. Ebenso die Teile `einstieg` und `aufgaben1` von `editor-bedienung.mjs`. Die Teile liefen einzeln, höchstens drei zugleich. Typprüfung und Bau laufen durch, ebenso 531 Tests für Editor und Paket.
 
 ## Abschnitt 5: Scene Editor
 
