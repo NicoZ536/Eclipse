@@ -10,4 +10,3 @@
 .po .ed-seg .ed-btn[aria-pressed=true],.po-chip .ed-seg .ed-btn[aria-pressed=true]{background:color-mix(in srgb,var(--gold) 24%,var(--panel));color:var(--gold);border-color:var(--gold)}
 /* Leiste im Bild */
 .po-chip{position:absolute;left:0;right:0;top:4px;margin:0 auto;width:fit-content;z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:5px;max-width:calc(100% - 20px);padding:3px 6px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel) 92%,transparent);box-shadow:0 4px 18px #0009;color:var(--text)}.po-chip[hidden]{display:none}.po-chip b{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}.po-chip small{color:var(--dim);padding:0 4px}
-/* Die Leiste der Anfasser rückt darunter, wie bei den Meldungen von „Einfach“ */ .ed-stage:has(.po-chip:not([hidden])) .ed-grips{top:54px}
