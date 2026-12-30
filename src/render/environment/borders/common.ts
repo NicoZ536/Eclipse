@@ -1,3 +1,4 @@
+import { finishSteps, type Steps } from '../../figures/core/tables';
 import { hash2, Rng } from '../../../core/rng';
 import { LAYERS, SIZE, type Shape, type Spot } from '../../../sim/world/gen/outline';
 import { takenOf, type Taken } from '../../../sim/world/gen/room';
@@ -62,8 +63,11 @@ export class BorderKit {
     return this.r.shuffle(o);
   }
   /** Poisson-Streuung: je Zelle ein Versuch; radius(s) = halber Mindestabstand, put liefert false zum Verwerfen */
-  scatter(cells: { x: number; z: number; s: number }[], sp: Spacing, radius: (s: number) => number, chance: number, put: (x: number, z: number, s: number) => boolean | void, keep = 0.6) {
-    for (const c of cells) {
+  scatter(...how: Parameters<BorderKit['scattering']>) { finishSteps(this.scattering(...how)); }
+  /** Dasselbe in Schritten von je zwei Dutzend Zellen */
+  *scattering(cells: { x: number; z: number; s: number }[], sp: Spacing, radius: (s: number) => number, chance: number, put: (x: number, z: number, s: number) => boolean | void, keep = 0.6): Steps {
+    let n = 0; for (const c of cells) {
+      if (++n % 24 === 0) yield;
       if (this.r.next() > chance) continue; const x = c.x + this.r.range(-0.5, 0.5), z = c.z + this.r.range(-0.5, 0.5), rad = radius(c.s);
       if (!sp.free(x, z, rad) || !this.keep.free(x, z, keep)) continue; if (put(x, z, this.sd(x, z)) !== false) sp.add(x, z, rad);
     }

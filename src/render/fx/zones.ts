@@ -45,10 +45,10 @@ function inShape(s: Shape, u: number, v: number, rim: boolean): { x: number; z: 
 /** `layers:N` */ const layersOf = (z: Zone) => { for (const t of z.tags) if (t.startsWith('layers:')) return +t.slice(7) || 0; return 0; };
 const areaOf = (s: Shape) => (s.k === 'rect' ? s.l * s.w : s.k === 'cone' ? (s.arc / 2) * s.r * s.r : Math.PI * (s.r * s.r - (s.k === 'ring' ? s.inner * s.inner : 0)));
 
-export function createZones(kit: FxKit): FxModule {
+export function createZones(kit: FxKit, /** aus `zoneSteps` */ models = zoneGeometries()): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), sc = ctx.scene, dense = 0.45 + 0.55 * ctx.q.particles;
   const ground = new InstMesh(sc, bandGeometry(AREA_N), drawMaterial(u, areaVert(GROUND_EDGE), GROUND_FRAG), 72, ['iPos', 'iShp', 'iSt', 'iEx'], 2), G = ground.data, ups = new InstMesh(sc, hullGeometry(), drawMaterial(u, UPRIGHT_VERT, UPRIGHT_FRAG), 260, ['iPos', 'iSz', 'iEx'], 7), U = ups.data;
-  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, zoneGeometries(), 180), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
+  const domes = new InstMesh(sc, domeGeometry(), drawMaterial(u, DOME_VERT, DOME_FRAG, { side: THREE.FrontSide }), 10, ['iPos', 'iSt'], 8), O = domes.data, solids = new SolidBatch(ctx, models, 180), briars = new SolidBatch(ctx, [briarGeometry()], BRIAR_CAP, false);
   const live = new Map<number, Vis>(), release = createRelease(kit), eye = new THREE.Vector3(); let tick = 0;
   const put = (kind: number, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, sy: number) => solids.put(kind, x, y, z, ry, rx, rz, s, white, sy);
 

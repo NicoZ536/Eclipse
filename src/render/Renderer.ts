@@ -7,7 +7,7 @@ import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
 import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
-import type { Fx } from './fx';
+import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps } from './world';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { films } from './film/film';
@@ -26,6 +26,8 @@ import { Pacer } from './pacing';
 import { Post, thinFloat } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
+import { settled } from './core/fence';
+import { primeShip, shipSteps } from './core/ship';
 import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
@@ -56,7 +58,7 @@ export class Renderer implements RenderApi {
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { tuneContext(gl); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); /* der Schattendurchgang ist ein neuer */ this.tex.bake(gl); gl.shadowMap.needsUpdate = true; this.lost = false; this.gov.rest(3); this.sized = this.face = ''; this.resize(); this.tellLost(false); });
-    this.stills = new Stills(gl, () => this.q); this.tex = createTextures(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    this.stills = new Stills(gl, () => this.q, (scene) => this.programs.scan(scene)); this.tex = createTextures(gl); primeShip(gl); this.lights = new LightPool(this.scene, this.q); this.fx = this.makeFx(); this.applyQuality(); this.resize();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
@@ -64,13 +66,14 @@ export class Renderer implements RenderApi {
   onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
-  private makeFx(): Fx {
-    if (!theWorld.now) return NO_FX; return theWorld.now.createFx({
+  private makeFx(): Fx { return theWorld.now ? theWorld.now.createFx(this.fxCtx) : NO_FX; }
+  private get fxCtx(): FxCtx {
+    return {
       scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, figure: (id) => this.stage.figs.get(id), heightAt: (x, z) => { const y = this.env?.field.heightAt(x, z) ?? 0; return this.map?.sea ? Math.max(-0.16, y) /* auf dem Spiegel (liquids, WATER_Y), nicht am Meeresgrund: Strudel, Licht und Einschläge */ : y; }, seats: () => this.seats?.() ?? [], aiming: () => this.aiming?.() ?? null,
       shake: (x, z, p) => this.rig.shake(x, z, p), kick: (d, a) => this.rig.kick(d, a), hitstop: (ids, t) => this.stage.hitstop(ids, t),
       flash: (c, s, d) => this.post?.flash(c, this.rig.reduced ? Math.min(0.12, s * 0.3) : s, d),
       shock: (x, z, s) => { if (this.rig.reduced) return; const p = this.worldToScreen(x, 0.5, z); this.post?.shock(p.x / this.w, 1 - p.y / this.h, s); },
-    });
+    };
   }
 
   // ---- Qualität
@@ -117,18 +120,26 @@ export class Renderer implements RenderApi {
   private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam;
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
-    const world = yield* this.newest(nr, worldSteps()); if (!world) return; if (this.fx === NO_FX) this.fx = this.makeFx();
+    const world = yield* this.newest(nr, worldSteps()); if (!world) return; if (this.fx === NO_FX) { const fx = yield* this.newest(nr, world.fxSteps(this.fxCtx)); if (!fx) return; if (this.fx === NO_FX) this.fx = fx; else fx.dispose(); /* währenddessen kam eine neue Stufe */ }
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     const env = yield* this.newest(nr, world.environmentSteps(this.deps, map)); if (!env) return;
     this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
     // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze. Während die Grafikkarte daran arbeitet, entstehen die Figuren.
     this.env.update(0.016, this.rig.focus, null, cam); let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, cast = function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); };
     try {
-      yield* this.newest(nr, meanwhile(this.compiling(this.scene, cam, { samples: true, done }), cast())); if (nr !== this.building) return;
+      yield* this.newest(nr, meanwhile(this.arraying(cam, done), cast())); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
-      yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 }));
+      if (s && !this.back?.film) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
+      yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
+      if (s && !this.back?.film) { this.warmUp(); yield; if (nr !== this.building) return; } yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
     } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
+  /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
+  private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
+  /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
+  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; this.fx.update(0.016, s, rig.cam); yield; }
+  /** Probebild mit allem, was später erst auftaucht, siehe warm.ts */
+  private warmUp(): boolean { const { gl, rig } = this; return this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); }); }
   private compile(scene: THREE.Scene, cam: THREE.Camera) { finishSteps(this.compiling(scene, cam)); }
   private *compiling(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { this.translate(scene, cam); yield; yield* this.warming(scene, cam, plan); }
   /** Shader einer Szene oder eines Teils davon in Auftrag geben */
@@ -161,7 +172,7 @@ export class Renderer implements RenderApi {
       if (s) { this.stage.sync(s, dt); laps?.lap('Figuren'); danger = s.state.mood.danger; } this.gov.busy = this.fight = danger > (this.fight ? 0.1 : 0.3);
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
-    flushUploads(gl); if (!back && s && this.warmup.run(this.scene, this.stage.figs.values(), this.q, () => { gl.shadowMap.needsUpdate = true; if (this.post) this.post.render(gl, this.scene, rig.cam, 0, 0); else gl.render(this.scene, rig.cam); })) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
+    flushUploads(gl); if (!back && s && this.warmUp()) { gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1); gl.info.reset(); }
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam; if (this.post) this.post.render(gl, scene, cam, dt, danger, back ? 1 : rig.stand); else { gl.setRenderTarget(null); gl.render(scene, cam); }
     this.programs.keep(scene); back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }

@@ -1,4 +1,5 @@
 /** Beute am Boden: aufspringende, schwebende Stücke mit Lichtsäule in Seltenheitsfarbe; beim Aufheben zieht es sie zum Helden. */
+import { finishSteps, type Steps } from '../figures/core/tables';
 import * as THREE from 'three';
 import { RARITIES, RARITY_COLOR, type Rarity } from '../../contracts/ids';
 import type { Pickup } from '../../contracts/sim';
@@ -15,7 +16,7 @@ import type { RegionId } from '../../contracts/ids';
 import { stagedGeometry, stagePlan } from '../geo/stages';
 import { gearGeometry, groundSize, groundTones } from './lootGear';
 import { importedFile, importedName, importedSettled } from '../imported';
-import { itemModel, LOOT, lootGeometries, resourceModel, type LootModel } from './lootModels';
+import { itemModel, LOOT, lootSteps, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
 
@@ -61,8 +62,11 @@ export function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.
   return !file ? gearGeometry(e.look, seed) : e.look.item ? gearGeometry(e.look, seed, { main: file.data, side: get(`${e.id}#side`)?.data }) : file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look), (y) => squeezed(e.look, y));
 }
 
-export function createLoot(kit: FxKit): FxModule {
-  const { ctx } = kit, /** mit Detailstufen */ fine = (g: THREE.BufferGeometry) => stagedGeometry(g, stagePlan(ctx.q.tier)), time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, lootGeometries().map(fine), 90, ctx.q.tier === 'high');
+/** mit Detailstufen */ const refine = (g: THREE.BufferGeometry, ctx: FxKit['ctx']) => stagedGeometry(g, stagePlan(ctx.q.tier));
+/** Beutestücke samt Detailstufen in Schritten */
+export function* lootParts(ctx: FxKit['ctx']): Steps<THREE.BufferGeometry[]> { const out: THREE.BufferGeometry[] = []; for (const g of yield* lootSteps()) { out.push(refine(g, ctx)); yield; } return out; }
+export function createLoot(kit: FxKit, /** aus `lootParts` */ models = finishSteps(lootParts(kit.ctx))): FxModule {
+  const { ctx } = kit, fine = (g: THREE.BufferGeometry) => refine(g, ctx), time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, models, 90, ctx.q.tier === 'high');
   // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
   const slots = new Map<string, number>(); let gear: SolidBatch | null = null, /** noch nicht ganz auf der Grafikkarte */ coming: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
   const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; };

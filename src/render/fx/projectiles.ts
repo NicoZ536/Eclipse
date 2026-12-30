@@ -90,8 +90,8 @@ interface Lob { v: Vis; x: number; z: number; x2: number; z2: number; t: number;
 const N = 13, CAP = 72, FADE = 0.22;
 interface Vis { id: number; l: Look; pts: Float32Array; n: number; x: number; y: number; z: number; dir: number; age: number; out: number; seen: number; seed: number; foe: boolean; scale: number; emit: number; /** Drehung der rollenden Kugel */ spin: number }
 
-export function createProjectiles(kit: FxKit): FxModule {
-  const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), heads = new InstMesh(ctx.scene, unitQuad(), drawMaterial(u, HEAD_VERT, HEAD_FRAG), CAP * 2, ['iPos', 'iDir', 'iSt'], 9), H = heads.data, bodies = new SolidBatch(ctx, shotGeometries(), CAP);
+export function createProjectiles(kit: FxKit, /** aus `shotSteps` */ models = shotGeometries()): FxModule {
+  const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), heads = new InstMesh(ctx.scene, unitQuad(), drawMaterial(u, HEAD_VERT, HEAD_FRAG), CAP * 2, ['iPos', 'iDir', 'iSt'], 9), H = heads.data, bodies = new SolidBatch(ctx, models, CAP);
   // Schweife: ein dynamisches Netz aus Bändern fester Länge
   const V = CAP * N * 2, T = new Float32Array(V * 12), geo = new THREE.BufferGeometry(), buf = new THREE.InterleavedBuffer(T, 12).setUsage(THREE.DynamicDrawUsage), span = { start: 0, count: 0 }, ix: number[] = [];
   for (let r = 0; r < CAP; r++) for (let i = 0; i < N - 1; i++) { const a = (r * N + i) * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); }

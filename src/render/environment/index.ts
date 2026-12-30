@@ -14,7 +14,7 @@ import { fetchPlans, plansFor, planSteps } from '../props/plans';
 import { interactFiles, propFiles } from '../props/imported';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
-import { buildField, propY, type Field } from './field';
+import { fieldSteps, propY, type Field } from './field';
 import type { Steps } from '../figures/core/tables';
 import { groundKey, groundSteps } from './ground';
 import { propFieldSteps } from './propField';
@@ -47,7 +47,7 @@ export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.s
 const SCREEN_UP = new THREE.Vector3(-Math.SQRT1_2, 0, -Math.SQRT1_2);
 /** Warmes Papier aller Gebiete und die Welt, die es gerade durch ihr eigenes ersetzt */
 const PAPER = engraveUniforms.uPaper.value.clone(); let paperBy: THREE.Group | null = null;
-export interface Environment { /** Farbwelt; am Morgen wandert ihre Farbkorrektur mit der Sonne */ readonly theme: Theme; /** Farbkorrektur, falls sie sich seit dem letzten Bild geändert hat */ regrade(): Theme | null; /** Nur Inhaltspaket und Editor: liest Licht, Himmel und Nebel neu aus der geänderten Farbwelt */ retint(): void; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }
+export interface Environment { /** Farbwelt; am Morgen wandert ihre Farbkorrektur mit der Sonne */ readonly theme: Theme; /** Farbkorrektur, falls sie sich seit dem letzten Bild geändert hat */ regrade(): Theme | null; /** Nur Inhaltspaket und Editor: liest Licht, Himmel und Nebel neu aus der geänderten Farbwelt */ retint(): void; readonly field: Field; readonly root: THREE.Group; readonly occluders: Occluders; update(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; /** siehe `EnvModule.arrive` */ arrive(focus: THREE.Vector3, s: GameSession): Steps; dispose(): void }
 export interface EnvDeps { scene: THREE.Scene; q: QualitySettings; u: WorldUniforms; tex: BakedTextures; lights: LightPool; /** über Kartenwechsel geteilte Weltmaterialien */ mats: Map<string, THREE.MeshLambertMaterial> }
 
 /**
@@ -60,7 +60,7 @@ export function* environmentSteps(d: EnvDeps, map: LevelMap): Steps<Environment>
 }
 function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
   yield* planSteps(plansFor(map));
-  const { scene, u, q } = d, theme = themeOf(map), field = buildField(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); yield;
+  const { scene, u, q } = d, theme = themeOf(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); const field = yield* fieldSteps(map); yield;
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o: WorldMatOpts = { ...w, dim: !beamRegion(map.regionId), ...(w.hole ? { smooth: q.tier !== 'low' } : {}) }, k = JSON.stringify([o.dim, o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
@@ -94,7 +94,7 @@ function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environm
   return { get theme() { return rise.tint; }, regrade: () => { if (stale) { stale = false; return rise.tint; } return rise.fresh(); }, retint() {
     for (const [c, h] of [[base.fog, theme.fog], [base.deep, theme.fogDeep], [base.moon, theme.moon], [base.sky, theme.ambSky], [base.ground, theme.ambGround], [base.rim, theme.rim]] as const) c.set(h);
     u.uFogDeep.value.copy(base.deep); u.uFogP.value.set(theme.fogNear, theme.fogFar, theme.mist, theme.wet); u.uHeroGlow.value.set(theme.heroGlow); u.uRim.value.copy(base.rim).multiplyScalar(0.55); hemi.groundColor.copy(base.ground); (scene.background as THREE.Color).copy(base.deep); aim(rise['aimed'] > 0 ? rise['aimed'] : 50); own(); Object.assign(rise.tint, { gradeLo: theme.gradeLo, gradeHi: theme.gradeHi, sat: theme.sat, exposure: theme.exposure }); stale = true;
-  }, field, root, occluders,
+  }, field, root, occluders, *arrive(f, s) { for (const q2 of mods) if (q2.arrive) yield* q2.arrive(f, s); },
     update(dt, f, s, cam) {
       u.uTime.value = (u.uTime.value + dt) % 3600; u.uFocus.value.copy(f); u.uClear.value.set(closeUp.x, closeUp.z, closeUp.read > 0 ? 0 : closeUp.k, Math.atan2(closeUp.dz, closeUp.dx)); occluders.focus(f.x, f.z); const mood = s?.state.mood; m.e = damp(m.e, mood?.eclipse ?? 0, 1.2, dt); m.d = damp(m.d, mood?.danger ?? 0, 1.5, dt); aimStages(u.uStage.value, cam, stagePlan(q.tier), m.d); m.a = damp(m.a, mood?.arena ? 1 : 0, 1.5, dt); if (FREE.includes(map.regionId)) m.s = 1; else if (map.regionId === 'citadel') m.s = damp(m.s, s?.state.run.bossDown ? 1 : 0, 0.7, dt); u.uDawn.value = m.s; u.uMood.value.set(m.e, m.d, m.a, (1 + m.d * 0.7 + m.e) * u.uMotion.value);
       if ((cam as THREE.PerspectiveCamera).isPerspectiveCamera) { const { aspect } = cam as THREE.PerspectiveCamera, back = depthShift(aspect), fog = scene.fog as THREE.Fog; fit(cam as THREE.PerspectiveCamera, f); shape(aspect); fog.near = theme.fogNear + 22 + back; fog.far = theme.fogFar + 26 + back; } const { x: tx, y: ty } = moon.shadow.mapSize, px = (ext.x * 2) / tx, py = (ext.y * 2) / ty, a = Math.round((f.dot(X) + 1) / px) * px, b = Math.round((f.dot(Y) - 0.8) / py) * py, c = f.dot(Z); moon.target.position.set(0, 0, 0).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(Z, c); moon.position.copy(moon.target.position).addScaledVector(dir, 38); ground.look(cam); ground.shade(cam, down, moon.target.position, X, Y, ext.x, ext.y);

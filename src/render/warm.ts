@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { FRAME_BYTES, partsOf, send, take, type Part } from './core/ship';
+import { uploadEarly } from './core/uploads';
 import { IDLE_ACTOR, RiggedFigure } from './figures/figure';
 import type { Figure } from './figures';
 import type { QualitySettings } from './quality';
@@ -38,6 +40,7 @@ function reveal(scene: THREE.Scene): () => void {
 /**
  * Bringt fertige Netze vorab auf die Grafikkarte, eines je Bild, statt alle auf einmal beim ersten Auftauchen. Three.js lädt ein Netz erst hoch, wenn es gezeichnet wird:
  * Dafür steht für ein Bild ein Träger in der Szene, der ein einziges, auf einen Punkt zusammengezogenes Dreieck ohne Farbe und Tiefe zeichnet. Sein Material gleicht dem Tiefendurchgang der Geister, ist also schon übersetzt.
+ * Große Netze (Bosse, Nahstufen: bis 3 MB) gehen vorher Feld für Feld hinüber, auf mehrere Bilder verteilt; der Träger findet dann alles schon vor.
  */
 export class Uploads {
   private list: THREE.BufferGeometry[] = []; private known = new WeakSet<THREE.BufferGeometry>(); private carrier: THREE.SkinnedMesh | null = null;
@@ -45,9 +48,18 @@ export class Uploads {
   add(g: THREE.BufferGeometry) { if (this.known.has(g)) return; this.known.add(g); this.list.push(g); }
   /** Es wird gerade nicht gezeichnet: Was jetzt an die Reihe käme, ginge nie hinüber und fehlte später mitten im Kampf */ held = false;
   /** Von vorn beginnen: Ausstehendes verwerfen, alles darf erneut angemeldet werden (zwischen zwei Karten wird die Grafikkarte geleert) */
-  clear() { this.known = new WeakSet(); this.list.length = 0; this.carrier?.removeFromParent(); }
-  /** Das nächste Netz mit dem kommenden Bild hochladen; false, wenn nichts aussteht. */
-  next(): boolean { if (this.held) return false; const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
+  clear() { this.known = new WeakSet(); this.list.length = 0; this.big = null; this.wanted.clear(); this.carrier?.removeFromParent(); }
+  /** Großes Netz, das gerade in Teilen hinübergeht */ private big: { g: THREE.BufferGeometry; parts: Part[] } | null = null;
+  /** Schickt mit dem kommenden Bild ein Stück davon; false, wenn alles unterwegs ist */
+  private piece(b: { parts: Part[] }, most: number): boolean { if (!b.parts.length) return false; const some = take(b.parts, most); uploadEarly((gl) => { send(gl, some); }); return true; }
+  /** Netze, auf die jemand wartet (Nahstufen), unterwegs in Teilen */ private wanted = new Map<THREE.BufferGeometry, Part[]>();
+  /** Bringt dieses Netz sofort und in Teilen hinüber, je Bild einmal zu rufen; true, sobald alles dort ist. */
+  bring(g: THREE.BufferGeometry): boolean { if (this.held) return false; let parts = this.wanted.get(g); if (!parts) this.wanted.set(g, (parts = partsOf(g))); if (this.piece({ parts }, FRAME_BYTES * 2)) return false; this.wanted.delete(g); return true; }
+  /** Das nächste Netz mit dem kommenden Bild hochladen, von einem großen nur ein Stück; false, wenn nichts aussteht. */
+  next(): boolean {
+    if (this.held) return false; if (!this.big && this.list.length) { const g = this.list[0]!, parts = partsOf(g); if (parts.reduce((n, p) => n + p.bytes, 0) > FRAME_BYTES * 2) { this.list.shift(); this.big = { g, parts }; } }
+    if (this.big) { if (this.piece(this.big, FRAME_BYTES)) { this.carrier?.removeFromParent(); return true; } this.list.unshift(this.big.g); this.big = null; }
+    const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
 }
 function makeCarrier(): THREE.SkinnedMesh {
   const mesh = new THREE.SkinnedMesh(undefined, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })), skel = new THREE.Skeleton([], []), wide = 256 * 3; // eine Zeile wie bei den Figuren (bonePalette.ts)
