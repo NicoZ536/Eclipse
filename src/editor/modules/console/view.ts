@@ -63,7 +63,7 @@ export function mountConsole(ctx: Ctx, shell: Shell, host: HTMLElement, view: Pa
     if (!l.length) kids.push(shell.rows.length && (find.value || off.size) ? h('p.ed-empty', 'Keine Meldung passt zur Auswahl.') : welcome());
     else if (!shell.memory.past.length && !shell.rows.some((r) => r.kind === 'in') && !find.value) kids.push(welcome());
     const same = kids.length === list.childNodes.length && kids.every((k, i) => k === list.childNodes[i]); if (!same) { const was = list.scrollTop; list.replaceChildren(...kids); list.scrollTop = was; }
-    if (follow) list.scrollTop = list.scrollHeight; down.hidden = follow;
+    list.scrollTop = !follow ? list.scrollTop : list.lastElementChild?.classList.contains('co-welcome') ? 0 : list.scrollHeight; down.hidden = follow;
   };
   const example = (line: string, what: string) => h('button', { type: 'button', onclick: () => put(line) }, h('code', line), h('span', what));
   const welcome = () => h('div.co-welcome', h('p', 'Tippe unten einen Befehl. Vorschläge erscheinen von selbst, Tab übernimmt sie.'), example('scene.start("woods")', 'eine Szene beginnen'), example('game.setTimeScale(0.25)', 'Zeitlupe'), example('debug.snapshot()', 'Zustand festhalten'), example('help', 'alle Befehle'));
