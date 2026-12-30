@@ -1,23 +1,22 @@
 /** Reine Auswertung der Messungen: Kennwerte, Ruckler, Vergleich, Ausgabe. Kein DOM, kein Spiel. */
 
-/** Abschnitte der Rechenzeit eines Bildes. Reihenfolge = Stapelung im Diagramm; verwandte Teile teilen sich eine Farbfamilie. */
-export const SECTIONS = [
-  { key: 'sim', label: 'Simulation', color: '#338ced', hint: 'Regeln der Welt: Steuerung, Aktionen, Bewegung, Zustände, Objekte' },
-  { key: 'ai', label: 'KI', color: '#8cc0f7', hint: 'Entscheidungen und Wegsuche der Gegner und Begleiter' },
-  { key: 'figures', label: 'Figuren', color: '#e24d8b', hint: 'Posen, Übergänge, Knochen' },
-  { key: 'cloth', label: 'Stoff', color: '#f3a3c4', hint: 'Umhänge, Haare, Ketten' },
-  { key: 'env', label: 'Umgebung', color: '#00a888', hint: 'Gras, Wetter, Wasser, Requisiten, Kamera' },
-  { key: 'fx', label: 'Effekte', color: '#7fd6c5', hint: 'Partikel, Zonen, Geschosse, Warnflächen' },
-  { key: 'light', label: 'Licht', color: '#d28e05', hint: 'Auswahl und Führung der Punktlichter' },
-  { key: 'shadow', label: 'Schatten', color: '#a8481a', hint: 'Befehle für die Schattenkarte' },
-  { key: 'draw', label: 'Zeichnen', color: '#e76624', hint: 'Befehle für das eigentliche Bild' },
-  { key: 'post', label: 'Nachbearbeitung', color: '#f5ab83', hint: 'Leuchthof, Konturen, Farbkorrektur' },
-  { key: 'ui', label: 'Oberfläche', color: '#9887ef', hint: 'Anzeigen, Menüs, Eingabe' },
-  { key: 'audio', label: 'Ton', color: '#cabff8', hint: 'Klangregie' },
-  { key: 'load', label: 'Laden und Speichern', color: '#eb6263', hint: 'Aufbau von Karten, Nachladen, Spielstand' },
-  { key: 'other', label: 'Sonstiges', color: '#8b8794', hint: 'Rest des Spiels ohne eigene Messstelle' },
-  { key: 'editor', label: 'Editor', color: '#e6e1d6', hint: 'Zeit, die nur der Editor kostet. Im Spiel fällt sie weg.' },
+/** Gruppen verwandter Abschnitte: So bleibt das Diagramm auf einen Blick lesbar. Reihenfolge = Stapelung, Nachbarn sind auch bei Farbfehlsichtigkeit unterscheidbar (geprüft gegen --panel). */
+export const PARTS = [
+  { key: 'logic', label: 'Simulation und KI', color: '#338ced' }, { key: 'picture', label: 'Zeichnen', color: '#e76624' }, { key: 'world', label: 'Umgebung und Licht', color: '#00a888' }, { key: 'effects', label: 'Effekte', color: '#d28e05' },
+  { key: 'people', label: 'Figuren und Stoff', color: '#e24d8b' }, { key: 'surface', label: 'Oberfläche', color: '#9887ef' }, { key: 'rest', label: 'Übrige', color: '#8b8794' }, { key: 'editor', label: 'Editor', color: '#e6e1d6' },
 ] as const;
+/** Abschnitte der Rechenzeit eines Bildes. `shade` trennt sie innerhalb ihrer Gruppe, wenn das Diagramm aufgeklappt ist. */
+export const SECTIONS = [
+  { key: 'sim', part: 'logic', label: 'Simulation', shade: '#338ced', hint: 'Regeln der Welt: Steuerung, Aktionen, Bewegung, Zustände, Objekte' }, { key: 'ai', part: 'logic', label: 'KI', shade: '#9ccbfa', hint: 'Entscheidungen und Wegsuche der Gegner und Begleiter' },
+  { key: 'shadow', part: 'picture', label: 'Schatten', shade: '#9c3f12', hint: 'Befehle für die Schattenkarte' }, { key: 'draw', part: 'picture', label: 'Szene', shade: '#e76624', hint: 'Befehle für das eigentliche Bild' }, { key: 'post', part: 'picture', label: 'Nachbearbeitung', shade: '#f9bd9c', hint: 'Leuchthof, Konturen, Farbkorrektur' },
+  { key: 'env', part: 'world', label: 'Umgebung', shade: '#00a888', hint: 'Gras, Wetter, Wasser, Requisiten, Kamera' }, { key: 'light', part: 'world', label: 'Licht', shade: '#93e0d1', hint: 'Auswahl und Führung der Punktlichter' },
+  { key: 'fx', part: 'effects', label: 'Effekte', shade: '#d28e05', hint: 'Partikel, Zonen, Geschosse, Warnflächen' },
+  { key: 'figures', part: 'people', label: 'Figuren', shade: '#e24d8b', hint: 'Posen, Übergänge, Knochen' }, { key: 'cloth', part: 'people', label: 'Stoff', shade: '#f7b3cf', hint: 'Umhänge, Haare, Ketten' },
+  { key: 'ui', part: 'surface', label: 'Oberfläche', shade: '#9887ef', hint: 'Anzeigen, Menüs, Eingabe' },
+  { key: 'audio', part: 'rest', label: 'Ton', shade: '#b9b5c2', hint: 'Klangregie' }, { key: 'load', part: 'rest', label: 'Laden und Speichern', shade: '#8b8794', hint: 'Aufbau von Karten, Nachladen, Spielstand' }, { key: 'other', part: 'rest', label: 'Sonstiges', shade: '#5f5b69', hint: 'Rest des Spiels ohne eigene Messstelle' },
+  { key: 'editor', part: 'editor', label: 'Editor', shade: '#e6e1d6', hint: 'Zeit, die nur der Editor kostet. Im Spiel fällt sie weg.' },
+] as const;
+/** Farbe eines Abschnitts außerhalb des aufgeklappten Diagramms: die seiner Gruppe */ export const colorOf = (s: (typeof SECTIONS)[number] | undefined): string => PARTS.find((p) => p.key === s?.part)?.color ?? '#8b8794';
 export type SectionKey = (typeof SECTIONS)[number]['key'];
 export const SECTION_INDEX = Object.fromEntries(SECTIONS.map((s, i) => [s.key, i])) as Record<SectionKey, number>;
 

@@ -1,6 +1,7 @@
 import type { Ctx } from '../../core/module';
 import { ChartLink, type Source } from '../../ui/chart';
 import type { ProfilerPart } from './game';
+import type { SceneReport } from './game/scene';
 import { type ColumnKey, DEFAULT_LIMITS, type Frames, type Hitch, type Limits, type Recording, type SpanRow, framesOf, readRecording } from './stats';
 
 export type TabId = 'live' | 'hitches' | 'frame' | 'scene' | 'tiers' | 'records';
@@ -11,9 +12,9 @@ const LIMIT_KEY = 'eclipse-editor-grenzwerte', PREFIX = 'profile-';
 
 /** Gemeinsamer Stand aller Ansichten des Profilers */
 export class Board {
-  readonly link = new ChartLink(); tab: TabId = 'live'; /** untersuchtes Bild */ frame = -1; /** Aufnahme statt des laufenden Mitschnitts */ record: Recording | null = null; limits: Limits = { ...DEFAULT_LIMITS }; private ears = new Set<(what: 'data' | 'tab' | 'frame' | 'records' | 'limits') => void>();
+  readonly link = new ChartLink(); tab: TabId = 'live'; /** untersuchtes Bild */ frame = -1; /** Aufnahme statt des laufenden Mitschnitts */ record: Recording | null = null; limits: Limits = { ...DEFAULT_LIMITS }; private ears = new Set<(what: 'data' | 'tab' | 'frame' | 'records' | 'limits' | 'scene') => void>();
   constructor(readonly ctx: Ctx) { try { const l = JSON.parse(localStorage.getItem(LIMIT_KEY) ?? 'null') as Partial<Limits> | null; for (const k of ['calls', 'tris', 'gap'] as const) if (typeof l?.[k] === 'number' && l[k]! > 0) this.limits[k] = l[k]!; } catch { /* unlesbar: Vorgabe */ } }
-  on(fn: (what: 'data' | 'tab' | 'frame' | 'records' | 'limits') => void): () => void { this.ears.add(fn); return () => { this.ears.delete(fn); }; } tell(what: 'data' | 'tab' | 'frame' | 'records' | 'limits') { for (const f of this.ears) f(what); }
+  on(fn: (what: 'data' | 'tab' | 'frame' | 'records' | 'limits' | 'scene') => void): () => void { this.ears.add(fn); return () => { this.ears.delete(fn); }; } tell(what: 'data' | 'tab' | 'frame' | 'records' | 'limits' | 'scene') { for (const f of this.ears) f(what); }
   /** Spielteil; null, solange das Spiel lädt */ get part(): ProfilerPart | null { try { return this.ctx.game.kit?.part<ProfilerPart>('profiler') ?? null; } catch { return null; } }
   need(): ProfilerPart { return this.ctx.game.need().part<ProfilerPart>('profiler'); }
   get data(): Dataset | null {
@@ -26,6 +27,10 @@ export class Board {
   pick(i: number) { this.frame = i; this.tell('frame'); if (this.tab !== 'frame') this.show('frame'); }
   /** Grenzwerte gelten auf diesem Rechner; jede Änderung lässt sich rückgängig machen. */
   limit(k: keyof Limits, v: number) { const from = this.limits[k]; if (v === from) return; const set = (x: number) => { this.limits[k] = x; if (this.part) this.part.limits = { ...this.limits }; try { localStorage.setItem(LIMIT_KEY, JSON.stringify(this.limits)); } catch { /* gilt nur bis zum Schließen */ } this.tell('limits'); }; this.ctx.history.do({ label: 'Grenzwert ändern', scope: 'profiler', merge: `limit/${k}`, redo: () => set(v), undo: () => set(from) }); }
+
+  // ---- Szene
+  /** letzte Untersuchung der Szene */ scene: SceneReport | null = null; inspecting = false;
+  async inspect(): Promise<SceneReport | null> { if (this.inspecting) return null; this.inspecting = true; this.tell('scene'); try { return (this.scene = await this.need().capture()); } finally { this.inspecting = false; this.tell('scene'); } }
 
   // ---- Aufnahmen
   get recording() { return this.part?.recording ?? null; }
