@@ -1,6 +1,7 @@
 /** Rechnung hinter der Karte „Text“: Sätze einer Einstellung, ihre Lage und Dauer, dazu die Aufnahme oder der kurze Laut. Alles auf einer Kopie des Films. */
-import { type CaptionDoc, type CutDoc, type Reel, VEILS, type VoiceDoc, isUtter, readTime, starts } from '../../../../pack/shape/cutscenes';
+import { type CaptionDoc, type CutDoc, type Reel, type VoiceDoc, isUtter, readTime, starts } from '../../../../pack/shape/cutscenes';
 import * as M from '../model';
+import { setLength } from './frame';
 
 /** Pause zwischen zwei Sätzen, Vorlauf des ersten, Nachklang des letzten (s) */ export const GAP = 0.3, LEAD = 0.5, TAIL = 0.4;
 /** So lange blendet der Film am Ende ab; dort steht kein Text mehr */ const FADE = 0.9;
@@ -49,10 +50,8 @@ export function missing(r: Reel, cutId: string): number {
   const s = spanOf(r, cutId), l = linesOf(r, cutId); if (!s || !l.some((x) => x.auto)) return 0; let end = s.at; for (const x of l) end = x.auto ? Math.max(x.cap.from, end + 0.1) + lineTime(x.cap.text, x.voice) : Math.max(end, x.cap.to);
   return Math.max(0, Math.round((end + tailOf(r, s) - s.end) * 10) / 10);
 }
-/** Macht eine Einstellung länger oder kürzer. Eine Kamerafahrt über die ganze Einstellung dehnt sich mit, am Filmende rücken Abblende und Ende nach. */
+/** Macht eine Einstellung länger oder kürzer (./frame); eine Kamerafahrt über die ganze Einstellung dehnt sich mit. */
 export function grow(r: Reel, cutId: string, dur: number): void {
-  const s = spanOf(r, cutId); if (!s) return; const was = s.cut.dur, d = M.round(dur - was); if (Math.abs(d) < 1e-3) return; const { hold, handover } = r; /* was am Ende abblendet, bleibt am Ende */ const tail = s.last ? VEILS.flatMap((c) => r.veils[c].filter((k) => k[0] > s.end - 2 && k[0] < s.end - 1e-4 && k[0] >= s.at + 0.2)) : [];
-  M.trimCut(r, cutId, s.at, dur); for (const k of tail) k[0] = M.round(k[0] + d); if (s.last) { r.hold = M.clampT(hold + d); r.handover = M.clampT(handover + d); r.dur = Math.max(r.dur, r.handover); }
-  const p = r.cams[cutId]; if (p) for (const f of ['wide', 'tall'] as const) if (p[f].length > 1 && p[f].at(-1)!.t >= was - 0.02) for (const k of p[f]) k.t = M.round((k.t / was) * dur);
+  const s = spanOf(r, cutId); if (!s) return; const was = s.cut.dur; setLength(r, cutId, dur); const now = s.cut.dur, p = r.cams[cutId]; if (p) for (const f of ['wide', 'tall'] as const) if (p[f].length > 1 && p[f].at(-1)!.t >= was - 0.02) for (const k of p[f]) k.t = M.round((k.t / was) * now);
 }
 /** Verlängert die Einstellung so, dass ihr Text hineinpasst, und legt ihn darin zurecht */ export const fit = (r: Reel, cutId: string): void => { const m = missing(r, cutId), s = spanOf(r, cutId); if (m > 0 && s) { reflow(r, cutId, true, () => {}); const left = missing(r, cutId); if (left > 0) grow(r, cutId, M.round(spanOf(r, cutId)!.cut.dur + left)); } };

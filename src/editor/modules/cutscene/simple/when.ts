@@ -26,3 +26,5 @@ export function mountWhen(ed: Editor, host: HTMLElement, tools: { go(f: () => un
   }
   draw(); return { draw };
 }
+/** Der Satz in einem eigenen Fenster; jede Wahl gilt sofort */
+export const askWhen = (ed: Editor): Promise<void> => ed.ctx.dialogs.show('Wann läuft der Film?', (close) => { const box = h('div'), bad = h('p.ed-bad', { role: 'alert' }); mountWhen(ed, box, { go(f) { bad.textContent = ''; try { f(); } catch (e) { bad.textContent = e instanceof Error ? e.message : String(e); } } }); return [box, bad, h('div.ed-row.end', button('Fertig', close, { primary: true }))]; });

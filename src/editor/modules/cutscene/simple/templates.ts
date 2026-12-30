@@ -29,7 +29,7 @@ export const TEMPLATES: readonly Template[] = [
   { id: 'empty', name: 'Leer', about: 'Nur Ort und Figuren, den Rest machst du.', icon: 'film', cast: ['hero', 'mate'], place: 'stage_meadow', title: () => 'Neuer Film' },
 ];
 
-/** Weg und Blick einer Figur, in Maßen des Orts und Sekunden ab Filmanfang */
+/** Weg und Blick einer Figur mit wenigen Schlüsseln: einer je Halt, Aufbruch und Wendung. In Maßen des Orts und Sekunden ab Filmanfang */
 class Walk {
   readonly pos: { t: number; x: number; z: number; e?: Key['e'] }[] = []; readonly rot: { t: number; yaw: number; e?: Key['e'] }[] = []; readonly speed: number;
   constructor(readonly body: Body, x: number, z: number, yaw: number) { this.speed = Math.min(1.35, Math.max(0.8, body.h * 0.68)); this.pos.push({ t: 0, x, z }); this.rot.push({ t: 0, yaw }); }
@@ -98,8 +98,8 @@ export function compose(o: Order): Made {
     case 'talk': {
       const s = circle(set, cast), [a, b, c, d] = s as [Star, Star?, Star?, Star?]; set.shot(null, { framing: 'wide', side: 'front', drive: 'in', amount: 0.8 }, 3.2);
       if (!b) { speak(a, 'half', 'in', 'Hundert Jahre ohne Sonne.', 'sad'); speak(a, 'face', 'in', 'Und trotzdem sind wir noch da.', 'think'); set.shot(null, { framing: 'full', side: 'frontLeft', drive: 'out', amount: 0.8 }, 3.4); return set.finish(s, place.music); }
-      const cats = a.cat || b.cat, first = speak(a, 'half', 'in', cats ? 'Na, du? Hast du Hunger?' : 'Da bist du ja. Ich habe auf dich gewartet.', 'happy'); set.act(a, first.said[0]!, a.body.talks ? 'stir:talk' : 'do:greet', a.body.talks ? 2.6 : 2); speak(b, 'half', 'still', a.cat ? 'Ich habe dir etwas Fisch aufgehoben.' : 'Der Weg war weit. Überall Verlorene.', 'think');
-      if (c) { speak(c, 'near', 'in', 'Hier sind wir erst einmal sicher.', 'neutral'); } speak(a, 'near', 'in', cats ? 'Komm her, hier ist es warm.' : 'Ruh dich aus. Morgen gehen wir weiter.', 'neutral'); if (d) speak(d, 'near', 'still', 'Ich übernehme die erste Wache.', 'neutral'); speak(b, 'near', 'in', 'Dann gehen wir zusammen.', 'happy');
+      const cats = a.cat || b.cat, first = speak(a, 'half', 'in', cats ? 'Na, du? Hast du Hunger?' : 'Da bist du ja. Ich habe auf dich gewartet.', 'happy'); set.act(a, first.said[0]!, a.body.talks ? 'stir:talk' : 'do:greet', a.body.talks ? 2.6 : 2); const tired = speak(b, 'half', 'still', a.cat ? 'Ich habe dir etwas Fisch aufgehoben.' : 'Der Weg war weit. Überall Verlorene.', 'think'); if (!b.body.talks) set.act(b, tired.said[0]!, 'do:relief', 2); if (c) c.walk.turn(first.to, 40);
+      if (c) { speak(c, 'near', 'in', 'Hier sind wir erst einmal sicher.', 'neutral'); } speak(a, 'near', 'in', cats ? 'Komm her, hier ist es warm.' : 'Ruh dich aus. Morgen gehen wir weiter.', 'neutral'); if (d) speak(d, 'near', 'still', 'Ich übernehme die erste Wache.', 'neutral'); { const yes = speak(b, 'near', 'in', 'Dann gehen wir zusammen.', 'happy'); if (!b.body.talks) set.act(b, yes.said[0]!, 'do:thank', 1.8); if (c) c.walk.turn(yes.from - 0.2, -40); }
       set.shot(null, { framing: 'wide', side: 'front', drive: 'out', amount: 0.9 }, 3.4); return set.finish(s, place.music);
     }
 
@@ -117,7 +117,7 @@ export function compose(o: Order): Made {
       const host = cast.length > 1 ? cast[0]! : null, guests = host ? cast.slice(1) : cast, h = host && set.star(host, Math.min(w, 1.25), -0.1, -62), left = h ? h.walk.at(0).x : 0.9; let stop = left - (h ? apart(h.body, bodyOf(guests[0]!.ref)) + 0.15 : 0.6);
       const come = guests.map((p, i) => { const b = bodyOf(p.ref), at = stop, z = [0, -0.65, 0.55][i]!; stop -= b.r * 0.7 + 0.55; return { at, z, s: set.star(p, -w - i * 0.25, z, 90) }; }); for (const c of come) c.s.walk.pos[0]!.x = -w - (come.indexOf(c) ? 0.5 : 0); const g = come[0]!.s, stars = [...(h ? [h] : []), ...come.map((c) => c.s)], there = come.map((c) => { const t = c.s.walk.go(0, c.at, c.z); set.steps(c.s, 0, t); c.s.walk.turn(t - 0.1, h ? 62 : 15); return t; }), when = Math.max(...there);
       const wide = Math.max(3, Math.min(when * 0.62, 4.6)); set.shot(null, { framing: 'wide', side: 'front', drive: 'in', amount: 0.5 }, wide); if (h) { set.act(h, set.t + 0.3, 'do:greet', 2); const l = speak(h, 'half', 'in', 'Da kommt jemand!', 'surprised', Math.max(2.4, when - wide)); void l; } else if (when > set.t) set.shot(g, { framing: 'full', side: 'front', drive: 'follow', amount: 0.5 }, round(when - set.t + 0.4));
-      if (h) { speak(g, 'half', 'still', 'Ist hier noch Platz für uns?', 'neutral'); speak(h, 'near', 'in', 'Für euch immer. Kommt ans Licht.', 'happy'); if (come[1]) speak(come[1].s, 'near', 'still', 'Endlich. Es war so dunkel da draußen.', 'think'); } else { speak(g, 'half', 'in', 'Endlich. Hier muss es sein.', 'think'); if (come[1]) speak(come[1].s, 'near', 'still', 'Es sieht verlassen aus.', 'think'); }
+      if (h) { { const ask = speak(g, 'half', 'still', 'Ist hier noch Platz für uns?', 'neutral'); if (!g.body.talks) set.act(g, ask.from + 0.2, 'do:greet', 2); } speak(h, 'near', 'in', 'Für euch immer. Kommt ans Licht.', 'happy'); if (come[1]) speak(come[1].s, 'near', 'still', 'Endlich. Es war so dunkel da draußen.', 'think'); } else { speak(g, 'half', 'in', 'Endlich. Hier muss es sein.', 'think'); if (come[1]) speak(come[1].s, 'near', 'still', 'Es sieht verlassen aus.', 'think'); }
       set.shot(null, { framing: 'wide', side: 'front', drive: 'out', amount: 0.9 }, 3.2); return set.finish(stars, place.music);
     }
 
