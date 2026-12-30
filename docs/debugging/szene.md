@@ -11,11 +11,12 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 | Symbole im Bild | Umschalt+O blendet alle ein und aus, einzeln unter Ansicht › Symbole |
 | Verschieben | Pfeil = eine Achse, Quadrat = Ebene, Mitte oder das gewählte Objekt selbst = frei am Boden |
 | Einrasten | G an und aus, Strg während des Ziehens kehrt es um. Schrittweiten: Ansicht › Einrasten |
-| Achsen | X wechselt zwischen Welt und Objekt (bei einem einzelnen Objekt) |
+| Achsen | X wechselt zwischen Welt, eigenen und Blickachsen; auch in der Leiste oben links im Bild |
+| Kamera, genaue Zahlen | Leiste und Würfel im Bild, Zahl tippen beim Ziehen: [werkstatt-g3.md](werkstatt-g3.md) |
 | Mehrere wählen | Umschalt oder Strg + Klick, Gummiband im Leeren, Strg+A, Umschalt+S = alle gleichen |
 | Kopieren beim Ziehen | mit gedrückter Strg-Taste losziehen |
 | Auf den Boden setzen | Ende |
-| Schieben | Pfeiltasten, ein Rasterschritt |
+| Schieben | Pfeiltasten, ein Rasterschritt in die Richtung, die man im Bild sieht; mit Umschalt ein Zehntel |
 | Gruppieren | Strg+G, auflösen Strg+Umschalt+G; umhängen durch Ziehen in der Hierarchie |
 | Ausrichten, verteilen | Objekt › Anordnen, auch im Kontextmenü |
 | Erstellen | Rechtsklick ins Bild › Hier erstellen, Menü Objekt › Erstellen oder aus dem Fenster „Welt“ ins Bild ziehen |
