@@ -46,7 +46,9 @@ const rowNames = (ed: Editor): P.RowNames => ({ role: (id) => (id === 'camera' ?
 
 export function mountDesk(ed: Editor, host: HTMLElement, view: PanelView): void {
   const { desk } = ed, { ctx } = ed, fail = (e: unknown) => { const t = e instanceof Error ? e.message : String(e); ctx.log('error', t); ctx.dialogs.toast(t); }, go = (f: () => unknown) => { try { const r = f(); if (r instanceof Promise) r.catch(fail); } catch (e) { fail(e); } }, poser = () => desk.poser!;
-  const bar = h('div.po-bar'), main = h('div.po-main'), tabs = h('div.po-tabs', { role: 'tablist' }), page = h('div.po-page'), side = h('aside.po-side', tabs, page), root = h('section.po', { 'aria-label': 'Figur animieren' }, bar, main, side), chip = h('div.po-chip', { hidden: true, role: 'toolbar', 'aria-label': 'Figur im Bild' }); /* Neben dem Film, nicht darin: Sonst gingen die Tasten zuerst an dessen Zeitleiste */ if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; ctx.viewport?.stage.append(chip); view.tidy.add(() => { chip.remove(); });
+  const bar = h('div.po-bar'), main = h('div.po-main'), tabs = h('div.po-tabs', { role: 'tablist' }), page = h('div.po-page'), side = h('aside.po-side', tabs, page), root = h('section.po', { 'aria-label': 'Figur animieren' }, bar, main, side), chip = h('div.po-chip', { hidden: true, role: 'toolbar', 'aria-label': 'Figur im Bild' }); /* Neben dem Film, nicht darin: Sonst gingen die Tasten zuerst an dessen Zeitleiste */ if (getComputedStyle(host).position === 'static') host.style.position = 'relative'; ctx.viewport?.stage.append(chip);
+  /* Die Anfasserleiste rückt unter diese hier, auch wenn sie umbricht (navigate.css) */
+  const tall = new ResizeObserver(() => { if (!chip.hidden) ctx.viewport?.stage.style.setProperty('--po-chip', `${chip.offsetHeight}px`); }); tall.observe(chip); view.tidy.add(() => { tall.disconnect(); chip.remove(); });
 
   // ---- Zeitleiste der Figur
   const flipped = new Set<string>(); let shown = '', limb: string | null = null;

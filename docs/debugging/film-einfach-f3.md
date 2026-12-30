@@ -10,18 +10,20 @@
 ## Einbinden (F1, F2)
 | Was | Wie |
 | --- | --- |
-| Assistent | `newFilm(ed)` liefert `{ id, plans }` oder null und öffnet den Film selbst. Ersetzt `newFilm` in `panel.ts` |
+| Assistent | eingebaut: `newFilm` in `panel.ts` ruft `newFilm(ed)`; liefert `{ id, plans }` oder null |
 | Karten | `speakCard`, `soundCard`, `moodCard` nach `contract.ts` |
-| Einsatz | `mountWhen(ed, host, { go })` |
+| Einsatz | eingebaut: Knopf „Wann läuft er?“ neben dem Titel und im Menü „…“ (`askWhen`) |
 | Kamera | `plans` nennt je Einstellung einen `ShotPlan` (`who` = Kennung der Rolle). Bis F2 rechnet, erzeugt `simple/shoot.ts` die Fahrten; danach lässt sich `shoot` dort ersetzen |
-| Dauer | `grow(r, cutId, dur)` in `simple/lines.ts` ändert die Dauer so, dass Abblende, Halt und Ende mitgehen. `M.trimCut` allein lässt sie bei der letzten Einstellung stehen |
+| Dauer | `grow(r, cutId, dur)` in `simple/lines.ts`: `setLength` aus F1, dazu dehnt sich die Kamerafahrt mit |
 
 ## Änderungen außerhalb der eigenen Dateien
 - `src/pack/shape/cutscenes.ts`, nur ergänzt und geprüft: `CutDoc.bare` (leere Kulisse), `CaptionDoc.id` und `role`, `VoiceDoc.line`, dazu `readTime`, `saying`, `isUtter`.
 - `src/pack/motion/troupe.ts`, `reels.ts`: leere Kulisse blendet die Darsteller des Schauplatzes aus, die Kater nie. Neu `speech.ts`: Der Mund bewegt sich zum Satz oder zur Aufnahme, über der eigenen Miene der Figur.
-- `editor.ts`: `put` ist nicht mehr privat. `panel.ts`, `model.ts`, `game.ts` sind unverändert.
+- `editor.ts`: `put` ist nicht mehr privat. `panel.ts`: Assistent und Menüpunkt. `view.ts`: Knopf „Wann läuft er?“. `game.ts`: Farben der Stimmungen und geliehene Stimmen kommen aus dem Spielteil. `model.ts` ist unverändert.
+- `e2e/editor-film-f1.mjs`: legt seinen Film über den Assistenten an (Vorlage „Leer“), die Prüfungen sind dieselben.
 
 ## Entscheidungen
+- Wege haben wenige Schlüssel: einen je Aufbruch, Halt und Wendung. Nur auf unebenem Boden liegen sie dichter, damit niemand schwebt.
 - „Leer“ hat absichtlich nur eine Einstellung mit Ort, Figuren und Umgebung, ohne Text und Musik.
 - Der Schauplatz „Himmel“ fehlt im Assistenten: Dort gibt es keinen Boden, alle schwebten. Als Einstellung bleibt er in „Genau“ wählbar.
 - Die Kulisse steht im gewählten Augenblick still, Wind, Feuer und Wolken laufen weiter.
@@ -33,10 +35,11 @@
 ## Grenzen
 - Gesichter ohne beweglichen Mund (Helme, viele Gegner) bleiben beim Sprechen, wie sie sind.
 - `simple/places.ts` und `sizes.ts` enthalten gemessene Werte. Ändert sich eine Kulisse, zeigt `bogen` die Mängel; `boden` und `orte` liefern neue Werte und Bilder.
-- `parts()` in `game.ts` bricht bei Schauplätzen mit Menschenmengen ab (`Box3.setFromObject` auf einem Netz ohne Knochen), schon vor diesem Paket. Die Karte „Text“ fängt das ab; Paket F2 sollte es dort beheben.
+- Auf der Lichtung streift, wer von links hereinkommt, kurz einen Farn.
 
 ## Geprüft
-- `npx vitest run tests/editor.film-einfach-f3.test.ts`: Rechnung hinter Vorlagen, Text, Zeiträumen und Orten.
-- `node e2e/editor-film-f3.mjs bedienung [text,stimme,klang,stimmung,ablage]`: jede Bedienung mit echter Maus, samt Rückgängig, Speichern und Neuladen.
-- Bei 1180 × 640 bisher nur die Karte „Stimmung“.
-- Offen: `node e2e/editor-film-f3.mjs bogen` (jede Vorlage an jedem Ort) läuft noch, Funde stehen noch nicht hier.
+- **Rechnung:** `npx vitest run tests/editor.film-einfach-f3.test.ts` (17 Tests): jede Vorlage an jedem Ort, null bis vier Figuren, Schutz der Kater, Lage der Sätze, Zeiträume. Alle Editor- und Filmtests (`editor.*`, `pack.*`) sind grün, Typprüfung und Bau ebenso.
+- **Bedienung mit echter Maus im gemeinsamen Rahmen:** `node e2e/editor-film-f3.mjs bedienung [text,stimme,klang,stimmung,ablage]`, samt Rückgängig, Speichern und Neuladen, bei 1440 × 820 und 1180 × 640.
+- **Bildbogen:** `node e2e/editor-film-f3.mjs bogen` hat die fünf erzählenden Vorlagen an allen 33 Orten aufgenommen, 891 Bilder, alle in Bögen durchgesehen, auffällige vergrößert. „Leer“ wurde je Ort einzeln geprüft. Behoben: Boss vor seinem Auftritt im Bild, Kamera in Baum, Zelt oder Wand, Figuren in Amboss, Knochen und Wurzel. Der Lauf prüft je Bild selbst, wer schwebt, steckt, verdeckt ist oder fehlt. Die vier nachgestellten Orte liefen danach einzeln.
+- **Nachbarn:** `editor-film-f1.mjs` und `editor-animation.mjs film einsatz`.
+- **Nicht geprüft:** Klang wurde an der laufenden Vorschau gemessen, nicht mit Ohren gehört. Der Bildbogen nutzt je Vorlage die Vorgabefiguren; andere Zusammenstellungen deckt nur die Rechnung ab. Die Mundbewegung ist gerechnet und getestet, aber nicht als Film angesehen.
