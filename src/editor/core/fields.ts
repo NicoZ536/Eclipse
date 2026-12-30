@@ -1,7 +1,7 @@
 import type { Vec3 } from './scene';
 
 /** Beschreibt ein bearbeitbares Feld. Inspektor, Projekteinstellungen, Konsole und Vergleiche zeichnen daraus dieselben Bedienelemente. */
-interface Base<K extends string, T> { kind: K; /** eindeutig innerhalb des Objekts */ key: string; label: string; /** Abschnitt im Inspektor */ group?: string; hint?: string; get(): T; /** fehlt: nur lesen */ set?(v: T): void; /** Weicht der Wert vom Spiel ab, zeigt die Zeile einen Knopf zurück */ reset?: { on(): boolean; run(): void }; /** eigener Verlauf: Dann legt `set` selbst Schritte an, sonst übernimmt es der Inspektor */ own?: boolean }
+interface Base<K extends string, T> { kind: K; /** eindeutig innerhalb des Objekts */ key: string; label: string; /** Abschnitt im Inspektor */ group?: string; hint?: string; get(): T; /** fehlt: nur lesen */ set?(v: T): void; /** Weicht der Wert vom Spiel ab, zeigt die Zeile einen Knopf zurück */ reset?: { on(): boolean; run(): void }; /** eigener Verlauf: Dann legt `set` selbst Schritte an, sonst übernimmt es der Inspektor */ own?: boolean; /** Mehrfachauswahl: haben die gewählten Objekte hier verschiedene Werte? */ mixed?(): boolean; /** Wert erst beim Loslassen setzen, ohne Vorschau beim Ziehen */ still?: boolean }
 export interface NumberField extends Base<'number', number> { min?: number; max?: number; step?: number; unit?: string; /** Regler statt nur Zahl; braucht min und max */ slider?: boolean; /** Feld geleert: die Angabe entfällt, statt dass eine Zahl fehlt */ empty?(): void }
 export interface TextField extends Base<'text', string> { lines?: number; placeholder?: string }
 export interface BoolField extends Base<'bool', boolean> {}
