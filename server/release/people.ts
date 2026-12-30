@@ -15,7 +15,7 @@ export class ProbePeople {
   constructor(private main: Half, private probe: () => Half) {}
   /** Legt das Ebenbild an, falls es fehlt, samt Kopie des Stands, und befreundet alle Testspieler miteinander. Liefert öffentliche Kennung und Name. */
   enter(id: number): { accountId: number; publicId: string; name: string } {
-    const a = this.main.db.get<{ public_id: string; name: string; name_key: string }>('SELECT public_id, name, name_key FROM accounts WHERE id=?', id)!, { db } = this.probe(), me = -id, publicId = PROBE_ID + a.public_id, t = Date.now();
+    const a = this.main.db.get<{ public_id: string; name: string; name_key: string }>('SELECT public_id, name, name_key FROM accounts WHERE id=?', id)!, { db } = this.probe(), me = -id, publicId = `${PROBE_ID}${db.line}-${a.public_id}`, t = Date.now();
     if (!db.get('SELECT 1 x FROM accounts WHERE id=?', me)) {
       db.tx(() => {
         db.run("INSERT INTO accounts (id,public_id,name,name_key,pw_hash,recovery_hash,created_at,pw_changed_at,last_seen_at) VALUES (?,?,?,?,'gesperrt','gesperrt',?,?,?)", me, publicId, a.name, a.name_key, t, t, t);

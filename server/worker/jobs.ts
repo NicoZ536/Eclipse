@@ -5,6 +5,7 @@ import '../../src/pack/content/rules'; // eingespielter Inhalt des Editors
 import { useRules } from '../../src/pack/release/rules';
 import { prepareNav } from '../../src/sim/ai/nav';
 import { prepareTerrain } from '../../src/sim/world/rescue';
+import { randomBytes } from 'node:crypto';
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { heroOf } from '../rooms/hero';
@@ -29,7 +30,7 @@ export function createJobs(o: JobOptions) {
 
   // ---- Testfassung: Kontonummern unter null gehören ihr und liegen in einer eigenen Datei. Kein Auftrag erreicht über sie einen echten Spielstand.
   const probeAt = memory ? ':memory:' : join(dirname(o.db), 'probe.db'); let probe_: Side | null = null;
-  const probe = (): Side => (probe_ ??= sideOf(new Db(probeAt), o.now)), side = (id: number): Side => (id < 0 ? probe() : main);
+  const probe = (): Side => { if (!probe_) { probe_ = sideOf(new Db(probeAt), o.now); if (!probe_.db.line) probe_.db.run("INSERT INTO meta (key,value) VALUES ('line',?)", randomBytes(6).toString('hex')); } return probe_; }, side = (id: number): Side => (id < 0 ? probe() : main);
   const people = new ProbePeople(main, probe);
 
   // ---- Regeln der veröffentlichten Fassung. Es gilt immer genau eine; gewechselt wird nur, wenn ein Auftrag eine andere braucht.
@@ -63,7 +64,7 @@ export function createJobs(o: JobOptions) {
     /** Veröffentlichte Fassungen, siehe release/store. `relRules`: Diese Summen gelten ab jetzt im echten Spiel und in der Testfassung */ relRules: (s: { main: string; probe: string }) => { Object.assign(standard, s); if (!s.main && !s.probe) use(''); }, relSections: releases.sections.bind(releases),
     relStand: releases.stand.bind(releases), relList: releases.list.bind(releases), relLogs: releases.logs.bind(releases), relNote: releases.note.bind(releases), relOne: releases.one.bind(releases), relCreate: releases.create.bind(releases), relForCheck: releases.forCheck.bind(releases), relChecked: releases.checked.bind(releases), relUnfinished: releases.unfinished.bind(releases), relContent: releases.content.bind(releases), relServed: releases.served.bind(releases), relLingering: releases.lingering.bind(releases), relNotes: releases.notes.bind(releases), relRename: releases.rename.bind(releases),
     relPublish: releases.publish.bind(releases), relBack: releases.back.bind(releases), relPlan: releases.plan.bind(releases), relProbe: releases.probe.bind(releases), relPower: releases.power.bind(releases), relStarting: releases.starting.bind(releases), relSteady: releases.steady.bind(releases), relRemove: releases.remove.bind(releases), relInvite: releases.invite.bind(releases), relAccept: releases.accept.bind(releases), relGuests: releases.guests.bind(releases), relMissing: releases.missing.bind(releases), relUsed: releases.used.bind(releases), relRoom: releases.room.bind(releases), relAdd: releases.add.bind(releases),
-    /** Testspieler: legt das Ebenbild eines Kontos in der Testdatenbank an */ probeEnter: people.enter.bind(people), probeCopy: (id: number) => withRules(standard.probe, () => people.copy(id)), probeEnd: () => { const p = probe_; probe_ = null; p?.db.close(); if (!memory) people.wipe(probeAt); },
+    /** Testspieler: legt das Ebenbild eines Kontos in der Testdatenbank an */ probeEnter: people.enter.bind(people), /** Kennzeichen der laufenden Testdatenbank */ probeToken: () => probe().db.line, probeCopy: (id: number) => withRules(standard.probe, () => people.copy(id)), probeEnd: () => { const p = probe_; probe_ = null; p?.db.close(); if (!memory) people.wipe(probeAt); },
     stats: () => ({ accounts: accounts.count(), neueKonten: accounts.recent(), belegt: db.bytes + backupBytes(o.backups) + 2 * releases.used(), schema: db.version, dbBytes: memory ? 0 : statSync(o.db).size, setbacks: saves.setbacks, /** höchste Formatfassung unter den aktuellen Ständen: Ein Dienst, der sie nicht kennt, darf nicht übernehmen */ format: db.get<{ f: number | null }>('SELECT max(s.format) f FROM saves s JOIN accounts a ON a.id=s.account_id AND a.save_rev=s.rev')!.f ?? 0, lastBackup: lastBackup(o.backups) }),
     close: async () => { await backing; probe_?.db.close(); db.close(); },
   };

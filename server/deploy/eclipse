@@ -12,6 +12,7 @@ eclipse code <Name>                 neuer Wiederherstellungscode für ein Konto
 eclipse meldungen                   was Spieler gemeldet haben (30 Tage)
 eclipse stumm <Name> <Stunden>      Konto darf so lange nichts schreiben; 0 hebt es auf
 eclipse entwickler [an|aus]         Zugang zum Debugging-Modus vergeben, entziehen, nachsehen
+eclipse inhalt [stand|aus|an]       veröffentlichten Inhalt ansehen, notfalls abschalten, wieder einschalten (gilt sofort)
 eclipse einstellen                  einstellungen.env übernehmen (startet neu)
 eclipse anhalten | starten | neustart
 eclipse protokoll [-f]
@@ -60,6 +61,7 @@ case "$BEFEHL" in
   code) [ $# -eq 1 ] || ende 'Aufruf: eclipse code <Name>'; werkzeug "$(fassung aktuell)" code "$1" ;;
   meldungen) werkzeug "$(fassung aktuell)" meldungen ;;
   entwickler) [ $# -le 1 ] || ende 'Aufruf: eclipse entwickler [an|aus]'; werkzeug "$(fassung aktuell)" entwickler "$@" ;;
+  inhalt) [ $# -le 1 ] || ende 'Aufruf: eclipse inhalt [stand|aus|an]'; werkzeug "$(fassung aktuell)" inhalt "$@" ;;
   stumm) [ $# -eq 2 ] || ende 'Aufruf: eclipse stumm <Name> <Stunden>'; werkzeug "$(fassung aktuell)" stumm "$1" "$2" ;;
   einstellen) allein; f=$(fassung aktuell); ruhe; unit_schreiben "$f"; webserver_schreiben "$f"; dienst reset-failed "$EINHEIT" 2>/dev/null || true; dienst restart "$EINHEIT"; erreichbar "$f" 30 || ende 'Der Dienst antwortet nicht: eclipse protokoll'; sagen 'Übernommen.' ;;
   anhalten) allein; ruhe; dienst stop "$EINHEIT"; sagen 'Angehalten. Nach einem Neustart des Rechners läuft er wieder; dauerhaft aus: eclipse entfernen.' ;;

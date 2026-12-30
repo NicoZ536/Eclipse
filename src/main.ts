@@ -1,3 +1,4 @@
+import { probeRibbon } from './pack/release/apart';
 import './sim/content';
 import './pack/content/rules';
 import { App } from './app/App';
@@ -40,6 +41,7 @@ async function boot() {
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;
   account.attach({ get profile() { return app.profile; }, useProfile: (p, quiet) => app.useProfile(p, quiet), get idle() { return app.idle; }, flush: () => app.flush(), leave: () => { if (app.session) app.quitToTitle(); }, changed: () => app.emit('account', undefined), toast: (text, tone) => app.emit('toast', { text, tone }) });
   mountUI(root, app, input, render, audio); const view = release ?? startView; if (view) await view({ app, render, audio, film, ui: root }).catch((e: unknown) => console.error('Eingespielter Inhalt', e));
+  if (mark?.probe) probeRibbon(document.body);
   addEventListener('resize', () => render.resize()); addEventListener('orientationchange', () => setTimeout(() => render.resize(), 200));
   // Auf iOS gelten touchend und click als Geste, pointerdown nicht. capture: auch wenn die Oberfläche das Ereignis stoppt.
   for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => audio.unlock(), { passive: true, capture: true });

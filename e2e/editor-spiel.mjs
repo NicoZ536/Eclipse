@@ -26,6 +26,7 @@ await p.route(/\/api\//, async (r) => {
     const d = DOCS.get(id), n = Number(u.searchParams.get('rev') ?? d?.revs.length); return d?.revs[n - 1] ? r.fulfill({ status: 200, contentType: 'application/json', headers: { etag: `"${n}"` }, body: d.revs[n - 1].text }) : r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"fehlt"}' });
   }
   if (path === 'dev/saves' || path === 'dev/save') { if (q.method() !== 'GET') { wrongs.push(`${q.method()} ${path}`); return r.fulfill({ status: 405 }); } return path === 'dev/saves' ? json(REAL ? [{ rev: 7, savedAt: 1.79e12, bytes: 1, current: true, characters: [{ name: 'Echt', level: 1 }] }] : []) : r.fulfill({ status: 200, contentType: 'text/plain', body: REAL }); }
+  if (q.method() === 'GET' && path === 'dev/release') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ active: null, before: null, effect: 'on', probe: null, plan: null, build: 'pruefung', list: [], log: [], stored: 0, checking: null }) });
   wrongs.push(`${q.method()} ${path}`); return r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"fehlt"}' });
 });
 

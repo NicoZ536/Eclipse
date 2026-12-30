@@ -34,7 +34,7 @@ export interface ReleaseOverview {
 export interface ReleaseDraft { name: string; lines: string[]; sections: Record<string, unknown>; files: ReleaseFile[] }
 
 /** Was die Spielseite über ihren Inhalt weiß; steht als JSON in der ausgelieferten Startseite, sonst fehlt es ganz. */
-export interface ContentMark { sum: string; nr: number; notes: PatchNote[]; /** Testfassung mit eigenen Spielständen */ probe?: true }
+export interface ContentMark { sum: string; nr: number; notes: PatchNote[]; /** Testfassung mit eigenen Spielständen; Kennzeichen dieses Tests, unter dem auch der Browser alles getrennt ablegt */ probe?: string }
 /** Die Datei, die das Spiel lädt: `fassung/<sum>.json` */
 export interface ContentFile { format: 1; sum: string; sections: Record<string, object>; /** Kennung → Dateiname unter `fassung/` */ files: Record<string, string> }
 export const CONTENT_ROOT = 'fassung/', /** eigener Ast der Testfassung: dieselbe Seite mit eigenem Inhalt und eigenen Spielständen */ PROBE_ROOT = 'probe/', MARK_ID = 'eclipse-inhalt', SUM = /^[0-9a-f]{16}$/, SHA = /^[0-9a-f]{64}$/;
