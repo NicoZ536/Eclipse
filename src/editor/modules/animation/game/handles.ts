@@ -17,8 +17,8 @@ const v = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3(),
 
 export class Handles implements ViewTool {
   visible = true; bone: string | null = null; tool: Tool = 'rot'; private hover: string | null = null; private axis = -1; private lines: THREE.LineSegments | null = null; private dots: THREE.InstancedMesh | null = null; private shown: Local['S']['rig'] | null = null; private list: number[] = []; private ringLines: THREE.Line[] = []; private at: Frame | null = null; private scale = 1; private grab: { kind: 'ring' | 'arrow' | 'joint' | 'orbit'; axis: number; angle: number; from: THREE.Vector3; plane: THREE.Plane; bone: string; x: number; y: number; moved: boolean; frame: Frame } | null = null;
-  constructor(private kit: Kit, private host: HandleHost) {}
-  private get layer() { return this.kit.view.layer('animation'); }
+  constructor(private kit: Kit, private host: HandleHost, private name = 'animation') {}
+  private get layer() { return this.kit.view.layer(this.name); }
   /** Endknochen, die mit gebeugtem Arm oder Bein folgen, statt sich nur zu drehen */ static ends = /^(hand|foot)[LR]$|^(front|back)[LR]F$/;
 
   /** nach jedem Bild: Linien und Anfasser an ihre Stellen */
@@ -55,6 +55,7 @@ export class Handles implements ViewTool {
     const hit = p.ray.intersectPlane(g.plane, w); if (!hit) return; if (g.kind === 'arrow') { const dir = v.copy(AXES[g.axis]!).applyQuaternion(g.frame.q), d = hit.clone().sub(g.from).dot(dir); this.host.move(g.bone, dir.clone().multiplyScalar(p.ctrl ? Math.round(d / 0.05) * 0.05 : d)); return; }
     const r = this.host.rig(); if (!r) return; this.host.reach(g.bone, r.root.worldToLocal(hit.clone().sub(g.from).add(g.frame.p)));
   }
+  /** Liegt hier ein Pfeil oder Ring? */ over(x: number, y: number) { return this.hitAxis(x, y) >= 0; }
   up() { const g = this.grab; this.grab = null; if (!g) return; if (g.kind === 'orbit') { if (!g.moved) { this.bone = null; this.host.pick(null); } return; } if (g.moved) this.host.end(false); }
   cancel() { const g = this.grab; this.grab = null; if (g?.moved && g.kind !== 'orbit') this.host.end(true); }
   dispose() { this.wipe(); for (const l of this.ringLines) { this.layer.remove(l); l.geometry.dispose(); (l.material as THREE.Material).dispose(); } this.ringLines = []; this.kit.window.document.body.style.cursor = ''; }

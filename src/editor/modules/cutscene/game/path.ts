@@ -1,0 +1,28 @@
+/** Kamerafahrt im Bild: Linie des Wegs, Linie der Blickpunkte und ein anfassbarer Rahmen je Schlüssel */
+import * as THREE from 'three';
+import { cameraAt, type CamPath } from '../../../../film/camera';
+import type { Format } from '../../../../pack/shape/cutscenes';
+import type { Kit } from '../../../game/kit';
+
+export interface Grip { kind: 'p' | 'l'; key: number }
+const GOLD = 0xf2c766, BLUE = 0x8fc7ff, N = 96, v = new THREE.Vector3(), w = new THREE.Vector3(), m4 = new THREE.Matrix4();
+export class PathView {
+  private lines: THREE.Line[] = []; private rigs: THREE.LineSegments[] = []; private dots: THREE.Mesh[] = []; private marks: { p: THREE.Vector3; l: THREE.Vector3 }[] = []; private now: THREE.LineSegments | null = null; /** Perlen auf der Linie: Linien sind im Bild nur einen Punkt breit */ private beads: THREE.InstancedMesh | null = null; picked: Grip | null = null; hover: Grip | null = null;
+  constructor(private kit: Kit) {}
+  private get layer() { return this.kit.view.layer('cutscene-path'); }
+  private mat(color: number, opacity = 0.95) { return new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true, opacity }); }
+  /** Umriss einer Kamera: Pyramide mit Dach, Blick nach −z */ private frame() { const a = [[-0.8, 0.5, -1], [0.8, 0.5, -1], [0.8, -0.5, -1], [-0.8, -0.5, -1]] as const, pts: number[] = []; a.forEach((c, i) => { const d = a[(i + 1) % 4]!; pts.push(0, 0, 0, ...c, ...c, ...d); }); pts.push(-0.3, 0.6, -1, 0, 0.9, -1, 0, 0.9, -1, 0.3, 0.6, -1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); return g; }
+  /** Zeichnet die Fahrt neu. `t` = Zeit in der Einstellung */
+  set(path: CamPath | null, format: Format, dur: number, t: number) {
+    const g = this.layer; if (!path) { this.wipe(); return; } const keys = path[format], aspect = format === 'wide' ? 1.78 : 0.5;
+    if (!this.lines.length) { for (const [c, o] of [[GOLD, 0.95], [BLUE, 0.6]] as const) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3)); const l = new THREE.Line(geo, this.mat(c, o)); l.frustumCulled = false; g.add(l); this.lines.push(l); } this.beads = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ color: GOLD, depthTest: false, transparent: true, opacity: 0.95 }), N + 1); this.beads.frustumCulled = false; g.add(this.beads); this.now = new THREE.LineSegments(this.frame(), this.mat(0xffffff, 0.8)); this.now.frustumCulled = false; g.add(this.now); }
+    while (this.rigs.length < keys.length) { const r = new THREE.LineSegments(this.frame(), this.mat(GOLD)), d = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: BLUE, depthTest: false, transparent: true, opacity: 0.9 })); r.frustumCulled = d.frustumCulled = false; g.add(r, d); this.rigs.push(r); this.dots.push(d); } while (this.rigs.length > keys.length) for (const o of [this.rigs.pop()!, this.dots.pop()!]) { g.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    for (const [i, l] of this.lines.entries()) { const a = l.geometry.getAttribute('position') as THREE.BufferAttribute; for (let n = 0; n <= N; n++) { const c = cameraAt(path, (n / N) * dur, aspect, true), p = i ? c.l : c.p; a.setXYZ(n, ...p); if (!i) this.beads!.setMatrixAt(n, m4.makeScale(1, 1, 1).scale(w.setScalar(this.kit.view.scaleAt(p[0], p[1], p[2]) * 1.7)).setPosition(p[0], p[1], p[2])); } a.needsUpdate = true; } this.beads!.instanceMatrix.needsUpdate = true;
+    this.marks = keys.map((k) => ({ p: new THREE.Vector3(...k.p), l: new THREE.Vector3(...k.l) })); const at = cameraAt(path, t, aspect, true); this.pose(this.now!, v.set(...at.p), w.set(...at.l), 26, at.fov); keys.forEach((k, i) => { const m = this.marks[i]!, on = (kind: 'p' | 'l') => this.picked?.key === i && this.picked.kind === kind, hot = (kind: 'p' | 'l') => this.hover?.key === i && this.hover.kind === kind; this.pose(this.rigs[i]!, m.p, m.l, on('p') ? 36 : hot('p') ? 34 : 29, cameraAt(path, k.t, aspect, true).fov); (this.rigs[i]!.material as THREE.LineBasicMaterial).color.setHex(on('p') || hot('p') ? 0xffffff : GOLD); const d = this.dots[i]!; d.position.copy(m.l); d.scale.setScalar(this.kit.view.scaleAt(m.l.x, m.l.y, m.l.z) * (on('l') ? 9 : hot('l') ? 8 : 6)); (d.material as THREE.MeshBasicMaterial).color.setHex(on('l') || hot('l') ? 0xffffff : BLUE); });
+  }
+  private pose(o: THREE.Object3D, p: THREE.Vector3, l: THREE.Vector3, px: number, fov: number) { o.position.copy(p); o.up.set(0, 1, 0); o.lookAt(l); o.rotateY(Math.PI); const s = this.kit.view.scaleAt(p.x, p.y, p.z) * px; o.scale.set(s * Math.min(2, Math.tan((fov * Math.PI) / 360) * 2.4), s * Math.min(2, Math.tan((fov * Math.PI) / 360) * 2.4), s); }
+  /** Rahmen des Gewählten */ at(): THREE.Vector3 | null { const g = this.picked; return g ? this.marks[g.key]?.[g.kind] ?? null : null; }
+  hit(x: number, y: number): Grip | null { let best: Grip | null = null, far = 15; this.marks.forEach((m, key) => { for (const kind of ['p', 'l'] as const) { const s = this.kit.view.project(m[kind].x, m[kind].y, m[kind].z), d = Math.hypot(s.x - x, s.y - y); if (s.visible && d < far) { far = d; best = { kind, key }; } } }); return best; }
+  place(g: Grip) { return this.marks[g.key]![g.kind]; }
+  wipe() { for (const o of [...this.lines, ...this.rigs, ...this.dots, ...(this.beads ? [this.beads] : []), ...(this.now ? [this.now] : [])]) { this.layer.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); } this.lines = []; this.rigs = []; this.dots = []; this.marks = []; this.now = null; this.beads = null; }
+}
