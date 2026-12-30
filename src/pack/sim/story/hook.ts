@@ -4,18 +4,19 @@ import { story, storyOf } from '../../../sim/world/api';
 import { resting } from '../../scripting/rest';
 import { live as scripts, stateOf } from '../../scripting/state';
 import { playFilm } from './act';
+import { hasCues, stepCues, watchFilm } from './cues';
 import { liveLand, openLand } from './lands';
 import { live } from './people';
 import { stock } from './stock';
 
 /** Hängt die Geschichte an eine Welt: Bewohner, eigene Gebiete, Filme der Kapitel, Tempo. Nur, wenn es dort etwas zu tun gibt. */
 const hooked = new WeakSet<World>();
-const busy = (w: World): boolean => { const { regions, quests, dialogue, campaign } = stock, id = w.state.spec.regionId; return LANDS.has(id) || w.state.spec.quest?.kind === 'own' || Object.values(dialogue.people).some((p) => p.spots.some((s) => s.region === id)) || Object.keys(dialogue.talks).length + Object.keys(dialogue.changed).length > 0 || !!campaign.films[chapterOf(w)] || Object.keys(quests.own).length > 0 || Object.keys(regions.own).length > 0; };
+const busy = (w: World): boolean => { const { regions, quests, dialogue, campaign } = stock, id = w.state.spec.regionId; return LANDS.has(id) || w.state.spec.quest?.kind === 'own' || Object.values(dialogue.people).some((p) => p.spots.some((s) => s.region === id)) || Object.keys(dialogue.talks).length + Object.keys(dialogue.changed).length > 0 || !!campaign.films[chapterOf(w)] || Object.keys(quests.own).length > 0 || Object.keys(regions.own).length > 0 || hasCues(w); };
 const chapterOf = (w: World): string => w.state.spec.quest?.chapter ?? w.state.spec.regionId;
 export function hook(w: World): void {
   if (w.map.scene) return; openLand(w); const { xp } = stock.campaign.pace; if (xp && !w.mem.packPace) { w.mem.packPace = xp; w.mem.xpRate = ((w.mem.xpRate as number | undefined) ?? 1) * xp; }
   if (hooked.has(w) || !busy(w)) return; hooked.add(w); const step = w.step.bind(w), catchUp = w.catchUp.bind(w);
-  w.step = (dt = 1 / 60) => { /* Während eines gemeinsamen Films ruht die Welt; hat ein Skript ihn gestartet, wacht dessen eigener Haken darüber */ if (w.mem.skripte && resting(w, stateOf(w), dt)) return; step(dt); live(w, dt); liveLand(w, dt); films(w, dt); /* Ohne Blaupausen holt niemand die Ereignisse ab */ if (!scripts.scripts.length && w.mem.skripte?.raised.length) w.mem.skripte.raised = []; };
+  w.step = (dt = 1 / 60) => { watchFilm(w); /* Während eines gemeinsamen Films ruht die Welt; hat ein Skript ihn gestartet, wacht dessen eigener Haken darüber */ if (w.mem.skripte && resting(w, stateOf(w), dt)) return; step(dt); live(w, dt); liveLand(w, dt); films(w, dt); stepCues(w, dt); /* Ohne Blaupausen holt niemand die Ereignisse ab */ if (!scripts.scripts.length && w.mem.skripte?.raised.length) w.mem.skripte.raised = []; };
   w.catchUp = (a, dt) => { if (!w.mem.skripte?.rest) catchUp(a, dt); };
 }
 /** Filme zwischen den Kapiteln: jeder einmal je Spielstand */
