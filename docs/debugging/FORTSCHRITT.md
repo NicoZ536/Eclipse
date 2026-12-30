@@ -61,10 +61,10 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | Paket | Aufgabe | Stand |
 |---|---|---|
 | Ziehen | Anfasser folgen der Maus, Alt zieht zehnmal feiner, der Griff des Gewählten geht vor | fertig |
-| G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | in Arbeit |
-| G2 | Figuren im Film einzeln animieren | in Arbeit |
+| G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | übernommen, Browserlauf und Bilder geprüft |
+| G2 | Figuren im Film einzeln animieren | übernommen, Browserlauf und Bilder geprüft |
 | G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | übernommen, Browserlauf und Bilder geprüft |
-| G4 | Objektwerkstatt | in Arbeit |
+| G4 | Objektwerkstatt | übernommen, Browserlauf und Bilder geprüft |
 | G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
 | G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen | in Arbeit |
 
@@ -74,7 +74,7 @@ Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des W�
 
 | Paket | Aufgabe | Stand |
 |---|---|---|
-| H1 | Blaupausen für alles (`engine-h1.md`) | fertig |
+| H1 | Blaupausen für alles (`engine-h1.md`) | übernommen, Browserlauf und Bilder geprüft |
 | H2 | Updates aus dem Editor veröffentlichen und zurücknehmen | in Arbeit |
 | H3 | Klassen, Fähigkeiten, Gegenstände, Gegner, Bosse von Grund auf | in Arbeit |
 | H4 | Gebiete, Karten, Aufträge, Gespräche, Kapitel | in Arbeit |
