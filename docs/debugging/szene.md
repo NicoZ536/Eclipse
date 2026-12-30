@@ -7,6 +7,8 @@ Zwei Module, ein Datenbestand: `src/editor/modules/scene` (Anfasser, Objekte, Er
 | Was | Wie |
 |---|---|
 | Werkzeug wählen | Q Auswählen, W Verschieben, E Drehen, R Größe, T alles zugleich; auch in der Leiste links |
+| Weitere Werkzeuge | links in Gruppen (Hilfen, Welt, Figuren, Aussehen); das Schild unten beschriftet die Leiste |
+| Symbole im Bild | Umschalt+M blendet alle ein und aus, einzeln unter Ansicht › Symbole |
 | Verschieben | Pfeil = eine Achse, Quadrat = Ebene, Mitte oder das gewählte Objekt selbst = frei am Boden |
 | Einrasten | G an und aus, Strg während des Ziehens kehrt es um. Schrittweiten: Ansicht › Einrasten |
 | Achsen | X wechselt zwischen Welt und Objekt (bei einem einzelnen Objekt) |

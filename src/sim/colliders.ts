@@ -46,6 +46,7 @@ function indexOf(map: LevelMap): Index { return index.get(map) ?? build(map); }
  */
 export function reshape(map: LevelMap, rules: Readonly<Record<string, PropRule>> | null | undefined = ruled.get(map)) { if (rules) ruled.set(map, rules); else ruled.delete(map); build(map); if (recent === map) recent = null; }
 const ruled = new WeakMap<LevelMap, Readonly<Record<string, PropRule>>>();
+/** Regeln einer Karte, um sie auf eine geänderte Fassung derselben Karte zu übertragen */ export const rulesOf = (map: LevelMap) => ruled.get(map);
 function build(map: LevelMap): Index {
   const rules = ruled.get(map), all: Body[] = [], cells = new Map<number, Body[]>(); let ox = Infinity, oz = Infinity, ex = -Infinity, ez = -Infinity;
   for (const p of map.props) for (const b of ruledBodies(p, rules?.[p.kind])) {
@@ -74,6 +75,4 @@ export function syncLoose(map: LevelMap, things: readonly Interactable[]) {
   let key = ''; for (const i of things) if (i.kind === 'wind_stone' && i.state !== 2) key += `${i.id}:${i.x}:${i.z};`; looseOf(map); const x = recentIndex!; if (x.looseKey === key) return; x.looseKey = key;
   x.loose = things.filter((i) => i.kind === 'wind_stone' && i.state !== 2).map((i) => { const r = (i.data.r as number | undefined) ?? i.radius; return { x: i.x, z: i.z, dx: 0, dz: 0, q: 0, r, cover: true, prop: { kind: 'wind_stone', x: i.x, z: i.z, rot: i.rot, scale: 1, variant: 0, collide: r } }; });
 }
-/** Nach einem Eingriff in die Karte (Inhaltspaket): Körper beim nächsten Fragen neu bestimmen */
-export function dropBodies(map: LevelMap) { index.delete(map); if (map === recent) recent = recentIndex = null; }
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;

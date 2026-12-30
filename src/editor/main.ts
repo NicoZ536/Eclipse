@@ -14,9 +14,10 @@ import { shellCommands } from './shell/commands';
 import { highlight } from './shell/highlight';
 import { Layouts } from './shell/layouts';
 import { historyPanel, inspector } from './shell/panels';
+import { toolbar } from './shell/toolbar';
 import { Viewport } from './shell/viewport';
 import { createDialogs } from './ui/dialogs';
-import { clear, h, iconButton } from './ui/dom';
+import { clear, h } from './ui/dom';
 import { Dock } from './ui/dock';
 import { LINE, type MenuItem, openMenu } from './ui/menu';
 
@@ -51,11 +52,11 @@ async function start() {
   for (const t of tops) { const b = h<HTMLButtonElement>('button', { type: 'button', 'aria-haspopup': 'menu' }, t), show = () => { const r = b.getBoundingClientRect(); openMenu(fill(t), r.left, r.bottom + 2); }; b.addEventListener('click', show); b.addEventListener('pointerenter', () => { if (document.querySelector('.ed-menu')) show(); }); bar.append(b); }
   bar.append(h('span.ed-grow'), h('button.ed-find', { type: 'button', onclick: () => run('editor.search') }, 'Suchen …', h('span.ed-grow'), h('kbd', 'Strg+P')));
 
-  const toolbar = h('div.ed-toolbar', { role: 'toolbar', 'aria-label': 'Werkzeuge' }), drawTools = () => { let group = ''; clear(toolbar, ...tools.flatMap((t) => { const c = commands.get(t.command), sep = group && group !== t.group ? [h('hr')] : []; group = t.group; return [...sep, iconButton(t.icon, `${t.title}${c && keys.of(c) ? ` (${keys.of(c)})` : ''}`, () => { run(t.command); drawTools(); }, { active: t.active?.() })]; })); }; ctx.refreshTools = drawTools;
+  const bench = toolbar(ctx, tools, run), drawTools = bench.draw; ctx.refreshTools = drawTools;
   const status = h('footer.ed-status'), last = h('button', { type: 'button', title: 'In der Konsole ansehen', onclick: () => { if (dock.has('console')) dock.open('console'); } }), about = h('span'), store = h('span.ed-dim'); status.append(about, store, h('span.ed-grow'), last);
   const drawStatus = () => { about.textContent = `${project.name}${project.dirty ? ' •' : ''}`; about.title = project.dirty ? 'Ungespeicherte Änderungen' : 'Gespeichert'; document.title = `${project.dirty ? '• ' : ''}${project.name} · Debugging-Modus`; }; project.bus.on('state', drawStatus); drawStatus(); store.textContent = access.remote ? 'Ablage: Server und dieser Rechner' : 'Ablage: nur dieser Rechner';
   logs.on((l) => { last.textContent = l ? l.text : ''; last.className = l?.level ?? ''; });
-  clear(root, bar, toolbar, dock.el, status); root.append(viewport.stage); /* in derselben Ebene wie die Fenster: Sonst läge das Bild des Spiels über jedem schwebenden */ drawTools(); layouts.start(); keys.attach(window); game.bus.on('mode', drawTools);
+  clear(root, bar, bench.el, dock.el, status); root.append(viewport.stage); /* in derselben Ebene wie die Fenster: Sonst läge das Bild des Spiels über jedem schwebenden */ drawTools(); layouts.start(); keys.attach(window); game.bus.on('mode', drawTools);
 
   // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
   const send = (id: string) => game.kit?.pack.set(id, project.raw<object>(id)); project.bus.on('section', (e) => send(e.id)); game.bus.on('ready', () => { for (const id of project.ids) send(id); });
