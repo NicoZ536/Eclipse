@@ -1,6 +1,7 @@
 import type { ClassId, EliteModId, EnemyId, Rarity, ResourceId } from '../../../contracts/ids';
 import { DIFFICULTY_IDS } from '../../../contracts/ids';
 import type { Actor, Interactable, PanelId } from '../../../contracts/sim';
+import { exact } from '../../../core/exact';
 import { met } from '../../../data/chapters/own';
 import type { Wants } from '../../../data/chapters/own';
 import { EliteMods, Enemies } from '../../../sim/registry';
@@ -11,7 +12,7 @@ import type { World } from '../../../sim/World';
 import { giveXp, goldOf, offerBoons, story, storyOf } from '../../../sim/world/api';
 import { startTalk } from '../../../sim/world/talk';
 import { beginRest } from '../../scripting/rest';
-import { stateOf } from '../../scripting/run';
+import { stateOf } from '../../scripting/state';
 import { type Cond, type Effect, flagOf } from '../../shape/kit/story';
 import { forge } from '../gameplay';
 import { setLock } from '../scene/play';
@@ -20,7 +21,7 @@ import { stock } from './stock';
 
 /** Bedingungen und Wirkungen der Geschichte. Was hier geschieht, rechnet allein die Welt: allein im Browser, in der Gruppe auf dem Spielserver. */
 /** Was andere Teile beisteuern: der laufende Auftrag und die Läden. So kennen sich die Dateien nicht im Kreis. */
-export const desk: { stepDone(w: World, step: string): boolean; skipTo(w: World, step: string): void; shop(w: World, playerId: number, shop: string, at?: Interactable): void } = { stepDone: () => false, skipTo() {}, shop() {} };
+export const desk: { /** laufender Schritt, '' = keiner */ stepNow(w: World): string; stepDone(w: World, step: string): boolean; skipTo(w: World, step: string): void; shop(w: World, playerId: number, shop: string, at?: Interactable): void } = { stepNow: () => '', stepDone: () => false, skipTo() {}, shop() {} };
 const have = (w: World, p: Actor, what: string): number => (what === 'potion' ? p.potions : what === 'xp' ? w.lootOf(p.id).xp : what === 'gold' ? goldOf(w, p.id) : w.lootOf(p.id).resources[what as ResourceId] ?? 0);
 export function holds(w: World, p: Actor, c: Cond): boolean {
   const not = 'not' in c && !!c.not, known = (f: string) => storyOf(w, p.id).has(f);
@@ -53,7 +54,7 @@ export function run(w: World, l: readonly Effect[] | undefined, by: Actor | unde
     case 'take': for (const p of who) { if (e.what === 'potion') p.potions = Math.max(0, p.potions - e.n); else if (e.what !== 'xp') { const r = w.lootOf(p.id).resources, k = e.what as ResourceId; r[k] = Math.max(0, (r[k] ?? 0) - e.n); } } break;
     case 'item': if (!hub) for (const p of who) w.spawnPickup({ kind: 'item', ownerId: p.id, amount: 1, item: makeItem(w, p, e.rarity as Rarity, e.base), x: p.x + w.rng.range(-0.8, 0.8), z: p.z + w.rng.range(-0.8, 0.8) }); break;
     case 'heal': for (const p of who) if (w.isAlive(p)) w.heal(null, p, (p.stats.maxHp * e.n) / 100); break; case 'boon': if (!hub) for (const p of who) offerBoons(w, p.id, { title: 'Ein Segen für euch' }); break;
-    case 'foes': { const p = by ?? w.players[0]; if (hub || !p) break; for (let i = 0; i < e.n; i++) { const a = w.rng.range(0, Math.PI * 2), s = w.freeSpot(p.x + Math.sin(a) * 6, p.z + Math.cos(a) * 6, 0.6, p); bring(w, e.enemy, s.x, s.z, { elite: e.elite, alert: true }); } break; }
+    case 'foes': { const p = by ?? w.players[0]; if (hub || !p) break; for (let i = 0; i < e.n; i++) { const a = w.rng.range(0, Math.PI * 2), s = w.freeSpot(p.x + exact.sin(a) * 6, p.z + exact.cos(a) * 6, 0.6, p); bring(w, e.enemy, s.x, s.z, { elite: e.elite, alert: true }); } break; }
     case 'film': playFilm(w, e.film); break; case 'sound': w.emit({ type: 'script', what: 'sound', name: e.name }); break; case 'music': w.emit({ type: 'script', what: 'music', name: e.name }); break; case 'look': { const s = placeAt(w, e.place, by); if (s) w.emit({ type: 'script', what: 'camera', name: '', x: s.x, z: s.z, v: e.s }); break; }
     case 'shop': for (const p of who) desk.shop(w, p.id, e.shop, o.at); break; case 'talk': for (const p of who) startTalk(w, p.id, e.talk, speakerOf(e.talk)); break; case 'signal': stateOf(w).raised.push({ name: e.name, by: by ? `a:${by.id}` : '' }); break;
     case 'step': desk.skipTo(w, e.step); break; case 'end': w.endRun(e.won); break; case 'panel': if (hub) for (const p of who) w.emit({ type: 'panel', playerId: p.id, panel: e.panel as PanelId }); break; case 'gate': setLock(w, e.ref, e.how === 'close'); break;

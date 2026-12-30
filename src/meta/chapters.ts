@@ -13,7 +13,7 @@ import { pickOf } from '../data/hunts/quests';
 import { Regions } from '../sim/registry';
 import { isSection, siteOf } from '../sim/world/gen/sites';
 import { LANDS, landFlag } from '../data/lands';
-import { OWN_OFFERS, met, wonFlag } from '../data/chapters/own';
+import { OWN_OFFERS, type OwnOffer, met, wonFlag } from '../data/chapters/own';
 import { huntNext, huntSpec } from './board';
 import { EARLY } from './early';
 
@@ -146,9 +146,12 @@ const place = (s: ChapterSave, id: string): number => { const i = s.steps?.index
 function ownOffers(p: World, region: ChapterId): QuestOffer[] {
   const out: QuestOffer[] = []; let known: Set<string> | null = null; for (const o of OWN_OFFERS.values()) {
     if (!o.free || o.region !== region || (o.once && p.story.flags[wonFlag(o.text.id)])) continue; known ??= new Set([...Object.keys(p.story.flags), ...Object.keys(p.story.bosses).map((b) => `boss_${b}`), ...(o.wants.has.length || o.wants.not.length ? questFlags(p) : [])]); if (!met(o.wants, (f) => known!.has(f), Infinity)) continue;
-    const site = o.text.sites[0]!; out.push({ spec: { id: o.text.id, kind: o.text.kind, step: 'free', stage: 0, level: Math.max(o.level, o.wants.level, 1), site, ...(o.text.foe ? { foe: o.text.foe } : {}) }, region: o.region, name: o.text.name, why: o.text.why, place: siteOf(site)?.place ?? Regions.find(region)?.name ?? '', ...(o.text.by ? { by: o.text.by } : {}), extra: true });
+    out.push(offerOf(o));
   } return out;
 }
+const offerOf = (o: OwnOffer): QuestOffer => {
+  const site = o.text.sites[0]!; return { spec: { id: o.text.id, kind: o.text.kind, step: 'free', stage: 0, level: Math.max(o.level, o.wants.level, 1), site, ...(o.text.foe ? { foe: o.text.foe } : {}) }, region: o.region, name: o.text.name, why: o.text.why, place: siteOf(site)?.place ?? Regions.find(o.region)?.name ?? '', ...(o.text.by ? { by: o.text.by } : {}), extra: true };
+};
 /** Gehört der Auftrag zu keinem Kapitel, zählt er auch für keines */ const loose = (id: string): boolean => OWN_OFFERS.has(id) && !Object.values(CHAPTERS).some((c) => questsOf(c).some((t) => t.id === id));
 /** Stand eines Kapitels für Portal, Reisekarte und Gespräche; `null`, wenn das Gebiet keines hat und dort auch kein eigener Auftrag wartet. */
 export function chapterView(p: World, region: ChapterId): ChapterView | null {
@@ -171,13 +174,14 @@ export function questFor(p: World, region: RegionId, difficulty: DifficultyId, i
 }
 /** Ein Auftrag für sich, ohne Fortschritt: so, wie er beim ersten Mal ansteht. Für den Editor und Prüfläufe. */
 export function questAt(id: string): { region: RegionId; spec: QuestSpec } | null {
-  for (const c of Object.values(CHAPTERS)) { const t = questsOf(c).find((q) => q.id === id); if (!t) continue; const at = c.stages.findIndex((g) => g.story.id === id), step = at >= 0 ? 'story' : t === c.boss ? 'boss' : 'free', site = ownSite(t) ?? t.sites[0]!; return { region: regionOf(site, c, t), spec: spec({ story: {} } as World, c, { ...fresh(), stage: at >= 0 ? at : step === 'boss' ? c.stages.length : 0 }, t, step, site) }; } return null;
+  for (const c of Object.values(CHAPTERS)) { const t = questsOf(c).find((q) => q.id === id); if (!t) continue; const at = c.stages.findIndex((g) => g.story.id === id), step = at >= 0 ? 'story' : t === c.boss ? 'boss' : 'free', site = ownSite(t) ?? t.sites[0]!; return { region: regionOf(site, c, t), spec: spec({ story: {} } as World, c, { ...fresh(), stage: at >= 0 ? at : step === 'boss' ? c.stages.length : 0 }, t, step, site) }; }
+  const o = OWN_OFFERS.get(id); return o ? { region: o.region, spec: offerOf(o).spec } : null;
 }
 /** Freier Aufstieg und Kette des Tages: sobald Arnulf und Frauke im eigenen Kapitel besiegt sind */
 export const climbOpen = (p: World): boolean => chapterView(p, 'skychain')?.done ?? true;
 /** Wahl am Portal: trotz angenommener Jagd frei durch das ganze Gebiet */ export const FREE = 'free';
-/** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad */
-export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id)));
+/** Aufträge der Kapitel gibt es nur auf Wanderer, Jagden auf jedem Grad, auch eigene */
+export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id) || !!OWN_OFFERS.get(q.id)?.hunt));
 /** Alle Aufträge, mit denen man in dieses Gebiet aufbrechen kann: die des eigenen Kapitels, dann die späterer Kapitel (`QuestSpec.chapter`) */
 export const questsIn = (p: World, region: RegionId): QuestSpec[] => { const hunt = huntSpec(p, region); return [...(hunt ? [hunt] : []), ...offersIn(p, region)]; };
 const offersIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r)), 'doors' as const].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);

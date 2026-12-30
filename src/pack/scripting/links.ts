@@ -5,6 +5,8 @@
 import type { NodeFinding } from '../sim/scripts';
 import type { Script, ScriptsData } from '../shape/scripts';
 import type { Finding } from '../section';
+import * as registry from '../../sim/registry';
+import { checkStory } from '../sim/story/faults';
 import { MANIFEST } from '../../audio/manifest';
 import { NODES, OWN_CLIP } from './nodes';
 
@@ -24,5 +26,5 @@ export function checkForeign(script: Script, sections: Sections): NodeFinding[] 
   }
   return out;
 }
-/** Alle Skripte eines Projekts */
-export const checkProject = (sections: Sections): Finding[] => ((sections.scripts as ScriptsData | undefined)?.scripts ?? []).flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })));
+/** Alle Skripte eines Projekts, dazu die Geschichte: Gebiete, Aufträge, Gespräche und Kapitel verweisen aufeinander */
+export const checkProject = (sections: Sections): Finding[] => [...checkStory(sections, registry), ...((sections.scripts as ScriptsData | undefined)?.scripts ?? []).flatMap((s) => checkForeign(s, sections).map((f) => ({ level: f.level, text: `„${s.name}“: ${f.text}` })))];

@@ -1,7 +1,8 @@
 import type { BuildingId, ResourceId } from '../../contracts/ids';
 import { BUILDING_IDS, RESOURCE_IDS } from '../../contracts/ids';
 import type { RoomType } from '../../contracts/sim';
-import { type HandLand, type LandProp, type RolledLand, type RoomDraft, readCells } from '../../data/lands';
+import { readCells } from '../../contracts/cells';
+import type { HandLand, LandProp, RolledLand, RoomDraft } from '../../data/lands';
 import type { Shape } from '../section';
 import { type Cond, bad, conds, dict, int, list, maybeName, maybeText, name, num, obj, one, own, text, tidy } from './kit/story';
 

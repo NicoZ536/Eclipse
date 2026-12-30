@@ -30,7 +30,8 @@ import { showDialog } from './dialogs';
 
 let talks: Map<string, TalkDef> | undefined; /** erst beim ersten Gespräch, dann sind alle Bewohner geladen */
 /** Das Inhaltspaket hat Gespräche geändert */ export const renewTalks = (): void => { talks = undefined; };
-const talkById = (id: string) => talkMods.now?.find(id) ?? (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH, SEA_TRUTH, HOMECOMING, UNDER_TRUTH, MORNING_TRUTH].map((t) => [t.id, t]))).get(id);
+/** Jedes Gespräch, das ein Bewohner führt oder eine Vision zeigt */ export const allTalks = (): Map<string, TalkDef> => (talks ??= new Map([...allNpcs().flatMap((n) => n.talks), ...VISIONS, ENDING, ENDING_AGAIN, LIGHT_TRUTH, CHAIN_TRUTH, SEA_TRUTH, HOMECOMING, UNDER_TRUTH, MORNING_TRUTH].map((t) => [t.id, t])));
+const talkById = (id: string) => talkMods.now?.find(id) ?? allTalks().get(id);
 /** Zustand eines laufenden Gesprächs; `marks` sind Antworten, die erst mit dem Kern gelten. */
 interface TalkData { talk: string; step: string; title: string; speaker?: string; /** Kennung für den Laut */ who?: string; marks: string[]; read: boolean }
 
@@ -70,7 +71,7 @@ function openStep(w: World, playerId: number, data: TalkData) {
 /** Beginnt ein bestimmtes Gespräch, auch ein schon gelesenes (Inhaltspaket, src/pack/sim/story) */ export const startTalk = (w: World, playerId: number, id: string, npcId?: string): boolean => { const t = talkById(id), n = npcId ? npcById(npcId) : undefined; if (!t) return false; begin(w, playerId, t, n?.role ?? t.title ?? '', n?.name, n?.id); return true; };
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string, who?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, who, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
-  const d = raw as TalkData, t = talkById(d.talk)!, step = t.steps[d.step]!, o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
+  const d = raw as TalkData, t = talkById(d.talk), step = t?.steps[d.step]; if (!t || !step) return; /* im Editor inzwischen entfernt */ const o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
   const read = d.read || isCore(step), marks = o?.[2] ? [...d.marks, o[2]] : d.marks;
   // Dasselbe Gespräch kann doppelt offen sein: Nur der erste Abschluss zählt.
   if (read && t !== ENDING_AGAIN && (d.read || !storyOf(w, playerId).has(t.id))) { story(w, playerId, t.id); for (const m of marks) story(w, playerId, m); }

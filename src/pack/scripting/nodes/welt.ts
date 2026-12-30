@@ -1,8 +1,13 @@
-/** Welt und Objekte: Türen, Dinge, Auslöser, Ende des Laufs. */
+/** Welt und Objekte: Türen, Dinge, Auslöser, Ende des Laufs. Dazu die Geschichte: Aufträge, Gespräche, Läden, Merker (Editor „Welt und Geschichte“). */
+import { allNpcs, npcById } from '../../../data/npcs/book';
+import { SHOPS } from '../../../data/shops';
+import { story, storyOf } from '../../../sim/world/api';
+import { allTalks, startTalk } from '../../../sim/world/talk';
 import { fireSpawn, fireTrigger, setLock } from '../../sim/scene/play';
 import { stageOf } from '../../sim/scene/place';
 import { refOfUse } from '../../sim/scene/things';
-import { IN, type NodeDef, type NodePack, OUT, pick, type Run, text } from '../kit';
+import { desk, speakerOf } from '../../sim/story/act';
+import { CAUSER, IN, type ListDef, type NodeDef, type NodePack, OUT, firstPlayer, gives, heroes, pick, type Run, text, who } from '../kit';
 import { gateOf, sceneThing, thingOf } from '../refs';
 
 /** Öffnet oder schließt. Hängt ein Schloss aus dem Szenen-Editor daran, bewegt es sich über dieses: So gehen auch Truhen, Schalter und Geheimwände auf. */
@@ -12,5 +17,16 @@ const nodes: NodeDef[] = [
   { type: 'thing', title: 'Objekt ändern', group: 'world', hint: 'Schaltet ein Ding frei, verbraucht es oder gibt ihm einen neuen Text', words: 'schalter truhe sperren freigeben', in: [IN, { id: 'thing', label: 'Objekt', type: 'object', value: 'near_thing' }, pick('state', 'Zustand', '0', [['0', 'bereit'], ['1', 'aktiv'], ['2', 'verbraucht']]), text('prompt', 'Text', '', { hint: 'leer = unverändert' })], out: [OUT], run: (r) => { for (const x of r.objects('thing')) { const t = thingOf(r.w, x); if (!t) continue; t.state = Number(r.text('state')); if (r.text('prompt')) t.prompt = r.text('prompt'); } return 'out'; } },
   { type: 'scene', title: 'Auslöser oder Spawnpunkt starten', group: 'world', hint: 'Startet etwas aus dem Szenen-Editor, als wäre seine Bedingung erfüllt', words: 'trigger welle gegner szene', in: [IN, text('what', 'Was', '', { list: 'scenes' })], out: [OUT], run: (r) => { const t = sceneThing(r.w, r.text('what')); if (t?.kind === 'spawn') fireSpawn(r.w, t.id); else if (t?.kind === 'trigger') fireTrigger(r.w, t.id); return 'out'; } },
   { type: 'end', title: 'Lauf beenden', group: 'world', hint: 'Beendet die Expedition mit Sieg oder Niederlage', words: 'gewinnen verlieren sieg', in: [IN, pick('how', '', 'won', [['won', 'Sieg'], ['lost', 'Niederlage']])], out: [], run: (r) => { r.w.endRun(r.text('how') === 'won'); } },
+  { type: 'story_step', title: 'Schritt des Auftrags beginnt', group: 'event', hint: 'Ein Schritt eines eigenen Auftrags ist an der Reihe. So übernimmt eine Blaupause einen eigenen Schritt.', words: 'mission quest ziel kette', in: [text('step', 'Schritt', '', { hint: 'Kennung des Schritts, leer = jeder' })], out: [OUT, CAUSER, gives('step', 'Schritt', 'text')], when: (c) => { const at = desk.stepNow(c.w), was = c.mem.at ?? ''; if (at === was) return []; c.mem.at = at; const want = c.run.text('step').trim(); return at && (!want || want === at) ? [{ by: firstPlayer(c.w), out: { step: at } }] : []; } },
+  { type: 'story_done', title: 'Auftragsschritt erledigen', group: 'story', hint: 'Der laufende Schritt eines eigenen Auftrags gilt als geschafft. Mit einer Kennung springt der Auftrag dorthin.', words: 'mission quest ziel weiter sprung', in: [IN, text('step', 'Weiter mit', '', { hint: 'leer = der nächste' })], out: [OUT], run: (r) => { desk.skipTo(r.w, r.text('step').trim()); return 'out'; } },
+  { type: 'story_talk', title: 'Gespräch beginnen', group: 'story', hint: 'Öffnet ein Gespräch, als hätte der Spieler die Person angesprochen', words: 'dialog reden person', in: [IN, who('who', 'Mit wem'), text('talk', 'Gespräch', '', { list: 'talks', need: 'Hier fehlt die Angabe, welches Gespräch beginnt.' })], out: [OUT], run: (r) => { const t = r.text('talk'); if (t) for (const p of heroes(r)) startTalk(r.w, p.id, t, speakerOf(t)); return 'out'; } },
+  { type: 'story_shop', title: 'Laden öffnen', group: 'story', hint: 'Zeigt einem Spieler die Waren eines eigenen Ladens', words: 'händler kaufen waren', in: [IN, who('who', 'Für wen'), text('shop', 'Laden', '', { list: 'shops', need: 'Hier fehlt die Angabe, welcher Laden öffnet.' })], out: [OUT], run: (r) => { for (const p of heroes(r)) desk.shop(r.w, p.id, r.text('shop')); return 'out'; } },
+  { type: 'story_mark', title: 'Merker setzen', group: 'story', hint: 'Merkt sich etwas im Spielstand des Spielers. Gespräche, Aufträge und Gebiete können danach fragen.', words: 'flag geschichte entscheidung speichern', in: [IN, who('who', 'Bei wem', 'players'), text('flag', 'Merker', 'x_merker', { hint: 'beginnt mit x_' })], out: [OUT], run: (r) => { const f = r.text('flag'); if (/^x_[\w.-]{1,58}$/.test(f)) for (const p of heroes(r)) story(r.w, p.id, f); return 'out'; } },
+  { type: 'story_has', title: 'Merker gesetzt?', group: 'story', hint: 'Ja, wenn der Spieler diesen Merker hat: Gespräch gelesen, Entscheidung getroffen, Auftrag geschafft', words: 'flag geschichte entscheidung bedingung', in: [who('who', 'Bei wem'), text('flag', 'Merker', 'x_merker')], out: [gives('v', 'Ja/Nein', 'bool')], value: (r) => { const l = heroes(r), f = r.text('flag'); return l.length > 0 && l.every((p) => storyOf(r.w, p.id).has(f)); } },
 ];
-export default { order: 6, nodes } satisfies NodePack;
+const lists: ListDef[] = [
+  { id: 'talks', items: () => [...allTalks().values()].map((t) => ({ id: t.id, name: t.title ?? t.id, group: npcById(t.id.split('.')[0]!)?.name ?? 'Eigene' })) },
+  { id: 'npcs', items: () => allNpcs().map((n) => ({ id: n.id, name: n.name, note: n.role })) },
+  { id: 'shops', items: () => [...SHOPS.values()].map((s) => ({ id: s.id, name: s.name })) },
+];
+export default { order: 6, nodes, lists, groups: { story: 'Geschichte' } } satisfies NodePack;

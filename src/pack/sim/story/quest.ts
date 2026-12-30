@@ -14,7 +14,7 @@ import { QuestKinds, addQuest, finishQuest, questOf, tell } from '../../../sim/w
 import type { QuestAim } from '../../../sim/world/quests';
 import { QUEST_USE } from '../../../sim/world/quests/use';
 import { startTalk } from '../../../sim/world/talk';
-import { stateOf } from '../../scripting/run';
+import { stateOf } from '../../scripting/state';
 import { type OwnQuest, type QuestStep, after } from '../../shape/quests';
 import { wonFlag } from '../../shape/kit/story';
 import { all, bring, desk, run } from './act';
@@ -55,6 +55,7 @@ function complete(w: World, by?: Actor, next?: string, more: QuestStep['do'] = [
   /* Eine Wirkung kann selbst weitergesprungen sein */ if (m.at || m.done.length !== was || questOf(w).complete || w.state.run.phase !== 'active') return; enter(w, after(q, s, next ?? s.next));
 }
 function fail(w: World, s: QuestStep, why: string): void { const m = memory(w); tidyUp(w, m); tell(w, why, 'bad'); if (!s.fail) { w.endRun(false); return; } enter(w, s.fail === 'again' ? s : after(defOf(w)!, s, s.fail)); }
+desk.stepNow = (w) => (w.mem.packQuest as Memory | undefined)?.at ?? '';
 desk.stepDone = (w, step) => memory(w).done.includes(step);
 desk.skipTo = (w, step) => { const q = defOf(w), s = q && stepOf(w); if (!q || questOf(w).complete) return; if (!step) { if (s) complete(w, up(w)[0]); return; } const m = memory(w); if (s) { tidyUp(w, m); m.done.push(s.id); } enter(w, after(q, s ?? q.steps[0]!, step)); };
 
