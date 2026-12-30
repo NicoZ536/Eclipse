@@ -2,7 +2,7 @@
 import './pose.css';
 import type { Field } from '../../../core/fields';
 import type { PanelView } from '../../../core/module';
-import { numberInput, selectInput } from '../../../ui/controls';
+import { selectInput } from '../../../ui/controls';
 import { button, clear, h, iconButton } from '../../../ui/dom';
 import { fieldList } from '../../../ui/fieldlist';
 import { LINE, type MenuItem, openMenu } from '../../../ui/menu';
@@ -74,7 +74,7 @@ export function mountDesk(ed: Editor, host: HTMLElement, view: PanelView): void 
   }
 
   // ---- Leiste oben und im Bild
-  const cam = () => { const p = poser(); if (p.free) p.film(); else p.around(desk.tab === 'face' && !!p.face()); draw(); }, speed = numberInput({ get: () => 100, set: () => {}, label: 'Tempo' }); void speed; let barKey = '', chipKey = '';
+  const cam = () => { const p = poser(); if (p.free) p.film(); else p.around(desk.tab === 'face' && !!p.face()); draw(); }; let barKey = '', chipKey = '';
   const solos = () => h('div.ed-seg', { role: 'group', 'aria-label': 'Was außer der Figur zu sehen ist' }, ...([['off', 'Alles zeigen'], ['pale', 'Rest blass'], ['alone', 'Nur die Figur']] as const).map(([id, label]) => seg(label, desk.solo === id, () => { desk.solo = id; if (id === 'alone' && !poser().free) poser().around(); draw(); })));
   const seg = (label: string, on: boolean, run: () => void, title?: string) => { const b = button(label, run, { title }); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); return b; };
   function drawBar() {
