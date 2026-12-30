@@ -18,7 +18,7 @@ import { arenaPoint, defineBoss, type Boss } from './core';
 const lamps = (w: World, a: Actor): Zone[] => w.state.zones.filter((z) => z.ownerId === a.id && z.look === 'signal_light');
 export const lightsFor = (w: World) => 2 + ((w.state.run.sea?.lit.length ?? 0) > 2 ? 1 : 0);
 export const inLight = (w: World, a: Actor, p: { x: number; z: number }, slack = 0) => lamps(w, a).some((z) => z.t >= z.arm && dist(z.x, z.z, p.x, p.z) < (z.shape as { r: number }).r + slack);
-const cloak: EffectDef = { id: 'fog_cloak', incoming: ({ w, a }) => (a.mem.fog && !inLight(w, a, a, 0.8) ? 0.55 : 1) };
+export const cloak: EffectDef = { id: 'fog_cloak', incoming: ({ w, a }) => (a.mem.fog && !inLight(w, a, a, 0.8) ? 0.55 : 1) };
 
 function shine(b: Boss) {
   const { w, a, m } = b, have = lamps(w, a), want = lightsFor(w); if (have.length >= want || b.now < (m.lampAt ?? 0)) return; m.lampAt = b.now + 1.5; m.lampN = (m.lampN ?? 0) + 1;

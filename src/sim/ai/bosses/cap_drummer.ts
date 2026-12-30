@@ -22,7 +22,7 @@ export function offBeat(w: World, a: Actor) {
   a.mem.streak = {}; a.mem.beat = 0; a.mem.beatAt = w.state.time + LOST + 0.8; a.mem.lastBeat = -9; w.emit({ type: 'fx', fx: 'kettle_broken', x: a.x, z: a.z, r: 2, element: 'physical' }); falter(w, a, LOST, 0.05);
 }
 /** Direkte Treffer von Spielern, gewertet im nächsten Schritt. Nachbrennen und Folgeschaden haben keine Fähigkeit und zählen nicht. */
-const ear: EffectDef = { id: 'cap_ear', incoming: ({ w, a, source, ability }) => { if (ability && source?.kind === 'player') (a.mem.heard ??= []).push([source.id, w.state.time]); return 1; } };
+export const ear: EffectDef = { id: 'cap_ear', incoming: ({ w, a, source, ability }) => { if (ability && source?.kind === 'player') (a.mem.heard ??= []).push([source.id, w.state.time]); return 1; } };
 /** Im Takt zählt ein Treffer je Schlag und Held, daneben kostet er einen. */
 function listen(b: Boss) {
   const { w, a, m } = b, s = (m.streak ??= {}) as Record<number, { n: number; beat: number; off: number }>, l = (m.heard ?? []) as [number, number][]; m.heard = []; if (m.exposed > b.now) return;

@@ -25,7 +25,7 @@ export function placeThing(w: World, a: Actor, id: EnemyId, x: number, z: number
 export const takeBack = (w: World, id: number, fx: string, to?: Actor) => { const t = w.actor(id); if (!t || t.dead) return; w.emit({ type: 'fx', fx, x: t.x, z: t.z, r: 1.2, element: 'physical', ...(to ? { x2: to.x, z2: to.z } : {}) }); w.removeActor(id); };
 export const endZone = (w: World, id: number) => { const z = w.state.zones.find((q) => q.id === id); if (z) { z.mem = {}; z.t = z.arm + z.life; } };
 export const zonesOf = (w: World, a: Actor, look: string): Zone[] => w.state.zones.filter((z) => z.ownerId === a.id && z.look === look);
-/** Kalt erwischt: zusätzlich zum üblichen Zeitfenster der Bosse */ const wide: EffectDef = { id: 'cap_open', incoming: ({ w, a }) => (a.mem.openTo > w.state.time ? 1.4 : 1) };
+/** Kalt erwischt: zusätzlich zum üblichen Zeitfenster der Bosse */ export const wide: EffectDef = { id: 'cap_open', incoming: ({ w, a }) => (a.mem.openTo > w.state.time ? 1.4 : 1) };
 /** Die Gewohnheit hat ihn erwischt: Er taumelt `dur` Sekunden und ist verwundbar. `share` = Anteil am Leben, den er dabei verliert. */
 export function falter(w: World, a: Actor, dur: number, share = 0) {
   if (a.dead || a.mem.transEnd || w.has(a, 'invulnerable')) return; if (share) w.damage(null, a, { amount: a.stats.maxHp * share, flat: true, element: 'physical', dot: true }); if (a.dead) return; passive(a, wide); a.mem.openTo = w.state.time + dur; expose(w, a, dur); w.status(a, 'vulnerable', dur);

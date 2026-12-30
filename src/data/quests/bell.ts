@@ -113,7 +113,7 @@ function ring(w: World, m: Bell, a: Actor, dt: number) {
   m.beat = BEAT; fx(w, a, 'hand_bell', 'spirit', 2.2); noiseAt(w, a.x, a.z, DIN); for (const f of w.state.actors) if (!f.dead && f.mem.alert && isBlind(w, f) && dist(f.x, f.z, a.x, a.z) < DIN) (f.mem.ear ??= {})[a.id] = w.state.time;
 }
 /** Der Erste geht dorthin, wo es zuletzt geklungen hat, oder zu dem Ort, an dem schon jemand wartet. */
-function walk(w: World, a: Actor) {
+export function walk(w: World, a: Actor) {
   const m = memo(w), q = questOf(w); if (q.complete || m.dock >= 0 || !m.by) return;
   const foe = w.nearest(a.x, a.z, FEAR, (e) => e.team === 'foes' && !e.dead && !!e.mem.alert); if (foe) { say(w, m, a, 'Da ist jemand! Ich höre ihn atmen.'); a.intent.face = exact.atan2(foe.x - a.x, foe.z - a.z); return; }
   const busy = busyAt(w), room = busy >= 0 ? markRooms(w)[busy]! : null, ready = room ? -1 : clearAt(w), to = ready >= 0 ? q.marks[ready]! : m.at, d = dist(a.x, a.z, to.x, to.z);
