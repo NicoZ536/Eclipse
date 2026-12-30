@@ -11,7 +11,6 @@
  *   shoes    Farben, die nur an den Füßen nicht dazugehören (Schuhe unter einem langen Saum); spare: Kästen, die frei bleiben
  *   shell    Bahnen: Was näher an der Mitte liegt als dieser Anteil des Stoffs dort, ist Bein oder Hose und bleibt (Standard 0,6)
  *   path     Verlauf einer einzelnen Kette [[x, y, z], …] statt der Mitte ihrer Scheiben; along: Achse, der sie folgt ('y' oder 'z')
- *   pin      Knochen des Bauplans an diesen Ketten, die beim Verschieben an ihrem alten Platz bleiben (eingeklapptes Eis im Rock)
  *   share    höchster Anteil der Ketten: Was fast fest sitzt (kurzer Bart), schwingt damit nur wenig
  */
 const ARMS = ['armL', 'foreL', 'handL', 'armR', 'foreR', 'handR'], FEET = ['footL', 'toeL', 'footR', 'toeR'];
@@ -105,7 +104,6 @@ export function hang(d, f, rig, known, tools) {
     }
     d.fit.tips[c.name] = joints[c.count].map((x, k) => round(x + shift[k]));
   }
-  for (const name of f.pin ?? []) if (!d.fit.bones.includes(name)) { d.fit.bones.push(name); d.fit.pos.push(...rig.at(name).map(round)); }
   // Beine und Hose unter dem Stoff: deutlich näher an der Mitte als die Gelenke der Bahnen dort
   if (sheet) for (let v = 0; v < d.n; v++) {
     if (!own[v]) continue; const p = P(v); let sum = 0, all = 0;
@@ -140,4 +138,34 @@ export function hang(d, f, rig, known, tools) {
     for (let k = 0; k < 4; k++) { iOut[v * 4 + k] = best[k]?.[0] ?? 0; wOut[v * 4 + k] = best[k] ? best[k][1] / total : 0; }
   }
   (d.hung ??= []).push(id); return done;
+}
+
+/** Bein unter dem Stoff: Was in Ruhe dicht unter diesen Bahnen liegt, nimmt deren Farbe an. Drückt sich ein Knie im Ausfallschritt durch, sieht man Stoff statt eines dunklen Flecks.
+ *   under    Ketten wie bei `hang`; gap: so weit darunter (m); box: nur in diesem Kasten; on: Knochen, deren Flächen gemeint sind */
+export function lining(d, f, tools) {
+  const on = f.on ?? ['legL', 'legR', 'shinL', 'shinR'], gap = f.gap ?? 0.2, P = d.position, cloth = new Set(d.bones.flatMap((b, i) => (f.under.some((h) => (h.endsWith('*') ? b.startsWith(h.slice(0, -1)) : b.replace(/\d+$/, '') === h)) ? [i] : [])));
+  if (!cloth.size) throw new Error(`Keine Kette heißt ${f.under.join()}`);
+  const worn = (v) => { let sum = 0; for (let k = 0; k < 4; k++) if (cloth.has(d.skinIndex[v * 4 + k])) sum += d.skinWeight[v * 4 + k]; return sum; }, at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a, b) => a.map((x, k) => x - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const lists = d.lists.map((l) => Uint32Array.from(l)), copy = new Map(), from = Array.from({ length: d.n }, (_, i) => i), look = Array.from(d.look); let done = 0;
+  for (const T of lists) {
+    const faces = Array.from({ length: T.length / 3 }, (_, t) => [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]]), sheet = faces.filter((v) => v.every((q) => worn(q) > 0.3)).map((v) => ({ look: d.look[v[0]], a: at(v[0]), e: sub(at(v[1]), at(v[0])), g: sub(at(v[2]), at(v[0])) }));
+    /** Farbe des nächsten Stoffs in Richtung `dir` */
+    const over = (p, dir) => {
+      let best = gap, hit = -1;
+      for (const s of sheet) {
+        const h = cross(dir, s.g), det = dot(s.e, h); if (Math.abs(det) < 1e-10) continue;
+        const w = sub(p, s.a), u = dot(w, h) / det; if (u < 0 || u > 1) continue; const q = cross(w, s.e), v = dot(dir, q) / det; if (v < 0 || u + v > 1) continue;
+        const t = dot(s.g, q) / det; if (t > 0 && t < best) { best = t; hit = s.look; }
+      }
+      return hit;
+    };
+    faces.forEach((v, t) => {
+      if (!v.every((q) => worn(q) < 0.3) || !tools.holds(d, v[0], on)) return; const [a, b, c] = v.map(at), mid = a.map((x, k) => (x + b[k] + c[k]) / 3); if (!tools.inBox(mid, f.box)) return;
+      const n = cross(sub(b, a), sub(c, a)), flat = Math.hypot(n[0], n[2]); if (flat < 0.3 * Math.hypot(...n)) return; const tone = over(mid, [n[0] / flat, 0, n[2] / flat]); if (tone < 0 || tone === d.look[v[0]]) return; done++;
+      v.forEach((q, k) => { const key = `${q},${tone}`; let i = copy.get(key); if (i === undefined) { copy.set(key, (i = from.push(q) - 1)); look.push(tone); } T[t * 3 + k] = i; });
+    });
+  }
+  if (!done) return 0; const pick = (a, n) => { const o = new a.constructor(from.length * n); from.forEach((v, i) => { for (let k = 0; k < n; k++) o[i * n + k] = a[v * n + k]; }); return o; };
+  Object.assign(d, { shade: pick(d.shade, 1), thick: pick(d.thick, 1), normal: pick(d.normal, 3), skinIndex: pick(d.skinIndex, 4), skinWeight: pick(d.skinWeight, 4), place: pick(d.place, 1), position: pick(d.position, 3), look: Uint16Array.from(look), lists, n: from.length });
+  return done;
 }

@@ -1,4 +1,4 @@
-/** Misst, was in der Bewegung durch hängenden Stoff stößt und wie stark sich das Netz dabei dehnt. Für tools/modelle/ketten.mjs --stoss */
+/** Misst, was in der Bewegung durch hängenden Stoff stößt und wie stark sich das Netz dabei dehnt. Für tools/modelle/ketten.mjs --stoss. WO=1 davor nennt die Kanten, die sich am stärksten dehnen */
 import type { AnimClip } from '../../src/contracts/ids';
 import type { MeshData } from '../../src/render/imported/format';
 import { posesOf } from './posen';

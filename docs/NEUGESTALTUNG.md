@@ -171,6 +171,7 @@ Klafft nach dem Lösen eine Lücke (Hals unter einem gehobenen Kopf), schließt 
 - **Immer beide rechnen:** Wer Angaben, Knochen oder Ketten einer Figur mit Nahdatei ändert, rechnet beide Dateien neu. `tests/figures.close.test.ts` schlägt sonst an.
 - **Lange Haare:** Im Bauplan eine Kette mit `hair: true` anlegen und ihre Glieder unter `pose.joints` an das Haar des Modells setzen. Vorn in `areas` steht eine Regel mit
   Haarfarbe, `box` und `"bones": ["head", "haar*"]`; sie bindet das Haar an die Kette. Ist sehr langes Haar mit dem Kleid verschmolzen, nur die Hälfte ab der Hüfte binden.
+- **Stoff ohne Kette:** Hängt nach dem Umwandeln nichts an den Ketten (`node tools/modelle/ketten.mjs` zählt nach), bindet `hang` in `nachbesserungen.mjs` Rock, Umhang oder Bart ohne Rohvorlage nach. Angaben: `tools/modelle/haengen.mjs`, Beispiele am Ende von `nachbesserungen.mjs`.
 - **Rechenzeit:** Es rechnen nur Ketten mit, an denen wirklich etwas hängt (`src/render/figures/anim/worn.ts`). Haar schwingt nah lebhafter, fern ruht es.
 - **Eigener Kopf auf erzeugtem Körper:** Wirkt das Gesicht eines erzeugten Modells leer oder unpassend, kommt der Kopf aus dem Bauplan. Im Bauplan stehen Gesicht, Haare
   und Hut dafür in `s.keep(() => …)`. In den Angaben: `"skeleton": {"ownHead": true}`, `x_*` in `without`, den alten Kopf mit `drop`-Kästen entfernen und `neck` und `head`

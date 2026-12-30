@@ -20,7 +20,7 @@ const FACE: FaceOpt = { tone: '#b98a6c', deep: '#6f4a40', warm: '#b86c54', iris:
 export function capChainer(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.47, legL: 0.45, ankle: 0.12, foot: 0.24, hipW: 0.18, spine: 0.24, chest: 0.33, shW: 0.47, shH: 0.27, neckH: 0.3, neck: 0.05, armU: 0.5, armL: 0.5, head: 0.31 })); rig.pos[3 * 3 + 2] = 0.09; rig.pos[4 * 3 + 2] = 0.17;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, LA = rig.body.armU + rig.body.armL;
-  const kilt = { y0: Y(0.05), y1: 0.5, r0: [0.36, 0.31] as [number, number], r1: [0.5, 0.45] as [number, number], n: 8, segs: 2, name: 'schurz' }, kn = skirtChains(rig, { ...kilt, stiff: 0.12, gravity: 9, drag: 5, pad: 0.05 });
+  const kilt = { y0: Y(0.05), y1: 0.5, r0: [0.36, 0.31] as [number, number], r1: [0.5, 0.45] as [number, number], n: 8, segs: 2, name: 'schurz' }, kn = skirtChains(rig, { ...kilt, stiff: 0.12, gravity: 9, drag: 5, pad: 0.1 });
   const JY = sh + 0.2, JZ = -0.27, joch = [1, -1].map((m, i) => rig.bone('x_joch' + i, 'chest', [m * 0.4, JY, JZ])) ; [1, -1].forEach((m) => rig.chain(m > 0 ? 'jl' : 'jr', 'x_joch' + (m > 0 ? 0 : 1), [[m * 0.86, JY - 0.06, JZ], [m * 0.87, JY - 0.24, JZ], [m * 0.875, JY - 0.46, JZ]], { stiff: 0.02, gravity: 14, drag: 3, collide: false }));
   const WR = rig.at('wpnR'), WL = rig.at('wpnL'), CR = Array.from({ length: LINKS_R }, (_, i) => rig.bone('x_kr' + i, 'chest', [WR[0], WR[1], WR[2] + i * GAP])), CL = Array.from({ length: LINKS_L }, (_, i) => rig.bone('x_kl' + i, 'chest', [WL[0], WL[1], WL[2] + i * GAP]));
   const s = new Sculpt(rig, detail), SK = limbPaint(FACE), mid: V3 = [0, Y(0.5), 0];
