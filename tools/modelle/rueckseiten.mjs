@@ -11,8 +11,8 @@ import { ROOT, withTools } from './start.mjs';
 /** Zerfranste Modelle aus lauter losen Blättern brauchen so viele Rückseiten, dass ihr Deckel risse: Dafür wird das Netz selbst etwas gröber (Dreiecke nah, Spielansicht, fern). */
 const SLIM = { creek_eel: [5600, 2350, 1550], /* Kleid und Ärmel wehen auf */ drowned_oracle: [7500, 3650, 2200] };
 /** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin. Bei der Hexe zählt jeder, ihr Rock fällt jedes Mal anders */
-const LATER = { npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1 };
-/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48, drowned_oracle: 10, twin_image: 16, cap_twins: 16, cap_chainer: 16 };
+const LATER = { npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1, /* Futter weggenommen */ mill_warden: 1, forge_warden: 1, boat_warden: 1, kiln_warden: 1, lodge_warden: 1, snow_warden: 1, cap_banner: 1, cap_surgeon: 1, chain_master: 1, cap_twins: 1, twin_image: 1 };
+/** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48, drowned_oracle: 10, twin_image: 48, cap_twins: 48, cap_chainer: 16, /* Futter weggenommen (shed), die Innenseite trägt allein */ mill_warden: 48, forge_warden: 48, cap_banner: 48, cap_surgeon: 48, lodge_warden: 48, chain_master: 48, boat_warden: 48, snow_warden: 48, kiln_warden: 48 };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
