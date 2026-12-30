@@ -140,7 +140,7 @@ export default (kit: Kit): CutPart => {
       const hit = pickAt(p); picked.cam = null; picked.role = hit?.role ?? null; offered = hit?.part ?? null; tell('pick'); return true;
     },
     move(p, dragging) {
-      if (!scene?.built) return; if (passed || !dragging) { handles.move(p, dragging && passed); if (!dragging) { path.hover = kit.view.free ? path.hit(p.x, p.y) : null; if (path.hover) document.body.style.cursor = 'grab'; } return; } if (!mine || Math.hypot(p.x - mine.x, p.y - mine.y) < 3 && !mine.moved) return; if (!mine.moved) { mine.moved = true; send('begin', []); }
+      if (!scene?.built) return; if (passed || !dragging) { handles.move(p, dragging && passed); if (!dragging) { path.hover = kit.view.free ? path.hit(p.x, p.y) : null; if (path.hover) document.body.style.cursor = 'grab'; } return; } if (!mine) return; if (!mine.moved) { mine.moved = true; send('begin', []); }
       let hit = p.ray.intersectPlane(mine.plane, new THREE.Vector3()); if (p.shift) { /* mit Umschalt waagerecht */ const flat = new THREE.Plane().setFromNormalAndCoplanarPoint(UP, mine.at); hit = p.ray.intersectPlane(flat, new THREE.Vector3()); if (hit && hit.distanceTo(mine.at) < 80) send('live', [{ kind: 'cam', grip: mine.grip, to: arr(hit) }]); return; } if (hit) send('live', [{ kind: 'cam', grip: mine.grip, to: arr(hit.sub(mine.from).add(mine.at)) }]);
     },
     up() { if (passed) { passed = false; handles.up(); return; } const m = mine; mine = null; if (m?.moved) send('end', edits.list); }, cancel() { if (passed) { passed = false; handles.cancel(); return; } const m = mine; mine = null; if (m?.moved) send('cancel', []); },

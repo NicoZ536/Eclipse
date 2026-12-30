@@ -55,3 +55,16 @@ Sechs Sessions, die am Bau nicht beteiligt waren, prüfen jede Zeile des Auftrag
 | F3 | Neuer Film, Text, Klang, Stimmung | in Arbeit |
 
 Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
+
+## Dazu: Editor als eigene Werkstatt
+
+| Paket | Aufgabe | Stand |
+|---|---|---|
+| Ziehen | Anfasser folgen der Maus, Alt zieht zehnmal feiner, der Griff des Gewählten geht vor | fertig |
+| G1 | Wenige, sinnvolle Schlüsselbilder für alle eingebauten Bewegungen, Umfang des Animation Editors | in Arbeit |
+| G2 | Figuren im Film einzeln animieren | in Arbeit |
+| G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | in Arbeit |
+| G4 | Objektwerkstatt | in Arbeit |
+| G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
+
+Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des Wächters, 20 Bildpunkte Mausweg an einer schräg stehenden Achse: vorher 0,67 m, jetzt 0,27 m, mit Alt 0,03 m.

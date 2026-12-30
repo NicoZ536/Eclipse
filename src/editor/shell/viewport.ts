@@ -11,9 +11,10 @@ import { numberInput, selectInput } from '../ui/controls';
 /** Schmaler und hochkant hielte das Spiel an und bäte, das Fenster breiter zu ziehen. Der Editor verkleinert dann lieber das Bild. */ const NARROW = 500;
 export const SIZES: Record<string, { label: string; w: number; h: number } | null> = { frei: null, iphone: { label: 'iPhone 15 Pro quer', w: 852, h: 393 }, ipad: { label: 'iPad quer', w: 1180, h: 820 }, small: { label: 'Kleines Telefon quer', w: 667, h: 375 }, large: { label: 'Großes Telefon quer', w: 932, h: 430 }, tall: { label: 'Telefon hochkant', w: 393, h: 852 }, laptopS: { label: '1366 × 768', w: 1366, h: 768 }, laptop: { label: '1440 × 900', w: 1440, h: 900 }, hd: { label: '1920 × 1080', w: 1920, h: 1080 }, wide: { label: '2560 × 1080', w: 2560, h: 1080 } };
 
+/** Mit Alt gezogen: so viel des Mauswegs zählt */ const FINE = 0.1;
 /** Bild des laufenden Spiels. Der Rahmen liegt fest über seinem Platz im Fenster, denn beim Umhängen lüde der Browser ihn neu. */
 export class Viewport {
-  size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, keys: new Set() }; private zoom = 1; private wasFree = false;
+  size = 'frei'; readonly stage: HTMLElement; private place: HTMLElement | null = null; private held: { tool: ViewTool | null; button: number; x: number; y: number; moved: boolean; /** Zeiger, wie ihn das Werkzeug sieht: beginnt genau am Griff und läuft mit Alt zehnmal feiner */ at: { x: number; y: number }; keys: Set<string> } = { tool: null, button: -1, x: 0, y: 0, moved: false, at: { x: 0, y: 0 }, keys: new Set() }; private zoom = 1; private wasFree = false;
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
   /** Objekt, das ein Treffer im Bild meint; setzt der Szenen-Editor */ stands: (ref: string) => string = (ref) => ref;
   constructor(private ctx: Ctx) {
@@ -58,20 +59,21 @@ export class Viewport {
   // ---- Zeiger und Tasten im Bearbeiten-Betrieb
   private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); this.fit(); this.dress(); }
   private pointer(k: Kit, e: PointerEvent): ViewPointer { return { x: e.clientX, y: e.clientY, button: e.button, buttons: e.buttons, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, ray: k.view.rayAt(e.clientX, e.clientY).clone(), ground: k.view.groundAt(e.clientX, e.clientY) }; }
+  private seen(k: Kit, p: ViewPointer): ViewPointer { const { x, y } = this.held.at; return { ...p, x, y, ray: k.view.rayAt(x, y).clone(), ground: k.view.groundAt(x, y) }; }
   private event(k: Kit, e: Event) {
     const d = this.held, v = k.view; if (e instanceof (k.window.KeyboardEvent as typeof KeyboardEvent)) { if (e.type === 'keydown') { if (d.button === 2 && /^Key[WASDQE]$/.test(e.code)) { d.keys.add(e.code); return; } if (e.key === 'Escape' && d.tool) { d.tool.cancel?.(); d.tool = null; return; } this.ctx.keys.handle(e); } else d.keys.delete(e.code); return; }
     if (e.type === 'wheel') { const w = e as WheelEvent; if (!v.free) v.takeOver(); const far = Math.max(1, Math.abs(v.pose.y) / Math.max(0.2, Math.sin(Math.max(0.2, v.pose.pitch)))); v.move(0, 0, -Math.sign(w.deltaY) * Math.min(12, far * 0.12)); return; }
     const p = this.pointer(k, e as PointerEvent);
     if (e.type === 'pointerdown') {
-      k.window.focus(); document.querySelectorAll('.ed-menu').forEach((m) => m.remove()); if (d.button >= 0) return; Object.assign(d, { button: p.button, x: p.x, y: p.y, moved: false, tool: null }); try { (e.target as Element).setPointerCapture?.((e as PointerEvent).pointerId); } catch { /* Zeiger schon fort */ }
+      k.window.focus(); document.querySelectorAll('.ed-menu').forEach((m) => m.remove()); if (d.button >= 0) return; Object.assign(d, { button: p.button, x: p.x, y: p.y, moved: false, tool: null, at: { x: p.x, y: p.y } }); try { (e.target as Element).setPointerCapture?.((e as PointerEvent).pointerId); } catch { /* Zeiger schon fort */ }
       if (p.button === 0 && !p.alt) d.tool = v.tools.find((t) => t.down(p)) ?? null; return;
     }
     if (e.type === 'pointermove') {
-      if (d.button < 0) { for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; if (!d.moved && Math.hypot(dx, dy) < 4) return; d.moved = true; if (d.tool) { d.tool.move?.(p, true); return; }
+      if (d.button < 0) { for (const t of v.tools) t.move?.(p, false); return; } const dx = p.x - d.x, dy = p.y - d.y; if (!d.moved) { if (Math.hypot(dx, dy) < 4) return; d.moved = true; if (d.tool) { d.x = p.x; d.y = p.y; return; } } if (d.tool) { const s = p.alt ? FINE : 1; d.x = p.x; d.y = p.y; d.at.x += dx * s; d.at.y += dy * s; d.tool.move?.(this.seen(k, p), true); return; }
       d.x = p.x; d.y = p.y; const pan = d.button === 1 || (d.button === 0 && p.alt && p.shift), orbit = d.button === 0 && p.alt; if (d.button === 0 && !p.alt) return; if (!v.free) v.takeOver(); if (pan) { const s = Math.max(0.004, Math.abs(v.pose.y) * 0.0016); v.move(-dx * s, dy * s, 0); } else if (orbit) { const c = this.center(k); v.orbit(c, -dx * 0.006, dy * 0.006); } else v.look(-dx * 0.0035, dy * 0.0035); return;
     }
     if (e.type === 'pointerup' || e.type === 'pointercancel') {
-      if (p.button !== d.button && e.type === 'pointerup') return; const { tool, moved, button } = d; d.button = -1; d.tool = null; d.keys.clear(); if (tool) { if (e.type === 'pointerup') tool.up?.(p); else tool.cancel?.(); return; } if (moved || e.type === 'pointercancel') return;
+      if (p.button !== d.button && e.type === 'pointerup') return; const { tool, moved, button } = d; d.button = -1; d.tool = null; d.keys.clear(); if (tool) { if (e.type === 'pointerup') tool.up?.(this.seen(k, p)); else tool.cancel?.(); return; } if (moved || e.type === 'pointercancel') return;
       const got = button === 0 || button === 2 ? v.pick(p.x, p.y) : null, hit = got && { ref: this.stands(got.ref) }, sel = this.ctx.selection; if (button === 0) { if (p.shift || p.ctrl) { if (hit) sel.toggle(hit.ref); } else sel.set(hit?.ref ?? null); } else if (button === 2) { if (hit && !sel.has(hit.ref)) sel.set(hit.ref); const r = this.ctx.game.frame.getBoundingClientRect(); this.onMenu?.({ x: r.left + p.x * this.zoom, y: r.top + p.y * this.zoom, ref: hit?.ref ?? null, ground: p.ground }); }
     }
   }
