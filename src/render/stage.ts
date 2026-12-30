@@ -15,10 +15,11 @@ import { speech, spoken } from './figures/anim/stir';
 import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
-import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, type Figure } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
+import { regainSolid } from './figures/core/solid';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
@@ -49,7 +50,7 @@ export function makeFigure(a: Actor, q: QualitySettings): Rig {
 export const FINE_PARTY = 2;
 /** Netz der Übrigen: Körper wie in der Ferne, die Hülle (nur für farbige Umrisse) gröber. Entsteht nur in der Gruppe; bis es fertig ist, vertritt es das Netz der Ferne. */
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
-function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); groupMesh.set(m, g); }
+function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); groupMesh.set(m, g); }
 
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
@@ -98,12 +99,12 @@ export class FigureStage {
       if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
     }
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
-    for (const m of done) yield* rehearse(m);
+    for (const m of done) yield* rehearse(m); for (const m of done) yield* regainSolid(m);
   }
   private bring = (g: THREE.BufferGeometry) => this.uploads.bring(g);
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
-  private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
+  private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); if (m) shelve(m); yield; } }
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }

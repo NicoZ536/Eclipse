@@ -1,5 +1,5 @@
 /** Figuren, deren Körper aus einer Modelldatei kommt (render/imported). Knochen, Haltung, Bewegungen, Waffe und angelegte Ausrüstung stammen weiter aus dem Bauplan der Figur; nennt die Datei eigene Körpermaße, passt sich das Skelett ihnen an. */
-import { Color } from 'three';
+import { Color, type BufferGeometry } from 'three';
 import type { FigureLook } from '../../contracts/sim';
 import { importedFile, type ImportedModel } from '../imported';
 import { heroTiers, importedName } from '../imported/table';
@@ -39,10 +39,19 @@ function dyed(data: ImportedModel['data'], dye: Record<string, string> | undefin
   return { ...data, looks };
 }
 
+/** Das volle Netz einer Figur noch einmal, Feld für Feld wie in `buildImported` */
+function* solidSteps(file: ImportedModel, build: () => FigureModel): Steps<BufferGeometry> {
+  const { data, make } = file, m = withoutBody(broughtBy(data), data, build), gear = m.geometry; yield;
+  if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
+  const body = yield* make.figureNear(dyed(data, m.dye), m.rig); yield; yield* bakeSteps(gear);
+  return make.joinMeshes(body, gear);
+}
+/** eigene Funktion: In `buildImported` hielte der Rahmen auch alle Zwischennetze fest */ const again = (file: ImportedModel, build: () => FigureModel) => () => solidSteps(file, build);
+const broughtBy = (data: ImportedModel['data']) => new Set((['R', 'L'] as const).filter((hand) => data.bones?.includes('wpn' + hand)));
+
 /** Baut die Figur um den Körper aus der Datei; null, wenn er nicht passt (fehlender Knochen). Dann gilt das bisherige Modell. */
 export function* buildImported(file: ImportedModel, build: () => FigureModel, detail: number, near: Omit<ThinOpts, 'hull'>, far: Omit<ThinOpts, 'hull'>): Steps<FigureModel | null> {
-  const { data, make } = file, brought = new Set((['R', 'L'] as const).filter((hand) => data.bones?.includes('wpn' + hand)));
-  const m = withoutBody(brought, data, build), gear = m.geometry;
+  const { data, make } = file, m = withoutBody(broughtBy(data), data, build), gear = m.geometry;
   yield;
   try {
     // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an
@@ -59,7 +68,7 @@ export function* buildImported(file: ImportedModel, build: () => FigureModel, de
     for (const k of COARSER) { worn = yield* thin({ ...near, body: Math.min(near.body, GEAR) * k }, hull); if (((body.mid.userData.body as number) + (worn.userData.body as number)) / 3 <= MOST) break; }
     m.geometry = make.joinMeshes(body.mid, worn); yield;
     m.far = make.joinMeshes(body.far, yield* thin(far, hull * 1.6));
-    m.solid = solid; solid.userData.unseen = true;
+    m.solid = solid; solid.userData.unseen = true; m.again = again(file, build);
     m.limits = limitsFor(near.body * (detail > 0.85 ? 0.75 : 1), far.body);
     return m;
   } catch (e) {

@@ -1,6 +1,7 @@
 import { figureOf } from '../../data/npcs/book';
 import { classKin, weaponKin } from '../../contracts/ids';
 import { releaseModel } from './core/release';
+import { dropSolid, regainSolid } from './core/solid';
 import type * as THREE from 'three';
 import { Group } from 'three';
 import { Companions, Enemies, Summons } from '../../sim/registry';
@@ -89,25 +90,27 @@ function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
   forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
-  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); for (const g of old) g?.dispose();
+  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); for (const g of old) g?.dispose();
 }
-/** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. */
-export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1): Steps<FigureModel> {
+/** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. `lean`: Ein losgelassenes volles Netz (core/solid.ts) darf fehlen, die Bühne baut es nach der Ankunft nach. */
+export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1, lean = false): Steps<FigureModel> {
   id = classKin(id); if (look && weaponKin(look.weapon) !== look.weapon) look = { ...look, weapon: weaponKin(look.weapon) };
   const l = look ?? DEFAULT_LOOK, k = `${id}|${detail}` + (id in HERO_MODELS ? `|${l.weapon}|${l.armorTier}|${l.weaponTier}|${gearKey(l)}` : '');
   for (;;) { // ein anderer Aufrufer darf dasselbe Modell zwischendurch fertigstellen
-    const m = cache.get(k); if (m) { cache.delete(k); cache.set(k, m); /* zuletzt gebraucht steht hinten */ return m; } let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
+    const m = cache.get(k); if (m) { cache.delete(k); cache.set(k, m); /* zuletzt gebraucht steht hinten */ if (!lean) yield* regainSolid(m); return m; } let g = building.get(k); if (!g) building.set(k, (g = build(k, id, l, detail)));
     let r: IteratorResult<void | 'wait', FigureModel> | null = null; try { r = g.next(); } finally { if (!r || r.done) building.delete(k); } if (r.done) return r.value; yield r.value;
   }
 }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
-export function figureModel(id: string, look: FigureLook | null, detail = 1): FigureModel { return finishSteps(figureModelSteps(id, look, detail)); }
+export function figureModel(id: string, look: FigureLook | null, detail = 1, lean = false): FigureModel { return finishSteps(figureModelSteps(id, look, detail, lean)); }
+/** Gegner für später: gerechnet, aber ohne ihr volles Netz. Bewohner behalten es, vor ihnen steht man oft gleich nach der Ankunft; Zwilling und Spiegelbild teilen sich eines. */
+export function shelve(m: FigureModel): void { if (!/^(npc_|c_|cap_twins|twin_image)/.test(m.key) && !(m.key.split('|', 1)[0]! in HERO_MODELS)) dropSolid(m); }
 /**
  * Gegner, Bosse, Beschwörungen und Bewohner anderer Gebiete von der Grafikkarte nehmen; gerechnet bleiben sie und gehen beim nächsten Besuch zur Ladezeit wieder hinüber. Sonst sammelten sich dort nach und nach
  * die Netze aller Gebiete, dazu jeder Gefangene und Schützling, dem man je begegnet ist. Helden begrenzt ihr eigener Vorrat, Begleiter gibt es nur wenige. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
  */
 export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
-  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); if (!m.worn) idle.push(k); }
+  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); shelve(m); if (!m.worn) idle.push(k); }
   for (let i = 0; i < idle.length - IDLE_MODELS; i++) cache.delete(idle[i]!);
 }
 /** Eine Modelldatei wurde ausgetauscht: Gerechnete Modelle gelten nicht mehr. Wer eines trägt, behält es, bis er neu entsteht. */
@@ -133,7 +136,7 @@ export const hasModel = (a: Actor, q: QualitySettings): boolean => { const l = a
 /** Gibt ein Heldenmodell wieder frei, das niemand mehr trägt. Es entsteht bei Bedarf neu. */
 export function forgetModel(m: FigureModel) { for (const [k, x] of cache) if (x === m) { cache.delete(k); releaseModel(m); return; } }
 export function createFigure(a: Actor, q: QualitySettings): Figure {
-  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, chief(a))); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
+  const look = a.look ?? a.setup?.look ?? null, id = figureId(a); const m = figureModel(id, look, detailFor(q, chief(a)), true); return new RiggedFigure(m, q, id.startsWith('c_') ? m.tint : look?.tint); // Begleiter behalten ihre eigene Farbfamilie
 }
 /** Vorschaufigur für Menüs. */
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
@@ -161,7 +164,7 @@ class Awaited implements Figure {
   dispose() { this.f?.dispose(); }
 }
 function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
-const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId))); };
+const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId)), true); };
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) if (figureReady(id)) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */

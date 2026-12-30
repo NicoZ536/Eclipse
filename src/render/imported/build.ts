@@ -117,6 +117,8 @@ function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: 
   return g;
 }
 
+/** Nur das nahe Netz, Feld für Feld dasselbe wie aus `figureStages` */
+export function* figureNear(d: MeshData, rig: Rig): Steps<THREE.BufferGeometry> { const a = dress(d, rig); yield; return yield* stageMesh(d, a, 0, 1, {}); }
 export interface FigureStages { near: THREE.BufferGeometry; mid: THREE.BufferGeometry; far: THREE.BufferGeometry }
 /** Alle drei Netze einer Figur an ihrem Skelett. Wirft, wenn der Figur ein Knochen fehlt. */
 export function* figureStages(d: MeshData, rig: Rig, mid: Pick<ThinOpts, 'swell' | 'bare'>, far: Pick<ThinOpts, 'swell' | 'bare'>): Steps<FigureStages> {
