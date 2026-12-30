@@ -40,7 +40,7 @@ reg(Classes,
 for (const id of ['shade', 'arcanist'] as const) {
   const c = Classes.get(id), { base: b, perLevel: up, desc } = c;
   Object.defineProperties(c, {
-    base: { enumerable: true, get: () => ({ ...b, lifesteal: pace()[id].lifesteal }) }, perLevel: { enumerable: true, get: () => ({ ...up, maxHp: pace()[id].hp }) },
+    base: { enumerable: true, configurable: true, get: () => ({ ...b, lifesteal: pace()[id].lifesteal }) }, perLevel: { enumerable: true, configurable: true, get: () => ({ ...up, maxHp: pace()[id].hp }) },
     desc: { enumerable: true, get: () => `${desc.slice(0, -1)}${pace()[id].note}.` },
   });
 }
