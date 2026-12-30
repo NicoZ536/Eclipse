@@ -140,6 +140,7 @@ export interface StirNote { /** Name des Modells, etwa guardian, lost, npc_talla
 export interface RenderApi {
   /** Meldet jede beginnende Geste */ onStir?(fn: (note: StirNote) => void): void;
   setLevel(map: LevelMap | null): void;
+  /** Gleich entsteht dieser Ort: Dateien, die er sicher braucht, schon holen, während die Karte noch rechnet */ expect?(region: RegionId): void;
   /** Vor dem Aufbau: nachgeladene Programmteile abwarten (render/world.ts) */ prepare?(): Generator<void | 'wait', void, void>;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap, /** Wer gleich zu sehen ist, dessen Figur entsteht mit */ s?: GameSession): Generator<void | 'wait', void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
@@ -188,6 +189,7 @@ export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSe
   | 'ui_forge_full' | 'ui_forge_rare' | 'ui_forge_epic' | 'ui_forge_legend' | 'ui_forge_melt' | 'ui_pot_in' | 'ui_pot_out' | 'ui_map_zoom' | 'ui_map_slip' | 'ui_travel'
   | 'ui_invite' | 'ui_message' | 'ui_quick' | 'ui_friend' | 'ui_goal' | 'ui_chapter', /** 0..1, hebt die Tonhöhe: Stellung eines Reglers, Punkt einer Reihe */ value?: number): void; applySettings(s: SettingsSave): void;
   /** Oberfläche über dem Spiel: `dim` legt Welt und Musik zurück, `rests` heißt, die Welt steht still. */ focus?(dim: 'window' | 'pause' | null, rests: boolean): void;
+  /** Eine Welt lädt: Die laufende Musik holt so lange nur ihren nötigen Vorrat, der Rest der Leitung gehört der Welt */ lend?(on: boolean): void;
   /** Das nächste Gebiet steht fest: Sein erster Kampf lädt ab jetzt zuerst. */ prepare?(region: RegionId): void;
   /** Begrüßung ohne Gespräch: ein kurzer Laut von `who` in der Stimmung der Zeile. */ greet?(who: string, tone: Tone, text: string): void;
   /** Tonspur für Filmszenen */ film?(): FilmTone;

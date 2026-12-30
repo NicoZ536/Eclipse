@@ -22,7 +22,7 @@ import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
-import { figureReady, packOf, packsFor, fetchFigures } from './figures/packs';
+import { figureReady, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
 import { Guests } from './guests';
 import { Uploads } from './warm';
 import { EARLY_FOES } from '../sim/world/early';
@@ -99,6 +99,7 @@ export class FigureStage {
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
     for (const m of done) yield* rehearse(m);
   }
+  private bring = (g: THREE.BufferGeometry) => this.uploads.bring(g);
   private *group(m: FigureModel, hero: boolean, show = true): Steps { if (groupMesh.has(m)) return; yield* groupSteps(m, hero); if (show) this.uploads.add(groupMesh.get(m)!); }
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
   private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); yield; } }
@@ -106,6 +107,7 @@ export class FigureStage {
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
   /** Stufe, für die das geschah */ private folk = '';
+  /** Gleich geht es in die Zuflucht */ expect() { fetchFigures([...HUB_FOLK, 'training_dummy']); }
   /** Solange nicht gezeichnet wird, wartet das Hochladen */ hold(on: boolean) { this.uploads.held = on; }
   /** Es wird gerade etwas gebaut oder wartet darauf */ get building() { return !!this.urgent || !!this.queue || this.wanted.size > 0; }
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
@@ -148,7 +150,7 @@ export class FigureStage {
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
     for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
-    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) { draftFigures([id], q); yield; } }
+    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) if (packIn(id)) { draftFigures([id], q); yield; } /* wessen Paket fehlt, den holt `forecast` nach der Ankunft */ }
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {
@@ -198,7 +200,7 @@ export class FigureStage {
       if (a === view) u.uHero.value.set(x, 0, z); else if (a.id === this.mateId) { mate = true; u.uHero2.value.set(x, 0, z); }
     }
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); if (figs.size !== seen /* nicht actors.length: Wessen Paket noch lädt, hat keine Figur, und ein Verschwundener bliebe stehen */) for (const [id, f] of figs) if (f.seenAt !== frame) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); this.looks.delete(id); }
-    buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
+    buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK, this.bring); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return; const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size || (this.queue && !this.spare)) return this.run(this.urgent && this.easy ? SPARE : SLICE);
     if (!rest) return; const goal = s.reach?.[0]; if (this.queue && this.ahead && goal && goal !== this.ahead && !this.scouted.has(goal)) { this.scouted.delete(this.ahead); this.queue = null; } // am Portal gewählt: dieses Gebiet zuerst, Angefangenes geht später weiter
     if (this.queue) return this.run(SPARE); this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
   }

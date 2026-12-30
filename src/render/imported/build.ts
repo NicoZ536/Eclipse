@@ -48,9 +48,11 @@ function dress(d: MeshData, rig: Rig): Dressed {
   return { position, color, hatch, mat, skinIndex };
 }
 
+/** Gemeinsame Orte je Datei: Jede Stufe braucht sie, bis zu fünfmal */ const homes = new WeakMap<MeshData, Uint32Array>();
+const homeOf = (d: MeshData): Uint32Array => { let h = homes.get(d); if (!h) homes.set(d, (h = sharedPlaces(d.position, d.place))); return h; };
 /** Über alle Punkte eines Orts gemittelte Richtung nach außen, aus den Flächen der Liste */
 function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
-  const out = new Float32Array(d.places * 3), P = a.position, cap = (v: number) => !!d.looks[d.look[v]!]!.cap, home = d.cuts ? sharedPlaces(d.position, d.place) : d.place;
+  const out = new Float32Array(d.places * 3), P = a.position, cap = (v: number) => !!d.looks[d.look[v]!]!.cap, home = d.cuts ? homeOf(d) : d.place;
   // Am Rand einer Kappe zählt nur die Haut: Der Umriss läuft dann über den Schnitt hinweg
   let rim: Uint8Array | null = null; if (d.cuts) { const skin = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (!cap(v)) skin[home[v]!] = 1; rim = Uint8Array.from({ length: d.n }, (_, v) => skin[home[v]!]!); }
   for (let t = 0; t < list.length; t += 3) {
@@ -67,7 +69,7 @@ function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
 
 /** Zerlegte Figuren: Punkte am Schnitt und auf den Kappen */
 function atCut(d: MeshData): Uint8Array {
-  const home = sharedPlaces(d.position, d.place), both = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) both[home[v]!] = 1;
+  const home = homeOf(d), both = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) both[home[v]!] = 1;
   return Uint8Array.from({ length: d.n }, (_, v) => (both[home[v]!] || d.looks[d.look[v]!]!.cap ? 1 : 0));
 }
 
@@ -75,7 +77,7 @@ function atCut(d: MeshData): Uint8Array {
 const swelling = (radius: number) => Math.min(1.5, Math.max(0.35, 1.7 - radius / 0.05));
 
 /** Ein Netz mit Körper und Tuschehülle. `swell` und `bare` wie in ThinOpts. */
-function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: Pick<ThinOpts, 'swell' | 'bare'>): THREE.BufferGeometry {
+function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: Pick<ThinOpts, 'swell' | 'bare'>): Steps<THREE.BufferGeometry> {
   const body = d.lists[level], inner = d.lining?.[level] ?? [], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
   // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt. Innenseiten zählen zum Körper, aber weder für die Richtung nach außen noch für die Hülle.
   const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
@@ -90,7 +92,7 @@ function stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: P
     for (const v of tri) { const s = d.place[v]!; if (shell[s]! < 0) { shell[s] = source.length; source.push(v); } index.push(shell[s]!); }
   }
   const n = source.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
-  const out = outward(body, d, a), hullOut = hullLevel === level ? out : outward(hull, d, a);
+  yield; const out = outward(body, d, a); yield; const hullOut = hullLevel === level ? out : outward(hull, d, a); yield;
   for (let i = 0; i < n; i++) {
     const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
     for (let k = 0; k < 3; k++) {
@@ -113,10 +115,10 @@ export interface FigureStages { near: THREE.BufferGeometry; mid: THREE.BufferGeo
 export function* figureStages(d: MeshData, rig: Rig, mid: Pick<ThinOpts, 'swell' | 'bare'>, far: Pick<ThinOpts, 'swell' | 'bare'>): Steps<FigureStages> {
   if (d.kind !== 'figure') throw new Error('Modelldatei: keine Figur');
   const a = dress(d, rig); yield;
-  const nearMesh = stageMesh(d, a, 0, 1, {}); yield;
+  const nearMesh = yield* stageMesh(d, a, 0, 1, {}); yield;
   // Hülle der Spielansicht aus demselben Netz: Das ferne spannt sich quer über Beinbeugen und Geweihe und stünde dort schwarz hervor. Gezeichnet wird sie nur bei farbigem Umriss.
-  const midMesh = stageMesh(d, a, 1, 1, mid); yield;
-  return { near: nearMesh, mid: midMesh, far: stageMesh(d, a, 2, 2, far) };
+  const midMesh = yield* stageMesh(d, a, 1, 1, mid); yield;
+  return { near: nearMesh, mid: midMesh, far: yield* stageMesh(d, a, 2, 2, far) };
 }
 
 /** Hängt an den Körper, was das Spiel selbst zeichnet (Waffe, Ausrüstung): Körper, Körper, Hülle, Hülle in einem Netz, also weiter ein Zeichenaufruf. */
