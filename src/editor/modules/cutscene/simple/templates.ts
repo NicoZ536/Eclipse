@@ -94,7 +94,7 @@ export function compose(o: Order): Made {
   const set = new Set(o), { place } = o, cast = o.cast.slice(0, MOST), w = place.wide; const speak = (s: Star, framing: 'half' | 'near' | 'face', drive: ShotPlan['drive'], text: string, tone?: Tone, dur = 2.4) => { const x = set.shot(s, { framing, side: open(s, set.t), drive, amount: 0.5 }, dur, [says(s, text, tone)]); meow(set, s, x.said[0]!); return x; };
   if (!cast.length) { set.shot(null, { framing: 'wide', side: 'front', drive: 'in', amount: 0.6 }, 6); return set.finish([], null); }
   switch (o.template) {
-    case 'empty': { const s = circle(set, cast); set.shot(null, { framing: 'full', side: 'front', drive: 'in', amount: 0.5 }, 6); return set.finish(s, null); }
+    case 'empty': { const s = circle(set, cast); set.shot(null, { framing: 'full', side: 'front', drive: 'in', amount: 0.5 }, 5); return set.finish(s, null); }
 
     case 'talk': {
       const s = circle(set, cast), [a, b, c, d] = s as [Star, Star?, Star?, Star?]; set.shot(null, { framing: 'wide', side: 'front', drive: 'in', amount: 0.8 }, 3.2);
