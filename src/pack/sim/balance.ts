@@ -20,6 +20,7 @@ export interface BalanceTable { id: string; title: string; hint: string; rows():
 /** Stärke von Talenten und Segen: Ihre Werte stecken in einer Funktion je Rang. Der Faktor vervielfacht, was sie liefert. */ export const POWER = 'effektstaerke';
 
 const CLASS: Record<string, string> = { guardian: 'Wächter', shade: 'Schattenläufer', arcanist: 'Arkanist', soulcaller: 'Seelenrufer' }, GRADE: Record<string, string> = { wanderer: 'Wanderer', veteran: 'Veteran', nightmare: 'Albtraum', eclipse: 'Eclipse' };
+const ROLE: Record<string, string> = { swarm: 'Schar', skirmisher: 'Plänkler', tank: 'Schildträger', ranged: 'Fernkampf', support: 'Helfer', drainer: 'Zehrer', bruiser: 'Brocken', boss: 'Boss', dummy: 'Übung' }, RARE: Record<string, string> = { common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär', mythic: 'Mythisch' };
 const SLOT: Record<string, string> = { light: 'Leichter Angriff', heavy: 'Schwerer Angriff', active: 'Fähigkeit', ultimate: 'Ultimative', enemy: 'Gegner', companion: 'Begleiter', special: 'Gegenstand' };
 const CHESTS: Record<string, string> = { normal: 'Gewöhnlicher Gegner', elite: 'Elite', boss: 'Boss', chest1: 'Einfache Truhe', chest2: 'Gute Truhe', chest3: 'Seltene Truhe', chest4: 'Bosstruhe' };
 
@@ -27,15 +28,16 @@ const CHESTS: Record<string, string> = { normal: 'Gewöhnlicher Gegner', elite: 
 export function balanceTables(r: typeof registry): BalanceTable[] {
   const place = (id: string) => r.Regions.find(id)?.name ?? ({ doors: 'Vereiste Türen' } as Record<string, string>)[id] ?? id;
   const of = <T extends { id: string; name: string }>(l: readonly T[], note: (d: T) => string | undefined): BalanceRow[] => l.map((d) => ({ id: d.id, name: d.name, note: note(d), root: d })), record = (o: object, name: (id: string) => string): BalanceRow[] => Object.entries(o).filter(([, v]) => typeof v === 'object' && v !== null).map(([id, root]) => ({ id, name: name(id), root: root as object }));
+  /** Leichte Angriffe heißen nach ihrer Waffe und der Stelle in der Schlagfolge */ const blows = new Map<string, string>(); for (const c of r.Classes.all()) for (const w of c.weapons) { let id: string | undefined = w.light; for (let n = 1; id && n < 9 && !blows.has(id); n++) { blows.set(id, `${w.name}, Schlag ${n}`); id = r.Abilities.find(id)?.next; } }
   const boss = (d: { boss?: unknown; midboss?: unknown }) => !!(d.boss || d.midboss);
   return [
     { id: 'Classes', title: 'Klassen', hint: 'Grundwerte, Zuwachs je Stufe und Attribute der vier Klassen', rows: () => of(r.Classes.all(), (d) => d.role).map((x) => ({ ...x, name: x.name.replace(/^(Der|Die|Das) /, '') })) },
-    { id: 'Abilities', title: 'Fähigkeiten', hint: 'Schaden, Abklingzeit, Kosten, Tempo und Reichweite jeder Fähigkeit, auch die der Gegner. Schaden ist ein Faktor auf die Kraft.', rows: () => of(r.Abilities.all(), (d) => `${d.classId ? `${CLASS[d.classId]} · ` : ''}${d.slot === 'light' ? d.id : SLOT[d.slot]}`) },
-    { id: 'Enemies', title: 'Gegner', hint: 'Grundwerte auf Stufe 1. Stufe, Schwierigkeit und Gruppengröße kommen dazu.', rows: () => of(r.Enemies.all().filter((d) => !boss(d)), (d) => d.role) },
+    { id: 'Abilities', title: 'Fähigkeiten', hint: 'Schaden, Abklingzeit, Kosten, Tempo und Reichweite jeder Fähigkeit, auch die der Gegner. Schaden ist ein Faktor auf die Kraft.', rows: () => of(r.Abilities.all(), (d) => `${d.classId ? `${CLASS[d.classId]} · ` : ''}${d.slot === 'light' ? blows.get(d.id) ?? 'Leichter Angriff' : SLOT[d.slot]}`) },
+    { id: 'Enemies', title: 'Gegner', hint: 'Grundwerte auf Stufe 1. Stufe, Schwierigkeit und Gruppengröße kommen dazu.', rows: () => of(r.Enemies.all().filter((d) => !boss(d)), (d) => ROLE[d.role]) },
     { id: 'Bosses', title: 'Bosse', hint: 'Bosse und Zwischengegner, Grundwerte auf Stufe 1', rows: () => of(r.Enemies.all().filter(boss), (d) => d.boss?.title ?? d.midboss?.title) },
     { id: 'Companions', title: 'Begleiter', hint: 'Werte auf Stufe 1. Je Stufe kommen 13 % Leben, Kraft und Rüstung dazu.', rows: () => of(r.Companions.all(), (d) => d.role) },
     { id: 'Summons', title: 'Beschworene', hint: 'Kraft ist ein Anteil an der Kraft des Beschwörers.', rows: () => of(r.Summons.all(), () => undefined) },
-    { id: 'Boons', title: 'Segen', hint: 'Effektstärke vervielfacht die Wirkung auf jedem Rang. Der Beschreibungstext im Spiel nennt weiter die ursprüngliche Zahl.', rows: () => of(r.Boons.all(), (d) => d.rarity) },
+    { id: 'Boons', title: 'Segen', hint: 'Effektstärke vervielfacht die Wirkung auf jedem Rang. Der Beschreibungstext im Spiel nennt weiter die ursprüngliche Zahl.', rows: () => of(r.Boons.all(), (d) => RARE[d.rarity]) },
     { id: 'Talents', title: 'Talente', hint: 'Effektstärke vervielfacht die Wirkung auf jedem Rang. Der Beschreibungstext im Spiel nennt weiter die ursprüngliche Zahl.', rows: () => of(r.Talents.all(), (d) => CLASS[d.classId]) },
     { id: 'Synergies', title: 'Synergien', hint: 'Sperrzeit je Ziel', rows: () => of(r.Synergies.all(), () => undefined) },
     { id: 'Statuses', title: 'Zustände', hint: 'Stapel und Takt', rows: () => of(r.Statuses.all(), (d) => (d.good ? 'gut' : 'schlecht')) },
@@ -46,7 +48,7 @@ export function balanceTables(r: typeof registry): BalanceTable[] {
     { id: 'Party', title: 'Gruppengröße', hint: 'Skalierung nach der Zahl der Spieler', rows: () => record(PARTY, (id) => (id === '1' ? 'Allein' : `${id} Spieler`)) },
     { id: 'Loot', title: 'Beute', hint: 'Was fällt: Spannen von–bis und Wahrscheinlichkeiten (0 bis 1)', rows: () => record(TABLES, (id) => CHESTS[id] ?? id) },
     { id: 'Luck', title: 'Fundglück', hint: 'Zuschlag auf das Glück je Schwierigkeitsgrad', rows: () => [{ id: 'luck', name: 'Fundglück je Grad', root: DIFFICULTY_LUCK }] },
-    { id: 'Rarity', title: 'Seltenheit', hint: 'Stärke und Zahl der Eigenschaften je Seltenheit', rows: () => record(RARITY_DEF, (id) => ({ common: 'Gewöhnlich', uncommon: 'Ungewöhnlich', rare: 'Selten', epic: 'Episch', legendary: 'Legendär', mythic: 'Mythisch' })[id] ?? id) },
+    { id: 'Rarity', title: 'Seltenheit', hint: 'Stärke und Zahl der Eigenschaften je Seltenheit', rows: () => record(RARITY_DEF, (id) => RARE[id] ?? id) },
     { id: 'Affixes', title: 'Eigenschaften', hint: 'Werte auf Gegenständen: Grundwert und Zuwachs je Gegenstandsstufe', rows: () => AFFIXES.map((a) => ({ id: a.stat, name: a.label, note: a.format === 'percent' ? 'Anteil' : 'Zahl', root: a })) },
     { id: 'Traits', title: 'Prägungen', hint: 'Mittlerer Wert je Stufe der Seltenheit', rows: () => TRAITS.map((t) => ({ id: t.id, name: (t as { name?: string }).name ?? t.id, root: t })) },
     { id: 'Specials', title: 'Besondere Gegenstände', hint: 'Freischaltstufe und Kosten', rows: () => of(SPECIALS, () => undefined) },

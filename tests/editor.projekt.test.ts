@@ -13,12 +13,32 @@ import { TEMPLATES } from '../src/editor/modules/scripting/templates';
 import { items, take, valueAt } from '../src/editor/modules/settings/changes';
 import { score } from '../src/editor/shell/palette';
 import { MANIFEST } from '../src/audio/manifest';
+import { Commands, type Command } from '../src/editor/core/commands';
+import { Keys } from '../src/editor/core/keys';
+import { checkForeign, checkProject } from '../src/pack/scripting/links';
 import { NODES, fits } from '../src/pack/scripting/nodes';
 import { checkScript } from '../src/pack/shape/scripts';
 import { shape as balance } from '../src/pack/shape/balance';
 import { shape as settings } from '../src/pack/shape/settings';
 import { checkLinks } from '../src/pack/sim/scripts';
 import * as registry from '../src/sim/registry';
+
+describe('Tastenkürzel', () => {
+  const keys = (...l: Partial<Command>[]) => { const c = new Commands(); c.add(...l.map((x, i): Command => ({ id: `a.b${i}`, title: `B${i}`, group: 'x', run() {}, ...x }))); return new Keys(c, () => {}); }, when = () => true;
+  it('meldet nur, was wirklich nie an die Reihe kommt oder der Benutzer doppelt vergeben hat', () => {
+    expect(keys({ key: 'K', when }, { key: 'K', when }, { key: 'K' }).clashes()).toEqual([]); expect(keys({ key: 'K', when }, { key: 'K' }).shared()).toEqual([['a.b0', 'a.b1']]);
+    expect(keys({ key: 'K' }, { key: 'K', when }).clashes()).toEqual([['a.b0', 'a.b1']]); /* gilt auch im Spiel, der andere nicht */ expect(keys({ key: 'K' }, { key: 'K', when, always: true }).clashes()).toEqual([]);
+    const k = keys({ key: 'F6', when }, { key: 'F7', when }); expect(k.clashes()).toEqual([]); k.custom = { 'a.b0': 'F7' }; expect(k.clashes()).toEqual([['a.b0', 'a.b1']]); expect(k.shared()).toEqual([]);
+  });
+});
+
+describe('Verweise zwischen Abschnitten', () => {
+  const s = checkScript({ id: 's', name: 'Gruß', nodes: [{ id: 'a', type: 'anim', x: 0, y: 0, values: { clip: 'own:wink' } }, { id: 'f', type: 'film', x: 0, y: 0, values: { film: 'x_1' } }, { id: 'z', type: 'enter', x: 0, y: 0, values: { zone: 'scene:made:t1' } }, { id: 'k', type: 'sound', x: 0, y: 0, values: { name: 'gibt_es_nicht' } }], wires: [] });
+  it('eigene Animation, eigener Film, Bereich der Szene und Klang müssen da sein', () => {
+    expect(checkForeign(s, {}).map((f) => f.node)).toEqual(['a', 'f', 'z', 'k']); const all = { clips: { clips: { wink: {} } }, cutscenes: { films: { x_1: {} } }, scene: { scenes: { woods: { made: { t1: {} } } } }, scripts: { scripts: [s] } };
+    expect(checkForeign(s, all).map((f) => f.node)).toEqual(['k']); expect(checkProject(all)[0]).toEqual({ level: 'error', text: '„Gruß“: Klang abspielen, Klang: „gibt_es_nicht“ gibt es nicht.' }); expect(checkProject({ scripts: null, clips: 3 })).toEqual([]);
+  });
+});
 
 describe('Änderungen und Vergleich', () => {
   const a = { scripts: [{ id: 'x', name: 'Tür', n: 1 }, { id: 'y', name: 'Falle', n: 2 }], values: { p: 1, q: 2 }, start: null }, b = { scripts: [{ id: 'y', name: 'Falle', n: 3 }, { id: 'z', name: 'Neu', n: 0 }], values: { p: 1, r: 4 }, start: { region: 'woods' } };
@@ -31,6 +51,7 @@ describe('Änderungen und Vergleich', () => {
   it('nimmt Werte des Balancings einzeln zurück', () => { const now = { values: { 'Enemies/lost/hp': 5, 'Enemies/lost/xp': 1 } }, l = items(balance.empty(), now); expect(l).toHaveLength(2); expect(take(structuredClone(now), balance.empty(), l[0]!.way)).toEqual({ values: { 'Enemies/lost/xp': 1 } }); });
 });
 describe('Projekt', () => {
+  it('ein beschädigter Abschnitt fremder Dateien bleibt weg, die übrigen kommen durch', () => { const p = make(), r = p.sift({ balance: { values: { 'Enemies/lost/hp': 'viel' } }, settings: { start: null }, fremd: { a: 1 } }); expect(Object.keys(r.sections)).toEqual(['settings', 'fremd']); expect(r.faults).toHaveLength(1); expect(r.faults[0]).toMatch(/^Abschnitt „/); expect(() => p.use({ format: 1, sections: { balance: 3 } })).toThrow(/Abschnitt/); });
   const make = () => { const p = new Project(new Docs(memoryShelf(), null), new History()); p.section(settings); p.section(balance); return p; };
   it('beginnt mit dem eingespielten Inhalt und sichert vor jedem Ersetzen', () => { const p = make(), seen: unknown[] = []; p.baseline = () => ({ balance: { values: { 'Enemies/lost/hp': 9 } } }); p.replacing.add(() => seen.push(p.toJSON().sections)); p.edit('settings', 'x', (d) => { (d as { start: unknown }).start = { region: 'woods', difficulty: 'veteran' }; }); p.create('Neu'); expect(seen[0]).toMatchObject({ settings: { start: { region: 'woods' } } }); expect(p.raw('balance')).toEqual({ values: { 'Enemies/lost/hp': 9 } }); expect(p.dirty).toBe(false); });
   it('prüft die Startszene', () => { expect(settings.check(settings.empty())).toEqual({ start: null }); expect(() => settings.check({ start: { region: 5 } })).toThrow(); });
