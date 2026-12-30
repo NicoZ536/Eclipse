@@ -21,6 +21,10 @@ describe('Tastenkürzel', () => {
     const c = new Commands(), move = cmd('a.move', { key: 'W' }), load = cmd('a.load', { key: '1' }), keys = new Keys(c, () => {}); c.add(move, load); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
     press(keys, 'w', { target: field(false) }); expect(move.run).not.toHaveBeenCalled(); press(keys, 'w', { target: field(true) }); expect(move.run).toHaveBeenCalledTimes(1); press(keys, '1', { code: 'Digit1', target: field(true) }); expect(load.run).not.toHaveBeenCalled();
   });
+  it('nach Enter nimmt Strg+Z die Änderung zurück, beim Tippen gehört es dem Text', () => {
+    const c = new Commands(); let n = 0; c.add({ id: 'e.undo', title: 'x', group: 'x', key: 'Ctrl+Z', always: true, run: () => { n++; } }); const keys = new Keys(c, () => {}), press = (done: boolean) => { const target = { closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }; return keys.handle({ key: 'z', code: 'KeyZ', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false, target, preventDefault() {}, stopPropagation() {} } as unknown as KeyboardEvent); };
+    press(false); expect(n).toBe(0); press(true); expect(n).toBe(1);
+  });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
   it('Keine zwei Befehle teilen sich eine Taste, über alle Module; nur `local` darf es', () => {
     const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])), by = new Map<string, string[]>(); let n = 0;
