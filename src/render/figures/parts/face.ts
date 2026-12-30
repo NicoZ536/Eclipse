@@ -43,7 +43,8 @@ export function headShape(s: Sculpt, o: HeadOpt = {}) {
 /** Formangaben für Bart, Linien und Punkte auf der Gesichtsfläche (Nase ist ein eigenes Teil). */
 export const shapeOf = (o: FaceOpt): HeadOpt => ({ jaw: o.jaw ?? 1, cheek: o.cheek ?? 1, browRidge: o.browRidge ?? 1, gaunt: o.gaunt ?? 0, long: o.long ?? 1, nose: 0.25 });
 /** Hautton mit kleiner Eigenhelle: Punktierung bleibt Stichelschatten und wird nicht zu Flecken. Leuchtende Farben werden nicht aufgehellt, darum hier vorab. */
-const flesh = (o: FaceOpt, c: string, own = 0.42): Paint => ({ c: o.raw ? c : '#' + washColor(c).getHexString(), noise: 0.05, stipple: true, ao: false, glow: own });
+/** Hautton samt der Tönung, die auch der Schädel bekommt */
+export const flesh = (o: FaceOpt, c: string, own = 0.42): Paint => ({ c: o.raw ? c : '#' + washColor(c).getHexString(), noise: 0.05, stipple: true, ao: false, glow: own });
 export const facePaint = (o: FaceOpt): Paint => flesh(o, o.tone);
 /** Haut an Armen und Händen: weniger Eigenhelle, Muskeln bleiben sichtbar */
 export const limbPaint = (o: FaceOpt, c = o.tone): Paint => flesh(o, c, 0.3);

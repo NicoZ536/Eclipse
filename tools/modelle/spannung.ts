@@ -117,7 +117,9 @@ export function relax(file: Uint8Array, rig: ArrayLike<number>, poses: readonly 
     const now = capped(W, n, m); gain = stretch(net, now, m, poses); const strain = strainOf(net, gain); if (strain.sum < low.sum) { low = strain; best = now; }
   }
   let changed = 0; for (let i = 0; i < n; i++) { let by = 0; for (let k = 0; k < m; k++) by += Math.abs(best[i * m + k]! - W0[i * m + k]!); if (by > 0.1) changed++; }
-  return { file: withWeights(file, d, (o) => { const i = net.node[o]!; return best.subarray(i * m, i * m + m); }), before, after: low, changed: changed / n };
+  // Gezeichnete Gesichtszüge behalten ihre Anteile je Ort: Das verschweißte Netz mittelt Ober- und Unterlippe, wo sie sich berühren, und der sprechende Mund risse auf
+  const face = d.bones!.map((b) => /^x_(lid|gaze|squint|mouth|jaw|teeth|brow)/.test(b)), own = new Map<number, Float32Array>(); for (let v = 0; v < d.n; v++) { const o = d.place[v]!; if (own.has(o) || ![0, 1, 2, 3].some((j) => face[d.skinIndex[v * 4 + j]!] && d.skinWeight[v * 4 + j]! > 0)) continue; const w = new Float32Array(m); for (let j = 0; j < 4; j++) w[d.skinIndex[v * 4 + j]!]! += d.skinWeight[v * 4 + j]!; own.set(o, w); }
+  return { file: withWeights(file, d, (o) => { const kept = own.get(o); if (kept) return kept; const i = net.node[o]!; return best.subarray(i * m, i * m + m); }), before, after: low, changed: changed / n };
 }
 
 /** Tauscht in einer Datei nur das Feld der Gewichte */

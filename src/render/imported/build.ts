@@ -10,6 +10,7 @@ import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
 import { packMove, rise, swing, type Move } from '../core/move';
 import { THICK_STEP, sharedPlaces, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
+import { lidSkin } from './lids';
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -22,7 +23,7 @@ const byte = (x: number) => Math.round(Math.min(1, Math.max(0, x)) * 255);
 
 /** Felder aller Punkte, aus denen die Netzstufen schöpfen */
 interface Dressed {
-  position: Float32Array; color: Float32Array; hatch: Float32Array; mat: Uint8Array; skinIndex: Uint8Array;
+  position: Float32Array; normal: Float32Array; color: Float32Array; hatch: Float32Array; mat: Uint8Array; skinIndex: Uint8Array;
 }
 
 /** Rückt das Netz an die Ruhelage des jetzigen Skeletts und färbt es ein. */
@@ -45,7 +46,13 @@ function dress(d: MeshData, rig: Rig): Dressed {
     hatch[i * 3] = d.hatch[i * 2]!; hatch[i * 3 + 1] = d.hatch[i * 2 + 1]!; hatch[i * 3 + 2] = (look.angle ?? 1.36) + (look.stipple ? STIPPLE : 0) + (look.lining ? INSIDE : 0);
     mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]! * (look.lining ? LINING : 1); mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
   }
-  return { position, color, hatch, mat, skinIndex };
+  if (d.lidWay) rig.lidWay = d.lidWay;
+  let normal = d.normal; const lid = lidSkin(d, rig.body.head);
+  if (lid) {
+    normal = Float32Array.from(normal);
+    lid.points.forEach((v, i) => { color.set(lid.color.subarray(i * 3, i * 3 + 3), v * 3); normal.set(lid.normal.subarray(i * 3, i * 3 + 3), v * 3); hatch.set(lid.hatch.subarray(i * 2, i * 2 + 2), v * 3); hatch[v * 3 + 2] = lid.angle + (lid.stipple ? STIPPLE : 0); mat[v * 4 + 1] = lid.shade[i]!; });
+  }
+  return { position, normal, color, hatch, mat, skinIndex };
 }
 
 /** Gemeinsame Orte je Datei: Jede Stufe braucht sie, bis zu fünfmal */ const homes = new WeakMap<MeshData, Uint32Array>();
@@ -97,7 +104,7 @@ function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: 
     const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
     for (let k = 0; k < 3; k++) {
       position[i * 3 + k] = a.position[v * 3 + k]! + dir[s + k]! * push;
-      normal[i * 3 + k] = isHull ? dir[s + k]! : d.normal[v * 3 + k]!;
+      normal[i * 3 + k] = isHull ? dir[s + k]! : a.normal[v * 3 + k]!;
       color[i * 3 + k] = a.color[v * 3 + k]!; hatch[i * 3 + k] = a.hatch[v * 3 + k]!;
     }
     if (isHull) hatch[i * 3 + 2] = HULL;

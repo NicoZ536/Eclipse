@@ -53,9 +53,9 @@ export const ysolde: Builder = (_l, detail) => {
   s.keep(() => {
     person(s, FACE); hairShell(s, FACE, grey, { line: (a) => lerp(0.84, 0.42, Math.min(1, a / 1.4) ** 1.7) - 0.24 * Math.max(0, a - 1.6), grow: 0.05, n: 13, rib: 0.016, nu: 28, nv: 7 });
   });
-  const bun: V3 = [0, c[1] + H * 1.03, c[2] - H * 0.26];
+  const bun: V3 = [0, c[1] + H * 0.985, c[2] - H * 0.25]; // sitzt auf dem Haar auf
   s.keep(() => {
-    s.at(bun, [-0.55, 0, 0], 1.3, () => { s.ball([0, 0.026, 0], [0.066, 0.052, 0.062], grey, { skin: 'head', seg: 11, rows: 6 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; s.horn([[Math.sin(a) * 0.066, -0.006, Math.cos(a) * 0.063], [Math.sin(a + 0.7) * 0.07, 0.04, Math.cos(a + 0.7) * 0.066], [Math.sin(a + 1.6) * 0.02, 0.084, Math.cos(a + 1.6) * 0.02]], 0.026, i % 2 ? grey : { ...grey, c: '#f3eee1' }, { skin: 'head', seg: 5, steps: 4, flat: 0.8, taper: 3, noOcc: true }); } hoop(s, [0, -0.012, 0], 0.064, 0.013, grey, 'head', { rot: [PI / 2, 0, 0], n: 10 }); });
+    s.at(bun, [-0.55, 0, 0], 1.3, () => { s.ball([0, 0.026, 0], [0.066, 0.052, 0.062], grey, { skin: 'head', seg: 11, rows: 6 }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 2 * PI; s.horn([[Math.sin(a) * 0.066, -0.006, Math.cos(a) * 0.063], [Math.sin(a + 0.7) * 0.07, 0.04, Math.cos(a + 0.7) * 0.066], [Math.sin(a + 1.6) * 0.02, 0.084, Math.cos(a + 1.6) * 0.02]], 0.026, i % 2 ? grey : { ...grey, c: '#f3eee1' }, { skin: 'head', seg: 5, steps: 4, flat: 0.8, taper: 3, noOcc: true }); } hoop(s, [0, -0.02, 0], 0.05, 0.017, grey, 'head', { rot: [PI / 2, 0, 0], n: 12, seg: 6 }); });
     tress(s, FACE, grey, [[0.9, 0.7, 0.05], [1.05, 0.5, 0.075], [1.0, 0.28, 0.08], [1.1, 0.12, 0.06]], 0.045); tress(s, FACE, grey, [[-0.85, 0.74, 0.05], [-1.1, 0.52, 0.08], [-1.0, 0.36, 0.09]], 0.04);
   });
   s.keep(() => {

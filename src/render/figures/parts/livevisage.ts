@@ -5,7 +5,7 @@
  */
 import type { V3 } from '../core/rig';
 import type { Paint, Sculpt, Skin } from '../core/sculpt';
-import { blend, headShape, INK, shapeOf, visage, type FaceOpt } from './face';
+import { blend, flesh as skinTone, headShape, INK, shapeOf, visage, type FaceOpt } from './face';
 import { faceBones } from './fineface';
 
 export interface LiveEye {
@@ -35,7 +35,7 @@ export function livingVisage(s: Sculpt, o: FaceOpt, eye: LiveEye, m: LiveMouth) 
     for (let r = 0; r <= rows; r++) cols.forEach((u, i) => { const [x, y, z] = at(u, r); here.push(bind(u, r)); id.push(s.vert([c[0] + x * H, c[1] + y * H, c[2] + z * H], typeof paint === 'function' ? paint(u, r) : paint, skin, i / (n - 1), r / rows, 1, [i * 0.01, r * 0.01, 0])); }); // Winkel 0: keine Koronakante auf Auge und Lippen
     for (let r = 0; r < rows; r++) for (let i = 0; i + 1 < n; i++) { const a = id[r * n + i]!, b = id[r * n + i + 1]!, e = id[(r + 1) * n + i + 1]!, d = id[(r + 1) * n + i]!; if (flip) s.quad(a, d, e, b); else s.quad(a, b, e, d); } s.end(part);
   });
-  const flesh = (col: string): Paint => ({ c: col, noise: 0.05, stipple: true, ao: false, glow: 0.42 });
+  const flesh = (col: string): Paint => skinTone(o, col);
 
   const { x: ex = 0.132, y: ey = 0.492, w, h, slant = 0.1, peak = 0.12, round = 2.2, droop = 0, bag = 0.2, big = 1, line = 1, lashes = 0, lash = '#2a1b1c' } = eye, us = steps(s.seg(10, 6)), lidTone = blend(o.tone, o.deep, 0.2);
   const full = (u: number) => (1 - Math.min(1, Math.abs(u)) ** round) * (1 + peak * u), top = (u: number) => full(u) * (1 - droop * 0.8), low = (u: number) => -(1 - Math.min(1, Math.abs(u)) ** 2) * 0.72, fold = (u: number) => full(u) + 0.12 + 0.55 * (1 - Math.min(1, Math.abs(u)) ** 2.5);

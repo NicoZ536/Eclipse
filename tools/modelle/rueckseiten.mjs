@@ -28,7 +28,7 @@ if (part < 0) {
 const path = (dir, name) => `src/render/imported/${dir}/${name}.bin`, read = (p) => (existsSync(p) ? new Uint8Array(readFileSync(p)) : null);
 await withTools(async (load) => {
   const { loadFigures, figureFiles, wearers } = await load('posen.ts'); await loadFigures();
-  const { stagesOf, standOf } = await load('durchsicht.ts'), { openBacks, openItem, lined, fitted, slimmed } = await load('innenseiten.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts'), { importedFile } = await load('/../../src/render/imported/index.ts');
+  const { stagesOf, standOf } = await load('durchsicht.ts'), { openBacks, openItem, lined, fitted, slimmed } = await load('innenseiten.ts'), { KEEP, unbridged } = await load('steg.ts'), { decodeModel } = await load('/../../src/render/imported/format.ts'), { importedFile } = await load('/../../src/render/imported/index.ts');
   const list = (names.length ? names : figureFiles()).filter((_, i) => i % PARTS === part);
   for (const name of list) {
     if (goods) {
@@ -36,7 +36,7 @@ await withTools(async (load) => {
       console.log(`${name}: ${added.map((n, k) => `+${n} von ${d.lists[k].length / 3}`).join(' / ')}, ${was.length} → ${now.length} Bytes`); continue;
     }
     // Alte Innenseiten ablegen: Gemessen wird das bloße Netz, sonst fielen sie beim zweiten Durchgang weg
-    const bare = (was) => was && lined(was, []), before = bare(read(path('data', name))), file = SLIM[name] ? await slimmed(before, SLIM[name]) : before, fine = bare(read(path('close', name))), data = file && decodeModel(file.slice().buffer);
+    const bare = (was, hull) => was && (KEEP.has(name) ? lined(was, []) : unbridged(lined(was, []), hull).file) /* grobe Stufen ohne Stege zwischen Hand und Leib */, before = bare(read(path('data', name)), false), file = SLIM[name] ? await slimmed(before, SLIM[name]) : before, fine = bare(read(path('close', name)), true), data = file && decodeModel(file.slice().buffer);
     if (data) importedFile(name).data = data;
     const near = fine && decodeModel(fine.slice().buffer), backs = [0, 1, 2, 3].map(() => new Map());
     for (const { id, look } of wearers(name)) {

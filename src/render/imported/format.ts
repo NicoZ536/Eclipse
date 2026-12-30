@@ -61,6 +61,7 @@ export interface ModelHead {
   /** in Einzelteile zerlegt, geschnitten an diesen Gelenken (tools/modelle/zerlegung.ts): Orte an derselben Stelle gehören dann zu zwei Teilen und teilen sich die Richtungen */ cuts?: string[];
   /** so weit (Grad) hat tools/modelle/nachbessern.mjs den Kopf gerade gedreht und (m) die Iris vorgerückt */ straight?: number; iris?: number;
   /** Nachbesserungen, die nur einmal laufen dürfen: Schädel fest am Kopf, ein Arm als Spiegelbild des anderen */ firm?: number; mirrored?: 'L' | 'R'; /** Stoff und Haar, die schon an ihren Ketten hängen (tools/modelle/behang.mjs) */ hung?: string[];
+  /** Weg des gezeichneten Lids beim Lidschlag, berechnet von tools/modelle/lidweg.mjs, siehe `Rig.lidWay` */ lidWay?: [lean: number, tuck: number];
   flames?: Flame[]; live?: Live[]; motions?: Motion[]; panel?: Panel;
   /** aus dem Bauplan übernommene Teile (Requisiten) */ keep?: Keep[];
   /** Seitenflächen aufhellen (Faktor wie `relight` im Baukasten) und Hauch Eigenlicht (wie `soften`): Morgenland, Frost und Keller zeichnen ihre Dinge heller */ light?: [side: number, soft: number];

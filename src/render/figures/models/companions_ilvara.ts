@@ -14,7 +14,7 @@ import { robeSkirt } from './npcs_robe';
 
 const FACE: Person = { tone: '#a8745a', deep: '#5f3a30', warm: '#b9604e', iris: '#8cc7e6', rim: '#24425c', brow: '#1e1f2e', lips: '#8f4a48', lipLow: '#a65e58', scalp: '#23273a', own: 0.5, throat: 0.88,
   build: { wide: -0.05, jaw: -0.12, chin: 0.3, nose: [0.95, 0.85, 0.2], cheek: 0.8, gaunt: 0.2, open: 0.92, browW: 0.72, browTilt: 0.42, browUp: 0.018,
-    /* Katzenaugen mit Lidstrich, hochgezogene Winkel, Sternenkranz in der Iris; spitzer Amorbogen, ein Winkel spöttisch hoch */ eye: { w: 1.08, slant: 0.034, up: 0.86, low: 0.72, peak: 1.3, arc: 0.95, fold: 0.85, line: 1.45, lash: 1.35, under: 0.7, iris: 0.92, core: '#ffe9a8', coreMix: 0.7, ring: 0.8, pupil: 0.8 }, brow: { arch: 1.9, end: 1.1, to: 0.012 }, mouth: { w: 0.9, up: 1.12, low: 0.86, bow: 2.6, smile: 0.001, skew: 0.007 } } };
+    /* Katzenaugen mit Lidstrich, hochgezogene Winkel, Sternenkranz in der Iris; spitzer Amorbogen, ein Winkel spöttisch hoch */ eye: { w: 1.08, slant: 0.034, up: 0.86, low: 0.72, peak: 1.3, arc: 0.95, fold: 0.85, line: 1.45, lash: 1.35, under: 0.7, iris: 0.92, core: '#ffe9a8', coreMix: 0.7, ring: 0.8, pupil: 0.8 }, brow: { arch: 1.9, end: 1.1, to: 0.004, fade: 0, lift: 0.35 }, mouth: { w: 0.9, up: 1.12, low: 0.86, bow: 2.6, smile: 0.001, skew: 0.007 } } };
 
 export const ilvara: Builder = (look, detail) => {
   const t = look.armorTier, wt = look.weaponTier, rig = bipedRig(body({ shW: 0.174, hipW: 0.096, neckH: 0.228, neck: 0.055, head: 0.23, armU: 0.285, armL: 0.265, legU: 0.475, legL: 0.465, foot: 0.155 })), hip = rig.body.hipH, sh = rig.at('armL')[1], ny = rig.at('neck')[1], c = rig.at('head'), H = rig.body.head;

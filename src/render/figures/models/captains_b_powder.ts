@@ -1,4 +1,4 @@
-/** Alma, die Sprengmeisterin: kleine Frau mit versengtem Haarschopf und Messingbrille, auf dem Rücken drei Pulverfässer mit langen Lunten. Rechts der Luntenstock, links am Finger das Kettenglied als Zündring. In der zweiten Phase klappt sie die Brille herunter und zündet die eigenen Fässer an. */
+/** Alma, die Sprengmeisterin: kleine Frau mit versengtem Haarschopf und Messingbrille, auf dem Rücken drei Pulverfässer mit langen Lunten. Rechts der Luntenstock, links am Finger das Kettenglied als Zündring. In der zweiten Phase glühen die Gläser ihrer Brille, und sie zündet die eigenen Fässer an. */
 import * as THREE from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, curve } from '../core/sculpt';
@@ -60,10 +60,9 @@ export function capPowder(detail: number): FigureModel {
   // ---- Kopf: versengter Schopf, steht in alle Richtungen; Ruß im Gesicht
   visage(s, FACE); hairCap(s, HAIR, { r: 1.1, front: 0.12, back: 0.92 });
   for (let i = 0; i < 24; i++) { const g = (i * 0.618) % 1, a = (i / 24) * 2 * PI * 3 + 0.2, el = [0.95, 0.42, -0.12][i % 3]!, f = Math.cos(a) * Math.cos(el); if (f > 0.62 && el < 0.9) continue; const x = Math.sin(a) * Math.cos(el), y = Math.sin(el), z = Math.cos(a) * Math.cos(el), l = 0.17 + 0.1 * g, at = (k: number, up = 0): V3 => [x * (h * 0.36 + k), HC[1] + h * 0.08 + y * (h * 0.46 + k) + up, HC[2] - 0.02 + z * (h * 0.42 + k)]; lock(s, HAIR, [at(-0.02), at(l * 0.5, 0.03), at(l * 0.95, 0.045 + 0.06 * g)], 0.062, { steps: 4, flat: 0.6 }); s.horn([at(l * 0.72, 0.04), at(l * 1.12, 0.06 + 0.08 * g)], 0.026, SOOT, { skin: 'head', seg: 5, steps: 2, noOcc: true }); }
-  // Brille, gezeichnet vor den Augen; in der ersten Phase sitzt sie auf der Stirn
+  // Die Messingbrille sitzt in der Modelldatei schon vor den Augen. Der Bauplan zeichnet nur die Glut in ihren Gläsern, eine eigene Brille stünde als zweite davor
   s.keep(() => {
-    { const o = { skin: 'x_brille', noOcc: true } as const, y = HC[1] + h * 0.03, z = HC[2] + h * 0.5; for (const m of [1, -1]) { const x = m * h * 0.205; s.at([x, y, z], [PI / 2, 0, m * -0.16], 1, () => { s.loft([[-0.05, 0.07], [-0.02, 0.078], [0.045, 0.082], [0.06, 0.09], [0.075, 0.086], [0.075, 0.064]].map(([d, r]) => ({ p: [0, d!, 0] as V3, r: r! })), BRASS, { ...o, seg: 12, flat: true, crease: 30 }); s.loft([[0.05, 0.068], [0.068, 0.058], [0.08, 0.03], [0.084, 0.004]].map(([d, r]) => ({ p: [0, d!, 0] as V3, r: r! })), LENSD, { ...o, seg: 11, flat: true, line: false }); s.loft([[0.054, 0.069], [0.072, 0.059], [0.085, 0.031], [0.089, 0.004]].map(([d, r]) => ({ p: [0, d!, 0] as V3, r: r! })), LENS, { skin: 'x_blick', noOcc: true, seg: 11, flat: true, line: false }); }); }
-      s.tube([[-0.03, y + 0.01, z + 0.03], [0, y + 0.02, z + 0.045], [0.03, y + 0.01, z + 0.03]], 0.018, BRASS, { ...o, seg: 5, steps: 3 }); s.tube(Array.from({ length: 13 }, (_, i): V3 => { const a = lerp(0.62, 2 * PI - 0.62, i / 12); return [Math.sin(a) * h * 0.45, y + 0.03 * (0.5 - 0.5 * Math.cos(a)), HC[2] + Math.cos(a) * h * 0.52]; }), 0.024, HIDED, { ...o, seg: 5, steps: 14, flat: 1.6 }); }
+    for (const [x, turn] of [[-0.108, 0.3], [0.143, -0.34]] as const) s.at([x, HC[1] + h * 0.03 - 0.022, HC[2] + h * 0.5 + 0.02], [PI / 2 - 0.22, 0, turn], 1, () => s.loft([[0.0, 0.061], [0.012, 0.054], [0.02, 0.028], [0.023, 0.004]].map(([d, r]) => ({ p: [0, d!, 0] as V3, r: r! })), LENS, { skin: 'x_blick', noOcc: true, seg: 11, flat: true, line: false }));
 
     // ---- Kraxe mit den Fässern
     { const o = { skin: 'x_kiepe', noOcc: true } as const; for (const x of [-0.14, 0.14]) s.tube([[x, sh + 0.2, -0.24], [x * 1.1, sh - 0.15, -0.22], [x * 1.3, sh - 0.5, -0.26]], 0.024, WOODD, { ...o, seg: 6, steps: 4 }); for (const y of [0.12, -0.36]) s.tube([[-0.34, sh + y, -0.22], [0.34, sh + y + 0.03, -0.22]], 0.026, WOODD, { ...o, seg: 6, steps: 2 }); s.tube([[-0.36, sh - 0.42, -0.24], [-0.38, sh - 0.44, -0.6], [0.36, sh - 0.42, -0.6], [0.36, sh - 0.4, -0.24]], 0.024, WOODD, { ...o, seg: 5, steps: 10 });
@@ -89,9 +88,8 @@ export function capPowder(detail: number): FigureModel {
     const S = c.S, m = mem(S), dead = c.clip === 'death', intro = c.act === 'intro';
     // Kraxe schwankt nach: Pendel nur als kleiner Zusatz zur Lage am Rücken
     base.copy(S.q[kiepe]!); at.copy(S.p[kiepe]!); wob(c, kiepe, at); const lean = S.q[kiepe]!; lean.slerp(I, 0.82); lean.multiply(base);
-    // Brille: Stirn → Augen
-    // Die Augen der Modelldatei sitzen höher als am gezeichneten Kopf: heruntergeklappt liegt die Brille auf ihnen
-    const down = change(c, 0.55, 0.22) + 0; m.down += (down - m.down) * (1 - Math.exp(-14 * c.dt)); const d = c.act === 'phase' ? down : m.down; pose(S, brille, 0, h * (0.02 * (1 - d) + 0.5 * d), h * 0.06 * d,  -0.86 * (1 - d) + 0.12 * Math.sin(Math.min(1, d * 1.2) * PI) * (d < 1 ? 1 : 0)); S.follow(blick); size(S, blick, dead ? 1 - ramp(c.u, 0.2, 0.4) : ramp(d, 0.8, 1), B.head);
+    // Zweite Phase: Die Gläser glühen auf. Sie sitzen in der Modelldatei höher als am gezeichneten Kopf
+    const down = change(c, 0.55, 0.22) + 0; m.down += (down - m.down) * (1 - Math.exp(-14 * c.dt)); const d = c.act === 'phase' ? down : m.down; pose(S, brille, 0, h * 0.5, 0, 0); S.follow(blick); size(S, blick, dead ? 1 - ramp(c.u, 0.2, 0.4) : ramp(d, 0.8, 1), B.head);
     // Lunten: in der zweiten Phase brennen alle drei, der Reihe nach entzündet
     const fz = (i: number, k: number) => k * (0.85 + 0.2 * Math.sin(c.t * 23 + i * 2) + 0.12 * Math.sin(c.t * 41 + i));
     for (let i = 0; i < 3; i++) { S.follow(funke[i]!); const lit = c.phase < 2 ? 0 : change(c, 1.35 + i * 0.28, 0.12) * (dead ? 1 - ramp(c.u, 0.12 + 0.1 * i, 0.3 + 0.1 * i) : 1); size(S, funke[i]!, fz(i, lit * 1.25), kiepe); if (lit > 0.03) S.q[funke[i]!]!.identity(); }
