@@ -11,9 +11,9 @@ export interface Temper {
   /** Abklingzeit einzelner Fähigkeiten in s */ cooldowns?: Record<string, number>; /** gesperrte Fähigkeiten */ off?: string[]; /** zusätzliche Fähigkeiten */ extra?: ExtraAbility[];
   /** wartet nicht, bis er an der Reihe ist */ eager?: boolean; /** greift erst an, wenn ihn jemand verletzt */ passive?: boolean;
 }
-export const TEMPERS: { kinds: Record<string, Temper> | null } = { kinds: null };
+export const TEMPERS: { kinds: Record<string, Temper> | null; /** wie `RULES.live` */ live: boolean } = { kinds: null, live: false };
 export function temper<K extends keyof Temper>(a: Actor, key: K): Temper[K] {
-  const own = (a.mem.temper as Temper | undefined)?.[key]; return own !== undefined ? own : TEMPERS.kinds === null ? undefined : TEMPERS.kinds[a.defId]?.[key];
+  if (TEMPERS.kinds === null && !TEMPERS.live) return undefined; const own = (a.mem.temper as Temper | undefined)?.[key]; return own !== undefined ? own : TEMPERS.kinds === null ? undefined : TEMPERS.kinds[a.defId]?.[key];
 }
 export const rangeOf = (a: Actor, d: AbilityDef) => d.range * (temper(a, 'reach') ?? 1);
 export const barredFor = (a: Actor, id: string): boolean => temper(a, 'off')?.includes(id) ?? false;

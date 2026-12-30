@@ -69,4 +69,5 @@ Die Zügel treten als eigenes Hirn über `mem.brain` vor das der Figur und rufen
 - `tests/pack.physik-ki.test.ts`: Form, Wirkung und vollständige Rücknahme der drei Abschnitte.
 - `tests/editor.physik-ki.test.ts`: gezeigte Bahn gleich geflogener Bahn, Stoßweite, Kontakte, Zügel, Mitschrift. Ein Kampf mit und ohne Zuhörer verläuft gleich.
 - Bitgleichheit ohne Projekt: fünf Gebiete, je 2400 Schritte mit Spieler, Begleiter und wechselnden Gegnern, Fingerabdruck vor und nach den Eingriffen in den Spielkern identisch.
+- Kosten im Spiel ohne Projekt: ein Schalter (`RULES.live`, `TEMPERS.live`) steht vor allen Abfragen und ist nur im Editor an. Gebündelt gemessen mit 32 Figuren im Kampf, sieben Läufe im Wechsel: 231 µs je Schritt vorher, 235 µs nachher, bei 226 bis 238 µs Streuung im Ausgangsstand.
 - `node e2e/editor-physik-ki.mjs [physik | ki | arten] [Ordner]`: bedient beide Fenster mit echter Maus und Tastatur und prüft jede Wirkung im laufenden Spiel.

@@ -6,7 +6,7 @@ import type { World } from '../../../sim/World';
 import { insight } from '../../../sim/ai/insight';
 import { Nav, adoptNav, navOf, sizeClass } from '../../../sim/ai/nav';
 import { canPerceive, leashOf, seen } from '../../../sim/ai/senses';
-import { rangeOf, temper, type Temper } from '../../../sim/ai/temper';
+import { TEMPERS, rangeOf, temper, type Temper } from '../../../sim/ai/temper';
 import { cooldownOf, tryCast } from '../../../sim/combat/actions';
 import { kill } from '../../../sim/combat/damage';
 import { removeStatus } from '../../../sim/combat/status';
@@ -37,7 +37,7 @@ const HUE: Record<Mode, string> = { on: '#f4eede', pause: '#ffd24a', off: '#9a94
 export default (kit: Kit): AiPart => {
   const { view } = kit, pen = new Pen(kit, 'ai', 5), floor = new Pen(kit, 'ai', 4, 8192), leash = new Leash(), views = new Set<ViewId>(); floor.fixed = 0.03;
   const actor = (id: number): Actor | undefined => kit.world?.state.actors.find((a) => a.id === id), must = (id: number): Actor => { const a = actor(id); if (!a) throw new Error('Diese Figur ist nicht mehr da.'); return a; }, world = (): World => { if (!kit.world) throw new Error('Es läuft keine Szene.'); return kit.world; }, minds = new Minds(() => ({ t: kit.world?.state.time ?? 0, tick: kit.world?.state.tick ?? 0 }), (id) => actor(id)?.name ?? '');
-  let tool: AiTool = null, hooks: AiHooks | null = null, own: { w: World; ground: object; nav: Nav } | null = null, at: { x: number; z: number } | null = null, paths = new Map<number, { t: number; p: number[] | null }>(), gridKey = '', labels: HTMLElement | null = null; const tags = new Map<number, HTMLElement>();
+  TEMPERS.live = true; let tool: AiTool = null, hooks: AiHooks | null = null, own: { w: World; ground: object; nav: Nav } | null = null, at: { x: number; z: number } | null = null, paths = new Map<number, { t: number; p: number[] | null }>(), gridKey = '', labels: HTMLElement | null = null; const tags = new Map<number, HTMLElement>();
   kit.on('before', (w) => leash.before(w)); kit.on('after', (w) => { leash.after(w); if (w.state.tick % 300 === 0) minds.forget((id) => !!w.actor(id)); }); kit.on('world', () => { leash.reset(); minds.clear(); paths.clear(); own = null; gridKey = ''; at = null; for (const t of tags.values()) t.remove(); tags.clear(); });
 
   // ---- Lesen
