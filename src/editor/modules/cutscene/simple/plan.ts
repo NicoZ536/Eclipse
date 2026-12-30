@@ -13,7 +13,7 @@ export interface Box { lo: P3; hi: P3 }
 /** Jemand zu einer Zeit: Standort der Füße, Blickrichtung (Bogenmaß, 0 = +z), Maße im eigenen Rahmen (m, Blick nach +z, linke Hand nach +x) */
 export interface Pose { t: number; p: P3; yaw: number; /** Maßstab, in `body` und `head` schon enthalten */ k: number; body: Box; head: Box; seen: boolean }
 /** Wer in einer Einstellung zu sehen ist. `who`: Kennung der Rolle, bei Darstellern des Schauplatzes ihr Verweis */
-export interface Person { who: string; name: string; poses: Pose[] }
+export interface Person { who: string; name: string; poses: Pose[]; /** Gegenstand: „Alle“ meint ihn nicht mit */ thing?: boolean }
 /** Vermessene Einstellung. Die Rollen sind herausgerechnet: Rückt später eine Figur, stimmt die Messung weiter und `standing` setzt sie an ihren neuen Ort. */
 export interface Take { sig: string; people: Person[]; room: Room | null }
 
@@ -50,7 +50,7 @@ export function portion(q: Pick<Pose, 'body' | 'head'>, f: Framing): Box {
     case 'wide': return { lo: [b.lo[0] - H * 0.5, b.lo[1] - H * 0.42, b.lo[2] - H * 0.5], hi: [b.hi[0] + H * 0.5, top + H * 0.85, b.hi[2] + H * 0.5] };
     case 'full': return { lo: [b.lo[0], b.lo[1] - H * 0.05, b.lo[2]], hi: [b.hi[0], top + H * 0.09, b.hi[2]] };
     case 'half': { const c: P3 = [hc[0] * 0.7 + bc[0] * 0.3, 0, hc[2] * 0.7 + bc[2] * 0.3], rx = Math.max(H * 0.17, wx + Math.abs(c[0] - hc[0])), rz = Math.max(H * 0.17, wz + Math.abs(c[2] - hc[2])); return around(c, rx, rz, Math.max(b.lo[1], top - Math.max(H * 0.54, hh * 2.05)), top + H * 0.05); }
-    case 'near': return around(hc, wx * 1.12, wz * 1.12, h.lo[1] - hh * 0.75 * clamp((0.3 * H) / hh, 0.3, 1), top + hh * 0.2);
+    case 'near': return around(hc, wx * 1.12, wz * 1.12, h.lo[1] - clamp(H * 0.36 - hh * 1.2, hh * 0.3, hh * 0.75), top + hh * 0.2);
     case 'face': return around(hc, wx * 1.05, wz * 1.05, h.lo[1] - hh * 0.12, top + hh * 0.12);
   }
 }
@@ -82,6 +82,7 @@ function widen(box: readonly P3[], l: P3, d: P3, dist: number, f: Format): numbe
 interface Way { yaw: number; el: number; pull: number }
 /** Auswege, wenn der gewünschte Platz nicht frei ist: der nächstliegende zuerst */
 const WAYS: readonly Way[] = [0, 12, -12, 25, -25, 42, -42, 65, -65, 95, -95, 140, -140].flatMap((yaw) => [0, 8, 18, 30, 45, 62].flatMap((el) => [1, 0.8, 0.62, 0.46].map((pull) => ({ yaw, el, pull })))).sort((a, b) => price(a) - price(b));
+/** Was ein Umweg kostet, gemessen an verdeckter Sicht */ const TOLL = 0.03;
 function price(w: Way) { return Math.abs(w.yaw) / 25 + w.el / 16 + (1 - w.pull) * 2.6; }
 interface Shot { t: number; p: P3; l: P3; fov: number }
 
@@ -98,13 +99,13 @@ function drive(plan: ShotPlan, aims: readonly Aim[], dur: number, f: Format, yaw
     if (pan) { const { r } = axes(d), o = opening(fov, f), wide = Math.max(...x.box.map((c) => Math.abs(dot(sub(c, x.l), r)) / Math.max(0.05, D - dot(sub(c, x.l), d)))), slack = Math.max(0, Math.atan(o.x) - Math.atan(wide)) * (0.45 + 0.5 * a), by = slack * (plan.drive === 'left' ? 2 * k - 1 : 1 - 2 * k), v = sub(x.l, p), c = Math.cos(by), s = Math.sin(by); l = add(p, [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]); }
     return { t: x.t, p, l, fov }; });
 }
-/** Wie sehr steht etwas im Weg? 0 = freie Sicht und freier Platz für die Kamera */
+/** Wie sehr steht etwas im Weg? 0 = freie Sicht und freier Platz für die Kamera. Ab 1 ist ein Gesicht verdeckt oder die Kamera steckt fest; darunter ragt nur etwas ins Bild. */
 function trouble(at: readonly Shot[], aims: readonly Aim[], all: readonly Person[], space: Room | null, stop: number): number {
   let bad = 0;
   for (let i = 0; i < at.length; i++) {
     const { p, t } = at[i]!, x = aims[i]!, feet = Math.min(...x.poses.map((q) => q.p[1] + Math.min(0, q.body.lo[1])));
     if (space) {
-      for (const h of x.heads) if (space.blocked(h, p, 0.3) !== null) bad += 1 / x.heads.length; if (space.blocked(x.l, p, 0.3) !== null) bad += 0.6;
+      for (const h of x.heads) if (space.blocked(h, p, 0.3) !== null) bad += 1 / x.heads.length; if (space.blocked(x.l, p, 0.3) !== null) bad += 0.12;
       const low = space.floor(p[0], p[1], p[2]); if (low !== null ? p[1] - low < 0.16 : p[1] < feet + 0.12) bad += 1; for (const d of [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]] as P3[]) if (space.ray(p, d, 0.22)) bad += 0.5;
     } else if (p[1] < feet + 0.12) bad += 1;
     for (const y of all) { const q = poseAt(y.poses, t); if (!q.seen) continue; if (inside(q, p, 0.28)) bad += 2; else if (!x.poses.some((z) => z.p === q.p || Math.hypot(...sub(z.p, q.p)) < 1e-6) && x.heads.some((h) => between(q, h, p))) bad += 0.5; }
@@ -115,7 +116,7 @@ function trouble(at: readonly Shot[], aims: readonly Aim[], all: readonly Person
 export interface Result { path: CamPath; /** freie Sicht über die ganze Fahrt */ clear: boolean; /** Der gewünschte Platz war nicht frei, die Kamera steht daneben */ moved: boolean }
 /** Rechnet die Fahrt. null = von den Gewünschten ist niemand zu sehen. `eye`: jetziger Kameraort, er entscheidet nur bei Gleichstand. */
 export function shoot(plan: ShotPlan, people: readonly Person[], space: Room | null, dur: number, eye: P3 | null = null): Result | null {
-  const seen = people.filter((x) => sees(x, dur)), who = plan.who ? seen.filter((x) => x.who === plan.who) : seen; if (!who.length) return null;
+  const seen = people.filter((x) => sees(x, dur)), folk = seen.filter((x) => !x.thing), who = plan.who ? seen.filter((x) => x.who === plan.who) : folk.length ? folk : seen; if (!who.length) return null;
   const n = Math.max(2, Math.min(80, Math.ceil(dur / 0.15))), times = Array.from({ length: n + 1 }, (_, i) => (dur * i) / n);
   const raw = times.map((t) => ({ t, l: who.map((x) => poseAt(x.poses, t)).filter((q) => q.seen) })); /* Ist zwischendurch niemand zu sehen, bleibt die Kamera, wo sie war */ let hold = raw.find((x) => x.l.length)?.l; if (!hold) return null; for (const x of raw) { if (x.l.length) hold = x.l; else x.l = hold; }
   /* Der Weg der Füße gilt genau; nur was die Haltung dazutut, wird beruhigt */
@@ -125,8 +126,8 @@ export function shoot(plan: ShotPlan, people: readonly Person[], space: Room | n
   const yaw = facing(aims, eye) + AROUND[plan.side] * DEG; let clear = true, moved = false;
   const make = (f: Format): CamKey[] => {
     let best: { s: Shot[]; bad: number; w: Way } | null = null; const few = aims.length > 14 ? aims.filter((_, i) => i % Math.ceil(aims.length / 14) === 0 || i === aims.length - 1) : aims;
-    for (const w of WAYS) { if (best && best.bad <= price(w) * 0.035) break; const s = drive(plan, few, dur, f, yaw, w); if (!s) continue; const bad = trouble(s, few, seen, space, best?.bad ?? Infinity); if (!best || bad < best.bad - 1e-6) best = { s, bad, w }; if (bad === 0) break; }
-    const full = few === aims ? best!.s : drive(plan, aims, dur, f, yaw, best!.w) ?? best!.s; if (best!.bad > 0.02) clear = false; if (best!.w !== WAYS[0]) moved = true;
+    for (const w of WAYS) { if (best && best.bad + price(best.w) * TOLL <= price(w) * TOLL) break; const s = drive(plan, few, dur, f, yaw, w); if (!s) continue; const bad = trouble(s, few, seen, space, best ? best.bad + price(best.w) * TOLL : Infinity); if (!best || bad + price(w) * TOLL < best.bad + price(best.w) * TOLL - 1e-6) best = { s, bad, w }; if (bad === 0) break; }
+    const full = few === aims ? best!.s : drive(plan, aims, dur, f, yaw, best!.w) ?? best!.s; if (best!.bad > 0.13) clear = false; if (best!.w !== WAYS[0]) moved = true;
     const keys = thin(full.map((k): Key => ({ t: k.t, v: [...k.p, ...k.l] })), clamp(size * 0.006, 0.002, 0.02)), fov = Math.round(full[0]!.fov * 10) / 10; return keys.map((k) => ({ t: r3(k.t), p: k.v.slice(0, 3).map(r3) as P3, l: k.v.slice(3, 6).map(r3) as P3, fov }));
   };
   return { path: { wide: make('wide'), tall: make('tall') }, clear, moved };
