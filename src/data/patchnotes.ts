@@ -10,8 +10,10 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 86, date: '2026-12-30', lines: [
-    'Wer besiegt ist, liegt jetzt wirklich am Boden: Körper, Arme und Beine schweben nicht mehr.',
-    'Schwerter, Lanzen und lange Stäbe liegen beim Sturz auf, statt aufzuragen oder einzusinken.',
+    'Flüssiger im Kampf: Wenn Gegner, Bosse und Angriffe zum ersten Mal auftauchen, stockt es nicht.',
+    'Schwere Kämpfe laufen gleichmäßiger, auch wenn das Handy nach einer Weile warm ist.',
+    'Das Spiel friert nicht mehr ein, wenn beim gemeinsamen Aufbruch die Verbindung hakt.',
+    'Wer besiegt ist, liegt jetzt wirklich am Boden, samt Schwert, Lanze oder Stab.',
     'Neue Gebiete, die künftig ohne großes Update erscheinen, könnt ihr auch als Gruppe betreten.',
   ] },
   { nr: 85, date: '2026-12-30', lines: [
