@@ -67,7 +67,7 @@ const page = (kids: Block[], style: Style = {}): Block => block('box', { name: '
 const menu = (id: string, name: string, role: Role, root: Block, more: Partial<Menu> = {}): Menu => ({ id, name, role, back: '', veil: 0.6, picture: '', stops: role === 'pause' || role === 'settings', in: 'fade', out: 'fade', dur: 0.25, tone: '', action: role === 'pause' ? 'pause' : '', root, ...more });
 const TOGETHER: Record<number, string> = { 2: 'Zu zweit spielen', 3: 'Zu dritt spielen', 4: 'Zu viert spielen' };
 /** Knöpfe des Titelbilds für zwei bis `most` Personen */
-export const playerButtons = (most: number): Block[] => Object.entries(TOGETHER).filter(([k]) => Number(k) <= most).map(([k, t]) => press(t, 'players', { name: t, with: k }));
+export const playerButtons = (most: number): Block[] => Object.entries(TOGETHER).filter(([k]) => Number(k) <= most).map(([k, t]) => press(t, 'players', { name: t, with: k, /* Mit Fingern kann nur eine Person steuern */ phone: { hide: true } }));
 /** Überschrift des Sieg-Fensters: nennt bei mehreren die Person, sonst „Gewonnen!“ */
 export const winLines = (players: number): Block[] => (players < 2 ? [label('Gewonnen!', 3, { bold: true })] : [{ ...label('Gewonnen!', 3, { bold: true }), show: { value: 'sieger', op: 'eq', than: '' } }, winnerLine()]);
 export const winnerLine = (): Block => ({ ...label('{sieger} gewinnt!', 3, { bold: true, text: 'center' }), name: 'Wer gewinnt', show: { value: 'sieger', op: 'ne', than: '' } });
