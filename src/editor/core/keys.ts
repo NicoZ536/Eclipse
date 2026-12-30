@@ -25,11 +25,11 @@ export class Keys {
   /** Gewollt geteilt: Je nach Fenster und Auswahl tut die Taste etwas anderes. */
   shared(): string[][] { const real = new Set(this.clashes().map((l) => l[0])); return this.groups().map((l) => l.map((c) => c.id)).filter((l) => !real.has(l[0]!)); }
   handle = (e: KeyboardEvent): boolean => {
-    const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug, statt im Feld zu landen. */ const settled = /^(Shift\+)?[A-Z]$/.test(k) && !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'); if (plain && typing(e.target) && !settled) return false;
+    const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug und Strg+Z nimmt die Änderung zurück, statt im Feld zu landen. */ const settled = /^((Shift\+)?[A-Z]|Ctrl\+(Shift\+)?[ZY])$/.test(k) && !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'); if (plain && typing(e.target) && !settled) return false;
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
-    if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k)) return false;
+    if (typing(e.target) && !settled && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k)) return false;
     const fits = this.commands.all.filter((x) => this.of(x) === k && (x.always || !this.playing()) && (!x.when || x.when())), c = fits.find((x) => x.local) ?? fits[0]; if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
   };
   attach(w: Window): () => void { w.addEventListener('keydown', this.handle, true); return () => w.removeEventListener('keydown', this.handle, true); }
