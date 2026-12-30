@@ -64,6 +64,7 @@ describe('Umbenennen in der Werkbank', () => {
     const d = desk(), first = make(d, 'weapon.axe'), second = make(d, 'weapon.axe'), all = names(d).length; rename(d, 'weapon', second, 'Nebelaxt');
     expect(names(d).filter((n) => n.startsWith('Nebelaxt'))).toHaveLength(all / 2); expect(names(d).filter((n) => n.startsWith('Glutaxt'))).toHaveLength(all / 2); rename(d, 'weapon', first, 'Sturmsense'); expect(names(d).some((n) => n.startsWith('Glutaxt'))).toBe(false);
   });
+  it('eine neue Bewegung bekommt das Skelett dessen, der die Fähigkeit benutzt', () => { const d = desk(), id = make(d, 'weapon.fast'), chain = d.get('weapon', id)!.chain as string[]; expect(d.figureFor(chain[0]!)).toBe('shade'); const foe = d.create('creature', { name: 'Knecht', abilities: ['x_hieb'] }); expect(d.figureFor('x_hieb')).toBe(foe); expect(d.figureFor('x_frei')).toBe('guardian'); });
   it('was ein anderer Eintrag mitbenutzt, behält seinen Namen', () => {
     const d = desk(), id = make(d, 'weapon.axe'), copy = d.create('weapon', structuredClone(d.get('weapon', id)!)); rename(d, 'weapon', copy, 'Nebelaxt'); expect(names(d).some((n) => n.startsWith('Nebelaxt'))).toBe(false);
   });

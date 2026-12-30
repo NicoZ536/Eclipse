@@ -2,10 +2,11 @@
  * Wo ein neuer Film spielen kann: alle Schauplätze, in denen jemand stehen kann, und die leeren Bühnen.
  * Jeder Ort nennt die Einstellung, deren Kulisse er zeigt, und eine freie Fläche darin. Vorlagen rechnen in ihren Maßen: x nach rechts im Bild, z auf die Kamera zu.
  */
+import type { LandPlace } from '../game';
 import { type CutDoc, GROUNDS, type P3, STAGE } from '../../../../pack/shape/cutscenes';
 
 export interface Place {
-  id: string; name: string; about: string; group: 'set' | 'stage';
+  id: string; name: string; about: string; group: 'set' | 'stage' | 'land';
   /** Kulisse: Einstellung `cut` des Films `film` */ film: string; cut: string; set: string; /** so weit ist die Kulisse in ihrem eigenen Ablauf (s) */ skip: number;
   /** Mitte der freien Fläche */ at: P3; /** Richtung zur Kamera (Grad, 0 = +z) */ turn: number;
   /** begehbar nach links und rechts, nach hinten (m) */ wide: number; deep: number;
@@ -64,7 +65,10 @@ const SETS: Place[] = [
 const SOUNDS: Record<string, [string, string, string]> = { meadow: ['hub', 'bed_woods', 'foot_grass'], snow: ['frostcrown', 'bed_frostcrown', 'step_snow'], sand: ['lightsands', 'bed_lightsands', 'foot_dirt'], stone: ['valtheris', 'bed_valtheris', 'foot_stone'], ash: ['ashlands', 'bed_ashlands', 'step_ash'], night: ['woods', 'bed_woods', 'foot_grass'], void: ['title', 'bed_citadel', 'foot_stone'] };
 const STAGES = Object.entries(GROUNDS).map(([id, name]): Place => { const [music, bed, step] = SOUNDS[id] ?? SOUNDS.meadow!; return { id: `stage_${id}`, name, about: 'Leere Bühne', group: 'stage', film: STAGE, cut: id, set: STAGE, skip: 0, at: [0, 0, 0], turn: 0, wide: 4.5, deep: 4, cam: 8, side: 7, music, bed, step }; });
 export const PLACES: readonly Place[] = [...SETS, ...STAGES];
-export const placeOf = (id: string): Place => PLACES.find((p) => p.id === id) ?? PLACES[0]!;
+/** Räume eigener Gebiete; der Assistent fragt das Spiel danach, sobald er aufgeht */ let lands: readonly Place[] = [];
+const STEPS: Record<string, string> = { woods: 'foot_grass', ashlands: 'step_ash', sanctum: 'step_water', frostcrown: 'step_snow', lightsands: 'foot_dirt', mistsea: 'foot_wood', morningland: 'foot_grass' };
+export function setLands(l: readonly LandPlace[]): readonly Place[] { lands = l.map((x): Place => ({ id: x.cut, name: x.name, about: x.region, group: 'land', film: STAGE, cut: x.cut, set: STAGE, skip: 0, at: [0, 0, 0], turn: 0, wide: x.wide, deep: x.deep, cam: x.cam, side: x.wide + 2, floor: x.floor, music: x.base, bed: `bed_${x.base}`, step: STEPS[x.base] ?? 'foot_stone' })); return lands; }
+export const placeOf = (id: string): Place => PLACES.find((p) => p.id === id) ?? lands.find((p) => p.id === id) ?? PLACES[0]!;
 
 const RAD = Math.PI / 180;
 /** Höhe des Bodens über `at` an einer Stelle der Fläche */
@@ -76,4 +80,4 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 /** Stelle der Fläche in der Welt; `up` = Höhe über `at`, ohne Angabe auf dem Boden */
 export function spot(p: Place, x: number, z: number, up = floorAt(p, x, z)): P3 { const s = Math.sin(p.turn * RAD), c = Math.cos(p.turn * RAD); return [round(p.at[0] + c * x + s * z), round(p.at[1] + up), round(p.at[2] - s * x + c * z)]; }
 /** Kulisse des Orts als Einstellung: Sie steht still, wo sie am schönsten ist, und ihre eigenen Darsteller machen Platz. Wind, Feuer und Wolken laufen weiter. */
-export const sceneCut = (p: Place, id: string, shot: number, dur: number): CutDoc => ({ id, dur, set: p.set, film: p.film, cut: p.cut, shot, ...(p.group === 'stage' ? {} : { skip: p.skip, speed: 0, bare: p.without ?? [] }) });
+export const sceneCut = (p: Place, id: string, shot: number, dur: number): CutDoc => ({ id, dur, set: p.set, film: p.film, cut: p.cut, shot, ...(p.group !== 'set' ? {} : { skip: p.skip, speed: 0, bare: p.without ?? [] }) });

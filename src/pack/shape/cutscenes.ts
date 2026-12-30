@@ -26,6 +26,10 @@ export interface ScoreDoc { at: number; to: number; track: string; gain: number;
 export interface BedDoc { at: number; to: number; snd: string; gain: number; fade?: number; lufs?: number }
 export const VEILS = ['black', 'white', 'gold'] as const;
 export type VeilColor = (typeof VEILS)[number];
+/** Raum eines eigenen Gebiets als Bühne (`film: 'stage'`): Gebiet und Raum, `x_moor.2` */
+const LAND_CUT = /^(x_[a-z0-9_]{1,36})\.(\d{1,3})$/;
+export const landCut = (region: string, room: number): string => `${region}.${room}`;
+export const readLandCut = (cut: string): { region: string; room: number } | null => { const m = LAND_CUT.exec(cut); return m ? { region: m[1]!, room: Number(m[2]) } : null; };
 /** Lichtstimmung über einen Zeitraum, weich hinein und hinaus */
 export interface MoodDoc { at: number; to: number; mood: string; fade: number }
 /** Treiben im Bild (Schnee, Funken …) */

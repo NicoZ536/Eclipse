@@ -13,6 +13,8 @@ import type { FilmStage } from '../../render/film/stage';
 import { type Compiled, type CutDoc, type CutsceneData, type FilmDoc, type Reel, GROUNDS, STAGE, compile, isOwn, merge, noLight, noVeils, setOf, sortKeys, starts } from '../shape/cutscenes';
 import type { Motion } from './clips';
 import { groundSet } from './grounds';
+import { landSet } from './landset';
+import { landOf } from './landspot';
 import { Troupe } from './troupe';
 
 type Table = Record<string, Script | undefined>;
@@ -72,7 +74,7 @@ export class Reels {
   /** Hüllt die Schauplätze ein, sobald sie geladen sind */
   private wrap() { const S = filmSets.now?.SETS as Record<string, Make> | undefined; if (!S || this.sets) return; this.sets = S; this.plain = { ...S }; for (const [k, make] of Object.entries(this.plain)) S[k] = this.hull(k, make, null); for (const id of new Set([...this.origs.keys()])) { const n = this.now(id); if (n) this.stages(id, n.reel); } }
   /** Meldet Schauplätze an, die ein Film aus einem anderen leiht */
-  private stages(id: string, r: Reel) { const S = this.sets; if (!S) return; for (const c of r.cuts) { const key = setOf(c, id); if (S[key]) continue; if (c.film === STAGE) { const g = Object.hasOwn(GROUNDS, c.cut) ? c.cut : 'meadow'; S[key] = this.hull(key, (st) => groundSet(st, g), null); } else { const make = this.plain[c.set]; if (make) S[key] = this.hull(key, make, c.film); } } }
+  private stages(id: string, r: Reel) { const S = this.sets; if (!S) return; for (const c of r.cuts) { const key = setOf(c, id); if (S[key]) continue; if (c.film === STAGE) { const { cut } = c; /* erst beim Bauen nachsehen: Das Gebiet kann sich bis dahin geändert haben */ S[key] = this.hull(key, (st) => { const own = landOf(cut); return own ? landSet(st, own.land, own.room) : groundSet(st, Object.hasOwn(GROUNDS, cut) ? cut : 'meadow'); }, null); } else { const make = this.plain[c.set]; if (make) S[key] = this.hull(key, make, c.film); } } }
   private hull(key: string, make: Make, film: string | null): Make { const self = this; return function* (st, cast, id) { const set = yield* make(st, cast, (film ?? id) as FilmId); return new Hull(self, key, set, st, cast, id); }; }
   troupe(st: FilmStage, cast: FilmCast): Troupe { let t = this.troupes.get(st); if (!t) this.troupes.set(st, (t = new Troupe(st, cast, this.motion))); return t; }
   /** Truppe einer Bühne, falls sie schon eine hat */ troupeOf(st: FilmStage): Troupe | null { return this.troupes.get(st) ?? null; }

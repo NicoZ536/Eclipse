@@ -1,6 +1,6 @@
 /** Rechnung des Cutscene Editors: Spuren für die Zeitleiste, verschieben, schneiden, kopieren. Alles auf einer Kopie des Films, ohne Oberfläche und Spiel. */
 import { PROPS, type Prop } from '../../../pack/shape/clips';
-import { type ActDoc, type CamKey, type CamPath, type CutDoc, type FilmDoc, type Format, GROUNDS, LIGHTS, type LightId, type P3, type Reel, type RoleDoc, STAGE, VEILS, type VeilColor, emptyReel, levelAt, sortKeys, starts } from '../../../pack/shape/cutscenes';
+import { type ActDoc, type CamKey, type CamPath, type CutDoc, type FilmDoc, type Format, GROUNDS, LIGHTS, readLandCut, type LightId, type P3, type Reel, type RoleDoc, STAGE, VEILS, type VeilColor, emptyReel, levelAt, sortKeys, starts } from '../../../pack/shape/cutscenes';
 import { type Key, putKey, valuesAt } from '../../../pack/shape/keys';
 import type { TimeItem, TimeRow } from '../../ui/timeline';
 import type { Placed, Ref } from '../../ui/timemath';
@@ -151,7 +151,7 @@ export function setValue(x: RoleDoc, prop: Prop, t: number, v: readonly number[]
 // ---- Neue Filme
 /** Leere Bühne mit Held und Begleiter, Blende und Musik: sofort etwas zu sehen, alles veränderbar */
 export function starter(ground: string, id: () => string): Reel {
-  const r = emptyReel(), c: CutDoc = { id: id(), dur: 5, set: STAGE, film: STAGE, cut: Object.hasOwn(GROUNDS, ground) ? ground : 'meadow', shot: 1 }, wide: CamKey[] = [{ t: 0, p: [2.6, 1.7, 5.6], l: [0, 1.05, 0], fov: 36 }, { t: 5, p: [1, 1.5, 4.4], l: [0, 1.15, 0], fov: 33 }]; r.cuts = [c]; r.cams[c.id] = { wide, tall: derive({ wide, tall: [] }, 'tall'), hand: 0.006 }; r.dur = 5; r.hold = 4.4; r.handover = 4.8; r.veils.black = [[0, 1], [0.8, 0], [4.2, 0], [5, 1]];
+  const r = emptyReel(), c: CutDoc = { id: id(), dur: 5, set: STAGE, film: STAGE, cut: Object.hasOwn(GROUNDS, ground) || readLandCut(ground) ? ground : 'meadow', shot: 1 }, wide: CamKey[] = [{ t: 0, p: [2.6, 1.7, 5.6], l: [0, 1.05, 0], fov: 36 }, { t: 5, p: [1, 1.5, 4.4], l: [0, 1.15, 0], fov: 33 }]; r.cuts = [c]; r.cams[c.id] = { wide, tall: derive({ wide, tall: [] }, 'tall'), hand: 0.006 }; r.dur = 5; r.hold = 4.4; r.handover = 4.8; r.veils.black = [[0, 1], [0.8, 0], [4.2, 0], [5, 1]];
   const who = (ref: string, name: string, x: number, yaw: number): RoleDoc => ({ id: id(), kind: 'figure', ref, name, at: 0, to: 5, acts: [], tracks: [{ bone: '', prop: 'pos', keys: [{ t: 0, v: [x, 0, 0] }] }, { bone: '', prop: 'rot', keys: [{ t: 0, v: [0, yaw, 0] }] }] }); r.roles = [who('hero', 'Held', -0.6, 25), who('mate', 'Begleiter', 0.7, -10)]; return r;
 }
 /** Kopie eines vorhandenen Films als eigener: neue Kennungen, sonst alles gleich */
