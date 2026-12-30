@@ -55,7 +55,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 |---|---|---|---|---|
 | Spielabläufe visuell zusammensetzen | geht | Bausteine mit Tab, Knopf, Doppelklick oder durch Ziehen einer Leitung ins Leere | Skript läuft sofort im Spiel | S, E |
 | Trigger → Animation → Sound → Tür | geht | leeres Skript, alles mit der Maus gesetzt, mit der Taste D hineingelaufen | Bewegung, Klang, Tor offen; nach Speichern und Neuladen gleich | E |
-| Events | geht, **erweitert** | 18 Ereignisse, neu: Treffer, Fähigkeit eingesetzt, Aufgehoben, Stufenaufstieg, Raum entdeckt | Meldungen im Spiel | S, `pack.scripts` |
+| Events | geht, **erweitert** | 17 Ereignisse, neu: Treffer, Fähigkeit eingesetzt, Aufgehoben, Stufenaufstieg, Raum entdeckt | Meldungen im Spiel | S, `pack.scripts` |
 | Conditions, Vergleiche | geht, **Fehler behoben** | Vorlage „Wellen“, Grenze auf 2 gestellt | genau zwei Wellen. „nein“ galt als wahr | S |
 | Variablen | geht | angelegt, erhöht, gelesen | laufender Wert steht neben der Variable | S |
 | Aktionen | geht | Gegner, Schaden, Heilung, Zustand, Truhe, Segen … | Welt | S, `pack.scripts` |
@@ -80,7 +80,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 | Baut auf vorhandenen Systemen auf, keine Fake-Engine | geht | E: derselbe Code läuft im Editor, im normalen Spiel und auf dem Spielserver |
 | Mit dem echten Spiel verbunden | geht | jede Prüfung liest die Wirkung in der laufenden Welt ab |
 | Modularität, klare Schnittstellen | geht | `tests/editor.grenzen` |
-| Performance | geht | 60 Skripte mit 4000 Bausteinen: 0,12 ms je Schritt; ein Skript mit 400 Bausteinen: Änderung in 0,1 s sichtbar; 2500 Balancing-Werte: Änderung in 40 ms |
+| Performance | geht | 60 Skripte mit zusammen 3940 Bausteinen: 0,12 ms je Schritt; ein Skript mit 400 Bausteinen: Änderung in 0,1 s sichtbar; 2500 Spielwerte: Änderung in 40 ms |
 | Wartbarkeit, Typsicherheit | geht | `tsc` ohne Befund |
 | Fehlerbehandlung | geht, **Fehler behoben** | beschädigte Projektdatei ließ sich über „vergleichen“ ungeprüft übernehmen und legte Fenster lahm |
 | Minimale Abhängigkeiten | geht | keine neue |
@@ -95,7 +95,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 | Erweiterte Analysewerkzeuge | geht | Ruckler mit Ursachen, Szene je Aufruf, Stufenvergleich |
 | Automatisierte Fehlererkennung | geht | Prüfung am Baustein, Prüfbericht, neu auch Verweise zwischen Abschnitten und Skripte, die im normalen Spiel nie liefen |
 | Bessere Reproduzierbarkeit | geht | Startwert je Szene, „Dieselbe Szene starten“ (Aufzeichnung: K3) |
-| Gameplay-Balancing | geht, **verbessert** | S: Formel, Mehrfachauswahl, CSV hin und zurück, Kampfrechnung. Gekappte Werte werden gemeldet, Kennungen wie „swarm“ sind übersetzt |
+| Gameplay-Balancing (Fenster „Spielwerte“) | geht, **verbessert** | S: Formel, Mehrfachauswahl, CSV hin und zurück, Kampfrechnung. Gekappte Werte werden gemeldet, Kennungen wie „swarm“ sind übersetzt |
 | Automatisierte Szenentests | geht | Einspielen rechnet alle Gebiete zweimal (Prüfzentrum: K3) |
 | Editor-Plugins | geht | ein Ordner unter `src/editor/modules` genügt |
 | Import und Export | geht | Skript, Projekt, Paket, CSV, Aufnahmen, Berichte |
@@ -119,7 +119,7 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 
 | Versuch | Ergebnis |
 |---|---|
-| 40 Schritte über Skripte und Balancing zurück und wieder vor | genau derselbe Stand; das offene Skript kommt wieder nach vorn (**behoben**) |
+| 40 Schritte über Skripte und Spielwerte zurück und wieder vor | genau derselbe Stand; das offene Skript kommt wieder nach vorn (**behoben**) |
 | Editor mitten im Lauf neu geladen | „Expedition unterbrochen“ verdeckte und stoppte jede Szene (**behoben**) |
 | F5, während ein anderes Fenster vor dem Spiel liegt | das Spiel kommt nach vorn (**behoben**) |
 | Doppelklick auf „Baustein“ | fügte einen zufälligen Baustein ein (**behoben**) |
@@ -139,6 +139,6 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 
 ## Mängel in fremden Bereichen
 
-- Doppelte Tasten: Umschalt+M (`materials.pick` verdeckt `view.symbols` immer); bei laufender Szene verdeckt T (`player.teleportTool`) das Werkzeug „Alles zugleich“, Umschalt+F7 (`combat.defeatAll`) den Physikschritt und Umschalt+F6 (`physics.togglePause`) das Heilen.
+- Doppelte Tasten (Umschalt+M, T, Umschalt+F7, Umschalt+F6) hat die Leitung inzwischen behoben; nach dem Einmischen meldet die Prüfung keine mehr.
 - Klangliste von Frauke, der Schmiedin (`src/audio/chain.ts`): `hot_chain` ist eine Zone, kein Klang. „Kaputte Verweise“ zeigt es.
 - Ein gespeichertes Projekt mit einem beschädigten Abschnitt lässt sich gar nicht öffnen; `Project.sift` könnte den Rest retten.
