@@ -11,6 +11,7 @@ export interface RecorderPart {
   /** Was nötig ist, um diese Szene wieder genauso zu beginnen */ origin(w: World, project: Record<string, unknown>): Origin;
   /** Beginnt eine aufgezeichnete Szene neu, mit demselben Helden. `armed` läuft, sobald die Welt steht, vor ihrem ersten Schritt. */ begin(o: Pick<Origin, 'start' | 'profile'> & { /** fehlt: wie die App sie heute bildet */ spec?: MapSpec }, armed: (w: World) => void): Promise<void>;
   /** Nimmt der App die Befehle ab, solange die Aufnahme sie gibt */ mute(on: boolean): void;
+  /** Verwirft angesparte Zeit der Sitzung: Ein mitten im Bild festgehaltener Stand rechnete sonst gleich einige Schritte weiter. */ settle(): void;
   /** Rechnet Schritte ohne Bild, höchstens `ms` lang oder bis `stop` erfüllt ist */ rush(w: World, ms: number, stop: () => boolean): number;
   /** Zeigt noch offene Gespräche wieder an */ reopen(w: World): void;
   picture(width: number): string; device(): { screen: string; gpu: string };
@@ -35,6 +36,7 @@ export default (kit: Kit): RecorderPart => {
       try { await kit.start(o.start); } finally { app.specOf = real; off(); }
     },
     mute(on) { const s = kit.session as unknown as { command?: (c: GameCommand) => void } | null; if (!s) return; if (on) s.command = () => {}; else delete s.command; },
+    settle() { const s = kit.session as unknown as { acc: number } | null; if (s) s.acc = 0; },
     rush(w, ms, stop) {
       const end = performance.now() + ms, keep: SimEvent[] = []; let n = 0;
       while (!stop()) { w.step(1 / 60); n++; for (const e of w.drain()) if (LASTING.has(e.type)) keep.push(e); if ((n & 7) === 0 && performance.now() > end) break; }

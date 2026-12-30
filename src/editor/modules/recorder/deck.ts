@@ -7,7 +7,7 @@ import { placeName } from '../../core/game';
 import type { Ctx } from '../../core/module';
 import { same } from '../../core/diff';
 import type { RecorderPart } from './game';
-import { FRAME_WIDTH, LONGEST, type Mark, Tape, type TapeFile, timeText } from './tape';
+import { FRAME_WIDTH, LONGEST, type Mark, type Origin, Tape, type TapeFile, timeText } from './tape';
 import { Watcher } from './watch';
 
 export interface Settings { /** Rückschau in Sekunden */ back: number; /** bei Fehlern von selbst sichern */ auto: boolean; /** zusätzlich beobachtete Werte */ paths: string[]; on: boolean }
@@ -46,8 +46,10 @@ export class Deck {
   // ---------------------------------------------------------------- Aufnehmen
   private enter(w: World | null) {
     this.torn = ''; this.world = null; this.tape = null; this.watcher = null; this.since = null; this.orders = []; this.pending = []; this.reported.clear(); this.due = null; if (this.replay?.world && w !== this.replay.world) { this.replay = null; }
-    const kit = this.ctx.game.kit; if (!w || !kit || !this.settings.on || w.state.tick > 0) { this.tell('state'); return; }
-    const sections = this.ctx.project.toJSON().sections; this.world = w; this.tape = new Tape(this.part(kit).origin(w, sections), this.circumstance(kit)); this.tape.place = placeName(kit); this.tape.begin(w.state, this.part(kit).seed(w)); this.watcher = new Watcher(this.tape, this.tape.origin.hero.id, this.part(kit)); this.watcher.paths = this.settings.paths; this.tell('state');
+    const kit = this.ctx.game.kit; if (!w || !kit || !this.settings.on || w.state.tick > 0) { this.tell('state'); return; } this.open(w, kit);
+  }
+  private open(w: World, kit: Kit, base?: Origin['base']) {
+    const sections = this.ctx.project.toJSON().sections; this.world = w; this.tape = new Tape({ ...this.part(kit).origin(w, sections), ...(base ? { base } : {}) }, this.circumstance(kit)); this.tape.place = placeName(kit); this.tape.begin(w.state, this.part(kit).seed(w)); this.watcher = new Watcher(this.tape, this.tape.origin.hero.id, this.part(kit)); this.watcher.paths = this.settings.paths; this.tell('state');
   }
   private circumstance(kit: Kit) { const script = [...document.scripts].map((s) => s.src).find((s) => /editor\/.*-[\w-]+\.js/.test(s)); return { build: this.build || script?.split('/').pop() || 'Entwicklungsbetrieb', browser: navigator.userAgent, at: Date.now(), ...this.part(kit).device() }; }
   private build = '';
@@ -98,25 +100,32 @@ export class Deck {
   /** Spielt eine Aufnahme im echten Spiel nach: dieselbe Szene von vorn, dieselben Eingaben, Schritt für Schritt. `to` rechnet erst schnell dorthin und hält dann an. */
   async play(tape: Tape, o: { to?: number; run?: boolean } = {}): Promise<void> {
     const kit = this.ctx.game.need(), here = this.replay; if (this.recording) await this.stop();
-    const to = o.to === undefined ? 0 : Math.max(0, Math.min(tape.ticks, Math.round(o.to)));
+    const { base } = tape.origin, to = o.to === undefined ? tape.first : Math.max(tape.first, Math.min(tape.ticks, Math.round(o.to)));
     if (here?.world && here.tape === tape && here.state !== 'loading' && here.world === kit.world && (here.world.state.tick <= to || this.back(here, to))) { this.part().mute(true); here.until = o.run ? null : to; here.state = 'rushing'; this.goal = to; kit.clock.paused = true; this.tell('state'); return; }
     const notes: string[] = [], now = this.ctx.project.toJSON().sections; if (!same(clean(now), clean(tape.origin.project))) notes.push('Das Projekt hat sich seit der Aufnahme geändert. Abweichungen können daher kommen.');
     const r: Replay = { tape, world: null, state: 'loading', until: o.run ? null : to, split: null, notes }; this.replay = r; this.goal = to; this.points = []; this.tell('state');
     try {
       kit.clock.paused = true;
-      await this.part(kit).begin(tape.origin, (w) => { r.world = w; this.part(kit).mute(true); const d = tape.differs(0, w.state, this.part(kit).seed(w)); if (d.length) r.split = { t: 0, parts: d, text: 'Schon der Anfang ist anders: Held, Karte oder Spielregeln haben sich seit der Aufnahme geändert.' }; });
+      const armed = (w: World) => { r.world = w; this.part(kit).mute(true); this.part(kit).settle(); const d = tape.differs(tape.first, w.state, this.part(kit).seed(w)); if (d.length) r.split = { t: tape.first, parts: d, text: 'Schon der Anfang ist anders: Held, Karte oder Spielregeln haben sich seit der Aufnahme geändert.' }; };
+      if (!base) await this.part(kit).begin(tape.origin, armed); else { const s = this.states(); if (!s) throw new Error('Diese Aufnahme beginnt mit einem Testzustand, und das Modul dafür fehlt in dieser Fassung.'); await s.restore(base.file); armed(this.ctx.game.needWorld()); }
       if (this.replay !== r) return; this.ctx.game.mode = 'edit'; r.state = 'rushing'; this.tell('state');
     } catch (e) { if (this.replay === r) this.replay = null; this.tell('state'); throw e; }
   }
+  /** Die Welt steht auf einem anderen Stand, als das Band erwartet: Ein Testzustand wurde geladen. Kennt das Band diese Lage, spult es zurück; sonst beginnt ein neues, das mit diesem Zustand anfängt. */
+  private resume(w: World) {
+    const t = w.state.tick, tape = this.tape, kit = this.ctx.game.need(); if (w !== kit.world) return;
+    if (w === this.world && tape && t < tape.ticks && t >= tape.first && !tape.differs(t, w.state, this.part().seed(w)).length) { tape.rewind(t); if (this.since !== null) this.since = Math.min(this.since, t); this.watcher = new Watcher(tape, tape.origin.hero.id, this.part()); this.watcher.paths = this.settings.paths; return; }
+    const s = this.states(); if (!s) { this.world = null; this.torn = 'Die Rückschau endet hier, weil die Welt auf einen anderen Stand gesetzt wurde.'; this.tell('state'); return; }
+    this.since = null; this.reported.clear(); this.due = null; try { this.open(w, kit, { t, file: s.toFile(s.capture()) }); } catch (e) { this.world = this.tape = null; this.torn = `Dieser Stand lässt sich nicht mitschreiben: ${(e as Error).message}`; this.tell('state'); }
+  }
   private goal = 0;
   /** Haltepunkte der laufenden Wiedergabe: Mit ihnen springt sie zurück, ohne die Szene neu zu laden. */ private points: { t: number; s: unknown }[] = [];
-  /** Exakte Zustände liefert das Modul „Testzustände“, sofern es da ist. */ private states(): { capture(): unknown; restoreNow(s: unknown): unknown } | null { try { return this.ctx.game.need().part('states'); } catch { return null; } }
-  private remember(w: World) { const r = this.replay; if (!r || r.world !== w || w.state.tick % POINT || r.split || this.points.some((p) => p.t === w.state.tick)) return; const s = this.states(); if (!s) return; this.points.push({ t: w.state.tick, s: s.capture() }); if (this.points.length > 40) this.points = this.points.filter((_p, i) => i % 2 === 0); }
+  /** Exakte Zustände liefert das Modul „Testzustände“, sofern es da ist. */ private states(): { capture(): unknown; toFile(s: unknown): unknown; restoreNow(s: unknown): unknown; restore(s: unknown): Promise<unknown> } | null { try { return this.ctx.game.need().part('states'); } catch { return null; } }
+  private remember(w: World) { const r = this.replay; if (!r || r.world !== w || (w.state.tick % POINT && w.state.tick !== r.tape.first) || r.split || this.points.some((p) => p.t === w.state.tick)) return; const s = this.states(); if (!s) return; this.points.push({ t: w.state.tick, s: s.capture() }); if (this.points.length > 40) this.points = this.points.filter((_p, i) => i % 2 === 0); }
   /** Springt in derselben Welt zurück; false = kein Haltepunkt davor */
-  private back(r: Replay, to: number): boolean { const p = [...this.points].reverse().find((x) => x.t <= to), s = this.states(); if (!p || !s || !r.world || r.world.state.tick < p.t) return false; try { if (!s.restoreNow(p.s)) return false; } catch { return false; } if (r.split && r.split.t > p.t) r.split = null; return this.ctx.game.kit?.world === r.world; }
+  private back(r: Replay, to: number): boolean { const p = [...this.points].reverse().find((x) => x.t <= to), s = this.states(); if (!p || !s || !r.world || r.world.state.tick < p.t) return false; try { if (!s.restoreNow(p.s)) return false; this.part().settle(); } catch { return false; } if (r.split && r.split.t > p.t) r.split = null; return this.ctx.game.kit?.world === r.world; }
   private before(w: World) {
-    // Ein geladener Testzustand springt in dieser Welt zurück. Kennt das Band diese Lage, spult es mit; sonst endet es hier.
-    if (w === this.world && this.tape && w.state.tick !== this.tape.ticks) { const t = w.state.tick, tape = this.tape; if (t < tape.ticks && !tape.differs(t, w.state, this.part().seed(w)).length) { tape.rewind(t); if (this.since !== null) this.since = Math.min(this.since, t); this.watcher = new Watcher(tape, tape.origin.hero.id, this.part()); this.watcher.paths = this.settings.paths; } else { this.world = null; this.torn = 'Die Rückschau endet hier, weil die Welt auf einen anderen Stand gesetzt wurde.'; this.tell('state'); } }
+    if (this.settings.on && !this.torn && (w !== this.world || w.state.tick !== this.tape?.ticks)) this.resume(w);
     this.remember(w);
     const r = this.replay; if (!r || r.world !== w || r.state === 'done') return; const t = w.state.tick + 1; if (t > r.tape.ticks) return; const { id } = r.tape.origin.hero;
     for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); for (const o of within(r.tape.tools, t)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`));
