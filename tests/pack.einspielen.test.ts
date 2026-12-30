@@ -58,8 +58,8 @@ describe('Werkzeug', () => {
   it('schreibt, zeigt bei --trocken nur an, lehnt Kaputtes ab und nimmt alles zurück', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'einspielen-')), at = join(dir, 'p.json'), rules = join(dir, CONTENT, 'rules.ts');
     try {
-      writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const bad = await run([at], dir); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
-      writeFileSync(at, file({ balance: hp })); const dry = await run([at, '--trocken'], dir); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
+      writeFileSync(at, file({ balance: { values: { 'Enemies/gibtsnicht/hp': 5 } } })); const fine = join(dir, 'gut.json'); writeFileSync(fine, file({ balance: hp })); const [bad, dry] = await Promise.all([run([at], dir), run([fine, '--trocken'], dir)]); expect(bad.code).toBe(1); expect(bad.out).toMatch(/FEHLER.*gibtsnicht/); expect(existsSync(rules)).toBe(false);
+      writeFileSync(at, file({ balance: hp })); expect(dry.out).toMatch(/Balancing: 1 Änderung/); expect(dry.out).toMatch(/nichts geschrieben/); expect(existsSync(rules)).toBe(false);
       const made = await run([at], dir); expect(made.out).toMatch(/Keine der Proben ändert sich/); expect(readFileSync(rules, 'utf8')).toContain('applyRules'); expect((await run([at], dir)).out).toMatch(/Es ändert sich nichts/);
       expect((await run(['--leeren'], dir)).code).toBe(0); expect(readFileSync(rules, 'utf8')).toBe(String(planFiles(null).get(`${CONTENT}rules.ts`))); expect(existsSync(join(dir, CONTENT, 'balance.json'))).toBe(false);
     } finally { rmSync(dir, { recursive: true }); }
