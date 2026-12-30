@@ -51,7 +51,7 @@ export function checkLinks(s: Script, r: typeof registry): NodeFinding[] {
     for (const p of d.in) {
       if (p.type === 'flow' || fed.has(`${n.id}.${p.id}`)) continue; const v = n.values?.[p.id] ?? p.value ?? '';
       if (typeof v === 'string' && v) { const ids = listIds(r, p, s); if (ids && !ids.includes(v) && !v.startsWith('scene:') && !(n.type === 'anim' && v.startsWith(OWN_CLIP))) say('error', n.id, `${d.title}, ${p.label || 'Auswahl'}: „${v}“ gibt es nicht.`); const m = /^place:(.*)$/.exec(v); if (m && !s.places.some((q) => q.id === m[1])) say('error', n.id, `${d.title}, ${p.label || 'Ort'}: Den Ort gibt es nicht mehr.`); if (v.startsWith('enemy:') && !r.Enemies.find(v.slice(6))) say('error', n.id, `${d.title}: Den Gegner „${v.slice(6)}“ gibt es nicht.`); }
-      else if (v === '' && (p.list === 'vars' || p.list === 'zones' || p.list === 'scenes')) say('error', n.id, `${d.title}: ${{ vars: 'Hier fehlt die Variable.', zones: 'Hier fehlt die Zone.', scenes: 'Hier fehlt die Angabe, was starten soll.' }[p.list]}`);
+      else if (v === '' && (p.list === 'vars' || p.list === 'zones' || p.list === 'scenes' || p.list === 'films')) say('error', n.id, `${d.title}: ${{ vars: 'Hier fehlt die Variable.', zones: 'Hier fehlt die Zone.', scenes: 'Hier fehlt die Angabe, was starten soll.', films: 'Hier fehlt die Angabe, welcher Film laufen soll.' }[p.list]}`);
       if (typeof v === 'number' && ((p.min !== undefined && v < p.min) || (p.max !== undefined && v > p.max))) say('error', n.id, `${d.title}, ${p.label}: ${v} liegt außerhalb von ${p.min ?? '−∞'} bis ${p.max ?? '∞'}.`);
     }
   }
