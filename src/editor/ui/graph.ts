@@ -60,12 +60,18 @@ export function graph(o: GraphOptions): Graph {
   // ---- Leitungen
   const spot = (id: string, side: 'in' | 'out', port: string): [number, number] | null => { const l = live.get(id), p = l?.at.get(`${side}.${port}`); return l && p ? [l.node.x + p[0], l.node.y + p[1]] : null; };
   const curve = (a: readonly [number, number], b: readonly [number, number]) => { const d = Math.max(36, Math.min(160, Math.abs(b[0] - a[0]) * 0.5 + (b[0] < a[0] ? 60 : 0))); return `M${a[0]} ${a[1]}C${a[0] + d} ${a[1]} ${b[0] - d} ${b[1]} ${b[0]} ${b[1]}`; };
+  /** Leitung zurück zu einem Kasten weiter links: unter allen Kästen dazwischen entlang, sonst verschwände sie hinter ihnen */
+  const loop = (a: readonly [number, number], b: readonly [number, number], from: string, to: string) => {
+    const box = (id: string) => { const n = live.get(id)!.node; return { x: n.x, y: n.y, ...size(id) }; }, ends = [box(from), box(to)]; let low = Math.max(...ends.map((q) => q.y + q.h));
+    const between = model.nodes.map((n) => box(n.id)).filter((q) => q.x < a[0] + 30 && q.x + q.w > b[0] - 30).sort((p, q) => p.y - q.y); for (const q of between) if (q.y < low + 34 && q.y + q.h > low) low = q.y + q.h;
+    const y = low + 26, r = 24, [ax, ay] = a, [bx, by] = b, right = ax + r, left = bx - r; return `M${ax} ${ay}Q${right} ${ay} ${right} ${ay + r}L${right} ${y - r}Q${right} ${y} ${ax} ${y}L${bx} ${y}Q${left} ${y} ${left} ${y - r}L${left} ${by + r}Q${left} ${by} ${bx} ${by}`;
+  };
   const portOf = (id: string, side: 'in' | 'out', port: string) => live.get(id)?.node[side].find((p) => p.id === port);
   const drawWires = () => {
     const keep = new Set<string>(); for (const w of model.wires) {
       const k = keyOf(w), a = spot(w.a, 'out', w.ap), b = spot(w.b, 'in', w.bp), p = portOf(w.a, 'out', w.ap); if (!a || !b || !p) continue; keep.add(k); let l = lines.get(k);
       if (!l) { const g = document.createElementNS(SVG, 'g'), line = document.createElementNS(SVG, 'path'), hit = document.createElementNS(SVG, 'path'); line.setAttribute('class', 'line'); hit.setAttribute('class', 'hit'); g.append(line, hit); svg.append(g); l = { wire: w, g, until: 0 }; const own = l; lines.set(k, l); hit.addEventListener('pointerdown', (e) => { if (e.button) return; e.stopPropagation(); el.focus({ preventScroll: true }); if (e.altKey) { o.disconnect([own.wire]); return; } if (!e.shiftKey) { chosen.clear(); chosenWires.clear(); } chosenWires.add(k); mark(); }); hit.addEventListener('pointermove', (e) => tip(o.wireText?.(own.wire) ?? '', e)); hit.addEventListener('pointerleave', () => tip('')); hit.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); o.menu?.({ x: e.clientX, y: e.clientY }, toPane(e.clientX, e.clientY), { wire: own.wire }); }); }
-      l.wire = w; const d = curve(a, b); for (const x of l.g.children) x.setAttribute('d', d); (l.g.children[0] as SVGPathElement).style.stroke = p.color; l.g.setAttribute('class', `${p.flow ? 'flow' : ''}${chosenWires.has(k) ? ' on' : ''}${l.until > performance.now() ? ' live' : ''}`);
+      l.wire = w; const d = b[0] < a[0] ? loop(a, b, w.a, w.b) : curve(a, b); for (const x of l.g.children) x.setAttribute('d', d); (l.g.children[0] as SVGPathElement).style.stroke = p.color; l.g.setAttribute('class', `${p.flow ? 'flow' : ''}${chosenWires.has(k) ? ' on' : ''}${l.until > performance.now() ? ' live' : ''}`);
     }
     for (const [k, l] of lines) if (!keep.has(k)) { l.g.remove(); lines.delete(k); chosenWires.delete(k); }
   };
