@@ -31,6 +31,11 @@ export function ownCommands(ctx: Ctx, shell: Shell): Command[] {
   ];
 }
 
+/** Eingebaute Bewegungen des Spiels an einer Figur zeigen; ohne Kennung an der gewählten, sonst am Spieler */
+export function motions(ctx: Ctx) {
+  const part = () => ctx.game.need().part<ConsolePart>('console'), figure = (id?: number): number => { const w = ctx.game.needWorld(), r = ctx.selection.main, chosen = r?.startsWith('actor:') ? Number(keyOf(r)) : NaN, to = id ?? (w.actor(chosen) ? chosen : ctx.game.need().session!.localId); if (!w.actor(to)) throw new Error(`Eine Figur mit der Kennung ${to} gibt es nicht.`); return to; };
+  return { names: (): readonly string[] => (ctx.game.kit ? part().clips : []), play: (name: string, id?: number, loop = false) => part().play(figure(id), name as AnimClip, loop), stop: (id?: number) => part().release(id === undefined ? null : figure(id)) };
+}
 /** Befehle für laufende Welt, Szene und Untersuchung. Jeder springt nur ein, wenn kein anderes Modul denselben Namen anmeldet. */
 export function spareCommands(ctx: Ctx): Command[] {
   const { game, scene, history, selection } = ctx, world = () => game.needWorld(), running = () => !!game.kit?.world, part = () => game.need().part<ConsolePart>('console'), entities = () => game.need().part<EntityPart>('entities');

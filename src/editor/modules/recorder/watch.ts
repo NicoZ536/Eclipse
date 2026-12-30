@@ -5,7 +5,7 @@ const KEYS: Record<keyof typeof BTN, string> = { attack: 'Angriff', heavy: 'schw
 const ROOM = { enter: 'betreten', locked: 'verschlossen', cleared: 'geräumt', wave: 'neue Welle' } as const;
 const PLAIN: readonly { path: string; label: string }[] = [{ path: 'run.phase', label: 'Lauf' }, { path: 'run.objective', label: 'Ziel' }, { path: 'run.quest.done', label: 'Auftrag erledigt' }, { path: 'run.quest.complete', label: 'Auftrag erfüllt' }, { path: 'run.bossDown', label: 'Boss besiegt' }, { path: 'run.enemiesLeft', label: 'Gegner übrig' }, { path: 'player.potions', label: 'Tränke' }, { path: 'player.level', label: 'Stufe' }, { path: 'player.downed', label: 'Spieler am Boden' }];
 /** Berührungen, die nur das Spiel selbst feststellen kann */
-export interface Feel { /** woran die Figur anliegt */ touch(a: Actor): 'wall' | 'gate' | null }
+export interface Feel { /** woran die Figur anliegt */ touch(a: Actor): 'wall' | 'gate' | null; /** Name, wie ihn das Spiel zeigt; ohne ihn bleibt die Kennung */ title?(what: 'ability' | 'status' | 'boon' | 'room', id: string | number): string | undefined }
 
 /** Wert zu einem Pfad wie `run.quest.done`, `player.hp` oder `mood.danger` */
 export function valueAt(s: WorldState, me: Actor | undefined, path: string): unknown {
@@ -23,6 +23,7 @@ export class Watcher {
   constructor(private tape: Tape, private me: number, private feel: Feel) {}
 
   private put(t: number, k: Kind, text: string, at?: { id?: number; x?: number; z?: number } | null, d?: unknown) { const e: Happening = { t, k, text }; if (at?.id !== undefined) e.a = at.id; if (at?.x !== undefined) { e.x = Math.round(at.x * 100) / 100; e.z = Math.round(at.z! * 100) / 100; } if (d !== undefined) e.d = d; this.tape.events.push(e); }
+  private title(what: 'ability' | 'status' | 'boon', id: string) { const n = this.feel.title?.(what, id); return n ? `„${n}“` : id; }
   private name(id: number) { return this.tape.cast[id]?.name ?? (id ? `Figur ${id}` : 'niemand'); }
 
   /** Nach jedem Schritt; `events` sind die Ereignisse genau dieses Schritts. */
@@ -49,9 +50,9 @@ export class Watcher {
     const alert = !!a.mem.alert, aim = Number(a.mem.target ?? a.intent.targetId) || 0, act = a.dead ? null : a.action?.id ?? null;
     if (alert !== m.alert) { this.put(t, 'ai', alert ? `${a.name} wird aufmerksam` : `${a.name} gibt auf`, a); m.alert = alert; }
     if (aim !== m.aim) { if (aim) this.put(t, 'ai', `${a.name} nimmt ${this.name(aim)} ins Ziel`, a, { ziel: aim }); m.aim = aim; }
-    if (act !== m.act) { if (act && !['hit', 'stagger', 'spawn'].includes(act)) this.put(t, 'ai', `${a.name} entscheidet sich für ${act}`, a, { aktion: act, ziel: a.action!.targetId }); m.act = act; }
+    if (act !== m.act) { if (act && !['hit', 'stagger', 'spawn'].includes(act)) this.put(t, 'ai', `${a.name} entscheidet sich für ${this.title('ability', act)}`, a, { aktion: act, ziel: a.action!.targetId }); m.act = act; }
     // Betriebsarten der KI stehen als Wörter in ihrem Speicher.
-    if ((t + a.id) % 6 === 0) for (const k in a.mem) { const v = a.mem[k] as unknown; if (typeof v !== 'string' || k.startsWith('bot')) continue; const was = m.texts.get(k); if (was !== v) { if (was !== undefined) this.put(t, 'ai', `${a.name}: ${k} ${was} → ${v}`, a); m.texts.set(k, v); } }
+    if ((t + a.id) % 6 === 0) for (const k in a.mem) { const v = a.mem[k] as unknown; if (typeof v !== 'string' || k.startsWith('bot') || k === 'lastCast' /* steht schon als Entscheidung da */) continue; const was = m.texts.get(k); if (was !== v) { if (was !== undefined) this.put(t, 'ai', `${a.name}: ${k} ${was} → ${v}`, a); m.texts.set(k, v); } }
   }
   /** Was der Spieler gerade benutzen könnte */
   private reach(me: Actor, l: readonly Interactable[], t: number) { for (const i of l) { if (!i.prompt) continue; const d = Math.hypot(i.x - me.x, i.z - me.z), in_ = this.near.has(i.id); if (!in_ && d < i.radius + 0.6) { this.near.add(i.id); this.put(t, 'trigger', `In Reichweite: ${i.prompt}`, { x: i.x, z: i.z }, { objekt: i.id, art: i.kind }); } else if (in_ && d > i.radius + 1.2) { this.near.delete(i.id); this.put(t, 'trigger', `Außer Reichweite: ${i.prompt}`, { x: i.x, z: i.z }); } } }
@@ -63,16 +64,16 @@ export class Watcher {
       case 'hit': return put('game', `${n(e.srcId)} trifft ${n(e.dstId)}: ${Math.round(e.amount)}${e.crit ? ' kritisch' : ''}${e.blocked ? ', geblockt' : ''}`, { id: e.dstId, x: e.x, z: e.z });
       case 'heal': return put('game', `${n(e.dstId)} geheilt: ${Math.round(e.amount)}`, who(e.dstId));
       case 'miss': return put('game', `${n(e.dstId)} weicht aus`, who(e.dstId)); case 'parry': return put('game', `${n(e.dstId)} pariert ${n(e.srcId)}`, { id: e.dstId, x: e.x, z: e.z });
-      case 'cast': return e.phase === 'windup' ? undefined : put('game', `${n(e.actorId)} setzt ${e.ability} ein`, who(e.actorId));
-      case 'dodge': return put('game', `${n(e.actorId)} rollt`, who(e.actorId)); case 'status': return put('game', `${n(e.actorId)}: Zustand ${e.status} ${e.on ? 'an' : 'aus'}`, who(e.actorId)); case 'stagger': return put('game', `${n(e.actorId)} taumelt`, who(e.actorId));
+      case 'cast': return e.phase === 'windup' ? undefined : put('game', `${n(e.actorId)} setzt ${this.title('ability', e.ability)} ein`, who(e.actorId));
+      case 'dodge': return put('game', `${n(e.actorId)} rollt`, who(e.actorId)); case 'status': return put('game', `${n(e.actorId)}: ${this.title('status', e.status)} ${e.on ? 'beginnt' : 'endet'}`, who(e.actorId)); case 'stagger': return put('game', `${n(e.actorId)} taumelt`, who(e.actorId));
       case 'death': return put('game', `${n(e.actorId)} fällt${e.killerId ? ` durch ${n(e.killerId)}` : ''}`, { id: e.actorId, x: e.x, z: e.z }); case 'downed': return put('game', `${n(e.actorId)} geht zu Boden`, who(e.actorId)); case 'revived': return put('game', `${n(e.byId)} hilft ${n(e.actorId)} auf`, who(e.actorId));
       case 'spawn': return put('game', `${n(e.actorId)} erscheint`, who(e.actorId)); case 'synergy': return put('game', `Zusammenspiel: ${e.name}`, { x: e.x, z: e.z });
       case 'bossIntro': return put('game', `Auftritt: ${n(e.actorId)}`, who(e.actorId)); case 'bossPhase': return put('game', `${n(e.actorId)}: Phase ${e.phase}`, who(e.actorId)); case 'bossDown': return put('game', 'Boss besiegt'); case 'midboss': return put('game', `${n(e.actorId)}: ${{ intro: 'Auftritt', turn: 'Wendung', down: 'besiegt' }[e.what]}`, who(e.actorId));
-      case 'pickup': return put('game', `Aufgehoben: ${e.item?.name ?? e.resource ?? e.kind} ×${e.amount}`); case 'reward': return put('game', `Erfahrung +${Math.round(e.xp)}`); case 'boon': return put('game', `Segen: ${e.boon.id}`);
+      case 'pickup': return put('game', `Aufgehoben: ${e.item?.name ?? e.resource ?? e.kind} ×${e.amount}`); case 'reward': return put('game', `Erfahrung +${Math.round(e.xp)}`); case 'boon': return put('game', `Segen: ${this.title('boon', e.boon.id)}`);
       case 'dialog': return put('trigger', `Gespräch: ${e.dialog.title}`); case 'dialogClose': return put('trigger', 'Gespräch beendet'); case 'panel': return put('trigger', `Fenster: ${e.panel}`); case 'story': return put('trigger', `Geschichte: ${e.flag}`);
       case 'interact': { const i = s.interactables.find((x) => x.id === e.interactableId); return put('trigger', `${n(e.actorId)} benutzt ${i?.prompt || e.kind}`, i ? { x: i.x, z: i.z } : null); }
       case 'gate': { const g = s.gates.find((x) => x.id === e.gateId); return put('trigger', `Tor ${e.closed ? 'schließt' : 'öffnet'} sich`, g ? { x: g.x, z: g.z } : null); }
-      case 'room': return put('trigger', `Raum ${e.roomId} ${ROOM[e.what]}`); case 'runEnd': return put('game', e.victory ? 'Sieg' : 'Niederlage'); case 'denied': return put('game', `Abgelehnt: ${e.reason}`, who(e.playerId)); case 'toast': return put('game', `Meldung: ${e.text}`); case 'bark': return put('game', `${n(e.actorId)}: „${e.text}“`, who(e.actorId));
+      case 'room': return put('trigger', `${this.feel.title?.('room', e.roomId) || `Raum ${e.roomId}`}: ${ROOM[e.what]}`); case 'runEnd': return put('game', e.victory ? 'Sieg' : 'Niederlage'); case 'denied': return put('game', `Abgelehnt: ${e.reason}`, who(e.playerId)); case 'toast': return put('game', `Meldung: ${e.text}`); case 'bark': return put('game', `${n(e.actorId)}: „${e.text}“`, who(e.actorId));
       default: return undefined; // Schritte, Funken und Wackeln sagen über den Ablauf nichts aus
     }
   }
