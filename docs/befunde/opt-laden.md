@@ -104,8 +104,8 @@ Der Aufbau atmet jetzt nach 16 statt 50 ms.
 ## Geprüft
 - **Bild:** `bildlast.mjs gegen`, zehn Vergleiche: iPhone quer, mittlere Stufe (Zuflucht, Wald, Lauf, Gefecht zu viert, Bosse in Wald und Zitadelle, Film) und PC, hohe Stufe (Zuflucht, Wald, Gefecht). Alle bildpunktgleich, `wartet` überall 0. In einem Lauf fehlte dem alten Stand noch das nachgeladene Bild auf dem Holzschild; drei Wiederholungen waren gleich. Bilder aus `takt.mjs --bilder` eignen sich nicht zum Vergleich: Dort ziehen alle Teile aus einer Zufallsfolge, und deren Reihenfolge ist jetzt anders. Angesehen zeigen sie dieselbe Szene.
 - **Kontextverlust** (`node e2e/kontextverlust.mjs`, neu): Im Spiel ist das Bild danach bildpunktgleich. Beim Verlust mitten im Laden kommt die Welt ohne Fehler zurück; verglichen ist dort nur mit einem zweiten Verlust, nicht mit einem ungestörten Lauf.
-- **Dauerlauf** (`--min 5`): zwei Expeditionen samt Boss und Heimkehr ohne Fehler, Netze, Texturen und Programme bleiben gleich viele.
-- **Tests:** Typprüfung und Bau sauber. `render`, `laden`, `app`, `audio`, `figures`, `ui`, `film` und `prolog`: 5.379 Tests, alle bestanden. Die ganze Suite lief nicht.
+- **Dauerlauf** (`--min 5`): zwei Expeditionen samt Boss und Heimkehr ohne Fehler im Spiel. Der Speicher wächst über drei Besuche der Zuflucht wie vorher: Grafikpuffer 638, 681, 697 im alten Stand, 620, 659, 696 jetzt; Heap 70 auf 81 und 70 auf 82 MB.
+- **Tests:** Typprüfung und Bau sauber. `render`, `laden`, `app`, `audio`, `figures`, `ui`, `film` und `prolog`: alle bestanden. Der gemeinsame Lauf (5.378 Tests) fand noch einen Fehler in `App.ts`; nach dessen Behebung liefen `app`, `laden`, `prolog`, `audio` und `ui` noch einmal (1.328 Tests). Die ganze Suite lief nicht.
 - `src/sim` und `server` sind unverändert, ebenso die Grenzen in `tests/laden.test.ts`.
 - **Wackliger Test, schon vorher:** `render.scheitel` für `lodge_warden` scheitert im alten Stand in 11 von 1200 Durchgängen, weil die Mähne mit zufälliger Bewegung beginnt. Nicht angefasst.
 
