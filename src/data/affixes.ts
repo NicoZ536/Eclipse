@@ -1,4 +1,5 @@
 /** Werte auf Gegenständen: Größenordnung je Level, erlaubte Slots, Namensteile und Anzeige. */
+import { classKin } from '../contracts/ids';
 import type { ClassId, Element } from '../contracts/ids';
 import { ELEMENTS } from '../contracts/ids';
 import type { AffixStat, AttributeId, ItemSlotType } from '../contracts/meta';
@@ -45,9 +46,10 @@ export const AFFIXES: readonly AffixDef[] = [
   elem('poison', 'Giftschaden', 'giftig', 'der Viper'),
   elem('spirit', 'Geistschaden', 'geisterhaft', 'der Ahnen'),
 ];
-const byStat = new Map(AFFIXES.map((a) => [a.stat, a]));
-export function affixDef(stat: AffixStat): AffixDef { const a = byStat.get(stat); if (!a) throw new Error(`Wert unbekannt: ${stat}`); return a; }
-export const isAffixStat = (s: unknown): s is AffixStat => typeof s === 'string' && byStat.has(s as AffixStat);
+/** Nachschlagen nach Wert; das Inhaltspaket ergänzt hier */ export const affixIndex = new Map(AFFIXES.map((a) => [a.stat, a]));
+/** Eigene Eigenschaften des Inhaltspakets: Wert auf dem Gegenstand → Stärke der Wirkung mit derselben Kennung */ export const AFFIX_EFFECTS = new Map<string, number>();
+export function affixDef(stat: AffixStat): AffixDef { const a = affixIndex.get(stat); if (!a) throw new Error(`Wert unbekannt: ${stat}`); return a; }
+export const isAffixStat = (s: unknown): s is AffixStat => typeof s === 'string' && affixIndex.has(s as AffixStat);
 
 /** Kraft auf Waffen ist deutlich höher als als Affix. */
 const WEAPON_POWER = { base: 3, perLevel: 0.6 };
@@ -77,10 +79,10 @@ const CORE: readonly AffixStat[] = ['power', 'critChance', 'critDamage', 'attack
 export const fitWeight = (a: AffixDef, classId: ClassId, used?: readonly Element[]): number => { const w = affixWeight(a, classId, used); return w < a.weight * 0.9 ? 0 : w * (CORE.includes(a.stat) ? 1.2 : 1); };
 /** Gewicht eines Affixes für eine Klasse: passende Werte erscheinen häufiger, unpassende bleiben möglich. `used` = Elemente von Waffe und belegten Fähigkeiten; was der Held gar nicht einsetzt, fällt dann kaum noch. */
 export function affixWeight(a: AffixDef, classId: ClassId, used?: readonly Element[]): number {
-  if (a.stat === PRIMARY[classId]) return a.weight * 2.4;
+  if (a.stat === PRIMARY[classKin(classId)]) return a.weight * 2.4;
   if (a.stat === 'strength' || a.stat === 'dexterity' || a.stat === 'intelligence') return a.weight * 0.45;
   if (a.stat === 'healPower') return a.weight * (classId === 'soulcaller' ? 2 : 0.6);
-  const e = ELEMENTS.find((x) => a.stat === `elem_${x}`); if (e && used?.length) return a.weight * (used.includes(e) ? 2.6 : ELEMENT_FOCUS[classId].includes(e) ? 0.25 : 0.05);
-  if (e) return a.weight * (ELEMENT_FOCUS[classId].includes(e) ? 1.6 : 0.2);
+  const e = ELEMENTS.find((x) => a.stat === `elem_${x}`); if (e && used?.length) return a.weight * (used.includes(e) ? 2.6 : ELEMENT_FOCUS[classKin(classId)].includes(e) ? 0.25 : 0.05);
+  if (e) return a.weight * (ELEMENT_FOCUS[classKin(classId)].includes(e) ? 1.6 : 0.2);
   return a.weight;
 }

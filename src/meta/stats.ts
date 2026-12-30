@@ -1,4 +1,5 @@
 /** Auswertung für die Anzeige: Gegenstandsbeschreibung, Vergleich, Wertebogen. Verändert nichts. */
+import { classKin, weaponKin, wears } from '../contracts/ids';
 import type { ClassId, Element, EquipSlot, WeaponType } from '../contracts/ids';
 import { ELEMENTS, RARITY_NAME } from '../contracts/ids';
 import type { AffixStat, CharacterSave, ItemInstance, ProfileSave } from '../contracts/meta';
@@ -51,7 +52,7 @@ export function describeItem(it: ItemInstance, c?: CharacterSave | null): ItemIn
     affixes: it.affixes.map(({ stat, value }) => { const [lo, hi] = affixRange(stat, it.itemLevel, it.rarity), v = value * f; return { stat, value: v, text: formatStat(stat, v), idle: idle(stat), range: `${formatValue(stat, lo * f)} – ${formatValue(stat, hi * f)}`, quality: hi > lo ? Math.max(0, Math.min(1, (value - lo) / (hi - lo))) : 1 }; }),
     legendary: it.legendary ? legendaryText(it.legendary) : null, traits: traitLines(it),
     set: set ? { name: set.name, lore: set.lore, worn: n, total: set.pieces.length, pieces: set.pieces.map((x) => ({ name: x.name, worn: worn.some((w) => w?.slot === x.slot) })), bonuses: set.bonuses.map((b) => ({ count: b.count, text: b.text, active: n >= b.count })) } : null,
-    usable: !c || !it.classId || it.classId === c.classId, className: it.classId ? Classes.find(it.classId)?.name ?? null : null, ...(it.gift ? { origin: 'Gabe vom Altar der vier Wege. Verkaufen und Zerlegen bringen nichts.' } : base?.from ? { origin: SOURCE_TEXT[base.from] } : {}),
+    usable: !c || wears(c.classId, it.classId), className: it.classId ? Classes.find(it.classId)?.name ?? null : null, ...(it.gift ? { origin: 'Gabe vom Altar der vier Wege. Verkaufen und Zerlegen bringen nichts.' } : base?.from ? { origin: SOURCE_TEXT[base.from] } : {}),
   };
 }
 
@@ -61,7 +62,7 @@ export const BESIDE: ReadonlySet<AffixStat> = new Set<AffixStat>(['moveSpeed', '
 export function rating(s: StatBlock, level: number, classId: ClassId, setup?: PlayerSetup): { damage: number; toughness: number; weapons: number; magic: number } {
   const focus = ELEMENTS.map((e) => affixWeight(affixDef(`elem_${e}`), classId) > 0.35 ? s.elem[e] : 0), hits = focus.filter((_, i) => affixWeight(affixDef(`elem_${ELEMENTS[i]!}`), classId) > 0.35).length || 1;
   const elem = setup ? 1 + [...elementShare(setup)].reduce((sum, [e, w]) => sum + w * s.elem[e], 0) : 1 + focus.reduce((a, b) => a + b, 0) / hits;
-  const pace = PACE[classId], damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * (1 + (s.attackSpeed - 1) * pace.speed) * elem * (1 + s.cdr * pace.cdr) * (setup ? WEAPON_RATE[setup.weapon] : 1);
+  const pace = PACE[classKin(classId)], damage = s.power * (1 + s.critChance * (s.critDamage - 1)) * (1 + (s.attackSpeed - 1) * pace.speed) * elem * (1 + s.cdr * pace.cdr) * (setup ? WEAPON_RATE[weaponKin(setup.weapon)] : 1);
   const armor = 1 - s.armor / (s.armor + 60 + 12 * level); // wie sim/combat/damage
   const hp = s.maxHp + s.hpRegen * 10, weapons = hp / armor, magic = hp / (1 - s.resist); return { damage, toughness: 0.6 * weapons + 0.4 * magic, weapons, magic };
 }
@@ -90,7 +91,7 @@ function traitChanges(before: EffectRef[], after: EffectRef[]): ItemCompare['tra
 }
 /** Vergleicht einen Gegenstand mit dem getragenen; null, wenn die Klasse ihn nicht tragen kann. */
 export function compareItem(p: ProfileSave, c: CharacterSave, it: ItemInstance, slot?: EquipSlot): ItemCompare | null {
-  if (it.classId && it.classId !== c.classId) return null;
+  if (!wears(c.classId, it.classId)) return null;
   const to = targetSlot(c, it, slot, p); if (!to) return null;
   const current = c.equipment[to] ?? null, a = current ? itemStats(current) : new Map<AffixStat, number>(), b = itemStats(it);
   const rows = AFFIXES.filter((x) => a.has(x.stat) || b.has(x.stat)).map((x) => { const from = a.get(x.stat) ?? 0, v = b.get(x.stat) ?? 0; return { stat: x.stat, label: x.label, from, to: v, diff: v - from, text: formatStat(x.stat, v - from) }; });

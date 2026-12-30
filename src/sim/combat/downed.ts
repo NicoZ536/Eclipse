@@ -1,3 +1,4 @@
+import { FIGHT } from '../rules';
 import { BTN } from '../../contracts/sim';
 import type { Actor } from '../../contracts/sim';
 import type { World } from '../World';
@@ -15,10 +16,10 @@ export const FORSAKEN = 15;
 export function knockDown(w: World, a: Actor) {
   if (w.state.run.phase === 'hub') { a.hp = a.stats.maxHp; return; }
   refundCast(a); for (const s of [...a.statuses]) w.clearStatus(a, s.id);
-  a.hp = 0; a.downed = true; a.revive = 0; a.bleedout = BLEEDOUT; a.action = null; a.guarding = false; a.shield = 0; a.vx = a.vz = a.kx = a.kz = 0; a.y = 0; a.mem.dash = a.mem.sure = undefined;
+  a.hp = 0; a.downed = true; a.revive = 0; a.bleedout = FIGHT.bleedout; a.action = null; a.guarding = false; a.shield = 0; a.vx = a.vz = a.kx = a.kz = 0; a.y = 0; a.mem.dash = a.mem.sure = undefined;
   playAnim(a, 'downed'); if (a.kind === 'player') w.lootOf(a.id).downs++; w.emit({ type: 'downed', actorId: a.id });
 }
-export function reviveActor(w: World, a: Actor, byId: number, frac = 0.4) {
+export function reviveActor(w: World, a: Actor, byId: number, frac = FIGHT.reviveHp) {
   if (!a.downed || a.dead) return;
   a.downed = false; a.revive = 0; a.hp = a.stats.maxHp * Math.min(1, frac + fv(w.actor(byId), 'revive_hp') / 100); a.poise = a.maxPoise; a.stamina = Math.max(a.stamina, a.stats.maxStamina * 0.5);
   playAnim(a, 'revive', 0.8); w.status(a, 'invulnerable', 1.5); w.emit({ type: 'revived', actorId: a.id, byId });
@@ -53,9 +54,9 @@ export function updateDowned(w: World, dt: number) {
   for (const a of heroes) {
     if (!a.downed || a.dead) continue;
     const helpers = heroes.filter((h) => isReviving(w, h, a)), hand = (h: Actor) => fv(h, 'revive_hp'), by = helpers.reduce<Actor | undefined>((b, h) => (b && hand(b) >= hand(h) ? b : h), undefined); // die geschickteste Hand gibt das Leben
-    if (by) { a.revive += (dt / REVIVE_TIME) * (1 + Math.max(...helpers.map((h) => fv(h, 'revive_speed'))) / 100) * REVIVE_SPEED[Math.min(3, helpers.length) as 1 | 2 | 3]; if (a.revive >= 1) reviveActor(w, a, by.id); continue; }
+    if (by) { a.revive += (dt / FIGHT.revive) * (1 + Math.max(...helpers.map((h) => fv(h, 'revive_speed'))) / 100) * REVIVE_SPEED[Math.min(3, helpers.length) as 1 | 2 | 3]; if (a.revive >= 1) reviveActor(w, a, by.id); continue; }
     a.revive = Math.max(0, a.revive - dt * 0.5); a.bleedout -= dt;
-    if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < BLEEDOUT - COMPANION_RISE) reviveActor(w, a, 0, 0.5);
+    if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < FIGHT.bleedout - COMPANION_RISE) reviveActor(w, a, 0, 0.5);
   }
   const players = w.players;
   if (!players.length || w.map.scene === 'prolog') return; // die erste Mission kennt keine Niederlage, siehe world/prolog

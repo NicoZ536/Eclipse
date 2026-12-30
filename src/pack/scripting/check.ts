@@ -26,6 +26,8 @@ export function listIds(r: Registry, port: Port, s: Script, data: ScriptsData = 
   const own = port.list ? LISTS.get(port.list) : undefined; if (own) return own.items({ registry: r, script: s, data, sections: {} }).map((x) => x.id);
   return port.options?.map(([v]) => v) ?? null;
 }
+/** Selbst angelegtes steht in einem anderen Abschnitt; ob es ihn gibt, prüft ./links am ganzen Projekt */ const OWNED = new Set(['enemies', 'statuses', 'abilities', 'callable', 'tokens']);
+export const isOwn = (p: Pick<Port, 'list'>, v: string): boolean => !!p.list && OWNED.has(p.list) && v.startsWith('x_');
 /** Angaben, ohne die ein Baustein nichts tun kann */
 const NEED: Record<string, string> = { vars: 'Hier fehlt die Variable.', zones: 'Hier fehlt die Zone.', scenes: 'Hier fehlt die Angabe, was starten soll.', films: 'Hier fehlt die Angabe, welcher Film laufen soll.' };
 /** Leitungen, die mit einem Zwischenschritt doch passen */
@@ -64,10 +66,10 @@ export function checkLinks(own: Script, r: Registry, data: ScriptsData = { scrip
       for (const p of ports.in) {
         if (p.type === 'flow' || fed.has(`${n.id}.${p.id}`)) continue; const v = n.values?.[p.id] ?? p.value ?? '', name = `${title}, ${p.label || 'Auswahl'}`, reset: Fix = { kind: 'reset', port: p.id, label: 'Auf die Vorgabe zurücksetzen' };
         if (typeof v === 'string' && v) {
-          const ids = p.list === 'vars' ? vars : listIds(r, p, s, data), free = v.startsWith('scene:') || (n.type === 'anim' && v.startsWith(OWN_CLIP));
+          const ids = p.list === 'vars' ? vars : listIds(r, p, s, data), free = v.startsWith('scene:') || (n.type === 'anim' && v.startsWith(OWN_CLIP)) || isOwn(p, v);
           if (ids && !ids.includes(v) && !free) say('error', n.id, `${name}: „${v}“ gibt es nicht.`, p.list === 'vars' ? { fix: { kind: 'variable', name: v, label: `Variable „${v}“ anlegen` } } : { fix: reset });
           const m = /^(place|part):(.*)$/.exec(v); if (m && !(m[1] === 'place' ? s.places : s.parts ?? []).some((q) => q.id === m[2])) say('error', n.id, `${title}, ${p.label || 'Ort'}: Den Ort gibt es nicht mehr.`, { fix: reset });
-          if (v.startsWith('enemy:') && !r.Enemies.find(v.slice(6))) say('error', n.id, `${title}: Den Gegner „${v.slice(6)}“ gibt es nicht.`, { fix: reset });
+          if (v.startsWith('enemy:') && !v.startsWith('enemy:x_') && !r.Enemies.find(v.slice(6))) say('error', n.id, `${title}: Den Gegner „${v.slice(6)}“ gibt es nicht.`, { fix: reset });
         } else if (v === '' && (p.need || NEED[p.list ?? ''])) say('error', n.id, `${title}: ${p.need ?? NEED[p.list!]}`);
         if (typeof v === 'number' && ((p.min !== undefined && v < p.min) || (p.max !== undefined && v > p.max))) say('error', n.id, `${title}, ${p.label}: ${v} liegt außerhalb von ${p.min ?? '−∞'} bis ${p.max ?? '∞'}.`, { fix: { kind: 'value', port: p.id, value: Math.min(p.max ?? v, Math.max(p.min ?? v, v)), label: 'Auf den nächsten erlaubten Wert stellen' } });
       }

@@ -64,8 +64,8 @@ export const TRAITS: readonly TraitDef[] = [
   { id: 'tr_aegis', name: 'Schirmherr', group: 'ally', unit: '%', digits: 1, tiers: [null, null, 3, 4.5, 6], cap: 9, slots: { chest: 0.7, helm: 0.6, offhand: 0.8, amulet: 0.4 }, classes: { soulcaller: 1.6, guardian: 1.5 }, text: 'Deine Gefährten im Umkreis von 8 m erleiden {v} weniger Schaden.' },
   { id: 'tr_share', name: 'Geteiltes Brot', group: 'ally', unit: '%', digits: 1, tiers: [null, 0.8, 1.2, 1.7, 2.3], cap: 3.5, slots: { amulet: 0.7, ring: 0.5, chest: 0.4, offhand: 0.4 }, classes: { soulcaller: 1.6 }, text: 'Tötest du einen Gegner, heilt sich der am stärksten verletzte Gefährte im Umkreis von 12 m um {v} seines maximalen Lebens.' },
 ];
-const byId = new Map(TRAITS.map((t) => [t.id, t]));
-export const findTrait = (id: unknown): TraitDef | undefined => (typeof id === 'string' ? byId.get(id) : undefined);
+/** Nachschlagen nach Kennung; das Inhaltspaket ergänzt hier */ export const traitIndex = new Map(TRAITS.map((t) => [t.id, t]));
+export const findTrait = (id: unknown): TraitDef | undefined => (typeof id === 'string' ? traitIndex.get(id) : undefined);
 
 /** Anzahl je Seltenheit: mindestens, höchstens */
 export const TRAIT_COUNT: Record<Rarity, readonly [number, number]> = { common: [0, 0], uncommon: [1, 1], rare: [1, 2], epic: [2, 2], legendary: [3, 3], mythic: [4, 4] };

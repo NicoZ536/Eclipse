@@ -1,3 +1,4 @@
+import { classKin, weaponKin } from '../contracts/ids';
 import { MORNING_MATERIAL } from './morning';
 import type { Element } from '../contracts/ids';
 import type { Actor, SimEvent } from '../contracts/sim';
@@ -22,7 +23,7 @@ const BODY: Record<Weight, string> = { light: 'bd_light', heavy: 'bd_heavy', kil
 const TOUCH: Record<string, string> = { hammer: 'tx_blunt', staff: 'tx_magic', runefocus: 'tx_magic', crystal: 'tx_magic', soulstaff: 'tx_soul', totem: 'tx_soul', cursedbook: 'tx_soul' };
 const BY_CLASS: Record<string, string> = { arcanist: 'tx_magic', soulcaller: 'tx_soul' };
 /** Beim Koop-Gast fehlt setup; dann gilt die sichtbare Waffe, sonst die Klasse. */
-export const weaponOf = (a: Actor | undefined) => a?.setup?.weapon ?? a?.look?.weapon;
+export const weaponOf = (a: Actor | undefined) => { const w = a?.setup?.weapon ?? a?.look?.weapon; return w && (weaponKin(w) as typeof w); };
 export const touchOf = (a: Actor | undefined) => TOUCH[weaponOf(a) ?? ''] ?? (weaponOf(a) ? 'tx_blade' : BY_CLASS[a?.defId ?? ''] ?? 'tx_blade');
 export const MATERIAL: Record<string, string> = {
   dune_walker: 'mt_cloth', sand_jackal: 'mt_hide', glass_beetle: 'mt_glass', mirror_bearer: 'mt_plate', lamp_moth: 'mt_cloth', oil_carrier: 'mt_cloth', tomb_guard: 'mt_rock', light_keeper: 'mt_cloth', chain_marshal: 'mt_plate',
@@ -95,7 +96,7 @@ export class Hits {
     if (solid > 0) {
       layer(BODY[w], LAYERS.body[w]! + more, PRIO.own, { send }); if (b.crit) layer('bd_crit', LAYERS.crit[w], PRIO.own); if (!s.speaker) layer('bd_low', LAYERS.low[w], PRIO.normal, { send: 0 });
       for (let i = 0; i < b.materials.length; i++) layer(b.materials[i]!, LAYERS.material[w]! - (i ? 3 : 0), PRIO.normal, { at: b.spots[i], when: 0.008 + 0.004 * i, wide: true, send });
-      if (heavy && s.me) layer(`cs_${s.me.defId}`, LAYERS.class[w], PRIO.back);
+      if (heavy && s.me) layer(`cs_${classKin(s.me.defId)}`, LAYERS.class[w], PRIO.back);
     }
     if (b.blocked) layer('hit_metal', heavy ? 2 : 0, PRIO.own); if (b.shielded) layer('mt_ward', heavy ? 6 : 3, PRIO.own, { rate: 1.2 - 0.2 * b.ward });
     const n = impactSound(b.element); if (n) layer(n, LAYERS.element[w], PRIO.back, { when: 0.015 }); if (w === 'kill') desk.play({ name: 'tl_kill', bus: 'own', prio: PRIO.normal, at, db: 1, when: 0.05, limits: KILL });

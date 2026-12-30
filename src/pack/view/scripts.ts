@@ -1,10 +1,12 @@
 import { PRIO, type Cue } from '../../audio/desk';
-import { MANIFEST } from '../../audio/manifest';
+import { MANIFEST, SOUNDS } from '../../audio/manifest';
 import { partyOf } from '../../app/chapterFilm';
 import type { AnimClip } from '../../contracts/ids';
 import type { FilmId } from '../../contracts/film';
 import type { Actor, SimEvent } from '../../contracts/sim';
 import { setAction } from '../../sim/combat/actions';
+import { swaps } from '../../core/swap';
+import { packFiles } from '../files';
 import type { Applier, ViewHost } from '../section';
 import { type ScriptsData, shape } from '../shape/scripts';
 import { motionOf } from './clips';
@@ -20,11 +22,14 @@ function poseOwn(s: Foresight | null, id: number | undefined, clip: AnimClip, se
   const me = s?.me; if (!me || !s.hostNow || id !== s.localId || me.dead || me.downed) return; const ac = s.state.actors.find((a) => a.id === id)?.mem.ac as { id: string; start: number } | undefined, t = ac?.id === 'interact' ? Math.max(0, s.hostNow() - ac.start) : 0; if (t >= sec) return;
   setAction(me, 'interact', 0, sec, 0, clip); me.action!.t = me.anim.t = t;
 }
-/** Ansagen der Skripte an Klang, Musik, Kamera und Film. Solange kein Skript läuft, ist nichts davon angemeldet. */
-const applier: Applier<ScriptsData> = {
-  shape, view: true,
-  mount(host) {
-    let off: (() => void)[] | null = null, piece = '', /** Film, den ein Skript gestartet hat */ shown = ''; const pan = { x: 0, z: 0, t: 0, s: 0 };
+/** Ansagen der Skripte an Klang, Musik, Kamera und Film. Solange kein Skript und kein Ablauf der Werkbank läuft, ist nichts davon angemeldet. */
+export interface Ears { /** `who` braucht die Ansagen, solange `on` gilt */ use(who: string, on: boolean): void; /** beendet einen Film, den ein Skript gestartet hat */ hush(): void }
+const listening = new WeakMap<object, Ears>();
+export function earsOf(host: ViewHost): Ears { let e = listening.get(host.app); if (!e) listening.set(host.app, (e = listen(host))); return e; }
+/** Eingeführter Klang (`asset:<Datei>`) als gewöhnlicher Effekt; seine Lautheit gilt als üblich */
+function lendSound(name: string): boolean { const id = name.startsWith('asset:') ? name.slice(6) : '', url = id && packFiles.get(id); if (!url) return false; swaps.set(`audio/eigen/${id}`, url); MANIFEST.sfx[name] = [`eigen/${id}`]; SOUNDS[name] = { pack: 'kern', load: 'demand', rate: 48000, level: 0, lufs: [-16] }; return true; }
+function listen(host: ViewHost): Ears {
+    const users = new Set<string>(); let off: (() => void)[] | null = null, piece = '', /** Film, den ein Skript gestartet hat */ shown = ''; const pan = { x: 0, z: 0, t: 0, s: 0 };
     const sounds = () => host.audio as unknown as Sounds;
     /** Setzt sich vor den Plattenteller: Solange ein Skript ein Stück wünscht, läuft dieses. */
     const music = (name: string) => { piece = name; const d = sounds().decks?.music; if (!d || d.scripted) return; const want = d.want.bind(d); d.scripted = true; d.want = (file, loop, ...rest) => (piece && MANIFEST.music[piece] ? want(MANIFEST.music[piece], true, ...rest) : want(file, loop, ...rest)); };
@@ -41,7 +46,7 @@ const applier: Applier<ScriptsData> = {
       const { app } = host, s = app.session, cast = s && partyOf(s); if (host.film.playing || !cast) return; shown = id;
       try { if (app.prolog) { app.prolog.interlude(id as FilmId, cast); while (host.film.playing) await new Promise((ok) => { setTimeout(ok, 200); }); } else await host.film.play(id as FilmId, cast); } finally { shown = ''; }
     };
-    const play = (name: string, db: number, at?: { x: number; z: number }) => { const a = sounds(); if (!a.ctx || !MANIFEST.sfx[name]) return; const cue: Cue = { name, bus: 'world', prio: PRIO.key, db, limits: [], ...(at ? { at } : {}) }; if (a.bank.has(name)) a.play(cue); else void a.bank.load(name).then(() => a.play(cue), () => {}); };
+    const play = (name: string, db: number, at?: { x: number; z: number }) => { const a = sounds(); if (!a.ctx || (!MANIFEST.sfx[name] && !lendSound(name))) return; const cue: Cue = { name, bus: 'world', prio: PRIO.key, db, limits: [], ...(at ? { at } : {}) }; if (a.bank.has(name)) a.play(cue); else void a.bank.load(name).then(() => a.play(cue), () => {}); };
     const stage = stageView(host, play);
     const hear = (e: SimEvent) => {
       if (e.type !== 'script' || (e.playerId !== undefined && e.playerId !== host.app.session?.localId)) return;
@@ -54,7 +59,10 @@ const applier: Applier<ScriptsData> = {
       }
     };
     host.on('world', () => { piece = ''; pan.t = pan.s = 0; stage.clear(); });
-    return { set(data) { /* Wer am Skript arbeitet, will nicht den Film von eben zu Ende sehen */ if (shown && host.film.playing === shown) host.film.stop(); const need = data.scripts.some((s) => s.on); if (need && !off) off = [host.on('sim', hear), host.on('frame', (e) => stage.frame(e.dt))]; else if (!need && off) { for (const f of off) f(); off = null; piece = ''; pan.s = 0; stage.dispose(); } } };
-  },
+    return { hush() { if (shown && host.film.playing === shown) host.film.stop(); }, use(who, on) { if (on) users.add(who); else users.delete(who); if (users.size && !off) off = [host.on('sim', hear), host.on('frame', (e) => stage.frame(e.dt))]; else if (!users.size && off) { for (const f of off) f(); off = null; piece = ''; pan.s = 0; stage.dispose(); } } };
+}
+const applier: Applier<ScriptsData> = {
+  shape, view: true,
+  mount(host) { const ears = earsOf(host); return { set(data) { /* Wer am Skript arbeitet, will nicht den Film von eben zu Ende sehen */ ears.hush(); ears.use('scripts', data.scripts.some((s) => s.on)); } }; },
 };
 export default applier;

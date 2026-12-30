@@ -100,6 +100,10 @@ class Step implements Run {
   cancelAll() { this.st.later = []; this.st.jobs = []; this.st.stack = []; }
   note(text: string) { debug.watch?.note?.(this.plan.script.id, this.key, this.node.place, text); }
   raise(name: string, o: { to?: readonly Ref[]; out?: Outs } = {}) { const l = stateOf(this.w).raised; if (l.length >= 1000) throw new Error('Zu viele Ereignisse auf einmal.'); l.push({ name, by: this.by, ...(o.to ? { to: o.to } : {}), ...(o.out ? { out: o.out } : {}) }); }
+  event(): Outs { for (const n of this.plan.events) { const o = this.env?.[n.id]; if (o) return o; } return {}; }
+  wired(port: string) { return this.plan.from.has(`${this.node.id}.${port}`) || !!this.plan.to.get(`${this.node.id}.${port}`)?.length; }
+  /* Das Ziel gehört ab hier zum Ereignis: Bausteine dahinter meinen den Getroffenen */
+  send(port: string, out: Outs) { if (this.st.later.length >= RUN_LIMITS.later) throw new Error(`Mehr als ${RUN_LIMITS.later} offene Folgen. Der Ablauf löst sich wahrscheinlich selbst aus.`); const e = this.plan.events.find((n) => this.env?.[n.id]), env = this.next; this.st.later.push({ n: this.node.id, p: port, by: this.by, t: this.w.state.time, o: { ...env, [this.node.id]: { ...env?.[this.node.id], ...out }, ...(e && out.target ? { [e.id]: { ...env?.[e.id], target: out.target } } : {}) } }); }
   reply() { return { s: this.key, n: this.node.id, by: this.by, ...carry(this.next) }; }
 
   /** Eingänge und Ausgänge für die Anzeige */
@@ -157,6 +161,17 @@ function newEvents(w: World): SimEvent[] { const r = read.get(w), list = w.event
 const COMPARE: Record<string, (a: Data, b: Data) => boolean> = { eq: (a, b) => same(a, b), ne: (a, b) => !same(a, b), lt: (a, b) => toNumber(a) < toNumber(b), le: (a, b) => toNumber(a) <= toNumber(b), gt: (a, b) => toNumber(a) > toNumber(b), ge: (a, b) => toNumber(a) >= toNumber(b) };
 const same = (a: Data, b: Data) => (typeof a === 'boolean' || typeof b === 'boolean' ? toBool(a) === toBool(b) : String(a) === String(b));
 
+/** Bausteine, die über mehrere Schritte arbeiten. false = etwas ist gescheitert */
+function work(w: World, plan: Plan, st: ScriptState, key: string, dt: number, start: Task[]): boolean {
+  for (const j of [...st.jobs]) {
+    const n = plan.nodes.get(j.n); if (!st.jobs.includes(j)) continue; if (!n?.def.step) { st.jobs = st.jobs.filter((x) => x !== j); continue; }
+    try {
+      const call = new Step(w, plan, st, key, n, j.by, j.o), f = n.def.step(call, j.d, dt), goes = f === undefined || (typeof f === 'string' ? [f] : f).every((p) => p.startsWith('+')); if (!goes) st.jobs = st.jobs.filter((x) => x !== j);
+      if (f !== undefined) { const keep = st.stack; st.stack = []; follow(plan, st, n.id, j.by, f, call.next); start.push(...st.stack.reverse()); st.stack = keep; }
+    } catch (e) { fail(w, plan, st, n.id, reason(e)); return false; }
+  }
+  return true;
+}
 interface Round { w: World; dt: number; events: readonly SimEvent[]; raised: readonly Raised[] }
 /** Ein Schritt eines Exemplars: Wartendes, Arbeitendes, Ereignisse, Zustände, dann alles, was daraus folgt */
 function advance(c: Round, plan: Plan, st: ScriptState, key: string, budget: number): number {
@@ -166,13 +181,7 @@ function advance(c: Round, plan: Plan, st: ScriptState, key: string, budget: num
   for (const l of st.later) if (l.t <= now) for (const { w: x, i } of plan.to.get(`${l.n}.${l.p}`) ?? []) start.push({ n: x.b, p: x.bp, by: l.by, via: i, ...carry(l.o) });
   st.later = st.later.filter((l) => l.t > now);
 
-  for (const j of [...st.jobs]) {
-    const n = plan.nodes.get(j.n); if (!st.jobs.includes(j)) continue; if (!n?.def.step) { st.jobs = st.jobs.filter((x) => x !== j); continue; }
-    try {
-      const call = new Step(w, plan, st, key, n, j.by, j.o), f = n.def.step(call, j.d, dt), goes = f === undefined || (typeof f === 'string' ? [f] : f).every((p) => p.startsWith('+')); if (!goes) st.jobs = st.jobs.filter((x) => x !== j);
-      if (f !== undefined) { const keep = st.stack; st.stack = []; follow(plan, st, n.id, j.by, f, call.next); start.push(...st.stack.reverse()); st.stack = keep; }
-    } catch (e) { fail(w, plan, st, n.id, reason(e)); return 0; }
-  }
+  if (!work(w, plan, st, key, dt, start)) return 0;
   const inbox = st.inbox ?? [], own = [st.self, st.nr === undefined ? undefined : `x:${st.nr}`], heard = c.raised.filter((r) => !r.to || r.to.some((x) => own.includes(x))); delete st.inbox;
   const moved = first || !plan.script.machines ? [] : turnMachines(w, plan, st, key, heard); if (first) for (const m of plan.script.machines ?? []) { (st.machines ??= {})[m.id] = { s: m.start, t: w.state.time }; moved.push({ on: 'state_in', state: `${m.id}/${m.start}` }); }
   for (const n of plan.events) {
@@ -214,6 +223,27 @@ export function runScripts(w: World, scripts: readonly Script[], dt: number): vo
     if (st.ending || (st.once && !st.stack.length && !st.later.length && !st.jobs.length && !st.inbox?.length)) { delete home.state[key]; clearAway(w, key); }
   }
   evenOut(w, scripts); guide(w);
+}
+const ownState = (w: World, s: Script): ScriptState => (stateOf(w).state[s.id] ??= { vars: Object.fromEntries(s.vars.map((v) => [v.name, structuredClone(v.value)])), mem: {}, out: {}, stack: [], later: [], jobs: [] });
+/**
+ * Abläufe, die nicht der Takt der Welt anstößt, sondern der Kampf mitten im Schritt (src/pack/sim/forge): löst alle Ereignisse dieser Art sofort aus.
+ * `fits` siebt nach den Angaben am Ereignis. Pausen und Folgen arbeitet `resumeFlow` am Ende des Schritts ab.
+ */
+export function fireFlow(w: World, script: Script, type: string, by: Ref, got: Outs, fits?: (event: Run, id: string) => boolean): void {
+  const st = ownState(w, script), plan = planOf(script), key = script.id; if (st.dead) return; const keep = st.stack; st.stack = [];
+  try {
+    if (plan.error) throw new Error(plan.error);
+    for (const n of plan.events) { if (n.type !== type || (fits && !fits(new Step(w, plan, st, key, n, by), n.id))) continue; Object.assign((st.out[n.id] ??= {}), got); follow(plan, st, n.id, by, 'out', { [n.id]: got }); }
+    if (drain(w, plan, st, key, BUDGET) >= BUDGET && st.stack.length) fail(w, plan, st, st.stack[st.stack.length - 1]!.n, `Über ${BUDGET} Bausteine auf einmal. Wahrscheinlich dreht sich eine Schleife im Kreis.`);
+  } catch (e) { fail(w, plan, st, '', reason(e)); }
+  st.stack = st.dead ? [] : [...keep, ...st.stack];
+}
+export function resumeFlow(w: World, script: Script, dt: number): void {
+  const st = stateOf(w).state[script.id]; if (!st || st.dead || (!st.later.length && !st.jobs.length && !st.stack.length)) return; const plan = planOf(script), key = script.id, start: Task[] = [], now = w.state.time + 1e-9; delete st.halt;
+  for (const l of st.later) if (l.t <= now) for (const { w: x, i } of plan.to.get(`${l.n}.${l.p}`) ?? []) start.push({ n: x.b, p: x.bp, by: l.by, via: i, ...carry(l.o) });
+  st.later = st.later.filter((l) => l.t > now);
+  if (!work(w, plan, st, key, dt, start)) return;
+  st.stack.unshift(...start.reverse()); if (drain(w, plan, st, key, BUDGET) >= BUDGET && st.stack.length) fail(w, plan, st, st.stack[st.stack.length - 1]!.n, `Über ${BUDGET} Bausteine in einem Schritt.`);
 }
 /** Eigener Zieltext und Wegweiser gehen dem vor, was die Regie in diesem Schritt eingetragen hat */
 function guide(w: World) { const g = w.mem.skriptZiel as { text: string; x?: number; z?: number } | undefined, { run } = w.state; if (!g || (run.phase !== 'active' && run.phase !== 'hub')) return; run.objective = g.text; run.goal = g.x === undefined ? null : { x: g.x, z: g.z! }; }

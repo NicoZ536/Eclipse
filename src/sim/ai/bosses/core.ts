@@ -42,6 +42,7 @@ export interface BossSpec {
   /** ersetzt die Standardbewegung */ move?(b: Boss): void;
   /** Alle Helden sind geflohen: eigene Sonderzustände beenden */ onLeave?(w: World, a: Actor): void;
   /** Tod: zusätzliches Aufräumen */ onEnd?(w: World, a: Actor): void;
+  /** nur aus dem Inhaltspaket: eigene Ansage statt der Geschichte; null = nichts sagen */ say?(when: BossMoment, phase: number): string | null;
 }
 export const TRANSITION = 3.2;
 /** So lange läuft er in der Gruppe einem Helden nach, den er nicht zu fassen bekommt. */
@@ -71,7 +72,9 @@ export const toCenter = (b: Boss, fx = 'shadowstep') => dist(b.a.x, b.a.z, b.are
 /** true, wenn `every` Sekunden seit dem letzten Mal vergangen sind (Zeitgeber je Schlüssel, pausiert nicht) */
 export function every(b: Boss, key: string, sec: number, first = sec): boolean { const k = `ev_${key}`; b.m[k] ??= b.now + first; if (b.now < b.m[k]) return false; b.m[k] = b.now + sec; return true; }
 
-export function defineBoss(s: BossSpec) { specs.set(s.id, s); Brains.add(`boss_${s.id}`, (w, a, dt) => think(s, w, a, dt)); }
+export function defineBoss(s: BossSpec) { specs.set(s.id, s); Brains.add(`boss_${s.id}`, bossBrain(s)); }
+export const bossBrain = (s: BossSpec) => (w: World, a: Actor, dt: number) => think(s, w, a, dt);
+/** Beschreibungen aller Bosse nach Kennung; das Inhaltspaket ergänzt und ersetzt hier */ export const bossSpecs: ReadonlyMap<string, BossSpec> & Map<string, BossSpec> = specs;
 
 function think(s: BossSpec, w: World, a: Actor, dt: number) {
   const m = a.mem, now = w.state.time, def = Enemies.get(a.defId), arena = arenaOf(w, a), boss = a.boss!;
@@ -87,13 +90,13 @@ function think(s: BossSpec, w: World, a: Actor, dt: number) {
     if (party.bossHp !== 1 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * party.bossHp); a.hp = a.stats.maxHp; m.partyHp = party.foeHp * party.bossHp; }
     if (w.heroes.length < 2 && a.hp >= a.stats.maxHp * 0.98) { a.stats.maxHp = Math.round(a.stats.maxHp * ALONE.hp); a.hp = a.stats.maxHp; a.stats.power *= ALONE.power; } m.mood0 = { ...w.state.mood }; m.alert = m.alarmed = true; m.queue = []; m.next = now + 3; w.emit({ type: 'bossIntro', actorId: a.id, bossId: s.id }); setAction(a, 'intro', 0, 0, 2.6, 'roar'); w.status(a, 'invulnerable', 2.6); mood(w, s, 1); return;
   }
-  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s.id, 'intro'); }
+  if (!m.introLine && now - m.introAt > 0.7) { m.introLine = true; speak(w, a, s, 'intro'); }
   // ---- Phasenwechsel
   const threshold = def.boss!.phases[boss.phase - 1];
   if (!m.transEnd && threshold !== undefined && a.hp < a.stats.maxHp * threshold) {
     boss.phase++; m.transEnd = now + TRANSITION; a.hp = Math.max(a.hp, a.stats.maxHp * (threshold - 0.02)); sweep(w, a); clearOrder(w); m.queue = []; m.exposed = 0; for (const st of [...a.statuses]) w.clearStatus(a, st.id);
     setAction(a, 'phase', 0, 0, TRANSITION, 'roar'); w.status(a, 'invulnerable', TRANSITION); a.poise = a.maxPoise; w.emit({ type: 'bossPhase', actorId: a.id, bossId: s.id, phase: boss.phase }); w.emit({ type: 'shake', x: a.x, z: a.z, power: 1 });
-    speak(w, a, s.id, boss.phase === 2 ? 'phase2' : 'phase3'); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
+    speak(w, a, s, boss.phase === 2 ? 'phase2' : 'phase3'); mood(w, s, boss.phase); s.onPhase?.(frame(w, a, a, dt, now, arena));
   }
   if (m.transEnd) { boss.transition = clamp01(1 - (m.transEnd - now) / TRANSITION); if (now < m.transEnd) return; m.transEnd = 0; boss.transition = 0; m.next = now + 0.4; s.onSettle?.(frame(w, a, a, dt, now, arena)); }
   if (now - m.introAt < 2.6) return;
@@ -119,7 +122,10 @@ export function turnTarget(w: World, a: Actor): Actor | null {
   const t = inTurn(a, 'target', l, 1)[0]!; m.turnOf = m.target = t.id; m.turnAt = m.lastAt; m.turnUntil = w.state.time + PATIENCE; return t;
 }
 /** Auftritt, Phasen und Ende erzählt die Geschichte (data/story), sobald die Regie den Kampf führt; eigene Zeilen gelten nur ohne sie. */
-function speak(w: World, a: Actor, id: BossId, when: BossMoment) { const l = w.state.run.bossId === a.id ? null : a.mem.den ? bossLine(w, id, when) : BOSS_LINES[id].first[when][0]; if (l) bark(w, a, l.text, 0, id, l.tone); }
+function speak(w: World, a: Actor, s: BossSpec, when: BossMoment) {
+  if (s.say) { const text = s.say(when, a.boss?.phase ?? 1); if (text) bark(w, a, text, 0, s.id); return; }
+  const { id } = s, l = w.state.run.bossId === a.id ? null : a.mem.den ? bossLine(w, id, when) : BOSS_LINES[id].first[when][0]; if (l) bark(w, a, l.text, 0, id, l.tone);
+}
 function setRest(b: Boss, s: BossSpec, len: number) { const r = s.rest[b.phase - 1] ?? [1, 1.5], late = b.now - b.m.introAt > 360 ? 0.5 : 1; b.m.next = b.now + len + (b.w.rng.range(r[0], r[1]) * late * partyOf(b.w).bossRest) / (temper(b.a, 'aggression') ?? 1); }
 /** Angriffe, die jetzt infrage kommen, mit ihrem Gewicht; der zuletzt benutzte zählt nur ein Viertel */
 export function poolOf(b: Boss, moves: readonly BossMove[]): { w: number; v: BossMove }[] {
@@ -148,6 +154,6 @@ export function stalk(b: Boss, keep: number, speed: number) {
 }
 /** Vom Akteurslauf nach dem Tod eines Bosses aufgerufen. */
 export function endBoss(w: World, a: Actor) {
-  const s = specs.get(a.boss?.id ?? a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s.id, 'death'); s.onEnd?.(w, a);
+  const s = specs.get(a.defId) ?? specs.get(a.boss?.id ?? a.defId); if (!s) return; sweep(w, a); clearOrder(w); speak(w, a, s, 'death'); s.onEnd?.(w, a);
   const m0 = a.mem.mood0; if (m0) { w.state.mood.arena = m0.arena; w.state.mood.eclipse = m0.eclipse; }
 }

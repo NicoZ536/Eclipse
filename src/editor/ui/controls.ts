@@ -1,3 +1,4 @@
+import { pickInput } from './picker';
 import type { ColorField, Field, NumberField, SelectField, ValueField, VecField } from '../core/fields';
 import type { Vec3 } from '../core/scene';
 import { button, clear, drag, h } from './dom';
@@ -69,12 +70,14 @@ export function jsonView(get: () => unknown, set?: (path: (string | number)[], v
 /** Baut zu einem Feld das passende Bedienelement samt Beschriftung. */
 export function control(f: Field, write: Write, o: { /** Name eines Verweises */ nameOf?(ref: string): string } = {}): Control {
   if (f.kind === 'action') { const b = button(f.label, () => void f.run(), { danger: f.danger, title: f.hint, disabled: f.enabled ? !f.enabled() : false }); return { el: h('div.ed-field.act', b), refresh: () => { b.disabled = f.enabled ? !f.enabled() : false; } }; }
+  if (f.kind === 'custom') { const c = f.make(); return f.wide ? c : { el: h('div.ed-field', { 'data-key': f.key }, h('span.ed-lab', { title: f.hint ?? f.label }, f.label), c.el), refresh: c.refresh }; }
   const set = f.set ? (v: unknown, p: Phase = 'end') => write(f, v, p) : undefined, label = h('span.ed-lab', { title: f.hint ?? f.label }, f.label); let c: Control, tall = false;
   switch (f.kind) {
     case 'number': { const n = numberInput({ get: f.get, set, min: f.min, max: f.max, step: f.step, unit: f.unit, label: f.label, empty: f.set && f.empty }); n.handle(label); if (f.slider && f.min !== undefined && f.max !== undefined) { const r = slider(f, set); c = { el: h('span.ed-row', r.el, n.el), refresh: () => { r.refresh(); n.refresh(); } }; } else c = n; break; }
     case 'text': { const t = h<HTMLInputElement>(f.lines ? 'textarea.ed-in' : 'input.ed-in', { ...(f.lines ? { rows: f.lines } : { type: 'text' }), placeholder: f.placeholder, readonly: !set, 'aria-label': f.label }), show = () => { if (document.activeElement !== t) t.value = f.get(); }; t.addEventListener('change', () => set?.(t.value)); show(); c = { el: t, refresh: show }; tall = !!f.lines; break; }
     case 'bool': { const b = h<HTMLInputElement>('input', { type: 'checkbox', disabled: !set, 'aria-label': f.label }), show = () => { b.checked = f.get(); }; b.addEventListener('change', () => { set?.(b.checked); show(); }); show(); c = { el: b, refresh: show }; break; }
     case 'select': c = selectInput(f.options, f.get, set, f.label); break;
+    case 'pick': c = pickInput({ items: f.items, get: f.get, set: set && ((v) => set(v)), label: f.label, empty: f.empty }); break;
     case 'color': c = colorInput((f as ColorField).get, set, f.label); break;
     case 'vec': c = vecInput({ get: f.get, set, step: f.step, unit: f.unit, locked: f.locked, label: f.label }); break;
     case 'tags': c = tagsInput(f.get, set, f.suggestions); break;

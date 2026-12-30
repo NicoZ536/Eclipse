@@ -97,7 +97,7 @@ const CARE = 40;
 /** Erzählmomente mit Verzögerung: Ankunft, Sorge des Begleiters, Kampfworte und Ende. */
 function updateScenes(w: World, dt: number) {
   if (!w.mem.arrived && w.players.length && w.state.time > 1.2) { w.mem.arrived = true; if (eased(w)) for (const p of w.players) w.toast(p.id, 'Beim letzten Mal war es hier zu schwer. Bis zu eurem nächsten Sieg sind die Gegner schwächer.', 'info'); const mate = mateOf(w), been = `been_${ownArrival(w) ? w.state.spec.quest!.id : w.state.spec.regionId}`, /* Aufträge führen ein Dutzend Mal ins selbe Gebiet: Dort fällt der Satz nur beim ersten Mal. In der Wüste hat jeder Auftrag seinen eigenen */ again = !!w.state.spec.quest && w.players.every((p) => storyOf(w, p.id).has(been)), t = again ? null : arrivalLine(w, mate?.defId as CompanionId | undefined); if (w.state.spec.quest) storyAll(w, been); if (t) w.emit({ type: 'bark', actorId: (mate ?? w.players[0]!).id, text: t.text, tone: t.tone ?? 'neutral' }); }
-  if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId].hurt; w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
+  if ((w.mem.careT = (w.mem.careT ?? CARE) - dt) <= 0) { const mate = mateOf(w), p = w.state.run.phase === 'active' && mate && w.isAlive(mate) ? w.players.find((o) => w.isAlive(o) && o.potions > 0 && o.hp < o.stats.maxHp * 0.3) : undefined; w.mem.careT = p ? CARE : 1; if (p) { const l = COMPANION_LINES[mate!.defId as CompanionId]?.hurt; if (l) w.emit({ type: 'bark', actorId: mate!.id, text: l.text, tone: l.tone }); } }
   if (w.mem.lines?.length) { for (const l of w.mem.lines) if ((l.t -= dt) <= 0) w.emit({ type: 'bark', actorId: l.actorId, text: l.text, ...(l.voice ? { voice: l.voice } : {}), tone: l.tone }); w.mem.lines = w.mem.lines.filter((l: { t: number }) => l.t > 0); }
   keepSeated(w); if (w.mem.endingT > 0 && (w.mem.endingT -= dt) <= 0) { if (w.state.spec.regionId === 'lightsands') seatNesrin(w); for (const p of w.players) sceneAfter(w, p.id); }
   calls(w, dt); sandPerks(w); cellarCamp(w); openCellar(w, dt); updateSteps(w, dt);
@@ -171,7 +171,7 @@ function updateBoss(w: World, dt: number) {
   if (w.mem.intro && !w.mem.introLine) { w.mem.introLine = true; say(w, b, 'intro', 4.2); }
   if (b.boss.phase > w.mem.bossPhase) { w.mem.bossPhase = b.boss.phase; say(w, b, b.boss.phase === 2 ? 'phase2' : 'phase3', b.boss.phase === 2 ? 4.5 : 8); }
 }
-function say(w: World, b: Actor, when: BossMoment, delay: number) { const l = bossLine(w, b.boss!.id, when); if (l) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text: l.text, tone: l.tone, voice: b.boss!.id }); }
+function say(w: World, b: Actor, when: BossMoment, delay: number) { if (b.mem.ownLines) return; const l = bossLine(w, b.boss!.id, when); if (l) (w.mem.lines ??= []).push({ t: delay, actorId: b.id, text: l.text, tone: l.tone, voice: b.boss!.id }); }
 function bossFallen(w: World, e: Extract<SimEvent, { type: 'death' }>) {
   const def = Enemies.get(e.defId).boss!, room = bossRoom(w), x = room?.x ?? e.x, z = room?.z ?? e.z, s = w.state;
   const body = w.actor(e.actorId), won = `boss_${def.id}`; w.mem.lines = []; if (body) say(w, body, 'death', 2.8);
