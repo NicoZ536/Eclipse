@@ -92,4 +92,5 @@ Der Bau des Editors verändert keine Datei des Spiels (Prüfsummen verglichen). 
 - `tsc --noEmit` und `npm run build`: ohne Fehler.
 - `tests/editor.*` 307, `tests/pack.*` 156, `tests/server.*` 114 grün; 3 übersprungen (`server.webserver` braucht einen installierten Webserver, der hier fehlt).
 - Mehrspieler, Menü und Kollision 223, Figurenmaterial und Beschworene 173 grün. Der vollständige Figurenblock (82 Dateien) lief nach 20 Minuten in die Zeitgrenze, bis dahin 624 bestandene Tests und kein Fehler; der Rest davon ist hier nicht gelaufen.
-- `e2e/editor-zugang.mjs` 17 von 17, `e2e/editor-trennung.mjs` 12 von 12 Schritten. Ein früherer Durchgang des Trennungslaufs lief beim Laden der Zuflucht in die Zeitgrenze, während nebenher gebaut wurde; er trat danach nicht wieder auf.
+- `e2e/editor-zugang.mjs` 16 von 16, `e2e/editor-trennung.mjs` 12 von 12 Schritten. Ein früherer Durchgang des Trennungslaufs lief beim Laden der Zuflucht in die Zeitgrenze, während nebenher gebaut wurde; er trat danach nicht wieder auf.
+- Nach dem Einmischen aller sechs Abnahmen erneut: Typprüfung und Bau ohne Fehler, Editor 329, Paket und Entwicklerzugang grün; die neuen Eingriffe in den Spielkern durchgesehen. Die Browserläufe und Messungen stammen vom Stand davor.
