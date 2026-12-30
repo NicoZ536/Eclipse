@@ -13,7 +13,7 @@ export class Welcome {
   readonly coach: Coach;
   constructor(private ctx: Ctx, private layouts: Layouts) {
     this.coach = new Coach(ctx); this.coach.ended.add((g) => { if (g.id === TOUR.id && !prefs.now.toured) prefs.set({ toured: true }); });
-    searchSources.set('ways', () => WAYS.map((w) => ({ label: w.title, note: `Anleitung · ${w.note}`, icon: w.icon, words: w.words, run: () => this.go(w) })));
+    searchSources.set('ways', () => WAYS.map((w) => ({ label: w.title, note: `Anleitung · ${w.note}`, icon: w.icon, words: w.words, lead: 3.5, run: () => this.go(w) })));
     // Beginnt eine Szene, will man sie sehen: Die Startseite macht dem Bild Platz, und die Begrüßung drängt sich nicht weiter auf.
     ctx.game.on('world', (w) => { if (!w) return; if (document.querySelector('[data-panel=start]')?.isConnected && this.coach.running === null) ctx.dock.open('viewport'); else if (this.coach.running === TOUR.id && this.coach.step === 0) { this.coach.stop(); ctx.dock.open('viewport'); } });
   }

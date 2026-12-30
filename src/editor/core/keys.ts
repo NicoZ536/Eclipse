@@ -8,6 +8,7 @@ export function chord(e: Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'shiftKey' 
 /** Auf deutscher Tastatur liegt Z auf KeyY: Maßgeblich ist der Buchstabe, nicht die Lage. */
 export function chordOf(e: KeyboardEvent): string { return /^[a-z]$/i.test(e.key) ? chord({ ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey, key: e.key, code: '' }) : chord(e); }
 /** Kürzel, wie es auf einer deutschen Tastatur steht */ export const chordText = (k: string): string => k.replace('Ctrl+', 'Strg+').replace('Shift+', 'Umschalt+').replace(/Delete$/, 'Entf').replace(/Escape$/, 'Esc').replace(/Space$/, 'Leertaste').replace(/Enter$/, 'Eingabe').replace(/Home$/, 'Pos1').replace(/End$/, 'Ende').replace(/PageUp$/, 'Bild↑').replace(/PageDown$/, 'Bild↓').replace(/ArrowLeft$/, '←').replace(/ArrowRight$/, '→').replace(/ArrowUp$/, '↑').replace(/ArrowDown$/, '↓');
+/** Kürzel, die der Browser selbst behält (neues Fenster, Reiter schließen …): Sie kommen im Editor nie an. */ export const kept = (k: string): boolean => /^Ctrl\+(Shift\+)?[NTW]$|^Ctrl\+(Shift\+)?(Tab|PageUp|PageDown)$|^Alt\+(F4|Tab)$/.test(k);
 const typing = (t: EventTarget | null) => { const el = t as HTMLElement | null; return !!el?.closest && !!el.closest('input:not([type=checkbox]):not([type=range]), textarea, select, [contenteditable=true]'); };
 
 /** Tastenkürzel für Befehle. Belegungen lassen sich in den Projekteinstellungen ändern. */

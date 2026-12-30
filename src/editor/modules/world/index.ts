@@ -7,7 +7,9 @@ import { shape as terrainShape } from '../../../pack/shape/terrain';
 import { libraryOf } from '../scene';
 import { storeOf } from '../scene/store';
 import { Air, airTab } from './air';
-import { Placer, objectsTab } from './objects';
+import { searchSources } from '../../core/search';
+import { flatCreations } from '../scene/create';
+import { Placer, createInView, objectsTab } from './objects';
 import { Ground, groundTab } from './ground';
 import { Ways, waysTab } from './ways';
 import './world.css';
@@ -28,6 +30,7 @@ export default { id: 'world', title: 'Welt', setup(ctx) {
     { id: 'world.put', title: 'Requisite setzen', group: 'Welt', when: running, args: [{ name: 'Art', type: 'string', options: () => lib.kinds.map((k) => k.kind) }, { name: 'x', type: 'number' }, { name: 'z', type: 'number' }, { name: 'Drehung', type: 'number', optional: true }, { name: 'Größe', type: 'number', optional: true, min: 0.05, max: 20 }, { name: 'Spielart', type: 'integer', optional: true }], run: (kind: string, x: number, z: number, turn = 0, scale = 1, variant = 0) => placer.put([{ kind, x, z, turn, scale, variant }]) },
     { id: 'brush.end', title: 'Pinsel weglegen', group: 'Welt', key: 'Escape', local: true, when: () => placer.active || ground.active, run: () => { placer.stop(); ground.stop(); } },
   ];
+  searchSources.set('create', () => (running() ? flatCreations().map((c) => ({ label: `${c.label} erstellen`, note: c.hint ?? 'setzt es in die Bildmitte', icon: 'plus', lead: 3, run: () => createInView(ctx, store, c) })) : []));
   ctx.tool({ id: 'place', title: 'Requisiten platzieren', icon: 'plus', group: 'world', command: 'world.objects', active: () => placer.active }); ctx.tool({ id: 'paint', title: 'Gelände bearbeiten', icon: 'grid', group: 'world', command: 'world.ground', active: () => ground.active });
   ctx.menu('Szene/Welt', () => TABS.map(([t, label, i]) => ({ label, icon: i, run: () => open(t) })));
   return { commands, panels: [{ id: 'world', title: 'Welt', icon: 'world', group: 'create', home: 'right', min: { w: 240, h: 220 }, mount(host, view) {
