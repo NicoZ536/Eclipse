@@ -14,10 +14,11 @@ let nr = 0;
 /** Kennung, die in einem Skript und im Projekt nicht noch einmal vorkommt */
 export const newId = (kind: string) => `${kind}${Date.now().toString(36)}${(nr++ % 1296).toString(36).padStart(2, '0')}`;
 type Row = [type: string, values?: Record<string, ScriptValue>, at?: [number, number]];
+/** Spaltenabstand: Der breiteste Baustein misst 328, dazu Platz für die Leitungen. Angegeben sind Stellen im Raster von 260. */ const COLUMN = 360;
 const build = (name: string, a: Around | null, exact: boolean, rows: Row[], wires: string[], more: Partial<Script> = {}): Script => {
   const ids = rows.map(() => newId('n')); return {
     id: newId('s'), name, on: true, scope: !a ? {} : exact && baseAt(a, a.x, a.z) === 'map' ? onlyHere(a) : { region: a.region }, vars: [], places: [], frames: [], ...more,
-    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at ? Math.round(40 + (at[0] - 40) * 1.16) : 40 + i * 302, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
+    nodes: rows.map(([type, values, at], i): ScriptNode => ({ id: ids[i]!, type, x: at ? Math.round(40 + ((at[0] - 40) / 260) * COLUMN) : 40 + i * COLUMN, y: at?.[1] ?? 60, ...(values ? { values } : {}) })), wires: wires.map((w) => { const [x, y] = w.split('>'), [n, ap] = x!.split('.'), [m, bp] = y!.split('.'); return { a: ids[Number(n)]!, ap: ap!, b: ids[Number(m)]!, bp: bp! }; }),
   };
 };
 /** Stelle der Welt, bezogen auf `base` */ export const at = (a: Around, x: number, z: number, base = baseAt(a, x, z)): Pick<ScriptPlace, 'base' | 'x' | 'z'> => { const o = originOf(a, base); return { base, x: Math.round((x - o.x) * 100) / 100, z: Math.round((z - o.z) * 100) / 100 }; };
