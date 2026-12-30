@@ -109,6 +109,7 @@ S: felder setzt jedes Feld jeder Objektart, prüft die Übernahme und nimmt es g
 |---|---|---|---|
 | Entities anzeigen, auswählen | geht | Liste „Wesen“, Klick im Bild | P: ki |
 | Entities spawnen | geht | N und Klick, Ziehen aus der Liste. Neu: „Fest auf der Karte“ (gespeichert) oder „Bis zum Neustart“; gesetzte Gegner waren vorher nach jedem Neustart fort | P: ki, S: bauprobe |
+| Werte gesetzter Gegner | geht | Neu: Abschnitt „Werte“ am Spawnpunkt: Leben, Schaden, Tempo, Rüstung. Wirkt sofort auf alle seine Gegner, nach Neustart und in jeder Welle; geleert wie die Art | S: werte |
 | Entities löschen, duplizieren | geht | Entf, Strg+D | P: ki |
 | Entities teleportieren, Positionen bearbeiten | geht | Alt+G, Anfasser, Zahlen | P: ki, S: felder |
 | Statuswerte bearbeiten | geht | Inspektor, Zustände | S: felder, P: ki |
@@ -148,7 +149,7 @@ S: felder setzt jedes Feld jeder Objektart, prüft die Übernahme und nimmt es g
 
 - Requisiten und Figuren kennt das Spiel nur am Boden und mit Drehung um die Hochachse. Andere Achsen sind im Inspektor gesperrt, nicht vorgetäuscht.
 - Trefferkörper und Stoßkörper sind im Spiel derselbe Kreis und lassen sich nicht getrennt einstellen.
-- Name, Ebene, Sperre und Elternobjekt einer laufenden Figur enden mit der Szene, wie die Figur selbst. Dauerhaft sind Spawnpunkte; sie übernehmen Art, Anzahl, Level und Elite, nicht von Hand geänderte Werte.
+- Name, Ebene, Sperre und Elternobjekt einer laufenden Figur enden mit der Szene, wie die Figur selbst. Dauerhaft sind Spawnpunkte; „Fest auf der Karte behalten“ übernimmt Art, Level und Elite einer Figur; andere Werte stellt man danach am Spawnpunkt ein. Bei Bossen kommen Aufschläge für Gruppen im Auftritt noch zu den eigenen Werten dazu.
 - Dinge der Karte können nicht an einer Figur hängen, denn sie gehören zum Projekt und die Figur nicht. Der Editor sagt das beim Versuch.
 - Eine ausgeblendete Figur behält ihren Lebensbalken, denn den zeichnet die Spieloberfläche.
 - Ohne echte Grafikkarte geprüft (SwiftShader). Bildraten auf echter Hardware sind nicht gemessen.
