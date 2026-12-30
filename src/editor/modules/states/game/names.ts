@@ -29,6 +29,7 @@ function index() {
 export const forgetNames = () => { known = null; };
 
 const maps = new WeakMap<LevelMap, { of: Map<object, string>; at: Map<string, object> }>();
+export const forgetMapNames = (m: LevelMap) => { maps.delete(m); };
 function indexMap(m: LevelMap) {
   const old = maps.get(m); if (old) return old; const of = new Map<object, string>(), at = new Map<string, object>();
   const walk = (v: unknown, name: string) => { if (!isThing(v) || of.has(v)) return; of.set(v, name); at.set(name, v); if (ArrayBuffer.isView(v)) return; for (const k of Object.keys(v)) walk((v as Record<string, unknown>)[k], `${name}/${k}`); };

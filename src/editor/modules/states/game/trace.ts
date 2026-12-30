@@ -25,7 +25,7 @@ export class Recorder {
   private trace: Trace | null = null; private seal = 0; private known = false; private since = 0;
   constructor(readonly world: World) { this.begin(); }
   /** Neuer Anfang, wenn der Stand vollständig aufschreibbar ist */
-  private begin(): boolean { const s = takeSim(this.world); this.since = 0; if (s.loose.length && this.trace) return false; this.trace = { base: bare(s), marks: [], ticks: 0 }; this.settle(); return true; }
+  private begin(): boolean { const s = takeSim(this.world); this.since = 0; if (s.loose.length && this.world.state.tick) { /* Offene Abläufe entstehen nur beim Bau der Welt von selbst wieder */ return false; } this.trace = { base: bare(s), marks: [], ticks: 0 }; this.settle(); return true; }
   private settle() { this.seal = quickSum(this.world); this.known = true; }
   /** Etwas hat die Welt von außen verändert, auch wenn man es an den üblichen Werten nicht sieht. */ touched() { this.known = false; }
   /** Wurde seit dem letzten Schritt eingegriffen, gehört der ganze Stand in den Mitschnitt. */
@@ -36,7 +36,7 @@ export class Recorder {
   }
   private note(t: Trace) { const i = [...this.world.inputs].map(([id, k]): [number, Keys] => [id, keysOf(k)]), last = t.marks[t.marks.length - 1]; if (last && 'n' in last && equal(last.i, i)) last.n++; else t.marks.push({ n: 1, i }); t.ticks++; }
   /** Nach jedem Schritt */
-  after() { if (this.trace) this.settle(); else if (++this.since >= RENEW && this.calm()) { const s = takeSim(this.world); this.since = 0; if (!s.loose.length) { this.trace = { base: bare(s), marks: [], ticks: 0 }; this.settle(); } } }
+  after() { if (this.trace) this.settle(); else if (++this.since >= RENEW && this.calm()) this.begin(); }
   /** Umgibt einen Befehl des Spielers. */
   command(id: number, c: GameCommand, run: () => void) { this.check(); this.trace?.marks.push({ c: [id, structuredClone(c)] }); run(); if (this.trace) this.settle(); }
   /** Ein Neuanfang kostet ein paar Millisekunden: nicht mitten im Gefecht */

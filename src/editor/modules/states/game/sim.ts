@@ -6,7 +6,7 @@ import { syncLoose } from '../../../../sim/colliders';
 import type { World } from '../../../../sim/World';
 import { shadedFrom } from '../../../../sim/world/beam';
 import { type Kinds, NO_NAMES, type PackResult, type Packed, build, digest, pack, plain, sum } from './graph';
-import { namesFor } from './names';
+import { forgetMapNames, namesFor } from './names';
 
 /** Klassen, die im Zustand der Welt vorkommen */ const KINDS: Kinds = { Rng: Rng.prototype };
 /** Alles an `World`, was sich im Lauf ändert. Wegenetz und Raster kommen aus eigenen Feldern dazu. */
@@ -54,6 +54,7 @@ export const simPlain = (s: SimPack): Record<string, unknown> => plain(s.graph) 
 export interface MapPack { spec: MapSpec; graph: Packed; sum: string }
 const maps = new WeakMap<LevelMap, MapPack>();
 export function takeMap(w: World): MapPack { let p = maps.get(w.map); if (!p) { const graph = pack(w.map, NO_NAMES, {}).packed; maps.set(w.map, (p = { spec: structuredClone(w.state.spec), graph, sum: sum(graph) })); } return p; }
+/** Die Karte wurde im Lauf verändert (Szenen-Editor). */ export const forgetMap = (m: LevelMap) => { maps.delete(m); forgetMapNames(m); };
 export const putMap = (p: MapPack): LevelMap => { const m = build(p.graph, NO_NAMES, {}).root as LevelMap; maps.set(m, p); return m; };
 
 /** Schnelle Prüfzahl über das, was Eingriffe von außen gewöhnlich ändern. Läuft vor und nach jedem Schritt. */
