@@ -22,7 +22,7 @@ export function refuse(name: string, b: Uint8Array): string {
 }
 /** SVG darf zeichnen, aber nichts ausführen und nichts aus dem Netz holen. null = in Ordnung */
 export function svgFault(text: string): string | null {
-  if (/<script[\s>/]/i.test(text)) return 'enthält ein Programm (script)'; if (/\son[a-z]+\s*=/i.test(text)) return 'enthält ausführbare Ereignisse (on…)'; if (/<foreignObject[\s>]/i.test(text)) return 'enthält eingebettetes HTML'; if (/javascript:/i.test(text)) return 'enthält einen ausführbaren Verweis'; if (/<!ENTITY/i.test(text)) return 'enthält Ersetzungen (ENTITY)';
+  if (/<script[\s>/]/i.test(text)) return 'enthält ein Programm (script)'; if (/\son[a-z]+\s*=/i.test(text)) return 'enthält ausführbare Ereignisse (on…)'; if (/<foreignObject[\s/>]/i.test(text)) return 'enthält eingebettetes HTML'; if (/javascript:/i.test(text)) return 'enthält einen ausführbaren Verweis'; if (/<!ENTITY/i.test(text)) return 'enthält Ersetzungen (ENTITY)';
   if (/(?:href|src)\s*=\s*["']\s*(?!#|data:image\/(?:png|jpeg|webp);)[^"'\s]/i.test(text) || /url\(\s*["']?(?!#|data:image)[^)]/i.test(text) || /@import/i.test(text)) return 'verweist auf Dateien außerhalb'; return null;
 }
 /** Lesbarer Name ohne Endung */ export const plainName = (file: string) => (file.replace(/\.[a-z0-9]{1,5}$/i, '').trim() || 'Datei').slice(0, 80);

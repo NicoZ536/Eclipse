@@ -22,8 +22,10 @@ export interface AssetDoc { format: 1; /** Bytes in Base64 */ data: string; part
 
 const ID = /^[a-z0-9][a-z0-9_-]{2,47}$/, PATH = /^(src|public)\/[\w@./-]{1,160}$/;
 const TARGET: [RegExp, AssetKind][] = [[/^src\/render\/imported\/data\/[\w#-]+\.bin$/, 'model'], [/\.woff2$/, 'font'], [/\.(png|webp|jpe?g|svg)$/, 'image']];
+/** Private Aufnahmen aus der Zuflucht: Der Editor zeigt sie nicht, tauscht sie nicht, gibt sie nicht aus und nimmt sie in kein Projekt auf. */
+export const isPrivatePath = (path: string): boolean => /^(public\/)?andenken(\/|$)/.test(path);
 /** Welche Art von Datei gehört an diese Stelle? null = nicht austauschbar. Klänge tauscht der Abschnitt `sounds`, denn dort zählen Lautheit und Schleife mit. */
-export const kindOfPath = (path: string): AssetKind | null => (PATH.test(path) && !path.includes('..') ? TARGET.find(([re]) => re.test(path))?.[1] ?? null : null);
+export const kindOfPath = (path: string): AssetKind | null => (PATH.test(path) && !path.includes('..') && !isPrivatePath(path) ? TARGET.find(([re]) => re.test(path))?.[1] ?? null : null);
 
 export const shape: Shape<AssetsData> = {
   id: 'assets', title: 'Dateien', empty: () => ({ files: {}, swaps: {} }),

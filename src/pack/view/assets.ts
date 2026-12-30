@@ -6,7 +6,7 @@ import type { GameSession } from '../../contracts/app';
 import type { LevelMap } from '../../contracts/sim';
 import { packFiles } from '../files';
 import type { Applied, Applier, ViewHost } from '../section';
-import { type AssetsData, kindOfPath, shape } from '../shape/assets';
+import { type AssetsData, isPrivatePath, kindOfPath, shape } from '../shape/assets';
 import { assetId, isAssetRef } from '../shape/sounds';
 
 /** Bilder und Schriften, die der Bau umbenennt: Projektpfad → Adresse */
@@ -14,7 +14,7 @@ const BUILT: Record<string, string> = { ...import.meta.glob<string>('../../ui/pa
 const BINS = import.meta.glob<string>('../../render/imported/{data,close}/*.bin', { eager: true, query: '?url&no-inline', import: 'default' });
 const root = () => `${import.meta.env?.BASE_URL ?? './'}`;
 /** Adresse, unter der das Spiel eine Datei des Projekts lädt */
-export function addressOfPath(path: string): string | undefined { if (path.startsWith('public/')) return root() + path.slice('public/'.length); const key = path.replace(/^src\//, '../../'); return BUILT[key] ?? BINS[key]; }
+export function addressOfPath(path: string): string | undefined { if (isPrivatePath(path)) return undefined; if (path.startsWith('public/')) return root() + path.slice('public/'.length); const key = path.replace(/^src\//, '../../'); return BUILT[key] ?? BINS[key]; }
 const stem = (path: string) => path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
 
 /** Tauscht Bilder überall: in Bildern des Dokuments, in Bildern, die ein Programm lädt, und in Stilregeln. */
