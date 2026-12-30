@@ -45,7 +45,7 @@ const coin = (s: Sculpt, p: V3, rot: V3, r: number, skin: Skin) => s.at(p, rot, 
 export function millWarden(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.36, legL: 0.34, ankle: 0.12, foot: 0.2, hipW: 0.2, spine: 0.22, chest: 0.27, shW: 0.4, shH: 0.2, neckH: 0.24, neck: 0.06, armU: 0.38, armL: 0.36, head: 0.31 })); rig.pos[3 * 3 + 2] = 0.04; rig.pos[4 * 3 + 2] = 0.07;
   const H = rig.body.hipH, sh = rig.at('armL')[1], hd = rig.at('head'), h = rig.body.head, Y = (t: number) => H + (sh - H) * t, mid: V3 = [0, Y(0.4), 0];
-  const coat = { y0: Y(0.02), y1: 0.27, r0: [0.44, 0.42] as [number, number], r1: [0.56, 0.54] as [number, number], az: [0.62, 2 * PI - 0.62] as [number, number], n: 6, segs: 2, name: 'schoss' }, cn = skirtChains(rig, { ...coat, stiff: 0.09, gravity: 8, drag: 4, pad: 0.05 });
+  const coat = { y0: Y(0.02), y1: 0.27, r0: [0.44, 0.42] as [number, number], r1: [0.56, 0.54] as [number, number], az: [0.62, 2 * PI - 0.62] as [number, number], n: 6, segs: 2, name: 'schoss' }, cn = skirtChains(rig, { ...coat, stiff: 0.09, gravity: 8, drag: 4, pad: 0.12 });
   const hang = (n: string, p: V3) => rig.chain(n, 'hips', [p, [p[0] * 1.03, p[1] - 0.1, p[2] * 1.03], [p[0] * 1.05, p[1] - 0.42, p[2] * 1.05]], { stiff: 0.06, gravity: 12, drag: 2.4, pad: 0.12 }), S1: V3 = [0.46, H + 0.06, 0.24], S2: V3 = [-0.42, H + 0.04, 0.3]; hang('sack', S1); hang('geld', S2);
   // Vorderpanzer in drei Stücken: springt beim Phasenwechsel ab
   const BITS: { at: V3; d: V3 }[] = [{ at: [0.2, Y(0.55), 0.45], d: [0.9, 0.7, 1] }, { at: [-0.2, Y(0.55), 0.45], d: [-0.9, 0.8, 1] }, { at: [0, Y(0.1), 0.5], d: [0.1, 0.4, 1.3] }], bits = BITS.map((b, i) => rig.bone('x_platte' + i, 'chest', b.at));
