@@ -13,6 +13,7 @@
  * `even` (m, sonst 0,09): So weit laufen die Gewichte zwischen Saum und Bein ineinander, 0 = gar nicht.
  * `sheet` (m): Doppelter Stoff wird einlagig. Die Innenlage, die so dicht unter der Außenlage liegt, entfällt; rueckseiten.mjs gibt der Außenlage danach eine Rückseite mit denselben Orten und Anteilen.
  *   Zwei Lagen biegen sich verschieden, beim Schwingen klappte die innere als dunkles Vieleck durch die äußere.
+ * `core`: Viele Röcke sind unten geschlossen. Zur Mitte hin läuft der Anteil der Ketten über diesen Bruchteil des Halbmessers aus, sonst zerrten gegenüberliegende Bahnen am Deckel.
  * `path`: Gelenke von Hand, je Kette eine Liste von Punkten (Haar, Bart, Schweif, deren Lauf nicht senkrecht ist). `axis` [x, z]: Mitte des Rocks.
  */
 const linearToHex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255));
@@ -115,6 +116,10 @@ export function hang(d, wish, rig, name = '') {
   };
   const share = new Map(); // Anteil je Ort
   for (const [q, p] of at) { const down = level === 'path' ? Math.min(...chains.map((_, i) => { const r = along(i, p), k = Math.min(lines[i].length - 2, Math.floor(r)); return Math.hypot(...lines[i][k + 1].map((x, a) => x - lines[i][k][a])) * r; }).map((x) => -x)) * -1 : f.top - p[1]; share.set(q, most * rise(down / soft)); }
+  if (f.core && level === 'round') for (const [q, p] of at) { // Deckel und Beine in der Mitte: Dort hat der Rock keine Richtung
+    const far = beside(p).reduce((n, [i, w]) => { const l = lines[i], r = along(i, p), k = Math.min(l.length - 2, Math.floor(r)); return n + w * Math.hypot(...[0, 2].map((a) => l[k][a] + (l[k + 1][a] - l[k][a]) * (r - k) - axis[a / 2])); }, 0);
+    share.set(q, share.get(q) * rise((Math.hypot(p[0] - axis[0], p[2] - axis[1]) / far - 0.15) / f.core));
+  }
   seats.set(seat, { lines, azimuth: [...azimuth], axis: [...axis], legs: fit.legs });
   if (f.idle) fit.idle = [...new Set([...(fit.idle ?? []), ...rig.chains.filter((c) => matching(f.idle)(c.name)).map((c) => c.name)])];
   if (f.seam) { // mit dem Körper verwachsen: Die Naht bleibt, wo sie ist, sonst zöge das Haar das Kleid mit

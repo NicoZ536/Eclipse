@@ -1,11 +1,11 @@
 /** Figuren in allen Netzstufen für tools/modelle/durchblick.mjs und den Dauertest tests/figures.durchblick.*.test.ts: wer gemessen wird und woraus eine offene Stelle besteht. */
+import { madeOrder } from '../../src/render/figures/core/order';
 import type { BufferGeometry } from 'three';
 import type { Actor, FigureLook } from '../../src/contracts/sim';
 import { CLASS_IDS, CLASS_WEAPONS, type AnimClip } from '../../src/contracts/ids';
 import { ITEM_BASES } from '../../src/data/items';
 import { createFigure, figureModel, kindOf, FAR } from '../../src/render/figures';
 import { bakeNow } from '../../src/render/figures/core/sculpt';
-import { madeOrder } from '../../src/render/figures/core/order';
 import { finishSteps } from '../../src/render/figures/core/tables';
 import { bodyFile, buildImported } from '../../src/render/figures/imported';
 import { IDLE_ACTOR, RiggedFigure } from '../../src/render/figures/figure';

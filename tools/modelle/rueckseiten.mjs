@@ -11,10 +11,10 @@ import { ROOT, withTools } from './start.mjs';
 /** Zerfranste Modelle aus lauter losen Blättern brauchen so viele Rückseiten, dass ihr Deckel risse: Dafür wird das Netz selbst etwas gröber (Dreiecke nah, Spielansicht, fern). */
 const SLIM = { creek_eel: [5600, 2350, 1550], /* Kleid und Ärmel wehen auf */ drowned_oracle: [7500, 3650, 2200] };
 /** Erst ab so vielen offenen Bildpunkten: Beim Maultier liegen sie unter den Hufen der rechten Seite, dort blickt nur im Lauf jemand hin. Bei der Hexe zählt jeder, ihr Rock fällt jedes Mal anders */
-const LATER = { npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1, /* Futter weggenommen */ mill_warden: 1, forge_warden: 1, boat_warden: 1, kiln_warden: 1, lodge_warden: 1, snow_warden: 1, cap_banner: 1, cap_surgeon: 1, chain_master: 1, cap_twins: 1, twin_image: 1, cloth_weaver: 1 };
+const LATER = { /* knapp an der Dreiecksgrenze */ lure_fisher: 24, sol_hook: 12, npc_mule: 40, mist_witch: 1, /* Schlitz vorn im Schurz */ cap_chainer: 1, /* Futter weggenommen */ mill_warden: 1, forge_warden: 1, boat_warden: 1, kiln_warden: 1, lodge_warden: 1, snow_warden: 1, cap_banner: 1, cap_surgeon: 1, chain_master: 1, cap_twins: 1, twin_image: 1, cloth_weaver: 1 };
 /** So oft spielt die Messung alle Bewegungen durch */ const ROUNDS = 4; /** Weite Röcke fallen je nach Zufall anders, auch im Tod: so viele Durchgänge mit eigenem Startwert */ const MORE = { mist_witch: 48, drowned_oracle: 10, twin_image: 48, cap_twins: 48, cap_chainer: 16, /* Futter weggenommen (shed), die Innenseite trägt allein */ mill_warden: 48, forge_warden: 48, cap_banner: 48, cap_surgeon: 48, lodge_warden: 48, chain_master: 48, boat_warden: 48, snow_warden: 48, kiln_warden: 48, cloth_weaver: 48 };
-/** Stoff an diesen Ketten bekommt überall eine Innenseite: Schmale Dreiecke klappen beim Schwingen um und fehlten sonst als Schlitz, zu klein für die Messung */
-const WHOLE = { mill_warden: 'schoss', forge_warden: 'mantel', cap_banner: 'rock', chain_master: 'robe', cap_surgeon: 'kittel' };
+/** Stoff an diesen Ketten bekommt überall eine Innenseite, nicht nur an gemessenen Stellen: Er hat nur eine Lage (`sheet` in haengen.mjs), oder schmale Dreiecke klappen beim Schwingen um und fehlten sonst als Schlitz, zu klein für die Messung. `share`: So stark muss ein Dreieck im Mittel an den Ketten hängen, und die Nahdatei bleibt bei den gemessenen Stellen; ohne Angabe genügt, dass jede Ecke daran hängt */
+const WHOLE = { mill_warden: { at: /^schoss/, share: 0.2 }, forge_warden: { at: /^mantel/, share: 0.2 }, cap_banner: { at: /^rock/, share: 0.2 }, chain_master: { at: /^robe/, share: 0.2 }, cap_surgeon: { at: /^kittel/, share: 0.2 }, c_arcanist: { at: /^(coat|umhang)/ } };
 /** Größe einer Spieldatei (Bytes) */
 const MOST = 150_000;
 
@@ -47,8 +47,11 @@ await withTools(async (load) => {
       }
     }
     if (WHOLE[name]) {
-      const cloth = new Set(data.bones.flatMap((bone, i) => (bone.startsWith(WHOLE[name]) ? [i] : []))), hung = (v) => [0, 1, 2, 3].reduce((sum, k) => sum + (cloth.has(data.skinIndex[v * 4 + k]) ? data.skinWeight[v * 4 + k] : 0), 0);
-      data.lists.forEach((l, level) => { for (let t = 0; t < l.length; t += 3) if (hung(l[t]) + hung(l[t + 1]) + hung(l[t + 2]) > 0.6) backs[level].set(t / 3, Math.max(backs[level].get(t / 3) ?? 0, 1e6)); });
+      const { at, share } = WHOLE[name];
+      for (const [level, d, T] of [...(data ? data.lists.map((l, k) => [k, data, l]) : []), ...(near && !share ? [[3, near, near.lists[0]]] : [])]) {
+        const cloth = d.bones.map((b) => at.test(b)), hung = (v) => [0, 1, 2, 3].reduce((sum, k) => sum + (cloth[d.skinIndex[v * 4 + k]] ? d.skinWeight[v * 4 + k] : 0), 0);
+        for (let t = 0; t < T.length; t += 3) { const [a, b, c] = [hung(T[t]), hung(T[t + 1]), hung(T[t + 2])]; if (share ? a + b + c > share * 3 : a && b && c) backs[level].set(t / 3, Infinity); }
+      }
     }
     const notes = [];
     if (file) {
