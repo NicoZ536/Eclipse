@@ -9,7 +9,7 @@ import * as registry from '../../sim/registry';
 import { checkStory } from '../sim/story/faults';
 import { MANIFEST } from '../../audio/manifest';
 import { isOwn } from './check';
-import { NODES, OWN_CLIP } from './nodes';
+import { LISTS, NODES, OWN_CLIP } from './nodes';
 
 /** So beginnen eigene Filme (OWN in ../shape/cutscenes) */ const OWN_FILM = 'x_';
 type Sections = Readonly<Record<string, unknown>>;
@@ -39,6 +39,7 @@ export function checkForeign(script: Script, sections: Sections): NodeFinding[] 
     if (n.type === 'anim' && p.id === 'clip' && v.startsWith(OWN_CLIP) && !Object.hasOwn(clips, v.slice(OWN_CLIP.length))) say('Die eigene Animation');
     if (p.list === 'films' && v.startsWith(OWN_FILM) && !Object.hasOwn(films, v)) say('Den eigenen Film');
     if (v.startsWith('scene:made:') && !(made ??= madeIds(sections)).has(v.slice(11))) say('Das Objekt aus dem Szenen-Editor');
+    const l = p.list ? LISTS.get(p.list) : undefined; if (l?.foreign && v && !l.items({ registry, script, data: (sections.scripts as ScriptsData | undefined) ?? { scripts: [script] }, sections }).some((x) => x.id === v)) say(`„${v}“`);
   }
   return out;
 }

@@ -6,6 +6,13 @@ import { ELEMENTS, RESOURCE_IDS } from '../../contracts/ids';
 import type { ListDef, NodeDef, NodePack, PortCtx, Ports } from './kit';
 import type { ScriptNode } from '../shape/scripts';
 
+import { clearAway, evenOut, furnish } from './furnish';
+import { appliesInEclipse } from './owners';
+import { enterRealm } from './realm';
+import { actorOf, nameOfRef, placeOf, resolve, resolveSpot, spotOf } from './refs';
+import { RUN_LIMITS } from './state';
+import './rules';
+
 export * from './kit';
 import { SAY } from './say';
 export { CLIPS, OWN_CLIP } from './nodes/zeigen';
@@ -24,3 +31,5 @@ export const NODES: ReadonlyMap<string, NodeDef> = collect('Baustein', PACKS.fla
 export function portsOf(n: Pick<ScriptNode, 'type' | 'values'>, c: PortCtx): Ports | null { const d = NODES.get(n.type); return d ? (d.ports ? d.ports(n, c) : d) : null; }
 
 export const SIM_LISTS = { elements: ELEMENTS as readonly string[], resources: RESOURCE_IDS as readonly string[], rarities: ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'] as readonly string[] };
+/** Ab hier laufen Blaupausen in Eclipse */
+enterRealm({ nodes: NODES, resolve, resolveSpot, actorOf, nameOfRef, placeOf, spotOf, applies: appliesInEclipse, furnish, evenOut, clearAway, instances: RUN_LIMITS.instances });

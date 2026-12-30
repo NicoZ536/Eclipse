@@ -4,7 +4,7 @@
  */
 import type { Script, ScriptFn, ScriptGraph, ScriptNode, ScriptsData, ScriptVar, ScriptWire, Tree } from '../shape/scripts';
 import type { NodeDef, PortCtx, Ports } from './kit';
-import { NODES } from './nodes';
+import { NODES } from './realm';
 import { lineage, live, RUN_LIMITS } from './state';
 import { growTree, treeNodeOf } from './trees';
 

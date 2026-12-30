@@ -25,7 +25,9 @@ export interface ScriptState {
 }
 /** Kennung eines Dings, Tors oder Wesens, das ein Ort oder Bestandteil in der Welt hinterlassen hat: `skript/ort` → Kennung */ export interface Made { [key: string]: number }
 /** Eigenes Ereignis unterwegs. `to`: nur an diese Figuren oder Exemplare */ export interface Raised { name: string; by: Ref; to?: readonly Ref[]; out?: Outs }
+/** Spielregeln einer Welt (./rules): Werte, Richtung der Uhr, Kampf aus, zu Ende, wer die Werte schon kennt */ export interface RuleState { vals: Record<string, ScriptValue>; clock: -1 | 0 | 1; peace?: true; over?: true; seen?: number[] }
 export interface ScriptWorld {
+  /** nur, wenn ein Baustein der Spielregeln lief */ rules?: RuleState;
   state: Record<string, ScriptState>; made: Made; /** eigene Ereignisse, die noch zuzustellen sind */ raised: Raised[]; /** Film, während dem die gemeinsame Welt ruht */ rest?: Rest;
   /** letzte vergebene Nummer */ nr?: number; /** Exemplare, die sich von selbst ergeben: `skript|besitzer` → Schlüssel */ auto?: Record<string, string>;
   /** Blaupausen, die hier nicht mehr anlaufen, samt Grund */ faults?: Record<string, string>;

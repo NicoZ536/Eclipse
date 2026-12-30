@@ -1,6 +1,6 @@
 /** Verhaltensbäume laufen als gewöhnliche Bausteine: Jeder Ast wird zu einem `bt_…` (./nodes/baum), der seine Kinder über Leitungen startet und ihr „geklappt“ oder „nicht geklappt“ entgegennimmt. */
 import type { ScriptFn, ScriptNode, ScriptWire, Tree, TreeNode } from '../shape/scripts';
-import { NODES } from './nodes';
+import { NODES } from './realm';
 
 /** Ausgänge, die „nicht geklappt“ bedeuten */ export const FAILS: ReadonlySet<string> = new Set(['no', 'late', 'fail', 'blocked']);
 /** Ast, zu dem ein aufgeklappter Baustein gehört; `.!` am Ende steht für den Baustein, den der Ast benutzt */

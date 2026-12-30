@@ -11,11 +11,14 @@ import { isKept } from '../shape/things';
 import type { SimEvent } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import { type Data, type Owner, ownerId, type OwnerKindId, ownerOf, type Script, type ScriptPlace } from '../shape/scripts';
-import { placeOf, spotOf } from './refs';
+import { appliesHere, mostInstances, placeOf, spotOf } from './realm';
 import { isType, lineage, live, type Outs, type Ref, RUN_LIMITS, scriptOf, type ScriptState, type Signal, stateOf } from './state';
 
 /** Gilt die Blaupause in dieser Welt? */
-export function applies(s: Pick<Script, 'on' | 'scope'>, w: World): boolean {
+export const applies = (s: Pick<Script, 'on' | 'scope'>, w: World): boolean => appliesHere(s, w);
+/** Regel für Eclipse: Gebiet, Auftrag, genau diese Karte */
+export function appliesInEclipse(s: Pick<Script, 'on' | 'scope'> & { id?: string }, w: World): boolean {
+  /* Karten der Spielregeln gelten auf Reisen, nicht in der Zuflucht */ if (s.id?.startsWith('k-') && w.state.run.phase === 'hub') return false;
   const { region, quest, seed } = s.scope, m = w.state.spec;
   return s.on && (!region || region === m.regionId) && (!quest || quest === m.quest?.id) && (seed === undefined || seed === m.seed) && (!m.scene || region === m.regionId);
 }
@@ -23,8 +26,8 @@ export function applies(s: Pick<Script, 'on' | 'scope'>, w: World): boolean {
 /** Einsatz, der jetzt beginnt */ export interface Happening { self: Ref; by?: Ref; data?: Outs }
 export interface OwnerKind {
   kind: OwnerKindId;
-  /** Wer jetzt gerade ein Exemplar haben soll. Wer nicht mehr dabei ist, dessen Exemplar endet. */ find?(w: World, id: string): readonly Ref[];
-  /** Einsätze, die in diesem Schritt begannen; sie enden von selbst, sobald nichts mehr zu tun ist */ happens?(w: World, id: string, events: readonly SimEvent[]): readonly Happening[];
+  /** Wer jetzt gerade ein Exemplar haben soll. Wer nicht mehr dabei ist, dessen Exemplar endet. */ find?(w: World, id: string, s: Script): readonly Ref[];
+  /** Einsätze, die in diesem Schritt begannen; sie enden von selbst, sobald nichts mehr zu tun ist */ happens?(w: World, id: string, events: readonly SimEvent[], s: Script): readonly Happening[];
 }
 const kinds = new Map<OwnerKindId, OwnerKind>();
 /** Meldet an, wie Exemplare eines Besitzers entstehen; ersetzt eine frühere Anmeldung */ export const setOwnerKind = (k: OwnerKind): void => { kinds.set(k.kind, k); };
@@ -41,7 +44,7 @@ const fresh = (s: Script, scripts: readonly Script[]): ScriptState => ({ vars: O
 export interface StartOptions { self?: Ref; by?: Ref; data?: Outs; /** abweichende Anfangswerte */ vars?: Record<string, Data>; pos?: { x: number; z: number; rot?: number }; /** endet, sobald nichts mehr zu tun ist */ once?: boolean }
 /** Legt ein Exemplar an. Wirft, wenn es zu viele sind. */
 export function spawnInstance(w: World, s: Script, o: StartOptions = {}, scripts: readonly Script[] = live.scripts): { ref: Ref; key: string; st: ScriptState } {
-  const home = stateOf(w); if (Object.keys(home.state).length >= RUN_LIMITS.instances) throw new Error(`Mehr als ${RUN_LIMITS.instances} Exemplare sind in einer Szene nicht möglich.`);
+  const home = stateOf(w); if (Object.keys(home.state).length >= mostInstances()) throw new Error(`Mehr als ${mostInstances()} Exemplare sind in einer Szene nicht möglich.`);
   const nr = (home.nr = (home.nr ?? 0) + 1), key = `${s.id}#${nr}`, st: ScriptState = { ...fresh(s, scripts), of: s.id, nr }, known = new Set(Object.keys(st.vars));
   if (o.self) st.self = o.self; if (o.data) st.data = structuredClone(o.data); if (o.pos) st.pos = { x: o.pos.x, z: o.pos.z, rot: o.pos.rot ?? 0 }; if (o.once) st.once = true;
   for (const [k, v] of Object.entries(o.vars ?? {})) if (known.has(k)) st.vars[k] = structuredClone(v);
@@ -77,10 +80,10 @@ export function muster(w: World, scripts: readonly Script[], events: readonly Si
     const auto = (home.auto ??= {}), make = (mark: string | null, o: StartOptions) => { if (dead || (mark !== null && mark in auto)) return; try { const n = spawnInstance(w, script, o, scripts); had.push([n.key, n.st]); if (mark !== null) auto[mark] = n.key; } catch (e) { (home.faults ??= {})[script.id] = e instanceof Error ? e.message : String(e); } };
     if (kind === 'type') for (const p of script.placed ?? []) { const at = applies({ on: true, scope: p.scope }, w) ? spotOf(w.map, { ...p, kind: 'point' } as ScriptPlace) : null; if (at) make(`${script.id}|${p.id}`, { pos: { x: at.x, z: at.z, rot: p.rot ?? 0 }, vars: p.vars }); }
     const k = kinds.get(kind); if (k?.find) {
-      const now = k.find(w, id), here = new Set(now); for (const self of now) make(`${script.id}|${self}`, { self });
+      const now = k.find(w, id, script), here = new Set(now); for (const self of now) make(`${script.id}|${self}`, { self });
       for (const [key, st] of had) if (st.self !== undefined && auto[`${script.id}|${st.self}`] === key && !here.has(st.self)) { finish(st); delete auto[`${script.id}|${st.self}`]; }
     }
-    for (const h of k?.happens?.(w, id, events) ?? []) make(null, { ...h, once: true });
+    for (const h of k?.happens?.(w, id, events, script) ?? []) make(null, { ...h, once: true });
     /* Was an etwas hing, das es nicht mehr gibt, endet mit ihm */ for (const [, st] of had) if (st.self && kind === 'type' && !placeOf(w, st.self)) finish(st);
     for (const [key, st] of had) out.push({ script, key, st });
   }

@@ -6,6 +6,7 @@
  */
 import type { World } from '../../sim/World';
 import type { Carry, Raw } from '../../sim/world/carry';
+import { ownName } from '../../meta/own';
 import { checkData, type Data, ownerOf, type ScriptValue } from '../shape/scripts';
 import { furnish } from './furnish';
 import { applies } from './owners';
@@ -34,7 +35,7 @@ function give(w: World, heroId: number): Raw | null {
     states[key] = { ...(st.of ? { of: st.of, nr: st.nr } : {}), ...(self ? { self } : {}), vars: pack(st.vars), mem, later: st.later.map(task), jobs: st.jobs.filter((j) => !Object.values(j.d).some((v) => holdsRefs(v))).map(task), ...(st.data ? { data: pack(st.data) } : {}), ...(st.pos ? { pos: st.pos } : {}), ...(st.once ? { once: true } : {}), ...(st.machines ? { machines: st.machines } : {}), ...(st.begun ? { begun: true } : {}) };
   }
   const auto = Object.fromEntries(Object.entries(home.auto ?? {}).flatMap(([mark, key]) => { const at = mark.indexOf('|'), who = mark.slice(at + 1), to = REF.test(who) ? out(who) : who; return to === null ? [] : [[`${mark.slice(0, at)}|${to}`, key]]; }));
-  return { states, auto, nr: home.nr ?? 0, ...(shared ? { shared: pack(shared) } : {}), stage: Object.values(stage ?? {}).filter((s) => !s.data?.follow).slice(0, 200).map((s) => ({ ...s, ...(s.playerId === undefined ? {} : { playerId: 0 }) })), ...(w.mem.skriptZiel ? { goal: w.mem.skriptZiel } : {}) };
+  return { states, auto, nr: home.nr ?? 0, ...(shared ? { shared: pack(shared) } : {}), ...(home.rules ? { rules: { vals: home.rules.vals, clock: home.rules.clock, peace: !!home.rules.peace } } : {}), stage: Object.values(stage ?? {}).filter((s) => !s.data?.follow).slice(0, 200).map((s) => ({ ...s, ...(s.playerId === undefined ? {} : { playerId: 0 }) })), ...(w.mem.skriptZiel ? { goal: w.mem.skriptZiel } : {}) };
 }
 
 const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}), num = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && v >= lo && v <= hi;
@@ -65,6 +66,7 @@ function take(w: World, heroId: number, raw: Raw, time: number): void {
   for (const [key, st] of states) home.state[key] = st; home.nr = Math.max(home.nr ?? 0, ...states.map(([, st]) => st.nr ?? 0)); furnish(w, live.scripts); for (const f of later) f(); for (const [, st] of states) if (st.nr !== undefined && st.begun) { /* Bestandteile stehen schon; angehängtes Verhalten reist selbst mit */ (st.mem['@parts'] ??= {}).at = ''; }
   for (const [mark, key] of Object.entries(obj(raw.auto)).slice(0, 2000)) { const at = mark.indexOf('|'), id = mark.slice(0, at), who = mark.slice(at + 1), script = live.scripts.find((s) => s.id === id), to = FOREIGN.test(who) ? back(who) : script?.placed?.some((p) => p.id === who) || who === '' ? who : null; if (script && to !== null && typeof key === 'string' && key.startsWith(`${id}#`)) (home.auto ??= {})[`${id}|${to}`] = key; }
   const shared = read(obj(raw.shared)); if (typeof shared === 'object' && !Array.isArray(shared) && Object.keys(shared).length) home.shared = Object.fromEntries(Object.entries(shared).slice(0, 200));
+  if (raw.rules) { const r = obj(raw.rules); home.rules = { vals: Object.fromEntries(Object.entries(obj(r.vals)).slice(0, 80).filter(([k, x]) => ownName(k) && (typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 200)))) as Record<string, ScriptValue>, clock: r.clock === 1 || r.clock === -1 ? r.clock : 0, ...(r.peace === true ? { peace: true } : {}) }; }
   for (const s of list(raw.stage, 200)) { const { what, name } = s, data = safe(s.data ?? {}); if (typeof what !== 'string' || !['loop', 'light', 'weather', 'hud', 'zoom', 'fade'].includes(what) || typeof name !== 'string' || name.length > 60 || !data || typeof data !== 'object' || Array.isArray(data)) continue; const playerId = s.playerId === undefined ? undefined : heroId; (home.stage ??= {})[`${what}/${playerId ?? ''}/${name}`] = { what, name, data, ...(num(s.x, -100, 1e4) && num(s.z, -100, 1e4) ? { x: s.x, z: s.z } : {}), ...(num(s.v, 0, 60) ? { v: s.v } : {}), ...(playerId === undefined ? {} : { playerId }) }; }
   /* Das Gerät baut die Welt neu auf und hat davon noch nichts */ home.shownTo = [];
   const goal = obj(raw.goal); if (typeof goal.text === 'string' && goal.text.length <= 120) w.mem.skriptZiel = { text: goal.text, ...(num(goal.x, -50, w.map.w + 50) && num(goal.z, -50, w.map.h + 50) ? { x: goal.x, z: goal.z } : {}) };

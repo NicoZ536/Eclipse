@@ -9,16 +9,16 @@ import { DialogHandlers } from '../../sim/registry';
 import { addEvent, eventDef } from '../../sim/world/events/registry';
 import type { World } from '../../sim/World';
 import { type Data, type LinkWhen, ownerOf, type Script, type ScriptValue, type ScriptVar } from '../shape/scripts';
-import { clearAway, evenOut, SWITCH } from './furnish';
-import { type EventCtx, type Follow, isTable, type Run, toBool, toNumber, toText } from './nodes';
+import { type EventCtx, type Follow, isTable, type Run, toBool, toNumber, toText } from './kit';
 import { begin, muster } from './owners';
 import { type Flat, type Plan, planOf } from './plan';
-import { actorOf, type Asker, resolve, resolveSpot } from './refs';
+import { actorOf, type Asker, clearAway, evenOut, resolve, resolveSpot } from './realm';
 import { catchUpStage } from './stage';
 import { type Env, type Outs, type Raised, type Ref, RUN_LIMITS, type ScriptState, stateOf, type Task } from './state';
 
 export { applies } from './owners';
-export { furnish, GATE_LOOKS, SWITCH_LOOKS } from './furnish';
+export { furnish } from './realm';
+/** Ereignis, an das Schalter der Blaupausen weiterleiten */ export const SWITCH = 'skript';
 export { type Env, type ScriptState, type ScriptWorld, stateOf, type Task } from './state';
 /** Höchstzahl ausgeführter Bausteine je Blaupause und Schritt */ export const BUDGET = RUN_LIMITS.budget;
 

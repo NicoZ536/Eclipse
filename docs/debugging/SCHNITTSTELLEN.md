@@ -84,7 +84,7 @@ Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransf
 
 Veröffentlicht wird jeder Abschnitt ohne weitere Anmeldung, der als Datei in `shape` und `sim` oder `view` liegt. Dafür gilt: `check` begrenzt Zahlen und Mengen, denn der Server prüft damit fremde Eingaben; `own: true` an der Form hält persönliche Vorgaben des Editors heraus; three kommt aus `host.THREE` und steht im Quelltext als `THREE.Name`; Dateien nur als `asset:<kennung>`. Kuschel, Gizmo und das Holzschild sperrt `isKept` (`shape/things.ts`).
 
-Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `objects` `workshop` (G4) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9). Fenster-IDs stehen in den Paketen (`pakete/`).
+Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `objects` `workshop` (G4) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9) · `game` `menus` `controls` `texts` (H5). Fenster-IDs stehen in den Paketen (`pakete/`).
 
 ## Blaupausen (Paket H1): Besitzer, eigene Bausteine, Exemplare
 
@@ -164,6 +164,17 @@ Vier Abschnitte: `abilities`, `creatures`, `gear`, `classes`. Jeder hat eine For
 - **Verweise:** In einem Abschnitt gilt jede `x_`-Kennung zunächst als bekannt; `checkProject` in `scripting/links.ts` prüft sie am ganzen Projekt, im Editor wie beim Einspielen.
 - **Eigene Dateien:** Zeichen (`icon: asset:…`), Klänge (`sounds`, Baustein „Klang“), Modelle (`model: asset:…`). Modelle bekommen einen eigenen Namen in der Modelltabelle und ersetzen nichts (`src/pack/view/forge/models.ts`).
 - **Editor:** `ctx.commands.run('forge.open', id)` öffnet einen Eintrag, `forge.new <vorlage>` legt an (`TEMPLATES` in `modules/forge/templates.ts`), `forge.stage` führt vor. Kampfrechnung mit eigener Ausstattung: `FightPlan.wear` und `FightPlan.still`.
+
+## Spielrahmen und eigene Spiele (Paket H5)
+
+Bericht: `engine-h5.md`. Abschnitte: `game` (Rahmen, Dinge, Spielfelder, Regelkarten, eigene Werte), `menus` (Fenster aus Bausteinen), `controls` (Tasten, Aktionen, Kamera), `texts` (Wortlaute, Sprachen). `game.kind` ist `base` (Eclipse) oder `own`; bei `own` wirkt in Eclipse keiner davon und auch keine Blaupause.
+
+- **Karten → Blaupausen:** `src/pack/shape/game/cards.ts`. Eine neue Karte ist ein Eintrag mit Feldern und `build(b, v)`; `both: true` gibt sie auch dort.
+- **Bausteine der Regeln:** `src/pack/scripting/nodes/spiel.ts` (`g_…`). Sie fragen nur `Rules`; Eclipse liefert sie in `src/pack/scripting/rules.ts`, ein eigenes Spiel in `src/pack/game/world.ts`.
+- **Trennung:** `src/pack/scripting/realm.ts`. Ablauf, Plan, Besitzer und Bäume holen Bausteine und Verweise nur von dort, nie direkt aus `nodes.ts` oder `refs.ts`; sonst zieht jedes eigene Spiel Eclipse mit. Bausteine nur für eigene Spiele stehen in `src/pack/game/nodes.ts`.
+- **Ereignisse:** `{ type: 'script', what: 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende', … }`. Befehl des Spielers: `{ cmd: 'act', what: 'taste' | 'knopf', name, down }`.
+- **Programm eigener Spiele:** `src/pack/view/game/main.ts`, gebaut von `tools/editor/eigenes.ts` nach `editor/ausgabe/`. `tests/game.ausgabe.test.ts` prüft, dass nichts von Eclipse darin steckt.
+- **Fenster je Spielart:** `OWN_PANELS` in `src/editor/modules/game/model.ts`. Ein neues Fenster, das auch in eigenen Spielen Sinn hat, gehört dort hinein.
 
 ## Regeln
 

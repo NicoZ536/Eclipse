@@ -7,8 +7,8 @@ import type * as registry from '../../sim/registry';
 import type { World } from '../../sim/World';
 import type { PortType } from '../shape/ports';
 import type { Data, Owner, OwnerKindId, Script, ScriptFn, ScriptNode, ScriptsData, ScriptValue } from '../shape/scripts';
-import { type Ref, type Spot, nameOfRef } from './refs';
-import type { Outs } from './state';
+import { nameOfRef, type Spot } from './realm';
+import type { Outs, Ref } from './state';
 
 export type { Data, Outs, PortType, Ref, Spot };
 export { fits } from '../shape/ports';
@@ -63,7 +63,7 @@ export interface NodeDef {
 }
 export interface ListItem { id: string; name: string; group?: string; note?: string }
 /** Auswahlliste eines Pakets. Der Editor bietet sie an, die Prüfung verlangt, dass der Wert darin steht. */
-export interface ListDef { id: string; items(c: { registry: typeof registry; script: Script; data: ScriptsData; sections: Readonly<Record<string, unknown>> }): readonly ListItem[] }
+export interface ListDef { id: string; /** steht in anderen Abschnitten des Projekts: Geprüft wird dort, wo das ganze Projekt bekannt ist (./links) */ foreign?: true; items(c: { registry: typeof registry; script: Script; data: ScriptsData; sections: Readonly<Record<string, unknown>> }): readonly ListItem[] }
 /** Was eine Datei unter `./nodes/` als Standardexport liefert */
 export interface NodePack { /** Stelle in der Auswahl; der Kern steht vorn */ order?: number; nodes: readonly NodeDef[]; lists?: readonly ListDef[]; groups?: Readonly<Record<string, string>> }
 

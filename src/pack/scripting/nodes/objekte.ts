@@ -14,7 +14,8 @@ import { grantBoon } from '../../../sim/combat/boons';
 import { pay, story } from '../../../sim/world/api';
 import { any, gives, heroes, IN, num, type NodeDef, type NodePack, OUT, pick, type Port, type Ref, type Run, seconds, text, where, who, yes } from '../kit';
 import { finish, spawnInstance } from '../owners';
-import { GATE_LOOKS, SWITCH } from '../furnish';
+import { GATE_LOOKS } from '../furnish';
+import { SWITCH } from '../run';
 import { actorOf, gateOf, placeOf, thingOf } from '../refs';
 import { instanceOf, isType, type ScriptState, scriptOf, typeScript } from '../state';
 

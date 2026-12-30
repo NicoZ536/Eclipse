@@ -10,7 +10,7 @@ import { partSpot, placeOf, spotOf } from './refs';
 import { hide, show } from './stage';
 import { lineage, scriptOf, type ScriptState, stateOf, typeScript } from './state';
 
-/** Ereignis, an das Schalter der Blaupausen weiterleiten */ export const SWITCH = 'skript';
+import { SWITCH } from './run';
 /** Dinge, die ein Schalter darstellen kann: Arten, die an Ereignisse weiterleiten. Keine Truhe: Beim Umzug einer Mission auf den Spielserver zählte sie als echte. */
 export const SWITCH_LOOKS: readonly (readonly [string, string])[] = [['shrine', 'Schrein'], ['campfire', 'Feuer'], ['lore', 'Buch'], ['blood_altar', 'Altar'], ['cursed_shrine', 'Dunkler Schrein'], ['event', 'unsichtbar']];
 export const GATE_LOOKS: readonly (readonly [string, string])[] = [['portcullis', 'Fallgitter'], ['thorns', 'Dornen'], ['veil', 'Schleier'], ['fire', 'Feuer'], ['wall', 'Mauer'], ['bridge', 'Brücke'], ['trunk', 'Baumstamm']];

@@ -6,7 +6,8 @@ import { GROUPS, LISTS, NODES, portsOf, toText, type Group, type ListId, type Li
 import { inherit, planOf } from '../../../pack/scripting/plan';
 import { OUTLINES } from '../../../data/outlines';
 import { propCategory, propName } from '../scene/names';
-import { applies, debug, fire, forget, GATE_LOOKS, peek, resumeScript, stateOf, stepScript, SWITCH_LOOKS, type Task } from '../../../pack/scripting/run';
+import { applies, debug, fire, forget, peek, resumeScript, stateOf, stepScript, type Task } from '../../../pack/scripting/run';
+import { GATE_LOOKS, SWITCH_LOOKS } from '../../../pack/scripting/furnish';
 import { nameOfRef, spotOf } from '../../../pack/scripting/refs';
 import { startable } from '../../../pack/scripting/owners';
 import { checkForeign } from '../../../pack/scripting/links';
@@ -46,7 +47,7 @@ const label = (s: string) => s.replaceAll('_', ' ');
 export default (kit: Kit): ScriptingPart => {
   const { registry: r, THREE } = kit, stops = new Set<string>(); let ear: ((t: Trace) => void) | null = null, shown: Script | null = null, chosen: string | null = null, grabbed: Parameters<ScriptingPart['grab']>[0] = null, drawn = '';
   const nodes: NodeMeta[] = [...NODES.values()].map((d) => ({ type: d.type, title: d.title, group: d.group, hint: d.hint, words: `${d.words ?? ''} ${ALLTAG[d.type] ?? ''}`.trim(), in: d.in, out: d.out, event: !!d.when, pure: !!d.value, say: d.say ?? '', example: d.example ?? '', dynamic: !!d.ports, ...(d.owners ? { owners: d.owners } : {}) }));
-  const spent = new Map<string, { ms: number; nodes: number; most: number; steps: number }>(); let trail = false, costAt = 0;
+  const spent = new Map<string, { ms: number; nodes: number; most: number; steps: number }>(); let trail = false, costAt = 0, /** übriger Inhalt des Projekts, wie ihn die letzte Prüfung sah: Listen eigener Werte, Fenster und Aktionen stehen dort */ known: Record<string, unknown> = {};
   /** Exemplar, um das es geht: das verlangte, sonst das erste */ const keyOf = (s: Script, key?: string): string => (key !== undefined && kit.world && key in stateOf(kit.world).state ? key : running(s)[0]?.key ?? s.id);
   const running = (s: Script): Running[] => { const w = kit.world; if (!w) return []; return Object.entries(stateOf(w).state).filter(([key, st]) => (st.of ?? key) === s.id).map(([key, st]) => ({ key, dead: st.dead ?? null, label: st.nr === undefined ? 'läuft einmal' : `Nr. ${st.nr}${st.self ? ` · ${nameOfRef(w, st.self)}` : st.pos ? ` bei ${Math.round(st.pos.x)} | ${Math.round(st.pos.z)}` : ''}` })); };
   const named = (l: readonly { id: string; name: string }[]): Choice[] => l.map((d) => ({ value: d.id, label: d.name })).sort((a, b) => a.label.localeCompare(b.label, 'de')), plain = (l: readonly string[]): Choice[] => [...l].sort().map((v) => ({ value: v, label: label(v) }));
@@ -93,7 +94,7 @@ export default (kit: Kit): ScriptingPart => {
       const s = inherit(own, data.scripts), fns = (l: readonly ScriptFn[] | undefined, group: string) => (l ?? []).map((f) => ({ id: f.id, name: f.name, group, ...(f.hint ? { note: f.hint } : {}) })); switch (id) {
         case 'functions': return [...fns(s.functions, 'Dieser Blaupause'), ...fns(data.library, 'Bausteinsammlung')]; case 'types': return data.scripts.flatMap((x) => (x.owner?.kind === 'type' ? [{ id: x.owner.id, name: x.name }] : [])); case 'structs': return (data.structs ?? []).map((x) => ({ id: x.id, name: x.name })); case 'enums': return (data.enums ?? []).flatMap((e) => e.options.map((o) => ({ id: `${e.id}/${o.id}`, name: o.name, group: e.name })));
         case 'timelines': return s.timelines ?? []; case 'trees': return s.trees ?? []; case 'machines': return s.machines ?? []; case 'states': return (s.machines ?? []).flatMap((m) => m.states.map((x) => ({ id: `${m.id}/${x.id}`, name: x.name, group: m.name }))); case 'props': return Object.keys(OUTLINES).map((k) => ({ id: k, name: propName(k), group: propCategory(k) }));
-        default: { const l = LISTS.get(id); return l ? [...l.items({ registry: r, script: s, data, sections: {} })] : null; }
+        default: { const l = LISTS.get(id); return l ? [...l.items({ registry: r, script: s, data, sections: known })] : null; }
       }
     },
     instances: running, get trail() { return trail; }, set trail(v) { trail = v; },
@@ -101,7 +102,7 @@ export default (kit: Kit): ScriptingPart => {
     valueAt(s, flat, port, key) { const v = kit.world ? peek(kit.world, s, flat, keyOf(s, key)) : null; return v?.out[port] ?? v?.in[port] ?? ''; },
     flats: (s, graph, node) => [...planOf(s).nodes.values()].filter((n) => n.place.graph === graph && n.place.node === node).map((n) => n.id),
     machines(s, key) { const st = kit.world ? stateOf(kit.world).state[keyOf(s, key)] : undefined; return Object.fromEntries(Object.entries(st?.machines ?? {}).map(([m, x]) => [m, x.s])); },
-    check: (s, sections, data = { scripts: [s] }) => checkLinks(s, r, data).concat(checkForeign(s, sections)).concat(s.nodes.flatMap((n): NodeFinding[] => { const d = NODES.get(n.type); return (d?.in ?? []).flatMap((p): NodeFinding[] => { const v = n.values?.[p.id] ?? p.value, show = p.list === 'fx' || p.list === 'films'; return show && v && !(p.list === 'films' && String(v).startsWith('x_')) && !s.wires.some((w) => w.b === n.id && w.bp === p.id) && !make(p.list!).some((c) => c.value === v) ? [{ level: 'error', node: n.id, text: `${d!.title}, ${p.label}: „${v}“ gibt es nicht.` }] : []; }); })),
+    check: (s, sections, data = { scripts: [s] }) => (known = sections, checkLinks)(s, r, data).concat(checkForeign(s, sections)).concat(s.nodes.flatMap((n): NodeFinding[] => { const d = NODES.get(n.type); return (d?.in ?? []).flatMap((p): NodeFinding[] => { const v = n.values?.[p.id] ?? p.value, show = p.list === 'fx' || p.list === 'films'; return show && v && !(p.list === 'films' && String(v).startsWith('x_')) && !s.wires.some((w) => w.b === n.id && w.bp === p.id) && !make(p.list!).some((c) => c.value === v) ? [{ level: 'error', node: n.id, text: `${d!.title}, ${p.label}: „${v}“ gibt es nicht.` }] : []; }); })),
     listen(fn) { ear = fn; listen(); },
     status(s, key) { const w = kit.world, here = !!w && applies(s, w), st = w && here ? stateOf(w).state[keyOf(s, key)] : undefined; return { here, running: !!st, dead: st?.dead ?? (w && here ? stateOf(w).faults?.[s.id] : undefined) ?? null, at: st?.halt ? st.stack[st.stack.length - 1]?.n ?? null : null, waiting: st ? st.later.length + st.jobs.length : 0, vars: Object.fromEntries(s.vars.map((v) => { const x = st?.vars[v.name] ?? v.value; return [v.name, Array.isArray(x) && !x.length ? 'niemand' : w ? toText(w, x) : '']; })) }; },
     peek: (s, n, key) => (kit.world ? peek(kit.world, s, n, keyOf(s, key)) : null), step: (s, key) => { listen(); const next = stepScript(must(s), s, keyOf(s, key))?.n ?? null; deliver(); /* War das der letzte Baustein, geht das Spiel weiter: Es gäbe sonst nichts mehr, womit man es fortsetzt */ if (next === null && kit.world && !Object.values(stateOf(kit.world).state).some((x) => x.halt)) kit.clock.paused = false; return next; }, resume: (s, key) => { const k = keyOf(s, key); if (kit.world) { resumeScript(kit.world, s, k); deliver(); } kit.clock.paused = !!kit.world && !!stateOf(kit.world).state[k]?.halt; },

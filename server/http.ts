@@ -93,8 +93,8 @@ export function createHttp(d: HttpDeps): Server {
   });
   function page(path: string, req: IncomingMessage, res: ServerResponse, /** nur für dieses Konto: Kein Zwischenspeicher unterwegs darf es behalten */ own = false, /** gesperrt: genau dieselbe Antwort wie bei einer Datei, die es nicht gibt, bis in die Kopfzeilen */ shut = false, /** Seite der Testfassung */ probe = false) {
     if (path === '' || path.endsWith('.html')) {
-      // Der Editor zeigt das Spiel in einem Rahmen; nur diese beiden Seiten dürfen das, und nur unter der eigenen Adresse.
-      const game = own && path === 'editor-spiel.html'; res.setHeader('Content-Security-Policy', game ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : own ? `${csp}; frame-src 'self'` : csp); res.setHeader('X-Frame-Options', game ? 'SAMEORIGIN' : 'DENY');
+      // Der Editor zeigt das Spiel in einem Rahmen; ebenso die Werkstatt für eigene Spiele. Nur diese Seiten dürfen das, und nur unter der eigenen Adresse.
+      const game = own && (path === 'editor-spiel.html' || path === 'editor/ausgabe/werkstatt.html'); res.setHeader('Content-Security-Policy', game ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : own ? `${csp}; frame-src 'self'` : csp); res.setHeader('X-Frame-Options', game ? 'SAMEORIGIN' : 'DENY');
     }
     // Eine Zeichnung darf zeichnen, mehr nicht: Direkt aufgerufen liefe ein Skript darin sonst unter der Adresse des Spiels.
     if (/\.svg$/i.test(path)) res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");

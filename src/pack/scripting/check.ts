@@ -23,7 +23,7 @@ export function listIds(r: Registry, port: Port, s: Script, data: ScriptsData = 
     case 'timelines': return (s.timelines ?? []).map((x) => x.id); case 'trees': return (s.trees ?? []).map((x) => x.id); case 'states': return (s.machines ?? []).flatMap((m) => m.states.map((x) => `${m.id}/${x.id}`)); case 'machines': return (s.machines ?? []).map((m) => m.id);
     case 'enums': return (data.enums ?? []).flatMap((e) => e.options.map((o) => `${e.id}/${o.id}`));
   }
-  const own = port.list ? LISTS.get(port.list) : undefined; if (own) return own.items({ registry: r, script: s, data, sections: {} }).map((x) => x.id);
+  const own = port.list ? LISTS.get(port.list) : undefined; if (own?.foreign) return null; if (own) return own.items({ registry: r, script: s, data, sections: {} }).map((x) => x.id);
   return port.options?.map(([v]) => v) ?? null;
 }
 /** Selbst angelegtes steht in einem anderen Abschnitt; ob es ihn gibt, prüft ./links am ganzen Projekt */ const OWNED = new Set(['enemies', 'statuses', 'abilities', 'callable', 'tokens']);
