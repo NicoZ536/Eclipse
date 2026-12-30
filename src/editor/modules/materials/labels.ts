@@ -7,7 +7,7 @@ const NAMES: Record<string, [label: string, hint?: string]> = {
   uA: ['Farbe 1'], uB: ['Farbe 2'], uC: ['Farbe'], uCol: ['Farbe'], uK: ['Zustand', 'Deckung, Phase, Breite, Länge'], uHi: ['Hervorhebung'], uFxT: ['Uhr der Effekte'], uSun: ['Richtung der Sonne'], uSunR: ['Größe der Sonne'], uEmber: ['Ort der Glut'], uAmt: ['Menge'], uLeafA: ['Laubfarbe 1'], uLeafB: ['Laubfarbe 2'], uFlake: ['Flockenfarbe'], uN: ['Anzahl'],
 };
 /** Schreibt das Spiel laufend neu; ein eigener Wert hält sie fest */
-const DRIVEN = new Set(['uTime', 'uHero', 'uHero2', 'uFocus', 'uClear', 'uStage', 'uPull', 'uFlash', 'uDissolve', 'uFade', 'uFxT', 'uMood', 'uArena', 'uResolution', 'uFigRes', 'uLine', 'uLineW', 'uIce', 'uLamp', 'uWash', 'uK', 'uMapInv', 'uBeam', 'uBeamK', 'uLens', 'uCamW', 'uPInv', 'uGrow', 'uGone', 'uTurn', 'uTuck', 'uRayN']);
+const DRIVEN = new Set(['uTime', 'uHero', 'uHero2', 'uFocus', 'uClear', 'uStage', 'uPull', 'uFlash', 'uDissolve', 'uFade', 'uAside', 'uFxT', 'uMood', 'uArena', 'uResolution', 'uFigRes', 'uLine', 'uLineW', 'uIce', 'uLamp', 'uWash', 'uK', 'uMapInv', 'uBeam', 'uBeamK', 'uLens', 'uCamW', 'uPInv', 'uGrow', 'uGone', 'uTurn', 'uTuck', 'uRayN']);
 export const labelOf = (name: string): string => NAMES[name]?.[0] ?? name;
 export const hintOf = (name: string): string => `${name}${NAMES[name]?.[1] ? `: ${NAMES[name]![1]}` : ''}`;
 export const driven = (name: string): boolean => DRIVEN.has(name);

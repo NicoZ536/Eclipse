@@ -37,7 +37,7 @@ const DAY: readonly Scene[] = [
 /** Kuschel ruft unterwegs, so viele s nach dem Losgehen */ const HAIL = 1.4;
 /** s, die sie nach dem Lesen noch sitzen bleiben, während sich Flügel und Heiligenschein auflösen */ export const REST = 1.7; /** Heimkehrer: bemerkt ab, wieder fremd ab (m); s bis zur nächsten Begrüßung; s, die sie dann vor ihm sitzen */ const HELLO = 5.2, AWAY = 9, AGAIN = 30, STAY = 12;
 
-interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Tempo, m/s */ v: number; /** s, bis er steht */ rise: number; /** rad, die er sich vor dem Hinlegen noch im Kreis dreht */ ring: number; /** Kennung → s */ pat: Map<number, number>; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number; /** s, die der laufende Ruf noch dauert; s Ruhe seit dem letzten; s bis zur Antwort auf die Hand; wievielter Ruf */ cry: number; hush: number; tell: number; calls: number }
+interface One { id: CatId; it: number; way: [number, number][]; rot: number; /** s bis zum Losgehen */ wait: number; /** Tempo, m/s */ v: number; /** s, bis er steht */ rise: number; /** rad, die er sich vor dem Hinlegen noch im Kreis dreht */ ring: number; /** Kennung → s */ pat: Map<number, number>; /** Gestreichelt und abgewandt: dorthin dreht er sich noch */ look?: number | undefined; /** wie oft hintereinander gestreichelt, und was danach kommt */ often: number; after: Doing | null; afterT: number; /** s, die der laufende Ruf noch dauert; s Ruhe seit dem letzten; s bis zur Antwort auf die Hand; wievielter Ruf */ cry: number; hush: number; tell: number; calls: number }
 interface CatMem { /** Jemand liest das Holzschild: Beide sitzen davor */ read: boolean; /** s, die sie danach noch sitzen bleiben, bis sich ihre Flügel aufgelöst haben */ rest: number; n: number; t: number; spot: number; hello: number; /** s seit Beginn der Begrüßung, < 0: keine */ meet: number; far: boolean; /** s bis zum nächsten Ruf, wievielter, wie viele Rufe der Begrüßung schon waren */ talk: number; talks: number; hails: number; all: One[] }
 const memOf = (w: World) => w.mem.cats as CatMem | undefined;
 /** Fester Platz von Kuschel und Gizmo an Ort `n` */
@@ -74,6 +74,12 @@ function step(o: One, i: Interactable, dt: number, brisk = 1): boolean {
   const off = angleDiff(i.rot, want); if (!to && Math.abs(off) < 0.02) return false; { const most = TURN * (to ? 1 : clamp(Math.abs(off) * 1.4, 0.25, 0.8)) * dt; i.rot += clamp(off, -most, most); } if (Math.abs(off) < 0.02) i.rot = want;
   // Erst drehen, dann laufen: So beschreibt er einen Bogen statt eines Knicks
   if (to) { o.v += clamp(go * clamp(1.25 - Math.abs(off) * 0.9, 0.12, 1) - o.v, -HALT * dt, PULL * dt); i.x += Math.sin(i.rot) * o.v * dt; i.z += Math.cos(i.rot) * o.v * dt; } else o.v = 0; return true;
+}
+/** Wer beim Streicheln mit dem Rücken zur Kamera sitzt, steht auf, wendet sich ihr zu und setzt sich wieder: Sonst sähe man sein Gesicht nicht. True, solange er sich dreht. */
+const AVERTED = 1.2, ASKEW = 0.5;
+function turned(o: One, i: Interactable, dt: number): boolean {
+  if (o.look === undefined) return false; const { way, rot, ring } = o; o.way = []; o.ring = 0; o.rot = o.look; const busy = step(o, i, dt); o.way = way; o.ring = ring;
+  if (busy || way.length) o.rot = rot; if (!busy) o.look = undefined; return busy;
 }
 /** Begrüßung: Kuschel kommt mit erhobenem Schwanz entgegen, Gizmo hinterher */
 function greet(w: World, m: CatMem, h: Actor) {
@@ -117,10 +123,10 @@ export function updateCats(w: World, dt: number) {
   if (m.meet >= 0 && m.hails < 2 && m.meet > (m.hails ? 5 : HAIL)) { call(m.all[m.hails]!, its[m.hails]!); m.hails++; }
   if (m.meet < 0 && !busy && near && nd < CHAT && (m.talk -= dt) <= 0) chat(m, its as Interactable[]);
   for (const [n, o] of m.all.entries()) {
-    const i = its[n]!, held = o.pat.size > 0, walking = !held && !o.after && m.rest <= 0 && step(o, i, dt, m.read ? 1.4 : m.meet >= 0 ? HASTE[o.id] : 1), s = DAY[m.n]!; let d: Doing = o.id === 'kuschel' ? s.k : s.g, glad = 0;
+    const i = its[n]!, held = o.pat.size > 0, turning = held && turned(o, i, dt), walking = !held && !o.after && m.rest <= 0 && step(o, i, dt, m.read ? 1.4 : m.meet >= 0 ? HASTE[o.id] : 1), s = DAY[m.n]!; let d: Doing = o.id === 'kuschel' ? s.k : s.g, glad = 0;
     if (m.meet >= 0) { d = { pose: 'sit', act: m.meet > 4.5 && (m.meet * 0.21 + n * 0.5) % 1 < 0.3 ? 'blink' : '' }; if (m.meet < 6) glad = 1; if (o.id === 'kuschel' && m.meet > 0.3 && m.meet < 4.7) d = { pose: 'stand', act: m.meet > HAIL + 1.1 ? 'rub' : '' }; }
     if (m.read || m.rest > 0) { d = { pose: 'sit', act: (w.state.time * 0.17 + n * 0.5) % 1 < 0.25 ? 'blink' : '' }; if (walking) glad = 1; }
-    if (walking) d = { pose: 'stand', act: o.ring > 0 && o.wait <= 0 && !o.way.length ? 'sniff' : '' }; else if (held) d = { pose: i.data.pose === 'belly' || i.data.pose === 'side' || i.data.pose === 'loaf' || i.data.pose === 'sphinx' ? i.data.pose : i.data.pose === 'curl' ? 'sphinx' : 'sit' }; else if (o.after) d = o.after;
+    if (walking) d = { pose: 'stand', act: o.ring > 0 && o.wait <= 0 && !o.way.length ? 'sniff' : '' }; else if (turning) d = { pose: 'stand' }; else if (held) d = { pose: i.data.pose === 'belly' || i.data.pose === 'side' || i.data.pose === 'loaf' || i.data.pose === 'sphinx' ? i.data.pose : i.data.pose === 'curl' ? 'sphinx' : 'sit' }; else if (o.after) d = o.after;
     // Der andere hört auf zu putzen, wenn sein Freund weggeht oder gestreichelt wird
     const mate = m.all[1 - n]!; if (d.act === 'mate' && (mate.pat.size || mate.after || walking)) d = { pose: d.pose }; if (o.hush > 0) o.hush -= dt; if (o.tell > 0 && (o.tell -= dt) <= 0 && held && o.hush <= 0) call(o, i, o.id === 'gizmo' ? SOFT : undefined);
     const cries = o.cry > 0, doze = held || cries ? 0 : d.doze ?? 0, /* Es schnurrt nur, wer gerade gestreichelt wird */ purr = held ? 1 : 0; if (cries) o.cry -= dt; put(i, { pose: d.pose, act: cries ? 'meow' : d.act ?? '', doze, glad, purr, /* unter dem Schild, sobald er sitzt */ wings: m.read && !walking && !o.way.length ? 1 : 0, rest: m.rest > 0 ? 1 : 0, /* Nase an Nase: Beide sehen einander an */ nose: !walking && d === (o.id === 'kuschel' ? s.k : s.g) && (s.visit || DAY[(m.n + DAY.length - 1) % DAY.length]!.visit) ? 1 : 0 });
@@ -132,5 +138,5 @@ export function updateCats(w: World, dt: number) {
 }
 InteractableHandlers.add('cat', {
   canUse(w, i, by) { const o = memOf(w)?.all.find((q) => q.it === i.id); return !!o && (o.pat.get(by.id) ?? 0) < 0.5; },
-  use(w, i, by) { const o = memOf(w)!.all.find((q) => q.it === i.id)!; for (const q of memOf(w)!.all) if (q !== o && q.pat.has(by.id)) q.pat.set(by.id, 0); /* die Hand wechselt zum anderen */ if (!o.pat.size) { o.often++; o.tell = ANSWER; } o.pat.set(by.id, PAT); o.after = null; by.facing = angleTo(by.x, by.z, i.x, i.z); },
+  use(w, i, by) { const o = memOf(w)!.all.find((q) => q.it === i.id)!; for (const q of memOf(w)!.all) if (q !== o && q.pat.has(by.id)) q.pat.set(by.id, 0); /* die Hand wechselt zum anderen */ if (!o.pat.size) { o.often++; o.tell = ANSWER; const off = angleDiff(FACE, i.rot); o.look = (i.data.pose === 'sit' || i.data.pose === 'stand') && Math.abs(off) > AVERTED ? FACE + Math.sign(off) * ASKEW : undefined; if (o.look !== undefined) o.wait = 0; } o.pat.set(by.id, PAT); o.after = null; by.facing = angleTo(by.x, by.z, i.x, i.z); },
 });

@@ -55,6 +55,14 @@ describe('Kuschel und Gizmo', () => {
     }
     expect(seen).toBeGreaterThan(20);
   }, 60_000);
+  it('sitzt einer abgewandt, dreht er sich beim Streicheln zur Kamera, setzt sich wieder und bleibt danach so', () => {
+    for (const id of ['kuschel', 'gizmo'] as const) for (const off of [-3, -2, -1.4, 0.9, 1.4, 2.2, 3.1]) {
+      const w = home(); alone(w); run(w, 13); const i = cat(w, id), o = (w.mem.cats as { all: { id: CatId; rot: number }[] }).all.find((q) => q.id === id)!, away = () => Math.abs(angleDiff(Math.PI / 4, i.rot)); w.mem.cats = { ...(w.mem.cats as object), n: 0, t: 0 }; run(w, 0.05); i.rot = o.rot = Math.PI / 4 + off;
+      const p = w.players[0]!, out = id === 'kuschel' ? -0.75 : 0.75, at = [i.x, i.z]; p.x = p.px = i.x + out; p.z = p.pz = i.z - out; input(w, p.id, { buttons: BTN.interact }); run(w, 0.05); expect(i.data.pat, `${id} ${off}`).toEqual([p.id]); input(w, p.id, {}); let last = i.rot, most = 0; for (let n = 0; n < 210; n++) { run(w, 1 / 60); most = Math.max(most, Math.abs(angleDiff(last, i.rot))); last = i.rot; }
+      expect(away(), `${id} ${off}`).toBeLessThanOrEqual(1.2); expect(most, 'dreht sich ruhig').toBeLessThan(0.05); expect(i.data.pose).toBe('sit'); expect(i.data.pat).toEqual([p.id]); expect([i.x, i.z]).toEqual(at);
+      const rot = i.rot; run(w, PAT - 3.4); expect(i.data.pat).toEqual([]); run(w, 1.5); expect(Math.abs(angleDiff(rot, i.rot)), 'dreht sich nicht zurück').toBeLessThan(0.03);
+    }
+  });
   it('wer weggeht, hört auf zu streicheln; wer dreimal streichelt, bekommt den Bauch gezeigt oder getretelt', () => {
     const w = home(); alone(w); run(w, 13); for (const [id, pose] of [['gizmo', 'belly'], ['kuschel', 'loaf']] as const) {
       const out = id === 'kuschel' ? -1 : 1, i = cat(w, id), p = w.players[0]!, sit = () => { p.x = p.px = i.x + 0.75 * out; p.z = p.pz = i.z - 0.75 * out; }; sit(); for (let n = 0; n < 3; n++) { input(w, p.id, { buttons: BTN.interact }); run(w, 0.05); expect(i.data.pat, `${id} ${n}`).toEqual([p.id]); input(w, p.id, {}); run(w, PAT + 0.2); expect(i.data.pat).toEqual([]); } expect(i.data.pose).toBe(pose);
