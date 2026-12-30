@@ -11,7 +11,8 @@
  * `inner` (m): Oberschenkel und Futter, die im Stehen höher als das über dem Saum ganz unter dem Rock liegen, hängen mit an ihm: So stößt kein Knie hindurch. Nur für rundum geschlossene Röcke.
  * `idle`: Ketten des Bauplans, die hier nichts mehr zu tragen haben. Sie entfallen (`fit.idle`).
  * `even` (m, sonst 0,09): So weit laufen die Gewichte zwischen Saum und Bein ineinander, 0 = gar nicht.
- * `tuck` (m): Das Futter eines Rocks rückt am Rücken so weit nach innen, am Saum und vorn, wo ein Mantel offen steht, gar nicht. Für Futter, das so dicht unter einer gröberen Außenlage liegt, dass es beim Schwingen durch sie scheint.
+ * `sheet` (m): Doppelter Stoff wird einlagig. Die Innenlage, die so dicht unter der Außenlage liegt, entfällt; rueckseiten.mjs gibt der Außenlage danach eine Rückseite mit denselben Orten und Anteilen.
+ *   Zwei Lagen biegen sich verschieden, beim Schwingen klappte die innere als dunkles Vieleck durch die äußere.
  * `path`: Gelenke von Hand, je Kette eine Liste von Punkten (Haar, Bart, Schweif, deren Lauf nicht senkrecht ist). `axis` [x, z]: Mitte des Rocks.
  */
 const linearToHex = (c) => c.map((x) => Math.round(Math.min(1, Math.max(0, x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)) * 255));
@@ -31,6 +32,21 @@ export function clothOf(d, { tone, but, box, on, off = LIMBS }) {
   return spots;
 }
 
+/** Entfernt Innenlagen: Dreiecke, die zur Körpermitte blicken und auf deren Rückseite binnen `reach` eine Außenlage liegt */
+function oneLayer(d, spots, reach) {
+  const P = d.position, corner = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], sub = (a, b) => a.map((x, k) => x - b[k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let gone = 0;
+  d.lists = d.lists.map((T) => {
+    const faces = Array.from({ length: T.length / 3 }, (_, t) => { const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], [a, b, c] = v.map(corner), e = sub(b, a), g = sub(c, a), n = cross(e, g), l = Math.hypot(...n) || 1, mid = a.map((x, k) => (x + b[k] + c[k]) / 3); return { a, e, g, mid, n: n.map((x) => x / l), cloth: v.every((q) => spots.has(d.place[q])) }; });
+    const outward = (q) => q.n[0] * q.mid[0] + q.n[2] * q.mid[2] > 0, outer = faces.filter((q) => q.cloth && outward(q));
+    const doubled = (q) => outer.some((o) => {
+      if (dot(o.n, q.n) > -0.3) return false; const dir = q.n.map((x) => -x), h = cross(dir, o.g), det = dot(o.e, h); if (Math.abs(det) < 1e-12) return false;
+      const w = sub(q.mid, o.a), u = dot(w, h) / det; if (u < -0.02 || u > 1.02) return false; const r = cross(w, o.e), v = dot(dir, r) / det; if (v < -0.02 || u + v > 1.02) return false; const t = dot(o.g, r) / det; return t > -0.004 && t < reach;
+    });
+    const keep = faces.map((q) => !(q.cloth && !outward(q) && doubled(q))); gone += keep.filter((k) => !k).length; return T.filter((_, i) => keep[Math.floor(i / 3)]);
+  });
+  return gone;
+}
+
 /** Gelenke der Spieldatei: Die Nahdatei übernimmt sie, sonst spränge der Stoff beim Wechsel */
 const seats = new Map();
 export function hang(d, wish, rig, name = '') {
@@ -38,7 +54,7 @@ export function hang(d, wish, rig, name = '') {
   const mark = `hang ${[f.hang].flat().join()} ${JSON.stringify(f.box ?? f.tone ?? '')}`; if (d.eased?.includes(mark)) return 0;
   const own = [f.chain ?? []].flat(); for (const { name, parent, count, ...o } of own) if (!rig.has(name + 0)) rig.chain(name, parent, Array.from({ length: count + 1 }, (_, i) => rig.at(parent).map((x, k) => x + (k === 1 ? -0.1 * i : 0) + (k !== 1 ? (o.radial?.[k] ?? 0) * 0.1 : 0))), o);
   const chains = rig.chains.filter((c) => matching(f.hang)(c.name)); if (!chains.length) throw new Error(`Keine Kette ${f.hang}`);
-  const spots = clothOf(d, f), P = d.position, at = new Map(); for (let v = 0; v < d.n; v++) if (spots.has(d.place[v])) at.set(d.place[v], [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
+  const single = f.sheet ? oneLayer(d, clothOf(d, f), f.sheet) : 0, spots = clothOf(d, f), P = d.position, at = new Map(); for (let v = 0; v < d.n; v++) if (spots.has(d.place[v])) at.set(d.place[v], [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]]);
   for (const [q, p] of at) if (p[1] > f.top) at.delete(q); const points = [...at.values()]; if (points.length < 6) throw new Error(`${f.hang}: zu wenig Stoff (${points.length} Orte)`);
   const low = Math.max(f.low ?? Math.min(...points.map((p) => p[1])), f.floor ?? 0.05), soft = f.soft ?? (f.path ? 0.08 : (f.top - low) * 0.3), most = f.most ?? 0.7;
   const tris = []; { const T = d.lists[0]; for (let t = 0; t < T.length; t += 3) { const q = [0, 1, 2].map((k) => d.place[T[t + k]]); if (q.filter((x) => spots.has(x)).length > 1) tris.push([0, 1, 2].map((k) => [0, 1, 2].map((a) => P[T[t + k] * 3 + a]))); } }
@@ -117,11 +133,7 @@ export function hang(d, wish, rig, name = '') {
     const best = [...sum].sort((x, y) => y[1] - x[1]).slice(0, 4).filter(([, w]) => w > 0.02), all = best.reduce((s, [, w]) => s + w, 0); done++;
     for (let j = 0; j < 4; j++) { d.skinIndex[v * 4 + j] = best[j]?.[0] ?? 0; d.skinWeight[v * 4 + j] = best[j] ? best[j][1] / all : 0; }
   }
-  if (f.tuck) {
-    const facing = (v) => d.normal[v * 3] * (P[v * 3] - axis[0]) + d.normal[v * 3 + 2] * (P[v * 3 + 2] - axis[1]), outside = new Set(); for (let v = 0; v < d.n; v++) if (facing(v) >= 0) outside.add(d.place[v]);
-    for (let v = 0; v < d.n; v++) { if (!spots.has(d.place[v]) || outside.has(d.place[v]) || !at.has(d.place[v])) continue; const p = at.get(d.place[v]), x = p[0] - axis[0], z = p[2] - axis[1], r = Math.hypot(x, z), by = Math.min(f.tuck, r / 2.5) * rise((p[1] - low - 0.04) / 0.08) * rise((f.top - p[1]) / 0.1) * rise(-z / 0.1); P[v * 3] -= (x / r) * by; P[v * 3 + 2] -= (z / r) * by; }
-  }
-  even(d, new Set(at.keys()), f.even ?? 0.09); d.eased = [...(d.eased ?? []), mark]; return done;
+  even(d, new Set(at.keys()), f.even ?? 0.09); d.eased = [...(d.eased ?? []), mark]; if (single) console.log(`  ${name}: ${single} Dreiecke doppelter Lagen entfernt`); return done;
 }
 /** Haut zwischen Saum und Bein: Gewichte gehen über `reach` Meter ineinander über, sonst zöge sich dort in jedem Schritt eine Kante lang */
 function even(d, cloth, reach) {

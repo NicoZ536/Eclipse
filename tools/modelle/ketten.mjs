@@ -12,7 +12,7 @@ await withTools(async (load) => {
   const { loadFigures, figureFiles, wearers, modelOf } = await load('posen.ts'); await loadFigures(); if (args.includes('--stoss')) {
     const { pokes } = await load('stoss.ts'), { importedFile } = await load('/../../src/render/imported/index.ts'), { rigOf } = await load('posen.ts');
     for (const name of names) {
-      const d = importedFile(name)?.data, hangs = (FIXES[name] ?? []).filter((f) => f.hang); if (!d || !hangs.length) { console.log(`${name}: kein Eintrag \`hang\` oder keine Spieldatei`); continue; }
+      const d = importedFile(name)?.data, hangs = (FIXES[name] ?? []).filter((f) => f.drape); if (!d || !hangs.length) { console.log(`${name}: kein Eintrag \`drape\` oder keine Spieldatei`); continue; }
       const top = rigOf(name).at('legL')[1], cloth = new Set(hangs.flatMap((f) => [...clothOf(d, { ...f, on: undefined })])); for (let v = 0; v < d.n; v++) if (d.position[v * 3 + 1] > top) cloth.delete(d.place[v]);
       const p = pokes(name, d, cloth, top); console.log(`${name}: durch den Stoff im Mittel ${p.mean.toFixed(1)} %, höchstens ${p.worst.toFixed(0)} % der Beinpunkte; längste Dehnung ${(p.stretch * 100).toFixed(0)} cm`);
     }
