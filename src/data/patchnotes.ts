@@ -9,6 +9,10 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 84, date: '2026-12-30', lines: [
+    'Große Gegner haben oben mehr Platz im Bild, ihr Kopf steht nicht mehr hinter der Leiste.',
+    'Im Hintergrund ist vieles für kommende Inhalte vorbereitet.',
+  ] },
   { nr: 83, date: '2026-12-30', lines: [
     'Beim Laden steht das Spiel nicht mehr still, und die Zuflucht ist beim ersten Start früher da.',
     'Der Pferdeschwanz der Magierin schwingt frei und steckt nicht mehr im Umhang.',
@@ -55,13 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Begleiter helfen euch auf, ohne dabei selbst im Feuer zu sterben.',
     'Maera, Ragna und sechs Bildnisse in den Häusern sind überarbeitet.',
     'Schwere Schläge kommen bei Helden und Bossen spürbar aus der Hüfte.',
-  ] },
-  { nr: 76, date: '2026-12-29', lines: [
-    'Wer spricht, hat jetzt eigene Augen und einen eigenen Mund, blinzelt und bewegt die Lippen.',
-    'Über Reesas Augen schiebt sich kein heller Rand mehr, und Corvin ist überarbeitet.',
-    'Viele Karten sind neu gebaut: eigene Orte, Umrisse und Wahrzeichen statt gleicher Räume.',
-    'Figuren, Umhänge und Waffen sind von allen Seiten geschlossen, Schultern sitzen fester.',
-    'An engen Stellen bleibt niemand mehr hängen, und die Beute eines Diebs ist immer erreichbar.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
