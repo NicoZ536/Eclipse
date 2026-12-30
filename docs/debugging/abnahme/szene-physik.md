@@ -138,7 +138,7 @@ S: felder setzt jedes Feld jeder Objektart, prüft die Übernahme und nimmt es g
 - **Tor „durch einen Schalter“:** Gibt es nur einen Schalter, steht er gleich drin.
 - **Tore der unberührten Karte** meldeten „nicht in der Szene“, „Öffnen oder schließen“ tat nichts.
 - **Schwebende Fenster:** Der erste Klick in ein hinteres Fenster ging verloren.
-- **Neues Objekt** zeigt seine Eigenschaften auch dann, wenn der Inspektor verdeckt war. Alt+Eingabe holt ihn jederzeit.
+- **Neues Objekt** zeigt seine Eigenschaften auch dann, wenn der Inspektor verdeckt war. „Eigenschaften zeigen“ im Kontextmenü holt ihn jederzeit.
 
 ## Grenzen
 
