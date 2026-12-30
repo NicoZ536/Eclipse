@@ -4,6 +4,8 @@ import type { Param } from './scene';
 /** Benutzbares, Tore und ihre Bedingungen: was sich einstellen lässt. Menü, Inspektor, Prüfung und Spiel lesen dieselbe Tabelle. */
 type Options = readonly (readonly [value: string, label: string])[];
 const num = (key: string, label: string, of: number, min: number, max: number, more: Partial<Param> = {}): Param => ({ key, label, type: 'number', of, min, max, step: 0.1, ...more });
+/** Kuschel, Gizmo und das Holzschild neben ihnen (Arten aus contracts/sim): Kein Inhalt entfernt, verschiebt, verändert oder verdoppelt sie. */
+export const isKept = (kind: string): boolean => kind === 'cat' || kind === 'keepsake';
 export const THINGS: Options = [['chest', 'Truhe'], ['shrine', 'Schrein'], ['campfire', 'Feuerstelle'], ['event', 'Ereignis oder Händler'], ['lever', 'Schalter'], ['key', 'Schlüssel'], ['npc', 'Person'], ['resource', 'Rohstoff'], ['lore', 'Aufzeichnung'], ['breakable', 'Zerbrechliches'], ['portal', 'Heimkehr-Portal']];
 export const THING_HINT: Record<string, string> = { chest: 'Beute für alle, auf Wunsch verschlossen', shrine: 'Ein Segen bis zum Ende des Laufs', campfire: 'Rasten: Leben, Energie und Tränke', event: 'Händler, Prüfungen und Begegnungen des Gebiets mit allem, was dazugehört', lever: 'Öffnet Tore und Truhen, startet Auslöser', key: 'Zum Aufheben; öffnet Tore und Truhen', npc: 'Sagt, was du schreibst', resource: 'Zum Abbauen', lore: 'Fundstück mit Geschichte', breakable: 'Krug, Kiste oder Fass', portal: 'Beendet den Lauf mit Erfolg' };
 export const TIERS: Options = [['1', 'Gewöhnlich'], ['2', 'Kostbar'], ['3', 'Prächtig'], ['4', 'Bosstruhe']], BLESSINGS: Options = [['might', 'Wucht (Schaden)'], ['swift', 'Eile (Tempo)'], ['ward', 'Wehr (Rüstung)'], ['soul', 'Seelen (Heilkraft)']];

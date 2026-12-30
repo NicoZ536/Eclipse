@@ -13,6 +13,7 @@ import { RiggedFigure } from '../../render/figures/figure';
 import type { ViewHost } from '../section';
 import { type ClipData, type ClipDoc, type When, forbidden } from '../shape/clips';
 import { valuesAt } from '../shape/keys';
+import { isKept } from '../shape/things';
 import { takeIndex } from './moves';
 import { Local, ORDER, pose } from './skeleton';
 
@@ -115,7 +116,7 @@ export class Motion {
   /** Bildobjekte zu `thing:<Art>` oder `node:<Kennung>`; gesucht wird höchstens viermal je Sekunde */
   find(ref: string, id = ref): { o: THREE.Object3D; base: Base }[] {
     const have = this.roots.get(id), now = performance.now(); if (have?.length && have.every((x) => x.o.parent) && now - this.looked < 1500) return have; if (have && now - this.looked < 250) return have; this.looked = now; const scene = (this.host.render as unknown as { scene?: THREE.Scene }).scene, out: THREE.Object3D[] = [], key = ref.slice(ref.indexOf(':') + 1);
-    if (scene) { if (ref.startsWith('thing:')) { const l = this.host.app.session?.state.interactables.filter((i) => i.kind === key || String(i.id) === key) ?? []; if (l.length) scene.traverse((o) => { if ((o as THREE.Group).isGroup && o.children.length && l.some((i) => Math.abs(o.position.x - i.x) < 1e-3 && Math.abs(o.position.z - i.z) < 1e-3)) out.push(o); }); } else scene.traverse((o) => { if (o.name === key || o.userData.ref === key || o.userData.id === key) out.push(o); }); }
+    if (scene) { if (ref.startsWith('thing:')) { const l = this.host.app.session?.state.interactables.filter((i) => (i.kind === key || String(i.id) === key) && !isKept(i.kind)) ?? []; if (l.length) scene.traverse((o) => { if ((o as THREE.Group).isGroup && o.children.length && l.some((i) => Math.abs(o.position.x - i.x) < 1e-3 && Math.abs(o.position.z - i.z) < 1e-3)) out.push(o); }); } else scene.traverse((o) => { if (o.name === key || o.userData.ref === key || o.userData.id === key) out.push(o); }); }
     for (const x of have ?? []) if (!out.includes(x.o)) restore(x.o, x.base); const next = out.map((o) => have?.find((x) => x.o === o) ?? { o, base: remember(o) }); this.roots.set(id, next); return next;
   }
   /** Stellt alle Objekte wieder so hin, wie das Spiel sie kennt. */

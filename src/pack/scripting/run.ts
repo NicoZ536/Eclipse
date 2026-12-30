@@ -11,6 +11,7 @@ import type { World } from '../../sim/World';
 import type { Script, ScriptNode, ScriptPlace, ScriptValue, ScriptWire } from '../shape/scripts';
 import { type EventCtx, type Follow, NODES, type Outs, type NodeDef, type Run, toBool, toNumber, toText } from './nodes';
 import { type Made, type Ref, actorOf, resolve, resolveSpot, spotOf } from './refs';
+import { isKept } from '../shape/things';
 
 /** Was die Bausteine davor in genau diesem Ablauf ergeben haben. So bleibt „Ort“ der des eigenen Gegners, auch wenn drei zugleich fallen oder der Ablauf erst nach einer Pause weitergeht. */ export type Env = Readonly<Record<string, Outs>>;
 /** Offener Aufruf: dieser Baustein an diesem Eingang; `via` = Leitung, über die er kam */ export interface Task { n: string; p: string; by: Ref; via?: number; o?: Env }
@@ -154,7 +155,7 @@ export function furnish(w: World, scripts: readonly Script[]): void {
   for (const [key, p] of want) {
     const s = spotOf(w.map, p)!, rot = (p.rot ?? 0) * RAD; let id = home.made[key];
     if (p.kind === 'gate') { let g = w.state.gates.find((x) => x.id === id); if (!g) { g = { id: w.id(), x: 0, z: 0, rot: 0, len: 4, closed: !p.open, look: 'portcullis' }; w.state.gates.push(g); id = g.id; } Object.assign(g, { x: s.x, z: s.z, rot, len: p.len ?? 4, look: p.look ?? 'portcullis' }); }
-    else { const kind = (InteractableHandlers.find(p.look ?? '') ? p.look : 'shrine') as 'shrine'; let t = w.state.interactables.find((x) => x.id === id); if (!t) { t = { id: w.id(), kind, x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, progress: 0, roomId: w.room(s.x, s.z), data: { event: SWITCH } }; w.state.interactables.push(t); id = t.id; } Object.assign(t, { x: s.x, z: s.z, rot, radius: p.r ?? 1, prompt: p.prompt ?? 'Benutzen' }); }
+    else { const kind = (InteractableHandlers.find(p.look ?? '') && !isKept(p.look!) ? p.look : 'shrine') as 'shrine'; let t = w.state.interactables.find((x) => x.id === id); if (!t) { t = { id: w.id(), kind, x: 0, z: 0, rot: 0, radius: 1, state: 0, prompt: '', hold: 0, progress: 0, roomId: w.room(s.x, s.z), data: { event: SWITCH } }; w.state.interactables.push(t); id = t.id; } Object.assign(t, { x: s.x, z: s.z, rot, radius: p.r ?? 1, prompt: p.prompt ?? 'Benutzen' }); }
     home.made[key] = id!;
   }
 }

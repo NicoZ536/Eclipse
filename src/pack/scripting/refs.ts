@@ -6,6 +6,7 @@ import type { Actor, Gate, Interactable, LevelMap } from '../../contracts/sim';
 import type { World } from '../../sim/World';
 import type { Script, ScriptPlace } from '../shape/scripts';
 import { type Thing, stageOf } from '../sim/scene/place';
+import { isKept } from '../shape/things';
 import { useOf } from '../sim/scene/things';
 
 import { within } from '../sim/scene/play';
@@ -34,14 +35,14 @@ export function resolve(w: World, script: Script, made: Made, by: Ref, text: str
   if (/^[atg]:\d+$/.test(text)) return [text]; if (!text) return []; const foes = () => w.state.actors.filter((a) => a.team === 'foes' && !a.dead), ids = (l: readonly { id: number }[]) => l.map((a) => `a:${a.id}`), who = spotOfRef(w, by) ?? w.players[0], one = <T extends { id: number }>(o: T | undefined, k: string) => (o ? [`${k}:${o.id}`] : []);
   switch (text) {
     case 'trigger': return by ? [by] : []; case 'players': return ids(w.players); case 'companions': return ids(w.state.actors.filter((a) => a.kind === 'companion' && !a.dead)); case 'enemies': return ids(foes());
-    case 'boss': return ids(foes().filter((a) => a.boss || a.midboss)); case 'near_enemy': return one(who && near(foes(), who.x, who.z), 'a'); case 'near_player': return one(who && near(w.players.filter((p) => w.isAlive(p) && `a:${p.id}` !== by), who.x, who.z) , 'a'); case 'near_gate': return one(who && near(w.state.gates, who.x, who.z), 'g'); case 'near_thing': return one(who && near(w.state.interactables.filter((i) => i.state !== 2), who.x, who.z), 't');
+    case 'boss': return ids(foes().filter((a) => a.boss || a.midboss)); case 'near_enemy': return one(who && near(foes(), who.x, who.z), 'a'); case 'near_player': return one(who && near(w.players.filter((p) => w.isAlive(p) && `a:${p.id}` !== by), who.x, who.z) , 'a'); case 'near_gate': return one(who && near(w.state.gates, who.x, who.z), 'g'); case 'near_thing': return one(who && near(w.state.interactables.filter((i) => i.state !== 2 && !isKept(i.kind)), who.x, who.z), 't');
   }
   const cut = text.search(/[:@]/), head = text.slice(0, cut), rest = text.slice(cut + 1);
   if (head === 'enemy') { const l = foes().filter((a) => a.defId === rest); return ids(l); }
   if (head === 'place') { const id = made[`${script.id}/${rest}`], p = script.places.find((q) => q.id === rest); return id !== undefined && p ? [`${p.kind === 'gate' ? 'g' : 't'}:${id}`] : p ? inside(w, script, rest) : []; }
   if (head === 'scene') return sceneRefs(w, rest);
   if (head === 'gate') { const p = point(rest); return one(p ? near(w.state.gates, p[0], p[1], 4) : undefined, 'g'); }
-  if (head === 'thing') { const [kind, pos] = rest.split('@'), p = point(pos ?? ''); return one(p ? near(w.state.interactables.filter((i) => i.kind === kind), p[0], p[1], 4) : undefined, 't'); }
+  if (head === 'thing') { const [kind, pos] = rest.split('@'), p = point(pos ?? ''); return one(p ? near(w.state.interactables.filter((i) => i.kind === kind && !isKept(i.kind)), p[0], p[1], 4) : undefined, 't'); }
   return [];
 }
 /** Lebende Wesen in einem Bereich */
@@ -49,7 +50,7 @@ function inside(w: World, script: Script, placeId: string): Ref[] { const p = sc
 
 const numberOf = (r: Ref) => Number(r.slice(2));
 export const actorOf = (w: World, r: Ref): Actor | undefined => (r.startsWith('a:') ? w.actor(numberOf(r)) : undefined);
-export const thingOf = (w: World, r: Ref): Interactable | undefined => (r.startsWith('t:') ? w.state.interactables.find((i) => i.id === numberOf(r)) : undefined);
+export const thingOf = (w: World, r: Ref): Interactable | undefined => (r.startsWith('t:') ? w.state.interactables.find((i) => i.id === numberOf(r) && !isKept(i.kind)) : undefined);
 export const gateOf = (w: World, r: Ref): Gate | undefined => (r.startsWith('g:') ? w.state.gates.find((g) => g.id === numberOf(r)) : undefined);
 export const spotOfRef = (w: World, r: Ref): Spot | null => { const o = actorOf(w, r) ?? thingOf(w, r) ?? gateOf(w, r); return o ? { x: o.x, z: o.z, r: 'radius' in o ? o.radius : 1 } : null; };
 /** Anzeigename für Fehlersuche und Texte */

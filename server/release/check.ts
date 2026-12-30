@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { type ContentFile, RELEASE_LIMITS, type ReleaseDraft, type ReleaseFile, type ReleaseFinding, type ReleaseType, SHA } from '../../src/contracts/release';
 import { newCharacter, newProfile } from '../../src/meta/profile';
 import { repairProfile } from '../../src/meta/saving/repair';
-import { FITS } from '../../src/pack/shape/detect';
+import { FITS, inspectFile } from '../../src/pack/shape/detect';
 import { probeSections } from '../../src/pack/release/probe';
 import { shapes, simAppliers, useRules } from '../../src/pack/release/rules';
 import { FILE_LIMITS } from '../../src/pack/shape/files';
@@ -42,6 +42,8 @@ export function checkDraft(d: ReleaseDraft, stored: ReadonlyMap<string, StoredFi
     const shape = shapes.get(id); if (!shape) { findings.push({ level: 'warn', text: `Den Abschnitt „${id.slice(0, 40)}“ kennt dieses Programm nicht, er bleibt weg.` }); continue; } if (shape.own) continue;
     try { const good = shape.check(raw), n = shape.count(good); if (n) { sections[id] = sorted(JSON.parse(JSON.stringify(good))) as object; counts[id] = n; } } catch (e) { bad(`${shape.title}: ${say(e)}`, id); }
   }
+  // Bilder, die als Text in Materialien und Oberfläche stecken: dieselbe Prüfung am Inhalt wie bei Dateien
+  for (const [id, data] of Object.entries(sections)) for (const why of badPictures(data)) bad(`${shapes.get(id)!.title}: Ein Bild ${why}.`, id);
   // Dateien: Was gebraucht wird, muss da sein und wirklich das sein, wofür es steht. Unbenutztes bleibt draußen.
   let need: ReturnType<typeof neededFiles> = { files: [], missing: [] }; try { need = neededFiles(sections); } catch (e) { bad(`Dateien: ${say(e)}`, 'assets'); } const given = new Map(d.files.map((f) => [f.id, f])), files: ReleaseFile[] = []; let bytes = 0;
   for (const m of need.missing) bad(`Die Datei „${m.id}“ fehlt, gebraucht von ${m.usedBy.slice(0, 3).join(', ')}.`, 'assets');
@@ -63,3 +65,9 @@ export function checkDraft(d: ReleaseDraft, stored: ReadonlyMap<string, StoredFi
   return { sum, text: good ? JSON.stringify(file) : '', findings: findings.slice(0, 200), counts, files, bytes, maps };
 }
 const shaders = (m: object | undefined): boolean => Object.values((m as { edits?: Record<string, { shaders?: object }> } | undefined)?.edits ?? {}).some((e) => Object.keys(e?.shaders ?? {}).length > 0);
+/** Was an eingebetteten Bildern (`data:…`) nicht stimmt */
+function badPictures(v: unknown, out: string[] = []): string[] {
+  if (typeof v === 'object' && v !== null) { for (const x of Object.values(v)) if (out.length < 5) badPictures(x, out); return out; } if (typeof v !== 'string' || !/^\s*data:/i.test(v)) return out;
+  const m = /^data:image\/(png|jpeg|webp);base64,([a-z0-9+/=]+)$/i.exec(v); if (!m) { out.push('ist von einer Art, die das Spiel nicht annimmt'); return out; }
+  const r = inspectFile(new Uint8Array(Buffer.from(m[2]!, 'base64'))); if ('why' in r) out.push(r.why); else if (r.type !== (m[1]!.toLowerCase() === 'jpeg' ? 'jpg' : m[1]!.toLowerCase())) out.push(`ist in Wahrheit eine Datei der Art ${r.type}`); return out;
+}
