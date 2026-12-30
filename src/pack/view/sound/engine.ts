@@ -33,6 +33,7 @@ export class Grip {
   /** Einstellungen je Klangkennung */ edits = new Map<string, SoundEdit>(); /** Kennung zu einer Datei von Laut und Film */ readonly voiceOf = new Map<string, string>(); /** Ausgleich in dB, wenn eine fremde Aufnahme anders laut ist */ readonly even = new Map<string, number>();
   readonly faders = {} as Record<SoundBus, GainNode>; /** dB je Bus */ buses: Partial<Record<SoundBus, number>> = {}; /** Zuschlag der Prüfung, linear: stumm und solo */ trial: Partial<Record<SoundBus, number>> = {};
   squeezers: DynamicsCompressorNode[] = []; squeeze: SqueezeEdit[] = []; private first: SqueezeEdit[] = []; roomDb = new Map<string, number>();
+  /** vorübergehend stumme Klänge (Prüfung) */ readonly hush = new Set<string>();
   /** hört mit: jeder Auftrag und die Stimme daraus, null = nicht erklungen */ heard: ((c: Cue, v: Voice | null) => void) | null = null;
   private ears = new Set<() => void>(); wired = false;
   constructor(readonly e: Engine) { const open = e.open; e.open = (c) => { const made: DynamicsCompressorNode[] = [], make = c.createDynamicsCompressor; c.createDynamicsCompressor = function () { const n = make.call(this); made.push(n); return n; }; try { open.call(e, c); } finally { c.createDynamicsCompressor = make; } this.wire(c, made); }; const film = e.film; e.film = () => { const t = film.call(e); this.tape(); return t; }; if (e.tape) this.tape(); }
@@ -45,7 +46,7 @@ export class Grip {
     this.squeezers = made.slice(0, 3); this.first = this.squeezers.map((s) => ({ threshold: s.threshold.value, ratio: s.ratio.value, attack: s.attack.value, release: s.release.value }));
     this.player(); this.loops(); this.utter(); this.hall(); this.mix(0); this.press(); for (const fn of this.ears) fn(); this.ears.clear();
   }
-  private tune<T extends { name: string; rate?: number; bus: BusName; range?: number }>(c: T): T { const t = this.edits.get(c.name); if (!t || (t.pitch === undefined && !t.bus && t.range === undefined)) return c; return { ...c, rate: t.pitch ? (c.rate ?? 1) * semitones(t.pitch) : c.rate, bus: t.bus ?? c.bus, range: t.range ?? c.range }; }
+  private tune<T extends { name: string; rate?: number; bus: BusName; range?: number; db?: number }>(c: T): T { if (this.hush.has(c.name)) return { ...c, db: -200 }; const t = this.edits.get(c.name); if (!t || (t.pitch === undefined && !t.bus && t.range === undefined)) return c; return { ...c, rate: t.pitch ? (c.rate ?? 1) * semitones(t.pitch) : c.rate, bus: t.bus ?? c.bus, range: t.range ?? c.range }; }
   private player() {
     const p = this.e.player, play = p.play; p.play = (c) => {
       const cue = p.again ? c : this.tune(c), last = p.voices[p.voices.length - 1], ok = play.call(p, cue), v = p.voices[p.voices.length - 1], fresh = ok && v && v !== last ? v : null;

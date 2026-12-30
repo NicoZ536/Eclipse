@@ -1,0 +1,28 @@
+import { button, clear, h, iconButton } from '../../ui/dom';
+import { fmt, stemOf } from '../assets/directory';
+import { waves } from '../assets/waves';
+import type { Hub, SoundRow } from './hub';
+import { findRefs } from './sounds';
+import { likeness } from './measure';
+
+export interface Hint { id: string; text: string; other?: string }
+/** Grenzen, ab denen etwas auffällt */ const PEAK = -1, LOUD = 7, BOOST = 12, ALIKE = 0.997;
+/** Reiter „Hinweise“: doppelt, sehr laut, stark verstärkt, nie benutzt. Grundlage sind die Messwerte der Dateien, auf Wunsch eine neue Messung aller. */
+export function hintsTab(hub: Hub, host: HTMLElement) {
+  const box = h('div'), bar = h('progress', { max: '1', value: '0', hidden: true }), state = h('span.ed-dim'); let stop = false, busy = false, measured = false;
+  const own = () => { const seen = new Set<string>(); return hub.rows.filter((r) => { const fresh = r.files.filter((f) => !seen.has(f)); for (const f of fresh) seen.add(f); return fresh.length > 0; }); };
+  const file = (r: SoundRow, i = 0) => hub.dir?.byPath.get(`public/audio/${r.files[i]}`);
+  const collect = (): [string, string, Hint[]][] => {
+    const rows = own(), twins: Hint[] = [], loud: Hint[] = [], boost: Hint[] = [], never: Hint[] = [], top: Hint[] = [], alike: Hint[] = [], quiet: Hint[] = [], plays = hub.part?.plays;
+    for (const r of rows) {
+      r.files.forEach((f, i) => { const s = file(r, i)?.s, w = waves.get(hub.url(f) ?? ''), peak = w?.peak ?? s?.[2] ?? null, lufs = w?.lufs ?? s?.[1] ?? null; if (peak !== null && peak > PEAK) loud.push({ id: r.id, text: `${stemOf(f)}: Spitze ${fmt.db(peak)}, das kann verzerren` }); if (lufs !== null && !['voice', 'film', 'music'].includes(r.kind)) { const up = -20 + r.level - lufs; if (up > BOOST) boost.push({ id: r.id, text: `${stemOf(f)} ist leise aufgenommen (${fmt.lufs(lufs)}) und wird um ${fmt.db(up)} angehoben` }); } for (const t of hub.dir?.twins(`public/audio/${f}`) ?? []) if (t > `public/audio/${f}`) twins.push({ id: r.id, text: `${stemOf(f)} und ${stemOf(t)} haben genau denselben Inhalt`, other: t }); });
+      if (r.level + (hub.edit(r.id).db ?? 0) >= LOUD && !['music', 'voice', 'film'].includes(r.kind)) top.push({ id: r.id, text: `liegt ${fmt.db(r.level + (hub.edit(r.id).db ?? 0))} über dem eigenen leichten Treffer` }); if (hub.dir && !['voice', 'music', 'film'].includes(r.kind) && !findRefs(hub, r).length) never.push({ id: r.id, text: 'Der Name kommt in keinem Quelltext des Spiels vor' }); if (plays && !plays.get(r.id) && r.kind === 'effect') quiet.push({ id: r.id, text: 'in dieser Sitzung noch nicht erklungen' });
+    }
+    if (measured) { const all = rows.flatMap((r) => r.files.flatMap((f) => { const w = waves.get(hub.url(f) ?? ''); return w ? [{ r, f, w }] : []; })).sort((a, b) => a.w.dur - b.w.dur); for (let i = 0; i < all.length; i++) for (let k = i + 1; k < all.length && all[k]!.w.dur < all[i]!.w.dur * 1.04 + 0.01; k++) { const a = all[i]!, b = all[k]!; if (a.f !== b.f && likeness(a.w.print, b.w.print) > ALIKE) alike.push({ id: a.r.id, text: `${stemOf(a.f)} und ${stemOf(b.f)} klingen fast gleich`, other: b.r.id }); } }
+    return [['Übersteuert oder knapp davor', `Spitzen über ${fmt.db(PEAK)}`, loud], ['Doppelte Dateien', 'Gleicher Inhalt, verschiedene Namen', twins], ...(measured ? [['Fast gleich', 'Verlauf und Klangfarbe stimmen überein', alike] as [string, string, Hint[]]] : []), ['Nie benutzt', 'Ohne Fundstelle im Quelltext', never], ['Die lautesten im Spiel', 'Diese Klänge stechen heraus', top], ['Leise aufgenommen', `Mehr als ${fmt.db(BOOST)} Verstärkung hebt auch das Rauschen`, boost], ['Noch nicht gehört', 'Seit der Editor offen ist', quiet]];
+  };
+  const draw = () => { const l = hub.rows.length ? collect() : []; clear(box, ...l.map(([title, hint, list]) => h('details.au-hint', { open: list.length > 0 && list.length < 40 && title !== 'Noch nicht gehört' }, h('summary', h('b', title), h('small', hint), h('span.ed-grow'), h('span', { class: list.length ? '' : 'ed-dim' }, list.length ? String(list.length) : 'nichts gefunden')), ...list.slice(0, 200).map((x) => h('div.au-hrow', iconButton('play', 'Anhören', () => hub.play(x.id), { cls: 'small' }), h('button.au-file', { type: 'button', onclick: () => hub.select(x.id, true) }, h('b', hub.title(x.id)), h('small', x.text)))), list.length > 200 ? h('p.ed-dim.pad', `und ${list.length - 200} weitere`) : null))); };
+  /** Lädt und misst jede Datei neu, dazu Ähnlichkeit untereinander */
+  const measure = async () => { if (busy) { stop = true; return; } busy = true; stop = false; go.replaceChildren('Anhalten'); bar.hidden = false; const files = [...new Set(own().flatMap((r) => r.files.map((f) => hub.url(f) ?? '')))].filter(Boolean); let done = 0, bad = 0, next = 0; await Promise.all(Array.from({ length: 3 }, async () => { while (!stop && next < files.length) { const f = files[next++]!; try { await waves.load(f); } catch { bad++; } done++; bar.setAttribute('value', String(done / files.length)); state.textContent = `${done} von ${files.length}`; } })); busy = false; measured = !stop; bar.hidden = true; go.replaceChildren('Alle Dateien neu messen'); state.textContent = stop ? 'angehalten' : `${files.length} Dateien gemessen${bad ? `, ${bad} unlesbar` : ''}`; draw(); };
+  const go = button('Alle Dateien neu messen', () => void measure(), { title: 'Lädt jede Datei, misst Lautheit und Spitze neu und sucht ähnliche Klänge' }); host.append(h('div.ed-bar-row', go, bar, state, h('span.ed-grow'), iconButton('reload', 'Liste auffrischen', draw)), h('div.ed-scroll', box)); hub.bus.on('rows', draw); draw(); return { frame() {}, visible(on: boolean) { if (on) draw(); } };
+}

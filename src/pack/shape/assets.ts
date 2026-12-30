@@ -21,8 +21,8 @@ export interface AssetDoc { format: 1; /** Bytes in Base64 */ data: string; part
 /** Größte Datei, die sich einführen lässt */ export const ASSET_MAX = 24_000_000;
 
 const ID = /^[a-z0-9][a-z0-9_-]{2,47}$/, PATH = /^(src|public)\/[\w@./-]{1,160}$/;
-const TARGET: [RegExp, AssetKind][] = [[/^src\/render\/imported\/(data|close)\/[\w#-]+\.bin$/, 'model'], [/\.woff2$/, 'font'], [/^public\/audio\/.+\.mp3$/, 'sound'], [/\.(png|webp|jpe?g|svg)$/, 'image']];
-/** Welche Art von Datei gehört an diese Stelle? null = nicht austauschbar */
+const TARGET: [RegExp, AssetKind][] = [[/^src\/render\/imported\/data\/[\w#-]+\.bin$/, 'model'], [/\.woff2$/, 'font'], [/\.(png|webp|jpe?g|svg)$/, 'image']];
+/** Welche Art von Datei gehört an diese Stelle? null = nicht austauschbar. Klänge tauscht der Abschnitt `sounds`, denn dort zählen Lautheit und Schleife mit. */
 export const kindOfPath = (path: string): AssetKind | null => (PATH.test(path) && !path.includes('..') ? TARGET.find(([re]) => re.test(path))?.[1] ?? null : null);
 
 export const shape: Shape<AssetsData> = {
