@@ -10,7 +10,7 @@ import { Project } from '../src/editor/core/project';
 import { scoped } from '../src/editor/game/sandbox';
 import { replayable } from '../src/editor/modules/recorder/deck';
 import { reportHtml } from '../src/editor/modules/recorder/report';
-import type { TapeFile } from '../src/editor/modules/recorder/tape';
+import { LONGEST, Tape, type TapeFile } from '../src/editor/modules/recorder/tape';
 import { type Packed, plain } from '../src/editor/modules/states/game/graph';
 import { fill } from '../src/pack/live';
 import type { Applier, Shape, SimHost } from '../src/pack/section';
@@ -85,6 +85,15 @@ describe('Befehle aus Dateien', () => {
     const x = '"><script>alert(1)</script><img src=x onerror=alert(1)>', f = { app: 'eclipse-recording', format: 1, name: x, note: x, place: x, origin: { start: { place: 'run' }, spec: { difficulty: x, seed: x, quest: { id: x } }, hero: { name: x, cls: x, level: x } }, made: { build: x, browser: x, screen: x, gpu: x, at: 1 }, ticks: 1, from: 0, inputs: [], prints: '', orders: [], tools: [], events: [{ t: 1, k: 'fault', text: x }], frames: [], cast: {}, marks: [{ t: 1, why: 'hand', text: x, stack: x }], picture: `data:image/png,${x}`, logs: [{ at: 1, level: x, from: x, text: x, count: 2 }] } as unknown as TapeFile, html = reportHtml(f);
     expect(html.match(/<script/g)).toHaveLength(1); expect(html).not.toMatch(/<img src=x/); expect(html).toContain('src="data:image/png,&quot;&gt;');
   });
+});
+
+describe('Aufzeichnung', () => {
+  const good = () => { const t = new Tape({ start: { place: 'hub' }, spec: spec('hub', 7), profile: {}, project: {}, hero: { id: 1, name: 'Probe', cls: 'guardian', level: 1 } }, { build: '', browser: '', screen: '', gpu: '', at: 1 }); return t.toFile() as unknown as Record<string, any>; };
+  it('nimmt eine heile an und weist jede verbogene mit einer Meldung ab', () => {
+    expect(Tape.fromFile(good()).ticks).toBe(0); const bend: ((f: Record<string, any>) => void)[] = [(f) => { f.ticks = 1e12; }, (f) => { f.ticks = LONGEST + 1; }, (f) => { f.ticks = -1; }, (f) => { f.ticks = 5; }, (f) => { f.inputs = [[1e12, 0, 0, 0, 0, 0, 0]]; f.ticks = 10; }, (f) => { f.prints = ''; }, (f) => { delete f.origin.hero; }, (f) => { f.origin.hero.id = 'x'; }, (f) => { f.origin.spec = {}; }, (f) => { f.origin.start = 5; }, (f) => { f.origin.base = { t: 1e9, file: {} }; }];
+    for (const b of bend) { const f = good(); b(f); expect(() => Tape.fromFile(f), String(b)).toThrow(/unbrauchbar/); }
+  });
+  it('lässt kaputte Einzelteile weg', () => { const f = good(); f.tools = [null, 5, { t: 1 }, { t: 1, id: 'player.heal', args: 'x' }, { t: 1, id: 'player.heal', args: [] }]; f.orders = [{ t: 1 }, { t: 1, c: { cmd: 'ping' } }]; f.frames = [{ t: 1, a: ['x'] }, { t: 1, a: [1, 2, 3, 4, 5] }]; f.events = [{ t: 1, k: 'gibtsnicht' }]; const t = Tape.fromFile(f); expect([t.tools.length, t.orders.length, t.frames.length, t.events.length]).toEqual([1, 1, 1, 0]); });
 });
 
 describe('Testzustand', () => {
