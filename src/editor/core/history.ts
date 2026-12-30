@@ -1,7 +1,5 @@
 import { Bus } from './bus';
-import type { Change } from './diff';
 
-/** Der eine geänderte Wert, sofern es nur einer ist */ export const single = (l: readonly Change[]): Step['values'] => (l.length === 1 ? { from: l[0]!.from, to: l[0]!.to } : undefined);
 /** Was ein Schritt verändert: `project` dauerhaft im Projekt · `sandbox` nur das laufende Spiel · `store` abgelegte Dokumente */
 export type StepKind = 'project' | 'sandbox' | 'store';
 /** Ein Schritt im Verlauf. `redo` läuft beim Eintragen nur, wenn `do` ihn ausführt, nicht bei `record`. */
@@ -10,7 +8,7 @@ export interface Step {
   redo(): void | Promise<void>; undo(): void | Promise<void>;
   /** Schritte mit gleichem Schlüssel kurz hintereinander werden einer (Ziehen an einem Regler) */ merge?: string;
   /** Der Schritt gilt nur für die Welt, die beim Eintragen läuft. Läuft eine andere, wird er übergangen, statt dort etwas zu verstellen. */ here?: boolean;
-  /** Wert davor und danach, wenn der Schritt genau einen ändert; steht in der Verlaufsliste */ values?: { from: unknown; to: unknown };
+  /** Wert davor und danach, wenn der Schritt genau einen ändert; steht in der Verlaufsliste, darum in Worten statt Kennungen (./naming) */ values?: { from: unknown; to: unknown; /** welche Angabe */ at?: string };
 }
 export interface Entry { id: number; label: string; scope: string; kind?: StepKind; at: number; done: boolean; /** gehört zu einer Welt, die gerade nicht läuft */ away: boolean; /** ließ sich nicht ausführen und wird übergangen */ failed: boolean; values?: { from: unknown; to: unknown } }
 interface Kept extends Step { id: number; /** Schritt davor, 0 = Anfang */ parent: number; at: number; /** mit einem zurückgeholten Schritt verschmilzt nichts mehr */ closed?: boolean; failed?: boolean; place?: WeakRef<object>; /** wie übergeben, um ihn wiederzufinden */ given: Step }
@@ -56,7 +54,7 @@ export class History {
   record(s: Step): void {
     if (this.busy || (this.quiet && (s.kind === 'sandbox' || s.here))) return; if (this.group) { this.group.push(s); return; }
     const t = this.now(), { last } = this, fresh = !this.future.length; this.leave();
-    if (fresh && s.merge && last?.merge === s.merge && !last.closed && (this.drag || t - last.at < MERGE_MS)) { last.redo = s.redo; last.at = t; last.label = s.label; if (last.values && s.values) last.values = { from: last.values.from, to: s.values.to }; }
+    if (fresh && s.merge && last?.merge === s.merge && !last.closed && (this.drag || t - last.at < MERGE_MS)) { last.redo = s.redo; last.at = t; last.label = s.label; last.values = last.values && s.values && last.values.at === s.values.at ? { ...s.values, from: last.values.from } : undefined; }
     else {
       const w = s.here ? this.world() : null; this.past.push({ ...s, given: s, id: this.next++, parent: last?.id ?? this.base, at: t, ...(w ? { place: new WeakRef(w) } : {}) });
       if (this.past.length > this.limit) { this.base = this.past.shift()!.id; this.prune(); }

@@ -19,6 +19,7 @@ export interface GameInfo {
   name: string; author: string; version: string; about: string; /** Bild als `data:`-Adresse, leer = Zeichen aus dem Anfangsbuchstaben */ icon: string;
   colors: { back: string; panel: string; text: string; accent: string }; /** Klangfarbe der Hintergrundmusik */ music: string;
 }
+/** Begleitung eines Spielfelds: seine eigene, sonst die des ganzen Spiels */ export const musicOf = (g: Readonly<GameData>, level: string): string => g.levels.find((l) => l.id === level)?.music ?? g.info.music;
 export const MUSIC = { '': 'keine', ruhig: 'Ruhig', flott: 'Flott', spannung: 'Spannung' } as const;
 
 export const FORMS = {
@@ -39,12 +40,13 @@ export const TEAMS = { none: 'niemandem', foes: 'den Gegnern', heroes: 'den Figu
 /** Ein Ding: die Vorlage, von der beliebig viele Exemplare im Spielfeld stehen */
 export interface Thing { id: string; name: string; look: Look; body: BodyKind; team: keyof typeof TEAMS; /** Leben; 0 = unzerstörbar */ hp: number; move: Move; shoot: Shoot | null; /** Was es tut */ cards: Card[] }
 /** Die gesteuerte Figur */
-export interface Hero { name: string; look: Look; /** m/s */ speed: number; /** Sprunghöhe in m, 0 = springt nicht */ jump: number; /** Sprünge in der Luft */ air: number; hp: number; /** s Schutz nach einem Treffer */ safe: number; /** Weite, in der sie etwas benutzt */ reach: number; /** Farben der Mitspieler */ tints: string[] }
+export interface Hero { name: string; look: Look; /** m/s */ speed: number; /** Sprunghöhe in m, 0 = springt nicht */ jump: number; /** Sprünge in der Luft */ air: number; hp: number; /** s Schutz nach einem Treffer */ safe: number; /** Weite, in der sie etwas benutzt */ reach: number; /** Farben der Mitspieler */ tints: string[]; /** Namen der Mitspieler, wenn mehrere spielen; leer = „Spieler 1“ … */ names?: string[] }
+export const personName = (h: Pick<Hero, 'names'>, p: number): string => h.names?.[p] || `Spieler ${p + 1}`;
 /** Exemplar eines Dings */
 export interface Item { id: string; thing: string; /** Mitte unten, m */ x: number; y: number; z: number; /** Grad um die Hochachse */ rot: number; /** Vielfaches der Größe */ scale?: [number, number, number]; /** Name für Verweise, etwa „Tor am Ende“ */ name?: string; /** gehört zu: Kennung eines anderen Exemplars (Hebel → Tor, Portal → Ziel) */ link?: string; /** Aufschrift */ text?: string }
 export interface Path { id: string; name: string; points: [number, number, number][] }
-export interface Level { id: string; name: string; /** Breite (x) und Tiefe (z) des Bodens in m; 0 = kein Boden */ w: number; d: number; ground: string; sky: string; /** 0..1 */ light: number; /** m/s² */ gravity: number; /** Wer tiefer fällt, ist verloren */ depth: number; /** hält alle auf einer Linie (Ansicht von der Seite) */ flat: boolean; /** Der Rand des Bodens hält Figuren auf; sonst fällt man hinunter */ fence: boolean; start: { x: number; y: number; z: number; rot: number }; items: Item[]; paths: Path[] }
-export interface GameData { kind: GameKind; /** Vorlage, aus der es entstand */ from: string; info: GameInfo; /** größte Zahl der Mitspieler an einem Gerät */ players: number; hero: Hero; things: Thing[]; levels: Level[]; cards: Card[]; values: GameValue[]; /** eigene Bewegungen von Figuren und Dingen */ moves: Motion[] }
+export interface Level { id: string; name: string; /** Breite (x) und Tiefe (z) des Bodens in m; 0 = kein Boden */ w: number; d: number; ground: string; sky: string; /** 0..1 */ light: number; /** m/s² */ gravity: number; /** Wer tiefer fällt, ist verloren */ depth: number; /** hält alle auf einer Linie (Ansicht von der Seite) */ flat: boolean; /** Der Rand des Bodens hält Figuren auf; sonst fällt man hinunter */ fence: boolean; start: { x: number; y: number; z: number; rot: number }; items: Item[]; paths: Path[]; /** eigene Begleitung; '' = Stille, fehlt = wie im ganzen Spiel */ music?: string }
+export interface GameData { kind: GameKind; /** Vorlage, aus der es entstand */ from: string; info: GameInfo; /** größte Zahl der Mitspieler an einem Gerät */ players: number; /** Punkte und Leben zählen je Person statt gemeinsam */ each?: boolean; hero: Hero; things: Thing[]; levels: Level[]; cards: Card[]; values: GameValue[]; /** eigene Bewegungen von Figuren und Dingen */ moves: Motion[] }
 
 export const GAME_LIMITS = { things: 120, levels: 40, items: 1200, paths: 20, points: 60, cards: 40, values: 60, text: 600, icon: 400_000 } as const;
 export const blankMove = (): Move => ({ kind: 'none', speed: 2, by: [4, 0, 0], range: 8, path: '' });
@@ -79,13 +81,14 @@ const checkThing = (r: Raw): Thing => {
     cards: unique(list(r.cards, 'Karten', GAME_LIMITS.cards, checkCard), 'Karten'),
   };
 };
+const checkMusic = (v: unknown): string => (/^asset:[a-z0-9_-]{3,48}$/.test(String(v)) ? String(v) : one(v, MUSIC, ''));
 const checkLevel = (r: Raw): Level => {
   const b = blankLevel('x', 'Spielfeld'), s = opt(r.start, 'Der Startplatz');
   return {
     id: id(r.id, 'Ein Spielfeld'), name: text(r.name, 60) || 'Spielfeld', w: num(r.w, b.w, 0, 400), d: num(r.d, b.d, 0, 400), ground: color(r.ground, b.ground), sky: color(r.sky, b.sky), light: num(r.light, 1, 0.1, 2), gravity: num(r.gravity, b.gravity, 0, 80), depth: num(r.depth, b.depth, 1, 200), flat: !!r.flat, fence: r.fence !== false,
     start: { x: num(s.x, 0, -400, 400), y: num(s.y, 0, -100, 200), z: num(s.z, 0, -400, 400), rot: num(s.rot, 0, -720, 720) },
     items: unique(list(r.items, 'Exemplare', GAME_LIMITS.items, (i): Item => ({ id: id(i.id, 'Ein Exemplar'), thing: id(i.thing, 'Ein Exemplar'), x: num(i.x, 0, -400, 400), y: num(i.y, 0, -100, 200), z: num(i.z, 0, -400, 400), rot: num(i.rot, 0, -720, 720), ...(i.scale ? { scale: trio(i.scale, [1, 1, 1], 0.05, 200) } : {}), ...(i.name ? { name: text(i.name, 60) } : {}), ...(i.link ? { link: id(i.link, 'Eine Verbindung') } : {}), ...(i.text ? { text: text(i.text, 300) } : {}) })), 'Exemplare'),
-    paths: unique(list(r.paths, 'Wege', GAME_LIMITS.paths, (p): Path => ({ id: id(p.id, 'Ein Weg'), name: text(p.name, 60) || 'Weg', points: (Array.isArray(p.points) ? p.points : []).slice(0, GAME_LIMITS.points).map((q) => trio(q, [0, 0, 0], -400, 400)) })), 'Wege'),
+    paths: unique(list(r.paths, 'Wege', GAME_LIMITS.paths, (p): Path => ({ id: id(p.id, 'Ein Weg'), name: text(p.name, 60) || 'Weg', points: (Array.isArray(p.points) ? p.points : []).slice(0, GAME_LIMITS.points).map((q) => trio(q, [0, 0, 0], -400, 400)) })), 'Wege'), ...(typeof r.music === 'string' ? { music: checkMusic(r.music) } : {}),
   };
 };
 /** Bild als eingebettete Adresse; alles andere könnte aus dem Netz laden */
@@ -100,9 +103,9 @@ export const shape: Shape<GameData> = {
     for (const l of levels) for (const it of l.items) if (!known.has(it.thing)) fail(`„${l.name}“ benutzt ein Ding, das es nicht gibt (${it.thing}).`); if (own && !levels.length) fail('Dem eigenen Spiel fehlt ein Spielfeld.');
     return {
       kind: own ? 'own' : 'base', from: text(r.from, 40),
-      info: { name: text(i.name, 60) || b.name, author: text(i.author, 60), version: text(i.version, 20) || '1.0', about: text(i.about, 400), icon: safePicture(i.icon, GAME_LIMITS.icon), colors: { back: color(c.back, b.colors.back), panel: color(c.panel, b.colors.panel), text: color(c.text, b.colors.text), accent: color(c.accent, b.colors.accent) }, music: /^asset:[a-z0-9_-]{3,48}$/.test(String(i.music)) ? String(i.music) : one(i.music, MUSIC, '') },
-      players: Math.round(num(r.players, 1, 1, 4)),
-      hero: { name: text(h.name, 40) || bh.name, look: h.look ? checkLook(h.look) : bh.look, speed: num(h.speed, bh.speed, 0, 40), jump: num(h.jump, bh.jump, 0, 30), air: Math.round(num(h.air, bh.air, 0, 9)), hp: num(h.hp, bh.hp, 1, 1e6), safe: num(h.safe, bh.safe, 0, 20), reach: num(h.reach, bh.reach, 0.5, 20), tints: Array.isArray(h.tints) && h.tints.length === 4 ? h.tints.map((x, k) => color(x, bh.tints[k]!)) : bh.tints },
+      info: { name: text(i.name, 60) || b.name, author: text(i.author, 60), version: text(i.version, 20) || '1.0', about: text(i.about, 400), icon: safePicture(i.icon, GAME_LIMITS.icon), colors: { back: color(c.back, b.colors.back), panel: color(c.panel, b.colors.panel), text: color(c.text, b.colors.text), accent: color(c.accent, b.colors.accent) }, music: checkMusic(i.music) },
+      players: Math.round(num(r.players, 1, 1, 4)), ...(r.each ? { each: true } : {}),
+      hero: { name: text(h.name, 40) || bh.name, look: h.look ? checkLook(h.look) : bh.look, speed: num(h.speed, bh.speed, 0, 40), jump: num(h.jump, bh.jump, 0, 30), air: Math.round(num(h.air, bh.air, 0, 9)), hp: num(h.hp, bh.hp, 1, 1e6), safe: num(h.safe, bh.safe, 0, 20), reach: num(h.reach, bh.reach, 0.5, 20), tints: Array.isArray(h.tints) && h.tints.length === 4 ? h.tints.map((x, k) => color(x, bh.tints[k]!)) : bh.tints, ...(Array.isArray(h.names) && h.names.some((x) => text(x, 24).trim()) ? { names: [0, 1, 2, 3].map((k) => text((h.names as unknown[])[k], 24).trim()) } : {}) },
       things, levels, cards: unique(list(r.cards, 'Karten', GAME_LIMITS.cards, checkCard), 'Karten'),
       values: list(r.values, 'Eigene Werte', GAME_LIMITS.values, (v): GameValue => { const name = text(v.name, 30), type = v.type === 'text' || v.type === 'bool' ? v.type : 'number'; if (!NAME.test(name) || Object.hasOwn(BUILT_IN, name) || FORBIDDEN.has(name)) fail(`„${name}“ geht nicht als Name eines eigenen Werts.`); if (seen.has(name)) fail(`Den Wert „${name}“ gibt es doppelt.`); seen.add(name); return { name, label: text(v.label, 60) || name, type, value: type === 'number' ? num(v.value, 0, -1e9, 1e9) : type === 'bool' ? !!v.value : text(v.value, 200), save: !!v.save }; }),
       moves: unique(list(r.moves, 'Bewegungen', MOTION_LIMITS.count, (m) => checkMotion(m, id(m.id, 'Eine Bewegung'))), 'Bewegungen'),

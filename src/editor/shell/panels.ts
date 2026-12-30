@@ -1,5 +1,6 @@
 import type { Entry, StepKind } from '../core/history';
 import type { Ctx, PanelDef } from '../core/module';
+import { plain, valueNames } from '../core/naming';
 import { selectInput } from '../ui/controls';
 import { fieldList } from '../ui/fieldlist';
 import { clear, h, iconButton } from '../ui/dom';
@@ -34,7 +35,10 @@ const KINDS: Record<StepKind, [label: string, title: string]> = { project: ['Pro
 const brief = (v: unknown): string => (v === undefined || v === null ? '–' : typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : typeof v === 'boolean' ? (v ? 'ja' : 'nein') : typeof v === 'string' && v.length <= 24 ? v : '…');
 /** „40 → 99“; Listen und Objekte sagen in einer Zeile nichts */ const changeText = (v: Entry['values']): string => { const s = v ? `${brief(v.from)} → ${brief(v.to)}` : ''; return s.includes('…') ? '' : s; };
 /** Verlauf mit Sprung an jede Stelle, auch auf Wege, die nach einem Rückgängig verlassen wurden */
-export const historyPanel = (ctx: Ctx): PanelDef => ({
+export function historyPanel(ctx: Ctx): PanelDef { nameFromGame(ctx); return historyDef(ctx); }
+/** Kennungen aus Eclipse: Gegner, Gebiete, Fähigkeiten … heißen im Verlauf, wie sie im Spiel heißen */
+function nameFromGame(ctx: Ctx): void { valueNames.set('*', (_p, v) => { const r = ctx.game.kit?.registry; if (!r || plain(v)) return undefined; for (const t of [r.Abilities, r.Classes, r.Specs, r.Talents, r.Enemies, r.Companions, r.Summons, r.Regions, r.Statuses, r.Boons, r.EliteMods]) { const n = (t.find(v as never) as { name?: string } | undefined)?.name; if (n) return n; } return undefined; }); }
+const historyDef = (ctx: Ctx): PanelDef => ({
   id: 'history', title: 'Verlauf', icon: 'history', group: 'project', home: 'right', min: { w: 180, h: 100 },
   mount(host, view) {
     const { history } = ctx, list = h('ol.ed-history'), ways = h('div.ed-ways'), find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Schritte suchen …', 'aria-label': 'Schritte suchen' }), kindOf = (e: Entry) => e.kind ?? KIND_OF[e.scope]; let only: StepKind | '' = '';
