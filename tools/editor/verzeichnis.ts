@@ -14,7 +14,7 @@ export interface DirFile {
   /** Bild: Maße */ i?: [w: number, h: number]; /** Klang: Dauer s, Lautheit LUFS, Spitze dBTP, Hauptton Hz; null = nicht gemessen */ s?: [dur: number, lufs: number | null, peak: number | null, tone: number | null];
   /** Modell: Dreiecke nah, Spielansicht, fern; Punkte, Knochen, Farbflächen, Höhe in m */ m?: { t: [number, number, number]; v: number; b: number; l: number; y: number; k: string };
 }
-export interface Directory { files: DirFile[]; /** Quelltexte */ sources: string[]; /** Name → Fundstellen als Paare aus Nummer des Quelltexts und Zeile; `*` vorn: aus einem zusammengesetzten Namen */ words: Record<string, number[]>; patterns: Record<string, number[]>; /** Klang → wozu er da ist und was ihn auslöst, aus tools/audio */ texts: Record<string, [what: string, trigger: string]> }
+export interface Directory { files: DirFile[]; /** Quelltexte */ sources: string[]; /** Name → Fundstellen als Paare aus Nummer des Quelltexts und Zeile; `*` vorn: aus einem zusammengesetzten Namen */ words: Record<string, number[]>; patterns: Record<string, number[]>; /** Klang → wozu er da ist und was ihn auslöst, aus tools/audio */ texts: Record<string, [what: string, trigger: string]>; /** Namen von Effekten, die Regeln und Daten auslösen, mit Fundstelle */ effects: Record<string, number[]> }
 export const VIRTUAL = 'virtual:editor-verzeichnis';
 
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]));
@@ -61,16 +61,19 @@ export function buildDirectory(root: string): Directory {
   });
   const stem = (p: string) => p.slice(p.lastIndexOf('/') + 1).replace(/\.\w+$/, ''), names = new Set<string>([...Object.keys(SOUNDS), ...Object.keys(MANIFEST.music), ...Object.keys(MANIFEST.voice), ...files.map((f) => stem(f.p)).filter((s) => s.length > 2)]);
   for (const f of ['src/contracts/ids.ts', 'src/render/figures/packs.ts', 'src/render/figures/models/index.ts']) for (const [w] of wordsIn(readFileSync(join(root, f), 'utf8')).words) if (/^[a-z][a-z0-9_]+$/.test(w)) names.add(w);
-  const sources: string[] = [], words: Record<string, number[]> = Object.create(null), patterns: Record<string, number[]> = Object.create(null), sounds = Object.keys(SOUNDS);
+  const sources: string[] = [], effects: Record<string, number[]> = Object.create(null), words: Record<string, number[]> = Object.create(null), patterns: Record<string, number[]> = Object.create(null), sounds = Object.keys(SOUNDS);
   const note = (to: Record<string, number[]>, w: string, s: number, l: number) => { const at = (to[w] ??= []); if (at.length < MOST * 2 && !(at[at.length - 2] === s && at[at.length - 1] === l)) at.push(s, l); };
-  for (const f of walk(join(root, 'src')).filter((x) => /\.(ts|css)$/.test(x)).sort()) {
-    const p = path(f); if (SILENT.test(p)) continue; const s = sources.length, found = wordsIn(readFileSync(f, 'utf8')); let any = false;
+  const stems = files.filter((f) => /\.(png|webp|jpe?g|svg|woff2)$/.test(f.p)).map((f) => stem(f.p)), pages = readdirSync(root).filter((x) => /\.(html|webmanifest)$/.test(x)).map((x) => join(root, x));
+  for (const f of [...pages, join(root, 'public/manifest.webmanifest'), ...walk(join(root, 'src'))].filter((x) => /\.(ts|css|html|webmanifest)$/.test(x)).sort()) {
+    const p = path(f); if (SILENT.test(p)) continue; const s = sources.length, code = readFileSync(f, 'utf8'), found = wordsIn(code); let any = false; if (/^src\/(sim|data)\//.test(p)) for (const m of code.matchAll(/\bfx: '([a-z][a-z0-9_]+)'/g)) { note(effects, m[1]!, s, code.slice(0, m.index).split('\n').length); any = true; }
     for (const [w, l] of found.words) if (names.has(w)) { note(words, w, s, l); any = true; }
+    // Dateinamen aus Teilen: `andenken/bild_${id}.webp`
+    for (const [t, l] of found.templates) if (/\.(png|webp|jpe?g|svg|woff2)$/.test(t)) { const re = patternOf(t.slice(t.lastIndexOf('/') + 1).replace(/\.\w+$/, '')); if (re) for (const n of stems) if (re.test(n)) { note(patterns, n, s, l); any = true; } }
     if (p.startsWith('src/audio/') || p.startsWith('src/film/')) for (const [t, l] of found.templates) { const re = patternOf(t); if (re) for (const n of sounds) if (re.test(n)) { note(patterns, n, s, l); any = true; } } if (any) sources.push(p); else for (const o of [words, patterns]) for (const k in o) if (o[k]![o[k]!.length - 2] === s) delete o[k];
   }
   const texts: Record<string, [string, string]> = {}; for (const f of readdirSync(join(root, 'tools/audio/listen')).sort()) for (const [n, v] of Object.entries(JSON.parse(readFileSync(join(root, 'tools/audio/listen', f), 'utf8')) as Record<string, { zweck?: string; ausloeser?: string }>)) if (v?.zweck) texts[n] = [v.zweck, v.ausloeser ?? ''];
   const film = JSON.parse(readFileSync(join(root, 'tools/audio/film.json'), 'utf8')) as { takes: { speaker: string; segments: [string, number, string][] }[] }; for (const t of film.takes) for (const [file, , text] of t.segments) texts[file] = [text.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim(), `Film, gesprochen von ${t.speaker}`];
-  return { files, sources, words, patterns, texts };
+  return { files, sources, words, patterns, texts, effects };
 }
 
 export function assetDirectory(): Plugin {
