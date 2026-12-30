@@ -11,7 +11,7 @@ import { type Rules, RULES } from './nodes/spiel';
 import { keepOwn, ownOf } from './nodes/speicher';
 import { type RuleState, stateOf } from './state';
 
-/** Abschnitt `game`, der gerade gilt (src/pack/sim/game.ts setzt ihn) */ export const frame: { data: Readonly<GameData> } = { data: shape.empty() };
+/** Abschnitt `game`, der gerade gilt (src/pack/sim/game.ts setzt ihn) */ export const frame: { data: Readonly<GameData>; /** Ein eigenes Spiel läuft auf seinem eigenen Kern: Fenster, Tasten und Texte gelten dann nicht in Eclipse. Bild und Ton hören hier mit. */ readonly heard: Set<() => void> } = { data: shape.empty(), heard: new Set() };
 const FIGHT = BTN.attack | BTN.heavy | BTN.a1 | BTN.a2 | BTN.a3 | BTN.a4 | BTN.ult | BTN.special, home = (w: World): RuleState => (stateOf(w).rules ??= { vals: {}, clock: 0 }), defOf = (n: string): GameValue | undefined => frame.data.values.find((v) => v.name === n);
 const count = (v: ScriptValue | undefined): number => Number(v) || 0;
 

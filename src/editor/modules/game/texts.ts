@@ -11,7 +11,7 @@ import type { Desk } from './model';
 /** Zeile der Liste: Wortlaut, Bereich, Fundstelle */ export interface Line { t: string; g: string; f: string }
 /** Alle Wortlaute eines eigenen Spiels, dort gesammelt, wo sie stehen */
 export function ownLines(d: Desk): Line[] {
-  const out = new Map<string, Line>(), put = (v: unknown, g: string, f: string) => { if (typeof v !== 'string' || !/\p{L}{2}/u.test(v)) return; for (const p of v.split('\n')) { const t = p.includes('{') ? p.trim() : templateOf(p); if (t && !out.has(t) && !isPrivateText(t)) out.set(t, { t, g, f }); } };
+  const out = new Map<string, Line>(), put = (v: unknown, g: string, f: string) => { if (typeof v !== 'string' || !/\p{L}{2}/u.test(v.replace(/\{[^}]*\}/g, ''))) return; for (const p of v.split('\n')) { const t = p.includes('{') ? p.trim() : templateOf(p); if (t && !out.has(t) && !isPrivateText(t)) out.set(t, { t, g, f }); } };
   for (const m of d.menus.data.menus) for (const { block: b } of blocksOf(m.root)) { const at = `${m.name}: ${b.name}`; put(b.text, 'Oberfläche', at); for (const i of (b.items ?? '').split('\n')) put(i.split('=').pop(), 'Oberfläche', at); }
   const g = d.game.data; for (const c of g.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Regeln', cardDef(c.card)!.title); for (const t of g.things) for (const c of t.cards) for (const f of cardDef(c.card)?.fields ?? []) if (f.kind === 'text' || f.kind === 'long') put(c.values[f.key], 'Dinge', t.name);
   for (const l of g.levels) for (const i of l.items) put(i.text, 'Spielfelder', l.name); for (const a of d.controls.data.actions) put(a.name, 'Steuerung', 'Name einer Aktion');

@@ -1,0 +1,26 @@
+import type { Applied, Applier, ViewHost } from '../section';
+import { frame } from '../scripting/rules';
+import { BASE, type TextsData, shape, translator } from '../shape/texts';
+
+const ATTRS = ['placeholder', 'aria-label', 'title'] as const, KEY = 'eclipse.sprache';
+interface Changed { was: string; put: string }
+/** Eigene Wortlaute und Sprachen in Eclipse. Ersetzt wird, was in der Oberfläche steht; Regeln, Spielstand und Netz bleiben beim ursprünglichen Text. Ohne Zeilen beobachtet niemand etwas. */
+export default {
+  shape,
+  mount(host: ViewHost): Applied<TextsData> {
+    const doc = host.ui.ownerDocument, win = doc.defaultView!, roots = [host.ui, doc.body]; let data: Readonly<TextsData> = shape.empty(), say: (t: string) => string | null = () => null, spy: MutationObserver | null = null, before = '';
+    const nodes = new Map<Text, Changed>(), attrs = new Map<Element, Map<string, Changed>>();
+    const chosen = (): string => { let v = ''; try { v = win.localStorage.getItem(KEY) ?? ''; } catch { /* ohne Speicher gilt die Vorgabe */ } const known = (l: string) => l === BASE || data.langs.some((x) => x.id === l); if (v && known(v)) return v; if (data.start) return data.start; for (const l of win.navigator.languages ?? []) { const s = l.toLowerCase(), hit = [s, s.split('-')[0]!].find(known); if (hit) return hit; } return BASE; };
+    const node = (n: Text) => { const had = nodes.get(n), was = had && n.data === had.put ? had.was : n.data, to = say(was); if (to === null || to === was) { if (had) { if (n.data === had.put) n.data = had.was; nodes.delete(n); } return; } nodes.set(n, { was, put: to }); if (n.data !== to) n.data = to; };
+    const element = (e: Element) => { for (const a of ATTRS) { const now = e.getAttribute(a); if (!now) continue; const l = attrs.get(e), had = l?.get(a), was = had && now === had.put ? had.was : now, to = say(was); if (to === null || to === was) { if (had) { if (now === had.put) e.setAttribute(a, had.was); l!.delete(a); } continue; } const m = l ?? new Map<string, Changed>(); if (!l) attrs.set(e, m); m.set(a, { was, put: to }); if (now !== to) e.setAttribute(a, to); } };
+    const walk = (n: Node) => { if (n.nodeType === 3) { node(n as Text); return; } if (n.nodeType !== 1 || (n as Element).closest('[data-pack-lang]')) return; const w = doc.createTreeWalker(n, 5); for (let x: Node | null = n; x; x = w.nextNode()) if (x.nodeType === 3) { if (!/^(?:SCRIPT|STYLE)$/.test(x.parentElement?.tagName ?? '')) node(x as Text); } else element(x as Element); };
+    const undo = () => { for (const [n, c] of nodes) if (n.data === c.put) n.data = c.was; nodes.clear(); for (const [e, l] of attrs) for (const [a, c] of l) if (e.getAttribute(a) === c.put) e.setAttribute(a, c.was); attrs.clear(); };
+    const forget = () => { for (const n of nodes.keys()) if (!n.isConnected) nodes.delete(n); for (const e of attrs.keys()) if (!e.isConnected) attrs.delete(e); };
+    /** Sprachwahl oben in den Einstellungen */
+    const chooser = () => { if (!data.langs.length) return; for (const at of host.ui.querySelectorAll('.folio.settings .folio-page, [data-panel=settings] .folio-page')) { if (at.querySelector('[data-pack-lang]')) continue; const row = doc.createElement('label'), name = doc.createElement('span'), pick = doc.createElement('select'); row.dataset.packLang = ''; row.className = 'set-row'; row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:1rem'; name.textContent = 'Sprache · Language'; pick.style.cssText = 'font:inherit;color:inherit;background:#0b0a10;border:1px solid currentColor;padding:.35rem .6rem;min-height:2.4rem'; for (const l of [{ id: BASE, name: 'Deutsch' }, ...data.langs]) { const o = doc.createElement('option'); o.value = l.id; o.textContent = l.name; pick.append(o); } pick.value = chosen(); pick.addEventListener('change', () => { try { win.localStorage.setItem(KEY, pick.value); } catch { /* gilt nur für diese Sitzung */ } go(); }); row.append(name, pick); at.prepend(row); } };
+    const saw = (l: MutationRecord[]) => { for (const r of l) if (r.type === 'characterData') node(r.target as Text); else if (r.type === 'attributes') element(r.target as Element); else for (const n of r.addedNodes) walk(n); chooser(); if (nodes.size > 1500) forget(); spy!.takeRecords(); };
+    const go = () => { undo(); const lang = chosen(); say = translator(data, lang); doc.documentElement.lang = lang; walk(host.ui); for (const p of host.ui.querySelectorAll('[data-pack-lang]')) (p.querySelector('select') as HTMLSelectElement).value = lang; spy?.takeRecords(); };
+    const apply = () => { const on = frame.data.kind !== 'own' && (data.langs.length > 0 || Object.keys(data.rows).length > 0), key = on ? JSON.stringify(data) : ''; if (key === before) return; before = key; if (!on) { spy?.disconnect(); spy = null; undo(); say = () => null; doc.documentElement.lang = BASE; for (const p of host.ui.querySelectorAll('[data-pack-lang]')) p.remove(); return; } spy ??= new MutationObserver(saw); go(); chooser(); spy.disconnect(); spy.observe(roots[0]!, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] }); };
+    frame.heard.add(apply); return { set(d) { data = d; apply(); } };
+  },
+} satisfies Applier<TextsData>;

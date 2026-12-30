@@ -8,6 +8,28 @@ import { xpForLevel } from '../../meta/actions';
 const TEXTS = ['placeholder', 'aria-label', 'title'] as const;
 interface Changed { was: string; put: string }
 
+const meOf = (host: ViewHost): Actor | undefined => { const s = host.app.session; return s?.state.actors.find((a) => a.id === s.localId); };
+/** Liest Werte des laufenden Spiels (shape/interface: VALUES) für eigene Elemente und Fenster */
+export function readerOf(host: ViewHost, fps: () => number = () => 0): (id: string) => { text: string; k: number } {
+  const part = (v: number, max: number) => ({ text: String(Math.max(0, Math.round(v))), k: max > 0 ? Math.min(1, Math.max(0, v / max)) : 0 }), plain = (v: string | number) => ({ text: String(v), k: 0 });
+  return (id: string): { text: string; k: number } => {
+    const s = host.app.session, a = meOf(host), c = host.app.character; switch (id) {
+      case 'hp': return part(a?.hp ?? 0, a?.stats.maxHp ?? 1); case 'energy': return part(a?.energy ?? 0, a?.stats.maxEnergy ?? 100); case 'stamina': return part(a?.stamina ?? 0, a?.stats.maxStamina ?? 100); case 'ult': return part(a?.ult ?? 0, 100); case 'shield': return part(a?.shield ?? 0, a?.stats.maxHp ?? 1);
+      case 'xp': return c ? part(c.xp, xpForLevel(c.level)) : plain(0); case 'bosshp': { const b = s?.state.actors.find((x) => x.team === 'foes' && !x.dead && (x.boss || x.midboss || x.id === s.state.run.bossId)); return b ? part(b.hp, b.stats.maxHp) : plain('–'); } case 'mate': { const b = s?.state.actors.find((x) => x.kind === 'companion' && x.ownerId === s.localId); return b ? part(b.hp, b.stats.maxHp) : plain('–'); }
+      case 'potions': return plain(a?.potions ?? 0); case 'level': return plain(a?.level ?? c?.level ?? 1); case 'gold': return plain(host.app.profile.resources?.gold ?? 0); case 'kills': return plain(s?.state.run.loot[s.localId]?.kills ?? 0); case 'foes': return plain(a && s ? s.state.actors.filter((x) => x.team === 'foes' && !x.dead && Math.hypot(x.x - a.x, x.z - a.z) < 18).length : 0);
+      case 'time': { const t = Math.floor(s?.state.time ?? 0); return plain(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); } case 'name': return plain(c?.name ?? ''); case 'region': { const r = s?.map.regionId; return plain(!r ? '' : host.registry.Regions.find(r)?.name ?? (r === 'hub' ? 'Zuflucht' : r)); } case 'fps': return plain(Math.round(fps())); default: return plain('');
+    }
+  };
+}
+/** Führt Befehle des Spiels aus (shape/interface: ACTIONS) */
+export function actsOf(host: ViewHost): (id: string) => void {
+  const emit = <K extends keyof AppEvents>(type: K, e: AppEvents[K]) => (host.app as unknown as { emit(t: K, e: AppEvents[K]): void }).emit(type, e);
+  return (id: string) => {
+    const { app, render } = host; if (id.startsWith('panel:')) { const p = id.slice(6); if (app.screen === 'game' || p === 'settings' || p === 'guide' || p === 'news') emit('panel', p as AppEvents['panel']); return; } const a = meOf(host);
+    if (id === 'zoomIn') render.zoomCamera(-0.15); else if (id === 'zoomOut') render.zoomCamera(0.15); else if (id === 'ping' && a) app.command({ cmd: 'ping', x: a.x + Math.sin(a.facing) * 3, z: a.z + Math.cos(a.facing) * 3 }); else if (id === 'hub' && app.screen === 'game') app.returnToHub(); else if (id === 'title') app.quitToTitle(); else if (id === 'hints') app.updateSettings((s) => { s.hints = s.hints === false; }); else if (id === 'contrast') app.updateSettings((s) => { s.highContrast = !s.highContrast; }); else if (id === 'mute') app.updateSettings((s) => { s.muted = !s.muted; });
+  };
+}
+
 /** Wortlaut des Spiels zu einem gerade ersetzten Text, je Umgebung */ export const originals = new WeakMap<object, (n: Text) => string>();
 /** Aussehen, Texte und eigene Elemente der Spieloberfläche. Gestaltung ist ein Stylesheet; beobachtet wird die Oberfläche nur, wenn es Texte oder eigene Elemente gibt. */
 export default {
@@ -24,21 +46,7 @@ export default {
     const forget = () => { for (const n of nodes.keys()) if (!n.isConnected) nodes.delete(n); for (const e of attrs.keys()) if (!e.isConnected) attrs.delete(e); };
 
     // ---- Eigene Elemente
-    const me = (): Actor | undefined => { const s = host.app.session; return s?.state.actors.find((a) => a.id === s.localId); };
-    const part = (v: number, max: number) => ({ text: String(Math.max(0, Math.round(v))), k: max > 0 ? Math.min(1, Math.max(0, v / max)) : 0 }), plain = (v: string | number) => ({ text: String(v), k: 0 });
-    const read = (id: string): { text: string; k: number } => {
-      const s = host.app.session, a = me(), c = host.app.character; switch (id) {
-        case 'hp': return part(a?.hp ?? 0, a?.stats.maxHp ?? 1); case 'energy': return part(a?.energy ?? 0, a?.stats.maxEnergy ?? 100); case 'stamina': return part(a?.stamina ?? 0, a?.stats.maxStamina ?? 100); case 'ult': return part(a?.ult ?? 0, 100); case 'shield': return part(a?.shield ?? 0, a?.stats.maxHp ?? 1);
-        case 'xp': return c ? part(c.xp, xpForLevel(c.level)) : plain(0); case 'bosshp': { const b = s?.state.actors.find((x) => x.team === 'foes' && !x.dead && (x.boss || x.midboss || x.id === s.state.run.bossId)); return b ? part(b.hp, b.stats.maxHp) : plain('–'); } case 'mate': { const b = s?.state.actors.find((x) => x.kind === 'companion' && x.ownerId === s.localId); return b ? part(b.hp, b.stats.maxHp) : plain('–'); }
-        case 'potions': return plain(a?.potions ?? 0); case 'level': return plain(a?.level ?? c?.level ?? 1); case 'gold': return plain(host.app.profile.resources?.gold ?? 0); case 'kills': return plain(s?.state.run.loot[s.localId]?.kills ?? 0); case 'foes': return plain(a && s ? s.state.actors.filter((x) => x.team === 'foes' && !x.dead && Math.hypot(x.x - a.x, x.z - a.z) < 18).length : 0);
-        case 'time': { const t = Math.floor(s?.state.time ?? 0); return plain(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`); } case 'name': return plain(c?.name ?? ''); case 'region': { const r = s?.map.regionId; return plain(!r ? '' : host.registry.Regions.find(r)?.name ?? (r === 'hub' ? 'Zuflucht' : r)); } case 'fps': return plain(Math.round(fps)); default: return plain('');
-      }
-    };
-    const emit = <K extends keyof AppEvents>(type: K, e: AppEvents[K]) => (host.app as unknown as { emit(t: K, e: AppEvents[K]): void }).emit(type, e);
-    const act = (id: string) => {
-      const { app, render } = host; if (id.startsWith('panel:')) { const p = id.slice(6); if (app.screen === 'game' || p === 'settings' || p === 'guide' || p === 'news') emit('panel', p as AppEvents['panel']); return; } const a = me();
-      if (id === 'zoomIn') render.zoomCamera(-0.15); else if (id === 'zoomOut') render.zoomCamera(0.15); else if (id === 'ping' && a) app.command({ cmd: 'ping', x: a.x + Math.sin(a.facing) * 3, z: a.z + Math.cos(a.facing) * 3 }); else if (id === 'hub' && app.screen === 'game') app.returnToHub(); else if (id === 'title') app.quitToTitle(); else if (id === 'hints') app.updateSettings((s) => { s.hints = s.hints === false; }); else if (id === 'contrast') app.updateSettings((s) => { s.highContrast = !s.highContrast; }); else if (id === 'mute') app.updateSettings((s) => { s.muted = !s.muted; });
-    };
+    const read = readerOf(host, () => fps), act = actsOf(host);
     const build = (id: string, p: UiPart): HTMLElement | null => {
       const el = doc.createElement(p.kind === 'button' ? 'button' : 'div'); el.dataset.pack = id;
       if (p.kind === 'copy') { const src = p.of ? [...root.querySelectorAll(within(p.of))].find((e) => !e.closest('[data-pack]')) : null; if (!src) return null; const c = src.cloneNode(true) as HTMLElement; for (const e of [c, ...c.querySelectorAll('[id]')]) e.removeAttribute('id'); c.dataset.pack = id; c.dataset.packOf = ''; c.style.pointerEvents = 'auto'; c.addEventListener('click', (e) => { const path: number[] = []; for (let n = e.target as Element; n !== c && n.parentElement; n = n.parentElement) path.unshift([...n.parentElement.children].indexOf(n)); let to: Element | undefined = [...root.querySelectorAll(within(p.of!))].find((x) => !x.closest('[data-pack]')); for (const i of path) to = to?.children[i] ?? to; e.stopPropagation(); (to as HTMLElement | undefined)?.click(); }); return c; }
