@@ -59,7 +59,7 @@ export function lanes<T extends RowShape>(rows: readonly T[], height = 24): Lane
 /** Alle Unterspuren einer Spur, auch verschachtelte */
 export function under<T extends RowShape>(rows: readonly T[], id: string): T[] { const out: T[] = [], seen = new Set([id]); let more = true; while (more) { more = false; for (const r of rows) if (r.parent && seen.has(r.parent) && !seen.has(r.id)) { seen.add(r.id); out.push(r); more = true; } } return out; }
 /** Was ein Rechteck aus Zeit und Höhe berührt */
-export function inBox<T extends RowShape & { items?: readonly Item[] }>(l: readonly Lane<T>[], t0: number, t1: number, y0: number, y1: number): Ref[] { const a = Math.min(t0, t1), b = Math.max(t0, t1), c = Math.min(y0, y1), d = Math.max(y0, y1); return l.filter((x) => x.y < d && x.y + x.h > c).flatMap((x) => (x.row.items ?? []).filter((i) => i.t <= b && i.t + (i.dur ?? 0) >= a).map((i) => ({ row: x.row.id, id: i.id }))); }
+export function inBox<T extends RowShape & { items?: readonly Item[] }>(l: readonly Lane<T>[], t0: number, t1: number, y0: number, y1: number): Ref[] { const a = Math.min(t0, t1), b = Math.max(t0, t1), c = Math.min(y0, y1), d = Math.max(y0, y1); return l.filter((x) => x.y < d && x.y + x.h > c).flatMap((x) => (x.row.items ?? []).filter((i) => !(i as { locked?: boolean }).locked && i.t <= b && i.t + (i.dur ?? 0) >= a).map((i) => ({ row: x.row.id, id: i.id }))); }
 /** Nächste Stelle links oder rechts des Abspielkopfs */
 export function neighbour(times: readonly number[], t: number, dir: 1 | -1): number | null { let best: number | null = null; for (const x of times) if (dir > 0 ? x > t + 1e-4 && (best === null || x < best) : x < t - 1e-4 && (best === null || x > best)) best = x; return best; }
 
