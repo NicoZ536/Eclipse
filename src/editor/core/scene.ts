@@ -26,6 +26,7 @@ export interface NodeSource {
   /** JSON-Fassung für Kopieren und Einfügen, auch in eine andere Szene */ copy?(ref: string): unknown; paste?(data: unknown, at: Vec3 | null): string | null;
   /** zusätzliche Einträge im Kontextmenü */ actions?(ref: string): { label: string; danger?: boolean; run(): void }[];
 }
+/** Eintrag im Kontextmenü eines Objekts */ export interface Offer { label: string; icon?: string; danger?: boolean; run(): void }
 export const sourceOf = (ref: string) => ref.slice(0, ref.indexOf(':'));
 export const keyOf = (ref: string) => ref.slice(ref.indexOf(':') + 1);
 
@@ -39,6 +40,10 @@ export class SceneIndex {
   /** Ein Modul ergänzt Felder an Objekten einer fremden Quelle, z. B. das KI-Modul an `actor`. */
   extend(source: string, fields: (ref: string) => Field[]): () => void { let l = this.extras.get(source); if (!l) this.extras.set(source, (l = new Set())); l.add(fields); return () => { l.delete(fields); }; }
   fields(ref: string): Field[] { return [...(this.source(ref)?.fields(ref) ?? []), ...[...(this.extras.get(sourceOf(ref)) ?? [])].flatMap((f) => f(ref))]; }
+  private offers = new Map<string, Set<(ref: string) => Offer[]>>();
+  /** Ein Modul ergänzt Einträge im Kontextmenü von Objekten einer fremden Quelle. */
+  offer(source: string, items: (ref: string) => Offer[]): () => void { let l = this.offers.get(source); if (!l) this.offers.set(source, (l = new Set())); l.add(items); return () => { l.delete(items); }; }
+  actions(ref: string): Offer[] { return [...(this.source(ref)?.actions?.(ref) ?? []), ...[...(this.offers.get(sourceOf(ref)) ?? [])].flatMap((f) => f(ref))]; }
   transform(ref: string): Transform | null { return this.source(ref)?.transform?.(ref) ?? null; }
   changed(ref?: string) { if (ref) this.bus.emit('node', { ref }); else this.bus.emit('tree', undefined); }
 }
