@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/sim/content';
-import type { MapSpec } from '../src/contracts/sim';
+import '../src/data/npcs';
+import type { LevelMap, MapSpec } from '../src/contracts/sim';
 import { Pack } from '../src/pack/pack';
 import type { Applier, SimHost } from '../src/pack/section';
 import { NODES } from '../src/pack/scripting/nodes';
@@ -9,18 +10,23 @@ import { debug, stateOf } from '../src/pack/scripting/run';
 import { checkFunction, checkScript, type Script, type ScriptFn, type ScriptGraph, type ScriptNode, type ScriptsData, type ScriptValue, shape } from '../src/pack/shape/scripts';
 import applier, { checkLinks } from '../src/pack/sim/scripts';
 import * as registry from '../src/sim/registry';
+import { npcById } from '../src/data/npcs/book';
+import { SHOPS } from '../src/data/shops';
 import { World } from '../src/sim/World';
+import { allTalks, startTalk } from '../src/sim/world/talk';
+import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import { setupFor, spec } from './helpers';
 
 const pack = new Pack<SimHost>({ registry }, [applier as unknown as Applier<object, SimHost>], (e) => { throw e; });
-afterEach(() => { debug.watch = null; pack.enter(null); pack.set('scripts', { scripts: [] }); vi.restoreAllMocks(); });
+afterEach(() => { debug.watch = null; pack.enter(null); pack.set('scripts', { scripts: [] }); SHOPS.clear(); vi.restoreAllMocks(); });
 type N = [type: string, values?: Record<string, ScriptValue>];
 /** Kurzschrift: Bausteine n0, n1 …; Leitungen als `0.out>1.in` */
 const graph = (nodes: N[], wires: string[]): ScriptGraph => ({ frames: [], nodes: nodes.map(([type, values], i): ScriptNode => ({ id: `n${i}`, type, x: i * 200, y: 0, ...(values ? { values } : {}) })), wires: wires.map((t) => { const [, a, ap, b, bp] = /^(\d+)\.(\w+)>(\d+)\.(\w+)$/.exec(t)!; return { a: `n${a}`, ap: ap!, b: `n${b}`, bp: bp! }; }) });
 const script = (nodes: N[], wires: string[], more: Partial<Script> = {}): Script => checkScript({ id: 's', name: 'Probe', scope: {}, ...graph(nodes, wires), ...more });
 const fn = (id: string, nodes: N[], wires: string[], more: Partial<ScriptFn> = {}): ScriptFn => checkFunction({ id, name: id, in: [], out: [], vars: [], ...graph(nodes, wires), ...more });
+/** Dieselbe Karte nur einmal rechnen; Blaupausen ändern sie nie */ const maps = new Map<string, LevelMap>();
 const world = (list: Script[], more: Partial<ScriptsData> = {}, s: MapSpec = spec('woods', 5)) => {
-  pack.enter(null); pack.set('scripts', shape.check({ scripts: list, ...more })); const w = new World(s); pack.enter(w); const p = w.addPlayer(setupFor());
+  pack.enter(null); pack.set('scripts', shape.check({ scripts: list, ...more })); const at = `${s.regionId}/${s.seed}`, w = new World(s, maps.get(at)); maps.set(at, w.map); pack.enter(w); const p = w.addPlayer(setupFor());
   /* Räume schweigen, damit nur die Blaupausen Gegner bringen */ w.mem.spawned = Object.fromEntries(w.map.rooms.map((r) => [r.id, true])); return { w, p };
 };
 const go = (w: World, sec: number) => { const all = []; for (let i = 0; i < Math.round(sec * 60); i++) { w.step(); all.push(...w.drain()); } return all; };
@@ -83,4 +89,61 @@ describe('Grenzen und fremde Dateien', () => {
     const t = (id: string) => ({ ...good, id, owner: { kind: 'type', id: 'x_a' } }); expect(() => shape.check({ scripts: [t('a'), t('b')] })).toThrow(/dieselbe Kennung/);
   });
   it('jeder Baustein kommt aus genau einer Datei und ist auffindbar', () => { for (const t of ['call', 'begin', 'finish', 'tree', 'custom', 'raise', 'tell']) expect(NODES.has(t), t).toBe(true); });
+});
+
+describe('Beschreibung', () => {
+  it('jeder Baustein liest sich als Satz, dessen Lücken es gibt, und hat ein Beispiel', () => {
+    for (const d of NODES.values()) { if (d.type.startsWith('bt_')) continue; expect(d.say, d.type).toBeTruthy(); expect(d.example, d.type).toBeTruthy(); const ports = d.in.map((p) => p.id); for (const m of d.say!.matchAll(/\{(\w+)\}/g)) expect(ports, `${d.type}: {${m[1]}}`).toContain(m[1]); }
+  });
+  it('Suchwörter finden die Bausteine in Alltagssprache', () => { const has = (word: string, type: string) => { const d = NODES.get(type)!; return `${d.title} ${d.words} ${d.hint}`.toLowerCase().includes(word); }; for (const [w, t] of [['töten', 'fell'], ['laufen', 'walk'], ['münzen', 'owns'], ['schwarz', 'fade'], ['speichern', 'save_set'], ['regen', 'weather'], ['springen', 'dash']] as const) expect(has(w, t), w).toBe(true); });
+});
+
+describe('Blaupause eines Gesprächs', () => {
+  it('beginnt mit dem Gespräch für den, der spricht, und endet mit ihm', () => {
+    const talk = npcById('veyra')!.talks[0]!.id, s = script([['begin'], ['hint', { text: 'los' }], ['finish'], ['hint', { text: 'vorbei' }]], ['0.out>1.in', '2.out>3.in'], { owner: { kind: 'dialogue', id: talk } }), { w, p } = world([s]);
+    expect(toasts(go(w, 0.2))).toEqual([]); startTalk(w, p.id, talk, 'veyra'); const seen = go(w, 0.2); expect(toasts(seen)).toEqual(['los']); expect(instances(w)).toHaveLength(1);
+    const open = Object.keys(w.mem.dialogs as object)[0]!; w.command(p.id, { cmd: 'dialog', dialogId: open.slice(open.indexOf(':') + 1), option: 'close' }); expect(toasts(go(w, 0.2))).toEqual(['vorbei']); expect(instances(w)).toHaveLength(0);
+  });
+});
+
+describe('Jeder Baustein läuft', () => {
+  const skip = new Set(['end', 'fn_out', 'call', 'bt_root', 'film', /* braucht den Szenen-Editor: pack.scripts */ 'scene']), PICK: Record<string, ScriptValue> = { ability: 'lost_claw', type: 'x_a', spirit: 'spirit_wolf', npc: 'brannoc', talk: [...allTalks().keys()][0]!, shop: 'x_laden', boon: '', tree: 'baum', line: 'linie', state: 'm/a', machine: 'm', struct: 'st', v: '' };
+  it('mit seinen Vorgaben, ohne Fehler und ohne das Spiel zu stören', () => {
+    /* Läden gibt es nur aus dem Inhaltspaket */ SHOPS.set('x_laden', { id: 'x_laden', name: 'Laden', hello: '', keeper: '', wares: [] });
+    const fault: string[] = []; debug.watch = { before: () => false, passed() {}, fault: (_s, _n, t) => fault.push(t) };
+    const types = [...NODES.values()].filter((d) => d.run && !skip.has(d.type) && !d.type.startsWith('bt_')); expect(types.length).toBeGreaterThan(110);
+    for (const d of types) {
+      const values: Record<string, ScriptValue> = {}; for (const p of d.in) if (p.need && p.id in PICK) values[p.id] = p.list === 'boons' ? registry.Boons.ids()[0]! : p.list === 'summons' ? registry.Summons.ids()[0]! : p.list === 'abilities' ? registry.Abilities.ids()[0]! : PICK[p.id]!; if (d.in.some((p) => p.list === 'vars')) values.name = /^list/.test(d.type) ? 'l' : d.type === 'table_put' ? 't' : d.type === 'flipvar' ? 'b' : 'n';
+      const s = script([['start'], [d.type, values]], ['0.out>1.in'], { vars: [{ name: 'n', type: 'number', value: 1 }, { name: 'b', type: 'bool', value: true }, { name: 'l', type: 'list', value: [1, 2] }, { name: 't', type: 'table', value: {} }], timelines: [{ id: 'linie', name: 'Linie', dur: 0.5, tracks: [{ id: 'k', name: 'Kurve', kind: 'number', keys: [{ t: 0, v: [0] }, { t: 0.5, v: [1] }] }] }], trees: [{ id: 'baum', name: 'Baum', root: { id: 'r', kind: 'wait', n: 0.1 } }], machines: [{ id: 'm', name: 'M', start: 'a', states: [{ id: 'a', name: 'a', x: 0, y: 0 }], links: [] }] });
+      const other = script([], [], { id: 'a', owner: { kind: 'type', id: 'x_a' } }); expect(errors(s, { scripts: [s, other] }), d.type).toEqual([]); const { w, p } = world([s, other]); w.spawnEnemy('lost', p.x + 2, p.z); go(w, 0.7); expect(fault, d.type).toEqual([]); expect(stateOf(w).state.s!.dead, d.type).toBeUndefined(); expect(() => JSON.stringify(w.mem.skripte)).not.toThrow(); expect(Number.isFinite(p.x + p.hp + p.energy), d.type).toBe(true);
+    }
+  }, 60_000);
+  it('jeder Wert und jedes Ereignis lässt sich lesen', () => {
+    for (const d of [...NODES.values()].filter((x) => x.value || (x.when && x.type !== 'fn_in'))) {
+      const out = d.value ? d.out.find((o) => o.type !== 'flow') : undefined, s = d.value ? script([['timer', { after: 0.05 }], [d.type], ['note']], ['0.out>2.in', ...(out ? [`1.${out.id}>2.v`] : [])]) : script([[d.type], ['note']], ['0.out>1.in']); const { w } = world([s]); go(w, 0.15); expect(stateOf(w).state.s!.dead, d.type).toBeUndefined();
+    }
+  }, 60_000);
+});
+
+describe('Umzug auf den Spielserver', () => {
+  const wrap = (h: object) => JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 0, openRun: 'r', ...h })) as Record<string, unknown>;
+  const s = script([['start'], ['addvar', { name: 'n', by: 7 }], ['setvar', { name: 'wer', v: 0 }], ['object', { who: 'players' }], ['delay', { s: 3 }], ['fill', { text: '{a} {b}' }], ['getvar', { name: 'n' }], ['hint'], ['hud_text', { label: 'Punkte', v: 5 }], ['getvar', { name: 'wer' }]], ['0.out>1.in', '1.out>2.in', '3.v>2.v', '2.out>8.in', '8.out>4.in', '4.out>7.in', '6.v>5.a', '9.v>5.b', '5.v>7.text'], { vars: [{ name: 'n', type: 'number', value: 0 }, { name: 'wer', type: 'object', value: '' }], machines: [{ id: 'm', name: 'M', start: 'a', states: [{ id: 'a', name: 'a', x: 0, y: 0 }, { id: 'b', name: 'b', x: 0, y: 0 }], links: [{ id: 'l', from: 'a', to: 'b', when: { kind: 'after', s: 0.5 } }] }] });
+  const lamp = script([['begin'], ['hint', { text: 'neu' }], ['custom', { name: 'frage' }], ['getvar', { name: 'z' }], ['hint', { who: 'players' }]], ['0.out>1.in', '2.out>4.in', '3.v>4.text'], { id: 'lampe', owner: { kind: 'type', id: 'x_lampe' }, vars: [{ name: 'z', type: 'number', value: 1 }], parts: [{ id: 'tor', name: 'Tor', kind: 'gate', x: 0, z: 0 }], placed: [{ id: 'eins', name: 'Eins', scope: {}, base: 'start', x: 5, z: 0 }] });
+  const move = (edit: (h: Record<string, any>) => void = () => {}) => { const { w, p } = world([s, lamp]); go(w, 1); stateOf(w).state['lampe#1']!.vars.z = 42; const raw = wrap(giveHandover(w, p.id)); edit(raw); const h = readHandover(raw)!, n = new World(w.state.spec, w.map); pack.enter(n); n.addPlayer(setupFor()); const b = n.players[0]!; takeHandover(n, b, h, { repair: () => null, known: new Set() }); return { w, n, b }; };
+  it('Variablen, Wartezeiten, Zustände, Exemplare und Anzeigen reisen mit, nichts beginnt doppelt', () => {
+    const { n, b } = move(), home = stateOf(n); expect(home.state.s!.vars).toMatchObject({ n: 7, wer: [`a:${b.id}`] }); expect(home.state.s!.machines!.m!.s).toBe('b'); expect(home.state['lampe#1']!.vars.z).toBe(42); const first = go(n, 0.5); expect(toasts(first)).toEqual([]); expect(first.some((e) => e.type === 'script' && e.what === 'hud' && e.playerId === b.id)).toBe(true); expect(Object.keys(home.state)).toHaveLength(2);
+    expect(toasts(go(n, 2))).toEqual([`7 ${b.name}`]); home.raised.push({ name: 'frage', by: '' }); expect(toasts(go(n, 0.1))).toEqual(['42']);
+  });
+  it('gefälschte Stände richten nichts an', () => {
+    const { n } = move((h) => { const l = h.world.mem.stages.skripte; l.states.s.vars.n = 'x'.repeat(9e4); l.states.s.vars.fremd = 1; l.states.s.later = Array.from({ length: 5000 }, () => ({ n: 'n4', p: 'out', by: 'a:999', t: 1 })); l.states.s.later.push({ n: 'n7', p: '__proto__', by: '', t: 1 }); l.states['lampe#1'].vars.z = { __proto__: 1 }; l.states['boese#1'] = { of: 'boese', nr: 1 }; l.states.s.mem = JSON.parse('{"__proto__":{"x":1}}'); l.shared = [[[[[[[1]]]]]]]; l.stage = [{ what: 'film', name: 'x' }]; l.goal = { text: 'x'.repeat(999) }; });
+    const st = stateOf(n).state; expect(st.s!.vars).toMatchObject({ n: 0 }); expect('fremd' in st.s!.vars).toBe(false); expect(st.s!.later).toHaveLength(1); expect(Object.keys(st)).toEqual(['s', 'lampe#1']); expect(typeof st['lampe#1']!.vars.z).toBe('number'); expect(stateOf(n).stage ?? {}).toEqual({}); expect(() => go(n, 0.5)).not.toThrow();
+  });
+});
+
+describe('Dauerhafte Werte', () => {
+  it('kommen als Merker in den Spielstand und von dort zurück; Unbrauchbares nicht', async () => {
+    const { recordStory } = await import('../src/meta/story'), { cleanOwn } = await import('../src/meta/own'), p = { story: { flags: {} } } as unknown as Parameters<typeof recordStory>[0], s = script([['start'], ['save_add', { name: 'rekord', by: 3 }], ['save_get', { name: 'rekord' }], ['hint']], ['0.out>1.in', '1.out>3.in', '2.v>3.text']);
+    const { w } = world([s]); w.players[0]!.setup!.own = { rekord: 4 }; const e = go(w, 0.1); expect(toasts(e)).toEqual(['7']); for (const x of e) if (x.type === 'story') recordStory(p, x.flag); expect(p.story.own).toEqual({ rekord: 7 }); expect(p.story.flags).toEqual({});
+    for (const f of ['x=__proto__=1', 'x=a=', 'x=a={"b":1}', `x=${'a'.repeat(99)}=1`]) recordStory(p, f); expect(p.story.own).toEqual({ rekord: 7 }); expect(cleanOwn({ a: 1, b: [], c: NaN })).toEqual({ a: 1 }); expect(cleanOwn('x')).toBeUndefined();
+  });
 });

@@ -3,6 +3,8 @@ import type { Applier, SimHost } from '../section';
 import { checkLibrary, checkLinks } from '../scripting/check';
 import { applies, forget, furnish, register, runScripts, stateOf } from '../scripting/run';
 import { meaning } from '../scripting/plan';
+import { addCarry } from '../../sim/world/carry';
+import { scriptCarry } from '../scripting/carry';
 import { resting } from '../scripting/rest';
 import { live } from '../scripting/state';
 import { type ScriptsData, shape } from '../shape/scripts';
@@ -19,7 +21,7 @@ function hook(w: World): void {
 const applier: Applier<ScriptsData, SimHost> = {
   shape,
   mount() {
-    register(() => live.scripts); live.data = { scripts: [] }; live.scripts = [];
+    register(() => live.scripts); addCarry(scriptCarry); live.data = { scripts: [] }; live.scripts = [];
     return {
       set(data, world) {
         const before = live.data; live.data = data; live.scripts = data.scripts; if (!world) return; hook(world);

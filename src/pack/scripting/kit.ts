@@ -34,7 +34,7 @@ export interface Run {
   /** Schreibt einen Ausgang */ out(port: string, v: Data): void;
   /** Variable dieser Blaupause */ getVar(name: string): Data; setVar(name: string, v: Data): void;
   /** die ganze Blaupause samt Geerbtem, und der übrige Inhalt */ readonly script: Script; readonly content: ScriptsData; /** eingetragene Werte dieses Bausteins, unverändert */ readonly values: Readonly<Record<string, ScriptValue>>;
-  /** Beendet, was dieser Baustein noch vorhat; mit `prefix` auch alles, dessen Kennung so weitergeht (ein ganzer Ast) */ cancel(prefix?: string): void;
+  /** Beendet, was dieser Baustein noch vorhat; mit `prefix` auch alles, dessen Kennung so weitergeht (ein ganzer Ast) */ cancel(prefix?: string): void; /** … und das alles, was in diesem Exemplar noch wartet */ cancelAll(): void; /** Zeile im Protokoll der Fehlersuche */ note(text: string): void;
   /** Angaben, mit denen das Exemplar gestartet wurde (`startOwner(…, { data })`) */ data(name: string): Data | undefined;
   /** Zustandsautomat: jetziger Zustand und seit wann; `setState` wechselt im nächsten Schritt */ stateOf(machine: string): { s: string; t: number } | undefined; setState(machine: string, state: string): void;
   /** Setzt den Ablauf nach so vielen Sekunden an diesem Ausgang fort */ later(seconds: number, port: string): void;

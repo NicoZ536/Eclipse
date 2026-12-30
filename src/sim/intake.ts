@@ -24,6 +24,9 @@ export function takeInput(raw: PlayerInput, a: Actor): PlayerInput {
   return { seq: finite(i.seq) ? i.seq : 0, mx: move ? i.mx! : 0, mz: move ? i.mz! : 0, aimX: near(i.aimX, a.x), aimZ: near(i.aimZ, a.z), buttons: whole(i.buttons, BUTTONS) ? i.buttons! : 0, targetId: whole(i.targetId, Number.MAX_SAFE_INTEGER) ? i.targetId! : 0 };
 }
 
+/** Gemerkte Werte der Blaupausen; genauer prüft sie der Spielstand (meta/own) */
+const takeOwn = (v: unknown): PlayerSetup['own'] => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k, x]) => k.length <= 40 && k !== '__proto__' && (typeof x === 'boolean' || finite(x) || (typeof x === 'string' && x.length <= TEXT))).slice(0, 200)) : undefined);
+
 const EFFECT = 1e4, TEXT = 200;
 export function takeSetup(raw: PlayerSetup, fallback: ClassId = 'guardian'): PlayerSetup {
   let bad = !raw || typeof raw !== 'object'; const r = (bad ? {} : raw) as { [K in keyof PlayerSetup]?: any };
@@ -44,6 +47,7 @@ export function takeSetup(raw: PlayerSetup, fallback: ClassId = 'guardian'): Pla
     effects: list(r.effects, (e) => typeof e?.id === 'string' && e.id.length <= TEXT && finite(e.value) && Math.abs(e.value) <= EFFECT, 400), potions: num(r.potions, 0, 1e4, 0),
     look: { weapon: take(look.weapon, typeof look.weapon === 'string' && look.weapon.length <= TEXT, weapon), armorTier: num(look.armorTier, 0, 5, 0), weaponTier: num(look.weaponTier, 0, 5, 0), tint: take(look.tint, typeof look.tint === 'string' && look.tint.length <= TEXT, cls.color), ...(gear ? { gear } : {}) },
     luck: optional(r.luck, 100), goldFind: optional(r.goldFind, 100), pity: optional(r.pity, 1e6), board: r.board && typeof r.board === 'object' ? boardPick(r.board) : undefined, ...(r.wants === undefined ? {} : { wants: { slot: take(r.wants?.slot, r.wants?.slot === null || ITEM_SLOT_TYPES.includes(r.wants?.slot), null), pieces: list(r.wants?.pieces, (f) => typeof f === 'string' && f.length <= TEXT, 100), ...(r.wants?.traits === undefined ? {} : { traits: list(r.wants.traits, (f) => typeof f === 'string' && f.length <= TEXT, 100) }), ...(r.wants?.plain === undefined ? {} : { plain: list(r.wants.plain, (f) => ITEM_SLOT_TYPES.includes(f), 9) }) } }), story: r.story === undefined ? undefined : list(r.story, (f) => typeof f === 'string' && f.length <= TEXT, 5000),
+    ...(r.own === undefined ? {} : { own: takeOwn(r.own) }),
   };
   return bad ? clean : raw;
 }

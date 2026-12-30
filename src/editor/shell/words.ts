@@ -25,7 +25,7 @@ export const WORDS: Readonly<Record<string, { term: string; what: string; /** we
   recorder: { term: 'Event Recorder, Bug Recorder', what: 'das Spiel aufzeichnen und genau so noch einmal ablaufen lassen', also: 'fehler nachstellen replay' },
   'recorder.guards': { term: 'Bug Detection', what: 'Regeln, die im laufenden Spiel von selbst auf Fehler achten', also: 'warnung' },
   tests: { term: 'Test & Simulation Center', what: 'Abläufe selbsttätig prüfen und Berichte vergleichen', also: 'simulation' },
-  scripting: { term: 'Visual Scripting Editor', what: 'Abläufe aus Bausteinen zusammenstecken, ohne Programmieren', also: 'knoten blueprint trigger logik' },
+  scripting: { term: 'Visual Scripting Editor (Blueprints)', what: 'Verhalten aus Bausteinen oder in Sätzen bauen, ohne Programmieren', also: 'visuelle skripte knoten blueprint trigger logik verhaltensbaum zustand automat funktion' },
   materials: { term: 'Material Editor', what: 'Farben, Schraffur und Texturen von Figuren und Welt ändern', also: 'farbe textur bildstil' },
   'materials.shader': { term: 'Shader Editor', what: 'den Grafikcode eines Materials bearbeiten', also: 'glsl' },
   balance: { term: 'Game Balancing', what: 'Werte aller Klassen, Gegner und Gegenstände als Tabelle, dazu Kampfrechnung', also: 'balance schaden leben tabelle' },

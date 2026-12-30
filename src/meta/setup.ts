@@ -1,3 +1,4 @@
+import { cleanOwn } from './own';
 import type { CharacterSave, ItemInstance, ProfileSave, WorldSave } from '../contracts/meta';
 import type { EffectRef, FigureLook, PlayerSetup, StatBlock } from '../contracts/sim';
 import type { AffixStat, AttributeId } from '../contracts/meta';
@@ -104,7 +105,7 @@ export function buildSetup(profile: ProfileSave, c: CharacterSave, bare = false)
     name: c.name, classId: c.classId, level: c.level, weapon, stats: s, abilities: [...c.loadout.abilities], ultimate: c.loadout.ultimate, effects: collectEffects(c),
     potions: BASE_POTIONS + sanctuaryPerk(p.hub.sanctuary, 'potions'), special: special && Abilities.find(special) ? special : null,
     look: lookOf(c),
-    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters && !bare ? { wants: wantsOf(c) } : {}), story: bare ? [] : storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}),
+    luck: sanctuaryPerk(p.hub.sanctuary, 'luck'), goldFind: sanctuaryPerk(p.hub.sanctuary, 'gold'), pity: c.pity ?? 0, ...(pace().chapters && !bare ? { wants: wantsOf(c) } : {}), story: bare ? [] : storyFlags(p, c, topLevel(housemates(profile, c))), ...(HUNTS_READY && p.story.board ? { board: boardPick(p.story.board) } : {}), ...(cleanOwn(p.story.own) ? { own: cleanOwn(p.story.own) } : {}),
   };
 }
 /** Werte wie im Lauf: Setup plus reine Zahlen-Effekte (Talente, Sets, Legendäre). */

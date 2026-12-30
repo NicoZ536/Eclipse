@@ -26,7 +26,7 @@ import type { World } from '../World';
 import { isGroup } from '../party';
 import { story, storyOf } from './api';
 import { talkMods } from './talkMods';
-import { showDialog } from './dialogs';
+import { openOf, showDialog } from './dialogs';
 
 let talks: Map<string, TalkDef> | undefined; /** erst beim ersten Gespräch, dann sind alle Bewohner geladen */
 /** Das Inhaltspaket hat Gespräche geändert */ export const renewTalks = (): void => { talks = undefined; };
@@ -69,6 +69,7 @@ function openStep(w: World, playerId: number, data: TalkData) {
   }, 'story_talk', data, SCENES.has(data.talk));
 }
 /** Beginnt ein bestimmtes Gespräch, auch ein schon gelesenes (Inhaltspaket, src/pack/sim/story) */ export const startTalk = (w: World, playerId: number, id: string, npcId?: string): boolean => { const t = talkById(id), n = npcId ? npcById(npcId) : undefined; if (!t) return false; begin(w, playerId, t, n?.role ?? t.title ?? '', n?.name, n?.id); return true; };
+/** Gespräch, das dieser Spieler gerade offen hat */ export const talkOpen = (w: World, playerId: number): string | undefined => { const o = openOf(w, playerId); return o?.handler === 'story_talk' ? (o.data as TalkData).talk : undefined; };
 const begin = (w: World, playerId: number, t: TalkDef, title: string, speaker?: string, who?: string) => openStep(w, playerId, { talk: t.id, step: t.start, title, speaker, who, marks: [], read: false });
 DialogHandlers.add('story_talk', (w, playerId, option, raw) => {
   const d = raw as TalkData, t = talkById(d.talk), step = t?.steps[d.step]; if (!t || !step) return; /* im Editor inzwischen entfernt */ const o = option === 'close' ? undefined : step.options[Number(option.slice(1))];
