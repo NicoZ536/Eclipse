@@ -2,7 +2,7 @@
 
 Abschnitte 11, 15, 18, 21, 22 und 23. Geprüft im echten Browser (Chromium) mit Maus und Tastatur; die Wirkung wurde im laufenden Spiel nachgelesen, nicht an der Oberfläche.
 
-Läufe: `node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|arten|brueche]` (A), `node e2e/editor-spiel.mjs` (S), `node e2e/editor-konsole-pruefen.mjs` (K). Vorher `npm run dev`. „Lauf“ nennt, wo die Zeile bedient wird.
+Läufe: `node e2e/editor-abnahme-k3.mjs [verlauf|konsole|spielstaende|gameplay|probe|arten|brueche|druck]` (A), `node e2e/editor-spiel.mjs` (S), `node e2e/editor-konsole-pruefen.mjs` (K). Vorher `npm run dev`. „Lauf“ nennt, wo die Zeile bedient wird.
 
 ## 11 Gameplay Editor
 
@@ -131,7 +131,18 @@ Vor den Läufen `spielstaende` und `probe` entstehen Spielstände des normalen S
 - **Projekt aus Datei:** Eine unbrauchbare Datei verwarf das offene Projekt. „Speichern unter“ leerte den Verlauf. Nach der Selbstsicherung fragte Strg+S nie mehr nach dem Namen.
 - **Doppelte Tasten:** Heilen, Alle besiegen, Teleport, Konsole und „nächster Baustein“ lagen auf vergebenen Kürzeln; im Schrittbetrieb besiegte die Taste alle Gegner.
 - **Baustein „Testzustand laden“** bot Schnellplätze an, die er nicht laden konnte.
+- **Verschluckte Klicks:** Der Baum der Rohdaten baute sich bei jeder Änderung neu auf, auch wegen der Spielzeit in einem zugeklappten Ast und auch unter gedrückter Maus. Er zeichnet jetzt nur, wenn sich Sichtbares ändert, wartet auf das Loslassen und behält den Tastaturfokus. Dasselbe Warten (`ui/press.ts`) gilt für Hierarchie und alle Bäume, Gameplay, Spielstände, Testzustände, Prüfungen, Aufzeichnung und Verlauf. Für die übrigen Fenster holt der Editor einen Klick nach, dessen Knopf vor dem Loslassen gegen einen gleichen getauscht wurde, genau einmal.
+- **Fristen an der Uhr:** Szene, Testzustand, Mitspieler, Spielstart und „Das Spiel steht still“ gaben nach fester Zeit auf. Jetzt scheitern sie erst, wenn sich lange nichts mehr bewegt (`core/patience.ts`). Scheitert der Aufbau selbst, steht der Grund sofort da.
+- **Beschädigter Projektabschnitt** verhinderte das Öffnen des ganzen Projekts. Jetzt öffnet sich der Rest, ein Fenster nennt den Teil und den Grund und sichert ihn als Datei. Er bleibt außerdem unverändert im Projekt liegen, auch nach dem Speichern.
 - **Kleineres:** Zahlenfelder nennen Unsinn statt ihn still zu verwerfen; die Aufzeichnung nennt Fähigkeiten, Zustände, Segen und Räume beim Namen; „Level“ heißt überall gleich.
+
+## Warum der erste Aufbau einer Szene so lange dauert
+
+Gemessen ohne Grafikkarte: 17 s für die erste Szene, davon 11 s native Arbeit des Browsers außerhalb des JavaScript-Codes (vermutlich vor allem Shader-Übersetzung), fast 5 s Geometrie und Texturen. Bei vierfach gedrosseltem Rechner waren es 32 s, die zweite Szene brauchte dort 3,4 s. Während des Ladens entstanden nur zwei bis drei Bilder. Der Editor hält den Aufbau also nicht an und zeichnet nicht unnötig; Anzeichen für doppeltes Laden gab es nicht. Zu kurz waren die Fristen.
+
+## Nicht nachzustellen
+
+„Ziehen auf den Waffenplatz legt an“ (gemeldet auf c97fa4af) bestand hier mit echter Maus auf dem gemeldeten Stand, ungedrosselt und bei achtfach gedrosseltem Rechner, und ebenso auf dem jetzigen. Das Ziehen wartet nun trotzdem mit dem Neuzeichnen; ob das die Ursache dort war, ist offen. „Kein Gold“ und „Level 1“ waren Fehler im Lauf: Er erwartete feste Werte, obwohl frühere Abschnitte Gold und Startlevel geändert hatten.
 
 ## Grenzen
 

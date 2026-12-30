@@ -35,10 +35,10 @@ const applier: Applier<ScriptsData> = {
         rig.cam.position.x += dx; rig.cam.position.z += dz; rig.focus.x += dx; rig.focus.z += dz; rig.cam.updateMatrixWorld();
       };
     };
-    /** Allein wie jeder Zwischenfilm des Spiels: Die Welt ruht so lange, ohne Pausenmenü. In der Gruppe hält kein Film die Welt an. */
+    /** Wie jeder Zwischenfilm des Spiels: Die Welt ruht so lange, ohne Pausenmenü und Spielanzeige. In der Gruppe läuft er gemeinsam, und die Welt ruht auf dem Spielserver (scripting/rest). */
     const film = async (id: string) => {
       const { app } = host, s = app.session, cast = s && partyOf(s); if (host.film.playing || !cast) return; shown = id;
-      try { if (app.prolog && !app.line?.seated) { app.prolog.interlude(id as FilmId, cast); while (host.film.playing) await new Promise((ok) => { setTimeout(ok, 200); }); } else await host.film.play(id as FilmId, cast); } finally { shown = ''; }
+      try { if (app.prolog) { app.prolog.interlude(id as FilmId, cast); while (host.film.playing) await new Promise((ok) => { setTimeout(ok, 200); }); } else await host.film.play(id as FilmId, cast); } finally { shown = ''; }
     };
     const hear = (e: SimEvent) => {
       if (e.type !== 'script') return;

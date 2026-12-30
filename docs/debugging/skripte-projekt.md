@@ -40,6 +40,7 @@ Der Inhalt ersetzt den bisher eingespielten vollständig. Ein neues Projekt begi
 - `src/pack/sim/balance.ts`: `balanceTables` meldet jede Zahlentabelle an, `boundsOf` hält Grenzen.
 - `src/editor/ui/graph.ts` (Knotenfläche) und `ui/picker.ts` (Auswahl mit Suche) sind gemeinsame Bausteine.
 - `src/pack/view/scripts.ts`: Bild und Ton der Skripte. In der Gruppe rechnet der Server; Ansagen reisen als Ereignis `script`. Die eigene Figur bewegt das eigene Gerät selbst voraus, darum bekommt sie ihre Bewegung über `pose`.
+- `src/pack/scripting/rest.ts`: Ruhe der gemeinsamen Welt während eines Films. Die Geräte melden ihn wie jeden gemeinsamen Film (`t: 'film'`), `Expedition.film` reicht es an die Figur weiter. Ohne Skript geschieht nichts.
 - `Project.sift` prüft fremde Abschnitte einzeln; Vergleich und Übernahme benutzen nur Geprüftes.
 - `src/editor/core/prefs.ts`: Vorlieben auf diesem Rechner. `core/search.ts`: Anmeldestellen `searchSources` (Strg+P) und `linkSources` (Verweise eines Abschnitts).
 
@@ -62,7 +63,7 @@ Ohne `linkSources` durchsucht das Fenster einen Abschnitt selbst nach bekannten 
 
 - Texte von Talenten und Segen nennen weiter die ursprüngliche Zahl, auch wenn ihre Effektstärke geändert ist. Das Fenster sagt es dazu.
 - Was Fähigkeiten und Bosse unmittelbar im Programm tun (beschwören, Phasen, eigene Klänge), steht nicht in den Daten. „Unbenutzt“ heißt deshalb nur: in den Daten nirgends genannt.
-- In der Gruppe hält ein Film aus einem Skript die Welt nicht an.
+- In der Gruppe läuft ein Film aus einem Skript gemeinsam, und die Welt auf dem Spielserver ruht, bis alle fertig sind: höchstens 10 s auf Nachzügler, insgesamt höchstens 4 Minuten, danach 1,5 s Schutz. Abklingzeiten der Gegner und Bosse laufen dabei weiter. Meldet kein Gerät den Film (Prüfstand, letzter Verbliebener einer Gruppe), ruht die Welt nur 3 s.
 - Zieht eine Gruppe mitten im Lauf auf den Server um, beginnen Skripte dort neu.
 - Kampfrechnungen spielt ein Bot. Vergleiche sind verlässlich, einzelne Zahlen sind kein Ersatz für einen Menschen. Skripte, Szene und Gelände bleiben dabei außen vor.
 - Ältere Fassungen eines Projekts gibt es nur mit Spielserver; ohne ihn helfen Stände.
