@@ -89,7 +89,7 @@ export default (kit: Kit): CutPart => {
   const sync = () => { const a = cam(), b = kit.view.camera; b.position.copy(a.position); b.quaternion.copy(a.quaternion); b.fov = a.fov; b.near = a.near; b.far = a.far; b.aspect = a.aspect; b.projectionMatrix.copy(a.projectionMatrix); b.projectionMatrixInverse.copy(a.projectionMatrixInverse); b.updateMatrixWorld(true); };
   /** Freie Kamera: Bühne, Himmel und Feinheit der Figuren richten sich nach ihr. */
   const fly = () => { const c = cam(), p = kit.view.pose; c.position.set(p.x, p.y, p.z); c.up.copy(UP); c.lookAt(v.copy(c.position).add(kit.view.forward(new THREE.Vector3()))); c.fov = p.fov; c.aspect = aspect; c.updateProjectionMatrix(); stage().settle(deck!.clock.live); };
-  const draw = (dt: number) => { const k = deck!; scene!.show(k, dt, aspect); if (kit.view.free) fly(); sync(); overlay(); if (screen && box) { box.style.visibility = kit.view.free || !part.frame ? 'hidden' : 'visible'; cover(); } };
+  const draw = (dt: number) => { const k = deck!; scene!.show(k, dt, aspect); if (kit.view.free) fly(); sync(); overlay(); if (screen && box) { box.style.visibility = kit.view.free || !part.frame ? 'hidden' : 'visible'; lift(); } };
   /** Spielt den Schauplatz ab seinem Anfang bis `to` durch: Gang, Stoff und Truppe stehen danach genau wie beim Abspielen. */
   function* exact(to: number, slice = 160): Generator<void, void> {
     const k = deck!, s = k.script, c = cutAt(s, to); if (!c) return; const run = s.cuts.filter((x) => x.set === c.set && x.at <= c.at); let from = c; for (const x of run.reverse()) if (Math.abs(x.at + x.dur - from.at) < 0.02) from = x; (scene as unknown as { cut: unknown }).cut = null; reels.troupeOf(stage())?.rewind(); let n = performance.now();
@@ -97,7 +97,7 @@ export default (kit: Kit): CutPart => {
   }
   function* settle(): Generator<void, void> { const to = t; yield* exact(to); const need = reels.fades.need(reels); if (need !== null) { yield* exact(need); wantLast = need; shot = false; yield; while (!shot) yield; wantLast = null; yield* exact(to); } }
   /** Balken, Text und Blenden. Beim Einrichten in „Einfach“ hebt sich die Blende: Der Anfang der meisten Filme liegt im Schwarzen, und dort sähe man nicht, was man hinstellt. */
-  const cover = () => { const k = deck!; screen!.frame(part.simple && !playing && k.script.veils.length ? { ...k, script: { ...k.script, veils: [] } } as Deck : k, 0); };
+  const lift = () => { const k = deck!; screen!.frame(part.simple && !playing && k.script.veils.length ? { ...k, script: { ...k.script, veils: [] } } as Deck : k, 0); };
   const later = () => { job = null; wantLast = null; stale = true; quietFor = 0; calm = 0; };
 
   // ---- Vorschaubilder: dieselbe Bühne spielt sie hinter einem Standbild durch, eine zweite kostete zu viel Speicher
@@ -132,7 +132,7 @@ export default (kit: Kit): CutPart => {
     if (job) { if (kit.view.free) fly(); sync(); overlay(); if (wantLast === null) deckAt(t); return; } deckAt(t); { const crew2 = reels.troupeOf(stage()); if (crew2) { if (trial) { crew2.trial ??= { who: trial.who, move: trial.move, take: 0, dt: 0, fresh: true }; if (trial.fresh) { trial.fresh = false; Object.assign(crew2.trial, { who: trial.who, move: trial.move, fresh: true }); } crew2.trial.dt = dt; } else if (crew2.trial) crew2.trial = null; } } draw(0); if (!stale && !job && !poser.dragging) poser.idle(9);
     if (wish?.list.length && !stale && !builder && !busy && !kit.view.free && (calm += dt) > 0.5) shots = shoot();
   }
-  const deckAt = (x: number) => { deck!.clock.t = x; if (box && screen) cover(); };
+  const deckAt = (x: number) => { deck!.clock.t = x; if (box && screen) lift(); };
   /** Ein Bild weiter; mit Ton führt dessen Uhr */
   function step(dt: number) {
     const k = deck!, tn = tone(); if (wait > 0) { wait -= dt; if (tn?.ready || wait <= 0) { wait = 0; tn?.start(t); } return; } const from = t, sound = part.sound && part.speed === 1 ? tn?.time() ?? null : null; let to = t + dt * part.speed; if (sound !== null) { const d = sound - to; if (Math.abs(d) < 0.35) to = Math.max(t, to + d * Math.min(1, dt * 5)); else if (d > 0) to = sound; }
