@@ -20,8 +20,8 @@ import type { Kit } from '../../../game/kit';
 import type { ViewTool } from '../../../game/view';
 import { angles } from '../../animation/game';
 import { Handles, type Tool } from '../../animation/game/handles';
-import { boneName } from '../../animation/game/names';
-import * as P from './model';
+import { boneName } from '../../animation/names';
+import * as P from '../pose/model';
 import { bodyBones, cutSig, poses as fewPoses, scanFilm } from './scan';
 
 export type PoseNews = 'edit' | 'pick' | 'scan' | 'view' | 'closed';

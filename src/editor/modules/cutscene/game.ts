@@ -46,7 +46,7 @@ import { type Person, type Pose, type Take, whoOf } from './simple/plan';
 import { movesOf } from '../../../pack/motion/moves';
 import { lengthOf } from '../../../pack/motion/subject';
 import { type Grip, PathView } from './game/path';
-import { type Poser, createPoser } from './pose/game';
+import { type Poser, createPoser } from './game/pose';
 import { castName } from './pose/names';
 
 export interface FilmInfo { id: string; name: string; when: string }

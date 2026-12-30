@@ -21,7 +21,7 @@ import type { Steps } from '../../../../render/figures/core/tables';
 import { FilmScene } from '../../../../render/film/film';
 import type { Deps } from '../../../../render/film/stage';
 import { angles } from '../../animation/game';
-import type { AirScan, FigScan, FilmScan } from './model';
+import type { AirScan, FigScan, FilmScan } from '../pose/model';
 
 const STEP = 1 / 30, /** jedes zweite Bild genügt */ FPS = 15, r3 = (x: number) => Math.round(x * 1000) / 1000, r2 = (x: number) => Math.round(x * 100) / 100, v = new THREE.Vector3();
 /** Körper ohne Kleinteile, Tuch und Haar */ export const bodyBones = (f: RiggedFigure): number => (f.S.rig.kind === 'quad' ? 19 : 23);

@@ -7,7 +7,7 @@ import type { Section } from '../../../core/project';
 import type { Ref } from '../../../ui/timemath';
 import type { Editor } from '../editor';
 import type { CutPart } from '../game';
-import type { PoseNews, Solo } from './game';
+import type { PoseNews, Solo } from '../game/pose';
 import * as P from './model';
 
 export class Desk {
