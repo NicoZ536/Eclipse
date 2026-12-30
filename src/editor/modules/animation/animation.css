@@ -26,3 +26,4 @@
 .an-pair{display:inline-flex;align-items:center;gap:3px;color:var(--dim);padding-left:3px}.an-pair button{min-width:22px;padding:1px 5px!important}
 .an>.an-bar{grid-row:1}.an>.an-tools{grid-row:2}.an>.an-list,.an>.an-main,.an>.an-side{grid-row:3}
 .an.slim .an-bar .tl-play button:nth-child(2),.an.slim .an-bar .tl-play button:nth-child(4){display:none}.an.slim .an-bar .an-title{max-width:11ch}.an.slim .an-bar .ed-in{max-width:86px}.an.slim .an-bar>.ed-btn{padding:1px 6px;gap:3px}
+.an.tight .an-bar .ed-inline{display:none}.an.tight .an-bar .ed-in{max-width:64px}.an.tight .an-bar{gap:2px}
