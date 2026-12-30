@@ -10,6 +10,11 @@ export const infoOf = (name: string): SoundInfo => SOUNDS[name] ?? UNKNOWN;
 /** Verstärkung in dB, mit der die Fassung `take` ihren Zielpegel erreicht */
 export function levelOf(name: string, take = 0): number { const s = infoOf(name); return REFERENCE + s.level - (s.lufs[take] ?? LUFS); }
 
+/** Zufällige Streuung je Anschlag: Anteil der Rate und dB */ export type Sway = readonly [rate: number, db: number];
+const SWAY: Sway = [0.04, 1.5];
+/** Eigene Streuung einzelner Klänge aus einem Inhaltspaket, sonst leer */ export const SWAYS = new Map<string, Sway>();
+export const swayOf = (name: string): Sway => SWAYS.get(name) ?? SWAY;
+
 /** Hallzubringer je Bus, solange ein Auftrag nichts anderes sagt. Gefahr und Oberfläche bleiben immer trocken. */
 export const SEND: Record<BusName, number> = { own: 0.15, danger: 0, boss: 1.2, foe: 1, ally: 1, world: 1, air: 1, ui: 0, score: 0 };
 

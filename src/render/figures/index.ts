@@ -104,6 +104,8 @@ export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => 
   const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); if (!m.worn) idle.push(k); }
   for (let i = 0; i < idle.length - IDLE_MODELS; i++) cache.delete(idle[i]!);
 }
+/** Eine Modelldatei wurde ausgetauscht: Gerechnete Modelle gelten nicht mehr. Wer eines trägt, behält es, bis er neu entsteht. */
+export function forgetFigures(): void { for (const m of cache.values()) m.loose = true; cache.clear(); building.clear(); }
 /** So viele Figuren anderer Karten bleiben gerechnet, im Mittel 1,7 MB je Stück: reicht für alle fünf Gebiete. Ohne Grenze wüchse der Vorrat mit jeder neuen Etappe, zuletzt auf fast 300 MB. Wer fehlt, entsteht neu, wie beim ersten Mal. */ const IDLE_MODELS = 72;
 /** Aufwand je Stufe; genau 1 heißt Menüvorschau: volles Netz ohne Vereinfachung. Über 0,85 zeichnet Sculpt auch die Nahstufe (Nieten, Nähte, Lider). */
 const detailFor = (q: QualitySettings, hero: boolean) => (hero ? (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95) : q.tier === 'low' ? 0.5 : q.tier === 'medium' ? 0.65 : 0.9);
