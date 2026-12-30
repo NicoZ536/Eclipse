@@ -1,3 +1,4 @@
+import { isOwnFlag, ownKey } from '../meta/own';
 import type { Actor, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
 import { morningBrief } from './morning';
 import type { Seen, World } from '../sim/World';
@@ -26,7 +27,7 @@ export class HostLink {
   /** hat seit der Verbindung noch keinen vollständigen Stand erhalten */ fresh = true;
   /** neuester Schnappschuss, den der Spieler bestätigt hat, und der neueste gesendete */ private seen = 0; private sent = 0; /** ausgelassene Schnappschüsse */ skipped = 0;
   /** zuletzt gesendeter Abschluss, leer = noch keiner */ private lastEnd = ''; private lastFinds = '';
-  /** Geschichts-Flags des Spielers aus dieser Welt: Die Simulation meldet jedes nur einmal, hier überstehen sie Trennungen. */ private stories: string[] = [];
+  /** Geschichts-Flags des Spielers aus dieser Welt: Die Simulation meldet jedes nur einmal, hier überstehen sie Trennungen. */ private told = 0; private stories: string[] = [];
   /** geschlossene Dialoge; ihre Meldung kann mit der Verbindung verloren gehen, die Oberfläche bliebe dann gesperrt */ private closed = new Set<string>();
   private inWorld = false; /** hat die Welt schon einmal betreten */ private arrived = false;
   /** Der Spieler hat die Welt betreten; bis dahin ist seine Figur geschützt */ get entered() { return this.inWorld; }
@@ -86,7 +87,7 @@ export class HostLink {
     const id = this.player.id;
     for (const x of e) {
       if (!personal(x) || x.playerId !== id) continue;
-      if (x.type === 'story') { if (!this.stories.includes(x.flag)) this.stories.push(x.flag); } else if (x.type === 'dialogClose') this.closed.add(x.id); else if (x.type === 'dialog') this.closed.delete(x.dialog.id);
+      if (x.type === 'story') { /* Von einem gemerkten Wert zählt nur der letzte */ if (isOwnFlag(x.flag)) this.stories = this.stories.filter((f) => !isOwnFlag(f) || ownKey(f) !== ownKey(x.flag)); if (!this.stories.includes(x.flag)) { this.stories.push(x.flag); this.told++; } } else if (x.type === 'dialogClose') this.closed.add(x.id); else if (x.type === 'dialog') this.closed.delete(x.dialog.id);
       if (this.connected) this.ev.push(x);
     }
   }
@@ -102,7 +103,7 @@ export class HostLink {
   }
   /** Sendet den Abschluss bei Änderung. `full` vergleicht alles, sonst zählen nur Funde (Schadenszahlen ändern sich laufend). */
   private sendEnd(full: boolean) {
-    const l = this.world.lootOf(this.player.id), finds = JSON.stringify([l.xp, l.resources, l.items.length, this.stories.length]); if (!full && finds === this.lastFinds) return;
+    const l = this.world.lootOf(this.player.id), finds = JSON.stringify([l.xp, l.resources, l.items.length, this.told]); if (!full && finds === this.lastFinds) return;
     const m = this.summary()!, { tick, ...rest } = m, j = JSON.stringify(rest); this.lastFinds = finds; if (j !== this.lastEnd) { this.lastEnd = j; this.transport?.sendReliable(JSON.stringify(m)); }
   }
   /** Der Platz ist endgültig frei: Figur entfernen. */

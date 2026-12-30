@@ -81,3 +81,5 @@ export function resolveSpot(w: World, script: Script, made: Made, by: Ref, text:
   if (text === 'start') return { ...w.map.spawn, r: 2 }; if (text === 'arena') return w.map.arena; if (text === 'goal') return w.state.run.goal && { ...w.state.run.goal, r: 2 };
   const r = resolve(w, script, made, by, text, me)[0]; return r ? spotOfRef(w, r) : null;
 }
+/** Kennung des eigenen Bausteins, zu dem ein Exemplar gehört */
+export const typeName = (w: World, r: Ref): string | undefined => { const i = instanceOf(w, r), o = i && scriptOf(i.key, i.st)?.owner; return o && 'id' in o ? o.id : undefined; };
