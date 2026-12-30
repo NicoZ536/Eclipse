@@ -8,6 +8,9 @@ export interface ViewPointer { x: number; y: number; button: number; buttons: nu
 export interface ViewTool { down(p: ViewPointer): boolean; move?(p: ViewPointer, dragging: boolean): void; up?(p: ViewPointer): void; cancel?(): void; cursor?: string }
 export interface Hit { ref: string; /** Abstand vom Auge */ distance: number }
 
+interface Point { x: number; y: number; z: number }
+/** Unter diesem Anteil ihrer Länge gilt eine Achse als schräg */ const FLAT = 0.66;
+/** So kurz im Bild lässt sich eine Achse nicht mehr sinnvoll greifen */ export const STUB = 0.12;
 const UP = new THREE.Vector3(0, 1, 0), LIMIT = Math.PI / 2 - 0.02;
 
 /** Freie Kamera, Zeichenebene über dem Bild und Auswahl per Klick. Bindet sich an die Kamera des Spiels, ohne deren Verhalten zu ändern. */
@@ -60,5 +63,11 @@ export class View {
   project(x: number, y: number, z: number): { x: number; y: number; visible: boolean } { const { w, h } = this.size, v = this.v.set(x, y, z).project(this.camera); return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, visible: v.z < 1 }; }
   /** Meter je Bildpunkt an dieser Stelle: So bleiben Anfasser immer gleich groß. */
   scaleAt(x: number, y: number, z: number) { return (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * this.camera.position.distanceTo(this.v.set(x, y, z))) / this.size.h; }
+  /** Richtung einer Achse im Bild: Bildpunkte je Meter, dazu ihr Anteil an der vollen Länge (0 = zeigt genau aufs Auge) */
+  slope(at: Point, dir: Point): { x: number; y: number; share: number } { const m = this.scaleAt(at.x, at.y, at.z), h = m * 40, a = this.project(at.x, at.y, at.z), b = this.project(at.x + dir.x * h, at.y + dir.y * h, at.z + dir.z * h), x = (b.x - a.x) / h, y = (b.y - a.y) / h; return { x, y, share: Math.hypot(x, y) * m }; }
+  /** Weg auf einer Achse (m) zu einem Weg der Maus. Schräg stehende Achsen folgen höchstens anderthalbmal so weit wie die Maus: Genau gerechnet schösse das Teil davon, je mehr die Achse zum Auge zeigt. */
+  along(at: Point, dir: Point, dx: number, dy: number): number { const s = this.slope(at, dir), l = Math.hypot(s.x, s.y); if (l < 1e-6) return 0; return ((dx * s.x + dy * s.y) / l / l) * Math.min(1, s.share / FLAT); }
+  /** Kürzt einen Weg auf einer Ebene auf höchstens das Zweieinhalbfache des Mauswegs (flacher Blick über den Boden) */
+  hold<T extends Point>(at: Point, by: T, dx: number, dy: number): T { const far = Math.hypot(by.x, by.y, by.z), most = Math.hypot(dx, dy) * this.scaleAt(at.x, at.y, at.z) * 2.5; if (far > most && far > 0) { const k = most / far; by.x *= k; by.y *= k; by.z *= k; } return by; }
   pick(x: number, y: number): Hit | null { const ray = this.rayAt(x, y).clone(); let best: Hit | null = null; for (const p of this.pickers) { const h = p(ray, x, y); if (h && (!best || h.distance < best.distance)) best = h; } return best; }
 }
