@@ -180,6 +180,7 @@ Kuschel und Gizmo: Tod, Treffer, Ausblenden, Umfärben, Schrumpfen und Austausch
 | Zeitleiste | Namen und Spuren verrutschten; Gummiband griff Gesperrtes; Leertaste auf Knöpfen spielte ab | `ui/timeline.ts`, `ui/timemath.ts` |
 | Klang | laufende Dauerklänge übernahmen Lautstärke und Schleife erst beim nächsten Start | `src/pack/view/sound/engine.ts` |
 | Zwischen den Fenstern | Klänge, Requisiten, Figuren und Bilder ließen sich nicht in Film, Bewegung, Material und Oberfläche ziehen | `modules/assets/picture.ts`, Fenster der Ziele |
+| Dateien, Szene | hineingezogene Requisiten und Gegner verschwanden mit dem nächsten Neustart der Szene; schnelles Strg+Z nach dem Ablegen griff ins Leere | `modules/assets/place.ts` |
 | Material | Fell von Kuschel und Gizmo ließ sich umfärben und tauschen | `src/pack/shape/materials.ts` |
 | Projekt | wer gleich nach dem Start etwas anlegte, verlor es, wenn das letzte Projekt spät nachkam | `core/project.ts`, `modules/settings/index.ts` |
 | Film, Animation | bei 1366 × 768 lagen die Eigenschaften über der Zeitleiste; jetzt eine schließbare Spalte daneben | `ui/sidecolumn.ts`, beide Fenster |
@@ -198,8 +199,8 @@ Kuschel und Gizmo: Tod, Treffer, Ausblenden, Umfärben, Schrumpfen und Austausch
 
 ## Prüfstand
 
-- `npx tsc --noEmit` ohne Fehler; `tests/editor.*` und `tests/pack.*`: 527 grün; `tests/audio.*` und `tests/film*`: 626 grün; `npm run build` läuft durch.
-- Alle Teile von A, G, K und O grün. Nach dem letzten Einziehen des gemeinsamen Zweigs wiederholt: A `runde film animation`, G `probe start ziehen werte`, K `schleife schmal ziehen`, O `ui material`.
+- `npx tsc --noEmit` ohne Fehler; `tests/editor.*` und `tests/pack.*`: 542 grün; `tests/audio.*` und `tests/film*`: 627 grün; `npm run build` läuft durch.
+- Alle Teile von A, G, K und O grün, A zusätzlich vollständig bei 1366 × 768. Nach dem letzten Einziehen des gemeinsamen Zweigs wiederholt: A `film runde`, G `platz werte`, K `ziehen schleife`, O `ui material`.
 - `node e2e/editor-klang-assets-bau.mjs`: Schrift, Bild, Klang und GLB im fertigen Bau hinter dem örtlichen Dienst, ohne Verstoß gegen die Inhaltsrichtlinie.
 
 ## Ergebnis

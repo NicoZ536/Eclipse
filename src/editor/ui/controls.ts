@@ -47,11 +47,20 @@ export function jsonView(get: () => unknown, set?: (path: (string | number)[], v
     const key = path.join('/'), deep = typeof v === 'object' && v !== null, many = deep ? Object.keys(v).length : 0, head = h('div.ed-json-row', deep ? h('button.ed-tw', { type: 'button', 'aria-expanded': String(open.has(key)), 'aria-label': `${k} auf- oder zuklappen`, 'data-path': key, onclick: () => { if (!open.delete(key)) open.add(key); refresh(); } }, icon(open.has(key) ? 'down' : 'right')) : h('i'), h('span.k', k), deep ? h('small', Array.isArray(v) ? `[${many}]` : `{${many}}`) : leaf(v, path));
     return h('div', head, deep && open.has(key) ? h('div.ed-json-kids', ...Object.entries(v).slice(0, 500).map(([n, x]) => row(n, x, [...path, Array.isArray(v) ? Number(n) : n])), many > 500 ? h('small', `… ${many - 500} weitere`) : null) : null);
   };
-  const leaf = (v: unknown, path: (string | number)[]): HTMLElement => { if (!set) return h('span.v', JSON.stringify(v) ?? 'undefined'); if (typeof v === 'boolean') { const c = h<HTMLInputElement>('input', { type: 'checkbox' }); c.checked = v; c.onchange = () => set(path, c.checked); return c; } const i = h<HTMLInputElement>('input.ed-in', { type: 'text', 'aria-label': path.join('.') }); i.value = typeof v === 'string' ? v : JSON.stringify(v) ?? ''; i.onchange = () => { if (typeof v === 'number') { const n = calc(i.value); if (n === null) { i.value = String(v); return; } set(path, n); } else if (typeof v === 'string') set(path, i.value); else { try { set(path, JSON.parse(i.value)); } catch { set(path, i.value); } } }; return i; };
-  /** Nur was zu sehen ist: Zählt im zugeklappten Ast etwas hoch (Spielzeit), bleibt der Baum stehen. */
-  const seen = (v: unknown, key = ''): unknown => { if (typeof v !== 'object' || v === null) return v === undefined ? 'undefined' : v; const l = Object.entries(v); return open.has(key) ? [Array.isArray(v), l.length, l.slice(0, 500).map(([n, x]) => [n, seen(x, key ? `${key}/${n}` : n)])] : [Array.isArray(v), l.length]; };
+  /** Die sichtbaren Werte: Ändert sich nur einer davon, wird er an Ort und Stelle ersetzt und der Baum bleibt stehen. */
+  const leaves = new Map<string, (v: unknown) => void>();
+  const leaf = (first: unknown, path: (string | number)[]): HTMLElement => {
+    let v = first; const show = (put: () => void) => { put(); leaves.set(path.join('/'), (x) => { if (Object.is(x, v)) return; v = x; put(); }); };
+    if (!set) { const e = h('span.v'); show(() => { e.textContent = JSON.stringify(v) ?? 'undefined'; }); return e; }
+    if (typeof v === 'boolean') { const c = h<HTMLInputElement>('input', { type: 'checkbox' }); show(() => { c.checked = v as boolean; }); c.onchange = () => set(path, c.checked); return c; }
+    const i = h<HTMLInputElement>('input.ed-in', { type: 'text', 'aria-label': path.join('.') }); show(() => { /* wer hier tippt, behält seine Eingabe */ if (document.activeElement !== i) i.value = typeof v === 'string' ? v : JSON.stringify(v) ?? ''; });
+    i.onchange = () => { if (typeof v === 'number') { const n = calc(i.value); if (n === null) { i.value = String(v); return; } set(path, n); } else if (typeof v === 'string') set(path, i.value); else { try { set(path, JSON.parse(i.value)); } catch { set(path, i.value); } } }; return i;
+  };
+  /** Gestalt des sichtbaren Teils ohne die Werte; sie kommen einzeln in `values`. Was zugeklappt ist, zählt nur mit seiner Länge. */
+  const seen = (v: unknown, key: string, values: Map<string, unknown>): unknown => { if (typeof v !== 'object' || v === null) { values.set(key, v); return v === null ? 'null' : typeof v; } const l = Object.entries(v); return open.has(key) ? [Array.isArray(v), l.length, l.slice(0, 500).map(([n, x]) => [n, seen(x, key ? `${key}/${n}` : n, values)])] : [Array.isArray(v), l.length]; };
   const refresh = () => whenFree(box, () => {
-    const v = get(), key = JSON.stringify(seen(v)), at = box.contains(document.activeElement) ? document.activeElement as HTMLElement : null; if (key === drawn || at?.matches('input[type=text]')) return; drawn = key; clear(box, row('Wert', v, []));
+    const v = get(), values = new Map<string, unknown>(), key = JSON.stringify(seen(v, '', values)), at = box.contains(document.activeElement) ? document.activeElement as HTMLElement : null; if (key === drawn) { for (const [k, x] of values) leaves.get(k)?.(x); return; }
+    if (at?.matches('input[type=text]')) return; drawn = key; leaves.clear(); clear(box, row('Wert', v, []));
     if (at?.dataset.path !== undefined) [...box.querySelectorAll<HTMLElement>('[data-path]')].find((b) => b.dataset.path === at.dataset.path)?.focus({ preventScroll: true });
   }); refresh(); return { el: box, refresh };
 }
