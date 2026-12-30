@@ -54,8 +54,22 @@ export function buildQuays(b: BorderKit, lines: Contour[]): (x: number, z: numbe
 }
 /** Abstand jeder Zelle zur nächsten passenden (höchstens 60); trägt auf Wunsch deren Bodenart weiter */
 export function reachOf(w: number, h: number, from: (i: number) => boolean, carry?: Uint8Array): Float32Array {
-  const n = w * h, d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = from(i) ? 0 : 60; const rel = (i: number, x: number, z: number, c: number) => { if (x < 0 || z < 0 || x >= w || z >= h) return; const j = z * w + x; if (d[j]! + c < d[i]!) { d[i] = d[j]! + c; if (carry) carry[i] = carry[j]!; } };
-  for (const s of [1, -1]) for (let k = 0; k < n; k++) { const i = s > 0 ? k : n - 1 - k, x = i % w, z = (i / w) | 0; rel(i, x - s, z, 1); rel(i, x, z - s, 1); rel(i, x - s, z - s, 1.414); rel(i, x + s, z - s, 1.414); } return d;
+  const n = w * h, d = new Float32Array(n), f = Math.fround; for (let i = 0; i < n; i++) d[i] = from(i) ? 0 : 60;
+  // Einmal vorwärts, einmal rückwärts, je Zelle Nachbarn derselben Zeile, dann der vorigen; `at` merkt sich, von wem der Wert kommt
+  for (const s of [1, -1]) for (let zi = 0; zi < h; zi++) {
+    const z = s > 0 ? zi : h - 1 - zi, up = zi > 0, row = z * w;
+    for (let xi = 0; xi < w; xi++) {
+      const x = s > 0 ? xi : w - 1 - xi, i = row + x, was = d[i]!, j = i - s * w; let v = was, at = -1, c: number; if (!was) continue;
+      if (xi > 0 && (c = d[i - s]! + 1) < v) { v = f(c); at = i - s; }
+      if (up) {
+        if ((c = d[j]! + 1) < v) { v = f(c); at = j; }
+        if (xi > 0 && (c = d[j - s]! + 1.414) < v) { v = f(c); at = j - s; }
+        if (xi < w - 1 && (c = d[j + s]! + 1.414) < v) { v = f(c); at = j + s; }
+      }
+      if (at >= 0) { d[i] = v; if (carry) carry[i] = carry[at]!; }
+    }
+  }
+  return d;
 }
 /** zweimal über die Nachbarn gemittelt */
 export function soften(sd: Float32Array, w: number, h: number): Float32Array { for (let p = 0; p < 2; p++) { const o = sd.slice(); for (let z = 1; z < h - 1; z++) for (let x = 1; x < w - 1; x++) { const i = z * w + x; o[i] = (sd[i]! * 4 + (sd[i - 1]! + sd[i + 1]! + sd[i - w]! + sd[i + w]!) * 2 + sd[i - w - 1]! + sd[i - w + 1]! + sd[i + w - 1]! + sd[i + w + 1]!) / 16; } sd = o; } return sd; }

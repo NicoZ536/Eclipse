@@ -37,13 +37,17 @@ function unevenness(m: LevelMap): Float32Array | null {
   }
   return out;
 }
+/** Abstand je Zahl von Zellen quer und längs, einmal gerechnet: `Math.hypot` kostete die Hälfte des Aufbaus. −1 = noch nicht gebraucht */ const SPAN = 128, steps = new Float64Array(SPAN * SPAN).fill(-1);
 export const buildField = (m: LevelMap): Field => finishSteps(fieldSteps(m));
 export function* fieldSteps(m: LevelMap): Steps<Field> {
   const { w, h } = m, n = w * h, dry = m.regionId === 'lightsands', under = m.regionId === 'frostcrown' ? SNOWED : dry ? SANDED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
   const dist = (inside: (i: number) => boolean) => {
     const d = new Float32Array(n).fill(1e6), src = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (inside(i)) { d[i] = 0; src[i] = i; }
-    const rel = (i: number, x: number, z: number, dx: number, dz: number) => { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) return; const s = src[Z * w + X]!; if (s < 0) return; const e = Math.hypot((s % w) - x, ((s / w) | 0) - z); if (e < d[i]!) { d[i] = e; src[i] = s; } };
+    const rel = (i: number, x: number, z: number, dx: number, dz: number) => {
+      const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) return; const s = src[Z * w + X]!; if (s < 0 || s === src[i]) return;
+      const sz = (s / w) | 0, a = Math.abs(s - sz * w - x), b = Math.abs(sz - z), k = a * SPAN + b; let e: number; if (a < SPAN && b < SPAN) { e = steps[k]!; if (e < 0) steps[k] = e = Math.hypot(a, b); } else e = Math.hypot(a, b); if (e < d[i]!) { d[i] = e; src[i] = s; }
+    };
     for (let z = 0; z < h; z++) { for (let x = 0; x < w; x++) { const i = z * w + x; rel(i, x, z, -1, 0); rel(i, x, z, 0, -1); rel(i, x, z, -1, -1); rel(i, x, z, 1, -1); } for (let x = w - 1; x >= 0; x--) rel(z * w + x, x, z, 1, 0); }
     for (let z = h - 1; z >= 0; z--) { for (let x = w - 1; x >= 0; x--) { const i = z * w + x; rel(i, x, z, 1, 0); rel(i, x, z, 0, 1); rel(i, x, z, 1, 1); rel(i, x, z, -1, 1); } for (let x = 0; x < w; x++) rel(z * w + x, x, z, -1, 0); }
     return { d, src };

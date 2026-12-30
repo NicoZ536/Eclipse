@@ -111,9 +111,14 @@ export function shoreOf(c: EnvCtx, fill: number = SOLID.water, /** Zellen, die b
   const f = c.field; let memo = shores.get(f); if (!memo) shores.set(f, (memo = new Map())); const slot = tide ? fill + 100 : fill, had = memo.get(slot); if (had !== undefined) return had; const { w, h, near } = f, n = w * h, solid = c.map.solid, wet = new Uint8Array(n), q: number[] = [], steps = new Uint8Array(n), limit = c.theme.id === 'sanctum' && fill === SOLID.water ? 60 : 4, never = fill === SOLID.water ? SOLID.lava : SOLID.water, D4 = [1, 0, -1, 0, 0, 1, 0, -1];
   for (let i = 0; i < n; i++) if ((solid[i] && near[i] === fill) || tide?.[i]) { wet[i] = 1; q.push(i); } if (!q.length) { memo.set(slot, null); return null; }
   for (let k = 0; k < q.length; k++) { const i = q[k]!, x = i % w, z = (i / w) | 0; if (steps[i]! >= limit) continue; for (let d = 0; d < 8; d += 2) { const X = x + D4[d]!, Z = z + D4[d + 1]!, j = Z * w + X; if (X < 0 || Z < 0 || X >= w || Z >= h || wet[j] || !solid[j] || near[j] === SOLID.void || near[j] === never || f.heightAt(X + 0.5, Z + 0.5) > WATER_Y - 0.04) continue; wet[j] = 1; steps[j] = steps[i]! + 1; q.push(j); } }
-  const chamfer = (v: number) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = wet[i] === v ? 60 : 0; const g = (x: number, z: number, d: number) => (x < 0 || z < 0 || x >= w || z >= h ? 60 : o[z * w + x]! + d), S = Math.SQRT2;
-    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; o[i] = Math.min(o[i]!, g(x - 1, z, 1), g(x, z - 1, 1), g(x - 1, z - 1, S), g(x + 1, z - 1, S)); }
-    for (let z = h - 1; z >= 0; z--) for (let x = w - 1; x >= 0; x--) { const i = z * w + x; o[i] = Math.min(o[i]!, g(x + 1, z, 1), g(x, z + 1, 1), g(x + 1, z + 1, S), g(x - 1, z + 1, S)); } return o; };
+  const chamfer = (v: number) => {
+    const o = new Float32Array(n), S = Math.SQRT2; for (let i = 0; i < n; i++) o[i] = wet[i] === v ? 60 : 0;
+    for (const s of [1, -1]) for (let zi = 0; zi < h; zi++) { const row = (s > 0 ? zi : h - 1 - zi) * w; for (let xi = 0; xi < w; xi++) {
+      const i = row + (s > 0 ? xi : w - 1 - xi), j = i - s * w; let c = o[i]!; if (!c) continue; const left = xi > 0, right = xi < w - 1, e = left ? o[i - s]! + 1 : 60; if (e < c) c = e;
+      if (zi > 0) { const u = o[j]! + 1, l = left ? o[j - s]! + S : 60, r = right ? o[j + s]! + S : 60; if (u < c) c = u; if (l < c) c = l; if (r < c) c = r; } o[i] = c;
+    } }
+    return o;
+  };
   const a = chamfer(1), b = chamfer(0); let sd = new Float32Array(n); for (let i = 0; i < n; i++) sd[i] = wet[i] ? a[i]! - 0.5 : 0.5 - b[i]!;
   for (let p = 0; p < 2; p++) { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, m = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += sd[Z * w + X]! * k; m += k; } o[z * w + x] = s / m; } sd = o; }
   // Zwei Felder breite Kanäle glättet das fast weg: Ihre Mitte bleibt Wasser, sonst stünde dort nackter Grund mit ein paar Lachen
