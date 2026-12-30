@@ -10,7 +10,7 @@ Auftrag: die bekannten Restmängel an Figuren im vergrößerten Bild nachweisen,
 
 | Punkt | Ursache | Lösung | Beleg | offen |
 |---|---|---|---|---|
-| alle: heller Spalt beim Lidschlag | Die Winkel des Lids lagen vor der Haut, der Rand schloss nicht bis zum Unterlid | `closeLids` schmiegt die Winkel an die Haut und zieht den Rand tiefer; 53 Spiel- und 29 Nahdateien (`nachbessern.mjs --lider`) | halb und ganz geschlossen aus drei Winkeln; `figures.blick` grün | – |
+| alle: heller Spalt beim Lidschlag | Die Winkel des Lids lagen vor der Haut, der Rand schloss nicht bis zum Unterlid | `closeLids` schmiegt die Winkel an die Haut und zieht den Rand tiefer; 53 Spiel- und 29 Nahdateien (`nachbessern.mjs --lider`); Haut und Lidweg siehe unten | halb und ganz geschlossen aus drei Winkeln; `figures.blick` grün | – |
 | c_arcanist, Brauenende | rötliches Endstück, Braue stand über der Schläfe vor | Braue läuft flach und in gleicher Farbe aus (`fade`, `lift` in `fineface.ts`) | Bogen | – |
 | npc_albrecht, Pünktchen | gelbliche Tränensäcke, Knick auf der Wange, verwischte Mundpunkte | Farbinseln umgefärbt, Wange geglättet, Mund neu an die Kieferknochen gebunden | Bogen | – |
 | npc_woodcutter2, Fleck | ungleiche Punktierung einzelner Dreiecke | `dotted`: benachbarte Flächen gleicher Farbe erhalten dieselbe Punktierung | Bogen | – |
@@ -20,6 +20,22 @@ Auftrag: die bekannten Restmängel an Figuren im vergrößerten Bild nachweisen,
 | chain_master, heller Bartfleck | – | keine Änderung | Die Figur hat eine leere Kapuze, weder Gesicht noch Bart. Aus keinem Blickwinkel ein heller Fleck | gegenstandslos |
 | Kettenmarschall, linke Braue | Braue durch Farbinsel zerteilt | Insel umgefärbt, Braue geschlossen | Bogen | – |
 | mill_warden, grünlicher Fleck | grüne Dreiecke der Mütze im Schnurrbart | umgefärbt | Bogen | – |
+
+### Lider im zweiten Durchgang
+
+Der erste Durchgang schloss nur den Spalt. Vergrößert blieben geschlossene und halb geschlossene Lider fremde Plättchen im Gesicht (Hinweis der Leitung zu Corvin, Bootshausgast und Schäfergast; betroffen waren alle rund 55 gezeichneten Gesichter).
+
+| Punkt | Ursache | Lösung | offen |
+|---|---|---|---|
+| lange senkrechte Striche statt Punktierung | Das offene Lid ist auf wenige Millimeter gefaltet; beim Schließen dehnte sich die Punktierung mit. Außerdem gehörte sein Strichfeld oft zu einer fremden Achse (Hutkrempe) | `src/render/imported/lids.ts`: Die Strichlage rechnet dort, wo das Lid geschlossen liegt, in derselben Dichte wie die Wange. Ist die Haut gestrichelt, laufen ihre Striche weiter | – |
+| Lid heller, rötlicher oder ohne Schatten | eigener Farbton und Richtung des gefalteten Streifens | Farbe, Richtung und Helligkeit kommen aus der Haut rund ums Auge | – |
+| orange Lider bei vier Gästen (bath, chainforge, kiln, lodge) | Der Bauplan tönte die Haut, die Lider aber nicht | `livevisage.ts` nimmt denselben Hautton wie der Schädel | – |
+| Lid steht im Profil vor dem Gesicht (Corvin bis 1 cm) | gerader Lidweg, der halb offen vor der Iris bleiben muss | `lidweg.mjs` rechnet je Figur Vorschub und Rücksinken (`lidWay` im Dateikopf); Falte und Augenfassung sinken in die Haut | bei Berta liegt das ganze Auge etwas vor der Höhle, im reinen Profil sichtbar |
+| dunkler Fleck in Lidmitte (Swantje, Talla, Maera) | Schatten aus der gefalteten Lage | Lid im Bauplan heller gerechnet | – |
+| Schäfergast und Corvin: Lippen vor dem Bart | ebene Mundfläche über gewölbtem Bart | `inset`: Mitte des Munds 8 bzw. 6 mm eingelassen, der Bart darunter weicht | im reinen Profil steht die Lippe des Schäfers noch einen Hauch vor |
+| Berta: Gesicht halb gestrichelt, halb punktiert | gemischte Flächen gleicher Farbe | `dotted` | – |
+
+Beleg: alle 68 Köpfe mit beweglichen Lidern halb und ganz geschlossen aus drei Winkeln (−0,9 / 0 / 0,9), Corvin, Berta, Gunnar und Schäfergast zusätzlich im Profil. `figures.blick` unverändert grün; neu ist `tests/modelle.lider.test.ts`. npc_veyra ist unverändert.
 
 Nebenfund: Der Schritt `entspannen` hatte bei rund 30 Figuren die Knochenanteile gezeichneter Münder verwischt. Die Züge sind neu gebunden (`rebindFace`), das Werkzeug lässt sie jetzt in Ruhe.
 
@@ -70,7 +86,8 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 
 ## Neue Angaben der Werkzeuge
 
-- `nachbessern.mjs`: `--lider`, dazu die Felder `dotted`, `bite`/`corner`, `thin`, `shift`, `berth`, `root`/`span`, `grip`, `stray`, `footing` (jeweils am Werkzeug beschrieben).
+- `nachbessern.mjs`: `--lider`, dazu die Felder `dotted`, `bite`/`corner`, `thin`, `shift`, `berth`, `root`/`span`, `grip`, `inset`, `stray`, `footing` (jeweils am Werkzeug beschrieben).
+- `lidweg.mjs [name …] [--messen]`: Lidweg gezeichneter Gesichter; nach jedem neuen Zeichnen der Augen und nach `rueckseiten.mjs` aufrufen.
 - `stege.mjs [name …] [--messen]`: trennt Stege. Ausgenommen (`KEEP` in `steg.ts`): lodge_warden, belfry_warden, npc_veyra; zerlegte Figuren überspringt das Werkzeug. In Spieldateien trennt es nur Arme vom Leib, weil die groben Stufen dort selbst der Körper sind; in Nahdateien auch Beine, Rock und Haar. Einzeln auf Spieldateien angewandt, braucht es danach `rueckseiten.mjs`.
 - `figures.html`: `focus=augen` und `ort=x,y,z` für Nahaufnahmen.
 
@@ -84,6 +101,6 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 ## Prüfungen
 
 - `npx tsc --noEmit`: ohne Fehler.
-- `npx vitest run tests/figures tests/modelle tests/bosses tests/laden`: 4195 Fälle, 4194 bestanden. Der eine rote (belfry_warden, Loch am Rücken durch das Trennen der Stege) ist behoben; alle Fälle dieser Figur sind danach erneut gelaufen: grün. Kein Test und kein Grenzwert geändert; neu ist `modelle.stege.test.ts`.
-- Bildnisse der Stationen für 32 sichtbar geänderte Figuren neu gezeichnet und verglichen, ohne npc_veyra.
+- `npx vitest run tests/figures tests/modelle tests/bosses tests/laden` auf dem Endstand: 4197 von 4197 Fällen bestanden. Kein bestehender Test und kein Grenzwert geändert; neu sind `modelle.stege.test.ts` und `modelle.lider.test.ts`.
+- Bildnisse der Stationen für alle sichtbar geänderten Figuren neu gezeichnet und angesehen, ohne npc_veyra.
 - Nicht geprüft: Figuren in laufender Spielszene (nur auf dem Prüfstand `figures.html`).
