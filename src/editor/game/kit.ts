@@ -9,6 +9,8 @@ import type { ProfileSave } from '../../contracts/meta';
 import type { World } from '../../sim/World';
 import type * as registry from '../../sim/registry';
 import type { Renderer } from '../../render/Renderer';
+import type { Pack } from '../../pack/pack';
+import type { ViewHost } from '../../pack/section';
 import type { Catalog } from './catalog';
 import type { Clock } from './clock';
 import type { Gate } from './gate';
@@ -40,6 +42,7 @@ export interface Kit {
   /** Spielteil eines Moduls (`src/editor/modules/<id>/game.ts`) */ part<T>(id: string): T;
   on<K extends keyof KitEvents>(type: K, fn: (e: KitEvents[K]) => void): () => void;
   emit<K extends keyof KitEvents>(type: K, e: KitEvents[K]): void;
+  /** Abschnitte des Projekts, angewandt auf das laufende Spiel (`src/pack`); der Editor hält sie von selbst auf dem Stand */ readonly pack: Pack<ViewHost>;
   /** Eingriffe in jede neue Karte, der Reihe nach, bevor die Welt daraus entsteht */ readonly mapEdits: Map<string, (map: LevelMap, spec: MapSpec) => void>;
   /** Ersetzt oder verändert die Eingabe des Spielers (Wiedergabe, Prüfläufe); null = unverändert */ inputFilter: ((input: PlayerInput) => PlayerInput) | null;
   /** Gebiete, Aufträge, Klassen, Gegner */ readonly catalog: Catalog; /** Name eines Bewohners */ folk(id: string): string | undefined; /** Die laufende Szene, so dass `start` sie genau wiederholt */ where(): Start;

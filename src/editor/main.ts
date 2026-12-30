@@ -56,6 +56,8 @@ async function start() {
   logs.on((l) => { last.textContent = l ? l.text : ''; last.className = l?.level ?? ''; });
   clear(root, bar, toolbar, dock.el, status); drawTools(); layouts.start(); keys.attach(window); game.bus.on('mode', drawTools);
 
+  // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
+  const send = (id: string) => game.kit?.pack.set(id, project.raw<object>(id)); project.bus.on('section', (e) => send(e.id)); game.bus.on('ready', () => { for (const id of project.ids) send(id); });
   game.on('fault', (f) => logs.add('error', f.message, 'Spiel', f.stack));
   addEventListener('beforeunload', (e) => { if (project.dirty) e.preventDefault(); });
   // Sicherung auf diesem Rechner, damit ein Absturz höchstens ein paar Sekunden kostet

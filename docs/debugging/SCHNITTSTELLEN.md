@@ -1,0 +1,78 @@
+# Debugging-Modus: Schnittstellen für Module
+
+Vorlagen: `src/editor/modules/entities` (Objektquelle mit Spielteil), `src/editor/modules/hierarchy` (Fenster mit Befehlen und Menü).
+
+## Ein Modul
+
+```
+src/editor/modules/<id>/index.ts   Oberfläche, Standardexport: EditorModule   (wird von selbst gefunden)
+src/editor/modules/<id>/game.ts    Spielteil, Standardexport: (kit) => Teil   (wird von selbst gefunden, darf fehlen)
+src/editor/modules/<id>/*.ts       weitere Dateien; innen laufende heißen game/… oder game.ts
+src/pack/shape/<abschnitt>.ts      Form eines Projektabschnitts, Export `shape` (reine Daten, keine Einfuhr aus dem Spiel)
+src/pack/sim|view/<abschnitt>.ts   Anwendung, Standardexport: Applier; sim = Spielregeln (auch im Server), view = Bild, Klang, Oberfläche
+tests/editor.<id>.test.ts          Tests der reinen Logik; tests/pack.<abschnitt>.test.ts
+```
+
+```ts
+import type { EditorModule } from '../../core/module';
+export default { id: 'physics', title: 'Physik', setup(ctx) {
+  const part = () => ctx.game.need().part<PhysicsPart>('physics');
+  return {
+    panels: [{ id: 'physics', title: 'Physik', icon: 'physics', group: 'logic', home: 'right', mount(host, view) { /* … */ } }],
+    commands: [{ id: 'physics.toggleColliders', title: 'Kollisionsformen zeigen', group: 'Physik', key: 'Shift+C', run: () => part().toggle() }],
+  };
+} } satisfies EditorModule;
+```
+
+`setup` läuft, bevor das Spiel geladen ist: dort nichts am `kit` anfassen, sondern in Befehlen, in `mount` oder auf `ctx.game.on(...)`. Nach `ctx.game.bus` „gone“ und „ready“ ist das `Kit` ein neues Objekt; nichts daraus über ein Neuladen hinweg merken.
+
+## `Ctx`: was der Editor bietet
+
+| Feld | Wozu |
+|---|---|
+| `game` | `kit` (oder null), `need()`, `needWorld()`, `on(ereignis, fn)` überlebt das Neuladen, `mode` play/edit, `start(...)` |
+| `scene` | Verzeichnis aller Objekte. `add(NodeSource)` meldet eine Quelle an, `extend(quelle, felder)` ergänzt fremde Objekte im Inspektor, `changed(ref?)` meldet Änderungen |
+| `selection` | gemeinsame Auswahl; `ref` ist `<quelle>:<kennung>` |
+| `history` | ein Verlauf für alles. `do(step)` führt aus und merkt, `record(step)` merkt nur, `batch(label, fn)` fasst zusammen |
+| `project` | `section(shape)` liefert den eigenen Abschnitt: `data` lesen, `edit(label, draft => …, merge?)` ändern (Verlauf und Vorschau folgen von selbst), `watch(fn)` |
+| `docs` | Ablage auf Server und Rechner: `list/read/save/remove/revisions`, Arten in `src/contracts/dev.ts` |
+| `commands` | Befehlsregister. Alles Wichtige ist ein Befehl: So steht es in Menü, Suche, Tastenkürzeln und Konsole zugleich |
+| `dock`, `dialogs`, `menu`, `tool`, `keys`, `log`, `logs`, `viewport` | Fenster, Rückfragen, Menüleiste, Werkzeugleiste, Kürzel, Meldungen, Bild |
+
+Bedienelemente nie neu erfinden: `ui/controls.ts` (Zahl mit Ziehen und Rechnen, Farbe, Vektor, Auswahl, Tags, JSON), `ui/fieldlist.ts` (Felder aus `core/fields.ts` samt Verlauf), `ui/tree.ts`, `ui/menu.ts`, `ui/dialogs.ts`, `ui/dom.ts`, `ui/icons.ts`, Klassen aus `editor.css`. Neue gemeinsame Bausteine: `ui/timeline.ts` (Zeitleiste und Kurven, Paket E2), `ui/chart.ts` (Verlaufsdiagramme, Paket E7), `ui/graph.ts` (Knotenfläche, Paket E9). Wer einen davon braucht, bevor er da ist, baut erst den übrigen Teil.
+
+## `Kit`: das laufende Spiel
+
+`THREE`, `registry` (alle Register aus `src/sim/registry.ts`), `app`, `render`, `parts` (Innenteile des Renderers), `audio`, `input`, `film`, `ui`, `world`, `session`, `clock` (`paused`, `scale`, `step(n)`), `view` (Kamera, `layer(id)` zum Zeichnen über das Bild, `pickers`, `tools`, `pick`, `project`, `groundAt`), `gate`, `pack`, `catalog`, `mapEdits`, `inputFilter`, `start/restart/where`, `useProfile`, `hero`, `part(id)`, `on(...)`.
+
+Ereignisse: `world`, `frame`, `before`/`after` (jeder Simulationsschritt), `sim`, `fault`, `command`.
+
+## Verlauf: wer schreibt den Schritt?
+
+Jede Änderung, die der Benutzer auslöst, lässt sich rückgängig machen. Genau **einer** schreibt den Schritt:
+
+- Methoden einer `NodeSource` (verschieben, löschen, umbenennen …): die Quelle.
+- Felder mit `own: true`: ihr `set`.
+- Felder ohne `own`: der Inspektor bzw. `fieldList`.
+- `Section.edit`: das Projekt.
+
+Ziehen erzeugt einen Schritt, nicht hundert: `phase` `live`/`end` bei `setTransform`, sonst `merge`.
+
+## Projektabschnitt
+
+`Applier.mount(host)` liefert `set(data, world)`: immer der vollständige Stand. Die Anwendung merkt sich die ursprünglichen Werte beim ersten Anfassen und stellt alles wieder her, was nicht mehr in `data` steht. Damit funktionieren Rückgängig, Projektwechsel und Neuladen ohne eigenen Code. `map` greift in neue Karten ein, `world` in neue Welten. `sim`-Abschnitte laufen auf allen Geräten einer Gruppe und müssen überall dasselbe ergeben (kein Zufall, keine Uhr, Winkelfunktionen aus `core/exact`).
+
+Verteilte Kennungen: `scene` `terrain` `environment` (E1) · `clips` `cutscenes` (E2) · `physics` `entities` `behaviour` (E3) · `gameplay` (E4) · `sounds` `assets` (E5) · `interface` `materials` (E6) · `scripts` `balance` `settings` (E9).
+
+## Regeln
+
+- Nichts vortäuschen: kein Knopf ohne Wirkung, keine erfundenen Messwerte. Was der Browser nicht hergibt, heißt „nicht verfügbar“ mit Grund.
+- Was ein Objekt nicht kann, bietet die Oberfläche nicht an. Fehler sagen, was los ist und was hilft.
+- Teures nur, wenn das Fenster sichtbar ist (`view.visible`), Zeichnen höchstens einmal je Bild, `before`/`after` nur bei Bedarf abonnieren.
+- Vor Zerstörendem fragen, sofern es sich nicht rückgängig machen lässt.
+- Zentrale Dateien (`src/editor/{core,ui,shell,game}`, `main.ts`) nur additiv und so klein wie möglich ändern und im Bericht nennen. Spielcode nur ändern, wenn eine Stelle sonst nicht erreichbar ist, ohne Wirkung und ohne messbare Kosten im normalen Spiel.
+- Texte deutsch und kurz; jedes Fenster ist ohne Anleitung verständlich: ein klarer nächster Schritt im leeren Zustand, Tooltips, sinnvolle Vorgaben, Einheiten an jeder Zahl.
+
+## Bedienung prüfen
+
+`npm run dev`, dann `node e2e/editor-bild.mjs <ziel.png> [befehl | js:… | millisekunden] …`: öffnet den Editor, führt Befehle aus (etwa `'scene.start woods'`, `'window.open physics'`), macht ein Bild und nennt Fehler der Browserkonsole. `js:` bekommt den `Ctx` als `e`. Ohne Spielserver ist die 502- oder 404-Meldung zu `/api/dev` normal.

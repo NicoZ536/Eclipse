@@ -23,6 +23,7 @@ export class Project {
 
   section<T extends object>(def: SectionDef<T>): Section<T> { if (this.defs.has(def.id)) throw new Error(`Der Projektabschnitt „${def.id}“ ist schon vergeben.`); const s = new Section(def, this); this.defs.set(def.id, s as unknown as Section<object>); return s; }
   get sections(): { id: string; title: string; count: number }[] { return [...this.defs.values()].map((s) => ({ id: s.def.id, title: s.def.title, count: s.def.count?.(s.data) ?? 0 })); }
+  /** Kennungen aller angemeldeten Abschnitte */ get ids(): string[] { return [...this.defs.keys()]; }
   raw<T>(id: string): T { const d = this.defs.get(id); return (this.body.sections[id] ??= d!.def.empty()) as T; }
   edit(id: string, label: string, fn: (d: object) => void, merge?: string): void {
     const before = structuredClone(this.raw<object>(id)), draft = structuredClone(before); fn(draft); const changes = diff(before, draft); if (!changes.length) return; const back = merge ? diff(draft, before) : invert(changes);

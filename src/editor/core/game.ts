@@ -28,3 +28,5 @@ export class GameLink {
   /** Die laufende Welt oder ein verständlicher Fehler */ needWorld() { const w = this.need().world; if (!w) throw new Error('Dafür muss eine Szene laufen. Starte oben eine.'); return w; }
   start(s: Start) { return this.need().start(s); }
 }
+/** Name des laufenden Gebiets für die Anzeige */
+export const placeName = (kit: Kit): string => { const id = kit.world?.map.regionId; return !id ? '' : id === 'hub' ? 'Zuflucht' : kit.catalog.regions.find((r) => r.id === id)?.name ?? id; };

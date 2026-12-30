@@ -1,5 +1,6 @@
 import type { Ctx, EditorModule } from '../../core/module';
 import { BRANCHES, type Branch, type SceneNode, sourceOf } from '../../core/scene';
+import { placeName } from '../../core/game';
 import type { Command } from '../../core/commands';
 import { h, iconButton } from '../../ui/dom';
 import { LINE, type MenuItem, openMenu } from '../../ui/menu';
@@ -32,7 +33,7 @@ export default { id: 'hierarchy', title: 'Hierarchie', setup(ctx) {
       stale = false; const q = find.value.trim().toLowerCase(), all = scene.list(), kids = new Map<string | null, SceneNode[]>(), known = new Set(all.map((n) => n.ref)); for (const n of all) { const p = n.parent && known.has(n.parent) ? n.parent : null; let l = kids.get(p); if (!l) kids.set(p, (l = [])); l.push(n); }
       const hit = (n: SceneNode) => !q || `${n.name} ${n.note ?? ''} ${n.tags?.join(' ') ?? ''} ${n.ref}`.toLowerCase().includes(q), row = (n: SceneNode): TreeRow | null => { const under = (kids.get(n.ref) ?? []).map(row).filter((x): x is TreeRow => !!x); if (!under.length && !hit(n)) return null; return { id: n.ref, label: n.name, icon: n.icon, note: n.note, kids: under.length ? under : undefined, draggable: true, cls: n.hidden || n.disabled ? 'off' : '', tail: tail(n) }; };
       const branches = (Object.entries(BRANCHES) as [Branch, string][]).filter(([b]) => !only || b === only).flatMap(([b, label]): TreeRow[] => { const l = (kids.get(null) ?? []).filter((n) => n.branch === b), rows = l.map(row).filter((x): x is TreeRow => !!x); return rows.length || (!q && l.length) ? [{ id: `branch/${b}`, label, icon: 'folder', note: String(rows.length), kids: rows, cls: 'branch' }] : []; });
-      if (q) for (const b of branches) expanded.add(b.id); t.set([{ id: 'world', label: ctx.game.kit?.world ? ctx.game.kit.world.map.regionId : 'Keine Szene', icon: 'world', kids: branches, cls: 'branch' }]); t.mark(selection.all, false);
+      if (q) for (const b of branches) expanded.add(b.id); t.set([{ id: 'world', label: ctx.game.kit?.world ? placeName(ctx.game.kit) : 'Keine Szene', icon: 'world', kids: branches, cls: 'branch' }]); t.mark(selection.all, false);
     };
     host.append(h('div.ed-bar-row', find, iconButton('filter', 'Nur einen Zweig zeigen', (e) => openMenu([{ label: 'Alles', checked: !only, run: () => { only = null; draw(); } }, LINE, ...(Object.entries(BRANCHES) as [Branch, string][]).map(([b, label]) => ({ label, checked: only === b, run: () => { only = b; expanded.add(`branch/${b}`); draw(); } }))], e.clientX, e.clientY)), iconButton('minus', 'Alles einklappen', () => { expanded.clear(); expanded.add('world'); draw(); })), t.el);
     find.addEventListener('input', draw); view.onVisible((on) => { if (on && stale) draw(); }); view.tidy.add(scene.bus.on('tree', () => { stale = true; })); view.tidy.add(scene.bus.on('node', () => { stale = true; })); view.tidy.add(selection.bus.on('change', (l) => t.mark(l)));

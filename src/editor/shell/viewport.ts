@@ -1,5 +1,6 @@
 import type { PanelView } from '../core/module';
 import type { Ctx } from '../core/module';
+import { placeName } from '../core/game';
 import type { Kit, Start } from '../game/kit';
 import type { ViewPointer, ViewTool } from '../game/view';
 import { clear, h, iconButton } from '../ui/dom';
@@ -28,7 +29,7 @@ export class Viewport {
     const { game, commands } = this.ctx, run = (id: string, ...a: unknown[]) => commands.run(id, ...a).catch((e) => this.ctx.log('error', e.message)); let drawn = '';
     const scale = numberInput({ get: () => game.kit?.clock.scale ?? 1, set: (v) => void run('game.setTimeScale', v), min: 0, max: 8, step: 0.1, unit: '×', label: 'Zeitfaktor' }), size = selectInput(Object.entries(SIZES).map(([value, s]) => ({ value, label: s?.label ?? 'Fenstergröße' })), () => this.size, (v) => { this.size = v; this.fit(); }, 'Bildgröße'), clockText = h('span.ed-dim');
     const draw = () => {
-      const k = game.kit, w = k?.world, key = [game.mode, k?.clock.paused, k?.view.free, !!w, this.ui].join(); clockText.textContent = !k ? 'lädt …' : w ? `${w.map.regionId} · Schritt ${w.state.tick}` : 'keine Szene'; if (key === drawn) return; drawn = key;
+      const k = game.kit, w = k?.world, key = [game.mode, k?.clock.paused, k?.view.free, !!w, this.ui].join(); clockText.textContent = !k ? 'lädt …' : w ? `${placeName(k)} · Schritt ${w.state.tick}` : 'keine Szene'; if (key === drawn) return; drawn = key;
       clear(el, h('div.ed-seg', iconButton('gameplay', 'Spielen: Maus und Tasten steuern das Spiel (F5)', () => run('view.play'), { active: game.mode === 'play' }), iconButton('select', 'Bearbeiten: Maus und Tasten steuern den Editor (F5)', () => run('view.edit'), { active: game.mode === 'edit' })),
         iconButton('open', 'Szene starten …', () => run('scene.choose')), iconButton('reload', 'Szene neu starten (Strg+R)', () => run('scene.restart'), { disabled: !w }),
         h('div.ed-seg', iconButton(k?.clock.paused ? 'play' : 'pause', k?.clock.paused ? 'Weiterlaufen lassen (F6)' : 'Anhalten (F6)', () => run('game.togglePause'), { active: !!k?.clock.paused }), iconButton('step', 'Einzelschritt, 1/60 Sekunde (F7)', () => run('game.step'))), h('label.ed-inline', 'Zeit', scale.el),

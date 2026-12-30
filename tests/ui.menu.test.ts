@@ -19,6 +19,9 @@ describe('Hauptmenü', () => {
     expect(ids()).toEqual([['new', 'friends'], ['settings', 'guide']]); expect(ids({ hero: HERO, count: 1 })).toEqual([['resume', 'new', 'friends'], ['heroes', 'settings', 'guide']]);
     expect(ids({ hero: HERO, count: 2, invite: 'GLUT42', status: 'active' })[0]).toEqual(['invite', 'resume', 'new']); expect(ids({ app: true })[0]).toContain('load'); expect(ids({ app: true, hero: HERO, count: 1 })[0]).not.toContain('load');
   });
+  it('zeigt den Debugging-Modus nur dem angemeldeten Entwicklerkonto am Rechner', () => {
+    expect(ids({ dev: true, status: 'active' })[1]).toContain('dev'); for (const status of ALL) if (status !== 'active') expect(ids({ dev: true, status })[1]).not.toContain('dev'); expect(ids({ status: 'active' }).flat()).not.toContain('dev'); expect(ids({ dev: false, status: 'active' }).flat()).not.toContain('dev');
+  });
   it('hebt in jeder Lage genau einen Eintrag hervor und hält unten eine einzige Zeile', () => {
     for (const status of ALL) for (const invite of [null, 'GLUT42']) for (const hero of [null, HERO]) for (const app of [false, true]) {
       const m = menuEntries(state({ status, invite, hero, count: hero ? 1 : 0, app })); expect(m.big.filter((e) => e.main)).toHaveLength(1); expect(m.small.length).toBeGreaterThanOrEqual(2); expect(m.small.length).toBeLessThanOrEqual(3); expect(m.big.length).toBeLessThanOrEqual(3);

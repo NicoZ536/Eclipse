@@ -11,7 +11,11 @@ const inner = (f: string) => f.startsWith('src/editor/game/') || /^src\/editor\/
 describe('Grenzen des Debugging-Modus', () => {
   it('Das Spiel kennt den Editor nicht', () => { for (const f of walk(join(ROOT, 'src')).filter((x) => !x.startsWith('src/editor/'))) for (const v of values(f)) expect(v.startsWith('src/editor'), `${f} lädt ${v}`).toBe(false); });
   it('Der äußere Teil lädt keine Werte des Spiels: Es wäre eine zweite, unbeteiligte Kopie', () => {
-    const open = /^src\/(editor\/(?!game\/|modules\/[^/]+\/game)|contracts\/|ui\/core\/dom$|app\/desk$)/; for (const f of walk(join(ROOT, 'src/editor')).filter((x) => !inner(x))) for (const v of values(f)) if (v.startsWith('src/')) expect(open.test(v), `${f} lädt ${v}; Werte des Spiels kommen über ctx.game.kit`).toBe(true); else expect(['three'].includes(v), `${f} lädt ${v}`).toBe(false);
+    const open = /^src\/(editor\/(?!game\/|modules\/[^/]+\/game)|contracts\/|pack\/shape\/|ui\/core\/dom$|app\/desk$)/; for (const f of walk(join(ROOT, 'src/editor')).filter((x) => !inner(x))) for (const v of values(f)) if (v.startsWith('src/')) expect(open.test(v), `${f} lädt ${v}; Werte des Spiels kommen über ctx.game.kit`).toBe(true); else expect(['three'].includes(v), `${f} lädt ${v}`).toBe(false);
+  });
+  it('Die Form eines Abschnitts kommt ohne das Spiel aus, seine Regeln ohne Bild und Oberfläche', () => {
+    for (const f of walk(join(ROOT, 'src/pack')).filter((x) => x.startsWith('src/pack/shape/'))) for (const v of values(f)) expect(/^src\/(contracts|pack\/shape)\//.test(v), `${f} lädt ${v}`).toBe(true);
+    for (const f of walk(join(ROOT, 'src/pack')).filter((x) => x.startsWith('src/pack/sim/'))) for (const v of values(f)) expect(/^(three|src\/(render|ui|audio|app|film|input)\/)/.test(v), `${f} lädt ${v}`).toBe(false);
   });
   it('Der innere Teil lädt nichts von der Oberfläche des Editors', () => { for (const f of walk(join(ROOT, 'src/editor')).filter(inner)) for (const v of values(f)) expect(/^src\/editor\/(ui|shell)\//.test(v), `${f} lädt ${v}`).toBe(false); });
 });

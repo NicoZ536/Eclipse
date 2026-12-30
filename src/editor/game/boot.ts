@@ -17,12 +17,16 @@ import { browserBackends } from '../../meta/saving/backends';
 import { Renderer } from '../../render/Renderer';
 import * as registry from '../../sim/registry';
 import { mountUI } from '../../ui/UI';
+import { Pack } from '../../pack/pack';
+import type { Applier, ViewHost } from '../../pack/section';
 import { createCatalog, type Catalog } from './catalog';
 import { Clock } from './clock';
 import { Gate } from './gate';
 import type { GamePart, Kit, KitEvents, RenderParts } from './kit';
 import { View } from './view';
 
+/** Anwendung der Projektabschnitte: derselbe Code wie im Inhaltspaket des Spiels */
+const APPLIERS = { ...import.meta.glob<{ default: Applier<never, never> }>('../../pack/sim/*.ts', { eager: true }), ...import.meta.glob<{ default: Applier<never, never> }>('../../pack/view/*.ts', { eager: true }) };
 /** Spielteile aller Module; jedes liegt in seinem eigenen Ordner */
 const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { eager: true });
 /** Eigene Ablage neben der des Gasts und der Konten */ const OWNER = 'editor-sandkasten';
@@ -35,14 +39,14 @@ async function boot(): Promise<Kit> {
   const clock = new Clock(), inner = render as unknown as RenderParts, view = new View(inner.rig, inner.gl), ears = new Map<keyof KitEvents, Set<(e: never) => void>>();
   let app!: App, seed: number | null = null, quest: QuestSpec | null | undefined, seen: World | null = null, drawing = true;
 
-  let catalog: Catalog | null = null;
+  let catalog: Catalog | null = null, pack!: Pack<ViewHost>;
   const kit: Kit = {
     THREE, registry, render, parts: inner, input, audio, film: createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => false, crew: () => null }), window, ui: root, clock, view, gate,
     get app() { return app; }, get session() { return app.session instanceof LocalSession ? app.session : null; }, get world() { return kit.session?.world ?? null; },
     part: <T>(id: string) => { const p = parts.get(id); if (p === undefined) throw new Error(`Das Modul „${id}“ hat keinen Spielteil.`); return p as T; },
     on(type, fn) { let l = ears.get(type); if (!l) ears.set(type, (l = new Set())); l.add(fn as never); return () => { l.delete(fn as never); }; },
     emit(type, e) { const l = ears.get(type); if (l) for (const fn of [...l]) { try { (fn as (e: unknown) => void)(e); } catch (x) { console.error(`Editor, Ereignis ${type}`, x); } } },
-    mapEdits: new Map(), inputFilter: null,
+    get pack() { return pack; }, mapEdits: new Map(), inputFilter: null,
     folk: (id) => NPCS.find((n) => n.id === id)?.name,
     get catalog() { return (catalog ??= createCatalog()); },
     where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.quest ? { quest: s.quest.id } : {}) }; },
@@ -60,7 +64,7 @@ async function boot(): Promise<Kit> {
   /** Wartet, bis die Welt steht und das Ladebild fort ist. */
   const settled = () => new Promise<void>((ok, no) => { const from = performance.now(), t = setInterval(() => { if (app.screen === 'game' && kit.world) { clearInterval(t); ok(); } else if (performance.now() - from > 60_000) { clearInterval(t); no(new Error('Die Szene wurde nicht rechtzeitig fertig.')); } }, 50); });
 
-  LocalSession.prepare = (map, spec) => { for (const [id, edit] of kit.mapEdits) { try { edit(map, spec); } catch (e) { fault(e, `Kartenänderung „${id}“: `); } } return map; };
+  LocalSession.prepare = (map, spec) => { kit.pack.map(map, spec); for (const [id, edit] of kit.mapEdits) { try { edit(map, spec); } catch (e) { fault(e, `Kartenänderung „${id}“: `); } } return map; };
   const fault = (e: unknown, before = '') => { const x = e instanceof Error ? e : new Error(String(e)); console.error(x); kit.emit('fault', { message: before + x.message, stack: x.stack, at: Date.now() }); };
   addEventListener('error', (e) => kit.emit('fault', { message: e.message, stack: e.error?.stack, at: Date.now() })); addEventListener('unhandledrejection', (e) => kit.emit('fault', { message: String(e.reason?.message ?? e.reason), stack: e.reason?.stack, at: Date.now() }));
 
@@ -76,9 +80,10 @@ async function boot(): Promise<Kit> {
   const watch = (w: World | null) => {
     if (w === seen) return; seen = w;
     if (w) { const step = w.step.bind(w), command = w.command.bind(w); w.step = (dt) => { kit.emit('before', w); step(dt); kit.emit('after', w); }; w.command = (id, c) => { if (id === kit.session?.localId) kit.emit('command', c); command(id, c); }; }
-    kit.emit('world', w);
+    kit.pack.enter(w); kit.emit('world', w);
   };
   app.on('session', () => watch(kit.world));
+  pack = new Pack<ViewHost>(kit, Object.values(APPLIERS).map((m) => m.default as unknown as Applier<object, ViewHost>), (e, id) => fault(e, `Abschnitt „${id}“: `));
   const parts = new Map<string, unknown>(); for (const [path, m] of Object.entries(PARTS)) { const id = /modules\/([^/]+)\//.exec(path)![1]!; try { parts.set(id, m.default(kit)); } catch (e) { fault(e, `Spielteil „${id}“: `); } }
 
   document.getElementById('boot')?.remove(); app.go('title');
