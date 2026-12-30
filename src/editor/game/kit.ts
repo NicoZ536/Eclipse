@@ -27,7 +27,7 @@ export interface KitEvents {
   /** Fehler im Spielrahmen */ fault: { message: string; stack?: string; at: number };
   /** Befehl des Spielers an die Welt */ command: GameCommand;
 }
-/** Wo es losgeht */ export type Start = { place: 'hub' } | { place: 'title' } | { place: 'run'; region: RegionId; difficulty?: DifficultyId; quest?: string; seed?: number };
+/** Wo es losgeht */ export type Start = { place: 'hub' } | { place: 'title' } | { place: 'run'; region: RegionId; difficulty?: DifficultyId; quest?: string; seed?: number; /** Vereiste Tür dieser Karte; ohne Angabe wählt das Spiel nach dem Stand der Geschichte */ door?: MapSpec['door'] };
 
 /**
  * Das laufende Spiel aus Sicht des Editors. Alles hier gehört zum Rahmen des Spiels: Nach `reload` ist es ein neues Objekt.

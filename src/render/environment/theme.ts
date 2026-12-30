@@ -10,6 +10,8 @@ export interface Theme {
   /** eigene Papierfarbe; ohne Angabe das warme Papier aller Gebiete */ paper?: string; /** Koronakante der Figuren und Dinge; ohne Angabe Gold */ corona?: string; exposure: number; /** Farbkorrektur: Schatten-/Lichtertönung, Sättigung */ gradeLo: string; gradeHi: string; sat: number;
   /** Schattenlasur r, g, b und wie weit Unbegehbares ins Nachtblau sinkt; ohne Angabe wie überall */ dusk?: [number, number, number, number]; /** Bodenfarben kräftig statt blass 0..1 */ rich?: number; /** Flachwasser [tief, hell]; ohne Angabe die Wassertöne des Gebiets */ shoal?: [string, string];
   grass: number; grassCol: [string, string]; fern: number; /** Lichtsicheln unter Laub und Trümmern 0..1 */ sickles: number;
+  /** Nur aus dem Inhaltspaket (src/pack/view/environment), im Spiel immer leer: Stand der Sonne in Grad, Stärke und Weichheit der Schatten, Wetter statt dessen des Gebiets und seine Menge, eigene Wasserfarben [tief, hell] */
+  sunEl?: number; sunAz?: number; shade?: number; shadeSoft?: number; weather?: 'none' | 'fog' | 'rain' | 'ash' | 'motes' | 'embers' | 'snow'; weatherAmt?: number; water?: [string, string];
 }
 type Row = [string, string, string, number?];
 const G = (o: Partial<Record<number, Row>>, base: Row[]): [string, string, string, number][] => base.map((b, i) => { const q = o[i] ?? b; return [q[0], q[1], q[2], q[3] ?? 0]; });

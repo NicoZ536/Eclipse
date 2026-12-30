@@ -58,7 +58,7 @@ export const OPENWORK: Partial<Record<PropKind, number>> = { arch: 0.5, arch_bro
  */
 export const LATE_BODY: Partial<Record<PropKind, number>> = { sacks: 0.6, woodpile: 0.8, blocks: 0.8, boat: 1.1, easel: 0.5, feast: 0.9, nets: 0.8, stairs: 1.35, rift: 1.1 };
 
-const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
+export const LIGHT: Partial<Record<PropKind, Omit<LightPlacement, 'x' | 'z'>>> = {
   path_altar: { y: 1.4, color: '#ffd58a', intensity: 9, range: 7, flicker: 0.12 },
   campfire: { y: 1, color: '#ff9446', intensity: 26, range: 13, flicker: 0.35 }, torch: { y: 1.9, color: '#ffa04e', intensity: 13, range: 9, flicker: 0.3 },
   brazier: { y: 1.3, color: '#ff8a3c', intensity: 18, range: 11, flicker: 0.3 }, lantern: { y: 1.7, color: '#ffc46a', intensity: 10, range: 8, flicker: 0.1 },

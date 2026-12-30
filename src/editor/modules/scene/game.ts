@@ -1,0 +1,73 @@
+import type { LevelMap, LightPlacement, PropPlacement } from '../../../contracts/sim';
+import { MANIFEST } from '../../../audio/manifest';
+import { infoOf } from '../../../audio/mix';
+import type { SceneSpec, Vec } from '../../../pack/shape/scene';
+import { type Origin, originOf } from '../../../pack/sim/scene/work';
+import { type Thing, anchorAt, keys, stageOf } from '../../../pack/sim/scene/place';
+import { clearSpawns, fireSpawn, fireTrigger, spawnInfo } from '../../../pack/sim/scene/play';
+import { aimCamera, sceneView } from '../../../pack/view/scene';
+import { originalTheme } from '../../../pack/view/environment';
+import { themeOf } from '../../../render/environment/theme';
+import { buildField, propY, type Field } from '../../../render/environment/field';
+import { theWorld } from '../../../render/world';
+import { COLLIDE, OPENWORK } from '../../../sim/world/gen/canvas';
+import { EliteMods } from '../../../sim/registry';
+import type { Kit } from '../../game/kit';
+import type { ViewTool } from '../../game/view';
+import { Band, Brush } from './game/tools';
+import { type Lost, unreachable } from './game/check';
+import { Gizmo } from './game/gizmo';
+import { Marks } from './game/marks';
+import { Thumbs, allPlans, loadModels, modelOf, variantsOf } from './game/models';
+import { Redraw } from './game/redraw';
+import './game/scene.css';
+
+type Item<T> = T & { key: string };
+/** Dinge der Karte in ihrer Urfassung, mit bleibendem Schlüssel */
+export interface Base { id: number; w: number; h: number; region: string; spec: SceneSpec; props: Item<PropPlacement>[]; lights: Item<LightPlacement>[]; gates: Item<Origin['gates'][number]>[]; rooms: Item<Origin['rooms'][number]>[]; spawn: Origin['spawn']; arena: Origin['arena'] }
+export interface ScenePart {
+  readonly gizmo: Gizmo; readonly band: Band; readonly brush: Brush; readonly marks: Marks; readonly redraw: Redraw;
+  base(): Base | null; /** Bodenhöhe */ height(x: number, z: number): number; anchor(name: string): { x: number; z: number } | null;
+  /** Zelle der laufenden Karte */ cell(x: number, z: number): { ground: number; fill: number } | null; origin(x: number, z: number): { ground: number; fill: number } | null;
+  /** Maße eines Modells bei Größe 1 */ size(kind: string, variant: number): { center: Vec; size: Vec } | null; stand(p: PropPlacement): number; collide(kind: string): number;
+  /** Welche Requisite trifft der Blick? Die Liste kommt von außen: Sie kennt Sperren und Verstecktes. */ pickable: () => { ref: string; p: PropPlacement }[]; bodies: () => { ref: string; at: Vec; rot: Vec; size: Vec }[];
+  nudge(id: string, t: Pick<Thing, 'at' | 'rot' | 'size'>): void;
+  look(cam: { at: Vec; rot: Vec; fov: number } | null): void; pose(): { at: Vec; rot: Vec; fov: number };
+  library(): Promise<{ kinds: { kind: string; n: number }[]; loops: string[]; sounds: string[]; elites: { id: string; name: string }[] }>; thumb(kind: string, variant: number): Promise<string>; ready(kind: string, variant: number): Promise<void>;
+  fire(id: string): void; spawnNow(id: string): void; clearSpawns(id?: string): void; spawnState(id: string): { wave: number; alive: number; done: boolean } | null;
+  check(): { lost: Lost[]; stuck: boolean } | null; theme(original?: boolean): Record<string, unknown> | null; hear(name: string): void;
+}
+export default (kit: Kit): ScenePart => {
+  const { THREE, view } = kit, gizmo = new Gizmo(kit), band = new Band(kit), brush = new Brush(kit), marks = new Marks(kit), redraw = new Redraw(kit, () => theWorld.now?.environmentSteps ?? null), gl = (kit.parts as { gl: import('three').WebGLRenderer }).gl, thumbs = new Thumbs(THREE, gl), inverse = new THREE.Matrix4(), M = new THREE.Matrix4(), box = new THREE.Box3(), hit = new THREE.Vector3(), ray = new THREE.Ray(), probe = new THREE.Mesh(), caster = new THREE.Raycaster();
+  probe.material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); probe.matrixAutoUpdate = false; kit.on('frame', () => thumbs.work());
+  // Zuerst der Pinsel, dann die Anfasser, zuletzt das Gummiband
+  view.tools.push(brush as ViewTool, gizmo, band);
+  const map = (): LevelMap | null => kit.world?.map ?? null, field = (): Field | null => kit.parts.env?.field ?? own(), own = () => { const m = map(); return m ? buildField(m) : null; }; let last: { o: Origin; base: Base } | null = null, count = 0;
+  const part: ScenePart = {
+    gizmo, band, brush, marks, redraw,
+    base() { const m = map(), w = kit.world; if (!m || !w) return null; const o = originOf(m); if (last?.o === o) return last.base; const add = <T extends object>(l: readonly T[], k: string[]) => l.map((v, i) => ({ ...v, key: k[i]! })); last = { o, base: { id: ++count, w: m.w, h: m.h, region: m.regionId, spec: w.state.spec, props: add(o.props, keys('prop', o)), lights: add(o.lights, keys('light', o)), gates: add(o.gates, keys('gate', o)), rooms: add(o.rooms, keys('room', o)), spawn: o.spawn, arena: o.arena } }; return last.base; },
+    height: (x, z) => field()?.heightAt(x, z) ?? 0, anchor: (name) => { const m = map(); return m && anchorAt(originOf(m), name); },
+    cell(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const i = z * m.w + x; return { ground: m.ground[i]!, fill: m.solid[i] ? m.fill[i]! || 4 : 0 }; }, origin(x, z) { const m = map(); if (!m || x < 0 || z < 0 || x >= m.w || z >= m.h) return null; const o = originOf(m), i = z * m.w + x; return { ground: o.ground[i]!, fill: o.solid[i] ? o.fill[i]! || 4 : 0 }; },
+    size(kind, variant) { const m = map(), g = m && modelOf(kind, variant, themeOf(m)); if (!g) return null; const b = g.geo.boundingBox!; return { center: [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2], size: [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z] }; },
+    stand: (p) => { const f = field(); return f ? propY(f, p) : 0; }, collide: (kind) => (COLLIDE as Record<string, number>)[kind] ?? (OPENWORK as Record<string, number>)[kind] ?? 0,
+    pickable: () => [], bodies: () => [],
+    nudge: (id, t) => sceneView.now?.nudge(id, t),
+    look(cam) { view.director = cam && ((c) => { aimCamera(c, { at: cam.at, rot: cam.rot, p: { fov: cam.fov } }); return true; }); if (!cam) { const c = view.camera; if (!view.free && c.fov !== 35) { /* die Spielkamera setzt ihren Bildwinkel selbst nur beim Größenwechsel */ c.fov = 35; c.updateProjectionMatrix(); } } },
+    pose() { const c = view.camera, d = c.getWorldDirection(new THREE.Vector3()), DEG = 180 / Math.PI; return { at: [c.position.x, c.position.y, c.position.z], rot: [Math.asin(Math.max(-1, Math.min(1, -d.y))) * DEG, Math.atan2(d.x, d.z) * DEG, 0], fov: Math.round(c.fov) }; },
+    async library() { await allPlans(); const { PropDefs } = await import('../../../render/props/kit'), loop = (n: string) => { try { return !!infoOf(n).loop; } catch { return false; } }, names = Object.keys(MANIFEST.sfx).sort(); return { kinds: Object.keys(PropDefs).map((kind) => ({ kind, n: variantsOf(kind) })), loops: names.filter(loop), sounds: names.filter((n) => !loop(n)), elites: EliteMods.all().map((e) => ({ id: e.id, name: e.name })) }; },
+    thumb: (kind, variant) => { const m = map(); return m ? thumbs.of(kind, variant, themeOf(m)) : Promise.resolve(''); }, ready: async (kind, variant) => { const m = map(); if (m) await loadModels([{ kind, variant }], themeOf(m)); },
+    fire: (id) => { if (kit.world) fireTrigger(kit.world, id); }, spawnNow: (id) => { if (kit.world) fireSpawn(kit.world, id); }, clearSpawns: (id) => { if (kit.world) clearSpawns(kit.world, id); }, spawnState: (id) => { const s = kit.world && spawnInfo(kit.world, id); return s ? { wave: s.wave, alive: s.ids.length, done: s.done } : null; },
+    check: () => { const m = map(); return m ? unreachable(m) : null; }, theme: (original) => { const m = map(); return m ? ((original ? originalTheme(m) : themeOf(m)) as unknown as Record<string, unknown>) : null; },
+    hear: (name) => { const d = (kit.audio as unknown as { desk?: { play(c: object): void } }).desk; if (!d) throw new Error('Der Klang ist noch gesperrt. Klicke einmal ins Bild.'); d.play({ name, bus: 'ui', prio: 1, limits: [] }); },
+  };
+  // Auswahl per Klick: erst die Hülle jedes Modells, dann seine Dreiecke
+  view.pickers.add((r) => {
+    const m = map(), f = m && field(); if (!m || !f) return null; const theme = themeOf(m), near: { ref: string; d: number; p: PropPlacement; geo: import('three').BufferGeometry }[] = [];
+    for (const { ref, p } of part.pickable()) { const g = modelOf(p.kind, p.variant, theme); if (!g) continue; place(p, f); inverse.copy(M).invert(); ray.copy(r).applyMatrix4(inverse); if (ray.intersectBox(g.geo.boundingBox!, hit)) near.push({ ref, d: hit.applyMatrix4(M).distanceTo(r.origin), p, geo: g.geo }); }
+    let best: { ref: string; distance: number } | null = null; for (const n of near.sort((a, b) => a.d - b.d).slice(0, 24)) { if (best && n.d > best.distance) break; place(n.p, f); probe.geometry = n.geo; probe.matrixWorld.copy(M); caster.ray.copy(r); caster.near = 0; caster.far = Infinity; const h = caster.intersectObject(probe, false)[0]; if (h && (!best || h.distance < best.distance)) best = { ref: n.ref, distance: h.distance }; }
+    for (const b of part.bodies()) { M.compose(new THREE.Vector3(...b.at), new THREE.Quaternion().setFromEuler(new THREE.Euler(b.rot[0] * RAD, b.rot[1] * RAD, b.rot[2] * RAD, 'YXZ')), new THREE.Vector3(...b.size)); inverse.copy(M).invert(); ray.copy(r).applyMatrix4(inverse); if (!ray.intersectBox(box.set(new THREE.Vector3(-0.5, -0.5, -0.5), new THREE.Vector3(0.5, 0.5, 0.5)), hit)) continue; const d = hit.applyMatrix4(M).distanceTo(r.origin); if (!best || d < best.distance) best = { ref: b.ref, distance: d }; }
+    return best;
+  });
+  const RAD = Math.PI / 180, spot = new THREE.Vector3(), turn = new THREE.Quaternion(), grow = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), place = (p: PropPlacement, f: Field) => M.compose(spot.set(p.x, propY(f, p), p.z), turn.setFromAxisAngle(UP, p.rot), grow.setScalar(p.scale));
+  void stageOf; return part;
+};
