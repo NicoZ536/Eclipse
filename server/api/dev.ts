@@ -29,6 +29,9 @@ export function devRoutes(helper: Helper, build: () => string): [string, Route][
         const packed = zipped ? body : await deflate(text); if (packed.length > DEV_LIMITS.docBytes) throw FAULT.large(); return helper.devPut(a, key, base, kind, name, packed);
       });
     }],
+    /** Der echte Spielstand, nur zum Lesen: Der Editor arbeitet immer mit einer Kopie. Einen Weg zurück gibt es nicht. */
+    ['GET dev/saves', async (c) => helper.saveList(await dev(c))],
+    ['GET dev/save', async (c) => { const a = await dev(c), s = await helper.saveRead(a, c.query.has('rev') ? rev(c.query.get('rev')) : undefined), pack = /\bgzip\b/.test(String(c.req.headers['accept-encoding'] ?? '')); return new Answer({ raw: pack ? await deflate(s.bytes) : s.bytes, headers: { 'Content-Type': 'text/plain; charset=utf-8', ETag: `"${s.rev}"`, Vary: 'Accept-Encoding', ...(pack ? { 'Content-Encoding': 'gzip' } : {}) } }); }],
     ['DELETE dev/doc', async (c) => { await helper.devDrop(await dev(c), id(c)); return undefined; }],
   ];
 }
