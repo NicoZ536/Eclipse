@@ -20,6 +20,7 @@ describe('Tastenkürzel', () => {
   it('Nach Enter gehören Buchstaben wieder den Werkzeugen, Ziffern weiter dem Zahlenfeld', () => {
     const c = new Commands(), move = cmd('a.move', { key: 'W' }), load = cmd('a.load', { key: '1' }), keys = new Keys(c, () => {}); c.add(move, load); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
     press(keys, 'w', { target: field(false) }); expect(move.run).not.toHaveBeenCalled(); press(keys, 'w', { target: field(true) }); expect(move.run).toHaveBeenCalledTimes(1); press(keys, '1', { code: 'Digit1', target: field(true) }); expect(load.run).not.toHaveBeenCalled();
+    const undo = cmd('a.undo', { key: 'Ctrl+Z' }); c.add(undo); press(keys, 'z', { ctrlKey: true, target: field(false) }); expect(undo.run).not.toHaveBeenCalled(); press(keys, 'z', { ctrlKey: true, target: field(true) }); expect(undo.run).toHaveBeenCalledTimes(1);
   });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
   it('Keine zwei Befehle teilen sich eine Taste, über alle Module; nur `local` darf es', () => {
