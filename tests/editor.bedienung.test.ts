@@ -17,7 +17,20 @@ describe('Tastenkürzel', () => {
     let on = false; const c = new Commands(), all = cmd('a.all', { key: 'R' }), own = cmd('z.own', { key: 'R', local: true, when: () => on }); c.add(all, own); const keys = new Keys(c, () => {}); expect(keys.clashes()).toEqual([]);
     press(keys, 'r'); expect(all.run).toHaveBeenCalledTimes(1); on = true; press(keys, 'r'); expect(own.run).toHaveBeenCalledTimes(1); expect(all.run).toHaveBeenCalledTimes(1); c.add(cmd('b.other', { key: 'R' })); expect(keys.clashes()).toEqual([['a.all', 'b.other']]);
   });
+  it('Nach Enter gehören Buchstaben wieder den Werkzeugen, Ziffern weiter dem Zahlenfeld', () => {
+    const c = new Commands(), move = cmd('a.move', { key: 'W' }), load = cmd('a.load', { key: '1' }), keys = new Keys(c, () => {}); c.add(move, load); const field = (done: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => done && q === 'input[data-done]' }) as unknown as EventTarget;
+    press(keys, 'w', { target: field(false) }); expect(move.run).not.toHaveBeenCalled(); press(keys, 'w', { target: field(true) }); expect(move.run).toHaveBeenCalledTimes(1); press(keys, '1', { code: 'Digit1', target: field(true) }); expect(load.run).not.toHaveBeenCalled();
+  });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
+  it('Keine zwei Befehle teilen sich eine Taste, über alle Module; nur `local` darf es', () => {
+    const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])), by = new Map<string, string[]>(); let n = 0;
+    for (const f of files('src/editor')) {
+      const text = readFileSync(f, 'utf8'), heads = [...text.matchAll(/\bid: '([a-z][\w-]*(?:\.[\w-]+)+)'|\bcmd\('(\w+)'|\blabel: /g)]; // Menüeinträge (`label`) nennen das Kürzel nur
+      heads.forEach((h, i) => { const id = h[1] ?? h[2]; if (!id) return; const part = text.slice(h.index, heads[i + 1]?.index ?? h.index + 2000), key = /\bkey: '([^']+)'/.exec(part)?.[1]; if (!key) return; n++; if (!/\blocal: true/.test(part)) by.set(key, [...(by.get(key) ?? []), `${id} (${f})`]); });
+      for (const m of text.matchAll(/\['(select|move|rotate|scale|universal)', '[^']+', '\w+', '([A-Z])'\]/g)) { n++; by.set(m[2]!, [...(by.get(m[2]!) ?? []), `tool.${m[1]}`]); }
+    }
+    expect(n).toBeGreaterThan(70); expect([...by].filter(([, l]) => l.length > 1)).toEqual([]);
+  });
   it('Kein Befehl liegt auf einem Kürzel, das der Browser behält', () => {
     const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? walk(`${d}/${f.name}`) : f.name.endsWith('.ts') ? [`${d}/${f.name}`] : [])); let n = 0;
     for (const f of walk('src/editor')) for (const m of readFileSync(f, 'utf8').matchAll(/\bkey: '((?:Ctrl|Alt|Shift)\+[^']+|F\d+)'/g)) { n++; expect(kept(m[1]!), `${m[1]} in ${f}`).toBe(false); } expect(n).toBeGreaterThan(30); expect(['Ctrl+N', 'Ctrl+Shift+N', 'Ctrl+W', 'Ctrl+T'].every(kept)).toBe(true); expect(['Ctrl+S', 'Ctrl+Alt+N', 'N', 'F5'].some(kept)).toBe(false);
@@ -28,6 +41,6 @@ describe('Einstieg', () => {
     expect(new Set(WAYS.map((w) => w.id)).size).toBe(WAYS.length); expect(WAYS.filter((w) => w.main).map((w) => w.title)).toEqual(['Gegner setzen', 'Karte bauen', 'Szene filmen', 'Werte ändern', 'Fehler nachstellen']);
     for (const w of WAYS) { expect(PRESETS[w.layout], w.id).toBeTruthy(); expect(WORDS[w.panel], w.id).toBeTruthy(); expect(ICONS[w.icon], w.id).toBeTruthy(); expect(w.steps.length).toBeGreaterThan(0); } for (const s of [...TOUR.steps, ...WAYS.flatMap((w) => w.steps)]) { expect(s.title.length, s.title).toBeLessThan(32); expect(s.text.length, s.title).toBeLessThan(260); }
   });
-  it('Begrüßung und Rundgang kommen von selbst nur beim ersten Mal', () => { expect(DEFAULTS).toMatchObject({ welcome: true, toured: false }); expect(cleanPrefs({ welcome: false, toured: true })).toMatchObject({ welcome: false, toured: true }); expect(cleanPrefs({ toured: 'ja' }).toured).toBe(false); });
+  it('Begrüßung und Rundgang kommen von selbst nur beim ersten Mal', () => { expect(DEFAULTS).toMatchObject({ welcome: true, toured: false, uiEdit: false, uiPlay: true }); expect(cleanPrefs({ welcome: false, toured: true })).toMatchObject({ welcome: false, toured: true }); expect(cleanPrefs({ toured: 'ja' }).toured).toBe(false); });
   it('Der Hinweis eines Fensters nennt Fachwort und Zweck', () => { const p = { id: 'inspector', title: 'Inspektor', icon: '', group: 'scene', home: 'right', mount: () => {} } as const; expect(explained(p).hint).toMatch(/Object Inspector.*Werte/); expect(explained({ ...p, id: 'fremd' }).hint).toBeUndefined(); expect(score(WORDS.profiler!.term, 'profiler')).toBeGreaterThan(0); });
 });

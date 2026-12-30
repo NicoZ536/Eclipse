@@ -27,7 +27,7 @@ await p.route(/\/api\//, async (r) => {
   wrongs.push(`${q.method()} ${path}`); return r.fulfill({ status: 404, contentType: 'application/json', body: '{"message":"fehlt"}' });
 });
 
-await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 }); await edit();
+await p.goto(process.env.URL ?? 'http://127.0.0.1:5173/editor.html?ruhig'); await p.waitForFunction(() => window.__editor?.game?.kit, null, { timeout: 90000 }); await edit();
 // Ohne Grafikkarte zeichnet der Rechner jedes Bild selbst: niedrige Güte und wenige Bilder je Sekunde, damit der Durchlauf zügig bleibt
 if (!process.env.SCHOEN) await ask(({ k, app }) => { app.updateSettings((s) => { s.quality = 'low'; }); const real = k.window.requestAnimationFrame.bind(k.window); k.window.requestAnimationFrame = (f) => k.window.setTimeout(() => real(f), 450); });
 

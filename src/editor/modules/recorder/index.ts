@@ -25,7 +25,7 @@ export default { id: 'recorder', title: 'Aufzeichnung', setup(ctx) {
       { id: 'recorder.guards', title: 'Funde der Wächter', group: 'Aufzeichnung', run: () => post.list.map((f) => ({ was: f.guard, text: f.text, schritt: f.t, wieOft: f.count })) },
     ],
     panels: [
-      { id: 'recorder', title: 'Aufzeichnung', icon: 'record', group: 'analyse', home: 'bottom', min: { w: 260, h: 200 }, mount: (host, view) => mountRecorder(ctx, deck, host, view) },
+      { id: 'recorder', title: 'Aufzeichnung', icon: 'record', group: 'analyse', home: 'bottom', tall: true, min: { w: 260, h: 200 }, mount: (host, view) => mountRecorder(ctx, deck, host, view) },
       { id: 'recorder.guards', title: 'Wächter', icon: 'warn', group: 'analyse', home: 'right', min: { w: 220, h: 120 }, mount: (host, view) => mountGuards(ctx, post, host, view, (t) => { open(); showLive(t); }) },
     ],
   };

@@ -11,7 +11,7 @@ Geprüft im echten Browser mit Maus und Tastatur, bei 1366 × 768, 1920 × 1080,
 | Obere Hauptmenüleiste | geht | jedes Menü geöffnet, mit Maus und Pfeiltasten | Einträge, Untermenüs, Nachbarmenü |
 | Linke Werkzeug- und Navigationsleiste | geht | Rundgang, Werkzeuggruppen | aktives Werkzeug in Gold, Gruppe zeigt sein Zeichen |
 | Zentrale Arbeitsfläche, Game Viewport | geht | Szene starten, Figur anklicken, F5 | Auswahl, laufende Welt |
-| Rechte Inspector-Seitenleiste | geht | Leben des Helden und eines Gegners getippt | Wert der Figur in der Simulation |
+| Rechte Inspector-Seitenleiste | geht | Leben des Helden, Level eines Gegners getippt | Wert der Figur in der Simulation |
 | Untere Timeline, Werkzeugleiste | geht | Film und Animation geöffnet und abgespielt | Zeitleiste, Bild |
 | Frei anpassbare Panels | geht | siehe folgende Zeilen | |
 | Verschiebbare Panels | geht | Reiter in andere Gruppe, an den Rand, schwebend, Escape beim Ziehen | Anordnung der Fenster |
@@ -91,7 +91,7 @@ Klicks und Tastendrücke ab laufender Szene, Suchwort als Öffnen und Bestätige
 |---|---|---|---|---|---|---|
 | 1 Szene starten | 2 | 0 | | 11 Klang anhören | 1 | 2 |
 | 2 Gegner setzen | 2 | 1 | | 12 Musik leiser | 1 | 1 |
-| 3 Sein Leben ändern | 2 | 1 | | 13 Leistung ansehen | 0 | 2 |
+| 3 Sein Level ändern | 2 | 1 | | 13 Leistung ansehen | 0 | 2 |
 | 4 Held unverwundbar | 0 | 2 | | 14 Fehler melden | 1 | 2 |
 | 5 Truhe in die Szene | 0 | 2 | | 15 Ablauf aus Vorlage | 1 | 2 |
 | 6 Regen | 1 | 2 | | 16 Farbe eines Materials | 2 | 3 |
@@ -109,7 +109,7 @@ Klicks und Tastendrücke ab laufender Szene, Suchwort als Öffnen und Bestätige
 | Strg+Umschalt+N öffnete ein privates Browserfenster | Neue Karte: Strg+Alt+N. Eigene Belegung lehnt solche Kürzel mit Hinweis ab |
 | Suche: „laden“ fand „Ladenwehr“, „unverwundbar“ einen Zustand statt des Befehls | Fenster, Anleitungen und Befehle zuerst, ganze Wörter vor Wortteilen |
 | Befehle mit Angaben fehlten in der Suche | sie fragen die Angaben in einem Formular ab. „… erstellen“ für alles, was man setzen kann |
-| Nach Enter blieb man im Zahlenfeld, die Werkzeugtasten landeten als Text | Enter und Escape verlassen das Feld |
+| Nach Enter blieb man im Zahlenfeld, die Werkzeugtasten landeten als Text | nach Enter wählen Buchstaben wieder das Werkzeug, Ziffern beginnen die nächste Zahl, Tab geht weiter, Escape verlässt das Feld |
 | Falsche Zahl verschwand wortlos | Hinweis am Feld, bei Grenzen mit den erlaubten Werten |
 | Nach 20 Sekunden selbsttätiger Sicherung fragte Strg+S nicht mehr nach dem Namen | fragt, bis das Projekt einen hat |
 | „Schweben lassen“ am unteren Rand: Ecke zum Ziehen außerhalb des Bildschirms | schwebende Fenster kommen ganz ins Bild, auch auf kleinerem Bildschirm |
@@ -125,3 +125,10 @@ Klicks und Tastendrücke ab laufender Szene, Suchwort als Öffnen und Bestätige
 - Größere Schrift gibt es über Strg und + des Browsers (steht in der Liste der Kürzel). Eine zweite Vergrößerung im Editor brächte nichts dazu.
 - F11, Strg+S und ähnliche gehören im Editor dem Editor; Strg+N, Strg+T und Strg+W gibt kein Browser her.
 - Klickt man bei „Oberfläche“ auf eine Anzeige, wählt der erste Klick das innerste Teil (bei der Karte die Nadel). Escape geht nach außen. Bereich K2.
+
+## Gegenprobe
+
+- `npx tsc --noEmit`, `npx vitest run tests/editor. tests/pack.` (527 Tests) und `npm run build`: ohne Fehler, nach dem Einmischen von claude/kind-ptolemy-tos089.
+- `e2e/editor-bedienung.mjs`: alle Teile bestanden.
+- `e2e/editor-zugang.mjs` am fertigen Bau hinter dem echten Dienst: bestanden, mit Begrüßung und Startseite.
+- Die Läufe der übrigen Bereiche liefen vor dem Einmischen gegen diesen Stand. Teile, die dabei scheiterten, liefen einzeln noch einmal, die verdächtigen zum Vergleich auch am Stand vor der Abnahme (40cadd2c). Fünf scheiterten dort genauso: `animation` (Film nach dem Teil „schmal“, „dreh“ einzeln), `konsole-pruefen konsole` (Vorschläge beim Tippen), `messen-netz netz` (Paketverlust), `skripte-projekt skripte` (Leitung ins Leere) und `oberflaeche-material ui` (Text ersetzen). Sie gehören K2, K3 und K4. Nicht am alten Stand verglichen: „Papierkorn lässt sich verstärken“ (Material), „Gummiband“ und „Umwandeln“ (Animation).

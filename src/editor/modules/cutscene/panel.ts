@@ -18,7 +18,7 @@ import * as M from './model';
 
 const hex = (v: readonly number[]) => `#${v.slice(0, 3).map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('')}`, rgb = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255), DEG = 180 / Math.PI, toV = (v: readonly number[]) => ({ x: v[0] ?? 0, y: v[1] ?? 0, z: v[2] ?? 0 }), ofV = (v: { x: number; y: number; z: number }): [number, number, number] => [M.round(v.x), M.round(v.y), M.round(v.z)];
 /** Spuren mit Klang und ihr Zweck */ const SOUND_ROWS: Record<string, SoundUse> = { voice: 'voice', cues: 'cue', beds: 'bed', score: 'score' };
-export const cutscenePanel = (ed: Editor): PanelDef => ({ id: 'cutscene', title: 'Film', icon: 'film', group: 'create', home: 'bottom', min: { w: 300, h: 190 }, mount(host, view) { build(ed, host, view); } });
+export const cutscenePanel = (ed: Editor): PanelDef => ({ id: 'cutscene', title: 'Film', icon: 'film', group: 'create', home: 'bottom', tall: true, min: { w: 300, h: 190 }, mount(host, view) { build(ed, host, view); } });
 
 function build(ed: Editor, host: HTMLElement, view: PanelView) {
   const { ctx } = ed, fail = (e: unknown) => ctx.log('error', e instanceof Error ? e.message : String(e)), go = (f: () => unknown) => { try { const r = f(); if (r instanceof Promise) r.catch(fail); } catch (e) { fail(e); } };

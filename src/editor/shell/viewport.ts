@@ -1,6 +1,7 @@
 import type { PanelView } from '../core/module';
 import type { Ctx } from '../core/module';
 import { placeName } from '../core/game';
+import { prefs } from '../core/prefs';
 import type { Kit, Start } from '../game/kit';
 import type { ViewPointer, ViewTool } from '../game/view';
 import { button, clear, h, iconButton } from '../ui/dom';
@@ -16,7 +17,7 @@ export class Viewport {
   /** Kontextmenü an einer Stelle im Bild, setzt der Szenen-Editor */ onMenu: ((e: { x: number; y: number; ref: string | null; ground: { x: number; z: number } | null }) => void) | null = null;
   /** Objekt, das ein Treffer im Bild meint; setzt der Szenen-Editor */ stands: (ref: string) => string = (ref) => ref;
   constructor(private ctx: Ctx) {
-    const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
+    const { game } = ctx; this.stage = h('div.ed-stage', game.frame); document.body.append(this.stage); game.bus.on('ready', (k) => this.wire(k)); ctx.dock.changed.add(() => this.dress()); game.on('frame', ({ dt }) => this.fly(dt)); addEventListener('blur', () => this.held.keys.clear());
     // Auf einer anderen Karte stünde die freie Kamera irgendwo im Fels: Sie beginnt dort neu beim Helden. Dieselbe Szene von vorn lässt sie stehen.
     let place = '', renew = 0; game.on('world', (w) => { const { regionId = '', seed = 0 } = w?.state.spec ?? {}, now = w ? `${regionId}#${seed}` : place, v = game.kit?.view; if (now !== place && v?.free) { v.free = false; renew = 2; } place = now; });
     game.on('frame', () => { if (!renew || --renew) return; const v = game.kit?.view; if (v && !v.free && game.mode === 'edit') v.takeOver(); });
@@ -43,14 +44,17 @@ export class Viewport {
       clear(el, h('div.ed-seg.ed-mode', mode('play', 'gameplay', 'Spielen', 'Spielen: Maus und Tasten steuern das Spiel (F5)'), mode('edit', 'select', 'Bearbeiten', 'Bearbeiten: Maus und Tasten steuern den Editor (F5)')),
         w ? iconButton('open', 'Szene starten … (Strg+Umschalt+O)', () => run('scene.choose')) : button('Szene starten …', () => run('scene.choose'), { icon: 'open', primary: true, title: 'Gebiet, Auftrag und Schwierigkeit wählen (Strg+Umschalt+O)' }), iconButton('reload', 'Szene neu starten (Strg+R)', () => run('scene.restart'), { disabled: !w }),
         h('div.ed-seg', iconButton(k?.clock.paused ? 'play' : 'pause', k?.clock.paused ? 'Weiterlaufen lassen (F6)' : 'Anhalten (F6)', () => run('game.togglePause'), { active: !!k?.clock.paused }), iconButton('step', 'Einzelschritt, 1/60 Sekunde (F7)', () => run('game.step'))), h('label.ed-inline', 'Zeit', scale.el),
-        h('div.ed-seg', iconButton('camera', 'Freie Kamera (F8)', () => run('view.toggleFree'), { active: !!k?.view.free }), iconButton('focus', 'Auswahl ins Bild rücken (F)', () => run('view.focus')), iconButton(this.ui ? 'eye' : 'eyeoff', 'Spieloberfläche ein- und ausblenden (F9)', () => run('view.toggleUi'), { active: this.ui })), size.el, h('span.ed-grow'), clockText); scale.refresh(); size.refresh();
+        h('div.ed-seg', iconButton('camera', 'Freie Kamera (F8)', () => run('view.toggleFree'), { active: !!k?.view.free }), iconButton('focus', 'Auswahl ins Bild rücken (F)', () => run('view.focus')), iconButton(this.ui ? 'eye' : 'eyeoff', 'Spielanzeige: Balken, Karte, Hinweise (F9). Gemerkt für Bearbeiten und Spielen getrennt', () => run('view.toggleUi'), { active: this.ui })), size.el, h('span.ed-grow'), clockText); scale.refresh(); size.refresh();
     };
     draw(); const t = setInterval(() => { if (view.visible) draw(); }, 200); view.tidy.add(() => clearInterval(t)); view.tidy.add(game.bus.on('mode', draw));
   }
-  ui = true; toggleUi() { this.ui = !this.ui; this.ctx.game.frame.contentDocument?.documentElement.classList.toggle('no-ui', !this.ui); }
+  /** Ist die Spielanzeige zu sehen? Gemerkt je Betrieb: beim Bearbeiten erst einmal aus, beim Spielen an. Das Fenster „Oberfläche“ zeigt sie immer. */
+  get ui(): boolean { return this.forced || (this.ctx.game.mode === 'play' ? prefs.now.uiPlay : prefs.now.uiEdit); } private get forced() { return !!document.querySelector('[data-panel=interface]')?.isConnected; }
+  toggleUi() { const { game, dialogs } = this.ctx; if (this.forced) { dialogs.toast('Solange das Fenster „Oberfläche“ offen ist, bleibt die Anzeige zu sehen.'); return; } prefs.set(game.mode === 'play' ? { uiPlay: !this.ui } : { uiEdit: !this.ui }); this.dress(); }
+  private dress() { const c = this.ctx.game.frame.contentDocument?.documentElement.classList; if (!c) return; c.toggle('no-ui', !prefs.now.uiEdit); c.toggle('no-ui-play', !prefs.now.uiPlay); c.toggle('with-ui', this.forced); }
 
   // ---- Zeiger und Tasten im Bearbeiten-Betrieb
-  private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); this.fit(); if (!this.ui) this.ctx.game.frame.contentDocument?.documentElement.classList.add('no-ui'); }
+  private wire(k: Kit) { k.gate.edit = (e) => this.event(k, e); k.gate.keys = (e) => this.ctx.keys.handle(e); this.fit(); this.dress(); }
   private pointer(k: Kit, e: PointerEvent): ViewPointer { return { x: e.clientX, y: e.clientY, button: e.button, buttons: e.buttons, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey, ray: k.view.rayAt(e.clientX, e.clientY).clone(), ground: k.view.groundAt(e.clientX, e.clientY) }; }
   private event(k: Kit, e: Event) {
     const d = this.held, v = k.view; if (e instanceof (k.window.KeyboardEvent as typeof KeyboardEvent)) { if (e.type === 'keydown') { if (d.button === 2 && /^Key[WASDQE]$/.test(e.code)) { d.keys.add(e.code); return; } if (e.key === 'Escape' && d.tool) { d.tool.cancel?.(); d.tool = null; return; } this.ctx.keys.handle(e); } else d.keys.delete(e.code); return; }
