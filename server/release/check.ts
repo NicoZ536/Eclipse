@@ -7,7 +7,7 @@ import { gunzipSync } from 'node:zlib';
 import { type ContentFile, RELEASE_LIMITS, type ReleaseDraft, type ReleaseFile, type ReleaseFinding, type ReleaseType, SHA } from '../../src/contracts/release';
 import { newCharacter, newProfile } from '../../src/meta/profile';
 import { repairProfile } from '../../src/meta/saving/repair';
-import { FITS } from '../../src/pack/release/files';
+import { FITS } from '../../src/pack/shape/detect';
 import { probeSections } from '../../src/pack/release/probe';
 import { shapes, simAppliers, useRules } from '../../src/pack/release/rules';
 import { FILE_LIMITS } from '../../src/pack/shape/files';

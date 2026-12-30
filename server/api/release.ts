@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { RELEASE_LIMITS, SHA } from '../../src/contracts/release';
-import { inspectFile } from '../../src/pack/release/files';
+import { inspectFile } from '../../src/pack/shape/detect';
 import { isDesk } from '../auth/dev';
 import { Gate } from '../auth/password';
 import { type Clock, Window } from '../auth/throttle';

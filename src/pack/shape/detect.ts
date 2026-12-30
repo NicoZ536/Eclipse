@@ -1,6 +1,6 @@
 /** Dateitypen am Inhalt erkennen, nie am Namen. Läuft auf dem Server beim Annehmen und im Editor, damit niemand erst nach dem Hochladen erfährt, was nicht geht. */
 import type { ReleaseType } from '../../contracts/release';
-import { svgFault } from '../shape/files';
+import { svgFault } from './files';
 
 /** Größte Kantenlänge eines Bildes: Wenige Bytes entpacken sich sonst zu Gigabytes im Speicher jedes Spielers */ export const PICTURE_MAX = 8192;
 const /** Zeichnungen lädt der Browser als Text */ SVG_MAX = 2_000_000, /** Modelldatei des Spiels (render/imported/format) */ MODEL = 'RDM1';

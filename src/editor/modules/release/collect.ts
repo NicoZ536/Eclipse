@@ -1,6 +1,6 @@
 /** Was aus dem offenen Projekt eine Fassung macht: gefüllte Abschnitte, benutzte Dateien, und wohin ein Befund führt. */
 import type { ReleaseFinding } from '../../../contracts/release';
-import { inspectFile } from '../../../pack/release/files';
+import { inspectFile } from '../../../pack/shape/detect';
 import { type AssetDoc, joinAsset, neededFiles } from '../../../pack/shape/assets';
 import type { Ctx } from '../../core/module';
 import { same } from '../../core/diff';
