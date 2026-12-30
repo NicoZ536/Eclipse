@@ -141,5 +141,5 @@ Jeder Messwert ist gegen eine zweite, unabhängige Quelle geprüft (**M**, Teil 
 ## Mängel in fremden Bereichen
 
 - Doppelte Tasten (Umschalt+M, T, Umschalt+F7, Umschalt+F6) hat die Leitung inzwischen behoben; nach dem Einmischen meldet die Prüfung keine mehr.
-- Klangliste von Frauke, der Schmiedin (`src/audio/chain.ts`): `hot_chain` ist eine Zone, kein Klang. „Kaputte Verweise“ zeigt es.
-- Ein gespeichertes Projekt mit einem beschädigten Abschnitt lässt sich gar nicht öffnen; `Project.sift` könnte den Rest retten.
+- Klangliste von Frauke, der Schmiedin (`src/audio/chain.ts`): `hot_chain` ist eine Zone, kein Klang. „Kaputte Verweise“ zeigt es. Inzwischen behoben.
+- Ein gespeichertes Projekt mit einem beschädigten Abschnitt lässt sich gar nicht öffnen; `Project.sift` könnte den Rest retten. Inzwischen behoben.
