@@ -6,7 +6,7 @@ import { setupFor, spec } from './helpers';
 import { PARTS, Tape, print, timeText } from '../src/editor/modules/recorder/tape';
 import { Watcher, valueAt } from '../src/editor/modules/recorder/watch';
 import { Guards, isMissing } from '../src/editor/modules/recorder/guards';
-import { within } from '../src/editor/modules/recorder/deck';
+import { OUTSIDE, within } from '../src/editor/modules/recorder/deck';
 import { readFile, reportHtml } from '../src/editor/modules/recorder/report';
 
 const seed = (w: World) => (w.rng as unknown as { s: number }).s, made = { build: 'x', browser: 'b', screen: 's', gpu: 'g', at: 0 };
@@ -46,4 +46,10 @@ describe('Wächter', () => {
     const at = { x: p.x, z: p.z }; Object.assign(p, wall); look(4); expect(got).toEqual([]); look(1); expect(got).toEqual(['wall']); Object.assign(p, at); look(1); p.x = -5; look(1); expect(got).toContain('outside'); Object.assign(p, at); p.hp = NaN; look(1); expect(got).toContain('nan'); p.hp = 10; e.mem.alert = true; e.action = null; look(70); expect(got.filter((x) => x === 'still')).toHaveLength(1);
   });
   it('erkennen fehlende Dateien an der Meldung', () => { for (const t of ['Audio fehlt: a.mp3 Error', 'Klang fehlt im Verzeichnis: x', 'Modelldatei a passt nicht, es bleibt', 'Datei fehlt: http://x/y.png']) expect(isMissing(t), t).toBe(true); expect(isMissing('Alles gut')).toBe(false); });
+});
+describe('Wiederholte Befehle', () => {
+  it('fassen nur die Welt an, nie Gesichertes oder die Bedienung', () => {
+    for (const id of ['state.save1', 'state.quickSave', 'state.restore', 'save.create', 'save.delete', 'project.save', 'tests.run', 'recorder.catch', 'player.teleportTool', 'window.open']) expect(OUTSIDE.test(id), id).toBe(true);
+    for (const id of ['player.teleport', 'player.teleportTo', 'player.setHealth', 'entity.spawn', 'combat.defeatAll', 'quest.complete', 'ability.setBoon', 'thing.use', 'gameplay.reset']) expect(OUTSIDE.test(id), id).toBe(false);
+  });
 });

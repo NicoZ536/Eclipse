@@ -1,13 +1,16 @@
+import type { Entry, StepKind } from '../core/history';
 import type { Ctx, PanelDef } from '../core/module';
+import { selectInput } from '../ui/controls';
 import { fieldList } from '../ui/fieldlist';
-import { button, clear, h, iconButton } from '../ui/dom';
+import { clear, h, iconButton } from '../ui/dom';
 import { icon } from '../ui/icons';
+import { LINE, openMenu } from '../ui/menu';
 
 /** Inspektor: zeigt die Felder des gewählten Objekts, gleich aus welchem Modul es stammt. */
 export const inspector = (ctx: Ctx): PanelDef => ({
   id: 'inspector', title: 'Inspektor', icon: 'inspect', group: 'scene', home: 'right', min: { w: 220, h: 120 },
   mount(host, view) {
-    const { scene, selection, history } = ctx, head = h('div.ed-insp-head'), list = fieldList(history, { scope: 'inspector', nameOf: (r) => scene.get(r)?.name ?? r, changed: () => { const r = selection.main; if (r) scene.changed(r); } }), empty = h('p.ed-empty', 'Wähle ein Objekt im Bild oder in der Hierarchie.'); host.append(head, empty, h('div.ed-scroll', list.el)); let shown: string | null = null, sig = '';
+    const { scene, selection, history } = ctx, head = h('div.ed-insp-head'), list = fieldList(history, { scope: 'inspector', here: () => /^(actor|thing):/.test(selection.main ?? ''), nameOf: (r) => scene.get(r)?.name ?? r, changed: () => { const r = selection.main; if (r) scene.changed(r); } }), empty = h('p.ed-empty', 'Wähle ein Objekt im Bild oder in der Hierarchie.'); host.append(head, empty, h('div.ed-scroll', list.el)); let shown: string | null = null, sig = '';
     const flag = (on: boolean, set: ((ref: string, on: boolean) => void) | undefined, src: object, ref: string, title: string, a: string, b: string) => (set ? iconButton(on ? b : a, title, () => { set.call(src, ref, !on); draw(); }, { active: on }) : null);
     const draw = () => {
       const ref = selection.main, n = ref ? scene.get(ref) : null, src = ref ? scene.source(ref) : null; empty.hidden = !!n; if (!ref || !n || !src) { shown = null; sig = ''; clear(head); list.set([]); return; }
@@ -20,12 +23,30 @@ export const inspector = (ctx: Ctx): PanelDef => ({
   },
 });
 
-/** Verlauf mit Sprung an jede Stelle */
+/** Module, die ihre Schritte nicht selbst einordnen */
+const KIND_OF: Record<string, StepKind> = { entities: 'sandbox', ai: 'sandbox', physics: 'sandbox', console: 'sandbox', gameplay: 'sandbox', states: 'sandbox', inspector: 'sandbox', tests: 'store', recorder: 'store', saves: 'store' };
+const KINDS: Record<StepKind, [label: string, title: string]> = { project: ['Projekt', 'Dauerhaft: steht im Projekt und bleibt mit ihm gespeichert'], sandbox: ['Sandkasten', 'Vorübergehend: gilt nur im laufenden Spiel des Editors, bis die Szene neu beginnt. „Testzustand sichern“ hält es fest'], store: ['Ablage', 'Gespeicherte Dokumente: Prüfungen, Aufzeichnungen, Spielstandkopien'] };
+
+/** Verlauf mit Sprung an jede Stelle, auch auf Wege, die nach einem Rückgängig verlassen wurden */
 export const historyPanel = (ctx: Ctx): PanelDef => ({
   id: 'history', title: 'Verlauf', icon: 'history', group: 'project', home: 'right', min: { w: 180, h: 100 },
   mount(host, view) {
-    const list = h('ol.ed-history'); host.append(h('div.ed-bar-row', iconButton('undo', 'Rückgängig (Strg+Z)', () => void ctx.commands.run('edit.undo')), iconButton('redo', 'Wiederholen (Strg+Umschalt+Z)', () => void ctx.commands.run('edit.redo')), h('span.ed-grow'), button('Leeren', async () => { if (await ctx.dialogs.confirm({ title: 'Verlauf leeren?', text: 'Danach lässt sich nichts davon mehr rückgängig machen. Die Änderungen selbst bleiben.', ok: 'Leeren', danger: true })) ctx.history.clear(); })), h('div.ed-scroll', list));
-    const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), draw = () => { const l = ctx.history.entries, last = [...l].reverse().find((e) => e.done)?.id ?? 0, go = (id: number) => ctx.history.goTo(id).catch((e) => ctx.log('error', e.message)); clear(list, h('li', { class: last ? '' : 'now' }, h('button', { type: 'button', onclick: () => go(0) }, 'Anfang')), ...l.map((e) => h('li', { class: `${e.done ? '' : 'undone'} ${e.id === last ? 'now' : ''}` }, h('button', { type: 'button', onclick: () => go(e.id) }, h('span', e.label), h('time', time.format(e.at)))))); list.querySelector('.now')?.scrollIntoView({ block: 'nearest' }); };
-    draw(); view.tidy.add(ctx.history.bus.on('change', draw));
+    const { history } = ctx, list = h('ol.ed-history'), ways = h('div.ed-ways'), find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Schritte suchen …', 'aria-label': 'Schritte suchen' }), kindOf = (e: Entry) => e.kind ?? KIND_OF[e.scope]; let only: StepKind | '' = '';
+    const run = (id: string) => () => void ctx.commands.run(id).catch((e) => ctx.log('error', e.message)), undo = iconButton('undo', 'Rückgängig (Strg+Z)', run('edit.undo')), redo = iconButton('redo', 'Wiederholen (Strg+Umschalt+Z)', run('edit.redo'));
+    const empty = async () => { if (await ctx.dialogs.confirm({ title: 'Verlauf leeren?', text: 'Danach lässt sich nichts davon mehr rückgängig machen. Die Änderungen selbst bleiben.', ok: 'Leeren', danger: true })) history.clear(); };
+    const kinds = selectInput([{ value: '', label: 'Alle Arten' }, ...(Object.keys(KINDS) as StepKind[]).map((k) => ({ value: k, label: KINDS[k][0] }))], () => only, (v) => { only = v as StepKind | ''; draw(); }, 'Art der Schritte');
+    const more = iconButton('more', 'Stände und Verlauf leeren', () => { const r = more.getBoundingClientRect(); openMenu([{ label: 'Stand des Projekts festhalten …', icon: 'pin', disabled: !ctx.commands.get('project.snapshot'), run: run('project.snapshot') }, { label: 'Lage des Spiels sichern …', icon: 'save', disabled: !ctx.game.kit?.world, run: run('state.capture') }, LINE, { label: 'Verlauf leeren …', icon: 'trash', danger: true, disabled: !history.entries.length && !history.ways.length, run: () => void empty() }], r.left, r.bottom + 2); });
+    host.append(h('div.ed-bar-row', undo, redo, find, h('span.ed-hkind', kinds.el), more), h('div.ed-scroll', list, ways));
+    const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }), go = (id: number) => void history.goTo(id).catch((e) => ctx.log('error', e.message));
+    const hit = (e: Entry) => (!only || kindOf(e) === only) && (!find.value.trim() || e.label.toLowerCase().includes(find.value.trim().toLowerCase()));
+    const row = (e: Entry, now: boolean, cls = '') => { const k = kindOf(e), why = e.failed ? 'Ließ sich nicht ausführen und wird übergangen. ' : e.away ? 'Gehört zu einer Szene, die nicht mehr läuft, und wird übergangen. ' : ''; return h('li', { class: `${cls || (e.done ? '' : 'undone')} ${now ? 'now' : ''} ${why ? 'skip' : ''}` }, h('button', { type: 'button', title: `${why}${k ? `${KINDS[k][0]}. ${KINDS[k][1]}. ` : ''}${now ? 'Hier stehst du.' : 'Klick: genau bis nach diesem Schritt gehen'}`, onclick: () => go(e.id) }, h('span', e.label), k ? h('i', { class: k }, KINDS[k][0]) : null, h('time', time.format(e.at)))); };
+    const draw = () => {
+      const l = history.entries, last = [...l].reverse().find((e) => e.done)?.id ?? 0, shown = l.filter(hit), side = history.ways.map((w) => w.filter(hit)).filter((w) => w.length); undo.disabled = !history.canUndo; redo.disabled = !history.canRedo;
+      clear(list, h('li', { class: last ? '' : 'now' }, h('button', { type: 'button', title: 'Alles zurücknehmen', onclick: () => go(0) }, 'Anfang')), ...shown.map((e) => row(e, e.id === last)));
+      if (!l.length && !side.length) list.append(h('li', h('p.ed-empty', 'Jede Änderung in jedem Fenster steht hier. Ein Klick bringt dich genau dorthin zurück.'))); else if (!shown.length && l.length) list.append(h('li', h('p.ed-empty', 'Kein Schritt passt zur Suche.')));
+      clear(ways, side.length ? h('h3', { title: 'Nach einem Rückgängig ging es anders weiter. Der frühere Weg ist nicht verloren: Ein Klick führt dorthin.' }, 'Verlassene Wege') : null, ...side.map((w) => h('ol.ed-history', ...w.map((e) => row(e, false, 'other')))));
+      list.querySelector('.now')?.scrollIntoView({ block: 'nearest' });
+    };
+    find.addEventListener('input', draw); draw(); view.tidy.add(history.bus.on('change', draw)); view.tidy.add(ctx.game.on('world', draw)); view.tidy.add(ctx.game.bus.on('gone', draw));
   },
 });

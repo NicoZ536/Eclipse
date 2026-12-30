@@ -26,7 +26,9 @@ export class GameLink {
   private rewire() { for (const f of this.offs.splice(0)) f(); if (this.kit) for (const [t, set] of this.wired) for (const fn of set) this.offs.push(this.kit.on(t, fn as never)); }
   /** Das laufende Spiel oder ein verständlicher Fehler */ need(): Kit { if (!this.kit) throw new Error('Das Spiel lädt noch.'); return this.kit; }
   /** Die laufende Welt oder ein verständlicher Fehler */ needWorld() { const w = this.need().world; if (!w) throw new Error('Dafür muss eine Szene laufen. Starte oben eine.'); return w; }
-  start(s: Start) { return this.need().start(s); }
+  /** Läuft, bevor der Editor die Szene wechselt; was herauskommt, läuft danach. So entsteht der Weg zurück zur Lage davor. */ readonly leaving = new Set<() => () => void>();
+  async start(s: Start): Promise<void> { const kit = this.need(), after = [...this.leaving].map((f) => f()); await kit.start(s); for (const f of after) f(); }
+  /** Dieselbe Szene von vorn */ restart(): Promise<void> { return this.start(this.need().where()); }
 }
 /** Name des laufenden Gebiets für die Anzeige */
 export const placeName = (kit: Kit): string => { const id = kit.world?.map.regionId; return !id ? '' : id === 'hub' ? 'Zuflucht' : kit.catalog.regions.find((r) => r.id === id)?.name ?? id; };

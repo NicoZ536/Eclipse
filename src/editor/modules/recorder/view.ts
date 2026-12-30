@@ -78,9 +78,12 @@ export function mountRecorder(ctx: Ctx, deck: Deck, host: HTMLElement, view: Pan
 
   // ---- Handgriffe an Aufnahmen
   const open = async (id: string) => { if (busy) return; busy = true; try { if (id === LIVE) { source = LIVE; tape = deck.tape; follow = true; cursor = tape?.ticks ?? 0; } else if (id !== 'fest') { tape = await deck.load(id); source = id; follow = false; cursor = tape.marks[tape.marks.length - 1]?.t ?? tape.from; } ghost.clear(); track.reset(); refresh(true); } catch (e) { failed(e); pick.refresh(); } finally { busy = false; } };
-  const resave = async (change: (f: ReturnType<Tape['toFile']>) => void) => { const f = tape!.toFile(); change(f); await deck.store(f, source); tape!.name = f.name; tape!.note = f.note; pick.refresh(); };
-  const rename = async () => { const n = await ctx.dialogs.prompt({ title: 'Aufzeichnung umbenennen', label: 'Name', value: tape!.name }); if (n) await resave((f) => { f.name = n; }); };
-  const note = async () => { const n = await ctx.dialogs.prompt({ title: 'Bemerkung zur Aufzeichnung', label: 'Was ist passiert?', value: tape!.note, ok: 'Sichern' }); if (n !== null) await resave((f) => { f.note = n; }); };
+  const resave = async (label: string, change: (f: ReturnType<Tape['toFile']>) => void) => {
+    const was = tape!.toFile(), now = structuredClone(was), id = source, go = async (f: typeof was) => { await deck.store(f, id); if (source === id && tape) { tape.name = f.name; tape.note = f.note; } pick.refresh(); }; change(now);
+    if (now.name === was.name && now.note === was.note) return; await go(now); ctx.history.record({ label: `Aufzeichnung „${was.name}“ ${label}`, scope: 'recorder', kind: 'store', redo: () => go(now), undo: () => go(was) });
+  };
+  const rename = async () => { const n = await ctx.dialogs.prompt({ title: 'Aufzeichnung umbenennen', label: 'Name', value: tape!.name }); if (n) await resave('umbenennen', (f) => { f.name = n; }); };
+  const note = async () => { const n = await ctx.dialogs.prompt({ title: 'Bemerkung zur Aufzeichnung', label: 'Was ist passiert?', value: tape!.note, ok: 'Sichern' }); if (n !== null) await resave('beschreiben', (f) => { f.note = n; }); };
   const drop = async () => { const f = tape?.toFile(), id = source; if (!f) return; await deck.remove(id); ctx.history.record({ label: `Aufzeichnung „${f.name}“ löschen`, scope: 'recorder', redo: () => deck.remove(id), undo: async () => { await deck.store(f, id); } }); await open(LIVE); ctx.dialogs.toast('Gelöscht. Strg+Z holt sie zurück.'); };
   const saveReport = async () => {
     const f = tape!.toFile(); if (source === LIVE) { f.picture = await deck.shot(); f.logs = ctx.logs.lines.slice(-60).map(({ at: a, level, from, text, count }) => ({ at: a, level, from, text, count })); } const words = await ctx.dialogs.prompt({ title: 'Fehlerbericht', label: 'Was war zu sehen, was hättest du erwartet?', value: f.note || f.marks[f.marks.length - 1]?.text || '', ok: 'Als Datei sichern' }); if (words === null) return;
