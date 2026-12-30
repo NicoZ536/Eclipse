@@ -49,7 +49,7 @@ export const shape: Shape<EnvData> = {
   id: 'environment', title: 'Umgebung', empty: () => ({ scenes: {} }),
   check(raw) {
     const s = (raw as Partial<EnvData> | null)?.scenes; if (typeof s !== 'object' || !s) throw new Error('Die Umgebungen fehlen.'); const out: EnvData = { scenes: {} };
-    for (const [key, e] of Object.entries(s)) { const o: EnvEdit = {}; for (const [k, v] of Object.entries(e ?? {})) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); o[k] = v; } out.scenes[key] = o; } return out;
+    for (const [key, e] of Object.entries(s)) { const o: EnvEdit = {}; for (const [k, v] of Object.entries(e ?? {})) { const f = ENV_FIELDS.find((x) => x.key === k), color = f?.type === 'color' || isFloor(k); if (!f && k !== 'hour' && !isFloor(k)) continue; if (color ? !/^#[0-9a-f]{6}$/i.test(String(v)) : f?.type === 'select' ? !f.options!.some(([x]) => x === v) : typeof v !== 'number' || !Number.isFinite(v)) throw new Error(`Umgebung „${key}“: Der Wert von „${f?.label ?? k}“ ist unbrauchbar.`); /* Außerhalb der Grenzen stünde etwa eine Wettermenge, an der die Grafikkarte erstickt */ o[k] = typeof v === 'number' ? Math.min(f?.max ?? 24, Math.max(f?.min ?? 0, v)) : v; } out.scenes[key] = o; } return out;
   },
   count: (d) => Object.values(d.scenes).reduce((x, e) => x + Object.keys(e).filter((k) => k !== 'hour').length, 0),
 };

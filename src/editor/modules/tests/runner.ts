@@ -2,6 +2,7 @@ import type { World } from '../../../sim/World';
 import type { SimEvent } from '../../../contracts/sim';
 import type { Start } from '../../game/kit';
 import type { Ctx } from '../../core/module';
+import { safeFromFile } from '../../core/commands';
 import { shellOf } from '../console/shell';
 import { splitCommands } from '../console/lines';
 import { deckOf } from '../recorder/deck';
@@ -85,7 +86,7 @@ export class Runner {
         kit.clock.paused = true; await kit.part<RecorderPart>('recorder').begin({ start, profile: this.part().profile(t('cls'), n('level')) }, (w) => { this.world = w; if (s.quiet && t('place') !== 'hub') this.part().quiet(w); if (s.solo) for (const a of w.state.actors.filter((x) => x.kind === 'companion')) w.removeActor(a.id); }); return;
       }
       case 'state': { await ctx.commands.run('state.restore', t('state')); this.world = ctx.game.kit!.world; return; }
-      case 'command': { const shell = shellOf(ctx); for (const c of splitCommands(t('line'))) { try { const v = await shell.run(c.text); if (v !== undefined) res.text = `${t('line')} → ${words(typeof v === 'object' ? JSON.stringify(v)?.slice(0, 160) : v)}`; } catch (e) { throw new Fail(`${c.text}: ${(e as Error).message}`); } } return; }
+      case 'command': { const shell = shellOf(ctx); for (const c of splitCommands(t('line'))) { try { const v = await shell.run(c.text, 0, safeFromFile); if (v !== undefined) res.text = `${t('line')} → ${words(typeof v === 'object' ? JSON.stringify(v)?.slice(0, 160) : v)}`; } catch (e) { throw new Fail(`${c.text}: ${(e as Error).message}`); } } return; }
       case 'spawn': this.need(); this.part().spawn(t('type'), n('count'), n('dist')); return;
       case 'hold': { const from = this.need().state.tick, part = this.part(); await this.pass(n('seconds'), () => false, (w) => { const k = w.state.tick - from; part.hold(t('dir'), t('action'), !s.repeat || k % 12 < 4); }); return; }
       case 'walk': { const part = this.part(); let lost = 0, left = Infinity; const there = await this.pass(n('seconds'), () => left <= n('near') || lost > 90, () => { const r = part.steer(t('to'), n('x'), n('z')); left = r.left; lost = r.lost ? lost + 1 : 0; }); if (left <= n('near')) { res.data = { 'Abstand m': left }; return; } throw new Fail(lost > 90 ? 'Dorthin führt kein Weg.' : there ? 'Nicht angekommen.' : `Nach ${words(n('seconds'))} s noch ${words(left)} m entfernt.`); }

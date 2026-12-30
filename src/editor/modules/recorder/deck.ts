@@ -1,6 +1,7 @@
 import type { World } from '../../../sim/World';
 import type { SimEvent } from '../../../contracts/sim';
 import type { Kit } from '../../game/kit';
+import { safeFromFile } from '../../core/commands';
 import type { DocHead } from '../../core/docs';
 import { newDocId } from '../../core/docs';
 import { placeName } from '../../core/game';
@@ -16,6 +17,7 @@ export type Replay = { tape: Tape; world: World | null; /** lädt: Szene entsteh
 const KEY = 'eclipse-editor-recorder', DEFAULT: Settings = { back: 30, auto: true, paths: [], on: true };
 /** Befehle, die nichts an der Welt ändern: Sie gehören nicht in eine Wiederholung. */
 const OUTSIDE = /^(console|kurz|window|editor|project|view|scene|recorder|tests?|debug|edit|profiler|network|assets?|audio|animation|physics\.toggle|game\.(pause|resume|togglePause|step|setTimeScale|wait|info))(\.|$)/;
+/** Gilt beim Aufnehmen und beim Abspielen: Eine Aufzeichnung kann aus einer fremden Datei stammen. */ export const replayable = (id: string): boolean => !OUTSIDE.test(id) && safeFromFile(id);
 /** Abstand der Haltepunkte in Schritten */ const POINT = 300;
 /** So viele gesicherte Fehler je Sitzung; mehr wären immer dieselben */ const SAVES = 12;
 
@@ -34,7 +36,7 @@ export class Deck {
     game.on('command', (c) => { if (game.kit?.world === this.world) this.orders.push({ c: structuredClone(c) }); });
     game.on('fault', (f) => this.mark({ why: 'fault', text: f.message, stack: f.stack }));
     game.bus.on('gone', () => { this.enter(null); this.replay = null; this.tell('state'); });
-    let heardAt = 0; ctx.commands.heard.add((id, args, _r, error) => { heardAt = performance.now(); if (!error && this.world && !OUTSIDE.test(id)) { this.pending.push({ id, args: args.map((v) => v ?? null) }); this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor: ${id}(${args.map((v) => JSON.stringify(v) ?? '').join(', ')})` }); } });
+    let heardAt = 0; ctx.commands.heard.add((id, args, _r, error) => { heardAt = performance.now(); if (!error && this.world && replayable(id)) { this.pending.push({ id, args: args.map((v) => v ?? null) }); this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor: ${id}(${args.map((v) => JSON.stringify(v) ?? '').join(', ')})` }); } });
     // Handgriffe im Inspektor sind keine Befehle. Sie lassen sich nicht einspielen, erklären aber eine spätere Abweichung.
     let last = ''; ctx.history.bus.on('change', () => { const e = ctx.history.entries.filter((x) => x.done).pop(), key = e ? `${e.id}/${e.at}` : ''; const fresh = e && key !== last && !['recorder', 'tests'].includes(e.scope); last = key; if (fresh) setTimeout(() => { if (this.world && performance.now() - heardAt > 60) this.tape?.events.push({ t: this.world.state.tick, k: 'input', text: `Editor, von Hand: ${e.label}` }); }); });
     void this.refresh();
@@ -128,7 +130,7 @@ export class Deck {
     if (this.settings.on && !this.torn && (w !== this.world || w.state.tick !== this.tape?.ticks)) this.resume(w);
     this.remember(w);
     const r = this.replay; if (!r || r.world !== w || r.state === 'done') return; const t = w.state.tick + 1; if (t > r.tape.ticks) return; const { id } = r.tape.origin.hero;
-    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); for (const o of within(r.tape.tools, t)) this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`));
+    for (const o of within(r.tape.orders, t)) w.command(id, structuredClone(o.c)); for (const o of within(r.tape.tools, t)) if (!replayable(o.id)) r.notes.push(`${o.id}: wird beim Nachspielen nicht ausgeführt, denn der Befehl greift über die Szene hinaus.`); else this.ctx.commands.run(o.id, ...o.args).catch((e) => r.notes.push(`${o.id}: ${(e as Error).message}`));
     w.inputs.set(id, r.tape.input(t));
   }
   private check(w: World) {

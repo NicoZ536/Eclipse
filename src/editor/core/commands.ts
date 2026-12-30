@@ -5,6 +5,13 @@ export type Value = number | string | boolean | null | Value[] | { [k: string]: 
 export interface Command { /** wie in der Konsole, etwa `player.teleport` */ id: string; title: string; group: string; args?: readonly ArgDef[]; /** z. B. `Ctrl+D` */ key?: string; /** gilt das Kürzel auch, während das Spiel die Tasten bekommt? */ always?: boolean; when?(): boolean; /** verändert oder löscht etwas, das nicht rückgängig zu machen ist */ danger?: boolean; run(...args: never[]): unknown }
 export class CommandFault extends Error { constructor(message: string, readonly at = 0) { super(message); this.name = 'CommandFault'; } }
 
+/**
+ * Befehle, die eine Aufzeichnung oder Prüfung auslösen darf. Beide kommen auch als fremde Datei: Sie sollen die laufende Szene steuern, aber weder Gespeichertes ersetzen
+ * oder löschen noch Dateien ausgeben, Fenster umbauen oder den Editor verlassen. Kurzbefehle prüft die Konsole Zeile für Zeile, darum ist ihr Sammelname hier gesperrt.
+ */
+const NEVER_FROM_FILE = /^(editor|window|settings|layer|kurz|tests|save\.(?!(check|compare|list)$)|project\.(?!startScene$)|state\.(?!(restore|quickLoad|compare|list|checksum)$)|map\.(?!start$)|recorder\.(?!list$)|assets\.(import|library)$|profiler\.export|console\.(clear|toggleMacro)$)/;
+export const safeFromFile = (id: string): boolean => !NEVER_FROM_FILE.test(id);
+
 export class Commands {
   private map = new Map<string, Command>(); /** mitlesen: Konsole, Aufzeichnung */ readonly heard = new Set<(id: string, args: readonly unknown[], result: unknown, error: Error | null) => void>();
   add(...list: Command[]): () => void { for (const c of list) { if (!/^[a-z][\w-]*(\.[a-zA-Z][\w-]*)+$/.test(c.id)) throw new Error(`Unzulässiger Befehlsname „${c.id}“`); if (this.map.has(c.id)) throw new Error(`Der Befehl „${c.id}“ ist schon vergeben.`); this.map.set(c.id, c); } return () => { for (const c of list) this.map.delete(c.id); }; }

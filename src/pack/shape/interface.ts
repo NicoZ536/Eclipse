@@ -39,7 +39,7 @@ export const shape: Shape<InterfaceData> = {
     const r = obj(raw, 'Der Abschnitt Spieloberfläche'), vars = Object.fromEntries(Object.entries(obj(r.vars ?? {}, 'Variablen')).map(([k, v]) => (VAR.test(k) && typeof v === 'string' && safeValue(v) ? [k, v] : fail(`Variable „${k}“ ist nicht zulässig.`))));
     const rules = each(r.rules, 'Gestaltungsregel', (x): UiRule => ({ name: text(x.name, 120) || 'Regel', sel: selector(x.sel, 'Gestaltungsregel'), css: css(x.css, 'Gestaltungsregel'), ...(x.on === 'phone' || x.on === 'touch' || x.on === 'mouse' ? { on: x.on } : {}), ...(x.off ? { off: true } : {}) })), texts = each(r.texts, 'Text', (x): UiText => ({ from: text(x.from, 2000) || fail('Einem Text fehlt der ursprüngliche Wortlaut.'), to: text(x.to, 2000), sel: x.sel ? selector(x.sel, 'Text') : '' }));
     const images = each(r.images, 'Bild', (x): UiImage => (typeof x.url === 'string' && IMAGE.test(x.url) && x.url.length <= IMAGE_MAX ? { name: text(x.name, 80) || 'Bild', url: x.url, w: Number(x.w) || 1, h: Number(x.h) || 1 } : fail('Ein Bild ist unlesbar oder zu groß.')));
-    const parts = each(r.parts, 'Eigenes Element', (x): UiPart => { const kind = x.kind as PartKind; if (!['text', 'image', 'button', 'bar', 'copy'].includes(kind)) fail('Unbekannte Art eines eigenen Elements.'); if (x.action && !((x.action as string) in ACTIONS)) fail(`Den Befehl „${String(x.action)}“ gibt es nicht.`); if (x.value && !((x.value as string) in VALUES)) fail(`Den Wert „${String(x.value)}“ gibt es nicht.`);
+    const parts = each(r.parts, 'Eigenes Element', (x): UiPart => { const kind = x.kind as PartKind; if (!['text', 'image', 'button', 'bar', 'copy'].includes(kind)) fail('Unbekannte Art eines eigenen Elements.'); if (x.action && !Object.hasOwn(ACTIONS, String(x.action))) fail(`Den Befehl „${String(x.action)}“ gibt es nicht.`); if (x.value && !Object.hasOwn(VALUES, String(x.value))) fail(`Den Wert „${String(x.value)}“ gibt es nicht.`);
       return { name: text(x.name, 120) || 'Element', kind, into: selector(x.into, 'Eigenes Element'), css: css(x.css, 'Eigenes Element'), ...(x.text !== undefined ? { text: text(x.text, 2000) } : {}), ...(x.image ? { image: text(x.image, 60) } : {}), ...(x.action ? { action: x.action as string } : {}), ...(x.value ? { value: x.value as string } : {}), ...(x.of ? { of: selector(x.of, 'Kopie') } : kind === 'copy' ? fail('Einer Kopie fehlt die Vorlage.') : {}) }; });
     return { vars, rules, texts, parts, images };
   },
@@ -55,12 +55,28 @@ export function toCss(d: Readonly<InterfaceData>): string {
 }
 
 // ---- Texte
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), NUMBER = '([+\\-−]?\\d[\\d.,:]*)';
 /** Macht aus einem Wortlaut eine Vorlage: Zahlen ändern sich im Spiel, darum stehen sie für jede Zahl. */
 export const patternOf = (s: string): string => s.trim().replace(/[+\-−]?\d[\d.,:]*\d|\d/g, '{n}');
 export interface TextMatcher { (now: string): string | null }
+/** So viele Zahlen trägt eine Vorlage höchstens, und so lang ist ein Text, der noch verglichen wird */ const SLOTS = 20, LONGEST = 1000;
+const NUMBER = /[+\-−]?\d[\d.,:]*/y;
+/**
+ * Zahlen an den Stellen der Vorlage, jede so lang wie möglich, oder null. Von Hand statt mit einem regulären Ausdruck: Der probierte bei mehreren Zahlen hintereinander
+ * alle Aufteilungen durch, und eine fremde Vorlage hielte damit die Oberfläche an. Hier wird jede vergebliche Stelle nur einmal versucht.
+ */
+function numbersIn(parts: readonly string[], text: string): string[] | null {
+  const failed = new Set<number>(), found: string[] = [];
+  const from = (n: number, at: number): boolean => {
+    const key = at * parts.length + n; if (failed.has(key)) return false; const next = at + parts[n]!.length;
+    if (text.startsWith(parts[n]!, at)) {
+      if (n === parts.length - 1) { if (next === text.length) return true; }
+      else { NUMBER.lastIndex = next; const long = NUMBER.exec(text)?.[0] ?? '', least = /\d/.exec(long)?.index ?? 0; for (let l = long.length; l > least; l--) if (from(n + 1, next + l)) { found[n] = long.slice(0, l); return true; } }
+    }
+    failed.add(key); return false;
+  }; return from(0, 0) ? found : null;
+}
 /** Liefert zum Text im Spiel den neuen, oder null, wenn er nicht gemeint ist. Ränder aus Leerzeichen bleiben. */
 export function matcher(t: Pick<UiText, 'from' | 'to'>): TextMatcher {
-  const parts = t.from.trim().split('{n}'); if (parts.length === 1) return (now) => (now.trim() === t.from.trim() ? now.replace(now.trim(), () => t.to) : null); const re = new RegExp(`^(\\s*)${parts.map(esc).join(NUMBER)}(\\s*)$`);
-  return (now) => { const m = re.exec(now); if (!m) return null; const found = m.slice(2, -1); let i = 0; return m[1]! + t.to.replace(/\{(n|\d)\}/g, (_, k: string) => found[k === 'n' ? i++ : Number(k) - 1] ?? '') + m[m.length - 1]!; };
+  const parts = t.from.trim().split('{n}'); if (parts.length === 1) return (now) => (now.trim() === t.from.trim() ? now.replace(now.trim(), () => t.to) : null); if (parts.length > SLOTS + 1) return () => null;
+  return (now) => { const text = now.trim(); if (text.length > LONGEST) return null; const found = numbersIn(parts, text); if (!found) return null; let i = 0; return now.replace(text, () => t.to.replace(/\{(n|\d)\}/g, (_, k: string) => found[k === 'n' ? i++ : Number(k) - 1] ?? '')); };
 }

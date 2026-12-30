@@ -96,16 +96,44 @@ export const blanksOf = (d: Readonly<SceneData>): { key: string; region: string;
 const plain = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const value = (v: unknown) => v === null || typeof v === 'string' || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)), vec = (v: unknown) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
 const fail = (t: string): never => { throw new Error(t); };
+/**
+ * Grenzen für fremde Dateien. Die Felder im Editor halten sie ohnehin ein; ohne sie genügte eine Zahl wie 1e12, um Kartenbau, Kollisionsraster oder Wellen endlos rechnen zu lassen.
+ * Zu große Werte rücken an die Grenze, zu viele Objekte lehnt die Prüfung ab.
+ */
+type Range = readonly [min: number, max: number];
+const PLACE: Range = [-200, 1000], HEIGHT: Range = [-100, 200], SIZE: Range = [0.01, 500], TURN: Range = [-36000, 36000], ANY: Range = [-1e6, 1e6];
+/** Angaben zu Dingen der Karte (`changed`), nach Namen */
+const NUMBERS: Record<string, Range> = { x: PLACE, z: PLACE, y: HEIGHT, rot: TURN, facing: TURN, scale: [0.01, 20], collide: [0, 60], r: [0, 200], radius: [0, 60], len: [0.1, 60], range: [0, 200], intensity: [0, 1000], flicker: [0, 5], hold: [0, 60], ...Object.fromEntries([...GATE_PARAMS, ...THING_PARAMS, ...ROOM_PARAMS].flatMap((q) => (q.type === 'number' ? [[q.key, [q.min ?? ANY[0], q.max ?? ANY[1]] as const]] : []))) };
+export const SCENE_LIMITS = { made: 5000, changed: 20_000, spawns: 300, rooms: 60, /** Grundfläche aller eigenen Objekte in m²; die größte Karte misst 57 600 */ area: 2e6, text: 2000 } as const;
+const clamp = (v: number, [lo, hi]: Range) => Math.min(hi, Math.max(lo, v));
+const tame = (v: unknown, range: Range | undefined): Value => (typeof v === 'number' ? clamp(v, range ?? ANY) : typeof v === 'string' ? v.slice(0, SCENE_LIMITS.text) : (v as Value));
+const changesOf = (c: Record<string, unknown>) => Object.fromEntries(Object.entries(c).map(([k, v]) => [k, tame(v, Object.hasOwn(NUMBERS, k) ? NUMBERS[k] : undefined)]));
+const each = (v: unknown, range: Range | readonly Range[]) => (v as number[]).map((n, i) => clamp(n, (typeof range[0] === 'number' ? range : range[i]) as Range)) as Vec;
+function madeOf(m: Record<string, unknown>): Made {
+  const kind = m.kind as MadeKind, limits = new Map(MADE[kind].params.map((q) => [q.key, q])), p = Object.fromEntries(Object.entries(m.p as object).map(([k, v]) => { const q = limits.get(k); return [k, tame(v, q && [q.min ?? ANY[0], q.max ?? ANY[1]])]; }));
+  const from = m.from, near = Array.isArray(from) && from.length === 2 && from.every((n) => typeof n === 'number' && Number.isFinite(n)) ? { from: [clamp(from[0], PLACE), clamp(from[1], PLACE)] as [number, number] } : {};
+  return { kind, at: each(m.at, [PLACE, HEIGHT, PLACE]), rot: each(m.rot, TURN), size: each(m.size, kind === 'prop' ? [0.01, 20] : SIZE), p, ...(typeof m.anchor === 'string' ? { anchor: m.anchor.slice(0, 40) } : {}), ...near };
+}
+/** Unbekannte Angaben bleiben stehen, bekannte müssen ihre Art haben. */
+function aboutOf(a: Record<string, unknown>): About {
+  const out = structuredClone(a) as Record<string, unknown>; for (const k of ['name', 'parent', 'layer']) if (out[k] !== undefined) { if (typeof out[k] === 'string') out[k] = out[k].slice(0, 200); else delete out[k]; } for (const k of ['locked', 'hidden', 'off']) if (out[k] !== undefined) out[k] = out[k] === true;
+  if (out.tags !== undefined) out.tags = Array.isArray(out.tags) ? out.tags.filter((t) => typeof t === 'string').slice(0, 50) : []; return out as About;
+}
+function measure(key: string, e: SceneEdits): void {
+  const made = Object.values(e.made), many = (n: number, most: number, what: string) => { if (n > most) fail(`Szene „${key}“: ${n} ${what} sind zu viele, erlaubt sind ${most}.`); };
+  many(made.length, SCENE_LIMITS.made, 'eigene Objekte'); many(Object.keys(e.changed).length, SCENE_LIMITS.changed, 'geänderte Dinge'); many(made.filter((m) => m.kind === 'spawn').length, SCENE_LIMITS.spawns, 'Spawnpunkte'); many(made.filter((m) => m.kind === 'room').length, SCENE_LIMITS.rooms, 'eigene Räume');
+  if (made.reduce((n, m) => n + (m.kind === 'prop' ? (m.size[0] * 6) ** 2 : m.size[0] * m.size[2]), 0) > SCENE_LIMITS.area) fail(`Szene „${key}“: Die eigenen Objekte bedecken zusammen eine zu große Fläche.`);
+}
 export const shape: Shape<SceneData> = {
   id: 'scene', title: 'Szene', empty: () => ({ scenes: {}, layers: {} }),
   check(raw) {
-    if (!plain(raw) || !plain(raw.scenes)) return fail('Die Szenen fehlen.'); const out: SceneData = { scenes: {}, layers: plain(raw.layers) ? (structuredClone(raw.layers) as SceneData['layers']) : {} };
+    if (!plain(raw) || !plain(raw.scenes)) return fail('Die Szenen fehlen.'); const out: SceneData = { scenes: {}, layers: Object.fromEntries(Object.entries(plain(raw.layers) ? raw.layers : {}).flatMap(([k, l]) => (plain(l) ? [[k, { ...(l.hidden ? { hidden: true } : {}), ...(l.locked ? { locked: true } : {}) }]] : []))) };
     for (const [key, e] of Object.entries(raw.scenes)) {
       if (!plain(e)) return fail(`Szene „${key}“ ist unlesbar.`); const edits = emptyEdits(); if (e.blank !== undefined) { if (!plain(e.blank) || typeof e.blank.title !== 'string' || !['w', 'h', 'ground', 'fill', 'room'].every((k) => typeof (e.blank as Record<string, unknown>)[k] === 'number')) return fail(`Die Karte „${key}“ ist unlesbar.`); edits.blank = blankOf(e.blank as unknown as Blank); }
-      for (const [ref, c] of Object.entries(plain(e.changed) ? e.changed : {})) { if (!plain(c) || !Object.values(c).every(value)) return fail(`Szene „${key}“: Die Änderung an „${ref}“ ist unlesbar.`); edits.changed[ref] = { ...c } as Record<string, Value>; }
-      for (const [id, m] of Object.entries(plain(e.made) ? e.made : {})) { if (!plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Szene „${key}“: Das Objekt „${id}“ ist unlesbar.`); edits.made[id] = structuredClone(m) as unknown as Made; }
-      for (const [ref, a] of Object.entries(plain(e.about) ? e.about : {})) if (plain(a)) edits.about[ref] = structuredClone(a) as About; else return fail(`Szene „${key}“: Die Angaben zu „${ref}“ sind unlesbar.`);
-      out.scenes[key] = edits;
+      for (const [ref, c] of Object.entries(plain(e.changed) ? e.changed : {})) { if (!plain(c) || !Object.values(c).every(value)) return fail(`Szene „${key}“: Die Änderung an „${ref}“ ist unlesbar.`); edits.changed[ref] = changesOf(c); }
+      for (const [id, m] of Object.entries(plain(e.made) ? e.made : {})) { if (!plain(m) || !Object.hasOwn(MADE, String(m.kind)) || !vec(m.at) || !vec(m.rot) || !vec(m.size) || !plain(m.p) || !Object.values(m.p).every(value)) return fail(`Szene „${key}“: Das Objekt „${id}“ ist unlesbar.`); edits.made[id] = madeOf(m); }
+      for (const [ref, a] of Object.entries(plain(e.about) ? e.about : {})) if (plain(a)) edits.about[ref] = aboutOf(a); else return fail(`Szene „${key}“: Die Angaben zu „${ref}“ sind unlesbar.`);
+      measure(key, edits); out.scenes[key] = edits;
     } return out;
   },
   count: (d) => Object.values(d.scenes).reduce((n, e) => n + new Set([...Object.keys(e.changed), ...Object.keys(e.made).map((id) => `made:${id}`), ...Object.keys(e.about)]).size + (e.blank ? 1 : 0), 0),

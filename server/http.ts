@@ -87,19 +87,21 @@ export function createHttp(d: HttpDeps): Server {
     if (isDevPath(p.path)) { void devOnly(p.path, req, res); return; }
     page(p.path, req, res);
   });
-  function page(path: string, req: IncomingMessage, res: ServerResponse, /** nur für dieses Konto: Kein Zwischenspeicher unterwegs darf es behalten */ own = false) {
+  function page(path: string, req: IncomingMessage, res: ServerResponse, /** nur für dieses Konto: Kein Zwischenspeicher unterwegs darf es behalten */ own = false, /** gesperrt: genau dieselbe Antwort wie bei einer Datei, die es nicht gibt, bis in die Kopfzeilen */ shut = false) {
     if (path === '' || path.endsWith('.html')) {
       // Der Editor zeigt das Spiel in einem Rahmen; nur diese beiden Seiten dürfen das, und nur unter der eigenen Adresse.
       const game = own && path === 'editor-spiel.html'; res.setHeader('Content-Security-Policy', game ? csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") : own ? `${csp}; frame-src 'self'` : csp); res.setHeader('X-Frame-Options', game ? 'SAMEORIGIN' : 'DENY');
     }
-    try { if (site.serve(path, req, res, /[?&]h=([\w-]+)/.exec(req.url ?? '')?.[1] ?? null, own)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
+    // Eine Zeichnung darf zeichnen, mehr nicht: Direkt aufgerufen liefe ein Skript darin sonst unter der Adresse des Spiels.
+    if (/\.svg$/i.test(path)) res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox");
+    try { if (!shut && site.serve(path, req, res, /[?&]h=([\w-]+)/.exec(req.url ?? '')?.[1] ?? null, own)) return; } catch (e) { log.error('auslieferung', e); if (!res.headersSent) res.writeHead(500); res.end(); return; }
     // Nie zwischenspeichern: Eine Datei kann mit der nächsten Fassung entstehen.
     res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.');
   }
   /** Seite und Programm des Editors: nur mit gültiger Anmeldung des Entwicklers und am Rechner. Allen anderen antwortet der Dienst wie bei einer Datei, die es nicht gibt. */
   async function devOnly(path: string, req: IncomingMessage, res: ServerResponse) {
     let ok = false; try { const { login } = await who(req); ok = !!login && isDesk(deviceOf(req.headers['user-agent'])) && (await helper.devIs(login.accountId)); } catch (e) { log.error('editor', e); }
-    if (res.destroyed) return; if (!ok) { res.setHeader('Cache-Control', 'no-store'); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); res.writeHead(404).end('Hier ist nichts.'); return; } page(path, req, res, true);
+    if (!res.destroyed) page(path, req, res, ok, !ok);
   }
   // Offene Leitungen zählen mit (server/socket.ts, bis 500); der Rest bleibt für Seite und Spielstände.
   server.maxConnections = 1000; server.on('clientError', refuse);
