@@ -74,7 +74,7 @@ export function mountDesk(ed: Editor, host: HTMLElement, view: PanelView): void 
   }
 
   // ---- Leiste oben und im Bild
-  const cam = () => { const p = poser(); if (p.free) p.film(); else p.around(); draw(); }, speed = numberInput({ get: () => 100, set: () => {}, label: 'Tempo' }); void speed; let barKey = '', chipKey = '';
+  const cam = () => { const p = poser(); if (p.free) p.film(); else p.around(desk.tab === 'face' && !!p.face()); draw(); }, speed = numberInput({ get: () => 100, set: () => {}, label: 'Tempo' }); void speed; let barKey = '', chipKey = '';
   const solos = () => h('div.ed-seg', { role: 'group', 'aria-label': 'Was außer der Figur zu sehen ist' }, ...([['off', 'Alles zeigen'], ['pale', 'Rest blass'], ['alone', 'Nur die Figur']] as const).map(([id, label]) => seg(label, desk.solo === id, () => { desk.solo = id; if (id === 'alone' && !poser().free) poser().around(); draw(); })));
   const seg = (label: string, on: boolean, run: () => void, title?: string) => { const b = button(label, run, { title }); b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); return b; };
   function drawBar() {
@@ -84,8 +84,8 @@ export function mountDesk(ed: Editor, host: HTMLElement, view: PanelView): void 
       button(desk.keyed ? 'Haltung ist festgehalten' : 'Haltung festhalten', () => go(() => desk.key()), { icon: desk.keyed ? 'check' : 'plus', title: 'Setzt am Abspielkopf ein Schlüsselbild für den ganzen Körper (K)' }), button('Spiegeln', () => go(() => desk.mirror()), { icon: 'universal', title: 'Tauscht links und rechts' }), button('Kopieren', () => go(() => { desk.copy(); draw(); }), { icon: 'copy', title: 'Gewählte Haltungen, sonst die jetzige (Strg+C)' }), button('Einfügen', (e) => go(() => { if (e.shiftKey) desk.paste(true); else desk.paste(); }), { icon: 'import', disabled: !desk.clip, title: 'Am Abspielkopf, auch auf einer anderen Figur (Strg+V, mit Umschalt gespiegelt)' }), d && !d.base ? button('Hier enden lassen', () => go(() => desk.end()), { icon: 'stop', title: 'Ab hier wieder die gewöhnliche Bewegung, weich ausgeblendet' }) : null, desk.keyed ? button('Haltung löschen', () => go(() => desk.removePose()), { icon: 'trash' }) : null);
   }
   function drawChip() {
-    const p = ed.part, who = p?.who ?? null, on = desk.on, can = !!ed.id && !p?.busy && !ed.playing && (on || desk.poses(who)), key = JSON.stringify([can, on, who, desk.who, desk.name, on && desk.solo, on && p?.poser.free, desk.busy]); if (key === chipKey) return; chipKey = key; chip.hidden = !can; if (!can) return;
-    if (on) clear(chip, h('b', desk.name), desk.busy ? h('small', desk.busy) : null, solos(), seg(p!.poser.free ? 'Filmkamera' : 'Um die Figur schauen', false, () => go(cam), 'Taste C. Mit freier Kamera dreht Ziehen neben der Figur das Bild.'), button('Fertig', () => desk.stop(), { primary: true, icon: 'check' }));
+    const p = ed.part, who = p?.who ?? null, on = desk.on, can = !!ed.id && !p?.busy && !ed.playing && (on || desk.poses(who)), key = JSON.stringify([can, on, who, desk.who, desk.name, on && desk.solo, on && p?.poser.free, desk.tab, desk.busy]); if (key === chipKey) return; chipKey = key; chip.hidden = !can; if (!can) return;
+    if (on) clear(chip, h('b', desk.name), desk.busy ? h('small', desk.busy) : null, solos(), seg(p!.poser.free ? 'Filmkamera' : desk.tab === 'face' && p!.poser.face() ? 'Gesicht ansehen' : 'Um die Figur schauen', false, () => go(cam), 'Taste C. Mit freier Kamera dreht Ziehen neben der Figur das Bild.'), button('Fertig', () => desk.stop(), { primary: true, icon: 'check' }));
     else clear(chip, h('b', desk.nameOf(who!)), button('Bewegen', () => go(() => desk.start(who, 'body')), { primary: true, icon: 'animation', title: 'Arme, Kopf, Rumpf und Beine direkt im Bild anfassen' }), button('Gesicht', () => go(() => desk.start(who, 'face')), { icon: 'person' }), button('In die Hand', () => go(() => desk.start(who, 'hands')), { icon: 'cube' }));
   }
 
