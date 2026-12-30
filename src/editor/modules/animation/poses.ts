@@ -90,5 +90,5 @@ export function warp(d: ClipDoc, f: (t: number) => number): void {
 }
 /** Neue Dauer des Abschnitts zwischen zwei Haltungen. Zählt der Clip in Sekunden, rückt alles dahinter nach und er wird länger; sonst teilt sich der Rest die übrige Zeit, denn die Länge gibt das Spiel vor. */
 export function stretchSpan(d: ClipDoc, a: number, b: number, len: number): void {
-  if (b <= a) return; const free = d.clock === 'sec', to = a + (free ? Math.max(0.02, len) : Math.min(Math.max(near(d) * 2, len), (b >= d.dur - 1e-6 ? b : d.dur - near(d) * 2) - a)), by = to - b, end = d.dur; warp(d, (t) => (t <= a ? t : t <= b ? a + ((t - a) / (b - a)) * (to - a) : free ? t + by : to + ((t - b) / Math.max(1e-6, end - b)) * (end - to))); if (free) d.dur = round(end + by);
+  if (b <= a) return; const free = d.clock === 'sec', last = timesOf(d.tracks).pop() ?? d.dur, /* Nach der letzten Haltung steht die Figur nur noch: Ihr Platz bleibt */ end = free || b >= last - 1e-6 ? d.dur : last, to = a + (free ? Math.max(0.02, len) : Math.min(Math.max(near(d) * 2, len), (b >= end - 1e-6 ? b : end - near(d) * 2) - a)), by = to - b; warp(d, (t) => (t <= a || (!free && t > end) ? t : t <= b ? a + ((t - a) / (b - a)) * (to - a) : free ? t + by : to + ((t - b) / Math.max(1e-6, end - b)) * (end - to))); if (free) d.dur = round(end + by);
 }

@@ -14,7 +14,7 @@ import * as M from './timemath';
 export type { Ref, Placed } from './timemath';
 export type Phase = 'live' | 'end';
 export type KeyShape = 'diamond' | 'round' | 'square';
-export interface TimeItem extends M.Item { label?: string; color?: string; /** Aussehen eines Schlüssels (ohne `dur`) */ shape?: KeyShape; /** Name neben einem Schlüssel, auch er ist anfassbar */ tag?: string; /** nicht anfassbar */ locked?: boolean; /** Länge fest, nur verschieben */ rigid?: boolean; /** Hinweis beim Überfahren */ hint?: string; /** Ein- und Ausblende innerhalb des Blocks (s) */ fadeIn?: number; fadeOut?: number; /** schraffiert: ausgeschaltet oder ohne Wirkung */ dull?: boolean }
+export interface TimeItem extends M.Item { label?: string; color?: string; /** Aussehen eines Schlüssels (ohne `dur`) */ shape?: KeyShape; /** Name unter einem Schlüssel, auch er ist anfassbar */ tag?: string; /** Nebensache: kleiner und blasser gezeichnet */ small?: boolean; /** nicht anfassbar */ locked?: boolean; /** Länge fest, nur verschieben */ rigid?: boolean; /** Hinweis beim Überfahren */ hint?: string; /** Ein- und Ausblende innerhalb des Blocks (s) */ fadeIn?: number; fadeOut?: number; /** schraffiert: ausgeschaltet oder ohne Wirkung */ dull?: boolean }
 export interface TimeRow extends M.RowShape { label: string; note?: string; color?: string; icon?: string; items?: TimeItem[]; /** stumm oder ausgeblendet; undefined = der Schalter fehlt */ mute?: boolean; lock?: boolean; hint?: string; /** Plus-Knopf in der Zeile */ add?: string }
 export interface TimeMark { id: string; t: number; label: string; color?: string; /** nur Anzeige */ fixed?: boolean; /** Fähnchen links vom Strich */ back?: boolean; /** eingefärbter Bereich bis hierher */ to?: number }
 export interface Spot { row: string | null; ref: M.Ref | null; mark: string | null; t: number }
@@ -73,11 +73,11 @@ export function timeline(o: TimelineOptions): Timeline {
     for (const m of marks) if (m.to !== undefined) { g.globalAlpha = 0.1; g.fillStyle = m.color ?? C.gold; g.fillRect(x(m.t), 0, x(m.to) - x(m.t), H); g.globalAlpha = 1; }
     g.fillStyle = '#0006'; if (x(0) > 0) g.fillRect(0, 0, x(0), H); if (x(dur) < w) g.fillRect(x(dur), 0, w - x(dur), H);
     for (const l of lane) {
-      const y = l.y - top; if (y > H || y + l.h < 0) continue; const mid = y + l.h / 2, faint = silent(l.row) || shut(l.row);
+      const y = l.y - top; if (y > H || y + l.h < 0) continue; const names_ = !!l.row.items?.some((i) => i.tag), mid = y + (names_ ? 11 : l.h / 2), faint = silent(l.row) || shut(l.row);
       // zugeklappte Gruppe: Schlüssel ihrer Unterspuren in klein
       if (l.group && l.row.open === false && !l.row.items?.length) { g.fillStyle = C.dim; g.globalAlpha = faint ? 0.35 : 0.8; for (const r of M.under(rows, l.row.id)) for (const i of r.items ?? []) { const a = x(i.t); if (i.dur !== undefined) g.fillRect(a, mid - 2, Math.max(2, x(i.t + i.dur) - a), 4); else if (a > -5 && a < w + 5) { diamond(g, a, mid, 3); g.fill(); } } g.globalAlpha = 1; }
       const list = l.row.items ?? []; if (list.length > 1 && list[0]!.dur === undefined) { const e = M.extent(list)!; g.fillStyle = l.row.color ?? C.dim; g.globalAlpha = faint ? 0.15 : 0.3; g.fillRect(x(e[0]), mid - 1, x(e[1]) - x(e[0]), 2); g.globalAlpha = 1; }
-      if (list.some((i) => i.tag)) labels(g, l, list, mid, x, w);
+      if (names_) labels(g, l, list, y, x, w);
       for (const pass of [0, 1]) for (const i of list) { const on = chosen.has(M.refKey({ row: l.row.id, id: i.id })); if (on !== !!pass) continue; if (copies && on) thing(g, i, l, mid, false, faint, x); thing(g, { ...i, ...(ghost.get(M.refKey({ row: l.row.id, id: i.id })) ?? {}) }, l, mid, on, faint, x); }
     }
     for (const m of marks) { const at = x(shiftMark?.id === m.id ? shiftMark.t : m.t); if (at < -2 || at > w + 2) continue; g.strokeStyle = m.color ?? '#8fb7e8'; g.setLineDash([4, 4]); g.globalAlpha = 0.7; g.beginPath(); g.moveTo(at + 0.5, 0); g.lineTo(at + 0.5, H); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
@@ -86,16 +86,19 @@ export function timeline(o: TimelineOptions): Timeline {
     if (dropAt) { const l = lane.find((q) => q.row.id === dropAt!.row); g.fillStyle = C.gold; g.fillRect(x(dropAt.t) - 1, l ? l.y - top : 0, 2, l ? l.h : H); }
     g.fillStyle = C.gold; g.fillRect(Math.round(x(time)) - 0.5, 0, 1.5, H); names.style.transform = `translateY(${-top}px)`; drawRuler(marksT, mono);
   }
-  /** Breite der gezeichneten Namen, damit auch sie zu fassen sind */ const tagged = new Map<string, number>();
-  /** Namen neben den Schlüsseln, so weit der nächste Platz lässt */
-  function labels(g: CanvasRenderingContext2D, l: M.Lane<TimeRow>, list: readonly TimeItem[], mid: number, x: (t: number) => number, w: number) {
-    const at = list.filter((i) => i.tag).map((i) => ({ i, key: M.refKey({ row: l.row.id, id: i.id }), x: x(ghost.get(M.refKey({ row: l.row.id, id: i.id }))?.t ?? i.t) })).sort((a, b) => a.x - b.x); at.forEach((p, n) => {
-      const room = (at[n + 1]?.x ?? w + 60) - p.x - 20, on = chosen.has(p.key); let text = p.i.tag!; tagged.delete(p.key); if (p.x < -80 || p.x > w || room < 16) return; if (g.measureText(text).width > room) { while (text.length > 1 && g.measureText(`${text}…`).width > room) text = text.slice(0, -1); text = `${text.trim()}…`; } const wide = g.measureText(text).width; tagged.set(p.key, 11 + wide); g.fillStyle = on ? C.gold : C.text; g.fillText(text, p.x + 10, mid + 1);
+  /** Anfang, Ende und Zeile der gezeichneten Namen, damit auch sie zu fassen sind */ const tagged = new Map<string, [number, number, number]>();
+  /** Namen unter den Schlüsseln, abwechselnd in zwei Zeilen: So hat jeder doppelt so viel Platz */
+  function labels(g: CanvasRenderingContext2D, l: M.Lane<TimeRow>, list: readonly TimeItem[], y: number, x: (t: number) => number, w: number) {
+    const at = list.filter((i) => i.tag).map((i) => ({ i, key: M.refKey({ row: l.row.id, id: i.id }), x: x(ghost.get(M.refKey({ row: l.row.id, id: i.id }))?.t ?? i.t) })).sort((a, b) => a.x - b.x), free = [-20, -20];
+    at.forEach((p, n) => {
+      tagged.delete(p.key); if (p.x < -60 || p.x > w + 20) return; const on = chosen.has(p.key), size = (t: string) => g.measureText(t).width; let line = n % 2, text = p.i.tag!, wide = size(text); const left = (k: number) => Math.max(2, Math.min(w - wide - 2, p.x - wide / 2)) - free[k]!; if (left(line) < 5 && left(1 - line) > left(line)) line = 1 - line;
+      const next = Math.min(at[n + 1] && free[1 - line]! > at[n + 1]!.x - 24 ? at[n + 1]!.x - 8 : at[n + 2]?.x ?? w, w), from = Math.max(free[line]! + 6, 2, Math.min(w - wide - 2, p.x - wide / 2)), room = Math.max(next + 14 - from, 0); if (wide > room) { while (text.length > 1 && size(`${text}…`) > room) text = text.slice(0, -1); if (text.length < 3) return; text = `${text.trim()}…`; wide = size(text); }
+      if (from > p.x + 14) return; free[line] = from + wide; tagged.set(p.key, [from, from + wide, line]); g.fillStyle = on ? C.gold : C.text; g.globalAlpha = on ? 1 : 0.85; g.fillText(text, from, y + 25 + line * 13); g.globalAlpha = 1;
     });
   }
   function thing(g: CanvasRenderingContext2D, i: TimeItem, l: M.Lane<TimeRow>, mid: number, on: boolean, faint: boolean, x: (t: number) => number) {
     const a = x(i.t), col = i.color ?? l.row.color ?? '#b9b2c6', hot = hover?.row === l.row.id && hover.id === i.id; g.globalAlpha = faint || i.dull ? 0.4 : 1;
-    if (i.dur === undefined) { if (a < -8 || a > view.w + 8) { g.globalAlpha = 1; return; } const r = Math.min(7, l.h * 0.28) + (hot ? 1 : 0); diamond(g, a, mid, r, i.shape); g.fillStyle = on ? C.gold : col; g.fill(); g.lineWidth = on ? 1.6 : 1; g.strokeStyle = on ? '#fff' : '#0009'; g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; return; }
+    if (i.dur === undefined) { if (a < -8 || a > view.w + 8) { g.globalAlpha = 1; return; } if (i.small && !on) g.globalAlpha *= 0.55; const r = (i.small ? 3.6 : Math.min(7, l.h * 0.28)) + (hot ? 1 : 0); diamond(g, a, mid, r, i.shape); g.fillStyle = on ? C.gold : col; g.fill(); g.lineWidth = on ? 1.6 : 1; g.strokeStyle = on ? '#fff' : '#0009'; g.stroke(); g.lineWidth = 1; g.globalAlpha = 1; return; }
     const b = x(i.t + i.dur), wide = Math.max(3, b - a), y = mid - l.h / 2 + 3, hh = l.h - 6; if (b < 0 || a > view.w) { g.globalAlpha = 1; return; }
     g.beginPath(); g.roundRect(a, y, wide, hh, Math.min(4, wide / 2)); g.fillStyle = col; const was = g.globalAlpha; g.globalAlpha = was * (on ? 0.72 : hot ? 0.56 : 0.42); g.fill(); g.globalAlpha = was; g.strokeStyle = on ? C.gold : col; g.lineWidth = on ? 1.8 : 1; g.stroke(); g.lineWidth = 1;
     g.save(); g.clip(); g.fillStyle = '#0007'; const fi = i.fadeIn ? x(i.t + i.fadeIn) - a : 0, fo = i.fadeOut ? b - x(i.t + i.dur - i.fadeOut) : 0; if (fi > 1) { g.beginPath(); g.moveTo(a, y); g.lineTo(a + fi, y); g.lineTo(a, y + hh); g.fill(); } if (fo > 1) { g.beginPath(); g.moveTo(b, y); g.lineTo(b - fo, y); g.lineTo(b, y + hh); g.fill(); }
@@ -129,7 +132,7 @@ export function timeline(o: TimelineOptions): Timeline {
   const laneAt = (y: number) => lane.find((l) => y >= l.y && y < l.y + l.h) ?? null;
   function hitAt(px: number, py: number): { ref: M.Ref; item: TimeItem; edge: 'start' | 'end' | null } | null {
     const l = laneAt(py); if (!l) return null; let best: { ref: M.Ref; item: TimeItem; edge: 'start' | 'end' | null } | null = null, far = 9; const list = [...(l.row.items ?? [])].sort((a, b) => Number(chosen.has(M.refKey({ row: l.row.id, id: b.id }))) - Number(chosen.has(M.refKey({ row: l.row.id, id: a.id }))));
-    for (const i of list) { const a = M.xOf(view, i.t), ref = { row: l.row.id, id: i.id }; if (i.dur === undefined) { const wide = tagged.get(M.refKey(ref)) ?? 0, d = px > a && px < a + wide ? Math.min(8, px - a) : Math.abs(px - a); if (d < far) { far = d; best = { ref, item: i, edge: null }; } continue; } if (best) continue; const b = M.xOf(view, i.t + i.dur), e = Math.min(EDGE, (b - a) / 3); if (px >= a - 3 && px <= b + 3) best = { ref, item: i, edge: i.rigid || i.locked ? null : px < a + e ? 'start' : px > b - e ? 'end' : null }; } return best;
+    for (const i of list) { const a = M.xOf(view, i.t), ref = { row: l.row.id, id: i.id }; if (i.dur === undefined) { const name = py - l.y > 18 ? tagged.get(M.refKey(ref)) : undefined, d = name && px >= name[0] && px <= name[1] && name[2] === (py - l.y > 31 ? 1 : 0) ? 0 : Math.abs(px - a); if (d < far) { far = d; best = { ref, item: i, edge: null }; } continue; } if (best) continue; const b = M.xOf(view, i.t + i.dur), e = Math.min(EDGE, (b - a) / 3); if (px >= a - 3 && px <= b + 3) best = { ref, item: i, edge: i.rigid || i.locked ? null : px < a + e ? 'start' : px > b - e ? 'end' : null }; } return best;
   }
   const spots = (skip: ReadonlySet<string>): number[] => [0, dur, time, ...marks.map((m) => m.t), ...lane.flatMap((l) => (l.row.items ?? []).filter((i) => !skip.has(M.refKey({ row: l.row.id, id: i.id }))).flatMap((i) => (i.dur === undefined ? [i.t] : [i.t, i.t + i.dur])))];
   const frame = () => (snapping ? fps : null), reach = (e: { ctrlKey: boolean; metaKey: boolean }) => (snapping !== (e.ctrlKey || e.metaKey) ? M.perPx(view) * 7 : 0);
