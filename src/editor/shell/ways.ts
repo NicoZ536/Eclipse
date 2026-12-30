@@ -53,6 +53,13 @@ export const WAYS: readonly Way[] = [
     { title: 'Noch einmal ansehen', text: 'Die Aufzeichnung ist schon gewählt. „Im Spiel abspielen“ lässt die Szene Schritt für Schritt genau so noch einmal ablaufen.', at: '[data-panel=recorder] .rc-transport' },
     { title: 'Prüfung daraus machen', text: 'Im Menü mit den drei Punkten wird aus der Aufzeichnung ein Bericht, eine Datei oder eine Prüfung, die sich beliebig oft wiederholen lässt.', at: '[data-panel=recorder] .ed-bar-row .ed-ib' },
   ] },
+  { id: 'object', title: 'Gegenstand bauen', icon: 'cube', note: 'Ein Ding allein umbauen oder neu bauen, ohne Spiel', layout: 'workshop', panel: 'workshop', words: 'werkstatt objekt modell bauen formen blender', begin: async (ctx) => { await ctx.game.ready(); ctx.game.mode = 'edit'; await run(ctx, 'workshop.open', 'prop:barrel/0'); }, steps: [
+    { title: 'Teil anklicken', text: 'Das Fass steht allein auf der Bühne. Klicke im Bild oder links im Baum auf ein Teil. Die rechte Maustaste zeigt, was damit geht.', at: 'game', watch: (ctx) => () => !!ctx.selection.main?.startsWith('werk:') },
+    { title: 'Ziehen', text: 'Ziehe an einem Pfeil, um das Teil zu verschieben. Mit E drehst du, mit R änderst du die Größe. Alt macht das Ziehen zehnmal feiner.', at: 'game', watch: changed('workshop') },
+    { title: 'Eigenschaften', text: 'Rechts stehen Form, Farbe, Licht, Klang, Kollision und Verhalten. Unter „Farbe und Oberfläche“ liegt auch der Pinsel.', at: '[data-panel="workshop.cards"]' },
+    { title: 'Hinzufügen', text: 'Grundkörper, Teile anderer Dinge, eigene Modelle, Licht, Flamme, Klang und Schrift kommen über diesen Knopf dazu.', at: '.ws-tools' },
+    { title: 'Ins Spiel bringen', text: '„Überall im Spiel ändern“ tauscht jedes Fass aus. Der Pfeil daneben speichert es als neuen Gegenstand oder holt das Original zurück.', at: '.ws-bar' }, save,
+  ] },
   { id: 'motion', title: 'Bewegung ändern', icon: 'animation', note: 'Animationen ansehen und anpassen', layout: 'motion', panel: 'animation', words: 'animation keyframe', begin: async (ctx) => { await needScene(ctx); ctx.dock.open('animation'); }, steps: [
     { title: 'Bewegung wählen', text: 'Klappe links eine Figur auf und klicke eine Bewegung an, oder nimm „Held ansehen“. Sie läuft dann im Bild.', at: '[data-panel=animation]', watch: () => lane('animation') },
     { title: 'Gelenk ziehen', text: 'Klicke im Bild ein Gelenk an und ziehe an den Ringen. Der Editor setzt dabei von selbst ein Schlüsselbild an der Marke.', at: 'game', watch: changed('clips') }, { title: 'Abspielen', text: 'Die Leertaste spielt ab und hält an. C zeigt statt der Zeitleiste die Kurven.', at: '[data-panel=animation] .tl', keys: 'Leertaste' }, save,
