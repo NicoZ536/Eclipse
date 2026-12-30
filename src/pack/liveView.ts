@@ -15,7 +15,10 @@ export function viewWorld(s: GameSession | null): World | null {
   const pred = (s as unknown as { pred?: World }).pred; if (!pred) return null;
   return Object.create(pred, { state: { get: () => s.state }, map: { get: () => s.map }, actor: { value: (id: number) => s.state.actors.find((a) => a.id === id) } }) as World;
 }
-export function applyView(parts: ViewParts, entries: readonly Entry<ViewHost>[]): void {
+/** Verzeichnis mitgelieferter Dateien für die Abschnitte `sounds` und `assets` */ const FILES = import.meta.glob<{ packFiles?: { set(id: string, url: string): void } }>('./files.ts', { eager: true });
+/** `files`: Kennung einer Datei → Adresse im Spiel */
+export function applyView(parts: ViewParts, entries: readonly Entry<ViewHost>[], files: Record<string, string> = {}): void {
+  for (const m of Object.values(FILES)) for (const [id, url] of Object.entries(files)) m.packFiles?.set(id, new URL(url, document.baseURI).href);
   const { app } = parts; let world: World | null = null;
   const host: ViewHost = {
     ...parts, registry, THREE, get world() { return world; },
