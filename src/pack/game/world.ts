@@ -8,6 +8,7 @@ import { Rng } from '../../core/rng';
 import type { GameData, Item, Level, Move, Shoot, Thing } from '../shape/game';
 import type { ScriptValue } from '../shape/scripts';
 import type { Rules } from '../scripting/nodes/spiel';
+import { Ways } from './ways';
 
 export const TICK = 1 / 60;
 /** Höchstzahl lebender Dinge und Geschosse: Eine Blaupause, die ohne Ende erzeugt, hält das Spiel nicht an */ export const MOST = { bodies: 1500, shots: 300, events: 2000 } as const;
@@ -45,6 +46,7 @@ export class OwnWorld {
   }
   /** Gespeicherte Werte für das nächste Mal */ keep(): Record<string, ScriptValue> { return Object.fromEntries(this.game.values.filter((v) => v.save).map((v) => [v.name, this.values[v.name]!])); }
   private enter(id: string) {
+    this.ways.reset();
     const l = this.game.levels.find((x) => x.id === id); if (!l) return; this.level = l; this.state.actors = []; this.byId.clear(); this.shots = []; this.stale = true;
     /* Stände der Exemplare und alles, was gerade wartet, gehören zum alten Spielfeld */ const own = this.mem.skripte as { state: Record<string, unknown>; auto?: object } | undefined, kept = own?.state; if (own) delete own.auto; if (kept) for (const [k, st] of Object.entries(kept)) if (k.includes('#')) delete kept[k]; else Object.assign(st as object, { later: [], jobs: [], stack: [] });
     for (const i of l.items) this.place(i); for (let p = 0; p < this.players; p++) this.hero(p); this.emit({ what: 'level', name: l.id });
@@ -131,6 +133,7 @@ export class OwnWorld {
     this.scripts?.(this, dt);
   }
   private loose: Body[] = [];
+  private readonly ways = new Ways();
 
   /** Fester Körper, der diesen Kasten schneidet */
   private hits(b: Body, x: number, y: number, z: number): Body | null {
@@ -170,7 +173,10 @@ export class OwnWorld {
     const m = b.move, fx = b.x, fy = b.y, fz = b.z; let wx = 0, wz = 0; const keep = Math.max(0, 1 - dt * 6);
     switch (m.kind) {
       case 'patrol': { const [ax, ay, az] = m.by, len = Math.sqrt(ax * ax + ay * ay + az * az); if (len < 0.01) break; b.leg += (b.way * m.speed * dt) / len; if (b.leg >= 1) { b.leg = 1; b.way = -1; } else if (b.leg <= 0) { b.leg = 0; b.way = 1; } const tx = b.ox + ax * b.leg, tz = b.oz + az * b.leg; if (b.falls) { wx = (tx - b.x) / dt; wz = (tz - b.z) / dt; const top = m.speed * 1.2, l = hypot(wx, wz); if (l > top) { wx *= top / l; wz *= top / l; } if (hypot(ax, az) > 0.01) b.rot = this.angle(ax * b.way, az * b.way, b.rot); } else { b.x = tx; b.y = b.oy + ay * b.leg; b.z = tz; this.carry(b, b.x - fx, b.y - fy, b.z - fz); return; } break; }
-      case 'chase': case 'flee': { const t = this.nearest(b, 'heroes', m.range); if (!t) break; const s = m.kind === 'chase' ? 1 : -1, dx = (t.x - b.x) * s, dz = (t.z - b.z) * s, l = hypot(dx, dz); if (l > 0.05 && (s < 0 || l > (t.w + b.w) / 2 - 0.1)) { wx = (dx / l) * m.speed; wz = (dz / l) * m.speed; } if (l > 0.05) b.rot = this.angle(dx, dz, b.rot); break; }
+      case 'chase': case 'flee': { const t = this.nearest(b, 'heroes', m.range); if (!t) break; const s = m.kind === 'chase' ? 1 : -1, dx = (t.x - b.x) * s, dz = (t.z - b.z) * s, l = hypot(dx, dz); if (l > 0.05 && (s < 0 || l > (t.w + b.w) / 2 - 0.1)) {
+          /* Verfolger gehen um Wände, Bäume und Kisten herum; seitlich gesehen gibt es kein Drumherum */ const by = s > 0 && this.floor && !this.level.flat ? this.ways.next(b, t, () => [...this.still, ...this.loose].filter((o) => o !== b && !o.open && !o.dead), this.level, this.state.time, STEP) : null, gx = by ? by.x - b.x : dx, gz = by ? by.z - b.z : dz, gl = by ? hypot(gx, gz) : l;
+          wx = (gx / gl) * m.speed; wz = (gz / gl) * m.speed; b.rot = this.angle(gx, gz, b.rot);
+        } else if (l > 0.05) b.rot = this.angle(dx, dz, b.rot); break; }
       case 'wander': { /* `wish` ist bei Dingen frei: Zeit bis zum nächsten Entschluss */ if (b.wish > 3) b.wish = 0; b.wish -= dt; if (b.wish <= 0) { b.wish = this.rng.range(1, 3); b.leg = this.rng.range(0, Math.PI * 2); b.way = this.rng.chance(0.7) ? 1 : 0; if (hypot(b.x - b.ox, b.z - b.oz) > m.range) { b.leg = atan2(b.ox - b.x, b.oz - b.z); b.way = 1; } } if (b.way) { wx = sin(b.leg) * m.speed; wz = cos(b.leg) * m.speed; b.rot = (b.leg * 180) / Math.PI; } break; }
       case 'path': { const p = this.level.paths.find((x) => x.id === m.path)?.points; if (!p?.length || b.leg >= p.length) break; const [tx, ty, tz] = p[b.leg]!, dx = tx - b.x, dy = ty - b.y, dz = tz - b.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz), go = m.speed * dt; if (l <= go) { b.x = tx; b.y = ty; b.z = tz; b.leg++; if (b.leg >= p.length) this.emit({ what: 'arrived', name: m.path, actorId: b.id }); } else { b.x += (dx / l) * go; b.y += (dy / l) * go; b.z += (dz / l) * go; b.rot = this.angle(dx, dz, b.rot); } if (b.solid) this.carry(b, b.x - fx, b.y - fy, b.z - fz); return; }
     }

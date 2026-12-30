@@ -9,6 +9,10 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 85, date: '2026-12-30', lines: [
+    'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
+    'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
+  ] },
   { nr: 84, date: '2026-12-30', lines: [
     'Große Gegner haben oben mehr Platz im Bild, ihr Kopf steht nicht mehr hinter der Leiste.',
     'Im Hintergrund ist vieles für kommende Inhalte vorbereitet.',
@@ -52,13 +56,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
     'Neue Wahrzeichen, von der Druckerei bis zur Weinpresse, machen Orte unverwechselbar.',
     'Lange Röcke drehen bei Schlägen richtig mit, und Baldur bleibt hinter seinem Tor.',
-  ] },
-  { nr: 77, date: '2026-12-29', lines: [
-    'Aschelande, Wüste und Land im Morgen: Jeder Raum ist jetzt ein eigener Ort mit Geschichte.',
-    'Freie Expeditionen führen in jedem Gebiet durch viele neue, jedes Mal andere Orte.',
-    'Begleiter helfen euch auf, ohne dabei selbst im Feuer zu sterben.',
-    'Maera, Ragna und sechs Bildnisse in den Häusern sind überarbeitet.',
-    'Schwere Schläge kommen bei Helden und Bossen spürbar aus der Hüfte.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

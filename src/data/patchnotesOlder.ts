@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 77, date: '2026-12-29', lines: [
+    'Aschelande, Wüste und Land im Morgen: Jeder Raum ist jetzt ein eigener Ort mit Geschichte.',
+    'Freie Expeditionen führen in jedem Gebiet durch viele neue, jedes Mal andere Orte.',
+    'Begleiter helfen euch auf, ohne dabei selbst im Feuer zu sterben.',
+    'Maera, Ragna und sechs Bildnisse in den Häusern sind überarbeitet.',
+    'Schwere Schläge kommen bei Helden und Bossen spürbar aus der Hüfte.',
+  ] },
   { nr: 76, date: '2026-12-29', lines: [
     'Wer spricht, hat jetzt eigene Augen und einen eigenen Mund, blinzelt und bewegt die Lippen.',
     'Über Reesas Augen schiebt sich kein heller Rand mehr, und Corvin ist überarbeitet.',

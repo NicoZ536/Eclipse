@@ -9,3 +9,6 @@
 /* Schmales Bild: alles bleibt in einer Zeile, damit die Figur zu sehen ist */
 @container ed-stage (max-width:800px){.pt-strip{gap:3px;padding:2px 4px;font-size:13px}.pt-who img,.pt-who svg{display:none}.pt-who b,.pt-state{max-width:13ch}.pt-state{font-size:12px}.pt-switch{margin-left:2px}.pt-switch button{padding:4px 6px}.pt-line{gap:2px}.pt-line .ed-btn{padding:2px 5px}.pt-give{font-size:0}.pt-give svg{margin:0}}
 @container ed-stage (max-width:640px){.pt-strip{width:auto}}
+/* Untereinander statt übereinander: Leiste der Figur, dieses Teil, Achsen und Raster; der Würfel weicht nach unten aus */
+.ed-stage:has(.po-chip:not([hidden])) .pt-strip{top:calc(var(--po-chip,40px) + 6px)}.ed-stage:has(.po-chip:not([hidden])):has(.pt-strip:not([hidden])) .ed-grips{top:calc(var(--po-chip,40px) + 54px)}
+@container ed-stage (max-width:1200px){.ed-stage:has(.pt-strip:not([hidden])) .ed-cube-wrap{top:90px}.ed-stage:has(.po-chip:not([hidden])):has(.pt-strip:not([hidden])) .ed-cube-wrap{top:calc(var(--po-chip,40px) + 54px)}}

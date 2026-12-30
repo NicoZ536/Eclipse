@@ -27,7 +27,7 @@ Jede Karte zeigt unter „Was passiert genau?“ ihren Ablauf. **„Als Blaupaus
 **Geht nicht oder nur grob:**
 - Zusammenspiel über das Netz in eigenen Spielen. Es gibt nur Mitspieler am selben Gerät.
 - Körper sind gerade Kästen: keine Schrägen, kein Gelände, keine Fahrzeuge, keine Ketten, kein Wasser. Gedrehte Dinge stoßen mit dem Kasten, der sie umschließt.
-- Gegner laufen geradeaus zum Ziel und finden keine Umwege.
+- Verfolger gehen um Hindernisse herum (`src/pack/game/ways.ts`, bis 24 m um das Ziel). Sie springen nicht und meiden keine Abgründe.
 - Eigene Modelle stehen starr; Animationen aus der Datei spielt ein eigenes Spiel nicht ab. Figuren bewegen sich mit eingebauten Bewegungen.
 - Filme, Partikel, Wetter und die Fenster für Material und Animation gehören zu Eclipse.
 - Musik: drei eingebaute Stücke oder eine eigene Datei.

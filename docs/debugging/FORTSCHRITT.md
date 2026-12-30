@@ -65,8 +65,8 @@ Vorgabe: `docs/debugging/pakete/F-FILM-EINFACH.md`.
 | G2 | Figuren im Film einzeln animieren | übernommen, Browserlauf und Bilder geprüft |
 | G3 | Kameraführung, gemeinsamer Anfasser, Genauigkeit | übernommen, Browserlauf und Bilder geprüft |
 | G4 | Objektwerkstatt | übernommen, Browserlauf und Bilder geprüft |
-| G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken | in Arbeit |
-| G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen | in Arbeit |
+| G5 | Vergleich mit großen Engines, Effekt-Editor, Lücken (`werkstatt-g5.md`) | übernommen, Browserlauf und Bilder geprüft |
+| G6 | Teile einer Figur (Schwert, Umhang, Hut) unabhängig bewegen (`werkstatt-g6.md`) | übernommen, Browserlauf und Bilder geprüft |
 
 Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des Wächters, 20 Bildpunkte Mausweg an einer schräg stehenden Achse: vorher 0,67 m, jetzt 0,27 m, mit Alt 0,03 m.
 
@@ -75,9 +75,9 @@ Vorgabe: `docs/debugging/pakete/G-WERKSTATT.md`. Gemessen am Hüftknochen des W�
 | Paket | Aufgabe | Stand |
 |---|---|---|
 | H1 | Blaupausen für alles (`engine-h1.md`) | übernommen, Browserlauf und Bilder geprüft |
-| H2 | Updates aus dem Editor veröffentlichen und zurücknehmen | fertig, Bericht `engine-h2.md` |
-| H3 | Klassen, Fähigkeiten, Gegenstände, Gegner, Bosse von Grund auf | in Arbeit |
-| H4 | Gebiete, Karten, Aufträge, Gespräche, Kapitel | in Arbeit |
-| H5 | Menüs, Steuerung, Regeln, neues Spiel aus leerer Vorlage | in Arbeit |
+| H2 | Updates aus dem Editor veröffentlichen und zurücknehmen (`engine-h2.md`) | übernommen, Browserlauf und Bilder geprüft |
+| H3 | Klassen, Fähigkeiten, Gegenstände, Gegner, Bosse von Grund auf (`engine-h3.md`) | übernommen, Browserlauf und Bilder geprüft |
+| H4 | Gebiete, Karten, Aufträge, Gespräche, Kapitel (`engine-h4.md`) | übernommen, Browserlauf und Bilder geprüft |
+| H5 | Menüs, Steuerung, Regeln, neues Spiel aus leerer Vorlage (`engine-h5.md`) | übernommen, Browserlauf und Bilder geprüft |
 
 Vorgabe: `docs/debugging/pakete/H-ENGINE.md`.

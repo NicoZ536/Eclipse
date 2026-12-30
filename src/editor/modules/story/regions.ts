@@ -22,7 +22,11 @@ export function regionsTab(desk: Desk): Piece & { open(id: string): void; add():
   const list = shelf({ entries, pick: (id) => { at = id; stopDrawing(); redraw(); }, add: { label: 'Neues Gebiet', run: () => void add() }, find: 'Gebiet suchen …', empty: 'Das Spiel lädt …' });
 
   // ---- Anlegen
-  /** Freier Platz auf der Reisekarte: reihum neben dem Ursprung */ const spot = (from: string) => { const m = desk.part.realm(), o = m.places.find((p) => p.id === from) ?? m.places[0]!, near = (x: number, y: number) => Math.min(...m.places.map((p) => Math.hypot(p.x - x, p.y - y))); let best: [number, number] = [o.x, o.y], far = 0; for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, x = o.x + Math.cos(a) * 190, y = o.y + Math.sin(a) * 130; if (x < 150 || y < 190 || x > m.w - 150 || y > m.h - 60) continue; const n = near(x, y); if (n > far) { far = n; best = [x, y]; } } const [x, y] = m.back(...best); return { x, y, from }; };
+  /** Freier Platz auf der Reisekarte: reihum neben dem Ursprung, erst nah, dann weiter; so weit weg von jedem Ort, dass sich Bilder und Namen nicht überdecken (210 breit, 165 hoch) */ const spot = (from: string) => {
+    const m = desk.part.realm(), o = m.places.find((p) => p.id === from) ?? m.places[0]!, room = (x: number, y: number) => Math.min(1, ...m.places.map((p) => Math.max(Math.abs(p.x - x) / 210, Math.abs(p.y - y) / 165))); let best: [number, number] = [o.x, o.y], far = 0;
+    for (const [w, h] of [[215, 135], [260, 170], [320, 210]] as const) for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, x = o.x + Math.cos(a) * w, y = o.y + Math.sin(a) * h; if (x < 150 || y < 190 || x > m.w - 150 || y > m.h - 60) continue; const n = room(x, y); if (n > far + 1e-6) { far = n; best = [x, y]; } }
+    const [x, y] = m.back(...best); return { x, y, from };
+  };
   const blank = (name: string, base: OwnRegion['base'], boss: string): OwnRegion => { const b = desk.part.regions().find((r) => r.id === base)!; return { name, subtitle: '', desc: '', base, level: b.level, boss, foes: b.foes.map((f) => ({ ...f })), resource: b.resource as OwnRegion['resource'], hp: 1, power: 1, reward: 1, map: spot(base), picture: base, music: base, gate: { needs: [], text: '' }, lines: {} }; };
   const save = (r: OwnRegion): string => { const id = desk.fresh(r.name, regions.data.own); regions.edit(`Gebiet „${r.name}“ anlegen`, (d) => { d.own[id] = r; }); desk.go('regions', id); return id; };
   async function add(): Promise<void> {
