@@ -21,7 +21,7 @@ export default (kit: Kit): GameplayPart => {
   kit.on('before', (w) => live.before(w)); let at = 0; kit.on('after', (w) => { live.after(w, w.state.time - at < 1 && w.state.time > at ? w.state.time - at : 1 / 60); at = w.state.time; });
   let list: BaseEntry[] | null = null; const icons = new Map<string, string>();
   /** Was die Welt vom Stand wissen muss: Werte und Aussehen sofort, Gebäude durch Neuaufbau der Zuflucht */
-  const settle = (l: Change[]) => { app().touch(); if (l.some((c) => c.path[0] === 'hub' && c.path[1] === 'buildings') && kit.world?.state.run.phase === 'hub') app().rebuildHub(); };
+  const settle = (l: Change[]) => { app().touch(); const a = kit.world?.actor(kit.session?.localId ?? -1); if (a) live.hold(a); /* auch in der Pause */ if (l.some((c) => c.path[0] === 'hub' && c.path[1] === 'buildings') && kit.world?.state.run.phase === 'hub') app().rebuildHub(); };
   return {
     live, cheats: CHEATS, limits: LIMITS, view: (parts) => look(app().profile, parts), viewOf: look,
     edit(op, ...args) { const p = app().profile, before = structuredClone(p); try { apply(p, op, args); } catch (e) { patch(p, diff(p, before)); throw e; } const l = structuredClone(diff(before, p)); if (l.length) settle(l); return l; }, patch(l) { patch(app().profile, l); settle(l); },

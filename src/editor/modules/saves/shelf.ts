@@ -22,7 +22,7 @@ export class Saves {
   constructor(private ctx: Ctx) {}
   on(fn: () => void) { this.ears.add(fn); return () => void this.ears.delete(fn); } tell() { for (const f of [...this.ears]) f(); }
   part(): SavesPart { return this.ctx.game.need().part<SavesPart>('saves'); }
-  get all(): Entry[] { return [{ id: 'running', kind: 'running', name: 'Läuft gerade', savedAt: Date.now(), note: 'Sandkasten' }, ...this.copies, ...this.stored, ...this.real]; }
+  get all(): Entry[] { return [{ id: 'running', kind: 'running', name: 'Läuft gerade', savedAt: Date.now(), note: this.ctx.game.kit ? this.brief((this.ctx.game.kit.app as unknown as { profile: ProfileSave }).profile) : '' }, ...this.copies, ...this.stored, ...this.real]; }
   find(what: string): Entry { const e = this.all.find((x) => x.id === what || x.id === `copy:${what}`) ?? this.all.find((x) => x.name.toLowerCase() === what.toLowerCase()); if (!e) throw new Error(`Den Spielstand „${what}“ gibt es nicht.`); return e; }
 
   private async ask(path: string): Promise<Response> { const r = await fetch(new URL(`api/dev/${path}`, document.baseURI), { method: 'GET', cache: 'no-store', credentials: 'same-origin' }); if (!r.ok) throw new Error(r.status === 404 ? 'Auf dem Server liegt kein Spielstand.' : `Der Server antwortet mit ${r.status}.`); return r; }

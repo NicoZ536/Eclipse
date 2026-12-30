@@ -29,11 +29,12 @@ export class Live {
   constructor(readonly world: () => World, readonly id: () => number) {}
   get me(): Actor { const a = this.world().actor(this.id()); if (!a) throw new Error('Dein Wanderer ist gerade nicht in der Welt.'); return a; }
 
+  /** Festgehaltene Werte wieder eintragen */ hold(a: Actor) { for (const [k, v] of this.held) if (a.stats[k] !== v) a.stats[k] = v; if (this.held.has('maxHp')) a.hp = Math.min(a.hp, a.stats.maxHp); }
   /** Vor jedem Schritt; tut nichts, solange nichts eingeschaltet ist */
   before(w: World) {
     if (!this.on.size && !this.held.size && !this.muted.size) return; const a = w.actor(this.id()); if (!a) return;
     if (this.muted.size) for (const e of w.state.actors) if (e.team === 'foes' && !e.dead) for (const id of this.muted) (e.mem.syn ??= {})[id] = Infinity;
-    for (const [k, v] of this.held) if (a.stats[k] !== v) a.stats[k] = v; if (this.held.has('maxHp')) a.hp = Math.min(a.hp, a.stats.maxHp);
+    this.hold(a);
     if (this.on.has('god')) this.keep(a, 'invulnerable'); if (this.on.has('unseen')) this.keep(a, 'invisible');
     if (this.on.has('energy')) { a.energy = a.stats.maxEnergy; a.stamina = a.stats.maxStamina; } if (this.on.has('cooldowns')) for (const k in a.cooldowns) delete a.cooldowns[k]; if (this.on.has('ultimate')) a.ult = 100; if (this.on.has('potions') && a.potions < 3) a.potions = 3; if (this.on.has('mighty') && a.stats.power !== 1e6) a.stats.power = 1e6;
     if (this.on.has('frozen')) for (const e of w.state.actors) if (e.kind === 'enemy' && !e.dead && e.mem.brain !== STILL) { e.mem.brainBefore = e.mem.brain ?? null; e.mem.brain = STILL; e.action = null; e.vx = e.vz = 0; }
