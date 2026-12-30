@@ -27,6 +27,10 @@ Esc bricht jedes Ziehen ab. Jeder Handgriff ist genau ein Schritt im Verlauf.
 
 **Ausblenden** heißt unsichtbar, aber noch im Weg. **Deaktivieren** heißt: im Spiel gar nicht da. **Sperren** schützt vor Klick, Ziehen und Löschen. **Ebenen** blenden und sperren viele Objekte gemeinsam. Dinge der Karte lassen sich jederzeit mit „Original wiederherstellen“ zurückholen.
 
+**Figuren** der laufenden Welt lassen sich genauso umbenennen, ausblenden, sperren, deaktivieren, kopieren, gruppieren, einer Ebene zuordnen und an ein Objekt hängen: Sie gehen dann mit ihm mit. Das gilt bis zum Neustart der Szene. Einen Gegner macht *Fest auf der Karte behalten* im Kontextmenü zum Spawnpunkt, der im Projekt bleibt.
+
+**Weiterarbeiten.** Änderungen an einer gewürfelten Karte gehören zu ihrem Startwert. Die Hierarchie ohne Szene, *Szene starten* und *Szene › Weiterarbeiten an* nennen alle Szenen, die das Projekt verändert, und starten genau diese Karte.
+
 ### Eigene Objekte
 
 Gruppe, Requisite, Grundkörper (Würfel, Kugel, Zylinder, Kegel, Rampe, Fläche), Licht (Punkt, Scheinwerfer, Richtung), Kamera, Auslöser, Kollisionskörper, Spawnpunkt, Klangquelle, Partikel, Pfad mit Wegpunkten.
@@ -81,6 +85,8 @@ Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Bod
 | `modules/scene/store.ts` | einzige Stelle, die den Abschnitt `scene` ändert |
 | `modules/scene/sources.ts` | Objektquellen `prop`, `light`, `gate`, `room`, `use`, `spot`, `made` und ihre Felder |
 | `modules/scene/maps.ts` | eigene leere Karten |
+| `modules/scene/edited.ts` | geänderte Szenen eines Projekts finden und starten |
+| `modules/entities/live.ts` | Angaben zu Figuren: Ebene, Sperre, Elternobjekt |
 | `modules/scene/math.ts` | Rechnungen der Anfasser, ohne Bild |
 | `modules/scene/game/*` | im Spielrahmen: Anfasser, Symbole, Gummiband, Pinsel, Vorschaubilder, Nachbau |
 
@@ -95,7 +101,7 @@ Strg+Alt+N oder *Szene › Eigene Karten*: Name, Aussehen (Gebiet), Größe, Bod
 ```
 scene        { scenes: { "<szene>": { changed: { "<ref>": Werte }, made: { "<id>": Objekt }, about: { "<ref>": Name, Gruppe, Ebene … } } }, layers }
 terrain      { scenes: { "<szene>": { "x,z": Bodenart + 16 × Füllung } } }
-environment  { scenes: { "<gebiet>[/<auftrag>]": { Feld: Wert } } }
+environment  { scenes: { "<gebiet>[/<auftrag>][#<startwert>]": { Feld: Wert } } }
 ```
 
 Eine eigene leere Karte ist eine Szene mit einem Startwert ab 900000001 und dem Eintrag `blank`; er ersetzt die gewürfelte Karte als Urfassung. Eine Szene heißt `woods`, `woods/<auftrag>` oder mit Startwert `woods#7`. Dinge der Karte erkennt man an Art und ursprünglicher Lage: `prop:tree_pine@12.50,40.25`. Beides gilt zusammen, das Genauere gewinnt je Feld.
