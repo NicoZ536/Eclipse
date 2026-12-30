@@ -105,3 +105,19 @@ describe('Warten am Fortschritt', () => {
     try { let out = 'offen'; void patiently({ done: () => false, sign: () => 0, why: 'steht', still: 400, every: 10 }).catch((e: Error) => { out = e.message; }); for (let i = 0; i < 4; i++) { skip += 90_000; await new Promise((r) => setTimeout(r, 15)); } expect(out).toBe('offen'); } finally { spy.mockRestore(); }
   });
 });
+
+describe('Löschen, während noch gesichert wird', () => {
+  /** Server im Speicher; jede Antwort von `put` und `list` wartet, bis der Test sie freigibt. */
+  const rig = () => {
+    const far = new Map<string, { rev: number; body: unknown }>(), waiting: (() => void)[] = [], gate = () => new Promise<void>((ok) => { waiting.push(ok); }), doc = (id: string) => ({ id, rev: far.get(id)!.rev, kind: 'save' as const, name: 'K', bytes: 1, savedAt: 1 });
+    const remote = { info: async () => null!, list: async () => { const l = [...far.keys()].map(doc); await gate(); return l; }, revs: async (id: string) => (far.has(id) ? [doc(id)] : []), read: async (id: string) => far.get(id)!, put: async (id: string, base: number, _k: unknown, _n: string, body: unknown) => { await gate(); far.set(id, { rev: base + 1, body }); return doc(id); }, drop: async (id: string) => { far.delete(id); }, saves: async () => [], save: async () => '' } as unknown as Remote;
+    const docs = new Docs(memoryShelf(), remote), until = async (n: number) => { for (let i = 0; i < 50 && waiting.length < n; i++) await Promise.resolve(); expect(waiting.length).toBeGreaterThanOrEqual(n); }; return { far, docs, until, go: () => { for (const f of waiting.splice(0)) f(); } };
+  };
+  it('eine Sicherung, die noch unterwegs war, legt das Gelöschte nicht wieder an', async () => {
+    const { far, docs, until, go } = rig(), late = docs.save('save-a', 'save', 'K', { v: 1 }); await until(1); await docs.remove('save-a'); go(); await late; expect([...far.keys()]).toEqual([]); expect(await docs.read('save-a')).toBeNull(); const l = docs.list('save'); await until(1); go(); expect(await l).toEqual([]);
+  });
+  it('was danach zurückgeholt wurde, bleibt', async () => {
+    const { far, docs, until, go } = rig(), late = docs.save('save-a', 'save', 'K', { v: 1 }); await until(1); await docs.remove('save-a'); const back = docs.save('save-a', 'save', 'K', { v: 2 }, { force: true }); await until(2); go(); await Promise.all([late, back]); expect(far.get('save-a')!.body).toEqual({ v: 2 }); expect((await docs.read<{ v: number }>('save-a'))!.body).toEqual({ v: 2 });
+  });
+  it('eine Liste von vor dem Löschen nennt es nicht mehr', async () => { const { docs, until, go } = rig(), s = docs.save('save-a', 'save', 'K', { v: 1 }); await until(1); go(); await s; const l = docs.list('save'); await until(1); await docs.remove('save-a'); go(); expect(await l).toEqual([]); });
+});

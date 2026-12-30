@@ -41,6 +41,12 @@ export default { id: 'physics', title: 'Physik', setup(ctx) {
 
 Bedienelemente nie neu erfinden: `ui/controls.ts` (Zahl mit Ziehen und Rechnen, Farbe, Vektor, Auswahl, Tags, JSON), `ui/fieldlist.ts` (Felder aus `core/fields.ts` samt Verlauf), `ui/tree.ts`, `ui/menu.ts`, `ui/dialogs.ts`, `ui/dom.ts`, `ui/icons.ts`, Klassen aus `editor.css`. Neue gemeinsame Bausteine: `ui/timeline.ts` (Zeitleiste und Kurven, Paket E2), `ui/chart.ts` (Verlaufsdiagramme, Paket E7), `ui/graph.ts` (Knotenfläche, Paket E9). Wer einen davon braucht, bevor er da ist, baut erst den übrigen Teil.
 
+Listen, die sich von selbst auffrischen, zeichnen über `whenFree(host, draw)` aus `ui/press.ts`: Unter gedrückter Maus warten sie, sonst gehen Klick oder Ziehen verloren. `ui/tree.ts` und die JSON-Ansicht tun das schon.
+
+Auf etwas Langes warten: `patiently` aus `core/patience.ts`, bei Szenen `kit.built(done, why)`. Beide geben nach Stillstand auf, nicht nach fester Zeit.
+
+`Project.open` rettet ein gespeichertes Projekt mit unbrauchbaren Abschnitten: Sie stehen unverändert in `damaged` des Projekts, das Ereignis `damaged` nennt sie.
+
 Auch da (Paket E9): `ui/picker.ts` (Auswahl mit Suche), `core/search.ts` (`searchSources` für Strg+P, `linkSources` für „Abhängigkeiten“), `core/prefs.ts` (Vorlieben), `Applier.verify` (Befunde im Prüfbericht) und `view: true` für die zweite Anwendung desselben Abschnitts. Fenster mit eigenen Tasten nennen sie in `data-own-keys`. Näheres: `skripte-projekt.md`.
 
 Bedienung für Neulinge (Abnahme K6): `shell/words.ts` nennt zu jedem Fenster Fachwort und Zweck; ein neues Fenster gehört dort hinein, dann stehen beide im Hinweis und in der Suche. `shell/ways.ts` enthält die Anleitungen der Startseite (Schritte mit Stelle, Text und der Frage „getan?“); `panel` verbindet sie mit dem Fragezeichen am Fenster. Kürzel, die nur im eigenen Werkzeug gelten, bekommen `local: true` neben `when` und gehen dann vor; `ctx.keys.clashes()` muss leer bleiben. `hint(feld, text)` aus `ui/controls.ts` erklärt eine unpassende Eingabe direkt am Feld.
