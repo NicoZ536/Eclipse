@@ -16,14 +16,19 @@ export const PRESETS: Record<string, { label: string; layout: L.Layout }> = {
 /** Fensteranordnung: Vorlagen, eigene Anordnungen, und die letzte kommt beim nächsten Öffnen wieder. */
 export class Layouts {
   private own: { id: string; name: string }[] = []; /** zuletzt gewählte Vorlage */ current = ''; /** Anordnung vor dem letzten Wechsel, damit keiner etwas kostet */ private before: { layout: L.Layout; current: string } | null = null; private timer = 0;
-  constructor(private ctx: Ctx) {}
+  /** Anordnung, die nach einem Film wiederkommt. Solange sie wartet, bleibt sie auch die gespeicherte: Wer mitten im Film neu lädt, findet seine Fenster wieder. */ private held: { layout: L.Layout; big: string | null } | null = null;
+  constructor(private ctx: Ctx) { ctx.arrange = (l, without) => this.lend(l, without); }
+  private lend(to: L.Layout | null, without?: string) {
+    const { dock } = this.ctx; if (to) { const l = this.sound(to); if (!l) return; this.held ??= { layout: structuredClone(dock.layout), big: dock.big }; dock.use(l); return; }
+    const h = this.held; if (!h) return; this.held = null; const l = this.sound(without ? L.tidy(L.without(h.layout, without)) : h.layout); if (l) dock.use(l); if (h.big && L.isOpen(dock.layout, h.big)) dock.maximize(h.big);
+  }
   start() {
     const { dock } = this.ctx; let raw: unknown = null; try { raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* unlesbar: Vorlage nehmen */ } const last = this.sound(raw); if (last && L.isOpen(last, 'viewport')) dock.use(last); else this.preset('scene');
-    dock.changed.add(() => { clearTimeout(this.timer); this.timer = window.setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(dock.layout)); } catch { /* Speicher voll: Die Anordnung gilt nur bis zum Schließen */ } }, 300); }); addEventListener('pagehide', () => { try { localStorage.setItem(KEY, JSON.stringify(dock.layout)); } catch { /* wie oben */ } }); void this.refresh();
+    const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(this.held?.layout ?? dock.layout)); } catch { /* Speicher voll: Die Anordnung gilt nur bis zum Schließen */ } }; dock.changed.add(() => { clearTimeout(this.timer); this.timer = window.setTimeout(keep, 300); }); addEventListener('pagehide', keep); void this.refresh();
   }
   private sound(raw: unknown) { return L.sound(raw, (id) => this.ctx.dock.has(id)); }
   preset(id: string) { const l = this.sound(structuredClone(PRESETS[id]!.layout)); if (l) this.use(l, id); }
-  private use(l: L.Layout, current = '') { this.before = { layout: structuredClone(this.ctx.dock.layout), current: this.current }; this.current = current; this.ctx.dock.use(l); }
+  private use(l: L.Layout, current = '') { /* Wer mitten im Film selbst eine Anordnung wählt, behält sie */ this.held = null; this.before = { layout: structuredClone(this.ctx.dock.layout), current: this.current }; this.current = current; this.ctx.dock.use(l); }
   get canReturn() { return !!this.before; } /** Zurück zur Anordnung vor dem letzten Wechsel */ back() { const b = this.before, l = b && this.sound(b.layout); if (l) this.use(l, b!.current); }
   private async refresh() { this.own = (await this.ctx.docs.list('layout').catch(() => [])).map((d) => ({ id: d.id, name: d.name })); }
   async saveAs() { const { dialogs, docs, dock } = this.ctx, name = await dialogs.prompt({ title: 'Fensteranordnung speichern', label: 'Name', ok: 'Speichern' }); if (!name) return; const old = this.own.find((o) => o.name === name); await docs.save(old?.id ?? `layout-${Date.now().toString(36)}`, 'layout', name, dock.layout, { force: true }); await this.refresh(); dialogs.toast('Anordnung gespeichert', 'good'); }

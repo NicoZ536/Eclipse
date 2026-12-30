@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as M from '../src/editor/modules/cutscene/model';
+import { lanes } from '../src/editor/ui/timemath';
 import { cameraAt } from '../src/film/camera';
 import { type CamPath, type Reel, checkFilm, compile, emptyReel, starts } from '../src/pack/shape/cutscenes';
 
@@ -18,6 +19,7 @@ describe('Cutscene: Einstellungen', () => {
   it('Einfügen verschiebt den Rest; am Ende bleibt die Schlussblende am Ende', () => { const r = film(), c = { ...r.cuts[0]!, id: 'x_i', dur: 2 }; M.insertCut(r, 0, c, path()); expect(starts(r.cuts)).toEqual([0, 4, 6, 9]); expect(r.captions[1]!.from).toBe(6.5); M.insertCut(r, 3, { ...c, id: 'x_j' }, path()); expect(r.dur).toBe(16); expect(r.veils.black.at(-1)).toEqual([16, 1]); valid(r); });
 });
 describe('Cutscene: Spuren', () => {
+  it('eine zugeklappte Figur lässt sich aufklappen', () => { const rows = M.rowsOf(film(), 'wide', new Set(), names), shut = lanes(rows), open = lanes(M.rowsOf(film(), 'wide', new Set(['r/r']), names)); expect(shut.find((l) => l.row.id === 'r/r')!.group).toBe(true); expect(shut.some((l) => l.row.id === 'k/r/pos')).toBe(false); expect(open.some((l) => l.row.id === 'k/r/pos')).toBe(true); });
   it('jede Zeile hat eindeutige Einträge, und jeder lässt sich ansprechen', () => { const r = film(), rows = M.rowsOf(r, 'wide', new Set(['r/r']), names); expect(new Set(rows.map((x) => x.id)).size).toBe(rows.length); for (const row of rows) for (const i of row.items ?? []) expect(M.timeOf(r, { row: row.id, id: i.id }, 'wide'), `${row.id} ${i.id}`).toBeCloseTo(i.t, 3); });
   it('verschobene Kamerapunkte bleiben sortiert, die Verweise stimmen', () => { const r = film(), refs = M.move(r, [{ row: 'cam', id: 'b#0', t: 4 + 2.5 }], 'wide', 'move'); expect(r.cams.b!.wide.map((k) => k.t)).toEqual([2, 2.5, 3 > 4 ? 0 : 4]); expect(refs).toEqual([{ row: 'cam', id: 'b#1' }]); });
   it('am Schnitt lässt sich der Kamerapunkt in beide Richtungen ziehen', () => { const r = film(); expect(M.move(r, [{ row: 'cam', id: 'a#2', t: 4.7 }], 'wide', 'move')).toEqual([{ row: 'cam', id: 'b#0' }]); expect(r.cams.b!.wide[0]!.t).toBe(0.7); expect(r.cams.a!.wide[2]!.t).toBe(4); const q = film(); expect(M.move(q, [{ row: 'cam', id: 'b#0', t: 3.5 }], 'wide', 'move')).toEqual([{ row: 'cam', id: 'a#2' }]); expect(q.cams.a!.wide[2]!.t).toBe(3.5); });
