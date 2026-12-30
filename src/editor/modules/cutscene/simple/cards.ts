@@ -1,7 +1,7 @@
 import type { Editor } from '../editor';
 import { clear, h } from '../../../ui/dom';
 import { icon } from '../../../ui/icons';
-import type { Card, CardTools } from './contract';
+import type { Card, CardTools, PoseSeat } from './contract';
 
 /** Dateien der Karten und der Name, unter dem sie sich ausführen. Sobald eine Datei da ist, steht ihre Karte in der Spalte; hier ist nichts einzutragen. */
 const HOME = { camera: 'cameraCard', cast: 'castCard', speak: 'speakCard', sound: 'soundCard', mood: 'moodCard' } as const;
@@ -11,6 +11,10 @@ export function cards(): Card[] {
   const test = import.meta.env?.DEV && typeof window !== 'undefined' ? (window as unknown as { __filmkarten?: Card[] }).__filmkarten : undefined;
   return test ?? (Object.keys(HOME) as Card['id'][]).flatMap((id) => { const c = FILES[`./${id}.ts`]?.[HOME[id]] as Card | undefined; return c ? [c] : []; });
 }
+
+const SEAT = import.meta.glob<{ poseSeat?: PoseSeat }>('../pose/index.ts', { eager: true });
+/** „Figur bewegen“, sobald es das gibt. Prüfläufe legen beim Entwickeln ihren eigenen Platz unter `__filmbewegen` ab. */
+export function poseSeat(): PoseSeat | null { const test = import.meta.env?.DEV && typeof window !== 'undefined' ? (window as unknown as { __filmbewegen?: PoseSeat }).__filmbewegen : undefined; return test ?? SEAT['../pose/index.ts']?.poseSeat ?? null; }
 
 /** Rechte Spalte: Karten zum Auf- und Zuklappen. Ein Fehler in einer Karte lässt die übrigen stehen. */
 export interface Column { readonly el: HTMLElement; /** baut die Karten für den offenen Film auf */ open(): void; close(): void; draw(): void; show(id: Card['id']): void }

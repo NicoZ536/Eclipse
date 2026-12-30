@@ -19,6 +19,9 @@ Vorgabe: [`pakete/F-FILM-EINFACH.md`](pakete/F-FILM-EINFACH.md). Die ausführlic
 - **Rechnen mit Einstellungen:** `keep` in `simple/frame.ts` hält Blenden, Halt und Übergabe an ihrem Platz, wenn sich Einstellungen verschieben.
 - **Prüfkarten** legt der Browserlauf unter `window.__filmkarten` ab; das gilt nur beim Entwickeln.
 
+- **„Figur bewegen“ (G2):** `pose/index.ts` führt `poseSeat` aus, beschrieben in `simple/contract.ts`. In „Einfach“ erscheint dann bei gewählter Figur „<Name> bewegen“ und gibt ihr den unteren Bereich mit mehr Höhe. In „Genau“ stehen ihre Spuren (`lanes`) in der Gruppe der Figur. Ohne die Datei gibt es keinen Knopf.
+- **Kameraleiste (G3):** Unten rechts im Bild bleibt frei; Hinweise und Fehler stehen oben in der Mitte.
+
 ## Entscheidungen
 - **Vorschaubilder** entstehen auf der echten Bühne des offenen Films. Während sie im Leerlauf durchgespielt wird, steht das letzte Bild davor; der Abspielkopf bewegt sich nicht, und jede Bedienung geht sofort vor. Neu gemacht wird nur, was anders aussieht: Text, Klang, Übergang oder ein neuer Platz zählen nicht dazu.
 - **Filme des Spiels** bringen je ein Bild mit (`simple/bilder`, 21 Bilder, zusammen unter 300 KB, nur im Editor). Nach Änderungen an einem Film: `node e2e/editor-film-bilder.mjs [film]`. Eigene und veränderte Filme zeigen ihr zuletzt gesehenes Bild.
@@ -30,6 +33,7 @@ Vorgabe: [`pakete/F-FILM-EINFACH.md`](pakete/F-FILM-EINFACH.md). Die ausführlic
 
 ## Änderungen außerhalb der eigenen Dateien
 - `game.ts`: `stills` und `shooting` für die Vorschaubilder. Behoben: „Land im Morgen“ brach ab, sobald die Teile des Schauplatzes aufgelistet wurden.
+- `model.ts`: Figuren hatten in „Genau“ keinen Pfeil zum Aufklappen, ihre Schlüssel waren nur über Umwege zu sehen. Behoben.
 - `editor.ts`: eine Zeile, `addCut` hält Übergänge an ihrem Platz. `index.ts`: Fenster für die Karten.
 - `core/module.ts`: `Ctx.arrange` für eine Anordnung auf Zeit, umgesetzt in `shell/layouts.ts`.
 - `shell/ways.ts`: Die Anleitung „Szene filmen“ führt durch „Einfach“.
