@@ -9,8 +9,10 @@ export interface TextsData { langs: Language[]; /** Sprache, mit der das Spiel b
 export const TEXT_LIMITS = { langs: 20, rows: 20_000, text: 4000 } as const;
 export const BASE = 'de';
 const LANG = /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i, fail = (t: string): never => { throw new Error(t); };
+/** Prüfsummen der geschützten Namen: Diese Datei steckt auch in ausgegebenen Spielen, und dort sollen die Namen selbst nicht vorkommen. */ const PRIVATE: ReadonlySet<number> = new Set([2303577880, 286419125, 3721707739]);
+const sum = (w: string): number => { let h = 2166136261; for (let i = 0; i < w.length; i++) h = Math.imul(h ^ w.charCodeAt(i), 16777619); return h >>> 0; };
 /** Texte der Andenken gehören niemandem außer dem Auftraggeber: Sie lassen sich weder ändern noch ausgeben. */
-export const isPrivateText = (t: string): boolean => /\b(Kuschel|Gizmo)\b|Holzschild/i.test(t);
+export const isPrivateText = (t: string): boolean => t.toLowerCase().split(/[^a-zäöüß]+/).some((w) => PRIVATE.has(sum(w)) || PRIVATE.has(sum(w.replace(/(es|er|s)$/, ''))));
 export const shape: Shape<TextsData> = {
   id: 'texts', title: 'Texte und Sprachen', empty: () => ({ langs: [], start: '', rows: {} }),
   check(raw) {
