@@ -7,6 +7,7 @@ import { selectInput } from '../../ui/controls';
 import { fieldList } from '../../ui/fieldlist';
 import { ENV_FIELDS, type EnvData, type EnvEdit, type EnvValue, MOODS, WEATHER, dayAt, envKeys, envOf, needsBuild } from '../../../pack/shape/environment';
 import type { ScenePart } from '../scene/game';
+import { noScene } from './empty';
 import { GROUNDS } from '../scene/names';
 import type { Store } from '../scene/store';
 
@@ -46,7 +47,7 @@ export function airTab(host: HTMLElement, view: PanelView, ctx: Ctx, air: Air): 
   const stop = () => { if (going) { clearInterval(going); going = 0; } play.setAttribute('aria-pressed', 'false'); }, play = iconButton('play', 'Einen Tag in 24 Sekunden durchlaufen lassen', () => { if (going) return stop(); play.setAttribute('aria-pressed', 'true'); going = window.setInterval(() => { if (!view.visible || !ctx.game.kit?.world) return stop(); air.time((Number(air.now().hour ?? 12) + 0.1) % 24, true); }, 100); }, { active: false });
   slide.addEventListener('input', () => { stop(); try { air.time(Number(slide.value), true); } catch (e) { ctx.log('error', (e as Error).message); } }); view.tidy.add(stop);
   const draw = () => {
-    const b = air.store.base; if (!b) { clear(top); clear(body, h('p.ed-empty', 'Starte oben eine Szene, dann lassen sich Licht und Wetter einstellen.')); sig = ''; return; } text(); const n = Object.keys(air.now()).filter((k) => k !== 'hour'), s = `${b.id}/${n.join()}/${air.narrow}`; if (s === sig) { list.refresh(); return; } const first = !sig; sig = s;
+    const b = air.store.base; if (!b) { clear(top); clear(body, noScene(ctx, 'Sobald eine Szene läuft, lassen sich Licht und Wetter einstellen.')); sig = ''; return; } text(); const n = Object.keys(air.now()).filter((k) => k !== 'hour'), s = `${b.id}/${n.join()}/${air.narrow}`; if (s === sig) { list.refresh(); return; } const first = !sig; sig = s;
     clear(top, h('div.wo-moods', ...MOODS.map((m) => button(m.label, () => { stop(); air.mood(m.id); }))), h('div.ed-row.wo-day', h('span.ed-dim', 'Tageszeit'), slide, clock, play), h('div.ed-row', b.spec.quest ? selectInput([{ value: 'wide', label: 'Gilt im ganzen Gebiet' }, { value: 'narrow', label: 'Gilt nur in diesem Auftrag' }], () => (air.narrow ? 'narrow' : 'wide'), (v) => { air.narrow = v === 'narrow'; draw(); }, 'Geltungsbereich').el : h('span.ed-dim', b.region === 'hub' ? 'Gilt in der Zuflucht' : 'Gilt im ganzen Gebiet'), h('span.ed-grow'), button('Wie im Spiel', () => { stop(); air.reset(); }, { disabled: !n.length, title: 'Nimmt alle Änderungen an Licht und Wetter zurück' })));
     const at = body.scrollTop; list.set(air.fields()); if (first || !body.contains(list.el)) clear(body, list.el); body.scrollTop = at; list.refresh();
   };

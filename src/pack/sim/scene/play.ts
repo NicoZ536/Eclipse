@@ -54,7 +54,7 @@ export function fireTrigger(w: World, id: string): void { const t = stageOf(w.ma
 function startSpawn(m: Memory, id: string) { const s = m.spawns[id]; if (!s || s.done) m.spawns[id] = { on: true, wave: 0, next: 0, ids: [], done: false }; else s.on = true; }
 export function fireSpawn(w: World, id: string): void { if (!stageOf(w.map).things.some((q) => q.id === id && q.kind === 'spawn')) throw new Error('Diesen Spawnpunkt gibt es in der laufenden Szene nicht.'); const m = memory(w); delete m.spawns[id]; startSpawn(m, id); }
 /** Räumt die Gegner eines Spawnpunkts weg und setzt ihn zurück; ohne `id` alle */
-export function clearSpawns(w: World, id?: string): void { const m = memory(w); for (const [k, s] of Object.entries(m.spawns)) if (!id || k === id) { for (const a of s.ids) if (w.actor(a)) w.removeActor(a); delete m.spawns[k]; } if (!id) m.triggers = {}; }
+export function clearSpawns(w: World, id?: string): void { const m = memory(w); for (const a of w.state.actors.filter((q) => q.mem.packSpawn && (!id || q.mem.packSpawn === id))) w.removeActor(a.id); if (id) delete m.spawns[id]; else { m.spawns = {}; m.triggers = {}; } }
 export const spawnInfo = (w: World, id: string): SpawnState | undefined => (w.mem.packScene as Memory | undefined)?.spawns[id];
 
 function spawn(w: World, m: Memory, t: Thing) {
