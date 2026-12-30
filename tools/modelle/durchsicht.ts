@@ -1,4 +1,5 @@
 /** Figuren in allen Netzstufen für tools/modelle/durchblick.mjs und den Dauertest tests/figures.durchblick.*.test.ts: wer gemessen wird und woraus eine offene Stelle besteht. */
+import { madeOrder } from '../../src/render/figures/core/order';
 import type { BufferGeometry } from 'three';
 import type { Actor, FigureLook } from '../../src/contracts/sim';
 import { CLASS_IDS, CLASS_WEAPONS, type AnimClip } from '../../src/contracts/ids';
@@ -99,7 +100,7 @@ export function measure(s: Subject, read: ReadClose, /** nur im Stand */ still =
   const out: Found[] = [], stand = standOf(s, still);
   for (const [stage, g, m, own] of stagesOf(s, skip === 'close' ? null : read)) {
     if (stage === skip) continue;
-    const slack = stage === 'far' ? FAR_SLACK : undefined, I = g.index!.array, end = (g.userData.body as number | undefined) ?? I.length, gap = gapOf(posed(g, stand.idle), I, end, undefined, undefined, slack), v = gap.tri < 0 ? 0 : I[gap.tri * 3]!, c = g.getAttribute('color');
+    const slack = stage === 'far' ? FAR_SLACK : undefined, I = madeOrder(g), end = (g.userData.body as number | undefined) ?? I.length, gap = gapOf(posed(g, stand.idle), I, end, undefined, undefined, slack), v = gap.tri < 0 ? 0 : I[gap.tri * 3]!, c = g.getAttribute('color');
     let moving = 0; for (const M of stand.moves) scan(posed(g, M), I, end, (p) => { moving = Math.max(moving, p.area); }, { ...MOVING, ...(slack ? { slack } : {}) });
     out.push({ ...gap, moving, name: s.name, stage, tris: end / 3, file: gap.tri >= 0 && gap.tri < own, bone: m.rig.names[g.getAttribute('skinIndex').getX(v)] ?? '', color: [c.getX(v), c.getY(v), c.getZ(v)].map((x) => Math.round(Math.min(1, Math.max(0, x)) ** (1 / 2.2) * 255).toString(16).padStart(2, '0')).join('') });
   }

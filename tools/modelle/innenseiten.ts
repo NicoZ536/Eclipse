@@ -6,6 +6,7 @@
 /// <reference path="./meshopt.d.ts" />
 import type { BufferGeometry } from 'three';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
+import { madeOrder } from '../../src/render/figures/core/order';
 import { decodeModel, THICK_STEP, type Look, type MeshData } from '../../src/render/imported/format';
 import { scan } from '../durchblick';
 import { MOVING, posed, type Stand } from './durchsicht';
@@ -25,7 +26,7 @@ function openTriangles(P: ArrayLike<number>, I: ArrayLike<number>, end: number, 
 }
 /** Welche der ersten `count` Dreiecke eine Innenseite brauchen und wie viele Bildpunkte dort offen liegen; Dreiecke dahinter (Waffe, Zubehör) verdecken nur */
 export function openBacks(g: BufferGeometry, count: number, stand: Stand): Map<number, number> {
-  const votes = new Map<number, number>(), I = g.index!.array, end = g.userData.body as number;
+  const votes = new Map<number, number>(), I = madeOrder(g) /* die Datei zählt in Baufolge, gezeichnet wird umgeordnet */, end = g.userData.body as number;
   openTriangles(posed(g, stand.idle), I, end, false, votes);
   for (const M of stand.moves) openTriangles(posed(g, M), I, end, true, votes);
   return new Map([...votes].filter(([t]) => t < count));
