@@ -60,4 +60,15 @@ In jedem Reiter gilt dasselbe: links wählen, rechts ändern. **Ausprobieren** s
 
 ## Prüfungen
 
-Zwischenstand: Typprüfung und die Tests der Pakete (`tests/pack.*`, `tests/editor.story`, `tests/editor.grenzen`) sind grün. Die volle Suite und die Browserläufe stehen noch aus; das Ergebnis folgt hier.
+| Prüfung | Ergebnis |
+| --- | --- |
+| `npm run typecheck` | sauber |
+| Volle Suite | 13 453 bestanden, 1 Fehler: Der Bausteingruppe „Geschichte“ fehlten Farbe und Zeichen. Behoben |
+| Danach, mit eingemischtem gemeinsamem Stand | `tests/{editor,pack,quests,world,karten}*`: 2778 bestanden. Nach dem letzten Einmischen `tests/{editor,pack,render,patch}*`: 1376 bestanden. Die volle Suite lief danach nicht noch einmal |
+| `e2e/karten-gleich.mjs` | 878 Karten, keine verschieden |
+| `e2e/editor-engine-h4.mjs` | 37 Schritte mit echter Maus in Ordnung: anlegen, kopieren, ändern, ins Spiel |
+| dasselbe mit `--paket` | eingespielt und gebaut, zu zweit auf dem Spielserver: gleiche Karte auf beiden Geräten und dem Server, gemeinsame Entscheidung, Auftrag bei beiden geschafft. Lief vor dem letzten Einmischen |
+| `e2e/editor-szene.mjs` | alle Teile in Ordnung, `bauprobe` schwankt (siehe unten) |
+| `e2e/editor-wege.mjs` | drei Fehler (`film`, `hud 1`, `hud 3`), dieselben ohne H4 |
+
+**`bauprobe` schwankt:** Mit H4 scheiterten 3 von 9 Durchgängen, ohne H4 keiner von 5, an der Truhe oder am Kampf davor. Nachgestellt: Eine neu gebaute Karte bekommt in jedem Lauf anderen Bewuchs, mit und ohne H4, denn ihr Raum erhält eine zufällige Kennung. Die Prüffigur läuft nur geradeaus und bleibt manchmal daran hängen, von festen Startpunkten aus bei 1 von 32 Wegen ohne und 3 von 32 mit H4. Ein Zusammenhang mit H4 zeigte sich nicht, die Stichprobe ist aber klein. Am Prüflauf ist nichts geändert.
