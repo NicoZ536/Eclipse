@@ -25,6 +25,7 @@ import { airShift, holdAt, isMoved } from '../shape/poses';
 import { readAir, writeAir } from './air';
 import type { Motion } from './clips';
 import { type Before, layFace, layPoses } from './limbs';
+import { type Doll, Lead, leadFrom } from './lead';
 import type { Local } from './skeleton';
 import { Subject } from './subject';
 
@@ -47,10 +48,10 @@ export function blend(a: Mood, b: Mood, k: number): Mood {
   const { drift: da, ...ra } = a, { drift: db, ...rb } = b; return { ...(mix(ra, rb) as Omit<Mood, 'drift'>), drift: k < 0.5 ? da ?? null : db ?? null };
 }
 
-interface Part { o: THREE.Object3D; fig: RiggedFigure | null; key: string; name: string; /** was die Figur in Händen hält; die Bühne stellt es für sich hin */ held: THREE.Object3D[] }
+interface Part { o: THREE.Object3D; fig: RiggedFigure | null; key: string; name: string; /** was die Figur in Händen hält; die Bühne stellt es für sich hin */ held: THREE.Object3D[]; doll?: Doll }
 /** Figuren eines Schauplatzes stehen in seiner Besetzung, alles Übrige hängt an seiner Gruppe. */
 export function partsOf(s: FilmSet): { figures: Part[]; things: Part[] } {
-  const cast = (s as unknown as { cast?: { root: THREE.Object3D; fig: RiggedFigure; held?: { o: THREE.Object3D }[] }[] }).cast ?? [], figures = cast.map((p): Part => ({ o: p.root, fig: p.fig, key: p.fig.model.key.split('|')[0]!, name: '', held: (p.held ?? []).map((h) => h.o) })), roots = new Set(figures.map((f) => f.o)); return { figures, things: s.group.children.filter((o) => !roots.has(o) && !(o as THREE.Light).isLight).map((o): Part => ({ o, fig: null, key: '', name: o.name, held: [] })) };
+  const cast = (s as unknown as { cast?: { root: THREE.Object3D; fig: RiggedFigure; held?: { o: THREE.Object3D }[] }[] }).cast ?? [], figures = cast.map((p): Part => ({ o: p.root, fig: p.fig, key: p.fig.model.key.split('|')[0]!, name: '', held: (p.held ?? []).map((h) => h.o), doll: p as unknown as Doll })), roots = new Set(figures.map((f) => f.o)); return { figures, things: s.group.children.filter((o) => !roots.has(o) && !(o as THREE.Light).isLight).map((o): Part => ({ o, fig: null, key: '', name: o.name, held: [] })) };
 }
 interface Live { doc: RoleDoc; sig: string; root: THREE.Object3D; fig: RiggedFigure | null; act: Subject | null; lamp: THREE.PointLight | null; doing: number; seen: boolean; at: number; cat: boolean; /** Überblenden aus der vorigen Bewegung: Haltung davor und was noch bleibt (s) */ mix: { q: THREE.Quaternion[]; p: THREE.Vector3[]; left: number; all: number } | null; /** Lage in der laufenden Bewegung (s) */ u: number; free(): void }
 interface Shift { o: THREE.Object3D; p: THREE.Vector3; q: THREE.Quaternion; s: THREE.Vector3; visible: boolean; fig: RiggedFigure | null }
@@ -58,7 +59,7 @@ const e = new THREE.Euler(), q = new THREE.Quaternion(), qb = new THREE.Quaterni
 let count = 0;
 
 export class Troupe {
-  private live = new Map<string, Live>(); private lent: Shift[] = []; private asked: [Mood, Mood, number] | null = null; private told = false; private plain: FilmStage['mood']; private outs = new Map<string, { base: number; out: number }>(); private t = NaN; /** Rollen, die sich nicht bauen ließen, mit dem Grund */ readonly failed = new Map<string, string>(); gone = false;
+  private live = new Map<string, Live>(); private lent: Shift[] = []; private asked: [Mood, Mood, number] | null = null; private told = false; private plain: FilmStage['mood']; private outs = new Map<string, { base: number; out: number }>(); private t = NaN; /** Rollen, die sich nicht bauen ließen, mit dem Grund */ readonly failed = new Map<string, string>(); gone = false; /** geführte Darsteller des Schauplatzes, je Schauplatz und Nummer */ private leads = new Map<string, Lead>(); /** Probe im Editor: Diese Figur (Rolle oder Verweis) zeigt eine Bewegung, während der Film steht. `dt` = seit dem letzten Bild, `fresh` = von vorn */ trial: { who: string; move: string; take: number; dt: number; fresh: boolean } | null = null;
   /** Der Editor sieht hier die Haltung einer Rolle, ehe die eigene darüberkommt */ probe: { id: string; before: Before } | null = null; private readonly tag = `film${++count}`; private hooked = false; /** Figuren mit eigener Haltung in diesem Bild */ private worn: RiggedFigure[] = []; private paced = new Map<Puppet, { own: Pace; now: number | null }>(); private air: number[] | null = null; private now: { r: Reel; key: string; set: FilmSet } | null = null;
   constructor(readonly st: FilmStage, private cast: FilmCast, private motion: Motion) {
     this.plain = st.mood.bind(st); st.mood = (a, b = a, k = 0) => { this.asked = [a, b, k]; this.told = true; this.plain(a, b, k); }; st.own(this);
@@ -74,22 +75,31 @@ export class Troupe {
     if (r.kind === 'lamp') { const lamp = new THREE.PointLight('#ffb35c', 0, r.reach ?? 9, 1.7); st.scene.add(lamp); return { ...base, root: lamp, fig: null, act: null, lamp, free: () => { st.scene.remove(lamp); lamp.dispose(); } }; }
     if (r.kind === 'prop') { const part = planOf(r.ref); if (part) yield* planSteps([part]); const m = new THREE.Mesh(propGeometry(r.ref, r.variant ?? 0, themeOf(r.theme)), st.mat); m.castShadow = m.receiveShadow = true; m.visible = false; st.scene.add(m); return { ...base, root: m, fig: null, act: null, lamp: null, free: () => { st.scene.remove(m); } }; }
     const c = this.cast, who = r.ref === 'hero' ? { id: c.hero.classId as string, look: c.hero.look } : r.ref === 'mate' ? (c.mate ? { id: c.mate.defId, look: c.mate.look } : null) : { id: r.ref, look: lookOf(r.ref) }; if (!who) throw new Error('In dieser Gruppe geht niemand mit.'); if (!hasFigure(who.id)) throw new Error(`Die Figur „${who.id}“ gibt es nicht.`);
-    const fig = new RiggedFigure(yield* figureModelSteps(who.id, who.look, 1), st.d.q, who.look?.tint ?? ''), act = new Subject(fig, {}, this.motion); fig.root.matrixAutoUpdate = true; fig.root.visible = false; st.scene.add(fig.root); return { ...base, root: fig.root, fig, act, lamp: null, cat: isCat(who.id), free: () => { act.dispose(); st.scene.remove(fig.root); fig.dispose(); } };
+    const fig = new RiggedFigure(yield* figureModelSteps(who.id, who.look, 1), st.d.q, who.look?.tint ?? ''), act = new Subject(fig, {}, this.motion); fig.root.matrixAutoUpdate = true; fig.root.rotation.order = 'YXZ'; /* sonst läse sie ihre Richtung jenseits von 90° falsch und ginge seitwärts */ fig.root.visible = false; st.scene.add(fig.root); return { ...base, root: fig.root, fig, act, lamp: null, cat: isCat(who.id), free: () => { act.dispose(); st.scene.remove(fig.root); fig.dispose(); } };
   }
   private drop(id: string) { const l = this.live.get(id); if (!l) return; l.free(); this.live.delete(id); }
   /** Darsteller einer Rolle, solange er im Bild ist */ rootOf(id: string): THREE.Object3D | null { const l = this.live.get(id); return l?.seen ? l.root : null; }
   figureOf(id: string): RiggedFigure | null { return this.live.get(id)?.fig ?? null; }
 
-  /** Vor dem Schauplatz: alles Verschobene steht wieder dort, wo er es kennt. Danach bekommen seine Darsteller, was sie in diesem Bild anders machen: Sie rechnen ihre Haltung gleich mit dem Schauplatz. */
-  before(r?: Reel, key = '', set?: FilmSet, t = 0) {
+  /** Vor dem Schauplatz: alles Verschobene steht wieder dort, wo er es kennt. */
+  before() {
     this.told = false; for (const s of this.lent.splice(0)) { s.o.position.copy(s.p); s.o.quaternion.copy(s.q); s.o.scale.copy(s.s); s.o.visible = s.visible; } for (const f of this.worn.splice(0)) { this.motion.forced.delete(f); this.motion.late.delete(f); } for (const p of this.paced.values()) p.now = null; if (this.air) { writeAir(this.st, this.air); this.air = null; }
-    this.now = r && set ? { r, key, set } : null; if (!r || !set) return; const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
-    for (const d of r.roles) { if (d.kind !== 'part' || !this.onStage(d, key, t)) continue; const p = this.partOf(d.ref, set); if (!p?.fig || (isCat(p.key) && forbiddenRole(d, true))) continue; this.force(p.fig, d, t, isCat(p.key)); this.dress(p.fig, d, t, null); this.stride(p, d, t); }
+    this.now = null;
+  }
+  /** Unmittelbar vor dem Schauplatz `key`: Wen führt der Film zur Zeit `t` selbst? */
+  guide(r: Reel, key: string, set: FilmSet, t: number) {
+    const want = new Map<string, number>(), nr = (ref: string) => (ref.slice(0, ref.lastIndexOf('|')) === key && ref[ref.lastIndexOf('|') + 1] === 'p' ? Number(ref.slice(ref.lastIndexOf('|') + 2)) : -1); for (const d of r.roles) if (d.kind === 'part' && !d.mute && t >= d.at && t < d.to && t >= leadFrom(d) && nr(d.ref) >= 0) want.set(d.ref, nr(d.ref)); if (this.trial && nr(this.trial.who) >= 0) want.set(this.trial.who, nr(this.trial.who));
+    for (const [ref, l] of this.leads) if (!want.has(ref)) { l.free(); this.leads.delete(ref); } if (!want.size) return; const { figures } = partsOf(set); for (const [ref, i] of want) { const doll = figures[i]?.doll; if (!doll) continue; const l = this.leads.get(ref); if (l) l.hold(); else this.leads.set(ref, new Lead(doll, this.motion)); }
+  }
+  /** … und was seine übrigen Darsteller in diesem Bild anders machen: Sie rechnen ihre Haltung gleich mit dem Schauplatz. */
+  ready(r: Reel, key: string, set: FilmSet, t: number) {
+    this.now = { r, key, set }; const need = r.roles.some((x) => x.acts.some((a) => a.clip) || isMoved(x) || x.acts.some((a) => a.fade)) || !!this.probe; if (need !== this.hooked) this.motion.hook((this.hooked = need), this.tag);
+    for (const d of r.roles) { if (d.kind !== 'part' || !this.onStage(d, key, t) || this.leads.has(d.ref)) continue; const p = this.partOf(d.ref, set); if (!p?.fig || (isCat(p.key) && forbiddenRole(d, true))) continue; this.force(p.fig, d, t, isCat(p.key)); this.dress(p.fig, d, t, null); this.stride(p, d, t); }
   }
   private onStage(d: RoleDoc, key: string, t: number) { return !d.mute && t >= d.at && t < d.to && d.ref.slice(0, d.ref.lastIndexOf('|')) === key; }
   private partOf(ref: string, set: FilmSet): Part | undefined { const i = ref.lastIndexOf('|'), l = partsOf(set); return (ref[i + 1] === 'p' ? l.figures : l.things)[Number(ref.slice(i + 2))]; }
   /** Haltungen, Mimik und Blick; laufen nach allen Clips mit der Rechnung der Figur */
-  private dress(fig: RiggedFigure, d: RoleDoc, t: number, l: Live | null) {
+  private dress(fig: RiggedFigure, d: RoleDoc, t: number, l: Pick<Live, 'mix'> | null) {
     this.worn.push(fig); const seen = this.probe?.id === d.id && this.probe.before.q.length === fig.S.n ? this.probe.before : null; if (!isMoved(d) && !seen && !l?.mix) { this.motion.late.delete(fig); return; }
     this.motion.late.set(fig, (L, f) => { if (l?.mix) blendIn(L, l.mix); layPoses(L, d.poses ?? [], t, seen); if (d.face?.length) layFace(L, f, d.face, t, (id) => this.place(id)); });
   }
@@ -108,9 +118,9 @@ export class Troupe {
   after(r: Reel, key: string, set: FilmSet, t: number, dt: number, live: number) {
     const jump = !(t >= this.t - 1e-6 && t - this.t < 0.4), step = jump ? 0 : t - this.t; this.t = t; void dt; this.shine(r, t); this.light(r, t); let halo = 0; const { st } = this;
     for (const l of this.live.values()) { const d = r.roles.find((x) => x.id === l.doc.id); if (d) l.doc = d; const on = !!d && !d.mute && t >= d.at && t < d.to && !(l.cat && forbiddenRole(d, true)); if (!on) { l.root.visible = false; l.seen = false; continue; } const was = l.seen; l.seen = true; this.stand(l, t); if (l.act) this.play(l, t, jump || !was ? null : step); if (l.lamp) { const [cr, cg, cb2] = value(d, 'color', t, [1, 0.7, 0.36, 1]), k = value(d, 'opacity', t, [1])[0]!, size = value(d, 'scale', t, [1])[0]!; l.lamp.color.setRGB(cr!, cg!, cb2!, THREE.SRGBColorSpace); l.lamp.intensity = 14 * k; l.lamp.distance = d.reach ?? 9; if (halo < 12) st.lights.set(25 - halo++, l.root.position.x, l.root.position.y, l.root.position.z, 0.45 * size, `#${tint.copy(l.lamp.color).getHexString()}`, Math.min(1.4, k)); } }
-    for (const d of r.roles) {
+    const extra: RoleDoc[] = this.trial && this.leads.has(this.trial.who) && !r.roles.some((d) => d.ref === this.trial!.who && t >= d.at && t < d.to) ? [{ id: '', kind: 'part', ref: this.trial.who, name: '', at: 0, to: Infinity, tracks: [], acts: [] }] : []; for (const d of [...r.roles, ...extra]) {
       if (d.kind !== 'part' || !this.onStage(d, key, t)) continue; const p = this.partOf(d.ref, set); if (!p || (isCat(p.key) && forbiddenRole(d, true))) continue; const { o } = p, lend = (x: THREE.Object3D, fig: RiggedFigure | null) => this.lent.push({ o: x, p: x.position.clone(), q: x.quaternion.clone(), s: x.scale.clone(), visible: x.visible, fig }); lend(o, p.fig); o.updateMatrix(); const back = o.matrix.clone().invert();
-      const from = (prop: string) => d.base?.find((k) => k.prop === prop)?.keys, p0 = from('pos'), r0 = from('rot'), pos = value(d, 'pos', t, p0 ? valuesAt(p0, t) : [0, 0, 0]), rot = value(d, 'rot', t, r0 ? valuesAt(r0, t) : [0, 0, 0]); /* mit eigenem Verlauf nennen die Spuren den Ort selbst; es wirkt der Unterschied */ if (p0) valuesAt(p0, t).forEach((x, c) => { pos[c]! -= x; }); if (r0) qb.setFromEuler(e.set(...(valuesAt(r0, t).map((x) => x * DEG) as [number, number, number]), 'YXZ')).invert(); else qb.identity(); const size = value(d, 'scale', t, [1])[0]!; o.position.x += pos[0]!; o.position.y += pos[1]!; o.position.z += pos[2]!; o.quaternion.multiply(qb.multiply(q.setFromEuler(e.set(rot[0]! * DEG, rot[1]! * DEG, rot[2]! * DEG, 'YXZ')))); o.scale.multiplyScalar(Math.max(0.001, size)); if (value(d, 'visible', t, [1])[0]! < 0.5) o.visible = false; o.updateMatrix(); if (p.held.length) { const by = back.premultiply(o.matrix); for (const h of p.held) { if (h.parent !== o.parent) continue; lend(h, null); h.updateMatrix(); h.matrix.premultiply(by).decompose(h.position, h.quaternion, h.scale); if (!o.visible) h.visible = false; } }
+      const from = (prop: string) => d.base?.find((k) => k.prop === prop)?.keys, p0 = from('pos'), r0 = from('rot'), pos = value(d, 'pos', t, p0 ? valuesAt(p0, t) : [0, 0, 0]), rot = value(d, 'rot', t, r0 ? valuesAt(r0, t) : [0, 0, 0]); /* mit eigenem Verlauf nennen die Spuren den Ort selbst; es wirkt der Unterschied */ if (p0) valuesAt(p0, t).forEach((x, c) => { pos[c]! -= x; }); if (r0) qb.setFromEuler(e.set(...(valuesAt(r0, t).map((x) => x * DEG) as [number, number, number]), 'YXZ')).invert(); else qb.identity(); const size = value(d, 'scale', t, [1])[0]!; o.position.x += pos[0]!; o.position.y += pos[1]!; o.position.z += pos[2]!; o.quaternion.multiply(qb.multiply(q.setFromEuler(e.set(rot[0]! * DEG, rot[1]! * DEG, rot[2]! * DEG, 'YXZ')))); o.scale.multiplyScalar(Math.max(0.001, size)); if (value(d, 'visible', t, [1])[0]! < 0.5) o.visible = false; o.updateMatrix(); const lead = this.leads.get(d.ref); if (lead && p.fig) { for (const h of p.held) lend(h, null); lead.size(Math.max(0.001, size)); this.play({ doc: d, fig: p.fig, act: lead.act, cat: isCat(p.key), get doing() { return lead.doing; }, set doing(x) { lead.doing = x; }, get mix() { return lead.mix; }, set mix(x) { lead.mix = x; }, get u() { return lead.u; }, set u(x) { lead.u = x; } }, t, jump || lead.doing === -2 ? null : step); lead.carry(); if (!o.visible) for (const h of p.held) h.visible = false; continue; } if (p.held.length) { const by = back.premultiply(o.matrix); for (const h of p.held) { if (h.parent !== o.parent) continue; lend(h, null); h.updateMatrix(); h.matrix.premultiply(by).decompose(h.position, h.quaternion, h.scale); if (!o.visible) h.visible = false; } }
     }
     this.hand(r, key, set, t);
   }
@@ -127,12 +137,13 @@ export class Troupe {
     const d = r.roles.find((x) => x.id === by), f = !d ? null : d.kind === 'part' ? this.partOf(d.ref, set)?.fig ?? null : this.live.get(by)?.fig ?? null; if (!f || !f.root.visible) return null; const S = f.S, quad = S.rig.kind === 'quad', i = S.rig.index.get(hand === 'head' || quad ? 'head' : `wpn${hand}`) ?? S.rig.index.get(`hand${hand}`); if (i === undefined) return null; f.root.updateWorldMatrix(true, false); const at = f.boneWorld(i, new THREE.Vector3(), off[0]!, off[1]!, off[2]!), turn = f.root.getWorldQuaternion(new THREE.Quaternion()).multiply(S.q[i]!).multiply(q.setFromEuler(e.set(rot[0]! * DEG, rot[1]! * DEG, rot[2]! * DEG, 'YXZ'))); return out.compose(at, turn, ONE);
   }
   private stand(l: Live, t: number) {
-    const { doc: d, root: o } = l, p = value(d, 'pos', t, [0, 0, 0]), r = value(d, 'rot', t, [0, 0, 0]), s = value(d, 'scale', t, [1])[0]!; o.position.set(p[0]!, p[1]!, p[2]!); o.quaternion.setFromEuler(e.set(r[0]! * DEG, r[1]! * DEG, r[2]! * DEG, 'YXZ')); if (!l.lamp) o.scale.setScalar(Math.max(0.001, s)); o.visible = value(d, 'visible', t, [1])[0]! >= 0.5;
+    const { doc: d, root: o } = l, p = value(d, 'pos', t, [0, 0, 0]), r = value(d, 'rot', t, [0, 0, 0]), s = value(d, 'scale', t, [1])[0]!; o.position.set(p[0]!, p[1]!, p[2]!); o.quaternion.setFromEuler(e.set(r[0]! * DEG, r[1]! * DEG, r[2]! * DEG, 'YXZ')); if (!l.lamp) o.scale.setScalar(Math.max(0.001, s)); /* Die Figur setzt ihren Maßstab beim Bewegen selbst */ if (l.act) l.act.actor.scale = Math.max(0.001, s); o.visible = value(d, 'visible', t, [1])[0]! >= 0.5;
   }
   /** `step` null = frisch hinstellen, sonst so viel weiter */
-  private play(l: Live, t: number, step: number | null) {
+  private play(l: Pick<Live, 'doc' | 'fig' | 'act' | 'cat' | 'doing' | 'mix' | 'u'>, t: number, step: number | null) {
+    const { trial } = this; if (trial && trial.who === (l.doc.kind === 'part' ? l.doc.ref : l.doc.id)) { const act = l.act!; this.motion.forced.delete(l.fig!); if (trial.fresh || step === null) { trial.fresh = false; act.place(trial.move, trial.take, 0); } else if (trial.dt > 0) act.advance(trial.dt); trial.dt = 0; l.doing = -1; return; }
     const { doc: d } = l, act = l.act!, fig = l.fig!, i = activeAct(d, t, (a) => !!a.move), a = i < 0 ? null : d.acts[i]!, move = a?.move ?? 'idle', take = a?.take ?? 0, k = a?.speed ?? 1, from = a?.skip ?? 0, dt = step === null ? 0 : step * k;
-    this.force(fig, d, t, l.cat); const switched = i !== l.doing; if (step !== null && switched && a?.fade) { const L = this.motion.localOf(fig); L.read(); l.mix = { q: L.q.map((x) => x.clone()), p: L.p.map((x) => x.clone()), left: a.fade, all: a.fade }; } else if (l.mix && (step === null || (l.mix.left -= step) <= 0)) l.mix = null; this.dress(fig, d, t, l);
+    this.force(fig, d, t, l.cat); const switched = i !== l.doing; /* auch vom Spiel des Schauplatzes in die erste eigene Bewegung */ if ((step !== null || (l.doing === -2 && !Number.isNaN(this.t) && t > d.at + 0.02)) && switched && a?.fade) { const L = this.motion.localOf(fig); L.read(); l.mix = { q: L.q.map((x) => x.clone()), p: L.p.map((x) => x.clone()), left: a.fade, all: a.fade }; } else if (l.mix && (step === null || (l.mix.left -= step) <= 0)) l.mix = null; this.dress(fig, d, t, l);
     if (step === null || (switched && from > 0)) { l.u = a ? from + (t - a.at) * k : Math.min(1, t - d.at); if (a?.loop) { act.go(move, take); const len = act.lasts; if (len) l.u %= len; } act.place(move, take, l.u); if (step !== null) act.refresh(); }
     else { if (switched) { act.go(move, take); l.u = 0; } const len = a?.loop ? act.lasts : null; if (len && l.u + dt >= len) { act.go(move, take); l.u -= len; } l.u += dt; if (dt > 0) act.advance(dt); else act.refresh(); } l.doing = i;
   }
@@ -149,7 +160,7 @@ export class Troupe {
   /** Eigenes Licht der Einstellung: nur der Unterschied zu dem des Schauplatzes, und vor dem nächsten Bild wieder zurück */
   private shine(r: Reel, t: number) { const by = airShift(r.air, t); if (!by) return; this.air = readAir(this.st); writeAir(this.st, this.air.map((x, i) => x + by[i]!)); }
   /** Nächstes Bild stellt alle frisch hin */ rewind() { this.t = NaN; }
-  dispose() { this.before(); if (this.hooked) this.motion.hook((this.hooked = false), this.tag); for (const [p, x] of this.paced) p.cast({ pace: x.own }); this.paced.clear(); this.gone = true; for (const id of [...this.live.keys()]) this.drop(id); this.lent.length = 0; }
+  dispose() { this.before(); if (this.hooked) this.motion.hook((this.hooked = false), this.tag); for (const [p, x] of this.paced) p.cast({ pace: x.own }); this.paced.clear(); this.gone = true; for (const id of [...this.live.keys()]) this.drop(id); for (const l of this.leads.values()) l.free(); this.leads.clear(); this.lent.length = 0; }
 }
 type Pace = ((t: number) => number) | undefined;
 /** Mischt die Haltung vor einem Wechsel noch hinein */
