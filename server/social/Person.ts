@@ -22,6 +22,7 @@ export class Person {
   /** Freundesliste muss neu hinaus; `sentAt` begrenzt, wie oft */ dirty = false; sentAt = -Infinity;
   constructor(public account: RoomAccount) { this.id = account.id; this.num = Number(account.id); this.publicId = account.publicId ?? account.id; this.name = account.name; }
 
+  /** spielt die Testfassung: eigene Zuflucht, eigene Spielstände, kein Weg zu den anderen */ get probing() { return this.num < 0; }
   get online() { return !!this.line && !this.quiet; }
   send(m: SocialServerMsg | RoomServerMsg) { this.line?.send(m); }
   sorry(code: SocialErrorCode, message: string, re: SocialClientMsg['t']) { this.send({ t: 'sorry', code, message, re }); }

@@ -6,6 +6,7 @@ import { askAdmin, startAdmin } from './admin';
 import { createRooms } from './rooms';
 import { startService } from './service';
 import { hasBackups } from './worker/backup';
+import { masterThreads } from './threads';
 import { threadHelper } from './worker/helper';
 import { paths } from './worker/jobs';
 
@@ -20,8 +21,10 @@ async function main() {
   // Ohne diese Prüfung begänne der Dienst still mit einer leeren Datenbank, und deren Sicherungen verdrängten nach und nach die brauchbaren.
   if (!existsSync(at.db) && hasBackups(at.backups)) throw new ConfigError(`${at.db} fehlt, aber es gibt Sicherungen. Stelle die letzte wieder her: eclipse wiederherstellen. Soll alles leer beginnen, benenne zuerst den Ordner ${at.backups} um.`);
   const helper = await threadHelper(new URL('./worker.mjs', import.meta.url), { db: at.db, backups: at.backups, backupDays: config.backupDays, maxBytes: config.storageMb * 1e6 }, (e) => { log.error('helfer', e); die(1); });
-  const service = await startService({ config, helper, log, createRooms }).catch(async (e: NodeJS.ErrnoException) => {
-    await helper.close().catch(() => {}); throw e.code === 'EADDRINUSE' ? busy() : e;
+  // Gleich danach: Mit dem zweiten Faden gibt der Hauptfaden das Recht ab, weitere zu starten (deploy/schranke.mjs).
+  const threads = masterThreads(new URL('./meister.mjs', import.meta.url), (e) => { log.error('werkmeister', e); die(1); });
+  const service = await startService({ config, helper, log, createRooms, threads }).catch(async (e: NodeJS.ErrnoException) => {
+    await threads.close(); await helper.close().catch(() => {}); throw e.code === 'EADDRINUSE' ? busy() : e;
   });
   const admin = await startAdmin(at.socket, service); let ending = false;
   const end = (code: number) => { if (ending) return; ending = true; admin.close(); setTimeout(() => { log('ende erzwungen'); process.exit(code || 1); }, 45_000).unref(); service.stop().then(() => process.exit(code), (e) => { log.error('ende', e); process.exit(1); }); }; die = end;

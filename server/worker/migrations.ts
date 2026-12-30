@@ -51,4 +51,6 @@ export const MIGRATIONS: string[] = [
   LADDER_STEP,
   // 4: Entwicklerrolle und Dokumente des Editors
   DEV_STEP,
+  // 5: Veröffentlichte Fassungen des Inhalts
+  RELEASE_STEP,
 ];

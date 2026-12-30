@@ -14,7 +14,7 @@ import type { Expedition, ExpeditionEvents, Expeditions, Line } from './ports';
 
 /** Aufträge an die Datenbank, alle über den Helferfaden */
 export type SocialStore = Pick<Helper, 'socialLoad' | 'socialSeen' | 'friendAsk' | 'friendAnswer' | 'friendDrop' | 'friendBlock' | 'dmSay' | 'dmHistory' | 'dmRead' | 'report'>;
-export interface SocietyDeps { backend: RoomBackend; store: SocialStore; expeditions(): Expeditions; now(): number; /** Uhrzeit (ms) */ date(): number; log(text: string, e?: unknown): void; closed(p: Person): string | null; /** Adresse der Spielseite für Einladungslinks */ page: string }
+export interface SocietyDeps { backend: RoomBackend; store: SocialStore; expeditions(): Expeditions; now(): number; /** Uhrzeit (ms) */ date(): number; log(text: string, e?: unknown): void; closed(p: Person): string | null; /** Adresse der Spielseite für Einladungslinks dieses Kontos */ page(accountId: string): string }
 
 const BUSY: readonly Busy[] = ['panel', 'talk', 'film', 'run'];
 const REASONS: readonly ReportReason[] = ['insult', 'spam', 'name', 'other'], /** Freundeslisten höchstens so oft (ms) */ CALM = 1000, /** Ruhe zwischen zwei Anfragen an dieselbe Person: gilt immer, auch wenn sie nie ankam */ ASK_AGAIN = 600_000, SLOW = 10_000, /** Ortsmeldungen bündeln (ms) */ FRAME = 1000 / SOCIAL.moveRate;
@@ -109,7 +109,7 @@ export class Society implements ExpeditionEvents {
     switch (m.t) {
       case 'friend': return this.friend(p, m);
       case 'invite': return !isId(m.id) ? undefined : this.limits.take('invite', p.id) ? this.invite(p, m.id) : rush(m.t);
-      case 'invite.link': return this.limits.take('link', p.id) ? this.parties.link(p, this.d.page) : rush(m.t);
+      case 'invite.link': return this.limits.take('link', p.id) ? this.parties.link(p, this.d.page(p.id)) : rush(m.t);
       case 'chat': if (m.ch === 'near' || m.ch === 'party') return this.chat.say(p, m.ch, m.text); return m.ch === 'friend' && isId(m.to) ? this.write(p, m.to, m.text) : undefined;
       case 'quick': return this.chat.quick(p, m.ch, m.id);
       case 'chat.read': { const f = isId(m.peer) ? p.social?.friends.find((x) => x.publicId === m.peer) : null; if (!f?.unread) return; f.unread = 0; p.dirty = true; return this.d.store.dmRead(p.num, f.publicId); }

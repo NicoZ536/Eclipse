@@ -123,8 +123,9 @@ export class Releases {
 
   // ------------------------------------------------------------ Läufe
   /** Mit welcher Fassung ein Lauf begann: Mit deren Regeln wird er auch abgerechnet, selbst nach einem Absturz. */
-  runWith(runId: string, sum: string) { if (sum) this.db.run('INSERT OR REPLACE INTO release_runs (run_id,sum) VALUES (?,?)', runId, sum); }
-  runSum(runId: string): string { return this.db.get<{ sum: string }>('SELECT sum FROM release_runs WHERE run_id=?', runId)?.sum ?? ''; }
+  runWith(runId: string, sum: string) { this.db.run('INSERT OR REPLACE INTO release_runs (run_id,sum) VALUES (?,?)', runId, sum); }
+  /** leer = begann ohne Inhalt, null = unbekannt, der Lauf stammt aus einem älteren Dienst */
+  runSum(runId: string): string | null { return this.db.get<{ sum: string }>('SELECT sum FROM release_runs WHERE run_id=?', runId)?.sum ?? null; }
 
   // ------------------------------------------------------------ Dateien
   at(sha: string): string { return join(this.dir, sha); }

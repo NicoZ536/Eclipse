@@ -94,7 +94,7 @@ export class Parties implements Tickets {
     p.send({ t: 'invite.link', url: `${page}?mit=${l.code}`, until: l.until });
   }
   use(p: Person, raw: string) {
-    const l = this.links.get(raw.toUpperCase()), no = (code: SocialErrorCode, text: string) => p.sorry(code, text, 'invite.use'); if (!l || l.until <= this.d.date()) return no('expired', 'Dieser Einladungslink gilt nicht mehr. Lass dir einen neuen schicken.');
+    const l = this.links.get(raw.toUpperCase()), no = (code: SocialErrorCode, text: string) => p.sorry(code, text, 'invite.use'); if (!l || l.until <= this.d.date() || l.by.probing !== p.probing) return no('expired', 'Dieser Einladungslink gilt nicht mehr. Lass dir einen neuen schicken.');
     if (l.by === p) return no('self', 'Das ist dein eigener Link. Schick ihn an jemanden, der mitspielen soll.'); if (p.apart(l.by)) return p.hasBlocked(l.by) ? no('blocked', `Du hast ${l.by.name} blockiert. Hebe das zuerst auf.`) : no('expired', 'Dieser Einladungslink gilt nicht mehr. Lass dir einen neuen schicken.');
     if (p.party && p.party === l.by.party) return no('already', 'Ihr seid schon in einer Gruppe.');
     // Wer den Link verschickt, steckt oft gerade im Messenger, und sein Browser schläft.

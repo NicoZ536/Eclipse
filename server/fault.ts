@@ -19,6 +19,7 @@ export const FAULT = {
   nameWait: (retryAfter: number) => new Fault(429, 'too_many_requests', 'Für diesen Namen gab es zu viele Versuche. Warte kurz oder nimm deinen Wiederherstellungscode, der gilt sofort.', { retryAfter }),
   tooMany: (retryAfter: number) => new Fault(429, 'too_many_requests', 'Zu viele Versuche. Warte einen Moment.', { retryAfter }),
   busy: (retryAfter = 5) => new Fault(503, 'busy', 'Der Server ist gerade ausgelastet. Versuche es gleich noch einmal.', { retryAfter }),
+  /** Ablehnung mit eigenem Grund, nur für den Entwickler */ says: (message: string, status = 409) => new Fault(status, 'busy', message),
   conflict: (server: SaveBrief | null) => new Fault(409, 'save_conflict', 'Auf einem anderen Gerät wurde weitergespielt.', server ? { server } : {}),
   invalid: () => new Fault(422, 'save_invalid', 'Dieser Spielstand ist unvollständig oder beschädigt.'),
   newer: () => new Fault(422, 'save_newer', 'Dieser Spielstand stammt aus einer neueren Version des Spiels. Lade die Seite neu.'),
