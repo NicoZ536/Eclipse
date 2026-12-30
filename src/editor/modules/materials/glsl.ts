@@ -11,7 +11,7 @@ export function tidyGlsl(text: string): string {
       if (two === '/*') { comment = true; line += two; i++; continue; } if (two === '//') { line += raw.slice(i); break; }
       if (c === '(') round++; else if (c === ')') round--;
       if (c === '{' && !round) { line += c; push(); depth++; continue; }
-      if (c === '}' && !round) { push(); depth = Math.max(0, depth - 1); let tail = '}'; const rest = /^\s*(;|else\b)/.exec(raw.slice(i + 1)); if (rest?.[1] === ';') { tail += ';'; i += rest[0].length; } line = tail; if (rest?.[1] !== 'else') push(); else line += ' '; continue; }
+      if (c === '}' && !round) { push(); depth = Math.max(0, depth - 1); let tail = '}'; const rest = /^\s*(;|else\b)/.exec(raw.slice(i + 1)); if (rest?.[1] === ';') { tail += ';'; i += rest[0].length; } line = tail; if (rest?.[1] !== 'else') push(); else { line += ' '; i += rest[0].length - 4; } continue; }
       if (c === ';' && !round) { line += c; const note = /^\s*(\/\*(?:(?!\*\/).)*\*\/|\/\/.*)\s*$/.exec(raw.slice(i + 1)); if (note) { line += ` ${note[1]}`; i = raw.length; } push(); continue; }
       line += c === '\t' ? ' ' : c;
     }

@@ -13,7 +13,7 @@ const LIVE_MS = 450;
 
 /** Quelltext des gewählten Materials. Ins Bild kommt nur, was die Grafikkarte übersetzt und was das Bild nicht zerstört; bis dahin zeigt es den letzten gültigen Stand. */
 export const shaderPanel = (m: Model): PanelDef => ({
-  id: 'materials.shader', title: 'Shader', icon: 'script', group: 'create', home: 'bottom', min: { w: 300, h: 180 },
+  id: 'materials.shader', title: 'Shader', icon: 'script', group: 'create', home: 'bottom', min: { w: 260, h: 160 },
   mount(host, view) {
     const { ctx } = m, drafts = new Map<string, Draft>(); let key: string | null = null, variant = '', side: Side = 'fragment', auto = true, faults: ShaderFault[] = [], state: { tone: 'good' | 'bad' | 'info'; text: string } = { tone: 'info', text: '' }, timer = 0, changed = new Set<number>(), inside: boolean[] = [];
     host.classList.add('mat'); const area = h<HTMLTextAreaElement>('textarea.sh-in', { spellcheck: 'false', autocomplete: 'off', wrap: 'off', 'aria-label': 'Quelltext des Shaders' }), ink = h('div.sh-ink', { 'aria-hidden': 'true' }), gutter = h('div.sh-gutter', { 'aria-hidden': 'true' }), box = h('div.sh-box', gutter, h('div.sh-pane', ink, area)), errors = h('div.sh-errors', { role: 'status' }), bar = h('div.ed-bar-row.sh-bar'), empty = h('p.ed-empty', 'Wähle ein Material im Fenster „Material“ oder klicke im Bild darauf.');

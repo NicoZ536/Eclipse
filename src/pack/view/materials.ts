@@ -17,7 +17,7 @@ export interface MaterialsApplied extends Applied<MaterialsData> {
   /** Shader probeweise einsetzen, ohne ihn ins Projekt zu schreiben; null nimmt ihn weg */ trial(key: string, id: string, text: ShaderText | null): void;
   /** Wert einer Stellgröße des Bildstils, wie ihn das Spiel gerade vorgibt */ styleNow(id: string): ParamValue | null; /** Gebiet, für das der Stil gilt */ place(): string;
   texture(t: TexRef, like?: THREE.Texture | null): THREE.Texture | null; /** fehlende Merkmale des Netzes; leer = passt */ lacks(mesh: THREE.Mesh, m: THREE.Material): string[];
-  /** Änderungen kurz wegnehmen (Vorher und Nachher) */ bypass: boolean;
+  /** Änderungen kurz wegnehmen (Vorher und Nachher) */ bypass: boolean; /** Nebenbild ohne Änderungen zeichnen; ausgetauschte Netze behalten ihr Material */ without<R>(work: () => R): R;
 }
 /** Laufende Anwendung je Umgebung; der Editor liest hier Bestand und Fehler */ export const running = new WeakMap<object, MaterialsApplied>();
 /** Netze einer Szene, ohne in Skelette hinabzusteigen: Dort hängen nur Knochen, davon aber Tausende. */
@@ -118,6 +118,7 @@ export default {
       },
       seen: () => { pass = false; return seen(); }, spare, name, patch, view, inside, faults, misfits, styleNow, place, texture, lacks,
       trial(key, id, text) { const k = `${key}/${id}`; if (text) trials.set(k, text); else trials.delete(k); applied.set(data as MaterialsData, host.world); },
+      without(work) { const was = bypass; bypass = true; version++; try { return work(); } finally { bypass = was; version++; } },
       get bypass() { return bypass; }, set bypass(v) { bypass = v; version++; if (v) for (const [m, s] of [...swapped]) unswap(m, s); },
     };
     running.set(host, applied); return applied;

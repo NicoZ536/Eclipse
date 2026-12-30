@@ -12,12 +12,13 @@ export class History {
   constructor(private limit = 500, private now: () => number = Date.now) {}
   get canUndo() { return this.past.length > 0; } get canRedo() { return this.future.length > 0; }
   get entries(): Entry[] { const e = (k: Kept, done: boolean): Entry => ({ id: k.id, label: k.label, scope: k.scope ?? '', at: k.at, done }); return [...this.past.map((k) => e(k, true)), ...[...this.future].reverse().map((k) => e(k, false))]; }
+  /** Ein Zug an einem Regler wird ein Schritt, gleich wie lange er dauert. */ private drag = false; dragging(on: boolean): void { if (on && !this.drag) { const last = this.past[this.past.length - 1]; if (last) last.closed = true; } this.drag = on; }
   /** Führt den Schritt aus und merkt ihn sich. */
   do(s: Step): void { void s.redo(); this.record(s); }
   /** Merkt sich einen schon ausgeführten Schritt. Innerhalb einer Gruppe wird er Teil von ihr. */
   record(s: Step): void {
     if (this.busy) return; if (this.group) { this.group.push(s); return; } const t = this.now(), last = this.past[this.past.length - 1]; this.future = [];
-    if (s.merge && last?.merge === s.merge && !last.closed && t - last.at < MERGE_MS) { last.redo = s.redo; last.at = t; last.label = s.label; } else { this.past.push({ ...s, id: this.next++, at: t }); if (this.past.length > this.limit) this.past.shift(); } this.bus.emit('change', undefined);
+    if (s.merge && last?.merge === s.merge && !last.closed && (this.drag || t - last.at < MERGE_MS)) { last.redo = s.redo; last.at = t; last.label = s.label; } else { this.past.push({ ...s, id: this.next++, at: t }); if (this.past.length > this.limit) this.past.shift(); } this.bus.emit('change', undefined);
   }
   /** Fasst alles, was `work` ändert, zu einem Schritt zusammen. Scheitert es, wird das bereits Geänderte zurückgenommen. */
   batch<T>(label: string, work: () => T, scope?: string): T {
