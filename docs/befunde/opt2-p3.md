@@ -100,6 +100,7 @@ Kein Rückschritt gefunden. Alt und neu sind gleich, und der Wert hängt an der 
 ## Geprüft
 - **Tests:** Typprüfung sauber. Volle Testreihe auf dem Stand mit P1 und P2: 14.056 bestanden, 8 ausgelassen (schon vorher so angelegt), keiner fehlgeschlagen. Kein bestehender Test abgeschwächt. Neu: `figures.solid` (volles Netz und Dateifelder kommen Feld für Feld gleich wieder, für jeden Gegner), `figures.auftritt` (Aufgebot der Aufträge, jedes Modell nur einmal), drei Fälle zum Freigeben in `render.ship`.
 - **Bild:** `bildlast.mjs gegen` mit dem Ausgangswert, iPhone quer, mittlere Stufe, auf dem Endstand: 16 von 16 Szenen bildpunktgleich, zwei davon zusätzlich vergrößert angesehen. Dazu PC, hohe Stufe: Zuflucht, Wald, Gefecht und Boss im Heiligtum, ebenfalls gleich.
+- **Nach dem Einmischen von Fassung 86** (`8d13911d`): volle Testreihe 14.206 bestanden, 8 wie bisher ausgelassen, keiner fehlgeschlagen. Bildvergleich gegen den Stand des Leads (`333de513`): wieder 20 von 20 Szenen bildpunktgleich. Zeiten, Speicher, Kontextverlust und `karten-gleich.mjs` stammen von davor und sind nicht wiederholt.
 - **Karten:** `src/sim` ist unverändert; `karten-gleich.mjs --start 7`: 314 Karten in Browser und Node gleich.
 - **Kontextverlust:** `kontextverlust.mjs`, im Spiel und mitten im Laden bildpunktgleich.
 - **Rechnungen:** Die beschleunigten Teile (Auspacken aller 685 Dateien, Geländefeld, Ufer, Abstände auf 24 Karten) liefern dieselben Bytes wie vorher.
