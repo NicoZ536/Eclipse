@@ -20,15 +20,16 @@ function late(name: string): Late<ImportedModel> {
   return l;
 }
 
+/** Beim Auspacken unbrauchbar: gilt wie eine, die nicht zu bekommen ist */ const spoiled = new Set<string>();
 /** Das Modell, sonst null; dann wird es geholt. */
-export const importedFile = (name: string): ImportedModel | null => late(name).fetch();
+export const importedFile = (name: string): ImportedModel | null => (spoiled.has(name) ? null : late(name).fetch());
 /** Da oder mehrmals gescheitert: Warten bringt nichts mehr. */
 export function importedSettled(name: string): boolean {
   const l = late(name);
-  return !!l.fetch() || l.failed;
+  return spoiled.has(name) || !!l.fetch() || l.failed;
 }
 /** Die Datei wurde ausgetauscht (core/swap): beim nächsten Bedarf neu holen */
-export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); proven.delete(name); }
+export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); proven.delete(name); spoiled.delete(name); }
 /** Fertig gebautes Modell des Inhaltspakets unter eigenem Namen (pack/view/objects); null nimmt es zurück */
 const lent = new Set<string>(); /** Trägt gerade etwas aus dem Inhaltspaket einen Dateinamen? Ein Helfer kennt das nicht */ export const lending = () => lent.size > 0;
 export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) lent.add(name); else lent.delete(name); if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
@@ -37,7 +38,7 @@ export function* awaitImported(names: readonly string[], /** Muss diese Datei au
   if (!names.length) return;
   for (const n of names) importedFile(n);
   yield* waitFor(() => { const now = performance.now(); for (const n of names) awaited.set(n, now); return names.every(importedSettled); }, PATIENCE);
-  for (const n of names) { const m = importedFile(n); if (m?.open && needed(n)) yield* m.open(); }
+  for (const n of names) { const m = importedFile(n); if (m?.open && needed(n)) try { yield* m.open(); } catch (e) { spoiled.add(n); console.warn(`Modelldatei ${n} ist unbrauchbar, es bleibt beim bisherigen Modell:`, e); } }
 }
 const closeFiles = new Map<string, Late<ImportedModel>>();
 /** Wartet auf den feinen Körper für Nahaufnahmen; null, wenn er nicht zu bekommen ist */

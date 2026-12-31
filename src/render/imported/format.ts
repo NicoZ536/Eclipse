@@ -244,15 +244,14 @@ function parted(lists: MeshData['lists'], look: Uint16Array, looks: readonly Loo
 
 /** Liest eine Datei; wirft bei allem, was nicht stimmt, damit das bisherige Modell einspringt. */
 export const decodeModel = (buffer: ArrayBuffer): MeshData => finishSteps(decodeSteps(buffer));
-/** Dasselbe in Schritten: Große Körper für Nahaufnahmen brauchen sonst bis zu 70 ms am Stück. */
-export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
+/** Kopf und Felder, noch gepackt. Wirft, wenn die Datei keine Modelldatei oder abgeschnitten ist. */
+export function openModel(buffer: ArrayBuffer): { head: ModelHead; fields: Record<Field, Uint8Array> } {
   const view = new DataView(buffer);
   if (buffer.byteLength < 8 || view.getUint32(0, true) !== MAGIC) throw new Error('Modelldatei: unbekanntes Format');
   const headBytes = view.getUint32(4, true);
   let at = 8 + headBytes;
   if (at > buffer.byteLength) throw new Error('Modelldatei: unvollständig');
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headBytes))) as ModelHead, { n, places } = head;
-  head.looks = head.looks.map((l) => (l.as === undefined ? l : { ...head.looks[l.as]!, lining: true }));
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 8, headBytes))) as ModelHead, { places } = head;
   const fields = {} as Record<Field, Uint8Array>;
   for (const name of FIELDS) {
     const size = view.getUint32(at, true);
@@ -261,6 +260,12 @@ export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
     at += 4 + size;
   }
   for (const [name, size] of [['shade', places], ['thick', places]] as const) if (fields[name].length !== size) throw new Error(`Modelldatei: Feld ${name}`);
+  return { head, fields };
+}
+/** Dasselbe wie `decodeModel` in Schritten: Große Körper für Nahaufnahmen brauchen sonst bis zu 70 ms am Stück. */
+export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
+  const { head, fields } = openModel(buffer), { n, places } = head;
+  head.looks = head.looks.map((l) => (l.as === undefined ? l : { ...head.looks[l.as]!, lining: true }));
   const fresh = { n: 0 }, far = yield* readTriangles(fields.far, fresh), mid = yield* readTriangles(fields.mid, fresh); yield; const near = yield* readTriangles(fields.near, fresh); yield;
   for (const list of [far, mid, near]) for (const v of list) if (v >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
   yield; const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;

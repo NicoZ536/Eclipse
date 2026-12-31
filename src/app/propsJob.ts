@@ -7,5 +7,5 @@ export interface PropsJob { spec: MapSpec; map: ArrayBuffer; q: PropsQuality; /*
 /** Gleich kommt eine Karte für dieses Fach: Der Helfer holt schon den Vorrat */ export interface PropsSoon { soon: string }
 /** `teil` und `schluss` kündigen ein Paket an: Es folgen weitere, oder es ist das letzte. So bleibt das Paket selbst ungelesen, der Browser packt es erst beim Betreten aus. `ablage` ist ebenfalls das letzte, danach legt der Helfer Neues in den Vorrat und meldet `fertig` oder `voll`. `vorrat`: Es geht schnell, Warten lohnt. */
 export type PropsNote = 'teil' | 'schluss' | 'ablage' | 'vorrat' | 'leer' | 'fertig' | 'voll';
-/** Fach im Vorrat: Modelle hängen an Gebiet und Stufe, nicht am Startwert */
-export const areaOf = (spec: MapSpec, q: PropsQuality): string => `${spec.regionId}|${q.tier}${q.shadows ? '' : '|hell'}`;
+/** Fach im Vorrat: Modelle hängen an Farbwelt und Stufe, nicht am Startwert. Erste Mission und Zuflucht am Morgen haben eigene Farben (`themeOf`), obwohl ihr Gebiet dasselbe ist. */
+export const areaOf = (spec: Pick<MapSpec, 'regionId' | 'scene' | 'dawn'>, q: PropsQuality): string => `${spec.regionId}|${q.tier}${q.shadows ? '' : '|hell'}${spec.scene ? `|${spec.scene}` : ''}${spec.dawn ? '|tag' : ''}`;

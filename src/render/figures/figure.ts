@@ -19,6 +19,7 @@ import { getUp, layDown, skinOf } from './anim/lie';
 import { BoneState, applyRoot, clearFloor, groundWeapon, layHands, layHanging, settleHips, solveBiped, tuckFeet, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
 import { ChainSim, bipedCaps } from './anim/chains';
+import { wakeSteps } from '../core/rest';
 import { wornChains } from './anim/worn';
 import { bakeMove, fan, forgetMoves, getClip, stancePose, suited, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
@@ -367,6 +368,11 @@ export function* rehearse(m: FigureModel): Steps {
   for (const v of stirsFor(m).alert) all.add(v);
   for (const v of all) { bakeMove(v, st, quad); yield; }
 }
+/**
+ * Alles, was eine neue Figur aus den Netzen ihres Modells misst, einmal vorab. Gemessen wird je Netz nur einmal; ohne dies las die erste Figur einer Art das volle Netz, sobald sie auftrat. Das ruht dann schon gepackt
+ * (core/rest.ts), und eine Gruppe Gegner hielt das Bild beim ersten Mal rund 50 ms an.
+ */
+export function* gauge(m: FigureModel): Steps { yield* wakeSteps([m.geometry, m.solid]); wornChains(m.rig, m.solid ?? m.geometry); yield; bulkOf(m); yield; emptyHands(m); hanging(m); }
 /** Gegenstück dazu, sobald niemand die Figur mehr trägt: Die Bewegungen aller Gebiete zusammen belegten über 30 MB */
 export function unlearn(m: FigureModel): void { if (m.rig.kind === 'quad') { forgetMoves(quadStance(m.key, m.stance), m.style, m.key); forgetQuad(m.key); } else forgetMoves(stancePose(m.style, m.key, m.stance), m.style, m.key); }
 const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];

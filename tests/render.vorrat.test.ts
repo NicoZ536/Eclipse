@@ -4,6 +4,7 @@ import './modelle.dateien';
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../src/sim/content';
 import { PropsAhead, type PropsJob, type PropsWorker } from '../src/app/props';
+import { areaOf } from '../src/app/propsJob';
 import { PropStore, putTogether, standOf, takeApart } from '../src/app/propStore';
 import * as files from '../src/render/environment/propsFiles';
 import { buildPropsOf, propTasks } from '../src/render/environment/propsOf';
@@ -50,6 +51,10 @@ describe('Vorrat an Requisiten', () => {
     for (const r of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'mistsea']) { await b.write(`${r}|medium`, all.slice(0, 2), all, 0); await new Promise((ok) => setTimeout(ok, 3)); } expect([...new Set([...rows.values()].map((r) => r.key[1]))].sort()).toEqual(['ashlands|medium', 'citadel|medium', 'hub|medium', 'mistsea|medium', 'sanctum|medium']);
     await b.write('hub|medium', all.slice(3, 5), all.slice(0, 5), 5000); expect((await b.read('hub|medium')).size, 'übervoll: beginnt mit dieser Karte neu').toBe(5);
   }, 60_000);
+  it('jede Farbwelt hat ihr eigenes Fach', () => {
+    const worlds = [spec('hub', 1), { ...spec('hub', 1), dawn: true as const }, spec('woods', 1), { ...spec('woods', 1), scene: 'prolog' as const }, spec('mistsea', 1)], areas = worlds.map((s) => areaOf(s, q)); expect(new Set(areas).size).toBe(new Set(worlds.map(themeOf)).size); expect(new Set(areas).size).toBe(worlds.length);
+    expect(areaOf(spec('hub', 1), { ...q, tier: 'low' })).not.toBe(areas[0]); expect(areaOf(spec('hub', 9), q), 'der Startwert zählt nicht').toBe(areas[0]);
+  });
   it('ohne Datenbank, ohne Programmstand oder mit kaputter Lieferung wird einfach gebaut', async () => {
     expect(standOf('http://x/assets/kern-B-7E4_r8.js')).toBe('B-7E4_r8'); expect(standOf('http://x/src/app/propStore.ts')).toBe(''); expect(await PropStore.open('')).toBeNull(); memoryDb(true); expect(await PropStore.open('stand--1')).toBeNull();
     const rows = memoryDb(), s = (await PropStore.open('stand--1'))!; clearPropCache(); buildPropsOf({ ...map, props: map.props.slice(0, 5), interactables: [] }, q); await s.write('hub|medium', packedProps().slice(0, 5), [], 0); (([...rows.values()][0]!.v as { data: Uint8Array }).data).fill(7); expect((await s.read('hub|medium')).size).toBe(0); clearPropCache();

@@ -16,17 +16,17 @@ import { speech, spoken } from './figures/anim/stir';
 import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
-import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, tryPlans, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
 import { regainSolid } from './figures/core/solid';
 import { layDown, wakeSteps } from './core/rest';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
-import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
+import { gauge, IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
-import { figureReady, hasFigure, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
+import { figureReady, hasFigure, packIds, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
 import { Guests } from './guests';
 import { questCast } from './questCast';
 import { Uploads } from './warm';
@@ -67,6 +67,7 @@ function peopleOf(s: GameSession | null): string[] { const l: string[] = []; for
 const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_talla', 'npc_veyra', 'npc_cat_kuschel', 'npc_cat_gizmo'];
 /** Soldaten und Hauptleute gibt es erst, wenn in der Gruppe das Jagdbrett hängt. Von wem der Gast nichts weiß, der zählt mit. */
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
+/** Gegner und Bosse des Grundspiels: Ihre Pakete kommen gleich nach dem Titel, ihre Baupläne laufen dort zur Probe, einer in jedem so vielten Bild */ const FIRST_FOES = packIds('foes', 'lords'), TRY_EVERY = 6;
 /** So lange wartet das Ladebild auf die Figuren einer Etappe, ms */ const ARRIVE_MS = 45_000; /** … und der Vorbau am Feuer, bevor er weiterzieht */ const AHEAD_MS = 60_000;
 /** Merker, mit denen jemand aus den Etappen in die Zuflucht kommt (sim/world/hub.ts, sea/harbor.ts) */ const MOVED_IN = /^(door_|boss_(light_keeper|fleet_captain|house_steward)$)/;
 /** Wer dort erst unterwegs oder nach dem Boss dazukommt: Seine Dateien holt das Spiel nebenher schon bei der Ankunft */
@@ -102,7 +103,7 @@ export class FigureStage {
       if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
     }
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
-    for (const m of done) yield* rehearse(m); for (const m of done) yield* regainSolid(m);
+    for (const m of done) yield* rehearse(m); for (const m of done) { yield* regainSolid(m); yield* gauge(m); yield; }
   }
   /** Nach der Ankunft in Scheiben: erst alles, was sicher kommt, dann, wer vielleicht kommt */
   private *afterwards(ids: string[], later: string[], q: QualitySettings): Steps { yield* this.prepare(ids, q); yield* packsFor(later, AHEAD_MS); yield* this.prepare(later, q); }
@@ -111,7 +112,8 @@ export class FigureStage {
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
   private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); if (m) shelve(m); yield; } }
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
-  idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) this.run(SPARE); }
+  idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) return this.run(SPARE); if (++this.idled % TRY_EVERY === 0 && (this.tests || FIRST_FOES.every(packIn))) (this.tests ??= tryPlans(FIRST_FOES, q)).next(); }
+  private idled = 0; private tests: Steps | null = null;
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
   /** Stufe, für die das geschah */ private folk = '';
   /** Gleich geht es dorthin: Was schon gerechnet ist und ruht, packt der Helfer nebenher aus */ expect(region: RegionId) { const ids = [...(region === 'hub' ? HUB_FOLK : []), ...castOf(region, this.last)]; if (region === 'hub') fetchFigures(ids); wakeModels(new Set(ids)); }
@@ -153,11 +155,13 @@ export class FigureStage {
     /* genau die Stufe, in der sie im Spiel stehen (`chief` in figures/index.ts): Sonst entstünde hier am Stück ein zweites Modell, das nie jemand trägt */ const figs: Figure[] = []; for (const id of new Set([...ids, 'lost_soul' /* der Geist hat eigene Programme */])) { figs.push(sample(id, !!Enemies.find(id)?.boss || id === r?.boss || id.startsWith('cap_') || (SEA_BOSS_IDS as readonly string[]).includes(id))); yield; }
     figs[0]?.tick(0.05, { shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] as Actor['statuses'] }); for (const f of figs.slice(1)) f.tick(0.05); return figs;
   }
-  /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen, dazu den Programmtext der Gegner erreichbarer Gebiete: Sonst täte es `sync` beim ersten Bild am Stück. */
+  /** Probelauf der Baupläne von Gegnern, die nach der Ankunft vorgebaut werden: nur in Wartezeiten, was nicht drankommt, bleibt aus */
+  *trying(s: GameSession): Steps { for (const r of s.reach ?? []) yield* tryPlans(castOf(r, s).filter(packIn), this.q()); }
+  /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen: Sonst täte es `sync` beim ersten Bild am Stück. */
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
     for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
-    if (!this.drafted) { this.drafted = true; for (const r of s.reach ?? []) for (const id of castOf(r, s)) if (packIn(id)) { draftFigures([id], q); yield; } /* wessen Paket fehlt, den holt `forecast` nach der Ankunft */ }
+    this.drafted = true; // ihre Baupläne laufen in den Wartezeiten zur Probe, siehe `trying`; Pakete und Dateien holt `forecast` nach der Ankunft
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
   private nearestMate(s: GameSession, view: Actor): number {

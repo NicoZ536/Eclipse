@@ -1,7 +1,7 @@
 /** Lädt eine Modelldatei. Die Adressen tragen eine Prüfsumme, sie bleiben also im Zwischenspeicher, bis sich das Modell ändert. */
 import { swaps } from '../../core/swap';
 import * as make from './build';
-import { decodeModel, decodeSteps, type MeshData } from './format';
+import { decodeModel, decodeSteps, openModel, type MeshData } from './format';
 import type { Steps } from '../figures/core/tables';
 
 export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make; /** Packt in Schritten aus, falls die Felder schon wieder freigegeben sind */ open?(): Steps; /** Die ausgepackten Felder gleich wieder loslassen */ close?(): void }
@@ -40,6 +40,8 @@ export const loadClose = (name: string): Promise<ImportedModel> => { const url =
 async function read(name: string, url: string, wanted: () => boolean = () => true, known: () => boolean = () => false): Promise<ImportedModel> {
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`Modelldatei ${name}: ${answer.status}`);
-  const model = new StoredModel(name, await answer.arrayBuffer()); if (known()) return model; /* ausgepackt wird, falls doch noch jemand daraus baut */ const steps = model.open();
-  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) { if (wanted()) unread.add(model); else model.close(); /* gelesen und für gut befunden, mehr braucht es noch nicht */ return model; } if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
+  const raw = await answer.arrayBuffer(), model = new StoredModel(name, raw); if (known()) return model;
+  if (!wanted()) { openModel(raw); return model; } // vorsorglich geholt: Ist sie heil und ganz, wird sie erst ausgepackt, wenn jemand daraus baut
+  const steps = model.open();
+  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) { unread.add(model); return model; } if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
 }

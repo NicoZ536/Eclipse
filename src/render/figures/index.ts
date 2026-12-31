@@ -13,7 +13,7 @@ import type { QualitySettings } from '../quality';
 import { thinSteps } from './core/lod';
 import { awaitClose, awaitImported, importedSettled, whenImported } from '../imported';
 import { BODIES, frameOf } from '../imported/table';
-import { bakeSteps } from './core/sculpt';
+import { bakeSteps, withoutBody } from './core/sculpt';
 import { tidy } from './core/order';
 import { bodyFile, buildImported, filesOfFigure } from './imported';
 import { knownShadow, shadowSteps } from './core/shadow';
@@ -171,6 +171,17 @@ class Awaited implements Figure {
 }
 function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId)), true); };
+/** schon probeweise gezeichnet */ const tried = new Set<string>();
+/**
+ * Probelauf der Baupläne, je Schritt eine Figur: Beim ersten Aufruf übersetzt der Browser den Programmtext, das dauert 3 bis 14 ms am Stück, jeder weitere unter 1,5 ms. Ohne Probe fiel das beim Vorbauen
+ * ins laufende Spiel. Das Ergebnis wird weggeworfen; wessen Paket noch fehlt, der kommt nicht vor.
+ */
+export function* tryPlans(ids: Iterable<string>, q: QualitySettings): Steps {
+  for (const id of ids) {
+    const like = frameOf(classKin(id)), plan = MODELS[like]; if (!plan || tried.has(like)) continue; tried.add(like);
+    try { withoutBody(new Set(), null, () => plan(DEFAULT_LOOK, detailFor(q, id in BOSS))); } catch { /* der echte Bau meldet sich */ } yield;
+  }
+}
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) if (figureReady(id)) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */

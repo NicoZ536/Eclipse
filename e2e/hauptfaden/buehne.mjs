@@ -63,7 +63,7 @@ function watch(walk) {
 }
 /** Titel öffnen, aufbrechen, `sec` Sekunden nach dem Aufgehen messen; `scene` = hub, wald oder lauf */
 export async function arrive(root, scene, sec, o) {
-  const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(1500);
+  const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(o.title ?? 1500);
   await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const g = app.specOf; app.specOf = (a, b, s, d) => g.call(app, a, b, a === 'hub' ? s : 4711, d); (${watch})(args[1]); if (args[2]) __enableSamplingProfiler(); if (args[0]) app.enterHub(); else app.begin('woods', 'wanderer');`, scene === 'hub', scene === 'lauf', !!o.profile);
   await until(b, `window.__haupt.ms.length`, 'Welt'); await b.wait(sec * 1000); b.result = await b.run('const { ms, stil, each, loaded } = __haupt; return { ms, stil, each, loaded, err: [...new Set(__err)] }'); return b;
 }

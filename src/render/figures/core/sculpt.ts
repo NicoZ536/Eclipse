@@ -93,9 +93,9 @@ const mirror = new Map<string, string>();
 function mirrored(n: string): string { let r = mirror.get(n); if (r === undefined) mirror.set(n, (r = n.replace(/L(\d*|[UMF])$/, 'R$1'))); return r; }
 
 /** Der Körper kommt aus einer Datei: Der Bauplan zeichnet dann nur noch, was in `keep` steht (Waffe, angelegte Ausrüstung). */
-let bodyless: { brought: ReadonlySet<'R' | 'L'>; body: MeshData } | null = null;
+let bodyless: { brought: ReadonlySet<'R' | 'L'>; body: MeshData | null } | null = null;
 /** `brought`: Hände, deren Waffe die Datei selbst mitbringt; `body`: der Körper, an den sich Getragenes anlegt */
-export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData, build: () => T): T { const was = bodyless; bodyless = { brought, body }; try { return build(); } finally { bodyless = was; } }
+export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData | null, build: () => T): T { const was = bodyless; bodyless = { brought, body }; try { return build(); } finally { bodyless = was; } }
 
 /** Abstand der Innenseite eines Tuchs (m): fast null, denn je Seite zeichnet das Spiel nur eine der beiden Lagen. Mit Abstand stießen sie in engen Falten durcheinander, und von der Kante her blickte man dazwischen; `thick` der Baupläne bleibt darum ohne Wirkung. */
 const BACK = 1e-4;

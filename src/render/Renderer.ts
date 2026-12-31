@@ -143,7 +143,7 @@ export class Renderer implements RenderApi {
       this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
       // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
       this.env.update(0.016, this.rig.focus, null, cam);
-      yield* this.newest(nr, meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
+      yield* this.newest(nr, s ? beside(meanwhile(this.arraying(cam, done), crew), stage.trying(s)) : meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
       if (s && !this.back?.film) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
       yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
