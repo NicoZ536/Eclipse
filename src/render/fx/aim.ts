@@ -11,6 +11,7 @@ import { AREA_GLSL, AREA_N, areaVert, bandGeometry, drawMaterial, InstMesh, palI
 import type { FxKit, FxModule } from './types';
 
 /** iSt: Art (0 Trefferfläche, 1 Reichweite), Farbnummer des Elements, Deckung, 1 = Loslassen bewirkt nichts */
+const EDGE = `m=.2; if((iSt.x>.5||iSt.w>.5)&&k!=1) h=.2; /* Reichweite und vergebliches Ziel sind nur ein Saum, zwei Striche breit */`;
 const FRAG = AREA_GLSL + /* glsl */`
 void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.2) discard; int k=int(vShp.x+.5); float off=vSt.w,in_=inside(d); vec3 gold=vec3(1.25,.86,.36),pap=vec3(.96,.88,.68),mist=vec3(.42,.42,.52);
  vec2 o=p-areaC(); float run=k==2?abs(p.x)>vShp.z*.5-.12?p.y:p.x:k==1&&length(p)<vShp.y-.12?length(p):pol(o)*TAU*max(length(o),.01);
@@ -30,7 +31,7 @@ export function openWay(s: Pick<GameSession, 'map' | 'state'>, x: number, z: num
 }
 
 export function createAim(kit: FxKit): FxModule {
-  const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, bandGeometry(AREA_N), drawMaterial(zoneUniforms(ctx, time), areaVert('m=.2;'), FRAG), CAP, ['iPos', 'iShp', 'iSt'], 3.9 /* unter den Warnflächen: Gefahr zuerst */), D = mesh.data;
+  const { ctx } = kit, time = { value: 0 }, mesh = new InstMesh(ctx.scene, bandGeometry(AREA_N), drawMaterial(zoneUniforms(ctx, time), areaVert(EDGE), FRAG), CAP, ['iPos', 'iShp', 'iSt'], 3.9 /* unter den Warnflächen: Gefahr zuerst */), D = mesh.data;
   let id = '', known: unknown = null, parts = NONE, tone = 0, fade = 0; const cut: Shape = { k: 'rect', l: 1, w: 1 }, blast: Shape = { k: 'circle', r: 1 }, reach: Shape = { k: 'circle', r: 1 };
   const put = (x: number, z: number, rot: number, s: Shape, kind: number, off: number) => { const o = mesh.push(); if (o < 0) return; D[o] = x; D[o + 1] = ctx.heightAt(x, z) + 0.05; D[o + 2] = z; D[o + 3] = rot; writeShape(D, o + 4, s); D[o + 8] = kind; D[o + 9] = tone; D[o + 10] = fade; D[o + 11] = off; };
   const draw = (s: GameSession, me: Actor, d: AbilityDef, dir: number, far: number, target: number, off: number) => {
