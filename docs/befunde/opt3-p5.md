@@ -1,6 +1,6 @@
 # Dritte Runde, P5: Arbeitsspeicher, Anzeige im Kampf, Ankunft in der Zuflucht
 
-Zweig `claude/leistung-p5`, Ausgangswert `08124137` (Fassung 87). Gemessen im Prüfbrowser (Chromium, vier Kerne, Softwaregrafik, gezeichnet wird dabei nicht). **Am iPhone und in Safari ist nichts davon gemessen.** Der Rechner war an diesem Tag unterschiedlich schnell: Verglichen sind immer nur Läufe, in denen sich alte und neue Fassung abwechselten.
+Zweig `claude/leistung-p5`, Ausgangswert `08124137` (Fassung 87). Gemessen im Prüfbrowser (Chromium, vier Kerne, Softwaregrafik, gezeichnet wird dabei nicht). **Am iPhone und in Safari ist nichts davon gemessen.** Der Rechner war an diesem Tag unterschiedlich schnell: Zeiten sind darum nur zwischen Läufen verglichen, in denen sich alte und neue Fassung abwechselten.
 
 ## Kurzfassung
 1. **Rohfelder in der Seite: am Feuer nach 22 Gebietswechseln 166 statt 294 MB, höchster Einzelwert 219 statt 335 MB.** In den Gebieten liegt der mittlere Wert bei 175 MB. Unter 200 MB bleibt das Spiel damit meist, aber nicht immer: 3 von 46 Messpunkten in zwei Runden lagen darüber (202, 210 und 219).
@@ -11,7 +11,7 @@ Zweig `claude/leistung-p5`, Ausgangswert `08124137` (Fassung 87). Gemessen im Pr
 
 ## Vorher und nachher
 
-**Speicher** (`node e2e/speicher.mjs --runden 2`, mittlere Stufe, alle elf Gebiete zweimal, nach erzwungener Müllabfuhr, MB, je ein Lauf auf dem Endstand)
+**Speicher** (`node e2e/speicher.mjs --runden 2`, mittlere Stufe, alle elf Gebiete zweimal, nach erzwungener Müllabfuhr, MB, je ein Lauf)
 
 | | vorher | nachher |
 |---|---|---|
@@ -50,7 +50,7 @@ Der belegte Speicher ist der von Chromium samt Helfern und schwankt stark: Die S
 | Zitadelle | 1389 (1305–1481) | 1487 (1360–1793) |
 | Nebelmeer | 1715 (1565–1761) | 1887 (1711–2185) |
 
-**Der Preis:** Weitere Gebiete brauchen im Mittel 60 bis 170 ms länger, ohne längere Blockaden (höchstens 92 statt 99 ms). Auf das Auspacken gewartet wird nur bei der Rückkehr in die Zuflucht (rund 90 ms), und dort ist die Gesamtzeit trotzdem nicht gestiegen. Woher der Rest kommt, ist nicht im Einzelnen nachgewiesen.
+**Der Preis:** Valtheris, Zitadelle und Nebelmeer brauchen im Mittel 60 bis 170 ms länger, ohne längere Blockaden (höchstens 92 statt 99 ms). Woher das kommt, ist nicht nachgewiesen; auf das Auspacken gewartet wird dort nicht. Bei der Rückkehr in die Zuflucht wartet der Aufbau rund 90 ms darauf. Sie dauert jetzt rund 610 ms, einen Vergleich mit vorher gibt es dafür nicht.
 
 **Anzeige im Gefecht** (`gefecht.mjs --finger --anzeige --dichte 3`, vier Helden, 24 Gegner, Boss, ein Lauf)
 
