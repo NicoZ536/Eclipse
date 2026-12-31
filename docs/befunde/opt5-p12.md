@@ -90,7 +90,7 @@ Die Texturzugriffe sind unverändert (Boden 13 bis 18, Schlussbild 13 je Punkt).
 - **Chromium, 1920 x 1080, Hoch:** zehn Bilder, 0,002 bis 0,48 %, neun Punkte über 8, der größte 29.
 - **Ansehen:** Die Stellen mit den größten Abweichungen habe ich zwölf- bis 24-fach vergrößert nebeneinander angesehen. Es sind einzelne Punkte auf Kanten, an denen eine Schwelle durch Rundung kippt. Keine Kacheln, keine verschobenen Linien.
 - **Bewegung:** Der Lauf vergleicht das Bild nach 150 bewegten Bildern. Alle Muster hängen an denselben Größen wie zuvor, es gibt also nichts Neues, das flimmern könnte. Eine Bildfolge habe ich nicht verglichen.
-- **WebKit** (`e2e/webkit-szenen.mjs`, 852 x 355, einfache Dichte): @WEBKIT@
+- **WebKit** (`e2e/webkit-szenen.mjs`, 852 x 355, einfache Dichte): 14 Bilder: alle elf Gebiete, Zuflucht, Nacht, Boss Wald. 0,002 bis 0,40 % der Punkte weichen ab, meist um 1 von 255. Ein einziger liegt über 8 (9 von 255). Kein Hinweis des Übersetzers, keine Fehlermeldung. Gefecht, Lauf und Film liefen dort nicht.
 
 **Ein eigener Fehler, nur in WebKit zu sehen und behoben:** In einer Zwischenfassung lasen zwei verschiedene Zweige die Bodentextur. An den Grenzen der Bodenarten hatten benachbarte Punkte dann keine gültige Verkleinerungsstufe, und einzelne standen falsch (Heiligtum: 856 Punkte über 8). Chromium zeigte davon nichts. Jetzt lesen alle Punkte die erste Bodenart gemeinsam, ein Test hält das fest. **Shaderänderungen deshalb immer auch in WebKit vergleichen.**
 
