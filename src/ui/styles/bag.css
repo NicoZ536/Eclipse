@@ -4,7 +4,7 @@
 .cell.q-common{background:color-mix(in srgb,var(--r) 9%,#120f1a)}
 /* Legendäres und Mythisches: Strahlenkranz hinter dem Stück */
 .cell.q-legendary::after,.cell.q-mythic::after{content:'';position:absolute;inset:3px;z-index:0;background:repeating-conic-gradient(from 4deg at 50% 46%,color-mix(in srgb,var(--r) 46%,#120f1a) 0 5deg,transparent 5deg 18deg);-webkit-mask:radial-gradient(circle at 50% 46%,#000 30%,transparent 72%);mask:radial-gradient(circle at 50% 46%,#000 30%,transparent 72%);pointer-events:none}
-.cell.q-legendary,.cell.q-mythic{border-width:2.5px;border-style:double}.cell.it>*{z-index:1}
+/* voll, nicht `double`: Unter 3 px zeichnet Safari zwei Haarlinien, Chromium eine volle */ .cell.q-legendary,.cell.q-mythic{border-width:2.5px}.cell.it>*{z-index:1}
 .cell.off>.ware,.cell.off>.icon:first-child{opacity:.38}
 .rk-mark{position:absolute;z-index:1;display:grid;place-items:center;color:var(--moon);pointer-events:none}.rk-mark svg{display:block}
 .cell>.rk-mark{left:50%;top:-6px;height:10px;padding:0 1.5px;transform:translateX(-50%);background:linear-gradient(transparent 28%,var(--void) 0 82%,transparent 0)}

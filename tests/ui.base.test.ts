@@ -62,3 +62,14 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     expect(readFileSync('src/ui/styles/base.css', 'utf8')).toMatch(/--edge-frame:28px solid rgb\(0 0 0\/\.01\)/);
   });
 });
+
+describe('Doppelte Linien', () => {
+  // Zwei Linien und die Lücke brauchen je einen ganzen Punkt: Darunter und bei 4 px zeichnet Safari etwas anderes als Chromium
+  it('sind überall genau 3 px breit', () => {
+    const wrong: string[] = []; let n = 0;
+    for (const f of globSync('src/ui/**/*.css')) for (const [rule] of readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}]*\{[^{}]*\bdouble\b[^{}]*\}/g)) {
+      const doubles = rule.match(/\bdouble\b/g)!.length, exact = (rule.match(/\b3px double\b/g)?.length ?? 0) + (/border-(\w+)-width:3px[^}]*border-\1-style:double/.test(rule) ? 1 : 0); n += doubles; if (doubles !== exact) wrong.push(`${f}: ${rule.trim().slice(0, 120)}`);
+    }
+    expect(n).toBeGreaterThan(4); expect(wrong).toEqual([]);
+  });
+});
