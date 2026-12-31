@@ -4,13 +4,13 @@ import * as make from './build';
 import { decodeModel, decodeSteps, type MeshData } from './format';
 import type { Steps } from '../figures/core/tables';
 
-export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make; /** Packt in Schritten aus, falls die Felder schon wieder freigegeben sind */ open?(): Steps }
+export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make; /** Packt in Schritten aus, falls die Felder schon wieder freigegeben sind */ open?(): Steps; /** Die ausgepackten Felder gleich wieder loslassen */ close?(): void }
 
-/** So lange (ms) bleiben ausgepackte Felder nach dem letzten Zugriff liegen */ export const HOLD = 8000;
-/** Ausgepackt, zuletzt gebraucht wann? */ const unpacked = new Map<StoredModel, number>(); let sweeping = false;
+/** So lange (ms) bleiben ausgepackte Felder nach dem letzten Zugriff liegen, */ export const HOLD = 4000; /** … und wenn nach dem Laden noch niemand danach gefragt hat: Für spätere Gebiete kommen viele Dateien auf einmal */ const UNREAD = 1500, ROUND = 1000;
+/** Ausgepackt, zuletzt gebraucht wann? */ const unpacked = new Map<StoredModel, number>(), /** seit dem Laden ungelesen */ unread = new WeakSet<StoredModel>(); let sweeping = false;
 function sweep(): void {
-  const now = performance.now(); for (const [m, at] of unpacked) if (now - at >= HOLD) { unpacked.delete(m); m.close(); }
-  sweeping = unpacked.size > 0; if (sweeping) setTimeout(sweep, HOLD / 2);
+  const now = performance.now(); for (const [m, at] of unpacked) if (now - at >= (unread.has(m) ? UNREAD : HOLD)) { unpacked.delete(m); m.close(); }
+  sweeping = unpacked.size > 0; if (sweeping) setTimeout(sweep, ROUND);
 }
 /**
  * Ausgepackt belegt eine Datei das Sechsfache, gebraucht wird sie nur, solange daraus Netze entstehen. Danach bleibt allein die gepackte Fassung liegen; wer später noch einmal daraus baut,
@@ -23,7 +23,7 @@ class StoredModel implements ImportedModel {
   /** Werkzeuge setzen eigene Felder ein; die Datei gilt dann nicht mehr */ set data(d: MeshData) { this.held = d; this.raw = null; }
   *open(): Steps { if (!this.held) { const d = yield* decodeSteps(this.raw!); this.held ??= d; } this.touch(); }
   close(): void { if (this.raw) this.held = null; }
-  private touch(): void { if (!this.raw) return; unpacked.set(this, performance.now()); if (!sweeping) { sweeping = true; setTimeout(sweep, HOLD / 2); } }
+  private touch(): void { if (!this.raw) return; unread.delete(this); unpacked.set(this, performance.now()); if (!sweeping) { sweeping = true; setTimeout(sweep, ROUND); } }
 }
 const URLS = import.meta.glob<string>('./data/*.bin', { query: '?url&no-inline', import: 'default', eager: true });
 
@@ -41,5 +41,5 @@ async function read(name: string, url: string): Promise<ImportedModel> {
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`Modelldatei ${name}: ${answer.status}`);
   const model = new StoredModel(name, await answer.arrayBuffer()), steps = model.open();
-  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) return model; if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
+  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) { unread.add(model); return model; } if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
 }

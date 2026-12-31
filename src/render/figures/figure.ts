@@ -20,7 +20,7 @@ import { BoneState, applyRoot, clearFloor, groundWeapon, layHands, layHanging, s
 import { BodyDynamics } from './anim/body';
 import { ChainSim, bipedCaps } from './anim/chains';
 import { wornChains } from './anim/worn';
-import { bakeMove, fan, getClip, stancePose, suited, variants } from './anim/clips';
+import { bakeMove, fan, forgetMoves, getClip, stancePose, suited, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
 import { Folk , type Held } from './anim/folk';
 import { signatureOf } from './anim/people';
@@ -33,7 +33,7 @@ import { bodyOf, gaitOf, nameOf } from './anim/gaits';
 import { GAIT, Locomotion, Pace, type Gait } from './anim/locomotion';
 import { Course, Inertia, Spring, cos, decay, sin, soft } from './anim/motion';
 import { C, newPose, poseOf, sampleClip, type Clip, type Pose } from './anim/pose';
-import { Q4, QUAD_FEET, QuadGait, layLegs, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
+import { forgetQuad, Q4, QUAD_FEET, QuadGait, layLegs, quadClip, quadVariants, quadStance, solveQuad } from './anim/quad';
 import { CONTACT, phaseU, strikeU, sustainU } from './anim/timing';
 import { StatusVisuals, hasStatus } from './status';
 import { releaseModel } from './core/release';
@@ -113,7 +113,7 @@ export class RiggedFigure implements Figure {
     if (this.quad) { const L = this.LL, r = rig.pos, at = [Q4.FL, Q4.FR, Q4.BL, Q4.BR]; this.feet = new Feet(QUAD_FEET, at.map((b) => r[b * 3]! / L), at.map((b, i) => (r[b * 3 + 2]! + (i < 2 ? 0.02 : 0.02 * L)) / L), false); } else if (!this.opts.hover) { const o = this.opts, L = this.LL, r = rig.pos; this.feet = new Feet([C.fR, C.fL], [r[B.footR * 3]! / L - o.wide, r[B.footL * 3]! / L + o.wide], [r[B.footR * 3 + 2]! / L, r[B.footL * 3 + 2]! / L], true); this.feet.ball = (r[B.toeR * 3 + 2]! - r[B.footR * 3 + 2]!) / L; this.feet.hub = clamp(0.75 / L, 1, 1.9); if (o.skirt) this.feet.twist = 0.15; } this.chains = new ChainSim(this.S, wornChains(rig, m.solid ?? m.geometry), [...(m.capsules ?? (this.quad ? [{ a: 0, b: 2, r: 0.2 }] : bipedCaps(rig))), ...(this.opts.bulk?.folk && this.opts.bulk.tail > LONG_TAIL ? [{ a: B.wpnR, b: B.wpnR, r: 0, tail: this.opts.bulk.tail }] : [])], !!this.opts.bulk?.folk); this.chains.wind = m.wind ?? 1; if (this.feet) this.feet.steps = !!this.opts.bulk?.folk;
   }
   /** Stoff nur dieser Figur, gesetzt vom Debugging-Modus */ cloth: ClothRule | null = null;
-  /** Hängendes, das am Boden liegen bleibt */ private hung: Hanging[] = [];
+  /** Hängendes, das am Boden liegen bleibt */ private hung: readonly Hanging[] = [];
   /** Netz, mit dem die Figur zuletzt gebaut oder nachgezogen wurde */ private shape: THREE.BufferGeometry;
   /** Das Modell hat seine Netze getauscht, weil seine Datei erst jetzt kam (figures/index.ts, `refresh`) */
   private reshape() {
@@ -367,5 +367,7 @@ export function* rehearse(m: FigureModel): Steps {
   for (const v of stirsFor(m).alert) all.add(v);
   for (const v of all) { bakeMove(v, st, quad); yield; }
 }
+/** Gegenstück dazu, sobald niemand die Figur mehr trägt: Die Bewegungen aller Gebiete zusammen belegten über 30 MB */
+export function unlearn(m: FigureModel): void { if (m.rig.kind === 'quad') { forgetMoves(quadStance(m.key, m.stance), m.style, m.key); forgetQuad(m.key); } else forgetMoves(stancePose(m.style, m.key, m.stance), m.style, m.key); }
 const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];
 export const IDLE_ACTOR = { id: 0, kind: 'player', team: 'heroes', scale: 1, x: 0, z: 0, y: 0, vx: 0, vz: 0, hp: 1, shield: 0, facing: 0, action: null, statuses: [], elite: [], boss: null, dead: false, deadT: 0, downed: false, guarding: false, look: null, setup: null, anim: { clip: 'idle', t: 0, dur: 0, seq: 0 } } as unknown as Actor;

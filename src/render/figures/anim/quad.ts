@@ -116,6 +116,8 @@ const cache = new Map<string, Clip>(), stances = new Map<string, Pose>();
 export function quadStance(key: string, over?: StanceOverride): Pose { let p = stances.get(key); if (!p) stances.set(key, (p = poseOf({ ...QUAD_STANCE, ...over }))); return p; }
 export function quadClip(clip: AnimClip, key: string, over?: StanceOverride): Clip | null { if (clip === 'idle' || clip === 'walk' || clip === 'run' || clip === 'sprint') return null; const k = `${key}|${clip}`; let c = cache.get(k); if (c) return c; const d = SET[clip]; if (!d) return null; c = bakeClip(quadStance(key, over), d.k, d.o, true); cache.set(k, c); return c; }
 
+/** Clips dieser Figur loslassen, siehe `forgetMoves` in clips.ts */ export function forgetQuad(key: string): void { for (const k of cache.keys()) if (k.startsWith(`${key}|`)) cache.delete(k); }
+
 const fr = (x: number) => x - Math.floor(x), TAU = Math.PI * 2;
 /** Beine in der Reihenfolge vorn links, vorn rechts, hinten links, hinten rechts; diagonale Partner ergänzen sich zu 3 */
 export const QUAD_FEET = [C.fL, C.fR, C.dL, C.dR];

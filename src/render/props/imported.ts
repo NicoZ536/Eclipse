@@ -7,7 +7,7 @@ import { keepParts, keptOf } from '../imported/keep';
 import { noise3 } from '../core/noise';
 import { Geo, SURF, washColor } from '../geo/Geo';
 import { importedIds } from '../imported/table';
-import { blends, findDef, importedProps } from './index';
+import { blends, findDef, importedProps, propCache } from './index';
 import { SNOW, soften } from './frost';
 import { Kit } from './kit';
 import { relight } from './stonework';
@@ -33,20 +33,26 @@ function snowed(geo: Geo, amount: number, colour: string) {
     if (over > 0.5) geo.mat[at + 2] = SURF.leaf; // Schnee ohne Maserung und Quaderfugen
   }
 }
+/** Was jede Abfrage aus dem Kopf einer Datei wissen will: einmal gemerkt, sonst packte jeder Besuch alle Dateien neu aus */
+const facts = new WeakMap<ImportedModel, { figure: boolean; keeps: boolean }>();
+const factsOf = (file: ImportedModel) => { let f = facts.get(file); if (!f) facts.set(file, (f = { figure: file.data.kind === 'figure', keeps: keptOf(file.data).length > 0 || !!file.data.snow })); return f; };
 importedProps.of = (kind, variant, t, cold) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
   if (!file) return null;
-  if (file.data.kind === 'figure') { broken.add(name); console.warn(`Modelldatei ${name} ist keine Requisite`); return null; }
-  return { name, keeps: keptOf(file.data).length > 0 || !!file.data.snow, build: (plan) => build(file, kind, variant, t, plan, cold) };
+  const { figure, keeps } = factsOf(file); if (figure) { broken.add(name); console.warn(`Modelldatei ${name} ist keine Requisite`); return null; }
+  return { name, keeps, build: (plan) => build(file, kind, variant, t, plan, cold) };
 };
 /** wie in propGeometry: Randgelände zählt seine Spielarten beliebig hoch */
 const variantOf = (kind: string, variant: number) => { const n = findDef(kind)?.n ?? 1; return ((variant % n) + n) % n; };
 /** Vor dem Aufstellen: Dateien aller Dinge holen, die auf der Karte stehen */
-export function* propFiles(items: Iterable<{ kind: string; variant?: number }>, theme: string): Steps {
-  const names = new Set<string>();
-  for (const { kind, variant } of items) { const name = nameOf(kind, variantOf(kind, variant ?? 0), theme); if (name) names.add(name); }
-  yield* awaitImported([...names]);
+export function* propFiles(items: Iterable<Item>, theme: string): Steps {
+  const built = new Set<string>(); for (const k of propCache.keys()) if (k.startsWith(`${theme}/`)) built.add(k.slice(k.indexOf('#') + 1));
+  yield* awaitImported(namesOf(items, theme), (name) => !built.has(name));
 }
+/** Die Netze stehen: ausgepackte Felder dieser Dateien nicht erst nach einer Weile loslassen, gleich nach der Ankunft ist der Speicher am vollsten */
+export function closeFiles(items: Iterable<Item>, theme: string): void { for (const n of namesOf(items, theme)) importedFile(n)?.close?.(); }
+interface Item { kind: string; variant?: number }
+function namesOf(items: Iterable<Item>, theme: string): string[] { const names = new Set<string>(); for (const { kind, variant } of items) { const name = nameOf(kind, variantOf(kind, variant ?? 0), theme); if (name) names.add(name); } return [...names]; }
 /** Arten, die nur in einem Gebiet stehen, mit ihren Gebieten; was hier fehlt, kommt überall vor */
 const HOME: Record<string, string> = { s_: 'mistsea hub', u_: 'undercity', k_: 'skychain' };
 /** Vorsätze der benutzbaren Dinge: allgemein, Jagd, Rohstoffe, Nebelmeer, Unterstadt, Himmelskette */

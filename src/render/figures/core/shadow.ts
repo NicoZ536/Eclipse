@@ -1,5 +1,6 @@
 /** Grobes Schattennetz: neuer Index auf dieselben Punkte. Punkte eines Rasterwürfels fallen zusammen, aber nur bei gleichem Hauptknochen, damit Glieder in Bewegung getrennt bleiben. */
 import * as THREE from 'three';
+import { layDown } from '../../core/rest';
 import { pick } from './lod';
 import { madeOrder, orderFaces } from './order';
 import { borrowTable, finishSteps, returnTable, type Steps } from './tables';
@@ -19,7 +20,7 @@ export function* shadowSteps(g: THREE.BufferGeometry, height: number, rows = 34)
   returnTable(table); returnTable(seen); yield; const out = new THREE.BufferGeometry(); let top = n;
   if (g.userData.unseen) { map.fill(-1); top = 0; for (let i = 0; i < m; i++) { const v = ix[i]!; if (map[v]! < 0) { map[v] = top; rep[top++] = v; } ix[i] = map[v]!; } for (const name of NAMES) out.setAttribute(name, pick(g.getAttribute(name) as THREE.BufferAttribute, rep, top)); }
   else for (const name of NAMES) out.setAttribute(name, g.getAttribute(name));
-  yield; const used = ix.subarray(0, m); orderFaces(used, 0, m, top); out.setIndex(new THREE.BufferAttribute(top > 65535 ? new Uint32Array(used) : new Uint16Array(used), 1)); if (!cache.has(g)) cache.set(g, out); return cache.get(g)!;
+  yield; const used = ix.subarray(0, m); orderFaces(used, 0, m, top); out.setIndex(new THREE.BufferAttribute(top > 65535 ? new Uint32Array(used) : new Uint16Array(used), 1)); layDown([out]); if (!cache.has(g)) cache.set(g, out); return cache.get(g)!;
 }
 /** Das Schattennetz gilt auch für diese Vorlage: Sie tritt an die Stelle der bisherigen */
 export function handShadow(from: THREE.BufferGeometry, to: THREE.BufferGeometry): void { const s = cache.get(from); if (s && !cache.has(to)) cache.set(to, s); }

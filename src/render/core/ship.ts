@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import type { Steps } from '../figures/core/tables';
 import { madeBytes } from './context';
+import { bytesOf, wakeSteps } from './rest';
 import { settled } from './fence';
 
 /** So viel (Byte) geht hinter dem Ladebild höchstens unbestätigt hinüber; ein einzelnes Feld darf größer sein */ export const PORTION_BYTES = 3e6;
@@ -17,7 +18,7 @@ type Field = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 /** Ein Teil, der für sich hinübergehen kann */
 export interface Part { kind: 'field' | 'index' | 'texture'; what: Field | THREE.Texture; bytes: number }
 
-const sizeOf = (a: Field) => ((a as THREE.InterleavedBufferAttribute).data ?? (a as THREE.BufferAttribute)).array?.byteLength ?? 0;
+const sizeOf = (a: Field) => (a as THREE.InterleavedBufferAttribute).data?.array.byteLength ?? bytesOf(a);
 /** Was Three.js als dasselbe Stück Speicher führt */ const keyOf = (a: Field): object => (a as THREE.InterleavedBufferAttribute).data ?? a;
 /** Zerlegt ein Netz in seine Felder */
 export function partsOf(g: THREE.BufferGeometry, known: Set<object> = new Set()): Part[] {
@@ -88,7 +89,7 @@ export function take(parts: Part[], most: number): Part[] { let n = 0, sum = 0; 
 /** Ging von diesem Netz schon etwas hinüber? */ const sentAny = (m: THREE.Mesh, left: ReadonlySet<object>) => Object.values(m.geometry.attributes).some((a) => !left.has(a as object));
 /** Lädt alles unter `root` in Portionen hinauf und wartet nach jeder, bis sie angekommen ist. */
 export function* shipSteps(gl: THREE.WebGLRenderer, root: THREE.Object3D, near: (o: THREE.Object3D) => boolean = () => true): Steps {
-  const owners: THREE.Mesh[] = [], all = gather(root, near, owners), left = new Set<object>(all.map((p) => p.what)); let open = 0;
+  const owners: THREE.Mesh[] = [], all = gather(root, near, owners), left = new Set<object>(all.map((p) => p.what)); let open = 0; yield* wakeSteps(owners.map((m) => m.geometry).filter((g) => all.some((p) => p.what === g.index || p.what === g.attributes.position)));
   try { while (all.length) {
     const from = performance.now(); let now = 0; do { const some = take(all, PORTION_BYTES / 4); for (const p of some) left.delete(p.what); now += send(gl, some); } while (all.length && open + now + all[0]!.bytes < PORTION_BYTES && performance.now() - from < PORTION_MS);
     open += now; if (open > PORTION_BYTES / 2) { yield* settled(gl); open = 0; } else if (now) yield;

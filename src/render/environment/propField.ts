@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
-import { uploadBatch, uploadEarly } from '../core/uploads';
+import { shareFields, uploadBatch, uploadEarly } from '../core/uploads';
 import { primerGeometry, STAGED } from '../geo/primer';
 import { findDef, propGeometry, propShadow, propStages } from '../props';
 import { worldView } from '../core/size';
@@ -35,7 +35,7 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
     if (!list.length) return; const geos = new Map<THREE.BufferGeometry, number>(); let nv = 0, ni = 0;
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat), kinds: string[] = (mesh.userData.kinds = []); /* Art je Platz, nur für Werkzeuge */ mesh.name = mode === 'shadow' ? 'Requisiten, Schatten' : mode === 'tall' ? 'Requisiten, hoch' : 'Requisiten, niedrig';
-    if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; }
+    if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; } shareFields(mesh, geos);
     const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow', true), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); } mesh.matrixAutoUpdate = false;
     for (const p of list) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;

@@ -28,6 +28,7 @@ import { Post, thinFloat } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
 import { settled } from './core/fence';
+import { rest } from './core/rest';
 import { primeShip, shipSteps } from './core/ship';
 import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
@@ -65,7 +66,7 @@ export class Renderer implements RenderApi {
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
-  seats?: RenderApi['seats']; aiming?: RenderApi['aiming'];
+  /** Ruhende Netze, für Werkzeuge */ readonly rest = rest; seats?: RenderApi['seats']; aiming?: RenderApi['aiming'];
   onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
