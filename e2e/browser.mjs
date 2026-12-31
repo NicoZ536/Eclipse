@@ -1,7 +1,8 @@
 /**
  * `chromium` für alle Läufe außer e2e/installieren.mjs: Die Anleitung zum Einrichten als App gilt als abgewählt. Sie ginge sonst bei jedem Öffnen auf dem ruhigen Titel auf und läge über dem Menü.
  */
-import { chromium as real } from '@playwright/test';
+import { chromium as playwright } from '@playwright/test';
+/** KERN=webkit: dieselben Läufe im Kern von Safari (webkit-seite.mjs) */ const real = process.env.KERN === 'webkit' ? (await import('./webkit-seite.mjs')).webkitKern : playwright;
 const quiet = () => { try { localStorage.setItem('rd-install-hide', '1'); } catch { /* leere Seite oder gesperrt */ } };
 async function calm(context) { await context.addInitScript(quiet); return context; }
 export const chromium = {
