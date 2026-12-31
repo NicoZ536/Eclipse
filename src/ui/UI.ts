@@ -275,8 +275,10 @@ class UiShell implements Ui {
   }
   keepOpen(fn: () => void) { const outer = this.acting; this.acting = true; try { fn(); } finally { this.acting = outer; } }
   click() { this.audio.ui('click'); }
-  async copy(text: string, done: string) {
-    try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
+  /** Ein Versprechen geht auch: Safari lässt nur innerhalb der Geste kopieren, der Text darf aber nachkommen. Scheitert das Versprechen, scheitert auch dieses. */
+  async copy(from: string | Promise<string>, done: string) {
+    if (typeof from !== 'string' && typeof ClipboardItem === 'function') try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': from.then((t) => new Blob([t], { type: 'text/plain' })) })]); return this.toast(done, 'good'); } catch { /* unten noch einmal, wenn der Text da ist */ }
+    const text = await from; try { await navigator.clipboard.writeText(text); this.toast(done, 'good'); }
     catch { const t = h<HTMLTextAreaElement>('textarea', { style: 'position:fixed;opacity:0' }); t.value = text; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); this.toast(ok ? done : 'Kopieren geht hier nicht. Markiere den Text bitte von Hand.', ok ? 'good' : 'bad'); }
   }
 

@@ -3,7 +3,7 @@
  * node e2e/installieren.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner] [--nur name]
  */
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test'; // bewusst nicht ./browser.mjs: Hier soll das Fenster aufgehen
+import { chromium as playwright } from '@playwright/test'; const chromium = process.env.KERN === 'webkit' ? (await import('./webkit-seite.mjs')).webkitKern : playwright; // bewusst nicht ./browser.mjs: Hier soll das Fenster aufgehen
 import { build, preview } from 'vite';
 const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = opt('--shots'), only = opt('--nur');
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ', WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/', DROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';

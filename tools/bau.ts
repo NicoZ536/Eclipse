@@ -103,26 +103,6 @@ export function sectionsLate(): Plugin {
 }
 
 /**
- * Safari (WebKit) führt die Startdatei eines Helfers ein zweites Mal aus, sobald ein nachgeladenes Teil sie einbindet: Das Teil meldet sich dann bei der falschen Kopie an, der Helfer fällt aus und die Seite rechnet alles selbst.
- * Darum besteht die Startdatei nur aus einem Aufruf des Kerns, und die Teile binden den Kern ein. Zu sehen mit `e2e/ladezeit.mjs`, bewacht von `tests/laden.test.ts`.
- */
-export function helperKernel(): Plugin {
-  const splits = (c: { isEntry: boolean; dynamicImports: string[] }) => c.isEntry && c.dynamicImports.length > 0;
-  return {
-    name: 'helfer-kern', apply: 'build', enforce: 'post',
-    /** Neuer Name auch bei gleichem Inhalt: Browser behalten die alte Startdatei für immer */
-    augmentChunkHash(c) { return splits(c) ? 'kern' : undefined; },
-    generateBundle(_o, bundle) {
-      for (const c of Object.values(bundle)) {
-        if (c.type !== 'chunk' || !splits(c)) continue; const own = c.fileName.split('/').pop()!, kernel = `kern_${own.replace(/\.?worker/, '')}`;
-        this.emitFile({ type: 'asset', fileName: c.fileName.replace(own, kernel), source: c.code }); c.code = `import "./${kernel}";\n`;
-        for (const q of Object.values(bundle)) if (q.type === 'chunk' && q !== c) q.code = q.code.replaceAll(`./${own}`, `./${kernel}`);
-      }
-    },
-  };
-}
-
-/**
  * Aufträge, ihre Abläufe und Ereignisse spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`, `addEvent`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
  * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
  */
@@ -159,6 +139,21 @@ export const layers = [
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
   { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo|core|style)[\\/]|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];
+
+/**
+ * Schichten der Helfer (Worker): Was fest an ihrer Startdatei hängt, liegt in `kern`, die Startdatei bindet ihn nur ein. Sonst holten sich die nachgeladenen Teile Gemeinsames aus der Startdatei selbst, und das
+ * geht in Safari schief: WebKit führt sie nicht unter ihrer Adresse, legt sie beim Rückgriff ein zweites Mal an, und jeder Teil meldet sich im falschen Exemplar an. Der Helfer fiel dort jedes Mal aus.
+ * Geprüft in tests/laden.test.ts und mit `KERN=webkit node e2e/helfer.mjs`.
+ */
+interface Upward { getModuleInfo(id: string): { isEntry: boolean; importers: readonly string[] } | null }
+/** Ohne Zwischenspeicher: Jeder Helfer ist ein eigener Bau, `getModuleInfo` aber in allen dieselbe Funktion. */
+function kernOf(id: string, g: Upward): string | null {
+  if (g.getModuleInfo(id)?.isEntry) return null; // mit ihr im selben Teil wäre er wieder die Startdatei
+  const seen = new Set([id]), todo = [id];
+  for (let q = todo.pop(); q; q = todo.pop()) { const m = g.getModuleInfo(q); if (m?.isEntry) return 'kern'; for (const up of m?.importers ?? []) if (!seen.has(up)) { seen.add(up); todo.push(up); } }
+  return null;
+}
+export const workerLayers = [{ name: kernOf }];
 
 /**
  * Die Abschnitte eines Projekts bekommen three von `src/pack/liveView.ts` gereicht. Als Ganzes hielte das jede Klasse der Bibliothek im Titel fest (rund 30 kB), auch ohne jeden Inhalt.

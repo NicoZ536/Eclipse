@@ -3,7 +3,7 @@
 .folio .window-body{gap:1.4rem;padding-top:0}
 .folio-nav{display:flex;flex-direction:column;flex:none;width:13rem;padding:.9rem 0;border-right:1px solid var(--edge);scrollbar-width:none}
 .folio-nav::-webkit-scrollbar{display:none}
-/* Der Winkel sitzt rechts neben den Namen, nicht auf ihnen. */.folio-nav.ov-d:not(.ov-r,.ov-raster)::after{background-position:calc(100% - .7rem) calc(100% - 4px)}
+/* Der Winkel sitzt rechts neben den Namen, nicht auf ihnen. */.folio-nav{--zx:calc(100% - .7rem)}
 .folio-tab{position:relative;display:flex!important;align-items:center;gap:.7rem;min-height:2.9rem;padding:.3rem .9rem .3rem .5rem!important;text-align:left;color:var(--mist);font:500 1.12rem/1.1 var(--text);flex:none}
 /* auch auf dem Tablett eine volle Fingerbreite */.touch .folio-tab{min-height:44px}
 .folio-tab .icon{width:1.4rem;height:1.4rem;color:var(--line)}
