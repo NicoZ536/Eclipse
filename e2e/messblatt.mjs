@@ -43,6 +43,7 @@ if (probe) {
   const before = await setup();
   await askProbe(); await seen('absichtlich ausgeblendet'); await seen('kein Fehler'); await seen('Sekunden'); await shot('ansage'); await press('Abbrechen'); assert.equal(await page.getByText('Starten').count(), 0); assert.deepEqual(await setup(), before, 'nur angesagt');
   await unfold(); await askProbe(); await press('Starten'); await seen('Probe läuft'); await wait(5000); await shot('hinweis');
+  const taught = () => page.evaluate(() => window.__app.render.pacer.time), learned = await taught(); await wait(1500); assert.equal(await taught(), learned, 'der Bildtakt lernt nichts aus der Probe');
   const rest = await page.evaluate(() => /noch (\d+) s/.exec(document.body.textContent)?.[1]); assert.ok(+rest > 0 && +rest < 40, `Rest ${rest}`);
   await unfold(); await askProbe(); await wait(300); assert.equal(await page.getByText('Starten').count(), 0, 'keine zweite Probe'); // das Messblatt klappt dabei wieder ein
   await press('Abbrechen'); await seen('Alles wieder da'); await seen('abgebrochen'); await wait(700); assert.deepEqual(await setup(), before, 'nach dem Abbruch alles wie zuvor'); await shot('danach');
