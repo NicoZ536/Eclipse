@@ -22,7 +22,7 @@ const RATES = [30, 48, 50, 60, 72, 75, 80, 90, 100, 120, 144, 165, 180, 240], /*
 
 export class Pacer {
   /** Abstand der Bilder auf der Anzeige in ms, 0 = noch unbekannt */ tick = 0; /** gezeichnet wird jeder so vielte Takt */ every = 1; /** Wunsch des Spielers: nie mehr als rund 60 Bilder */ saving = false; /** Telefon: Nur dessen Raten kommen infrage */ phone = false; /** Telefon: für eine ganze Karte beim selben Takt bleiben */ steady = false; /** … und der ist jetzt rund 60 */ settled = false; private reserve = new Reserve(); /** diese Mission begann mit vollem Takt */ private tried = false; /** so viele Missionen beginnen noch mit 60, so viele waren es zuletzt */ private skip = 0; private doubt = 0; /** Das System hält die Anzeige langsamer, als sie kann */ braked = false; /** vielleicht gebremst: Sekunden, die sie ohne Kampf schon langsam ist, -1 = nein */ private suspect = -1; private fastest = Infinity;
-  private last = NaN; /** Das Raster von `tick` ist gerade zu sehen */ private seen = false; private gaps: number[] = []; /** schnellere Rate, die sich noch bestätigen muss */ private faster = 0; private proofs = 0; private wait = 0; private debt = 0; private time = 0; private hold = 1; private marks: number[] = []; private span = 0; private slower = 0;
+  private last = NaN; /** mittlerer Abstand der Bilder in ms, siehe flow */ private pace = 0; /** Das Raster von `tick` ist gerade zu sehen */ private seen = false; private gaps: number[] = []; /** schnellere Rate, die sich noch bestätigen muss */ private faster = 0; private proofs = 0; private wait = 0; private debt = 0; private time = 0; private hold = 1; private marks: number[] = []; private span = 0; private slower = 0;
   private taken = 0; private missed = 0; private judged = 0; private points = 0; private cost: number[] = [];
   private trial = false; private freeAt = 0; private retryAt = 0; private pause = WAIT; private fight = false; /** so oft war der volle Takt auf dieser Karte erst im Kampf nicht zu halten */ private fights = 0;
   /**
@@ -34,8 +34,13 @@ export class Pacer {
     this.time += gap / 1000; if (this.suspect >= 0 && !fight && !this.fight && (this.suspect += gap / 1000) > SURE) { this.suspect = -1; this.braked = true; } this.learn(gap); this.wait += gap; const { tick, seen } = this, spare = quiet || this.saving || (this.steady && this.settled), every = tick && spare ? Math.max(this.every, this.most) : this.every; if (seen && every > 1 && this.wait < (every - 0.35) * tick) return 0;
     const raw = this.wait, ticks = tick ? Math.max(1, Math.round(raw / tick)) : 1; this.wait = 0; const begins = fight && !this.fight; this.fight = fight; if (begins && this.fights >= 2 && this.every === 1 && !quiet) this.lock(raw);
     if (this.hold > 0) this.hold -= raw / 1000; else if (spare) { this.clear(); this.reserve.pause(); } else if (tick) { this.judge(ticks, raw, cpu); if (this.steady && this.most > 1 && this.reserve.frame(cpu, raw, tick)) this.settled = true; }
-    if (!tick || !seen) { const owed = this.debt; this.debt = 0; return Math.min(100, Math.max(1, raw + owed)) / 1000; } // ohne Raster zählt die Uhr
+    if (!tick || !seen) return this.flow(raw); this.pace = raw;
     this.debt += raw - ticks * tick; const fix = Math.max(-0.75 * tick, Math.abs(this.debt) > tick ? this.debt : this.debt * 0.1); this.debt -= fix; return Math.min(100, ticks * tick + fix) / 1000;
+  }
+  /** Ohne Raster zählt die Uhr. Die Weckrufe schwanken stärker als die Bilder auf der Anzeige: Jeder Schritt folgt dem Mittel, der Rest fließt über die nächsten Bilder nach. Ein Hänger zählt sofort ganz. */
+  private flow(raw: number): number {
+    const jump = !this.pace || Math.abs(raw - this.pace) > this.pace * 0.7; if (jump) this.pace ||= raw; else this.pace += (raw - this.pace) * 0.12;
+    const base = jump ? raw : this.pace; this.debt += raw - base; const fix = jump ? this.debt : this.debt * 0.1; this.debt -= fix; return Math.min(100, Math.max(1, base + fix)) / 1000;
   }
   /** Messung ruhen lassen, etwa nach dem Laden */ rest(sec: number) { this.hold = Math.max(this.hold, sec); this.clear(); this.marks.length = this.gaps.length = 0; this.span = 0; }
   /** Entscheidet die Grafikzeit gerade über den Takt? Nur dann lohnt es, sie zu messen */ get asks() { return this.steady && !this.settled && !this.saving && this.most > 1; }

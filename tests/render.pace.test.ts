@@ -62,6 +62,13 @@ describe('Weckrufe ohne Raster', () => {
   for (const [name, wake] of Object.entries(KINDS)) it(`${name}: keine erfundene Rate, kein ausgelassener Weckruf`, () => {
     for (const hz of [0, 60, 120]) for (const settled of [false, true]) for (let seed = 1; seed <= 12; seed++) { const r = safari(wake, hz, seed * 7919, settled), what = `Start ${hz} Hz${settled ? ', für diese Karte 60' : ''}, Folge ${seed}`; expect(r.rates.filter((x) => x > 60), what).toEqual([]); expect(r.skipped, what).toBe(0); expect(r.drift, what).toBeLessThan(40); }
   });
+  it('bewegt die Welt trotzdem gleichmäßig: Der Schritt schwankt höchstens ein Viertel so stark wie die Weckrufe und bleibt auf der Uhr', () => {
+    for (const [from, to] of [[17, 26], [19, 23], [17, 20]] as const) for (let seed = 1; seed <= 8; seed++) {
+      const p = new Pacer(), rnd = dice(seed * 7919); p.phone = p.steady = true; p.onLevel(true); let at = 0, now = 0, sum = 0, step = 0, gap = 0, uneven = 0, wild = 0; for (let i = 0; i < 3000; i++) { at += from + rnd() * (to - from); const ms = Math.round(at) - now, dt = p.step((now = Math.round(at)), 3) * 1000; if (i > 60) { uneven += Math.abs(dt - step); wild += Math.abs(ms - gap); expect(Math.abs(sum - now)).toBeLessThan(40); } sum = i ? sum + dt : now; /* der erste Weckruf hat keinen Vorgänger */ step = dt; gap = ms; }
+      expect(uneven, `${from} bis ${to} ms, Folge ${seed}`).toBeLessThan(wild / 4);
+    }
+  });
+  it('holt einen Hänger sofort ganz nach', () => { const p = new Pacer(), rnd = dice(3); p.phone = true; let at = 0; for (let i = 0; i < 200; i++) p.step(Math.round((at += 17 + rnd() * 9)), 3); const dt = p.step(Math.round((at += 80)), 3) * 1000; expect(dt).toBeGreaterThan(70); expect(dt).toBeLessThan(100); });
   it('lässt auf einer 60-Hz-Anzeige auch mit „für diese Karte 60“ nie einen Weckruf aus, gleich wie unruhig sie weckt', () => {
     for (const jitter of [0, 2, 5, 8]) for (const load of [5, 14, 20, 26]) for (let seed = 1; seed <= 6; seed++) {
       const p = new Pacer(), rnd = dice(seed * 104729); p.phone = p.steady = true; p.onLevel(true); p.settled = true; let k = 0, free = 0, skipped = 0; while (k < 60 * 60) { const real = (k * 1000) / 60; if (p.step(Math.round(real + rnd() * jitter), 3) <= 0) skipped++; free = Math.max(free, real) + load * (0.9 + rnd() * 0.2); do k++; while ((k * 1000) / 60 < free - 17); }
