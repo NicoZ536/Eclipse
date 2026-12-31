@@ -50,8 +50,8 @@
   box-shadow:inset 0 var(--lus) var(--edge-hi),inset 0 calc(-1*var(--lds)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi);
   background:var(--chev-d) var(--zx,50%) calc(100% - 4px)/var(--zs) no-repeat,var(--chev-r) calc(100% - 4px) 50%/var(--ze) no-repeat;
   --mx:linear-gradient(90deg,#0000,#000 22%,#000 78%,#0000);--my:linear-gradient(#0000,#000 22%,#000 78%,#0000);
-  -webkit-mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0002,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
-  mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0002,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
+  -webkit-mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0000,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
+  mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0000,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
   -webkit-mask-size:var(--zs),var(--ze),100% var(--lu),100% var(--ld),var(--ll) 100%,var(--lr) 100%,auto,auto;mask-size:var(--zs),var(--ze),100% var(--lu),100% var(--ld),var(--ll) 100%,var(--lr) 100%,auto,auto;
   -webkit-mask-position:var(--zx,50%) calc(100% - 4px),calc(100% - 4px) 50%,top,bottom,left,right,0 0,0 0;mask-position:var(--zx,50%) calc(100% - 4px),calc(100% - 4px) 50%,top,bottom,left,right,0 0,0 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-composite:source-over,source-over,source-over,source-over,source-over,source-over,source-in,source-over;mask-composite:add,add,add,add,add,add,intersect,add}
@@ -177,11 +177,11 @@ textarea.field:placeholder-shown{font-family:var(--text);word-break:normal}
 .empty .btn{margin-top:1rem}
 
 /* ---- Hinweise, Meldungen, Rückfragen */
-.toasts{position:absolute;left:50%;top:calc(var(--st) + 5.6rem);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.35rem;pointer-events:none!important;width:min(92vw,34rem)}
-/* am Telefon beginnt das Titelmenü weit oben */ .phone:not(.in-game) .toasts{top:calc(var(--st) + .4rem)}
-/* Auswertung: Oben stehen dort die Zahlen des Laufs */ #ui.phone.land:not(.busy) .layer-screen:has(.result)~.layer-toast .toasts{top:auto;bottom:calc(var(--sb) + .1rem)}
-.toast{padding:.4rem 1.6rem;text-align:center;font-weight:500;background:linear-gradient(90deg,transparent,#0b0a10f2 18%,#0b0a10f2 82%,transparent);animation:toast-in .25s both}
+/* Wo sie stehen, sucht UI.seat: dort, wo weder Schrift noch Knöpfe liegen */
+.toasts{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.25rem;pointer-events:none!important;width:max-content}.toast.wait{visibility:hidden;animation:none}
+.toast{padding:.4rem 1.6rem;text-align:center;text-wrap:balance;font-weight:500;background:linear-gradient(90deg,transparent,#0b0a10f2 18%,#0b0a10f2 82%,transparent);animation:toast-in .25s both}
 .toast.good{color:var(--good)}.toast.bad{color:#eba9a2}.toast.epic{color:var(--ember);font:500 1.02rem/1.2 var(--display)}
+.phone .toast{padding:.3rem .8rem;line-height:1.2}.slim .toast{padding:0 .5rem!important;font:500 13px/19px var(--text)!important;border-width:0!important}
 .toast.out{opacity:0;transition:opacity .25s}
 @keyframes toast-in{from{opacity:0;transform:translateY(-.5rem)}}
 /* Grund 3 px innerhalb des Rahmens, nicht mit `clip-path`: Rollt der Kasten und dreht sich darin etwas (Ladering), schneidet WebKit damit den ganzen Rahmen weg */

@@ -1,0 +1,33 @@
+/* ==== iPhone in Safari mit Adressleiste: 283 Punkte Höhe, abzüglich Kopf und Home-Leiste bleiben 205 für den Inhalt.
+   Hier weichen Schmuck und Luft, nie Zahlen, Namen oder Knöpfe. ==== */
+@media(max-height:312px){
+/* ---- Händler: Bild links, Name und Gewinn daneben; das Tuch hängt darüber statt davor */
+.phone.land .stall-awning{height:.85rem;margin-bottom:0}.phone.land .stall .st-tip{margin-bottom:.35rem}
+.phone.land .stall-shelf{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.4rem .7rem;padding:.35rem .5rem .3rem 0}
+.phone.land .stall-good{display:grid!important;grid-template:auto auto/74px minmax(0,1fr);align-content:center;column-gap:.55rem;padding:0!important;text-align:left}
+.phone.land .stall-hook{grid-row:1/3;height:66px;margin:0}.phone.land .stall-hook::before{inset:1px 6px 12px}.phone.land .stall-hook .ware{inset:3px 6px 12px}.phone.land .stall-hook>.icon{margin-top:.3rem;width:2.8rem;height:2.8rem}
+.phone.land .stall-tag{right:-3px;bottom:-1px;min-height:1.35rem;font-size:max(12px,.86rem);padding-block:0}.phone.land .stall-up{left:0;top:.1rem}
+.phone.land .stall-name{align-self:end;padding:0;line-height:1.1}.phone.land .stall-name b{min-height:0;font-size:max(12px,.88rem)}.phone.land .stall-gain{align-self:start;justify-content:flex-start;margin-top:.1rem}
+.phone.land .st-market .st-foot{padding-top:.35rem}
+/* ---- Schmiede: Das Feuer steht links neben dem Namen und bekommt die ganze Höhe des Kopfes */
+.phone.land .st-smithy:not(.at-rework) .st-head{height:41%}.phone.land .st-smithy:not(.at-rework) .fo-stage{flex-direction:row-reverse}
+.phone.land .st-smithy:not(.at-rework) .fo-title{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;border-left:1px solid var(--edge)}.phone.land .st-smithy:not(.at-rework) .fo-title p{white-space:normal}
+.phone.land .fo-yield small{display:none}
+/* Der Rollbalken von Safari liegt über dem Inhalt */.phone.land .station .st-read{padding-right:.7rem}
+/* ---- Eigenschaft ersetzen: Kosten und Knopf teilen sich eine Zeile, so stehen zwei Eigenschaften ganz da */
+.phone.land .st-smithy.at-rework .bl-act{flex-wrap:nowrap}.phone.land .at-rework .bl-act-info{flex:1 1 0}.phone.land .at-rework .bl-cost{gap:.7rem}.phone.land .st-smithy.at-rework .bl-act .btn{width:auto}
+.phone.land .at-rework .fo-title{padding-block:.1rem}.phone.land .at-rework .st-sheet{gap:.25rem}
+/* ---- Vorräte tauschen: Der Regler steht ohne Rollen da */
+.phone.land .alms-altar{max-width:6.4rem}.phone.land .alms-sums{padding:.1rem 0}.phone.land .alms-sums b{font-size:1.2rem}.phone.land .at-barter .st-sheet,.phone.land .at-barter .st-read{gap:.3rem}
+/* ---- Pause: Name und Zusatz stehen ganz in der Kachel */
+.phone.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.phone.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.phone.land .rest-list .rest-entry small{display:block;line-height:1.05}
+/* ---- Gepäck: kleineres Bild im Blatt; „Mehrere“ zeigt Schwächere und Seltenheiten ohne Rollen */
+.phone.land .detail-head .cell.big{width:46px;height:46px}.phone.land .hv .inv-detail .detail-head{padding-bottom:.25rem}
+.phone.land .hv .multi-sum{gap:.25rem}.phone.land .hv .multi-head{min-height:0;height:34px;align-items:flex-end}.phone.land .hv .multi-sum .quick{flex-flow:row;align-items:center;justify-content:space-between;gap:2px}.phone.land .multi-sum .quick>span{min-width:0;font-size:12px;line-height:1.1}.phone.land .hv .multi-sum .weaker{width:100%;min-width:0}.phone.land .multi-sum .rar-count{display:none}
+/* ---- Wegweiser: niedrigeres Bild, damit darunter ganze Einträge stehen */
+.phone.land .guide-scene{height:5.7rem}.phone.land .guide-lead{padding:.3rem .7rem .4rem}.phone.land .guide-lead h3{font-size:1.1rem}.phone.land .guide-lead p{margin-top:.1rem;font-size:max(12px,.88rem);line-height:1.2}.phone.land .guide-page{gap:.6rem}
+/* ---- Zu viert reicht die Gruppe bis an den Joystick: Die Funde stehen daneben statt darunter */
+.phone.touch.land .crowd .feed{position:absolute;left:calc(var(--tl) + .5rem);top:5.4rem;width:max-content;max-width:min(10.5rem,18vw)}
+.phone.land .hud{--hp-h:25.5px}.phone.land .hud-party{gap:0}.phone.land :is(.hp-name,.hp-note){line-height:1}
+.phone.touch.mirrored.land .crowd .feed{position:fixed;left:auto;right:calc(var(--right) + 12.5rem);top:calc(var(--top) + var(--mm) + 4px)}
+}
