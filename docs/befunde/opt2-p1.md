@@ -71,6 +71,9 @@ Gegen `d42422b1`, Punkt für Punkt, fester Startwert, angehaltene Zeit (`e2e/bil
 
 Nicht verglichen: Hochformat, Hoch auf dem iPhone, Niedrig. Die Änderungen hängen dort an denselben Stellen. Ein weicheres Bild kann es nur geben, wo der Schärferegler wegen Überlast senkt, wie bisher.
 
+## Prüfungen
+Typprüfung sauber. Volle Testsuite: 13.947 bestanden, 8 ausgelassen (schon vorher so angelegt), keiner fehlgeschlagen. Neu: `tests/render.heat.test.ts`, je zwei Fälle in `render.warm` und `app.messen`. Kein bestehender Test wurde geändert, keine Grenze angehoben.
+
 ## Geprüft und nicht geändert
 - **Kantenglättung ohne Zwischenspeichern der Einzelwerte:** Der größte Posten im Speicherverkehr (42 von 78 MB je Bild geschrieben, danach noch einmal gelesen). Metal könnte im Durchgang auflösen, doch die nötige Erweiterung `EXT_multisampled_render_to_texture` hat ANGLE, WebKit reicht sie nicht an Webseiten weiter (Liste in `WebGL2RenderingContext.cpp`). Auch die eingebaute Glättung der Leinwand löst getrennt auf.
 - **Halb so breites Farbformat (11/11/10 Bit) für die Szene:** Sparte grob ein Fünftel des Verkehrs, rundet aber auf 1,5 % je Stufe und hat kein Alpha, an dem Rauch, Funken und Sichtfenster ihre Kennung tragen. Streifen in Nebel und Nacht wären zu erwarten. Nicht gebaut.
