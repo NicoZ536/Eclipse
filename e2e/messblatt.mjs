@@ -24,7 +24,7 @@ const until = async (act, open) => { for (let i = 0; i < 12; i++) { if (((await 
 const unfold = () => until(fold, true), askProbe = () => until(() => press('Grafikprobe'), false);
 const report = async () => { await page.evaluate(() => { window.__copied = ''; }); await press('Bericht kopieren'); await page.waitForFunction(() => !!window.__copied, null, { timeout: 5000 }); return page.evaluate(() => window.__copied); };
 /** Alles, was die Probe verstellen könnte */
-const setup = () => page.evaluate(() => { const r = window.__app.render; return { odd: r.odd, plain: r.post?.plain ?? null, shadows: r.gl.shadowMap.autoUpdate, ratio: r.perf.pixelRatio, size: [r.gl.domElement.width, r.gl.domElement.height], tier: r.perf.tier, hidden: [...r.stage.figs.values()].filter((f) => !f.root.visible).length, lights: r.scene.children.filter((o) => o.isLight).length, empty: r.scene.children.every((o) => !o.visible) }; });
+const setup = () => page.evaluate(() => { const r = window.__app.render; return { odd: r.odd, plain: r.post?.plain ?? null, shadows: r.gl.shadowMap.autoUpdate, ratio: r.perf.pixelRatio, size: [r.gl.domElement.width, r.gl.domElement.height], tier: r.perf.tier, scale: r.gov.scale, every: r.pacer.every, settled: r.pacer.settled, hidden: [...r.stage.figs.values()].filter((f) => !f.root.visible).length, lights: r.scene.children.filter((o) => o.isLight).length, empty: r.scene.children.every((o) => !o.visible) }; });
 
 await page.goto(`${url}?debug`); await ready();
 assert.equal(await page.getByText('Messen').count(), 0); assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => /messen/.test(e.name)).length), 0, 'ohne Verlangen nicht geladen');
@@ -40,14 +40,14 @@ await unfold(); await wait(1500); await shot('ausgeklappt'); let text = await re
 for (const w of ['Leistungsbericht', 'Fassung: ', 'Geöffnet: im Browser-Tab', 'Einstellung Bildrate: Auto', 'Bilder/s', 'Karte woods', 'Weckrufe roh', 'längsten Hänger', 'Auslöser']) assert.ok(text.includes(w), w); assert.ok(!text.includes('Nyxa'), 'kein Name');
 
 if (probe) {
-  const before = await setup();
-  await askProbe(); await seen('absichtlich ausgeblendet'); await seen('kein Fehler'); await seen('Sekunden'); await shot('ansage'); await press('Abbrechen'); assert.equal(await page.getByText('Starten').count(), 0); assert.deepEqual(await setup(), before, 'nur angesagt');
-  await unfold(); await askProbe(); await press('Starten'); await seen('Probe läuft'); await wait(5000); await shot('hinweis');
+  let before; // je Probe unmittelbar davor: Dazwischen darf der Schärferegler im gewöhnlichen Spiel nachstellen
+  await askProbe(); await seen('absichtlich ausgeblendet'); await seen('kein Fehler'); await seen('Sekunden'); await shot('ansage'); await press('Abbrechen'); assert.equal(await page.getByText('Starten').count(), 0); assert.equal((await setup()).odd, null, 'nur angesagt');
+  await unfold(); await askProbe(); before = await setup(); await press('Starten'); await seen('Probe läuft'); await wait(5000); await shot('hinweis');
   const taught = () => page.evaluate(() => window.__app.render.pacer.time), learned = await taught(); await wait(1500); assert.equal(await taught(), learned, 'der Bildtakt lernt nichts aus der Probe');
   const rest = await page.evaluate(() => /noch (\d+) s/.exec(document.body.textContent)?.[1]); assert.ok(+rest > 0 && +rest < 40, `Rest ${rest}`);
   await unfold(); await askProbe(); await wait(300); assert.equal(await page.getByText('Starten').count(), 0, 'keine zweite Probe'); // das Messblatt klappt dabei wieder ein
   await press('Abbrechen'); await seen('Alles wieder da'); await seen('abgebrochen'); await wait(700); assert.deepEqual(await setup(), before, 'nach dem Abbruch alles wie zuvor'); await shot('danach');
-  await unfold(); assert.match(await report(), /abgebrochen nach \d+ s: von Hand/); await askProbe(); await press('Starten'); const from = Date.now(); await page.getByText('Probe fertig').first().waitFor({ timeout: 70000 }); const took = (Date.now() - from) / 1000; console.log(`Probe ${took.toFixed(1)} s`); assert.ok(took <= 45, `${took} s`);
+  await unfold(); assert.match(await report(), /abgebrochen nach \d+ s: von Hand/); await askProbe(); before = await setup(); await press('Starten'); const from = Date.now(); await page.getByText('Probe fertig').first().waitFor({ timeout: 70000 }); const took = (Date.now() - from) / 1000; console.log(`Probe ${took.toFixed(1)} s`); assert.ok(took <= 45, `${took} s`);
   await wait(700); assert.deepEqual(await setup(), before, 'nach der Probe alles wie zuvor'); await unfold(); text = await report(); const part = text.slice(text.indexOf('Grafikprobe: ')); console.log(part);
   for (const w of ['volles Bild', 'halb so viele Bildpunkte', 'ohne neue Schattenkarte', 'ohne Leuchthof', 'ohne Figuren', 'leere Szene']) assert.ok(part.includes(`\n${w}\t`), w); assert.ok(!part.includes('abgebrochen')); assert.match(text, /\tProbe\n/); assert.ok(!/\tProbe, woods\t/.test(text), 'kein Hänger aus der Probe'); assert.ok(!text.includes('Nyxa'));
 }

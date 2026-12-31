@@ -1,7 +1,5 @@
 # Optimierung, Runde 4, P10: Messblatt
 
-@OFFEN@
-
 Zweig `claude/leistung-p10`, Ausgangsstand `fd28d23` (Fassung 89). Gemessen in Chromium und WebKitGTK 2.52, beide ohne Grafikkarte auf vier Kernen. **Auf einem iPhone ist hier nichts geprüft.**
 
 ## Kurzfassung
@@ -49,6 +47,7 @@ Zweig `claude/leistung-p10`, Ausgangsstand `fd28d23` (Fassung 89). Gemessen in C
 - **Bildabstände** (`src/render/beats.ts`): Anteile um 8, 17, 25, 33, 50 ms und mehr, einmal roh vom Weckruf, einmal von Bild zu Bild, nur im freien Spiel.
 - **Messblatt** beginnt eingeklappt und verdeckt dann 0,59 % der Fläche bei 852 × 283. Eingeklappt schreibt es nichts auf die Seite. Während der Probe ruht auch die eigene Messung der Grafikzeit.
 - **„Leistungsbericht kopieren“ in den Einstellungen** gibt es weiter ohne `?messen`; dafür führt der Renderer den schlichten Schreiber wie bisher. Mit Messblatt kopiert der Knopf den ausführlichen Bericht.
+- **Der Bildtakt ruht während der Probe.** Sonst hätten ihre absichtlich schweren Bilder ein Telefon danach für die ganze Karte auf 60 festlegen können.
 - **Abbrechen** greift schon beim Aufsetzen des Fingers: Bei sehr schweren Bildern würde aus dem Tipp sonst ein langer Druck ohne Klick.
 - `src/contracts/app.ts`: nur Ergänzungen (`TrialDraw`, `PerfState`, `PerfLog`, je ein weiterer freiwilliger Parameter an `trial` und `probe`).
 
@@ -59,7 +58,12 @@ Zweig `claude/leistung-p10`, Ausgangsstand `fd28d23` (Fassung 89). Gemessen in C
 Bei 852 × 283 vergrößert angesehen, in beiden Kernen: Ansage, Hinweis mit Rest-Sekunden, Schlussmeldung. Alles lesbar, kein Text abgeschnitten; während der Probe überdeckt der Hinweis die Auftragszeile oben. Chromium, Wald: `opt4-p10-hinweis.jpg`.
 
 ## Geprüft
-@GEPRUEFT@
+- `tsc` und Bau sauber. **Volle Testreihe** vor dem Einmischen von P9: 610 Dateien, 14.277 Tests grün, 8 übersprungen (schon vorher so). Nach dem Einmischen die 82 Dateien, die Renderer, Bildtakt, Schärfe, Messblatt und Laden berühren: 1.790 Tests grün. Die volle Reihe lief danach nicht noch einmal (rund eine Stunde).
+- **`e2e/messblatt.mjs --probe`** nach dem Einmischen in Chromium und WebKit bestanden: Ansage, Abbruch, gesperrter zweiter Start, Rest-Sekunden, Bericht, keine Hänger aus der Probe. Dauer der ganzen Probe 38,9 s und 39,0 s. Unmittelbar vor und nach jeder Probe stimmen Bildziele, Schärfe, Stufe, Schatten, Leuchthof, sichtbare Figuren und Taktgeber überein.
+- Im Prüfbrowser ist das Spiel zu langsam für Ergebnisse je Teil: Dort steht zu Recht „zu wenige Messungen“. Zahlen liefert der eigene Nachweis oben.
+- **Ohne `?messen`:** nichts vom Messblatt geladen, kein Aufruf umgeleitet, keine Zeitmarken (`tests/laden.test.ts`, `messblatt.mjs`). Größengrenzen unverändert.
+- **Gleiches Bild:** sechs Szenen (Zuflucht, Wald, Lauf, Gefecht, Boss im Wald, Film) in Chromium gegen den Ausgangsstand, vor dem Einmischen von P9: Bildpunkt für Bildpunkt gleich. In WebKit nicht verglichen.
+- **Kontextverlust** im Spiel und beim Laden: danach dasselbe Bild (`kontextverlust.mjs`).
 
 ## Offen
 - **Alles am Gerät:** ob Safaris Zurücklesen eines Bildpunkts dort so verlässlich wartet wie hier, wie genau die Probe auf einem Apple-Chip ist, Wärme, Homebildschirm.
