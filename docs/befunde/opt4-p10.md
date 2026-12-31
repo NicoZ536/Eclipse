@@ -47,14 +47,16 @@ Zweig `claude/leistung-p10`, Ausgangsstand `fd28d23` (Fassung 89). Gemessen in C
 - **Hänger:** die letzten 60 und die 30 längsten, je mit Zeit, Dauer, Rechenzeit, Teilen, Ort und Auslöser (`src/render/causes.ts`). Gezählt werden neue Programme mit Namen, Texturen und Netze mit Anzahl und Größe, Bildziele, Kartenaufbau, Wechsel der Stufe, Laden, Kontextverlust. Ein Auslöser heißt: geschah in derselben Zeit. Bewiesen ist die Ursache damit nicht. Wurde nichts gezählt, steht „unbekannt“.
 - **Fehler im alten Bericht behoben:** Rechenzeit und Teile eines Hängers stammten von zwei verschiedenen Bildern. Daher stand „121 ms, Rechnen 304“ ohne Teile neben „320 ms, Zeichnen 302“.
 - **Bildabstände** (`src/render/beats.ts`): Anteile um 8, 17, 25, 33, 50 ms und mehr, einmal roh vom Weckruf, einmal von Bild zu Bild, nur im freien Spiel.
-- **Messblatt** beginnt eingeklappt und verdeckt dann 0,59 % der Fläche bei 852 × 283. Eingeklappt schreibt es nichts auf die Seite.
+- **Messblatt** beginnt eingeklappt und verdeckt dann 0,59 % der Fläche bei 852 × 283. Eingeklappt schreibt es nichts auf die Seite. Während der Probe ruht auch die eigene Messung der Grafikzeit.
+- **„Leistungsbericht kopieren“ in den Einstellungen** gibt es weiter ohne `?messen`; dafür führt der Renderer den schlichten Schreiber wie bisher. Mit Messblatt kopiert der Knopf den ausführlichen Bericht.
+- **Abbrechen** greift schon beim Aufsetzen des Fingers: Bei sehr schweren Bildern würde aus dem Tipp sonst ein langer Druck ohne Klick.
 - `src/contracts/app.ts`: nur Ergänzungen (`TrialDraw`, `PerfState`, `PerfLog`, je ein weiterer freiwilliger Parameter an `trial` und `probe`).
 
 ## Entfernt
 `src/render/lean/` (`stateTrim.ts`, `uniformPack.ts`, `way.ts`), `src/app/wege.ts`, der Schalter `?sammeln`, `--sammeln` in `bildlast`, `umlauf` und `kontextverlust`, `tests/render.pack.test.ts` und die Tests des Wege-Vergleichs. Grund: Am iPhone war der Unterschied (−1,0 ms) kleiner als der Abstand der beiden A-Abschnitte (8 und 11 ms), dazu wich das Bild in WebKit an 482 Punkten ab, und der Vergleich nahm viermal das Bild weg. Sonst hing nichts davon ab.
 
 ## Bilder
-@BILDER@
+Bei 852 × 283 vergrößert angesehen, in beiden Kernen: Ansage, Hinweis mit Rest-Sekunden, Schlussmeldung. Alles lesbar, kein Text abgeschnitten; während der Probe überdeckt der Hinweis die Auftragszeile oben. Chromium, Wald: `opt4-p10-hinweis.jpg`.
 
 ## Geprüft
 @GEPRUEFT@
