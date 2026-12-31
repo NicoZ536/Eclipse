@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 78, date: '2026-12-29', lines: [
+    'Alle vier Klassen bewegen sich neu: eigene Schläge, Zauber und Haltungen mit spürbarem Gewicht.',
+    'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
+    'Neue Wahrzeichen, von der Druckerei bis zur Weinpresse, machen Orte unverwechselbar.',
+    'Lange Röcke drehen bei Schlägen richtig mit, und Baldur bleibt hinter seinem Tor.',
+  ] },
   { nr: 77, date: '2026-12-29', lines: [
     'Aschelande, Wüste und Land im Morgen: Jeder Raum ist jetzt ein eigener Ort mit Geschichte.',
     'Freie Expeditionen führen in jedem Gebiet durch viele neue, jedes Mal andere Orte.',

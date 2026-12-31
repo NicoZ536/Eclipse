@@ -70,7 +70,8 @@ export function createHud(ui: Ui): View {
   /** Landkarte nebenbei vorzeichnen, damit ihr Fenster sofort aufgeht. Fehlt noch etwas, zeichnet das Fenster den Rest selbst nach. */
   const sketch = new Sketch(() => sheetFor(session.map, ui.render.yaw, fogOf(session.map)));
   const active = (): HudPart => (f.touch ? vitals : dial);
-  const onSim = (e: SimEvent) => { if (!fresh && !sync()) return; if (!f.me) return; xp.event(e); active().event?.(e, f); for (const p of parts) p.event?.(e, f); };
+  /** In diesem Bild haben Ereignisse schon in die Anzeige geschrieben: Jetzt zu messen, zwänge den Browser zu einem zusätzlichen Umbruch (im Gefecht bis 2 ms) */ let wrote = false;
+  const onSim = (e: SimEvent) => { if (!fresh && !sync()) return; if (!f.me) return; if (!wrote) { wrote = true; if (space.stale && surveyed && !f.busy) survey(); /* noch ist nichts geschrieben */ } xp.event(e); active().event?.(e, f); for (const p of parts) p.event?.(e, f); };
   const refresh = () => { f.touch = ui.root.classList.contains('touch'); for (const p of parts) p.refresh?.(); dial.refresh(); slowT = SLOW; spaceT = 0; space.stale = true; };
 
   const resized = () => { minimap.refresh(); plates.refresh(); space.stale = true; }; addEventListener('resize', resized);
@@ -83,8 +84,8 @@ export function createHud(ui: Ui): View {
     const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
     for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) ui.root.style.setProperty(k, `${v}px`);
   };
-  let placed = '';
-  const survey = () => { measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };
+  let placed = '', surveyed = false;
+  const survey = () => { surveyed = true; measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };
   const slow = () => {
     f.calm = calm(); setFlag(el, 'calm', f.calm); setFlag(el, 'hub', session.state.run.phase === 'hub'); setFlag(el, 'crowd', inRows(f)); const show = app.settings.showFps, p = ui.render.perf; setStyle(fps, 'display', show ? '' : 'none');
     if (show) setText(fps, `${Math.round(p.fps)} Bilder/s · ${num1(p.frameMs)} ms · ${p.drawCalls} Aufrufe · ${Math.round(p.triangles / 1000)}k`);
@@ -94,11 +95,11 @@ export function createHud(ui: Ui): View {
     el, update: refresh,
     prepare() { if (settled || !sync()) return; settled = true; refresh(); survey(); minimap.slow(f); }, // der erste Umbruch und die Karte kosten am meisten
     frame(dt) {
-      fresh = false; f.busy = ui.root.classList.contains('busy') && !ui.root.classList.contains('chatting'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
+      const late = wrote && surveyed; wrote = false; fresh = false; f.busy = ui.root.classList.contains('busy') && !ui.root.classList.contains('chatting'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
       setFlag(ui.root, 'talking', closeUp.talk > 0.05); if (f.busy) { slowT = SLOW; hints.slow(f); intro.frame(f); return; } f.now += f.dt;
       if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
-      if (space.stale) survey();
+      if (space.stale && !late) survey(); // sonst zu Beginn des nächsten Bildes, siehe onSim
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
       titles.quiet = intro.playing; f.stage = titles.big || intro.playing;
       f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); const hero = bodyBox(f, f.eye); space.claim(hero.x, hero.y, hero.w, hero.h); space.own = hero.visible && !f.me.dead ? hero : null; // der Held in der Bildmitte bleibt frei

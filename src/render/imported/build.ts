@@ -10,7 +10,9 @@ import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
 import { packMove, rise, swing, type Move } from '../core/move';
 import { THICK_STEP, sharedPlaces, type Look, type MeshData, type Motion, type Panel, type Stuff, type StuffColours } from './format';
-import { lidSkin } from './lids';
+import { lidSteps } from './lids';
+
+/** So viele Punkte bzw. Dreiecke je Bauschritt */ const PIECE = 1200;
 
 export { fitModel, shiftMesh };
 /** Netzstufe: 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -27,13 +29,13 @@ interface Dressed {
 }
 
 /** Rückt das Netz an die Ruhelage des jetzigen Skeletts und färbt es ein. */
-function dress(d: MeshData, rig: Rig): Dressed {
+function* dress(d: MeshData, rig: Rig): Steps<Dressed> {
   const { n, looks } = d, names = d.bones ?? [], rest = d.rest ?? [];
   const ids = names.map((name) => rig.id(name));
   const shift = ids.flatMap((id, i) => [0, 1, 2].map((k) => rig.pos[id * 3 + k]! - rest[i * 3 + k]!));
   const position = new Float32Array(d.position), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) {
-    const look = looks[d.look[i]!]!, x = d.position[i * 3]!, y = d.position[i * 3 + 1]!, z = d.position[i * 3 + 2]!;
+    if (i % PIECE === PIECE - 1) yield; const look = looks[d.look[i]!]!, x = d.position[i * 3]!, y = d.position[i * 3 + 1]!, z = d.position[i * 3 + 2]!;
     // dieselbe leise Fleckigkeit wie in Sculpt.dress
     const tone = 1 + (look.noise ?? 0.1) * (noise3(x * 7 + 7, y * 7, z * 7) - 0.5) * 0.8;
     for (let k = 0; k < 3; k++) color[i * 3 + k] = look.c[k]! * tone;
@@ -47,7 +49,7 @@ function dress(d: MeshData, rig: Rig): Dressed {
     mat[i * 4] = byte(look.metal ?? 0); mat[i * 4 + 1] = d.shade[i]! * (look.lining ? LINING : 1); mat[i * 4 + 2] = byte(look.glow ?? 0); mat[i * 4 + 3] = byte(look.tint ?? 0);
   }
   if (d.lidWay) rig.lidWay = d.lidWay;
-  let normal = d.normal; const lid = lidSkin(d, rig.body.head);
+  let normal = d.normal; const lid = yield* lidSteps(d, rig.body.head);
   if (lid) {
     normal = Float32Array.from(normal);
     lid.points.forEach((v, i) => { color.set(lid.color.subarray(i * 3, i * 3 + 3), v * 3); normal.set(lid.normal.subarray(i * 3, i * 3 + 3), v * 3); hatch.set(lid.hatch.subarray(i * 2, i * 2 + 2), v * 3); hatch[v * 3 + 2] = lid.angle + (lid.stipple ? STIPPLE : 0); mat[v * 4 + 1] = lid.shade[i]!; });
@@ -58,18 +60,18 @@ function dress(d: MeshData, rig: Rig): Dressed {
 /** Gemeinsame Orte je Datei: Jede Stufe braucht sie, bis zu fünfmal */ const homes = new WeakMap<MeshData, Uint32Array>();
 const homeOf = (d: MeshData): Uint32Array => { let h = homes.get(d); if (!h) homes.set(d, (h = sharedPlaces(d.position, d.place))); return h; };
 /** Über alle Punkte eines Orts gemittelte Richtung nach außen, aus den Flächen der Liste */
-function outward(list: Uint32Array, d: MeshData, a: Dressed): Float32Array {
+function* outward(list: Uint32Array, d: MeshData, a: Dressed): Steps<Float32Array> {
   const out = new Float32Array(d.places * 3), P = a.position, cap = (v: number) => !!d.looks[d.look[v]!]!.cap, home = d.cuts ? homeOf(d) : d.place;
   // Am Rand einer Kappe zählt nur die Haut: Der Umriss läuft dann über den Schnitt hinweg
   let rim: Uint8Array | null = null; if (d.cuts) { const skin = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (!cap(v)) skin[home[v]!] = 1; rim = Uint8Array.from({ length: d.n }, (_, v) => skin[home[v]!]!); }
-  for (let t = 0; t < list.length; t += 3) {
-    const own = cap(list[t]!) ? 1 : 0;
+  yield; for (let t = 0; t < list.length; t += 3) {
+    if (t % (PIECE * 6) === PIECE * 6 - 3) yield; const own = cap(list[t]!) ? 1 : 0;
     const i = list[t]! * 3, j = list[t + 1]! * 3, k = list[t + 2]! * 3;
     const ux = P[j]! - P[i]!, uy = P[j + 1]! - P[i + 1]!, uz = P[j + 2]! - P[i + 2]!, vx = P[k]! - P[i]!, vy = P[k + 1]! - P[i + 1]!, vz = P[k + 2]! - P[i + 2]!;
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
     for (let e = 0; e < 3; e++) { const v = list[t + e]!; if (own && rim![v]) continue; const s = home[v]! * 3; out[s]! += x; out[s + 1]! += y; out[s + 2]! += z; }
   }
-  if (d.cuts) for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) for (let k = 0; k < 3; k++) out[d.place[v]! * 3 + k] = out[home[v]! * 3 + k]!;
+  yield; if (d.cuts) for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) for (let k = 0; k < 3; k++) out[d.place[v]! * 3 + k] = out[home[v]! * 3 + k]!;
   for (let s = 0; s < out.length; s += 3) { const l = Math.hypot(out[s]!, out[s + 1]!, out[s + 2]!) || 1; out[s]! /= l; out[s + 1]! /= l; out[s + 2]! /= l; }
   return out;
 }
@@ -89,19 +91,20 @@ function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: 
   // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt. Innenseiten zählen zum Körper, aber weder für die Richtung nach außen noch für die Hülle.
   const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
   for (const list of [body, inner]) for (const v of list) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  yield;
   // Zerlegte Figuren: Hüllendreiecke einer gröberen Stufe, die an den Schnitt grenzen, ragten beim Beugen schwarz über die feine Haut hinaus
   const cut = d.cuts && hullLevel !== level ? atCut(d) : null;
   const bodyPoints = source.length, shell = new Int32Array(d.places).fill(-1);
   const glows = (v: number) => (d.looks[d.look[v]!]!.glow ?? 0) > 0;
   for (let t = 0; t < hull.length; t += 3) {
-    const tri = [hull[t]!, hull[t + 2]!, hull[t + 1]!]; // Hülle ist umgestülpt
+    if (t % (PIECE * 3) === PIECE * 3 - 3) yield; const tri = [hull[t]!, hull[t + 2]!, hull[t + 1]!]; // Hülle ist umgestülpt
     if (tri.every(glows) || (o.bare && tri.every((v) => radius(v) < o.bare!)) || (cut && tri.some((v) => cut[v]))) continue;
     for (const v of tri) { const s = d.place[v]!; if (shell[s]! < 0) { shell[s] = source.length; source.push(v); } index.push(shell[s]!); }
   }
   const n = source.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
-  yield; const out = outward(body, d, a); yield; const hullOut = hullLevel === level ? out : outward(hull, d, a); yield;
+  yield; const out = yield* outward(body, d, a); yield; const hullOut = hullLevel === level ? out : yield* outward(hull, d, a); yield;
   for (let i = 0; i < n; i++) {
-    const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
+    if (i % PIECE === PIECE - 1) yield; const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
     for (let k = 0; k < 3; k++) {
       position[i * 3 + k] = a.position[v * 3 + k]! + dir[s + k]! * push;
       normal[i * 3 + k] = isHull ? dir[s + k]! : a.normal[v * 3 + k]!;
@@ -121,7 +124,7 @@ export interface FigureStages { near: THREE.BufferGeometry; mid: THREE.BufferGeo
 /** Alle drei Netze einer Figur an ihrem Skelett. Wirft, wenn der Figur ein Knochen fehlt. */
 export function* figureStages(d: MeshData, rig: Rig, mid: Pick<ThinOpts, 'swell' | 'bare'>, far: Pick<ThinOpts, 'swell' | 'bare'>): Steps<FigureStages> {
   if (d.kind !== 'figure') throw new Error('Modelldatei: keine Figur');
-  const a = dress(d, rig); yield;
+  const a = yield* dress(d, rig); yield;
   const nearMesh = yield* stageMesh(d, a, 0, 1, {}); yield;
   // Hülle der Spielansicht aus demselben Netz: Das ferne spannt sich quer über Beinbeugen und Geweihe und stünde dort schwarz hervor. Gezeichnet wird sie nur bei farbigem Umriss.
   const midMesh = yield* stageMesh(d, a, 1, 1, mid); yield;

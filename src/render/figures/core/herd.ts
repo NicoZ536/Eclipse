@@ -18,8 +18,8 @@ DEPTH.onBeforeCompile = (s) => {
     .replace('#include <skinning_pars_vertex>', SKIN.replace(FIRST, 'PLACE( 0 ).w')).replace('#include <project_vertex>', 'vec4 mvPosition = mat4( vec4( PLACE( 0 ).xyz, 0.0 ), PLACE( 1 ), PLACE( 2 ), PLACE( 3 ) ) * vec4( transformed, 1.0 ); gl_Position = projectionMatrix * mvPosition;');
 };
 DEPTH.customProgramCacheKey = () => 'rudel';
-/** Vertreter zum Vorwärmen: ein Dreieck am ersten Knochen */
-const SAMPLE = new THREE.BufferGeometry(); { const f = (n: number, size: number, one = false) => new THREE.BufferAttribute(new Float32Array(n * size).map((_, i) => (one && i % size === 0 ? 1 : 0)), size); SAMPLE.setAttribute('position', f(3, 3)); SAMPLE.setAttribute('normal', f(3, 3)); SAMPLE.setAttribute('skinIndex', f(3, 4)); SAMPLE.setAttribute('skinWeight', f(3, 4, true)); SAMPLE.setIndex([0, 1, 2]); }
+/** Vertreter zum Vorwärmen: ein Dreieck am ersten Knochen, Felder wie bei den Figuren (Knochennummern in Bytes, siehe geo/primer.ts) */
+const SAMPLE = new THREE.BufferGeometry(); { const f = (n: number, size: number, one = false) => new THREE.BufferAttribute(new Float32Array(n * size).map((_, i) => (one && i % size === 0 ? 1 : 0)), size); SAMPLE.setAttribute('position', f(3, 3)); SAMPLE.setAttribute('normal', f(3, 3)); SAMPLE.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(12), 4)); SAMPLE.setAttribute('skinWeight', f(3, 4, true)); SAMPLE.setIndex([0, 1, 2]); }
 /** Skelett, das nur auf die gemeinsame Textur zeigt; hochgeladen wird sie von den Figuren */
 class Bones extends THREE.Skeleton { constructor() { super([], []); this.boneTexture = SHARED_BONES; } override update() {} }
 const bones = new Bones(), /** Three.js verlangt je Instanz eine Matrix; hier liest sie niemand */ UNUSED = new THREE.InstancedBufferAttribute(new Float32Array(16), 16);
