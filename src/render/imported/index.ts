@@ -12,9 +12,10 @@ const PATIENCE = 12_000;
 const POLL = 200;
 
 const files = new Map<string, Late<ImportedModel>>();
+/** Wann hat zuletzt jemand auf diese Datei gewartet? Vorsorglich Geholtes (am Feuer 40 Figuren späterer Gebiete auf einmal) bleibt gepackt. */ const awaited = new Map<string, number>();
 function late(name: string): Late<ImportedModel> {
   let l = files.get(name);
-  if (!l) files.set(name, (l = new Late(`Modell ${name}`, async () => (await import('./loader')).loadModel(name))));
+  if (!l) files.set(name, (l = new Late(`Modell ${name}`, async () => (await import('./loader')).loadModel(name, () => performance.now() - (awaited.get(name) ?? -1e9) < 1000))));
   return l;
 }
 
@@ -33,7 +34,7 @@ export function lendImported(name: string, load: (() => Promise<ImportedModel>) 
 export function* awaitImported(names: readonly string[], /** Muss diese Datei auch ausgepackt werden? Nicht, wenn ihre Netze schon stehen */ needed: (name: string) => boolean = () => true): Steps {
   if (!names.length) return;
   for (const n of names) importedFile(n);
-  yield* waitFor(() => names.every(importedSettled), PATIENCE);
+  yield* waitFor(() => { const now = performance.now(); for (const n of names) awaited.set(n, now); return names.every(importedSettled); }, PATIENCE);
   for (const n of names) { const m = importedFile(n); if (m?.open && needed(n)) yield* m.open(); }
 }
 const closeFiles = new Map<string, Late<ImportedModel>>();
