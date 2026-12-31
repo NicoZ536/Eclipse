@@ -28,7 +28,7 @@ export function cutAbove(y: number, reach: number, rows: (y: number) => readonly
   return null;
 }
 /** Von einem Kasten soll mehr zu sehen sein als sein Rand: Der erste Streifen (`from` = Oberkante) oder letzte (`from` = Unterkante) zählt wie eine Zeile, die man nicht durchschneidet. */
-const RIM = 9; export const rim = (from: number, side: 'top' | 'bottom'): Row => (side === 'top' ? { top: from - 0.5, bottom: from + RIM } : { top: from - RIM, bottom: from + 0.5 });
+const RIM = 16; export const rim = (from: number, side: 'top' | 'bottom'): Row => (side === 'top' ? { top: from - 0.5, bottom: from + RIM } : { top: from - RIM, bottom: from + 0.5 });
 /** Hat das Element einen sichtbaren Kasten? */ const boxed = (n: Element) => { const s = getComputedStyle(n); return parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderBottomWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor); };
 /** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen, dazu die Ränder von Kästen an der Kante `side` */
 function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number, side: 'top' | 'bottom'): Row[] {
@@ -54,7 +54,7 @@ export class ScrollEdges {
   /** Neu angemeldete Bereiche meldet der ResizeObserver noch vor dem nächsten Bild; so messen wir geänderten Inhalt ohne erzwungenes Layout. */
   private scan() {
     for (const e of this.live) if (!e.isConnected) { this.size.unobserve(e); this.live.delete(e); clearTimeout(this.still.get(e)); this.still.delete(e); }
-    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); this.size.observe(e); });
+    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); /* am Außenmaß: `ov-raster` gibt dem Bereich einen Rahmen, am Innenmaß meldete er sich dafür gleich noch einmal */ this.size.observe(e, { box: 'border-box' }); });
   }
   private soften(e: HTMLElement) { this.cut.delete(e); for (const v of CUTS) e.style.removeProperty(v); }
   private settle(e: HTMLElement, ms: number) {
