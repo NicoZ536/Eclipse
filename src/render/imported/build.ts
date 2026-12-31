@@ -4,7 +4,7 @@ import { HULL, INSIDE, STIPPLE } from '../figures/core/material';
 import type { ThinOpts } from '../figures/core/lod';
 import type { Rig } from '../figures/core/rig';
 import { noise3, type Paint, type Sculpt, type Skin } from '../figures/core/sculpt';
-import type { Steps } from '../figures/core/tables';
+import { hypot3, type Steps } from '../figures/core/tables';
 import { Geo, SURF, washColor } from '../geo/Geo';
 import type { Tone } from '../../data/items/looks/solids';
 import { fitModel, shiftMesh } from './fit';
@@ -72,7 +72,7 @@ function* outward(list: Uint32Array, d: MeshData, a: Dressed): Steps<Float32Arra
     for (let e = 0; e < 3; e++) { const v = list[t + e]!; if (own && rim![v]) continue; const s = home[v]! * 3; out[s]! += x; out[s + 1]! += y; out[s + 2]! += z; }
   }
   yield; if (d.cuts) for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) for (let k = 0; k < 3; k++) out[d.place[v]! * 3 + k] = out[home[v]! * 3 + k]!;
-  for (let s = 0; s < out.length; s += 3) { const l = Math.hypot(out[s]!, out[s + 1]!, out[s + 2]!) || 1; out[s]! /= l; out[s + 1]! /= l; out[s + 2]! /= l; }
+  for (let s = 0; s < out.length; s += 3) { const l = hypot3(out[s]!, out[s + 1]!, out[s + 2]!) || 1; out[s]! /= l; out[s + 1]! /= l; out[s + 2]! /= l; }
   return out;
 }
 

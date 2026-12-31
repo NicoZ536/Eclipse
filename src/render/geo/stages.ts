@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { MOVE } from '../core/move';
 import { worldView, type ViewSize } from '../core/size';
+import { hypot } from '../../core/math';
 import { borrowTable, returnTable, type KeyTable } from '../figures/core/tables';
 
 /** 0 = nah, 1 = Spielansicht, 2 = fern */
@@ -78,34 +79,39 @@ const round = Math.round, loose = (k: number) => k >= MOVE.smoke && k < MOVE.shi
 class Keys { private a: KeyTable; private b: KeyTable; constructor(n: number) { this.a = borrowTable(n); this.b = borrowTable(n); } get size() { return this.b.size; } id(x: number, y: number, z: number) { return this.b.id(this.a.id(x * 1048576 + y) * 1048576 + z); } free() { returnTable(this.a); returnTable(this.b); } }
 const H = 524288;
 
+/* Klein und mit einerlei Feldern: Den großen Bau darunter übersetzte Safari sonst für jede Feldart neu */
+/** Werte eines Feldes als gewöhnliche Zahlen, `size` je Punkt */
+function unpack(a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, size: 2 | 3): Float64Array { const n = a.count, out = new Float64Array(n * size); for (let i = 0; i < n; i++) { out[i * size] = a.getX(i); out[i * size + 1] = a.getY(i); if (size === 3) out[i * 3 + 2] = a.getZ(i); } return out; }
+/** Schreibt die Zeilen `rows` von `from` hintereinander nach `to`, `size` Werte je Zeile */
+function gather(to: THREE.TypedArray, from: ArrayLike<number>, rows: Int32Array, size: number) { for (let v = 0; v < rows.length; v++) for (let j = 0, s = rows[v]! * size; j < size; j++) to[v * size + j] = from[s + j]!; }
 /** Baut die Stufen eines Modells. Die nahe Liste enthält jede Fläche; die Punkte der Vorlage, die sich nur doppeln, sind zusammengelegt. */
 export function stagedGeometry(g: THREE.BufferGeometry, plan: StagePlan): THREE.BufferGeometry {
   if (!g.boundingBox) g.computeBoundingBox(); const box = g.boundingBox!, dim = box.getSize(new THREE.Vector3()), D = Math.max(dim.x, dim.y, dim.z), cMid = Math.max(2 * LATTICE, Math.min(plan.mid, D * SMALL)), cFar = Math.max(2 * LATTICE, Math.min(plan.far, D * SMALL * 2)), ease = Math.min(plan.mid / cMid, plan.far / cFar, 3.4);
-  const P = g.attributes.position!, N = g.attributes.normal!, U = g.attributes.aUv, mv = g.attributes.aMove?.array, mat = g.attributes.aMat?.array, idx = g.index!, n = P.count, kind = (i: number) => (mv ? mv[i * 4]! : 0);
+  const P = g.attributes.position!, N = g.attributes.normal!, U = g.attributes.aUv, mv = g.attributes.aMove?.array, mat = g.attributes.aMat?.array, idx = g.index!.array, n = P.count, at3 = unpack(P, 3), dir3 = unpack(N, 3), uv2 = U ? unpack(U, 2) : null, kind = (i: number) => (mv ? mv[i * 4]! : 0);
   // 1. Nah: Punkte am selben Ort mit gleicher Richtung und gleichem Muster zusammenlegen
-  const fits = Math.max(D, -box.min.x, -box.min.y, -box.min.z, box.max.x, box.max.y, box.max.z) < REACH, fine = fits ? 10000 : 1000, key = (t: Keys, i: number, f: number) => t.id(round(P.getX(i) * f) + H, round(P.getY(i) * f) + H, round(P.getZ(i) * f) + H);
+  const fits = Math.max(D, -box.min.x, -box.min.y, -box.min.z, box.max.x, box.max.y, box.max.z) < REACH, fine = fits ? 10000 : 1000, key = (t: Keys, i: number, f: number) => t.id(round(at3[i * 3]! * f) + H, round(at3[i * 3 + 1]! * f) + H, round(at3[i * 3 + 2]! * f) + H);
   const spots = new Keys(n), turning = [new Keys(n), new Keys(n)], looks = new Keys(n), tags = borrowTable(n), of = new Int32Array(n), src: number[] = [], weight: number[] = [], spot: number[] = [], look: number[] = []; let own = 0;
-  const dirs = (i: number) => (round(N.getX(i) * 2) + 2) * 25 + (round(N.getY(i) * 2) + 2) * 5 + round(N.getZ(i) * 2) + 2;
+  const dirs = (i: number) => (round(dir3[i * 3]! * 2) + 2) * 25 + (round(dir3[i * 3 + 1]! * 2) + 2) * 5 + round(dir3[i * 3 + 2]! * 2) + 2;
   for (let i = 0; i < n; i++) {
     // Teilchen liegen alle auf einem Fleck und bleiben einzeln, Drehendes behält seinen genauen Abstand zur Achse
     const K = kind(i), axis = K === MOVE.turn ? 0 : 1, at = loose(K) ? n + own++ : spins(K) ? (2 + axis) * n + key(turning[axis]!, i, 1000) : key(spots, i, fine);
-    const uv = U && !spins(K) ? (round(U.getX(i) * 100) + 512) * 1024 + round(U.getY(i) * 100) + 512 : 0, t = tags.id((dirs(i) * 16 + K) * 1048576 + uv);
+    const uv = uv2 && !spins(K) ? (round(uv2[i * 2]! * 100) + 512) * 1024 + round(uv2[i * 2 + 1]! * 100) + 512 : 0, t = tags.id((dirs(i) * 16 + K) * 1048576 + uv);
     const before = looks.size, v = looks.id(at, t, 0); if (v === before) { src.push(i); weight.push(0); spot.push(at); look.push(t); } of[i] = v; weight[v]!++;
   } for (const t of [spots, looks, ...turning]) t.free(); returnTable(tags);
   const m = src.length, info: StageInfo = { from: [], count: [], under: [], lift: Math.max(0, box.max.y) * 0.7, ease: 1, lid: -1e3, wide: 0, tilt: 0 }, out: number[] = [];
-  const solid = (i: number) => { const s = mat ? mat[i * 4 + 2]! : 0; return N.getY(i) < -0.8 && (s === 40 || s === 80 || s === 160); }; // Stein, Holz, Metall
+  const solid = (i: number) => { const s = mat ? mat[i * 4 + 2]! : 0; return dir3[i * 3 + 1]! < -0.8 && (s === 40 || s === 80 || s === 160); }; // Stein, Holz, Metall
   const top: number[] = [], low: number[] = [];
-  for (let i = 0; i < idx.count; i += 3) {
-    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), x = of[a]!, y = of[b]!, z = of[c]!; if (!loose(kind(a)) && (spot[x] === spot[y] || spot[y] === spot[z] || spot[x] === spot[z])) continue;
-    if (!loose(kind(a)) && solid(a) && solid(b) && solid(c)) { low.push(x, y, z); for (const v of [a, b, c]) { info.lid = Math.max(info.lid, P.getY(v)); info.wide = Math.max(info.wide, Math.hypot(P.getX(v), P.getZ(v))); info.tilt = Math.min(0.75, Math.max(info.tilt, Math.hypot(N.getX(v), N.getZ(v)) / -N.getY(v) + 0.02)); } } else top.push(x, y, z);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i]!, b = idx[i + 1]!, c = idx[i + 2]!, x = of[a]!, y = of[b]!, z = of[c]!; if (!loose(kind(a)) && (spot[x] === spot[y] || spot[y] === spot[z] || spot[x] === spot[z])) continue;
+    if (!loose(kind(a)) && solid(a) && solid(b) && solid(c)) { low.push(x, y, z); for (const v of [a, b, c]) { info.lid = Math.max(info.lid, at3[v * 3 + 1]!); info.wide = Math.max(info.wide, hypot(at3[v * 3]!, at3[v * 3 + 2]!)); info.tilt = Math.min(0.75, Math.max(info.tilt, hypot(dir3[v * 3]!, dir3[v * 3 + 2]!) / -dir3[v * 3 + 1]! + 0.02)); } } else top.push(x, y, z);
   }
   const list = (A: number[], B: number[]) => { info.from.push(out.length); info.count.push(A.length); info.under.push(B.length); for (const v of A) out.push(v); for (const v of B) out.push(v); }; list(top, low);
   // 2. Gröbere Stufen: Zellen bilden, Orte mitteln, je Zelle, Richtung und Muster ein Vertreter. Alles auf dem ganzzahligen Raster.
   const extra: { from: number; move: number }[] = [];
-  const mid = new Float64Array(m * 3), far = new Float64Array(m * 3); for (let v = 0; v < m; v++) for (let k = 0; k < 3; k++) mid[v * 3 + k] = far[v * 3 + k] = round(P.getComponent(src[v]!, k) / LATTICE);
+  const mid = new Float64Array(m * 3), far = new Float64Array(m * 3); for (let v = 0; v < m; v++) for (let k = 0; k < 3; k++) mid[v * 3 + k] = far[v * 3 + k] = round(at3[src[v]! * 3 + k]! / LATTICE);
   /** Zelle je Punkt; was einzeln bleibt, hat eine negative Nummer. `Q` bekommt die Orte, `from` sind die der nächstfeineren Stufe (auf dem Raster) */
   const coarser = (Q: Float64Array, from: Float64Array | null, cell: number) => {
-    const cells = new Keys(m), id = new Int32Array(m), sum = new Float64Array(m * 3), hits = new Float64Array(m), at = (v: number, k: number) => (from ? from[v * 3 + k]! * LATTICE : P.getComponent(src[v]!, k));
+    const cells = new Keys(m), id = new Int32Array(m), sum = new Float64Array(m * 3), hits = new Float64Array(m), at = (v: number, k: number) => (from ? from[v * 3 + k]! * LATTICE : at3[src[v]! * 3 + k]!);
     for (let v = 0; v < m; v++) { const K = kind(src[v]!); if (loose(K) || spins(K)) { id[v] = -1 - spot[v]!; continue; } const q = (id[v] = cells.id(round(at(v, 0) / cell) + H, round(at(v, 1) / cell) + H, round(at(v, 2) / cell) + H)); hits[q]! += weight[v]!; for (let k = 0; k < 3; k++) sum[q * 3 + k]! += at(v, k) * weight[v]!; }
     cells.free(); for (let v = 0; v < m; v++) { const q = id[v]!; if (q >= 0) for (let k = 0; k < 3; k++) Q[v * 3 + k] = round(sum[q * 3 + k]! / hits[q]! / LATTICE); } return id;
   };
@@ -122,7 +128,7 @@ export function stagedGeometry(g: THREE.BufferGeometry, plan: StagePlan): THREE.
   if (fits) { const a = coarser(mid, null, cMid); far.set(mid); const b = coarser(far, mid, cFar); stage(a); stage(b); info.ease = 1 + round((ease - 1) * 50) / 50; } else for (let k = 0; k < 2; k++) { info.from.push(0); info.count.push(top.length); info.under.push(low.length); }
   // 3. Felder schreiben
   const all = m + extra.length, o = new THREE.BufferGeometry(), who = (v: number) => (v < m ? v : extra[v - m]!.from);
-  for (const [name, at] of Object.entries(g.attributes)) { const A = at as THREE.BufferAttribute, k = A.itemSize, arr = new (A.array.constructor as new (l: number) => THREE.TypedArray)(all * k); for (let v = 0; v < all; v++) { const s = src[name === 'aMove' && v >= m ? extra[v - m]!.move : who(v)]! * k; for (let j = 0; j < k; j++) arr[v * k + j] = A.array[s + j]!; } o.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized)); }
+  for (const [name, at] of Object.entries(g.attributes)) { const A = at as THREE.BufferAttribute, k = A.itemSize, arr = new (A.array.constructor as new (l: number) => THREE.TypedArray)(all * k), rows = new Int32Array(all); for (let v = 0; v < all; v++) { rows[v] = src[name === 'aMove' && v >= m ? extra[v - m]!.move : who(v)]!; } gather(arr, A.array, rows, k); o.setAttribute(name, new THREE.BufferAttribute(arr, k, A.normalized)); }
   const M = new Int16Array(all * 4), F = new Int8Array(all * 4), lift = round(info.lift / LATTICE); for (let v = 0; v < all; v++) { const w = who(v); for (let k = 0; k < 3; k++) { M[v * 4 + k] = mid[w * 3 + k]!; F[v * 4 + k] = far[w * 3 + k]! - mid[w * 3 + k]!; } M[v * 4 + 3] = lift; F[v * 4 + 3] = fits ? -round((info.ease - 1) * 50) : 1; }
   o.setAttribute('aMid', new THREE.BufferAttribute(M, 4)); o.setAttribute('aFar', new THREE.BufferAttribute(F, 4)); o.setIndex(new THREE.BufferAttribute(all > 65535 ? new Uint32Array(out) : new Uint16Array(out), 1));
   o.boundingBox = box.clone(); o.boundingSphere = g.boundingSphere?.clone() ?? null; if (!o.boundingSphere) o.computeBoundingSphere(); o.userData.stages = info; o.setDrawRange(0, info.count[0]! + info.under[0]!); return o;

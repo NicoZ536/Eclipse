@@ -1,4 +1,5 @@
 import './packs.all';
+import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { cutAbove, hiddenSides, ScrollEdges } from '../src/ui/core/edges';
 import { Renderer } from '../src/render/Renderer';
@@ -54,5 +55,10 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     const r = Object.assign(Object.create(Renderer.prototype), { w: 0, h: 0, sized: '', face: '', backSpec: null, q: qualityFor('low'), gov, rig: { touch: false, resize() {} }, perf: {}, post: null, gl: { domElement: canvas, getPixelRatio: () => 1, setPixelRatio() {}, setSize() {} } }) as Renderer;
     vi.stubGlobal('ResizeObserver', class {}); vi.stubGlobal('matchMedia', () => ({ matches: true })); vi.stubGlobal('devicePixelRatio', 3);
     try { r.resize(); expect(reads).toBe(2); r.calm(true); r.calm(false); expect(reads).toBe(2); r.resize(); expect(reads).toBe(4); } finally { vi.unstubAllGlobals(); }
+  });
+  it('Zierrahmen: kein durchsichtiger Rand unter einem Randbild, WebKit lässt es sonst weg', () => {
+    const rules = globSync('src/ui/**/*.css').flatMap((f) => readFileSync(f, 'utf8').split('}')).filter((r) => /border-image:var/.test(r));
+    expect(rules.length).toBeGreaterThan(3); for (const r of rules) { expect(r).toContain('border:var(--edge-frame)'); }
+    expect(readFileSync('src/ui/styles/base.css', 'utf8')).toMatch(/--edge-frame:28px solid rgb\(0 0 0\/\.01\)/);
   });
 });

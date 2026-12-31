@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 88, date: '2026-12-31', lines: [
+    'Safari: Karten entstehen jetzt neben dem Spiel, Laden und Loslaufen ruckeln weniger.',
+    'Das Spiel braucht noch einmal spürbar weniger Arbeitsspeicher, vor allem in der Zuflucht.',
+    'Safari: Beim Rollen in Menüs schauen keine Zeilenreste mehr über den Rand.',
+    'Der Einladungslink lässt sich auch in Safari am Mac kopieren.',
+    'Der Hohle Hirsch hat keine schwarzen Flecken mehr auf den Schultern.',
+  ] },
   { nr: 87, date: '2026-12-31', lines: [
     'Langes Spielen: Das Spiel braucht deutlich weniger Speicher, auch nach vielen Gebietswechseln.',
     'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
@@ -50,13 +57,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Corvin wirft seine Münze aus der offenen Hand.',
     'Neunzehn Figuren, die schräg am Helden vorbeisahen, schauen jetzt geradeaus.',
     'Das Dornentier hat kein fünftes Bein mehr.',
-  ] },
-  { nr: 80, date: '2026-12-29', lines: [
-    'Große Fehlersuche: Jede Figur, Karte, Seite und jeder Auftrag wurde einzeln geprüft.',
-    'Der Kopf des Hohlen Hirschs ist nicht mehr verzogen, Waffen und Kleidung sitzen überall fester.',
-    'Nichts steht mehr ineinander, und Warnflächen zeigen genau, wo es gefährlich wird.',
-    'Alle Aufträge sind mit jeder Klasse und zu viert durchgespielt und ausgeglichen.',
-    'Klänge und Umgebung sind neu abgemischt, das Spiel braucht weniger Speicher.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

@@ -1,0 +1,28 @@
+/**
+ * Goldlinie der Rollkante in allen gebrochenen Lagen und Höhen (Achtelpunkte): Fehlt sie irgendwo, endet der Lauf mit 1.
+ * KERN=webkit node e2e/webkit-linien.mjs [Bildpunkte je Punkt, sonst 1] – braucht ImageMagick (`convert`).
+ */
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'vite';
+import { chromium } from './browser.mjs';
+const N = 8, DX = 140, DY = 95, HIGH = 70, EDGE = 10, WIDTH = 1200, dpr = +(process.argv[2] ?? 1);
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error' }); await server.listen();
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: WIDTH, height: 800 }, deviceScaleFactor: dpr })).newPage();
+await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`, { timeout: 90_000 }); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60_000 });
+await page.evaluate(([N, DX, DY, HIGH, EDGE]) => {
+  const root = document.createElement('div'); root.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#1d1928'; (document.querySelector('.ui') ?? document.body).append(root);
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const e = document.createElement('div'), fill = document.createElement('div'); e.className = 'scroll ov ov-d'; fill.style.cssText = 'flex:none;height:300px';
+    e.style.cssText = `position:absolute;left:${EDGE + j * DX}px;top:${EDGE + i * DY + i / N}px;width:120px;height:${HIGH + j / N}px;overflow:auto;display:flex;flex-direction:column;--cut:18px;--soft:12px`; e.append(fill); root.append(e);
+  }
+}, [N, DX, DY, HIGH, EDGE]);
+await page.waitForTimeout(1200);
+const rgb = execFileSync('convert', ['png:-', '-depth', '8', 'rgb:-'], { input: await page.screenshot(), maxBuffer: 1e8 }), at = (x, y) => rgb[(y * WIDTH * dpr + x) * 3];
+let missing = 0;
+for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+  const x = Math.round((EDGE + j * DX + 30) * dpr), top = Math.round((EDGE + i * DY + HIGH - 4) * dpr), rows = Array.from({ length: 8 * dpr }, (_, k) => at(x, top + k));
+  if (!rows.some((v) => v > 150)) { missing++; console.log(`Linie fehlt: Lage +${i}/${N}, Höhe +${j}/${N}`); }
+}
+console.log(missing ? `✗ ${missing} von ${N * N} ohne Linie` : `✓ ${N * N} Lagen mit Linie`);
+await browser.close(); await server.close(); process.exit(missing ? 1 : 0);

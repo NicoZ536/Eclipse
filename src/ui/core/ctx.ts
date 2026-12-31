@@ -28,6 +28,6 @@ export interface Ui {
   /** Führt `fn` aus; baut sie die Zuflucht neu auf (Begleiter wechseln, Ausbau), bleibt das offene Fenster stehen. */
   keepOpen(fn: () => void): void;
   click(): void;
-  copy(text: string, done: string): Promise<void>;
+  copy(text: string | Promise<string>, done: string): Promise<void>;
   /** Leiste der Schnellnachrichten auf- und zuklappen (Touch) */ quickbar(): void;
 }

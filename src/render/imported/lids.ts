@@ -2,7 +2,7 @@
  * Haut gezeichneter Lider (tools/modelle/gesicht.mjs). In Ruhe liegt das Oberlid auf wenige Millimeter gefaltet. Rechnete man Strichlage, Richtung und Farbe dort, dehnten sich die Punkte beim Lidschlag zu langen Strichen,
  * und das Lid stünde als eigenes Plättchen im Gesicht. Hier gilt der Ort, an dem es geschlossen liegt: Punktierung in der Dichte der Wange, Farbton, Richtung und Schatten der Haut rund ums Auge.
  */
-import { finishSteps, type Steps } from '../figures/core/tables';
+import { finishSteps, hypot3, type Steps } from '../figures/core/tables';
 import type { MeshData } from './format';
 
 /** Weg des Lidknochens beim Lidschlag in Kopfhöhen (`OPEN` in figures/parts/fineface.ts) */
@@ -35,7 +35,7 @@ export function* lidSteps(d: MeshData, head: number): Steps<LidSkin | null> {
   const drawn = d.looks.map((l) => !l.stipple && !l.noise); // Weiß, Iris und Wimpern sind glatt gefärbt
   const lids = [...points].filter((v) => weight[v]! > 0.5), near = 2 * REACH * head, common = new Float64Array(d.looks.length), still = [...new Set(d.lists[0])].filter((v) => !own.has(d.look[v]!) && !drawn[d.look[v]!] && N[v * 3 + 2]! >= 0.15 && share(v, (b) => mimic[b]!) < 0.05 && Math.max(...d.looks[d.look[v]!]!.c) > DARK);
   const middle = (g: number) => { const side = lids.filter((v) => P[v * 3]! * g > 0); return side.length ? [0, 1, 2].map((k) => side.reduce((sum, v) => sum + P[v * 3 + k]!, 0) / side.length) : null; }, eyes = [1, -1].flatMap((g) => { const m = middle(g); return m ? [m] : []; });
-  for (const v of still) if (eyes.some((m) => Math.hypot(P[v * 3]! - m[0]!, P[v * 3 + 1]! - m[1]!, P[v * 3 + 2]! - m[2]!) < near)) common[d.look[v]!]!++;
+  for (const v of still) if (eyes.some((m) => hypot3(P[v * 3]! - m[0]!, P[v * 3 + 1]! - m[1]!, P[v * 3 + 2]! - m[2]!) < near)) common[d.look[v]!]!++;
   const main = d.looks[common.indexOf(Math.max(...common))]!.c, kin = d.looks.map((l, i) => !own.has(i) && !drawn[i] && !l.lining && l.c.every((c, k) => Math.abs(c - main[k]!) <= KIN));
   for (const v of still) if (kin[d.look[v]!]) skin.push(v);
   if (!skin.length) return null; yield;
@@ -47,7 +47,7 @@ export function* lidSteps(d: MeshData, head: number): Steps<LidSkin | null> {
       for (let k = 0; k < 3; k++) { sum[k]! += w * c[k]!; sum[3 + k]! += w * N[s * 3 + k]!; } sum[6]! += w * d.shade[s]!; sum[7]! += w;
       if (weight[v]! > 0.5) { const l = d.looks[d.look[s]!]!, way = `${l.stipple ? 1 : 0},${l.angle ?? 1.36}`; ways.set(way, (ways.get(way) ?? 0) + w); }
     }
-    const long = Math.hypot(sum[3]!, sum[4]!, sum[5]!) || 1; for (let k = 0; k < 3; k++) { color[i * 3 + k] = (sum[k]! / sum[7]!) * TINT; normal[i * 3 + k] = sum[3 + k]! / long; }
+    const long = hypot3(sum[3]!, sum[4]!, sum[5]!) || 1; for (let k = 0; k < 3; k++) { color[i * 3 + k] = (sum[k]! / sum[7]!) * TINT; normal[i * 3 + k] = sum[3 + k]! / long; }
     shade[i] = Math.round(sum[6]! / sum[7]!);
     // ebenes Feld vor dem Gesicht: Das Feld aus der Datei kann zu einer ganz anderen Achse gehören (Krempe, Stiel)
     hatch[i * 2] = x; hatch[i * 2 + 1] = P[v * 3 + 1]! - drop * UNFOLD;
@@ -56,7 +56,7 @@ export function* lidSteps(d: MeshData, head: number): Steps<LidSkin | null> {
   // Gestrichelte Haut: Ihr Feld kann gespiegelt oder gedreht liegen. Eine Ausgleichsebene je Achse überträgt es auf die Lider, so laufen die Striche weiter
   const [dots, angle] = ([...ways].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '1,1.15').split(',').map(Number) as [number, number];
   if (!dots) for (const m of eyes) {
-    const A = [0, 0, 0, 0, 0, 0], B = [[0, 0, 0], [0, 0, 0]], own2 = skin.filter((s) => !d.looks[d.look[s]!]!.stipple && Math.hypot(P[s * 3]! - m[0]!, P[s * 3 + 1]! - m[1]!, P[s * 3 + 2]! - m[2]!) < near); if (own2.length < 6) continue;
+    const A = [0, 0, 0, 0, 0, 0], B = [[0, 0, 0], [0, 0, 0]], own2 = skin.filter((s) => !d.looks[d.look[s]!]!.stipple && hypot3(P[s * 3]! - m[0]!, P[s * 3 + 1]! - m[1]!, P[s * 3 + 2]! - m[2]!) < near); if (own2.length < 6) continue;
     const count = new Map<number, number>(); for (const s of own2) { const c = d.looks[d.look[s]!]!.chart; count.set(c, (count.get(c) ?? 0) + 1); } const chart = [...count].sort((a, b) => b[1] - a[1])[0]![0];
     for (const s of own2) if (d.looks[d.look[s]!]!.chart === chart) { const x = P[s * 3]! - m[0]!, y = P[s * 3 + 1]! - m[1]!; A[0]! += x * x; A[1]! += x * y; A[2]! += x; A[3]! += y * y; A[4]! += y; A[5]!++; for (const k of [0, 1]) { const h = d.hatch[s * 2 + k]!; B[k]![0]! += x * h; B[k]![1]! += y * h; B[k]![2]! += h; } }
     const [a, b, c, e, f, g] = A as [number, number, number, number, number, number], det = a * (e * g - f * f) - b * (b * g - f * c) + c * (b * f - e * c); if (Math.abs(det) < 1e-12) continue;

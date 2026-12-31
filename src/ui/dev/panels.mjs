@@ -4,7 +4,8 @@
  * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
 import { chromium } from '../../../e2e/browser.mjs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { measure } from '../../../e2e/webkit-gegen.mjs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
@@ -53,7 +54,7 @@ async function device(touch) {
   const ctx = await browser.newContext({ viewport: touch ? { width: 852, height: 393 } : { width: 1440, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: +(env.DPR ?? (touch ? 2 : 1)) }), p = await ctx.newPage(); p.errors = [];
   p.on('pageerror', (e) => p.errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) p.errors.push(m.text()); });
   await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const real = WebGL2RenderingContext.prototype[k]; WebGL2RenderingContext.prototype[k] = function (...a) { if (window.__echt) real.apply(this, a); }; } });
-  await p.goto(url); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
+  await p.goto(url, { timeout: 120_000 }); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
   await p.evaluate(() => { const r = window.__app.render, f = r.still; if (f) r.still = (...a) => { window.__echt = (window.__echt ?? 0) + 1; return f.apply(r, a).finally(() => { window.__echt--; }); }; }); // nur für das Standbild des Helden wird wirklich gezeichnet
   await p.evaluate(async ([n, cls, calm, contrast, scale]) => {
     const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, rng = new Rng(11);
@@ -84,7 +85,7 @@ for (const sz of sizes.split(',')) {
     } await shut(); return Object.entries(out).map(([k, l]) => `${k} ${mid(l)}`).join(', '); }));
   for (const name of names) {
     const t0 = Date.now(); try {
-      await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` });
+      await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` }); if (env.MASSE) writeFileSync(`${dir}/${name}-${sz}.json`, JSON.stringify(await p.evaluate(measure)));
       if (env.PRUEFEN) { const f = await p.evaluate(audit); if (f.length) { bad++; console.log(`${name} ${sz}\n   ${f.slice(0, 60).join('\n   ')}`); } }
     } catch (e) { bad++; console.log(name, sz, 'GESCHEITERT', String(e.message).split('\n').slice(0, 3).join(' ')); await p.screenshot({ path: `${dir}/${name}-${sz}-fehler.png` }).catch(() => {}); }
     if (p.errors.length) { bad++; console.log(name, sz, 'FEHLER', p.errors.splice(0).slice(0, 3).join(' | ')); }
