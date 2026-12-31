@@ -32,3 +32,35 @@ describe('Zwanzig Minuten Dauerlast', () => {
     g.onLevel(); play(10, false, 9); expect(play(30, true, 19), 'eine neue Karte beginnt ohne Vorurteil').toBeGreaterThan(4);
   });
 });
+
+/**
+ * Schärfe am iPhone 15 Pro, nachgebildet nach docs/befunde/iphone-messung-1.md: Bei 24 bis 26 ms Grafikzeit kamen 40 bis 45 Bilder, bei drei Viertel Schärfe 17 bis 21 ms und 50 bis 57 Bilder, bei leichter Szene 60.
+ * Geweckt wird, sobald die Grafikeinheit nachkommt, in ganzen Millisekunden. Gemessen wird wie im Spiel einmal je Sekunde und grob gerastert, das Warten steckt darin.
+ */
+function safari(load: (t: number) => number, secs: number, seed: number, { share = 0.35, busy = (_t: number) => false, still = (_t: number) => false, meter = true } = {}) {
+  const p = new Pacer(), g = new Governor(true, 'medium', 'medium'), T = 1000 / 60, rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; p.phone = p.steady = true; p.onLevel(true); g.min = 0.75; g.cool = 0.875; g.enter('world'); g.onLevel();
+  const fps = new Array<number>(secs + 1).fill(0), scale = new Array<number>(secs + 1).fill(1); let now = 0, last = 0, free = 0, probe = 0, turns = 0, dir = 0;
+  while (now < secs * 1000) {
+    const t = now / 1000, s = Math.floor(t), at = Math.round(now); if (p.step(at, 3, busy(t)) > 0) {
+      const was = g.scale, ms = at - last; last = at; g.busy = busy(t); if (still(t)) g.idle(ms); else g.frame(ms, 3); if (g.scale !== was) { const d = Math.sign(g.scale - was); if (d !== dir) turns++; dir = d; } fps[s]!++; scale[s] = g.scale;
+      free = Math.max(free, now) + load(t) * (1 - share + share * g.scale ** 2) * (0.88 + rnd() * 0.24); if (meter && g.scale < 1 && t - probe >= 1) { probe = t; g.drawn(Math.ceil((free - now) / 3.5) * 3.5); }
+    }
+    now = Math.max(now + T * (0.95 + rnd() * 0.1), free - 2 + rnd() * 3);
+  }
+  return { fps, scale, turns };
+}
+describe('Schärfe nach überstandener Last', () => {
+  const SEEDS = [7, 99, 1234, 4711, 31337], avg = (l: number[], a: number, b: number) => l.slice(a, b).reduce((x, y) => x + y, 0) / (b - a);
+  /** Sekunden nach `from`, bis die volle Schärfe zurück ist und zwanzig Sekunden bleibt */ const back = (scale: number[], from: number) => { for (let s = from; s + 20 < scale.length; s++) if (scale.slice(s, s + 20).every((x) => x === 1)) return s - from; return Infinity; };
+  it('senkt bei der gemessenen Last, und das hilft wirklich', () => { for (const seed of SEEDS) { const r = safari(() => 24, 60, seed), full = safari(() => 24, 5, seed); expect(avg(r.fps, 20, 60)).toBeGreaterThan(avg(full.fps, 1, 5) + 5); expect(r.scale[59]).toBeLessThan(1); } });
+  it('ist nach leichter gewordener Last in höchstens 16 s wieder voll scharf, auch nach vielen vergeblichen Versuchen', () => {
+    for (const hard of [20, 22, 24]) for (const share of [0.35, 0.6]) for (const from of [60, 130, 300]) for (const seed of SEEDS) { const r = safari((t) => (t < from ? hard : 9), from + 60, seed, { share }); expect(back(r.scale, from), `${hard} ms, Anteil ${share}, ${from} s, Folge ${seed}`).toBeLessThanOrEqual(16); expect(avg(r.fps, from + 20, from + 60)).toBeGreaterThan(58.5); }
+  });
+  it('kehrt auch ohne Grafikmessung nach höchstens gut zwei Minuten zurück', () => { for (const from of [130, 300]) for (const seed of SEEDS) expect(back(safari((t) => (t < from ? 20 : 12), from + 160, seed, { meter: false }).scale, from)).toBeLessThanOrEqual(130); });
+  it('pendelt bei gleich bleibender Last nicht', () => { for (const load of [18, 20, 22, 24, 26]) for (const share of [0.35, 0.6]) for (const seed of SEEDS) expect(safari(() => load, 600, seed, { share }).turns, `${load} ms, Anteil ${share}`).toBeLessThanOrEqual(18); });
+  it('lässt Wartezeiten auch laufen, während nicht geurteilt wird: am iPhone standen sie 110 von 180 Sekunden still', () => {
+    /* Schwer bis 60 s, dabei scheitert ein Schritt nach oben; dann Fenster oder Grafikprobe, danach leicht */ const wait = (idle: boolean) => { const g = new Governor(true, 'medium', 'medium'); g.min = 0.75; g.enter('world'); const run = (secs: number, ms: () => number) => { for (let t = 0; t < secs; ) { const x = ms(); g.frame(x, 3); t += x / 1000; } }; run(45, () => Math.max(17, 20.5 * (0.4 + 0.6 * g.scale ** 2) + 0.9)); const low = g.scale; for (let t = 0; t < 120; t += 0.017) if (idle) g.idle(17); g.rest(3); run(12, () => 17); return [low, g.scale] as const; };
+    const [low, on] = wait(true), [, off] = wait(false); expect(low).toBeLessThan(1); expect(on).toBe(1); expect(off, 'zum Vergleich: mit stehender Uhr').toBeLessThan(1);
+  });
+  it('nimmt eine Senkung zurück, nach der die Bilder nicht schneller kommen', () => { const g = new Governor(true, 'medium', 'medium'); g.min = 0.75; g.enter('world'); let soft = 0; for (let t = 0; t < 120; t += 0.02) { g.frame(g.scale < 1 ? 19.9 : 20.4, 3); if (g.scale < 1) soft += 0.02; } expect(g.scale).toBe(1); expect(soft).toBeLessThan(8); });
+});
