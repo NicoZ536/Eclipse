@@ -1,7 +1,7 @@
 /**
  * Bildlast: zählt an festen Szenen, was ein Bild der Grafikkarte abverlangt, nimmt es auf und vergleicht zwei Bauten Bildpunkt für Bildpunkt. Gemeinsames Werkzeug der Optimierung.
  *
- *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gebiet:mistsea,lauf,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
+ *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gebiet:mistsea,lauf,gefecht,boss:woods,film] [--geraet iphone|quer|fenster|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
  *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
  *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
  *
@@ -9,6 +9,7 @@
  * --zugleich: so viele Szenen nebeneinander; Zahlen und Bilder hängen davon nicht ab. --shader: Quelltexte der benutzten Programme mitschreiben. --folge: Reihenfolge der Aufrufe je Durchgang (o deckend, d mit discard, b durchscheinend; Programm; Dreiecke). --ecke: Dreiecke der Shader mit `flat` beginnen mit einer anderen Ecke; das Bild muss gleich bleiben (core/context.ts).
  * Zufall und Uhr sind fest: Jede Quelldatei zieht ihre eigene Zahlenfolge, ein Aufruf mehr in einer Datei verschiebt also nichts in den anderen. Zwei Läufe desselben Standes sind bildgleich.
  * Gezählt wird über 15 bewegte Bilder (im Lauf 90), deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
+ * KERN=webkit nimmt dieselben Szenen im Kern von Safari auf, SCHATTIERER=1 meldet dabei jeden Hinweis des Übersetzers und jeden Fehler der Grafikkarte. `gegen` zwischen zwei Kernen zeigt Rundung an Kanten; echte Unterschiede sind Flächen.
  * Laden und Speichern sind gerechnet, wie ein kachelnder Grafikchip arbeitet: Was zu Beginn eines Durchgangs nicht gelöscht ist, wird geladen, was danach nicht verworfen ist, gespeichert.
  */
 import { chromium } from './browser.mjs';
@@ -17,12 +18,12 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { fileURLToPath } from 'node:url';
 
 const a = process.argv.slice(2), take = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a.splice(i, 2)[1]; }, flag = (n) => { const i = a.indexOf('--' + n); return i >= 0 && !!a.splice(i, 1); };
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ALL = ['hub', 'woods', 'lauf', 'gefecht', 'boss:woods', 'boss:valtheris', 'boss:sanctum', 'boss:ashlands', 'boss:citadel', 'film'];
-const DEVICES = { iphone: { width: 852, height: 393, dpr: 3 }, pc: { width: 1920, height: 1080, dpr: 1 } }, file = (s) => s.replaceAll(':', '-');
+const ARGS = ['--use-gl=angle', ...(process.env.TREIBER ? ['--use-angle=' + process.env.TREIBER] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), '--ignore-gpu-blocklist'], ALL = ['hub', 'woods', 'lauf', 'gefecht', 'boss:woods', 'boss:valtheris', 'boss:sanctum', 'boss:ashlands', 'boss:citadel', 'film'];
+const DEVICES = { iphone: { width: 852, height: 393, dpr: 3 }, quer: { width: 852, height: 393, dpr: 2 }, fenster: { width: 1600, height: 900, dpr: 1 }, pc: { width: 1920, height: 1080, dpr: 1 } }, file = (s) => s.replaceAll(':', '-');
 
 /** Fester Zufall je Quelldatei und eine Uhr, die nur mit den Fragen nach ihr läuft */
 const still = () => {
-  Error.stackTraceLimit = 6; const seeds = new Map(); Math.random = () => { const at = /(?:src|deps|node_modules)\/[^?:)]+/.exec(new Error().stack.split('\n').slice(2).join('\n'))?.[0].replace(/^.*deps\//, 'deps/') ?? ''; let s = seeds.get(at); if (s === undefined) { s = 2166136261; for (const c of at) s = Math.imul(s ^ c.charCodeAt(0), 16777619); } s = (s + 0x6d2b79f5) | 0; seeds.set(at, s); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  Error.stackTraceLimit = 6; const seeds = new Map(); Math.random = () => { const at = /(?:src|deps|node_modules)\/[^?:)]+/.exec(new Error().stack.replace(/^Error.*\n/, '').split('\n').slice(1).join('\n'))?.[0].replace(/^.*deps\//, 'deps/') ?? ''; let s = seeds.get(at); if (s === undefined) { s = 2166136261; for (const c of at) s = Math.imul(s ^ c.charCodeAt(0), 16777619); } s = (s + 0x6d2b79f5) | 0; seeds.set(at, s); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let n = 0; performance.now = () => (n += 0.01);
 };
 /** iPhone 15 Pro, quer gehalten: daraus folgen Schärfe und Bewuchsdichte wie auf dem Gerät */
@@ -52,8 +53,8 @@ async function shoot(out) {
   try {
     const jobs = looks.flatMap(([device, tier]) => names.map((name) => [device, tier, name])), one = async ([device, tier, name]) => {
       const s = sceneOf(name); if (!s) throw new Error(`Unbekannte Szene ${name}`); const v = DEVICES[device], t0 = Date.now(), page = await browser.newPage({ viewport: { width: v.width, height: v.height }, deviceScaleFactor: v.dpr }); page.setDefaultTimeout(0);
-      page.on('pageerror', (e) => { bad++; console.log('Fehler', name, e.message.slice(0, 600)); }); page.on('console', (m) => { if (m.type() === 'error' && !/GPU stall/.test(m.text())) { bad++; console.log('Fehler', name, m.text().slice(0, 600)); } });
-      await page.addInitScript(still); if (device === 'iphone') await page.addInitScript(phone); await page.addInitScript(counter);
+      page.on('pageerror', (e) => { bad++; console.log('Fehler', name, e.message.slice(0, 600)); }); page.on('console', (m) => { if ((m.type() === 'error' || /Schattierer|WebGL/.test(m.text())) && !/GPU stall|GL Driver Message/.test(m.text())) { bad++; console.log('Fehler', name, m.text().slice(0, 600)); } });
+      await page.addInitScript(still); if (device === 'iphone' || device === 'quer') await page.addInitScript(phone); await page.addInitScript(counter);
       await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${s.url}&q=${tier}`, { timeout: 300000 }); await page.waitForFunction(() => window.__dev || window.__ready !== undefined, null, { timeout: 300000 });
       const key = `${file(name)}-${device}-${tier}`; await page.evaluate(() => { __last.mute(true); }); await page.evaluate(s.set); await page.evaluate(late); await page.evaluate(s.run, 4); /* erste Bilder: Was dabei einmalig hochgeladen wird, zählt nicht je Bild */
       // Weiterlaufen und mitzählen; das letzte Bild entsteht im selben Zug wie das Auslesen, sonst wäre die Leinwand schon geleert
