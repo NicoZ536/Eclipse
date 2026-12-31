@@ -11,7 +11,7 @@ import { HERO_MODELS, MODELS } from '../src/render/figures/models';
 import { IDLE_ACTOR, type RiggedFigure } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
 import { FigureStage } from '../src/render/stage';
-import { primerGeometry } from '../src/render/geo/primer';
+import { primerGeometry, STAGED } from '../src/render/geo/primer';
 import { propGeometry, propStages } from '../src/render/props';
 import { SightContour } from '../src/render/sightContour';
 import { THEMES } from '../src/render/environment/theme';
@@ -35,7 +35,8 @@ describe('Nichts entsteht erst mitten im Spiel', () => {
   /* Safari legt den Zeichenzustand eines Programms je Feldformat an. Weicht der Vertreter ab, entsteht der richtige erst im Kampf (gemessen: e2e/umlauf.mjs --shader) */
   const layout = (g: THREE.BufferGeometry, names = Object.keys(g.attributes)) => Object.fromEntries(names.sort().map((n) => { const a = g.getAttribute(n) as THREE.BufferAttribute | undefined; return [n, a ? `${a.array.constructor.name} ${a.itemSize}${a.normalized ? ' n' : ''}` : 'fehlt']; }));
   it('die Vertreter beim Vorwärmen haben dieselben Felder wie die Dinge der Welt', () => {
-    const real = propStages(propGeometry('crate', 0, THEMES.woods), 'medium'); expect(layout(primerGeometry())).toEqual(layout(real));
+    const real = propStages(propGeometry('crate', 0, THEMES.woods), 'medium'); expect(layout(primerGeometry(STAGED))).toEqual(layout(real));
+    const M = createMaterials({ u: createWorldUniforms(), q: { shadows: true }, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx), solid = (M.warm.children as THREE.Mesh[]).filter((m) => !(m.material as THREE.ShaderMaterial).isShaderMaterial); expect(solid.length).toBe(3); for (const m of solid) expect(layout(m.geometry)).toEqual(layout(real));
     const scene = new THREE.Scene(), u = createWorldUniforms(); new SightContour(scene, u); const masks = scene.children.filter((o): o is THREE.Mesh => o instanceof THREE.Mesh); expect(masks.length).toBeGreaterThan(8); for (const m of masks) { const l = layout(m.geometry); expect(l).toEqual(layout(real, Object.keys(l))); expect(Object.keys(l)).toEqual(expect.arrayContaining(['aMid', 'aFar'])); }
   });
   it('der Vertreter des Rudelschattens hat dieselben Felder wie die Schattennetze', () => {
