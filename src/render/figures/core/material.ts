@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { setTurn, TURN } from '../../core/order';
+import { DISTANCE_ONLY, WRITES_DEPTH } from '../../core/viewDepth';
 import { engraveUniforms, engravedMaterial } from '../../style/engraving';
 
 export interface FigureUniforms {
@@ -19,7 +20,7 @@ export interface FigureUniforms {
 }
 /** Was der Shader einer Figur können muss; beides hängt nur an der Bildstufe. Was fehlt, steht auch nicht im Shader, sonst rechnete es jeder Bildpunkt umsonst mit. */
 export interface FigureKit { /** Goldkante im eigenen Shader; im Spiel zeichnet sie der Kantenpass */ rim?: boolean; /** empfängt Schatten (nur auf Hoch) */ shade?: boolean }
-export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms; kit: FigureKit;
+export interface FigureMaterial { material: THREE.MeshLambertMaterial; u: FigureUniforms; kit: FigureKit; /** Geister: trägt nach dem Bild die Entfernung nach */ trace?: THREE.Material;
   /**
    * Fassung mit `discard` (Auflösen, Verblassen) wählen. Nur solange nötig: Schon sein Vorkommen im Shader nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen,
    * jede heile Figur rechnete dann auch für Bildpunkte, die etwas anderes verdeckt.
@@ -42,14 +43,20 @@ export const HULL = -9;
 export const AIRY = -11;
 
 const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
+const NOISE = /* glsl */ `float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
+float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+  return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
+/** Auflösen und Verblassen nehmen ganze Bildpunkte heraus */
+const DISSOLVE = 'float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard;';
+const VANISH = 'if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (uFade < 0. ? bay <= -uFade : bay > uFade) discard; }';
+/** Nur die Entfernung eines Geists (viewDepth.ts), mit denselben Löchern und derselben Kennung wie sein Bild */
+const TRACE = `varying vec3 vRest; varying float vStip; uniform float uDissolve, uFade, uAside;\n${NOISE}\nvoid main() { if (uDissolve > 0.) { ${DISSOLVE} } ${VANISH} gl_FragColor = vec4(0., 0., 0., vStip > 1.5 && vStip < 2.5 || uAside > .5 ? 64. : 1.); }`;
 const FRAG_HEAD = /* glsl */ `
 varying vec4 vMatl; varying vec3 vRest; varying float vHull;
 varying float vPelt; uniform vec3 uPelt, uTint, uDissolveCol, uSpirit, uCorona; uniform float uGlow, uTime, uDissolve, uFade, uAside, uIce, uLamp; uniform vec4 uFlash, uWash, uLine, uDye[3], uDyeTo[3];
 // Farbsatz: Nur Töne der gewählten Familie wechseln, Haut, Knochen, Stahl und Leuchtendes bleiben; der Tonwert wandert mit
 vec3 dyed(vec3 now, vec3 c, vec4 d, vec4 to, float on) { vec2 q = vec2(c.r - c.g, .5 * (c.r + c.g) - c.b); float l = dot(c, vec3(.3, .6, .1)), s = length(q); return mix(now, to.rgb * min(l * d.w, .82), on * smoothstep(to.w, to.w * 1.25 + .06, s / max(l, .01)) * smoothstep(d.z - .1, d.z, dot(q, d.xy) / max(s, 1e-4))); }
-float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
-float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-  return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }
+${NOISE}
 #include <common>`;
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean, { rim, shade }: FigureKit) {
@@ -97,8 +104,8 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
     .replace('#include <common>', FRAG_HEAD).replace('void main() {', dots + 'void main() {')
     .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
       ${cut ? `float edgeBurn = 0.;
-      if (uDissolve > 0.) { float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; edgeBurn = smoothstep(d + .09, d, dn); }
-      if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (uFade < 0. ? bay <= -uFade : bay > uFade) discard; }` : ''}
+      if (uDissolve > 0.) { ${DISSOLVE} edgeBurn = smoothstep(d + .09, d, dn); }
+      ${VANISH}` : ''}
       if (vHull > .5) { // Tuscherand
         vec3 lc = mix(mix(uInk, vColor.rgb * uInk * 2., .3), uLine.rgb, uLine.a); ${ghost ? 'lc = mix(uSpirit * 1.25, uLine.rgb, uLine.a);' : ''} ${cut ? 'lc = mix(lc, uDissolveCol * 1.6, edgeBurn);' : ''} lc = mix(lc, uFlash.rgb, uFlash.a * .6); gl_FragColor = vec4(lc, ${ghost ? '.85' : '1.'});
         #include <tonemapping_fragment>
@@ -160,5 +167,10 @@ export function createFigureMaterial(ghost = false, kit: FigureKit = {}): Figure
     base.call(material, s, r); Object.assign(s.uniforms, u, own); patch(s, ghost, cut, kit); texts.set(k, { vertexShader: s.vertexShader, fragmentShader: s.fragmentShader });
   };
   material.customProgramCacheKey = key;
-  return { material, u, kit, cut(on) { if (on !== cut) { cut = on; setTurn(material, on ? TURN.cut : TURN.whole); material.needsUpdate = true; } } };
+  return { material, u, kit, trace: ghost ? traceOf(u) : undefined, cut(on) { if (on !== cut) { cut = on; setTurn(material, on ? TURN.cut : TURN.whole); material.needsUpdate = true; } } };
+}
+/** Dieselbe Hülle, dieselben Uniforms, aber nur die Entfernung: Der Rand eines Geists bekäme sonst keine Kontur, denn der Tiefendurchgang vorweg kennt nur den Körper */
+function traceOf(u: FigureUniforms): THREE.Material {
+  const m = engravedMaterial(DISTANCE_ONLY, { space: 'object', dirAttribute: true }), base = m.onBeforeCompile; m.defines = { ...WRITES_DEPTH }; m.customProgramCacheKey = () => 'fig-trace';
+  m.onBeforeCompile = (s, r) => { base.call(m, s, r); Object.assign(s.uniforms, u, { uFigOutline: engraveUniforms.uOutlinePx, uFigRes: engraveUniforms.uResolution }); patch(s, true, true, {}); s.fragmentShader = TRACE; }; return m;
 }

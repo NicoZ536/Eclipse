@@ -1,0 +1,10 @@
+/**
+ * Läuft in der Seite, mitten in einer Mission: ruft jeden Gegner des Gebiets, lässt jeden alles zeigen, was er kann, dann den Boss durch alle Phasen, dazu alle Fähigkeiten aller Klassen. Ergebnis: Zahl der Angriffe.
+ * Gemeinsam für umlauf.mjs und zustaende.mjs.
+ */
+export const allesZeigen = async () => { const { Regions, Enemies, Abilities, Classes } = await import('/src/sim/registry.ts'), { tryCast } = await import('/src/sim/combat/actions.ts'), app = window.__app, w = app.session.world, me = w.actor(app.session.localId), R = Regions.get(w.state.spec.regionId), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)); let n = 0; me.stats.maxHp = me.hp = 1e7;
+      const all = async (a) => { for (const id of Enemies.find(a.defId)?.abilities ?? []) { a.action = null; a.cooldowns = {}; a.energy = 999; if (tryCast(w, a, id, me.x, me.z, me.id)) n++; await sleep(420); } };
+      for (const e of R.enemies) { const f = w.freeSpot(me.x + 3, me.z, 0.8), a = w.spawnEnemy(e.id, f.x, f.z, { level: 10 }); a.stats.maxHp = a.hp = 1e6; for (const elite of ['', ...(a.elite ?? [])]) void elite; await all(a); a.hp = 1; w.damage(me, a, { amount: 1e9, flat: true, element: 'fire' }); await sleep(200); }
+      const f = w.freeSpot(me.x + 5, me.z, 1), b = w.spawnEnemy(R.boss ?? R.enemies[0].id /* auf der Kette steht kein fester Boss */, f.x, f.z, { level: 10 }); w.state.run.bossId = b.id; b.mem.intro = false; b.stats.maxHp = b.hp = 1e7; await sleep(1500); await all(b); for (const x of [0.6, 0.3, 0.1]) { b.hp = b.stats.maxHp * x; await sleep(1800); } await all(b);
+      for (const c of Classes.all()) for (const id of [...(c.abilities ?? []), ...(c.skills ?? []), ...(c.ultimates ?? []).map((u) => u.id)].map((x) => x.id ?? x)) { if (!Abilities.find(id)) continue; me.action = null; me.cooldowns = {}; me.energy = 999; me.ult = 100; if (tryCast(w, me, id, b.x, b.z, b.id)) n++; await sleep(300); }
+      b.hp = 1; w.damage(me, b, { amount: 1e9, flat: true, element: 'fire' }); await sleep(2500); return n; };

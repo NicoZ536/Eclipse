@@ -97,7 +97,9 @@ export class RiggedFigure implements Figure {
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
       const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
     if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile. Eigenes Material je Figur: Three.js zeichnet Deckendes nach Materialnummer, ein gemeinsames frühes käme vor den Boden und verdeckte ihn
-      const pre = (this.pre = new FlatMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })).bindTo(this.skel, this.root, bound)); pre.onBeforeRender = () => pre.geometry.setDrawRange(0, (pre.geometry.userData.body as number) ?? Infinity); pre.onAfterRender = () => pre.geometry.setDrawRange(0, Infinity); this.mesh.renderOrder = 1; }
+      const pre = (this.pre = new FlatMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })).bindTo(this.skel, this.root, bound)); pre.onBeforeRender = () => pre.geometry.setDrawRange(0, (pre.geometry.userData.body as number) ?? Infinity); pre.onAfterRender = () => pre.geometry.setDrawRange(0, Infinity); this.mesh.renderOrder = 1;
+      /* und zuletzt die Entfernung für die Kontur: nur der Rand, solange der Körper sie schon aus dem Durchgang davor hat */
+      const trace = (this.trace = new FlatMesh(m.geometry, this.mat.trace!).bindTo(this.skel, this.root, bound)); trace.renderOrder = 2; trace.onBeforeRender = () => trace.geometry.setDrawRange(pre.visible ? ((trace.geometry.userData.body as number) ?? 0) : 0, Infinity); trace.onAfterRender = () => trace.geometry.setDrawRange(0, Infinity); }
     probe(!!m.ghost, this.mat.kit, m.geometry, this.skel, this.root, bound);
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = q.outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; if (m.pelt) u.uPelt.value.set(m.pelt);
@@ -119,7 +121,7 @@ export class RiggedFigure implements Figure {
   /** Das Modell hat seine Netze getauscht, weil seine Datei erst jetzt kam (figures/index.ts, `refresh`) */
   private reshape() {
     const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this.S.stake = this.opts.stake ?? 0; this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.hung = hanging(m); this.lengthen(); this.stand(); // das neue Modell kann andere Körpermaße haben
-    if (this.pre) this.pre.geometry = m.geometry;
+    if (this.pre) this.pre.geometry = this.trace!.geometry = m.geometry;
     if (this.shadow) this.shadow.geometry = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34);
   }
   /** Aktualisierung ohne Simulation (Menü, NPC). */
@@ -166,7 +168,7 @@ export class RiggedFigure implements Figure {
   private context(a: Actor, dt: number, s: GameSession | null): ExtraCtx { const c = this.xc; c.who = a; c.root = this.root; c.t = this.time; c.dt = dt; c.speed = clamp01(this.pacing.x); c.phase = this.phase; c.clip = this.clip ? this.clipName : ''; c.u = this.clip?.back ? this.clip.back(this.u) : this.u; c.act = a.action?.id ?? ''; c.at = a.action?.t ?? 0; c.pt = this.phaseT; c.clock = s?.state.time ?? this.time; this.ward = a.shield > 0 ? Math.max(this.ward, a.shield) : 0; c.shield = this.ward > 0 && !a.dead ? a.shield / this.ward : 0; c.lit = hasStatus(a, 'sunstruck'); c.sig = s && this.model.sense ? this.model.sense(a, s) : Infinity; c.idle = this.gesture && this.model.rest ? this.model.rest.indexOf(this.lastGesture!) : -1; c.it = c.idle < 0 ? 0 : this.gestT; return c; }
   /** Tempo für Lebenszeichen und Zusatzteile (0..1), träge: Bei einer Umkehr steht die Figur nur ein Bild lang, da darf kein Ruhespiel aufblitzen */ private pacing = new Spring();
   private get xc(): ExtraCtx { return (this._xc ??= { S: this.S, P: this.P, t: 0, dt: 0, speed: 0, phase: 1, clip: '', u: 0, rig: this.model.rig, act: '', at: 0, pt: 99, clock: 0, sig: 0, idle: -1, it: 0, view: new THREE.Vector3(0, 0.82, 0.57) }); }
-  private pre: THREE.SkinnedMesh | null = null; private casts = false; /** Schattennetz; gleiche fasst core/herd.ts zusammen */ shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
+  private pre: THREE.SkinnedMesh | null = null; private trace: THREE.SkinnedMesh | null = null; private casts = false; /** Schattennetz; gleiche fasst core/herd.ts zusammen */ shadow: THREE.SkinnedMesh | null = null; private shadowFar = 30; private _xc?: ExtraCtx; private u = 0; private phaseT = 99; private wasPhase = 0;
 
   /** tatsächliche Geschwindigkeit und Drehrate aus der Bewegung der Wurzel */
   private motion(a: Actor, dt: number) {
@@ -349,7 +351,7 @@ export class RiggedFigure implements Figure {
     this.spawnT = Math.min(1, this.spawnT + dt / 0.8); const dieT = m.key === 'training_dummy' ? 0 : clamp01((a.deadT - (m.decay?.[0] ?? (a.boss ? 3 : 0.95))) / (m.decay?.[1] ?? (a.boss ? 3.2 : 1.35))); u.uDissolve.value = a.dead && a.kind !== 'player' ? Math.max(dieT, 0.0001) : this.spawnT < 1 ? 1 - this.spawnT : 0;
     // Helden im Schleier bleiben schemenhaft sichtbar, Gegner verschwinden ganz samt Schatten, Umriss und Hüllen
     const inv = hasStatus(a, 'invisible'), foe = a.team === 'foes', gone = inv && foe; const show = gone ? 0 : inv ? 0.32 : 1; if (this.hidden !== show) { this.hidden = damp(this.hidden, show, foe ? 16 : 9, dt); if (Math.abs(this.hidden - show) < 1e-3) this.hidden = show; } const veil = this.model.veil && a.action && !a.dead ? this.model.veil(a.action.id, this.u) : 1; const there = this.presence * clearOf(a), fade = this.hidden * veil * there; u.uFade.value = fade > 0.985 ? 1 : fade; u.uAside.value = there < 1 ? 1 : 0; const seen = fade > 0.03; this.mesh.visible = seen; if (this.shadow) this.shadow.visible = (this.hidden > 0.5 || !foe) && there > 0.4;
-    if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1 || !!this.twin); this.status.update(a, dt, this.time, gone);
+    if (this.trace) this.trace.visible = seen; if (this.pre) this.pre.visible = seen && u.uDissolve.value === 0 && u.uFade.value >= 1; this.mat.cut(u.uDissolve.value > 0 || u.uFade.value < 1 || !!this.twin); this.status.update(a, dt, this.time, gone);
   }
   boneWorld(i: number, out: THREE.Vector3, x = 0, y = 0, z = 0) { const S = this.S; if (x || y || z) out.set(x, y, z).multiplyScalar(S.s[i]!).applyQuaternion(S.q[i]!).add(S.p[i]!); else out.copy(S.p[i]!); return out.applyMatrix4(this.root.matrixWorld); }
   bone(name: string, out: THREE.Vector3): THREE.Vector3 | null { const i = this.model.rig.names.indexOf(name); if (i < 0) return null; this.root.updateWorldMatrix(true, false); return this.boneWorld(i, out); }
@@ -358,7 +360,7 @@ export class RiggedFigure implements Figure {
     switch (name) { case 'hand': return this.boneWorld(q ? Q4.head : B.wpnR, out); case 'offhand': return this.boneWorld(q ? Q4.chest : B.wpnL, out); case 'weaponTip': return tip ? this.boneWorld(q ? Q4.head : B.wpnR, out, tip[0], tip[1], tip[2]) : this.boneWorld(q ? Q4.head : B.wpnR, out, 0, 0, 0.15); case 'chest': return this.boneWorld(2, out, 0, q ? 0 : 0.08, 0); default: return this.boneWorld(r.id('head'), out, 0, r.body.head * 0.5, 0); }
   }
   private left = false;
-  dispose() { this.unmix(); if (!this.left) { this.left = true; const m = this.model; m.worn!--; if (m.loose && !m.worn) releaseModel(m); } this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.skel.dispose(); this.status.dispose(); }
+  dispose() { this.unmix(); if (!this.left) { this.left = true; const m = this.model; m.worn!--; if (m.loose && !m.worn) releaseModel(m); } this.mat.material.dispose(); (this.pre?.material as THREE.Material | undefined)?.dispose(); this.mat.trace?.dispose(); this.skel.dispose(); this.status.dispose(); }
 }
 /** Bewegungen, die im ersten Gefecht gebraucht werden, bäckt die Bühne vorher: Eine kostet 0,3 bis 1 ms, und eine ganze Gruppe holt oft im selben Bild aus. Ein Schritt je Bewegung. */
 export function* rehearse(m: FigureModel): Steps {

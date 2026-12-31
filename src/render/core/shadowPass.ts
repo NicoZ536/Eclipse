@@ -22,9 +22,12 @@ export class CastFrustum extends THREE.Frustum {
   }
 }
 
-/** Karte wie die von Three.js (PCF), nur ist das ungenutzte Farbbild einkanalig */
+/**
+ * Karte wie die von Three.js (PCF), nur ist das ungenutzte Farbbild einkanalig und die Tiefe hat 16 statt 24 Bit (unter Metal 32): halb so viel Speicherverkehr bei jedem Schreiben und Lesen. Über die 63 m der Sonne
+ * ist eine Stufe rund 1 mm hoch, der Versatz gegen Selbstschatten 38 mm.
+ */
 function makeMap({ width: w, height: h }: THREE.Vector2, name: string) {
-  const map = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat }), d = (map.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType)); map.texture.name = d.name = `${name}.shadowMap`;
+  const map = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat }), d = (map.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedShortType)); map.texture.name = d.name = `${name}.shadowMap`;
   d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return map;
 }
 /** Fasst seine Werfer unmittelbar vor dem Durchgang zusammen, siehe figures/core/herd.ts */ interface Gatherer { gather(gl: THREE.WebGLRenderer, light: THREE.Camera, frustum: THREE.Frustum): void; scatter(): void }
