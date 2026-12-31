@@ -1,7 +1,5 @@
 # Optimierung, Runde 5, P12: Rechenarbeit je Bildpunkt
 
-@OFFEN@ Umsetzung steht, Abschlussprüfung läuft.
-
 Ausgangsstand für alle Vergleiche: `7a0481a` (Fassung 91). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählte Arbeit, keine Zeiten.
 
 ## 1. Kurzfassung
@@ -126,7 +124,17 @@ Nur, was in den Quellen steht:
 3. Ob es dauerhaft kühl bleibt: 15 bis 20 Minuten spielen.
 
 ## 9. Prüfstand
-@PRUEF@
+**P12 allein** (Shader-Stand `0207cf1`):
+- Volle Testreihe: 617 Dateien und 14 343 Tests bestanden, 1 Datei und 8 Tests übersprungen (schon vorher so angelegt). Kein bestehender Test und keine Grenze wurde geändert.
+- Neu: `tests/render.rechenarbeit.test.ts`. Er liest die Schranken aus den Shadertexten und prüft, dass jenseits von ihnen wirklich nichts zu zeichnen wäre.
+- Titel weiter unter 1500 kB (`tests/laden.test.ts`). Typprüfung und Bau ohne Fehler.
+- `e2e/zustaende.mjs`: nach dem Ladebild 0 neue Zustände für Wald, neues Spiel mit Anfangsfilm, Wald nach Kontextverlust, Nebelmeer und Wüste. Vorrat höchstens 95 von 96, wie zuvor.
+
+**Zusammen mit P13** (Fassung 92 eingemischt):
+- Typprüfung, Bau und 169 Tests zu Laden, Shadern, Effekten und Vorwärmen bestanden. Die volle Reihe lief auf diesem Stand hier nicht noch einmal.
+- `zustaende.mjs` im Wald: 0 neue Zustände, Vorrat 95.
+- Bildvergleich gegen Fassung 91: Wald und Zuflucht genau wie mit P12 allein. In Gefecht und Boss Wald weichen 3,6 und 3,7 % ab, fast alle um höchstens 8 von 255, 20 und 6 Punkte mehr. Das kommt mit den Effektflächen aus P13 dazu; P12 allein lag dort bei 0,04 %.
+- Der WebKit-Vergleich und die Zahlen in Abschnitt 4 stammen vom Stand davor.
 
 ## 10. Quellen
 1. Apple: [Advanced Metal Shader Optimization, WWDC16](https://developer.apple.com/videos/play/wwdc2016/606/)
