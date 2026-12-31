@@ -1,7 +1,7 @@
 /** Bodenbild der Zonen: je Stil eine gestochene Zeichnung aus Linienzügen über flächiger Tönung, dazu Rand und Einschlagkranz. */
 import { AREA_GLSL } from './zonesGl';
-import { HUNT_GROUND } from './zonesHuntsGround';
-import { LIGHT_GROUND } from './zonesLightGround';
+import { HUNT_ART, HUNT_GROUND } from './zonesHuntsGround';
+import { LIGHT_ART, LIGHT_GROUND } from './zonesLightGround';
 import { DAWN_EDGE, DAWN_GROUND } from './zonesMorningFoesGround';
 import { MORNING_GROUND } from './zonesMorningGl';
 
@@ -14,9 +14,12 @@ export type GroundStyle = keyof typeof GROUND_STYLE;
 type Reach = Partial<Record<GroundStyle, number>>;
 const CLIPPED: Reach = { fire: 0, frost: 0.15, quake: 0, water: 0, plain: 0, snow: 0.26, brume: 0, lead: 0, net: 0.04, ward: 0, lamp: 0.08, hearth: 0.01, hole: 0.02, day: 0.07 };
 const ROUND: Reach = { poison: 0.12, shadow: 0.08, vortex: 0, rune: 0, storm: 0.08, heal: 0, seal: 0.03, sky: 0.02, dusk: 0, fume: 0 };
+/** Bilder der Jagd und der Wüste, die nur ein Band am Rand zeichnen: Anteil des Halbmessers und Meter, so tief reicht das Band. Das Innere bekommt kein Netz. */
+const BANDS: [style: number, art: number, share: number, metres: number][] = [[GROUND_STYLE.hunt, HUNT_ART.count, 0.2, 0.33], [GROUND_STYLE.hunt, HUNT_ART.ring, 0.22, 0.16], [GROUND_STYLE.hunt, HUNT_ART.paws, 0.24, 0.5], [GROUND_STYLE.hunt, HUNT_ART.rack, 0.16, 0.25], [GROUND_STYLE.hunt, HUNT_ART.crank, 0.38, 0.15], [GROUND_STYLE.hunt, HUNT_ART.fur, 0.4, 0.36], [GROUND_STYLE.light, LIGHT_ART.gauge, 0.2, 0.4]];
+const HOLES = BANDS.map(([s, a, share, metres]) => `if(gs==${s}&&art==${a}) h=r*${share.toFixed(2)}+${metres.toFixed(2)};`).join(' else ');
 const reach = (l: Reach) => (Object.entries(l) as [GroundStyle, number][]).map(([k, v]) => `if(gs==${GROUND_STYLE[k]}) q=${v.toFixed(2)};`).join(' else ');
 /** Rand der Bodenbilder: Nur Einschläge reißen weiter auf, und auch sie nur im ersten Augenblick ganz. Eigenes Feuer lässt die Mitte frei. `soft` = Luft für geglättete Kanten: anderthalb Punkte des Bildschirms am hinteren Ende der Fläche. */
-export const GROUND_EDGE = `{ int gs=int(iEx.x+.5); float q=9.,soft=1.6*(-(viewMatrix*vec4(iPos.xyz,1.)).z+max(iShp.y,iShp.z)+iShp.w)*2./(projectionMatrix[1][1]*uResolution.y)*uLinePx/4.6*1.25; ${reach(CLIPPED)} if(k==0){ ${reach(ROUND)} } if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; ${DAWN_EDGE} m=min(m,max(q,iSt.z>.5?.04:.01)+soft); } else if(iSt.y>.143) m=min(m,max(q,.26)+soft); }`;
+export const GROUND_EDGE = `{ int gs=int(iEx.x+.5); float q=9.,soft=1.6*(-(viewMatrix*vec4(iPos.xyz,1.)).z+max(iShp.y,iShp.z)+iShp.w)*2./(projectionMatrix[1][1]*uResolution.y)*uLinePx/4.6*1.25; ${reach(CLIPPED)} if(k==0){ ${reach(ROUND)} } if(iSt.y<0.){ m=.3; if(iEx.x<.5&&iSt.z<.5&&k==0) h=r*.75+.02; if(k==0&&gs>30&&gs<33){ int art=int(floor(iEx.z+.001)); ${HOLES} } ${DAWN_EDGE} m=min(m,max(q,iSt.z>.5?.04:.01)+soft); } else if(iSt.y>.143) m=min(m,max(q,.26)+soft); }`;
 /** iSt: Deckung 0..1, Einschlagalter 0..1 (-1 = Dauerfläche), feindlich, Fortschritt · iEx: Stil, Farbe, Zufall, Alter in s */
 /** Stile, deren Zeichnung den Winkel um die Mitte braucht */ const POLAR = (['frost', 'poison', 'shadow', 'vortex', 'rune', 'storm', 'soul', 'heal', 'quake', 'seal', 'water', 'snare', 'dusk'] as const).reduce((m, k) => m | (1 << GROUND_STYLE[k]), 0);
 export const GROUND_FRAG = AREA_GLSL + /* glsl */`
@@ -71,7 +74,7 @@ void sSoul(){
  wash(cD*.5,inside(D_)*.55); float a=A,r=rr/R; float x=rr*2.1+.32*sin(a*TAU*3.+T*.9)+.2*sin(a*TAU*5.-T*.7)-T*.28; float gap=smoothstep(.25,.6,.5+.5*sin(a*TAU*4.+floor(x)*2.4+T*.4)); lay(cM*.8,iso(x,.17*gap)*step(.04,gap)*inside(D_+.12)); lay(cK*1.05,iso(x+.05,.03*gap)*step(.2,gap)*inside(D_+.12));
  float n=floor(R*5.); float ang=(fract(a*n+T*.08)-.5)/n*TAU*rr; float y=rr-R*.88; float drop=length(vec2(ang,y*.7))-.09*smoothstep(.26,-.12,y); lay(cK*1.4,inside(drop)*step(abs(y),.26)); lay(cM,ln(rr-R*.72,.014)); }
 void sWard(){
- lay(cM*.4,inside(D_)*.26); vec2 q=C/.62; vec2 s=vec2(1.,1.732),h=s*.5; vec2 A=mod(q,s)-h,B=mod(q-h,s)-h; vec2 g=dot(A,A)<dot(B,B)?A:B; g=abs(g); float hx=.5-max(dot(g,vec2(.5,.866)),g.x); float wv=smoothstep(.65,1.,sin(rr*2.2-T*2.4)); lay(mix(cM*.9,cK,wv),ln(hx*.62,.012+.012*wv)*inside(D_+.1)*(.35+.65*smoothstep(-R*.7,0.,D_)+wv*.3)); }
+ lay(cM*.4,inside(D_)*.26); vec2 q=C/.62; vec2 s=vec2(1.,1.732),h=s*.5; vec2 A=mod(q,s)-h,B=mod(q-h,s)-h; vec2 g=dot(A,A)<dot(B,B)?A:B; g=abs(g); float hx=.5-max(dot(g,vec2(.5,.866)),g.x); if(hx*.62>.024+1.2*gPx) return; /* im Innern der Wabe */ float wv=smoothstep(.65,1.,sin(rr*2.2-T*2.4)); lay(mix(cM*.9,cK,wv),ln(hx*.62,.012+.012*wv)*inside(D_+.1)*(.35+.65*smoothstep(-R*.7,0.,D_)+wv*.3)); }
 void sHeal(){
  wash(cD*.6,inside(D_)*.4); float a=A; float r=rr/R; vec3 gold=vec3(1.6,1.12,.34);
  for(int k=0;k<2;k++){ float n=k==0?8.:16.; float rot=T*(k==0?.02:-.014); float s=(fract(a*n+rot*n)-.5)/n*TAU*rr; float lo=k==0?.16:.5,hi=k==0?.78:.97; if(r<lo||r>hi) continue; float u=clamp((r-lo)/(hi-lo),0.,1.); float w=sin(u*3.1416)*R*(k==0?.19:.085)*(1.-.35*u); float e=abs(s)-w; lay(k==0?cM*.42:cM*.3,inside(e)*.62); lay(k==0?gold:cM*1.25,ln(e,.018)); lay(cK*.9,ln(s,.01)*step(u,.8)); }
@@ -172,7 +175,7 @@ void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.7
  else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
  float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); float c_=hot?max(e,(q-.3-.24*(m-.4))*R):e+.16*min(1.,H); if(hot){ lay(cD*1.1,inside(e)*min(1.,fl*2.)*.8); lay(cM*1.3,iso(n*4.4,.09)*inside(e+.1)*min(1.,fl*2.)); } else lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(c_)*min(1.,fl*1.7)); }
  f=max(0.,1.-b*2.2); if(f<.02) return; float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R); if(abs(d)>.13*f+.03+1.2*gPx) return; float gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); lay(uInk,ln(d,.13*f)*gap); lay(cK*1.2,ln(d+.03,.05*f)*gap); }
-void main(){ metric(vP); D_=areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; C=vP-areaC(); R=areaR(); rr=length(C); T=uFxT; int s=int(st+.5); if(s<32&&((POLAR>>s)&1)!=0) A=pol(C);
+void main(){ metric(vP); C=vP-areaC(); rr=length(C); D_=int(vShp.x+.5)==0?rr-vShp.y:areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; R=areaR(); T=uFxT; int s=int(st+.5); if(s<32&&((POLAR>>s)&1)!=0) A=pol(C);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x,mask=1.; bool on=true; if(age<.3){ float x=age*4.4-areaQ(vP)+.1; mask=smoothstep(0.,.18,x); on=x+2.*fwidth(x)>0.; } if(env<1.){ float x=env*1.24-.12-nz(vP*.21+vEx.z); mask*=smoothstep(-.12,.12,x); on=on&&x+2.*fwidth(x)>-.12; }
  /* on: noch nicht aufgewachsen oder schon verlöscht, dann gibt es nichts zu zeichnen. Der Zuschlag hält Bildpunktgruppen zusammen */
