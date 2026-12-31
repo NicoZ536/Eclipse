@@ -56,7 +56,7 @@ const RUN_SAVE = 15;
  * wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
 interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number; /** gescheiterte Versuche mit diesem Ticket */ tries?: number }
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
-/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500; /** … und darauf, dass das Ladebild ganz aufgeblendet ist */ const COVER_MS = 1000;
+/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** So viele Sekunden steht der Spieler in der Zuflucht, ehe ein Helfer ihre Requisiten für den Vorrat nachholt */ const STOCK_AFTER = 20; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500; /** … und darauf, dass das Ladebild ganz aufgeblendet ist */ const COVER_MS = 1000;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -107,7 +107,7 @@ export class App implements AppApi {
   private builds(s: ScreenId) { return s !== 'game' && s !== 'result' && s !== this.screen && ((s === 'title' && (this.screen === 'game' || this.screen === 'result')) || this.heavy.has(s)); }
   private turn(s: ScreenId) {
     const from = performance.now(), again = this.shown.has(s); this.shown.add(s); this.screen = s;
-    if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.scoutIn = s === 'title' ? 0.2 /* hier wartet niemand auf ruhige Bilder, und manche drücken sofort */ : 1.5; this.emit('screen', s);
+    if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.scoutIn = s === 'title' ? 0.2 /* hier wartet niemand auf ruhige Bilder, und manche drücken sofort */ : 1.5; this.since = performance.now(); this.emit('screen', s);
     if (again && performance.now() - from > STILL) this.heavy.add(s); else this.heavy.delete(s); // das erste Mal sagt nichts über die nächsten
   }
   // ---- Laden
@@ -156,9 +156,11 @@ export class App implements AppApi {
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
-  /** Wer vom Titel sofort ans Feuer eilt, lässt dem Helfer keine Zeit, ihre Requisiten in den Vorrat zu legen, und zwar bei jedem Besuch. Ist hier alles andere getan, holt er es einmal nach. */
-  private stockHub(spec: MapSpec) { const map = charts.packOf(spec); if (this.stocked || !map || this.props.off || this.props.busy || !this.untouched) return; this.stocked = true; if (!this.props.knows(areaOf(spec, this.finish))) this.props.build({ spec, map, q: this.finish, files: true, keep: true }, () => this.props.drop('hub')); }
-  private stocked = false; /** Gelten die Modelldateien des Spiels? */ private get untouched() { return !swaps.size && !lending(); }
+  /** Wer vom Titel sofort ans Feuer eilt, lässt dem Helfer keine Zeit, ihre Requisiten in den Vorrat zu legen, und zwar bei jedem Besuch. Ist hier alles andere getan, holt er es einmal nach, aber nicht in den ersten Sekunden: Da baut die Seite selbst noch Figuren, und jeder Helfer kostet Bilder. */
+  private stockHub(spec: MapSpec) { const map = charts.packOf(spec); if (this.stocked || !map || this.props.off || this.props.busy || this.props.storing || !this.untouched) return; if (this.props.knows(areaOf(spec, this.finish))) { this.stocked = true; return; }
+    const early = STOCK_AFTER - (performance.now() - this.since) / 1000; if (early > 0) { this.scoutIn ||= early; return; } this.stocked = true; this.props.build({ spec, map, q: this.finish, files: true, keep: true }, () => this.props.drop('hub'));
+  }
+  /** Seit wann (ms) dieser Bildschirm steht */ private since = 0; private stocked = false; /** Gelten die Modelldateien des Spiels? */ private get untouched() { return !swaps.size && !lending(); }
   /** Karte, mit der es dorthin ginge */ private nextOf(r: RegionId): MapSpec { return r === 'hub' ? this.specOf(r, 'wanderer', HUB_SEED) : this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')); }
   /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
   /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
@@ -169,7 +171,7 @@ export class App implements AppApi {
   /** Güte, in der die Requisiten entstehen */ private get finish() { const { tier, detail } = this.render.perf; return { tier, shadows: tier !== 'low', detail: detail ?? 0.55 }; }
   private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null) {
     this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!;
-    if (this.props.busy) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(areaOf(spec, this.finish)); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
+    if (this.props.busy || (this.props.storing && !own && r !== this.goal) /* zwei Helfer zugleich nur, wenn das Ziel schon feststeht */) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(areaOf(spec, this.finish)); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
     const plain = this.untouched; this.props.build({ spec, map, q: this.finish, files: plain, keep: plain }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
