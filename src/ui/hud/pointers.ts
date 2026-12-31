@@ -39,14 +39,15 @@ class Beacon {
   ally(sort: string, tint: string, fell: boolean, many: boolean) { if (sort === this.sort && tint === this.tint && fell === this.fell && many === this.many) return; this.sort = sort; this.tint = tint; this.fell = fell; this.many = many; this.glyph(sort + fell + tint + many, engravedSvg(fell && !many ? 'heart' : sort), tint, fell && many ? 'heart' : ''); }
   /** hält den Platz einer Randmarke von Rufen und Namen frei */ hold(f: HudFrame) { if (!Number.isNaN(this.x)) f.space.hold(this.x, this.y + SIZE.half + SIZE.label, SIZE.half * 2, SIZE.half * 2 + SIZE.label * 2); }
   hide() { setStyle(this.el, 'display', 'none'); this.x = NaN; }
+  /** Erst wenn feststeht, dass die Marke zu sehen ist: Ein- und im selben Bild wieder ausgeblendet kostet Safari jedes Mal eine Anordnung */ private show(edge: boolean) { setStyle(this.el, 'display', ''); setFlag(this.el, 'edge', edge); }
   /** Von dem aus, dessen Sicht gilt. Ohne freien Platz schweigt die Marke lieber, als auf einer Taste zu liegen: Die Minimap kennt die Richtung. Nur der Pfeil zu einem Gefallenen sucht weiter. */
   place(ui: Ui, f: HudFrame, x: number, y: number, z: number, onlyEdge: boolean, /** Im Bild trägt ein Gefallener immer seinen Ring (prompt.ts), darum gilt der Pfeil nur außerhalb */ ring = false, /** Nie am Rand: Dorthin weist schon ein anderer Pfeil */ onlySpot = false) {
     const { space, eye } = f, me = f.cam.at(eye.x, 0.9, eye.z, this.me), p = f.cam.at(x, y, z, this.p), v = toView(x - eye.x, z - eye.z, ui.render.yaw), { half, label, tip } = SIZE;
-    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on ? onlyEdge : onlySpot) return this.hide(); setStyle(this.el, 'display', ''); setFlag(this.el, 'edge', !on);
-    if (on) { this.x = NaN; setPlace(this.el, p.x, p.y); setText(this.far, ''); return; }
+    const on = space.inside(p) && (ring || !space.blocked(p.x, p.y + 6, 12, 12)); if (on ? onlyEdge : onlySpot) return this.hide();
+    if (on) { this.show(false); this.x = NaN; setPlace(this.el, p.x, p.y); setText(this.far, ''); return; }
     // Hinter der Kamera kippt die Projektion um; darum zählt die Weltrichtung.
     const dx = v.x, dy = v.y * TILT, o = space.edge(this.o, me.x, me.y, dx, dy, half, label, tip, ring); if (space.cramped || (onlyEdge && !ring && p.visible && (Math.hypot(o.x - p.x, o.y - p.y) < half * 2.6 || Math.hypot(x - eye.x, z - eye.z) < NEAR))) return this.hide(); /* steht die Marke fast auf dem Ort selbst oder der Ort gleich nebenan, zeigt sie nichts */ const k = Number.isNaN(this.x) ? 1 : 1 - Math.exp(-f.dt * 12); if (k === 1) { this.x = o.x; this.y = o.y; } else { this.x += (o.x - this.x) * k; this.y += (o.y - this.y) * k; }
-    setFlag(this.el, 'lbl-up', labelAbove(dx, dy)); setPlace(this.el, this.x, this.y); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
+    this.show(true); setFlag(this.el, 'lbl-up', labelAbove(dx, dy)); setPlace(this.el, this.x, this.y); setStyle(this.ptr, 'transform', `rotate(${((Math.atan2(dy, dx) * 180) / Math.PI).toFixed(0)}deg)`); setText(this.far, metres(Math.hypot(x - eye.x, z - eye.z)));
   }
 }
 interface Ping { b: Beacon; x: number; z: number; t: number; by: number }

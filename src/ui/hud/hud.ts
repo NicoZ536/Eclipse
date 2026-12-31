@@ -82,7 +82,8 @@ export function createHud(ui: Ui): View {
   /** Der feste Platz der Ansagen folgt aus dem, was darüber und daneben steht. Meldungen aus Fenstern stehen an derselben Stelle. */
   const slot = () => {
     const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
-    for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) ui.root.style.setProperty(k, `${v}px`);
+    // Nur an die Teile, die sie lesen: An der Wurzel rechnete der Browser dafür den Stil der ganzen Oberfläche neu (WebKit 12 ms, Chrome 3 ms)
+    for (const e of [titles.el, intro.el, ...ui.root.querySelectorAll<HTMLElement>(':scope>.layer-toast,:scope>.update-sign')]) for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) e.style.setProperty(k, `${v}px`);
   };
   let placed = '', surveyed = false;
   const survey = () => { surveyed = true; measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };

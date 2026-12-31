@@ -1,0 +1,49 @@
+/** Gemeinsame Bühne von hauptfaden.mjs und anzeige-gleich.mjs: gebautes Spiel in WebKit oder Chromium öffnen, Szene mit festem Startwert aufstellen, `__haupt.run(n)` rechnet n Bilder. */
+import { readFileSync, readdirSync } from 'node:fs'; import { resolve } from 'node:path';
+import { chromium } from '../browser.mjs'; import { webkit } from '../webkit.mjs'; import { serve } from './seite.mjs';
+
+/** Szene aufstellen und die Hauptschleife in feste Schritte zwingen (Ablauf wie in gefecht.mjs) */
+function stage(scene) {
+  const app = window.__app, s = app.session, r = app.render, H = (window.__haupt = {}), film = scene === 'film', fight = scene === 'gefecht' || scene === 'boss'; let n = 0, k = 0, hash = 0, inner = 0, cur = {};
+  r.gov.frame = () => 'none'; const w = s?.world, me = w?.actor(s.localId); window.__seed(11); let act = () => {};
+  if (w) {
+    delete s.update; app.arriving = 0; w.state.mood.danger = fight ? 1 : 0; const KINDS = ['lost', 'thorn_beast', 'shadow_hunter', 'mist_witch'], near = (h) => { let t = null, bd = 1e9; for (const a of w.state.actors) if (a.team === 'foes' && !a.dead) { const d = Math.hypot(a.x - h.x, a.z - h.z); if (d < bd) { bd = d; t = a; } } return t; };
+    if (scene === 'gefecht') for (const c of ['arcanist', 'shade', 'soulcaller']) { const h = w.addPlayer({ ...structuredClone(me.setup), classId: c, name: c, abilities: { arcanist: ['arc_fireball', 'arc_ice_lance', 'arc_chain', 'arc_comet'] }[c] ?? me.setup.abilities, look: { ...me.setup.look, weapon: { arcanist: 'staff', shade: 'daggers', soulcaller: 'soulstaff' }[c] }, weapon: { arcanist: 'staff', shade: 'daggers', soulcaller: 'soulstaff' }[c] }, w.players.length); h.x = me.x + w.players.length; h.z = me.z; }
+    if (fight) { const boss = w.spawnEnemy('hollow_stag', me.x, me.z - 6, { level: 14 }); boss.stats.maxHp *= 60; boss.hp = boss.stats.maxHp; w.state.run.bossId = boss.id; boss.mem.alert = true; }
+    const steer = (h, i) => { const t = near(h); if (fight && t) { i.aimX = t.x; i.aimZ = t.z; i.targetId = t.id; } i.mx = i.mz = 0; i.buttons = 0; if (scene === 'lauf') { i.mx = Math.sin(n / 240); i.mz = Math.cos(n / 240); } if (fight) { i.mx = Math.sin(n / 45 + h.id) * 0.8; i.mz = Math.cos(n / 45 + h.id) * 0.8; i.buttons = [1, 1, 0, 16, 1, 32, 0, 64, 1, 128, 256, 4][Math.floor(n / 9 + h.id) % 12]; } };
+    const sample = app.input.sample.bind(app.input); app.input.sample = (a, b) => { const i = sample(a, b); steer(me, i); return i; };
+    act = () => { for (const h of w.players) { h.hp = h.stats.maxHp; h.downed = false; if (h !== me) steer(h, w.inputs.get(h.id)); } if (scene === 'gefecht' && n % 12 === 1) { let c = w.state.actors.filter((x) => x.team === 'foes' && !x.dead).length; for (; c < 24; c++) { const g = k * 2.4; w.spawnEnemy(KINDS[k++ % 4], me.x + Math.sin(g) * 6, me.z + Math.cos(g) * 6, { level: 14, elite: k % 7 ? [] : undefined }).mem.alert = true; } } };
+  }
+  /* Anteile: Verschachteltes zählt nur innen */
+  const timed = (o, name, part) => { const g = o?.[name]; if (!g) return; o[name] = function (...x) { const outer = inner, t = performance.now(); inner = 0; try { return g.apply(this, x); } finally { const d = performance.now() - t; cur[part] = (cur[part] ?? 0) + d - inner; inner = outer + d; } }; };
+  H.parts = () => { if (w) timed(w, 'step', 'sim'); timed(r, 'frame', 'bild'); timed(r, 'handle', 'effekte'); timed(r.stage, 'sync', 'figuren'); timed(r.env, 'update', 'umgebung'); timed(r.fx, 'update', 'effekte'); timed(r.post, 'render', 'zeichnen'); timed(r, 'warmUp', 'vorwärmen'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app, 'emit', 'anzeige'); };
+  const frame = app.frame.bind(app); app.frame = () => {}; const hop = new MessageChannel(), next = () => new Promise((ok) => { hop.port1.onmessage = ok; hop.port2.postMessage(0); });
+  H.run = async (count) => {
+    const ms = [], stil = [], teile = {}; for (let i = 0; i < count; i++) {
+      n++; act(); cur = {}; inner = 0; const t = performance.now(); frame(1 / 60); const m = performance.now(), Z = window.__zugriffe, flush = () => { document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); }; if (Z) { Z.frame(); Z.own(flush); } else flush(); const e = performance.now(); ms.push(m - t); stil.push(e - m); cur.rest = m - t - inner; for (const p in cur) teile[p] = (teile[p] ?? 0) + cur[p];
+      if (w) for (const a of w.state.actors) hash = (hash * 1.000001 + a.x * 3 + a.z * 7 + a.hp) % 1e9; await next();
+    } return { ms, stil, teile, hash, akteure: w?.state.actors.length ?? 0, film: window.__deckNow?.()?.clock.t };
+  };
+}
+
+export const processes = (re) => readdirSync('/proc').filter((p) => /^\d+$/.test(p)).filter((p) => { try { return re.test(readFileSync(`/proc/${p}/cmdline`, 'utf8').replaceAll('\0', ' ')); } catch { return false; } }).map(Number), PAGE = { webkit: /WebKitWebProcess/, chromium: /--type=renderer/ };
+let chrome = null; export const closeStage = () => chrome?.close();
+const SIZES = { quer: [852, 393, true], pc: [1280, 720, false] };
+async function page(url, k, { core, profile, device = 'quer', scale = 1 }) {
+  const known = new Set(processes(PAGE[core])), [width, height, touch] = SIZES[device]; let b;
+  if (core === 'webkit') { const env = profile ? { JSC_exposeProfilersOnGlobalObject: '1', JSC_samplingProfilerPath: resolve(profile), JSC_sampleInterval: '500', TMPDIR: resolve(profile) } : {}; Object.assign(process.env, env); b = await webkit({ port: 4480 + Math.floor(Math.random() * 90) * 6 + k, width, height, scale }); await b.go(url); b.picture = async () => Buffer.from(await b.call('GET', '/screenshot'), 'base64'); }
+  else { chrome ??= await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-frame-rate-limit', '--disable-gpu-vsync'] }); const c = await chrome.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale }), p = await c.newPage(); p.setDefaultTimeout(300000); await p.goto(url); b = { run: (code, ...a) => p.evaluate(([code, a]) => new Function('args', `return (async (...args) => { ${code} })(...args)`)(a), [code, a]), end: () => c.close(), picture: () => p.screenshot(), wait: (ms) => new Promise((r) => setTimeout(r, ms)) }; }
+  b.pid = processes(PAGE[core]).filter((p) => !known.has(p)); return b;
+}
+const until = async (b, code, what, sec = 120) => { for (let i = 0; i < sec * 10; i++) { if (await b.run(`return !!(${code})`)) return; await b.wait(100); } throw new Error(`Wartet vergeblich: ${what} ${JSON.stringify(await b.run('return __err'))}`); };
+/** `core`: webkit oder chromium, `mute`: 'alles' lässt auch Werte und Bindungen weg, `device`: quer (iPhone) oder pc, `scale`: Bildpunkte je Punkt */
+export async function openStage(root, scene, k, o) {
+  const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug${scene === 'film' ? '&film=laterne' : ''}${o.device === 'pc' ? '&ohne-touch' : ''}`, k, o); b.server = server;
+  await until(b, `window.__app?.screen === 'title'`, 'Titel');
+  if (scene === 'film') { await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; }); [...document.querySelectorAll('button')].find((x) => x.textContent === 'Film starten').click();`); await until(b, `window.__deckNow?.()?.rolling`, 'Film'); }
+  else {
+    await b.run(`const app = __app, hub = args[0]; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const f = app.frame.bind(app); app.frame = (dt) => { const early = app.session && !window.__haupt; if (early) app.session.update = () => {}; f(early ? 0 : dt); }; if (hub) return app.enterHub(); const g = app.specOf; app.specOf = (a, b, _s, d) => g.call(app, a, b, 4711, d); app.begin('woods', 'wanderer');`, scene === 'hub');
+    await until(b, `__app.screen === 'game' && !__app.curtain?.up && !__app.loader.busy`, 'Welt');
+  }
+  await b.run(`(${stage})(args[0]); if (args[1] === 'alles') __silence();`, scene, o.mute ?? 'zeichnen'); return b;
+}

@@ -4,7 +4,7 @@ import http from 'node:http'; import { createReadStream, existsSync, readFileSyn
 export function before() {
   let s = 7; window.__seed = (v) => { s = v; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   try { localStorage.setItem('rd-install-hide', '1'); } catch { /* gesperrt */ }
-  Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); const mm = window.matchMedia.bind(window); window.matchMedia = (m) => { const r = mm(m); if (/pointer: coarse/.test(m)) Object.defineProperty(r, 'matches', { get: () => true }); return r; };
+  if (!/[?&]ohne-touch/.test(location.search)) { Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); const mm = window.matchMedia.bind(window); window.matchMedia = (m) => { const r = mm(m); if (/pointer: coarse/.test(m)) Object.defineProperty(r, 'matches', { get: () => true }); return r; }; }
   const G = WebGL2RenderingContext.prototype, get = G.getParameter; G.getParameter = function (k) { return k === 37446 ? 'Apple GPU' : get.call(this, k); };
   const none = () => {}; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap']) G[k] = none;
   const ext = G.getExtension; G.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw') for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) e[k] = none; return e; };

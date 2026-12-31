@@ -36,6 +36,11 @@ describe('Stylesheets', () => {
   it('erkennt, was ungeschützt ist', () => {
     expect([...bareClasses('.a{x:1}.b .c,.phone .d:hover{y:2}@media(min-width:1px){.e::before{z:3}}.f.g{q:1}#ui.phone.land .h[hidden]{w:1}:where(.hv) .i{v:1}').keys()].sort()).toEqual(['a', 'd', 'e', 'h']);
   });
+  it('gibt den Teilen, die sich im Kampf in jedem Bild ändern, kein Pseudoelement', () => {
+    // base.css nimmt sie von `*::before` und `*::after` aus: WebKit rechnete sonst je Zahl, Tafel und Balken zwei Stile mehr. Käme eins hinzu, fehlte ihm `box-sizing`.
+    expect(files.find((f) => f.name === 'base.css')!.css).toContain(':not(:where(.dmg,.plate,i.fill,i.trail,i.over))::before');
+    const bad = files.flatMap((f) => splitList(f.css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{[^{}]*\}/g, ',')).filter((s) => /(?:\.(?:dmg|plate)|\bi\.(?:fill|trail|over))(?:[.:][\w-]+(?:\([^)]*\))?)*::(?:before|after)/.test(s) && !s.includes(':not(:where(')).map((s) => `${f.name}: ${s}`)); expect(bad).toEqual([]);
+  });
   it('vergibt keinen Klassennamen in zwei Paketen', () => {
     const seen = new Map<string, { name: string; rules: string }[]>(); for (const f of files) for (const [c, rules] of bareClasses(f.css)) seen.set(c, [...(seen.get(c) ?? []), { name: f.name, rules }]);
     const clash = [...seen].filter(([c, list]) => { const rest = list.filter((x) => !ALLOWED[c]?.includes(x.name)); return new Set(rest.map((x) => OWNER[x.name] ?? x.name)).size > 1 && new Set(rest.map((x) => x.rules)).size > 1; }).map(([c, list]) => `.${c}: ${list.map((x) => x.name).join(', ')}`);
