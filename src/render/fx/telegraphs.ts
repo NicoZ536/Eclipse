@@ -26,24 +26,24 @@ void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq
   lay(uInk,ln(d+.05,.05)*.5); lay(cM*1.05,ln(d+.05,.024)*.75); lay(cM*.95,ln(d+.2,.011)*.8); lay(cM*1.1,tick*.7); lay(uInk,ln(d+.05,.075)*go*.6); lay(mix(cM,cK,.45)*1.15,ln(d+.05,.05)*go);
   L*=vSt.w; outFx(); return; }
  if(vSt.z<-.5){ // ganze Arena oder bloßer Vorlauf: nur Schraffur, Boden, Figuren und Lichtkreise bleiben lesbar
-  vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float in_=inside(d),done=step(q,fill)*in_; vec3 rd=vec3(1.,.028,.007); lay(rd*.6,in_*.05+done*.09); lay(rd*1.05,engLines(w.x+.05*sin(w.y*2.),mix(.07,.3,done))*in_*.8); lay(vec3(1.5,.52,.2),in_*step(fill,.995)*ln((fill-q)/max(fwidth(areaQ(p)),1e-4)*gPx,.045)); lay(vec3(1.5,.5,.2),fl*in_*.08); lay(rd*1.2,ln(d+.05,.035)); L*=vSt.w; outFx(); return; }
+  vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float in_=inside(d),done=step(q,fill)*in_; vec3 rd=vec3(1.,.028,.007); lay(rd*.6,in_*.05+done*.09); lay(rd*1.05,engLines(w.x+.05*sin(w.y*2.),mix(.07,.3,done))*in_*.8); if(fill<=.995) lay(vec3(1.5,.52,.2),in_*ln((fill-q)/max(qw,1e-4)*gPx,.045)); if(fl>0.) lay(vec3(1.5,.5,.2),fl*in_*.08); lay(rd*1.2,ln(d+.05,.035)); L*=vSt.w; outFx(); return; }
  vec3 main_=mix(vec3(1.,.028,.007),vec3(.93,.016,.009),red),hot=mix(vec3(1.5,.52,.2),vec3(1.5,.3,.12),red),ink=mix(vec3(.07,.022,.012),vec3(.075,.004,.016),red);
  float in_=inside(d),done=step(q,fill)*in_,late=smoothstep(.72,1.,fill),beat=.5+.5*sin(uFxT*(red>.5?13.:7.));
  // Grundton: Papierfläche leicht getönt, gefüllter Teil satt
  float wide=smoothstep(8.,12.,H); // Arenaweite Flächen bleiben Schraffur, sonst ertrinkt das Bild in Rot
  lay(main_*.7,(in_*(.16+.06*red)+done*(.26+.16*late))*mix(1.,.4,wide));
  // Schraffur: gefüllt dicht, davor nur angedeutet; Rot bekommt Kreuzlagen
- vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float hs=engLines(w.x+.02*sin(p.y*6.),mix(.1,.42,done)+.25*fl),hx=red*engLines(w.y+.02*sin(p.x*5.),.34*done);
+ vec2 w=vec2(p.x+p.y,p.y-p.x)*.7071; float hc=w.x+.02*sin(p.y*6.),hf=fwidth(hc),bx=0.,bw=0.,hs=0.,hx=0.; if(red>.5){ hx=red*engLines(w.y+.02*sin(p.x*5.),.34*done); bx=(w.x+uFxT*.12)/(.36*k); bw=fwidth(bx); } if(in_>0.) hs=engLine(hc,hf,mix(.1,.42,done)+.25*fl);
  lay(mix(main_*1.05,hot,.08+.34*late),max(hs,hx)*in_*mix(.4,.78,done)*mix(1.,.62,wide));
  // Füllfront: heller Strich mit nachlaufenden Zinken
- float fr=(fill-q)/max(qw,1e-4)*gPx; float front=in_*step(.02,fill)*(1.-step(.995,fill));
- lay(ink,front*ln(fr+.02,.055*k+.015)*.55); lay(hot,front*ln(fr,.03*k+.008));
+ // Ab hier rechnet jeder Punkt nur, was ihn erreicht: Jenseits von Strichbreite und Kantenglättung (höchstens 1,15 Bildpunkte) ist die Deckung genau 0
+ float fr=(fill-q)/max(qw,1e-4)*gPx,px=1.2*gPx; if(fill>=.02&&fill<.995&&abs(fr)<.055*k+.035+px){ lay(ink,in_*ln(fr+.02,.055*k+.015)*.55); lay(hot,in_*ln(fr,.03*k+.008)); }
  // Rand: Tusche – Farbe – Tusche, dann feine Innenlinie mit Teilstrichen
- float b=.085*k*(1.+red*(.25+.35*beat)); lay(ink,ln(d+b*.5,b*.5+.055*k)*.82); lay(mix(main_*1.25,hot,.35+.45*beat*max(late,red)),ln(d+b*.5,b*.5));
- float e=-d; if(red>.5){ float band=step(b+.05*k,e)*step(e,b+.3*k); lay(hot*.9,band*iso((w.x+uFxT*.12)/(.36*k),.2)*(.55+.35*beat)); lay(ink,ln(e-b-.33*k,.012)*.8); }
- else { lay(hot*.85,ln(e-b-.12*k,.012)*.75); }
+ float b=.085*k*(1.+red*(.25+.35*beat)),e=-d; if(e<b+.345*k+.012+px){ lay(ink,ln(d+b*.5,b*.5+.055*k)*.82); lay(mix(main_*1.25,hot,.35+.45*beat*max(late,red)),ln(d+b*.5,b*.5));
+ if(red>.5){ float band=step(b+.05*k,e)*step(e,b+.3*k); lay(hot*.9,band*iso(bx,bw,.2)*(.55+.35*beat)); lay(ink,ln(e-b-.33*k,.012)*.8); }
+ else { lay(hot*.85,ln(e-b-.12*k,.012)*.75); } }
  // Auslösen: kurzer greller Druck, Rand springt auf
- lay(vec3(1.5,.62,.22),fl*in_*(.18+.6*max(hs,hx))*mix(1.,.5,wide)); lay(vec3(1.9,1.2,.6),fl*ln(d-.12*(1.-fl),.07*fl+.01));
+ if(fl>0.){ lay(vec3(1.5,.62,.22),fl*in_*(.18+.6*max(hs,hx))*mix(1.,.5,wide)); lay(vec3(1.9,1.2,.6),fl*ln(d-.12*(1.-fl),.07*fl+.01)); }
  L*=vSt.w; outFx(); }`;
 
 interface Flash { x: number; y: number; z: number; rot: number; shape: Shape; red: number; t: number }

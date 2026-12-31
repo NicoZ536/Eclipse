@@ -9,6 +9,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 92, date: '2026-12-31', lines: [
+    'Weniger Arbeit für die Grafik: Das Spiel rechnet je Bild rund ein Viertel weniger.',
+    'Bodenzonen, Warnflächen und Kuppeln im Kampf brauchen rund ein Drittel weniger Rechenarbeit.',
+    'Das Bild bleibt dabei, wie es war.',
+  ] },
   { nr: 91, date: '2026-12-31', lines: [
     'Die Grafik schreibt je Bild ein Drittel weniger Daten und stockt seltener bei neuen Gegnern.',
     'Kommt ihr in ein Gebiet zurück, liegen seine Gebäude und Requisiten schon auf dem Gerät bereit.',
@@ -51,10 +56,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 85, date: '2026-12-30', lines: [
     'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
     'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
-  ] },
-  { nr: 84, date: '2026-12-30', lines: [
-    'Große Gegner haben oben mehr Platz im Bild, ihr Kopf steht nicht mehr hinter der Leiste.',
-    'Im Hintergrund ist vieles für kommende Inhalte vorbereitet.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
