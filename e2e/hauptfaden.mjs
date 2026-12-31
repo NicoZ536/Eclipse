@@ -10,22 +10,12 @@
  * WebKit rundet die Uhr auf 1 ms, mit abgeschotteter Seite (COOP/COEP, sendet der Server hier) auf 0,02 ms. `faden` ist die Prozessorzeit des Hauptfadens nach dem Kernel, `nebenan` die der Übersetzer und der Müllabfuhr.
  * `--profil`: Stichprobenmesser von JavaScriptCore, Auswertung mit e2e/hauptfaden-profil.mjs. Die Zeiten sind dann nicht vergleichbar.
  */
-import http from 'node:http'; import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs'; import { extname, join, resolve } from 'node:path';
-import { chromium } from './browser.mjs'; import { webkit } from './webkit.mjs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path';
+import { chromium } from './browser.mjs'; import { webkit } from './webkit.mjs'; import { serve } from './hauptfaden/seite.mjs';
 const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; };
 const CORE = take('kern', 'webkit'), SCENES = take('szene', 'gefecht').split(','), FRAMES = +take('bilder', 900), WARM = +take('warm', 600), MUTE = take('stumm', 'zeichnen'), PROFILE = take('profil', ''), JSON_OUT = take('json', ''), builds = args.map((p) => resolve(p)); if (!builds.length) builds.push(resolve('dist'));
 const BLOCK = 15, sum = (l) => l.reduce((a, b) => a + b, 0), q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; }, f = (v, n = 2) => (v ?? 0).toFixed(n);
 
-/** vor dem Spiel: Zufall mit Startwert, Telefon vorgetäuscht, Zeichenaufrufe stumm */
-function before() {
-  let s = 7; window.__seed = (v) => { s = v; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  try { localStorage.setItem('rd-install-hide', '1'); } catch { /* gesperrt */ }
-  Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); const mm = window.matchMedia.bind(window); window.matchMedia = (m) => { const r = mm(m); if (/pointer: coarse/.test(m)) Object.defineProperty(r, 'matches', { get: () => true }); return r; };
-  const G = WebGL2RenderingContext.prototype, get = G.getParameter; G.getParameter = function (k) { return k === 37446 ? 'Apple GPU' : get.call(this, k); };
-  const none = () => {}; for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'clearBufferfv', 'clearBufferfi', 'generateMipmap']) G[k] = none;
-  const ext = G.getExtension; G.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw') for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) e[k] = none; return e; };
-  window.__silence = () => { for (const k of Object.getOwnPropertyNames(G)) if (/^(uniform|vertexAttrib|bind|bufferSubData|texSubImage|activeTexture|useProgram|enable|disable|blend|depth|stencil|color|cull|polygon|scissor|viewport|drawBuffers|invalidate|framebuffer|frontFace|pixelStorei|hint|lineWidth)/.test(k) && typeof Object.getOwnPropertyDescriptor(G, k).value === 'function') G[k] = none; };
-}
 /** Szene aufstellen und die Hauptschleife in feste Schritte zwingen (Ablauf wie in gefecht.mjs) */
 function stage(scene) {
   const app = window.__app, s = app.session, r = app.render, H = (window.__haupt = {}), film = scene === 'film', fight = scene === 'gefecht' || scene === 'boss'; let n = 0, k = 0, hash = 0, inner = 0, cur = {};
@@ -49,9 +39,6 @@ function stage(scene) {
     } return { ms, stil, teile, hash, akteure: w?.state.actors.length ?? 0, film: window.__deckNow?.()?.clock.t };
   };
 }
-
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2' };
-const serve = (root) => new Promise((ok) => { const s = http.createServer((rq, rs) => { const p = join(root, decodeURIComponent(new URL(rq.url, 'http://x').pathname)), at = p.endsWith('/') ? p + 'index.html' : p, head = { 'content-type': TYPES[extname(at)] ?? 'application/octet-stream', 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp', 'cache-control': 'no-store' }; if (!at.startsWith(root) || !existsSync(at) || !statSync(at).isFile()) { rs.writeHead(404); return rs.end(); } rs.writeHead(200, head); if (/index\.html$/.test(at)) return rs.end(readFileSync(at, 'utf8').replace(/<head>/i, `<head><script>window.__err = []; addEventListener('error', (e) => __err.push(String(e.message))); (${before})();</script>`)); createReadStream(at).pipe(rs); }); s.listen(0, '127.0.0.1', () => ok(s)); });
 
 /** Prozessorzeit (ms) der Fäden: der Hauptfaden des Seitenprozesses und alles daneben */
 const threads = (pid) => { const o = { faden: 0, nebenan: 0 }; try { for (const t of readdirSync(`/proc/${pid}/task`)) { const v = +readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0] / 1e6, name = readFileSync(`/proc/${pid}/task/${t}/comm`, 'utf8'); if (+t === pid) o.faden += v; else if (/JIT|Heap|Compiler|ThreadPool|GC/i.test(name)) o.nebenan += v; } } catch { /* beendet */ } return o; };

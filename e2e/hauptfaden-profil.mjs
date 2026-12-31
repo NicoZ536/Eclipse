@@ -1,15 +1,15 @@
 /**
  * Wertet Profile von e2e/hauptfaden.mjs --profil aus (Stichproben von JavaScriptCore).
- *   node e2e/hauptfaden-profil.mjs <datei.json> [--zeilen 40] [--in funktion] [--vergleich andere.json]
- * Je Funktion: eigene Zeit, Zeit samt Gerufenem, Anteil je Übersetzerstufe (LLInt und Baseline sind langsam, DFG mittel, FTL schnell, Host = eingebauter Aufruf). --in: nur unterhalb dieser Funktion, dazu wer sie ruft und die teuersten Zeilen.
+ *   node e2e/hauptfaden-profil.mjs <datei.json> [--zeilen 40] [--in funktion] [--vergleich andere.json] [--alles]
+ * Gezählt wird nur, was unter `frame` läuft; --alles nimmt jede Stichprobe (Laden). Je Funktion: eigene Zeit, Zeit samt Gerufenem, Anteil je Übersetzerstufe (LLInt und Baseline sind langsam, DFG mittel, FTL schnell, Host = eingebauter Aufruf). --in: nur unterhalb dieser Funktion, dazu wer sie ruft und die teuersten Zeilen.
  */
 import { readFileSync } from 'node:fs';
-const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }; const LINES = +take('zeilen', 40), INSIDE = take('in', ''), OTHER = take('vergleich', '');
+const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }; const LINES = +take('zeilen', 40), INSIDE = take('in', ''), OTHER = take('vergleich', ''), ALL = args.includes('--alles') && !!args.splice(args.indexOf('--alles'), 1);
 function read(file) {
   const p = JSON.parse(readFileSync(file, 'utf8')), own = new Map(), whole = new Map(), tier = new Map(), rows = new Map(), callers = new Map(), stages = {}; let n = 0;
   const name = (x) => (x.sourceID > 4e9 || x.category === 'Host' ? `[${x.name}]` : `${x.name || '(ohne Namen)'}`);
   for (const t of p.traces) {
-    let l = t.frames; if (!l.length || !l.some((x) => x.name === 'frame')) continue; if (INSIDE) { const i = l.findIndex((x) => x.name === INSIDE); if (i < 0) continue; const by = l[i + 1] ? name(l[i + 1]) : '-'; callers.set(by, (callers.get(by) ?? 0) + 1); l = l.slice(0, i + 1); }
+    let l = t.frames; if (!l.length || (!ALL && !l.some((x) => x.name === 'frame'))) continue; if (INSIDE) { const i = l.findIndex((x) => x.name === INSIDE); if (i < 0) continue; const by = l[i + 1] ? name(l[i + 1]) : '-'; callers.set(by, (callers.get(by) ?? 0) + 1); l = l.slice(0, i + 1); }
     n++; const top = l[0], k = name(top); own.set(k, (own.get(k) ?? 0) + 1); stages[top.category] = (stages[top.category] ?? 0) + 1; const s = tier.get(k) ?? {}; s[top.category] = (s[top.category] ?? 0) + 1; tier.set(k, s);
     const at = l.find((x) => x.sourceID < 4e9); if (at) { const r = `${at.name}:${at.line}:${at.column}${top === at ? '' : ' ' + k}`; rows.set(r, (rows.get(r) ?? 0) + 1); } for (const x of new Set(l.map(name))) whole.set(x, (whole.get(x) ?? 0) + 1);
   }

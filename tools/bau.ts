@@ -103,6 +103,26 @@ export function sectionsLate(): Plugin {
 }
 
 /**
+ * Safari (WebKit) führt die Startdatei eines Helfers ein zweites Mal aus, sobald ein nachgeladenes Teil sie einbindet: Das Teil meldet sich dann bei der falschen Kopie an, der Helfer fällt aus und die Seite rechnet alles selbst.
+ * Darum besteht die Startdatei nur aus einem Aufruf des Kerns, und die Teile binden den Kern ein. Zu sehen mit `e2e/ladezeit.mjs`, bewacht von `tests/laden.test.ts`.
+ */
+export function helperKernel(): Plugin {
+  const splits = (c: { isEntry: boolean; dynamicImports: string[] }) => c.isEntry && c.dynamicImports.length > 0;
+  return {
+    name: 'helfer-kern', apply: 'build', enforce: 'post',
+    /** Neuer Name auch bei gleichem Inhalt: Browser behalten die alte Startdatei für immer */
+    augmentChunkHash(c) { return splits(c) ? 'kern' : undefined; },
+    generateBundle(_o, bundle) {
+      for (const c of Object.values(bundle)) {
+        if (c.type !== 'chunk' || !splits(c)) continue; const own = c.fileName.split('/').pop()!, kernel = `kern_${own.replace(/\.?worker/, '')}`;
+        this.emitFile({ type: 'asset', fileName: c.fileName.replace(own, kernel), source: c.code }); c.code = `import "./${kernel}";\n`;
+        for (const q of Object.values(bundle)) if (q.type === 'chunk' && q !== c) q.code = q.code.replaceAll(`./${own}`, `./${kernel}`);
+      }
+    },
+  };
+}
+
+/**
  * Aufträge, ihre Abläufe und Ereignisse spielt der Helfer nicht, er baut nur ihre Karten. Von jeder Anmeldung (`addBeat`, `addQuest`, `addEvent`) bleibt darum allein, was der Kartenbau liest; was nur dafür da war, fällt damit von selbst weg.
  * Liest der Kartenbau einmal mehr davon, gehört es in `BUILT`. Dass die Karten gleich bleiben, prüft `tests/laden.test.ts` am gebauten Helfer.
  */

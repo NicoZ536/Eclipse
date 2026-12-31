@@ -35,7 +35,7 @@ import { filesOf, loadsOf } from '../src/app/update';
 import { MODELS } from '../src/render/figures/models';
 import { PACKS, hasFigure, packOf, type FigurePack } from '../src/render/figures/packs';
 import { MISSIONS, specOf } from './missions.rules';
-import { layers, sectionsLate, shaderPlain, soundSum, soundSums, stagesFixed, threeNeeded, withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
+import { helperKernel, layers, sectionsLate, shaderPlain, soundSum, soundSums, stagesFixed, threeNeeded, withoutRules, withoutTales, withoutTalks, workerPlain } from '../tools/bau';
 
 const KB = 1000, br = (b: Buffer) => brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9, [constants.BROTLI_PARAM_SIZE_HINT]: b.length } }).length;
 
@@ -83,7 +83,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   const bundle = async (stages: string, touch?: (id: string, code: string) => string | null) => {
     const out = new Map<string, Chunk>(), work = new Map<string, number>(), helpers = new Map<string, string>(), late = new Map<string, string>(); let html = '', css = 0;
     const edit = touch ? [{ name: 'aenderung', enforce: 'pre' as const, transform: (code: string, id: string) => { const c = touch(id, code); return c === null ? null : { code: c, map: null }; } }] : [];
-    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules(), sectionsLate()] }, plugins: [stagesFixed(stages), threeNeeded(), soundSums(), shaderPlain(), ...edit] });
+    const made = await build({ configFile: false, base: './', logLevel: 'silent', publicDir: false, build: { target: 'es2022', write: false, rolldownOptions: { output: { codeSplitting: { groups: layers } } } }, worker: { format: 'es', plugins: () => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules(), sectionsLate(), helperKernel()] }, plugins: [stagesFixed(stages), threeNeeded(), soundSums(), shaderPlain(), ...edit] });
     for (const c of (Array.isArray(made) ? made[0]! : (made as { output: unknown[] })).output as ({ type: string; fileName: string; code: string; source: string; imports: string[]; dynamicImports: string[]; modules: object })[]) {
       const f = c.fileName; if (c.type === 'chunk') out.set(f, { code: c.code, imports: c.imports, dynamic: c.dynamicImports, mods: Object.keys(c.modules) }); else if (f.endsWith('.css')) css += br(Buffer.from(c.source)); else if (f.endsWith('.js')) { late.set(f.replace('assets/', ''), String(c.source)); if (/worker/.test(f)) { const n = f.replace(/^assets\/|-[\w-]{8}\.js$/g, ''); work.set(n, br(Buffer.from(c.source))); helpers.set(n, f.replace('assets/', '')); } } else if (f === 'index.html') html = String(c.source);
     }
@@ -113,6 +113,9 @@ describe('Grenzen', { timeout: 180_000 }, () => {
     const quest = (regionId: RegionId, site: string, kind: QuestKind = 'free'): MapSpec => ({ ...spec(regionId, 5), quest: { id: site.replace('q_', ''), kind, step: 'free', stage: 1, level: 5, site } });
     for (const r of EXPEDITION_REGIONS) { expect(extra(on, spec(r, 5)), r).toBeLessThan(65); expect(extra(on, quest(r, 'q_x')), `${r}, Auftrag`).toBeLessThan(90); } expect(extra(on, spec('hub', 7)), 'Zuflucht').toBeLessThan(20); expect(extra(on, { ...spec('woods', 7), scene: 'prolog' }), 'Anfang').toBeLessThan(20); expect(extra(on, quest('woods', 'q_hunt_x', 'captain')) - extra(on, quest('woods', 'q_x')), 'Jagd').toBeLessThan(40);
     /* kein Gebiet hängt am Kern oder an einem fremden Teil */ const own = (f: string) => /^map_(\w+)-/.exec(f)?.[1]; for (const [f] of on.late) if (own(f)) expect([...reach(on, f)].map(own).filter((n) => n && n !== own(f)), f).toEqual([]); for (const n of ['charts.worker', 'props.worker']) expect([...reach(on, on.helpers.get(n)!)].filter(own), n).toEqual([]);
+  });
+  it('kein Teil bindet die Startdatei eines Helfers ein: Safari führte sie sonst ein zweites Mal aus', () => {
+    for (const b of [off, on]) for (const [name, start] of b.helpers) { for (const [f, code] of b.late) expect(code.includes(`./${start}`), `${f} bindet ${name} ein`).toBe(false); if (/charts|props/.test(name)) expect(b.late.get(start)!.length, name).toBeLessThan(100); }
   });
   it('der Requisitenhelfer bringt weder Kartenbau noch Regeln mit', () => { const code = [...reach(on, on.helpers.get('props.worker')!)].map((f) => on.late.get(f)!).join(''); expect(code).not.toContain('Teil des Kartenbaus nicht geladen'); expect(code).not.toContain('Ereignis doppelt'); });
   /** Der gebaute Helfer in einem eigenen Faden, wie im Browser: Er lädt seine Teile selbst nach. `lost`: Diese Datei fehlt. */
