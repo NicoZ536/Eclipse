@@ -1,7 +1,5 @@
 # Optimierung, Runde 3, P7: Kampfanzeige, Kartenanfang, Müllabfuhr in WebKit
 
-@OFFEN@
-
 Zweig `claude/leistung-p7`, verglichen mit dem gemeinsamen Zweig `877d7a97` (Fassung 88 mit P1 bis P6). Gemessen in WebKitGTK 2.52.6 und Chromium auf demselben Prüfrechner (vier Kerne, keine Grafikkarte). **Auf einem iPhone ist nichts gemessen.**
 
 ## Kurzfassung
@@ -41,7 +39,17 @@ Das Verhältnis WebKit zu Chromium in der Anzeige fällt im Gefecht von 2,5 auf 
 | Bilder über 8 ms | 127 (124–142) | 110 (99–121) | 113 (85–152) | 52 (24–81) | 272 (239–331) | 161 (141–161) |
 | geladen nach | 5884 (5607–6164) | 5976 (5754–5979) | 6327 (5939–6358) | 6634 (5831–6756) | 6418 (6228–7036) | 6658 (6152–7034) |
 
-Die Ladezeit liegt in der Mitte 0,1 bis 0,3 s höher, die Spannen überschneiden sich ganz. Ein Teil davon ist zu erwarten: Rund 40 bis 50 ms Arbeit sind vom ersten sichtbaren Bild hinter das Ladebild gewandert. In Chromium ist der Kartenanfang mit diesem Verfahren nicht gemessen.
+Die Ladezeit liegt in der Mitte 0,1 bis 0,3 s höher, die Spannen überschneiden sich ganz. Ein Teil davon ist zu erwarten: Rund 40 bis 50 ms Arbeit sind vom ersten sichtbaren Bild hinter das Ladebild gewandert.
+
+**Dasselbe in Chromium**, Basis gegen Endstand, je vier Läufe. Der Browser zeichnet dort ungebremst mehrere hundert Bilder je Sekunde, darum sind nur das längste Bild und die Zahl langer Bilder brauchbar:
+
+| | Zuflucht vorher | nachher | Wald vorher | nachher |
+|---|---|---|---|---|
+| längstes Bild | 44,9 (40,2–69,5) | 29,5 (27,1–64,7) | 39,0 (33,5–48,9) | 19,0 (12,6–19,3) |
+| Bilder über 8 ms | 42 (22–54) | 21 (16–24) | 17 (15–40) | 9 (6–16) |
+| geladen nach | 4084 (3733–4711) | 3979 (3820–4655) | 3889 (3787–4622) | 3776 (3649–3852) |
+
+In der Zuflucht überschneiden sich die Spannen, im Wald nicht beim längsten Bild.
 
 ## Wohin die Zeit ging
 - **Erzwungene Zwischenrechnungen** gibt es kaum noch: 0,09 je Bild (`--zugriffe`). Die 10 bis 17 Neuberechnungen je Bild aus P5 treten im Gefecht dieses Messstands nicht auf.
@@ -81,13 +89,13 @@ Die Ladezeit liegt in der Mitte 0,1 bis 0,3 s höher, die Spannen überschneiden
 ## Gleiches Bild
 - **3D-Szenen**, `bildlast.mjs`, Chromium, iPhone quer, Mittel: Zuflucht, Wald, Lauf, Gefecht, zwei Bosse, Nebelmeer, Film: 8 von 8 bildpunktgleich. In WebKit habe ich die 3D-Szenen nicht verglichen; am Zeichnen ist nichts geändert.
 - **Netze:** Bodenstücke in WebKit und Chromium Feld für Feld gleich, alle Modelldateien und jede Lidhaut bytegleich mit der alten Rechnung, 187 Figuren mit gleichem Fingerabdruck.
-- **Anzeige**, `anzeige-gleich.mjs`, derselbe Kampf, neue Fassung ohne das Warten der Karte. WebKit im Telefonformat: Gefecht und Boss gleich, sonst einzelne Kartenpunkte um höchstens 6 Stufen, weil die alte Karte Schritte unter einem Viertelpunkt ausließ. Chromium: Karte höchstens 7 Stufen. Was darüber hinaus abweicht (Tasten mit Abklingzeit, Zahlen), tut es auch zwischen zwei alten Seiten.
+- **Anzeige**, `anzeige-gleich.mjs`, derselbe Kampf, neue Fassung ohne das Warten der Karte. WebKit im Telefonformat: Gefecht, Boss und Zuflucht gleich, sonst einzelne Kartenpunkte um höchstens 6 Stufen, weil die alte Karte Schritte unter einem Viertelpunkt ausließ. Chromium: Karte höchstens 7 Stufen. Was darüber hinaus abweicht (Tasten mit Abklingzeit, Zahlen), tut es auch zwischen zwei alten Seiten.
 - **Das Warten der Karte** ist ein echter Unterschied: Ein Zeichen kann ein Bild lang (17 ms) weniger als einen halben Leinwandpunkt zurückliegen, auf dem iPhone rund ein Fünftel eines Bildschirmpunkts. Ich halte das für unsichtbar. Wer es nicht will, setzt `SMALL` in `minimap.ts` auf 0,25; damit entfällt mehr als die Hälfte des Gewinns der Anzeige.
 - **WebKitGTK:** Liest man die Leinwand der Karte zurück, liegt das Land manchmal versetzt, auch in der alten Fassung. Auf den Bildschirmaufnahmen ist nichts davon zu sehen.
 - `e2e/anzeige.mjs` (iPhone und PC, normale und große Schrift): in Ordnung. „pc-gross“ meldet gelegentlich eine zu kurz gezeigte Nachricht, auch in der Basis.
 
 ## Geprüft
-@PRUEFUNG@
+`npx tsc --noEmit` sauber. Volle Testreihe auf dem Endstand: 611 Dateien, 14.280 Tests bestanden, 8 ausgelassen (schon vorher so angelegt), keiner fehlgeschlagen. Kein bestehender Test abgeschwächt. Neu: `tests/render.gear.test.ts` (Helfer liefert dieselben Netze, Ersatz bei Ausfall), zwei Fälle zur Ankunft in `tests/app.test.ts`, einer in `tests/ui.styles.test.ts`.
 
 ## Offen
 - **Nur das iPhone kann zeigen**, was davon ankommt. Aufrufe an die Leinwand gehen dort an einen anderen Prozess, das bildet dieser Messstand nicht ab.
