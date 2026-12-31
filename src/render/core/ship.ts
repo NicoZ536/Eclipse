@@ -27,10 +27,10 @@ export function partsOf(g: THREE.BufferGeometry, known: Set<object> = new Set())
 }
 /** Eigene Felder des Stapels, die Three.js nicht nach außen gibt */ interface Batch { _matricesTexture?: THREE.Texture | null; _indirectTexture?: THREE.Texture | null; _colorsTexture?: THREE.Texture | null }
 /** Alle Teile unter `root`, zuerst was `near` für das erste Bild hält; `owners` nennt die Netze, denen sie gehören */
-function gather(root: THREE.Object3D, near: (o: THREE.Object3D) => boolean, owners: THREE.Mesh[]): Part[] {
+function gather(root: THREE.Object3D, near: (o: THREE.Object3D) => boolean, owners: THREE.Mesh[], only: (o: THREE.Object3D) => boolean): Part[] {
   const known = new Set<object>(), first: Part[] = [], rest: Part[] = [];
   root.traverse((o) => {
-    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry || !(o.layers.mask & 1) /* wird nie selbst gezeichnet, etwa ein Muster, dessen Netz im Stapel liegt */) return; const to = near(o) ? first : rest; owners.push(m); to.push(...partsOf(g, known));
+    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry || !only(o) || !(o.layers.mask & 1) /* wird nie selbst gezeichnet, etwa ein Muster, dessen Netz im Stapel liegt */) return; const to = near(o) ? first : rest; owners.push(m); to.push(...partsOf(g, known));
     for (const a of [m.instanceMatrix, m.instanceColor]) if (a && m.isInstancedMesh && !known.has(a)) { known.add(a); to.push({ kind: 'field', what: a, bytes: a.array.byteLength }); }
     if ((o as THREE.BatchedMesh).isBatchedMesh) { const b = o as unknown as Batch; for (const t of [b._matricesTexture, b._indirectTexture, b._colorsTexture]) if (t && !known.has(t)) { known.add(t); to.push({ kind: 'texture', what: t, bytes: (t.image as { data?: ArrayBufferView } | null)?.data?.byteLength ?? 0 }); } }
   });
@@ -87,12 +87,13 @@ export function recall(gl: THREE.WebGLRenderer, g: THREE.BufferGeometry, left: r
 export function take(parts: Part[], most: number): Part[] { let n = 0, sum = 0; while (n < parts.length && (!n || sum + parts[n]!.bytes <= most)) sum += parts[n++]!.bytes; return parts.splice(0, n); }
 
 /** Ging von diesem Netz schon etwas hinüber? */ const sentAny = (m: THREE.Mesh, left: ReadonlySet<object>) => Object.values(m.geometry.attributes).some((a) => !left.has(a as object));
+/** `most`: Größe einer Portion, im laufenden Spiel klein; `only`: nur diese Netze */ export interface ShipPlan { most?: number; only?: (o: THREE.Object3D) => boolean }
 /** Lädt alles unter `root` in Portionen hinauf und wartet nach jeder, bis sie angekommen ist. */
-export function* shipSteps(gl: THREE.WebGLRenderer, root: THREE.Object3D, near: (o: THREE.Object3D) => boolean = () => true): Steps {
-  const owners: THREE.Mesh[] = [], all = gather(root, near, owners), left = new Set<object>(all.map((p) => p.what)); let open = 0; yield* wakeSteps(owners.map((m) => m.geometry).filter((g) => all.some((p) => p.what === g.index || p.what === g.attributes.position)));
+export function* shipSteps(gl: THREE.WebGLRenderer, root: THREE.Object3D, near: (o: THREE.Object3D) => boolean = () => true, { most = PORTION_BYTES, only = () => true }: ShipPlan = {}): Steps {
+  const owners: THREE.Mesh[] = [], all = gather(root, near, owners, only), left = new Set<object>(all.map((p) => p.what)); let open = 0; yield* wakeSteps(owners.map((m) => m.geometry).filter((g) => all.some((p) => p.what === g.index || p.what === g.attributes.position)));
   try { while (all.length) {
-    const from = performance.now(); let now = 0; do { const some = take(all, PORTION_BYTES / 4); for (const p of some) left.delete(p.what); now += send(gl, some); } while (all.length && open + now + all[0]!.bytes < PORTION_BYTES && performance.now() - from < PORTION_MS);
-    open += now; if (open > PORTION_BYTES / 2) { yield* settled(gl); open = 0; } else if (now) yield;
+    const from = performance.now(); let now = 0; do { const some = take(all, most / 4); for (const p of some) left.delete(p.what); now += send(gl, some); } while (all.length && open + now + all[0]!.bytes < most && performance.now() - from < PORTION_MS);
+    open += now; if (open > most / 2) { yield* settled(gl); open = 0; } else if (now) yield;
   } } finally { /* auch wenn jemand abbricht: Gleich wird alles verworfen */ enrol(gl, all.length ? owners.filter((m) => sentAny(m, left)) : owners); }
   if (open) yield* settled(gl);
 }

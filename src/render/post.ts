@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { engraveUniforms } from './style/engraving';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
 import type { Theme } from './environment/theme';
+import { linked } from './core/warm';
+import type { Steps } from './figures/core/tables';
 
 /** Ein Dreieck über das ganze Bild: ohne Diagonale, an der beide Hälften Bildpunkte doppelt rechnen */
 const VERT = 'varying vec2 vUv; void main(){ vUv=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }';
@@ -95,5 +97,10 @@ export class Post {
   }
   /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }
   /** Shader mit den Parametern des Szenenziels übersetzen */ warm(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, /** nur diesen Teil der Szene */ part: THREE.Object3D = scene) { gl.setRenderTarget(this.rt); gl.compile(part, cam, part === scene ? null : scene); gl.setRenderTarget(null); }
+  /** Eigene Shader übersetzen und einmal binden, ohne zu zeichnen: nach einem Kontextverlust, sonst täte es das erste Bild */
+  *prime(gl: THREE.WebGLRenderer): Steps {
+    const { quad, scene, cam } = this, own = quad.material; try { for (const [m, to] of [[this.grit, this.grain], ...(this.bloom ? [[this.down, this.mips[0]!], [this.up, this.mips[0]!]] : []), [this.fin, null]] as [THREE.ShaderMaterial, THREE.WebGLRenderTarget | null][]) { quad.material = m; gl.setRenderTarget(to); gl.compile(scene, cam); } } finally { quad.material = own; gl.setRenderTarget(null); }
+    yield* linked(gl);
+  }
   dispose() { this.rt.dispose(); for (const m of [...this.mips, ...this.sums]) m.dispose(); this.down.dispose(); this.up.dispose(); this.fin.dispose(); this.grit.dispose(); this.grain.dispose(); this.quad.geometry.dispose(); }
 }

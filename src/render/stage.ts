@@ -115,6 +115,8 @@ export class FigureStage {
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
   /** Stufe, für die das geschah */ private folk = '';
   /** Gleich geht es in die Zuflucht */ expect() { fetchFigures([...HUB_FOLK, 'training_dummy']); }
+  /** Für die Dauer des Vorwärmens, siehe `Uploads.stand` */ prop() { return this.uploads.stand(); }
+  /** Nach einem Kontextverlust */ resend() { this.uploads.again(); }
   /** Solange nicht gezeichnet wird, wartet das Hochladen */ hold(on: boolean) { this.uploads.held = on; }
   /** Es wird gerade etwas gebaut oder wartet darauf */ get building() { return !!this.urgent || !!this.queue || this.wanted.size > 0; }
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
