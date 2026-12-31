@@ -113,7 +113,7 @@ export class Renderer implements RenderApi {
 
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
-  expect(region: RegionId) { theWorld.fetch(); if (region === 'hub') this.stage.expect(); }
+  expect(region: RegionId) { theWorld.fetch()?.wakeProps(region); this.stage.expect(region); }
   /** Umgebung und Effekte holen und die Effekte bauen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* this.effects(yield* worldSteps()); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
   *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(!!map && map.regionId !== 'hub'); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }

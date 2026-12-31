@@ -56,7 +56,7 @@ const RUN_SAVE = 15;
  * wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
 interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number; /** gescheiterte Versuche mit diesem Ticket */ tries?: number }
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
-/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500;
+/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500; /** … und darauf, dass das Ladebild ganz aufgeblendet ist */ const COVER_MS = 1000;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -113,7 +113,7 @@ export class App implements AppApi {
   // ---- Laden
   private loader = new Loader(); /** Bildschirm, von dem aus geladen wird; `screen` heißt solange `loading` */ private before: ScreenId | null = null;
   get curtain() { return this.loader.curtain; } set curtain(c: Curtain | null) { this.loader.curtain = c; }
-  private load(view: LoadView, steps: () => LoadSteps, fail: (e: unknown) => void) { this.veil(); this.loader.run(view, steps, fail); }
+  private load(view: LoadView, steps: () => LoadSteps, fail: (e: unknown) => void, early = false) { this.veil(); this.loader.run(view, steps, fail, false, early); }
   private veil() { if (!this.loader.curtain) return; this.before ??= this.screen; this.screen = 'loading'; }
   private unveil() { if (this.before) { this.screen = this.before; this.before = null; } }
   /** Es kommt anders: Was gerade lädt, gilt nicht mehr. true = es lud etwas */
@@ -179,7 +179,7 @@ export class App implements AppApi {
     if (stored) this.furnish([r], spec);
   }
   /** Während die Karte entsteht: erst die Spielwelt, von der alles abhängt, dann Dateien, die dieser Ort sicher braucht. Alle zugleich nähmen dem Kartenhelfer die Leitung weg. */
-  private *expecting(r: RegionId): LoadSteps { if (this.render.prepare) yield* this.render.prepare(); folk.fetch(); this.render.expect?.(r); }
+  private *expecting(r: RegionId): LoadSteps { folk.fetch(); this.render.expect?.(r); if (this.render.prepare) yield* this.render.prepare(); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
   private *charted(spec: MapSpec): LoadSteps { charts.want(spec); yield* waitFor(() => charts.has(spec) || charts.off, CHART_MS); yield* waitFor(() => chartReady(spec), MAKER_MS); }
   /** Solange ein Film läuft, eilt nichts: Erst steht seine eigene Bühne (beide teilen sich Probefiguren und Hauptfaden), dann baut der Helfer die Requisiten fertig. */
@@ -190,6 +190,7 @@ export class App implements AppApi {
   /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
   private *raise(s: GameSession): LoadSteps {
     if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; const world = theWorld.now; if (world && this.props.rich(r)) world.delivery.now = () => this.props.delivering(r, STOCK_MS); else { if (world) world.delivery.now = null; yield* this.props.settling(r); } if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
+    if (!this.loader.covered) yield* waitFor(() => this.loader.covered, COVER_MS); // ab hier verschwindet die bisherige Welt
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
@@ -290,7 +291,7 @@ export class App implements AppApi {
   private enterWorld(view: LoadView, make: () => GameSession, room: ClientSession | null = null, spec?: MapSpec) {
     const home = view.place === 'hub' && !view.why, kater = home && !this.closing && this.prolog ? homeFilm(this.profile, this.session, this.seen) : null, cast = kater && partyOf(this.session!), due = home ? this.closing ?? (kater && cast ? { id: kater, cast } : null) : room ? this.departDue(room.state.spec, room) : spec ? this.departDue(spec, null) : null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); // ein Aufbruch der Gruppe geht vor, auch wenn hier noch der Film läuft
     if (due) { if (room) { this.unload(); /* sein Ladebild ist schon angesagt */ this.bound = room; } return void this.prolog!.closing(due, view, spec ?? null, make); }
-    this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, !!room));
+    this.dropNext(); this.waiting = false; this.load(view, () => this.build(make, spec), (e) => this.loadFailed(e, !!room), true);
   }
   private enterRoom(s: ClientSession) { this.dropHand(); this.beyond = null; if (this.session && this.session !== s) this.settle(this.session); if (this.nextWorld === s) this.nextWorld = null; this.enterWorld({ place: s.map.regionId }, () => s, s); }
   private dropNext() { this.nextWorld?.dispose(); this.nextWorld = null; }
