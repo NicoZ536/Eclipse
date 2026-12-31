@@ -10,7 +10,7 @@ import { Late } from '../../core/late';
 
 export const PACKS = {
   /* Grundspiel: kommt, sobald der Titel steht */
-  foes: { ids: 'shadow_hunter cursed_knight mist_witch soul_eater colossus shadeling thorn_beast ruin_archer drowned tide_priest ember_fiend ash_shaman eclipse_acolyte npc_mule beat_core ward_fire ward_site', load: () => import('./models/pack_foes') },
+  foes: { ids: 'shadow_hunter cursed_knight mist_witch soul_eater colossus shadeling thorn_beast ruin_archer drowned tide_priest ember_fiend ash_shaman eclipse_acolyte npc_mule npc_lost_soul beat_core ward_fire ward_site', load: () => import('./models/pack_foes') },
   lords: { ids: 'hollow_stag drowned_oracle fallen_guardian ash_tyrant eclipse_heart mirror_image raven_hunter wall_captain high_priest chain_smith chain_master', load: () => import('./models/pack_lords') },
   /* Zuflucht */
   cats: { ids: 'npc_cat_kuschel npc_cat_gizmo', load: () => import('./models/pack_cats') },

@@ -7,6 +7,5 @@ import { maera } from './npcs_maera';
 import { reesa } from './npcs_reesa';
 import { talla } from './npcs_talla';
 import { merchant } from './npcs_merchant';
-import { lostSoul } from './npcs_soul';
 import { FREED_FOLK } from './npcs_freed';
-export const NPCS: Record<string, Builder> = { npc_brannoc: brannoc, npc_ysolde: ysolde, npc_maera: maera, npc_corvin: corvin, npc_talla: talla, npc_veyra: reesa, npc_merchant: merchant, npc_lost_soul: lostSoul, ...FREED_FOLK };
+export const NPCS: Record<string, Builder> = { npc_brannoc: brannoc, npc_ysolde: ysolde, npc_maera: maera, npc_corvin: corvin, npc_talla: talla, npc_veyra: reesa, npc_merchant: merchant, ...FREED_FOLK };
