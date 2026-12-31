@@ -1,5 +1,6 @@
 import { figureOf } from '../../data/npcs/book';
 import { classKin, weaponKin } from '../../contracts/ids';
+import { layDown, restNow, wake } from '../core/rest';
 import { releaseModel } from './core/release';
 import { dropSolid, regainSolid } from './core/solid';
 import type * as THREE from 'three';
@@ -19,7 +20,7 @@ import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
-import { RiggedFigure } from './figure';
+import { RiggedFigure, unlearn } from './figure';
 import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
 import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
@@ -70,9 +71,12 @@ const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
   /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(frameOf(id) in MODELS)) return yield* figureModelSteps('lost', look, detail); }
-  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, () => closeShape(id, look)); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
+  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); layEach(m); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, () => closeShape(id, look)); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
   if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
+/** Nach dem Bau liest fast niemand mehr die Netze: Jedes darf für sich ruhen (core/rest.ts) */
+const layEach = (m: FigureModel) => { for (const g of [m.geometry, m.far, m.solid]) layDown([g]); };
+const stored = (m: FigureModel) => [m.geometry, m.far, knownShadow(m.solid ?? m.geometry)];
 /** Bauplan samt Netzen: aus der Datei des Generators, wenn es eine gibt und sie zur Figur passt, sonst wie bisher */
 function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   const like = frameOf(id), plan = [HERO_MODELS[like], MODELS[like], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, build = () => plan(look, detail), body = bodyFile(id, look);
@@ -90,7 +94,7 @@ function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
   forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
-  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); for (const g of old) g?.dispose();
+  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); layEach(m); for (const g of old) g?.dispose();
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. `lean`: Ein losgelassenes volles Netz (core/solid.ts) darf fehlen, die Bühne baut es nach der Ankunft nach. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1, lean = false): Steps<FigureModel> {
@@ -101,16 +105,18 @@ export function* figureModelSteps(id: string, look: FigureLook | null, detail = 
     let r: IteratorResult<void | 'wait', FigureModel> | null = null; try { r = g.next(); } finally { if (!r || r.done) building.delete(k); } if (r.done) return r.value; yield r.value;
   }
 }
+/** Diese Figuren kommen gleich auf die Grafikkarte: Ruhende Netze nebenher auspacken lassen, das volle bleibt liegen */
+export function wakeModels(ids: ReadonlySet<string>): void { for (const [k, m] of cache) if (ids.has(k.slice(0, k.indexOf('|')))) wake(stored(m)); }
 /** Liefert das geteilte Modell einer Figur; `id` ist ClassId, CompanionId, EnemyId, SummonId oder NPC-ID. */
 export function figureModel(id: string, look: FigureLook | null, detail = 1, lean = false): FigureModel { return finishSteps(figureModelSteps(id, look, detail, lean)); }
 /** Gegner für später: gerechnet, aber ohne ihr volles Netz. Bewohner behalten es, vor ihnen steht man oft gleich nach der Ankunft; Zwilling und Spiegelbild teilen sich eines. */
-export function shelve(m: FigureModel): void { if (!/^(npc_|c_|cap_twins|twin_image)/.test(m.key) && !(m.key.split('|', 1)[0]! in HERO_MODELS)) dropSolid(m); }
+export function shelve(m: FigureModel): void { if (!/^(npc_|c_|cap_twins|twin_image)/.test(m.key) && !(m.key.split('|', 1)[0]! in HERO_MODELS)) dropSolid(m); if (!m.worn) restNow(stored(m)); }
 /**
  * Gegner, Bosse, Beschwörungen und Bewohner anderer Gebiete von der Grafikkarte nehmen; gerechnet bleiben sie und gehen beim nächsten Besuch zur Ladezeit wieder hinüber. Sonst sammelten sich dort nach und nach
  * die Netze aller Gebiete, dazu jeder Gefangene und Schützling, dem man je begegnet ist. Helden begrenzt ihr eigener Vorrat, Begleiter gibt es nur wenige. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
  */
 export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
-  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); shelve(m); if (!m.worn) idle.push(k); }
+  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); shelve(m); if (!m.worn) { unlearn(m); idle.push(k); } }
   for (let i = 0; i < idle.length - IDLE_MODELS; i++) cache.delete(idle[i]!);
 }
 /** Eine Modelldatei wurde ausgetauscht: Gerechnete Modelle gelten nicht mehr. Wer eines trägt, behält es, bis er neu entsteht. */

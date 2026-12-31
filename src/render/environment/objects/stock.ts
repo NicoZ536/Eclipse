@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { shadowOnly } from '../../core/shadowOnly';
-import { uploadBatch, uploadEarly } from '../../core/uploads';
+import { shareFields, uploadBatch, uploadEarly } from '../../core/uploads';
 import { worldView } from '../../core/size';
 import { addGrades, stageInfo, stagePlan, type StagePlan } from '../../geo/stages';
 import { propShadow, propTwin } from '../../props';
@@ -23,7 +23,7 @@ class Shelf {
   readonly mesh: THREE.BatchedMesh; readonly sieve: Sieve; private ids = new Map<THREE.BufferGeometry, number>(); private used = 1; /** Lagen oder Zustände geändert */ dirty = true; private free: number[] = [];
   constructor(geos: Set<THREE.BufferGeometry>, mat: THREE.Material, cast: boolean, plan: StagePlan) {
     let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
-    const m = (this.mesh = new THREE.BatchedMesh(CAP, nv, ni, mat)); m.matrixAutoUpdate = false; for (const g of geos) this.ids.set(g, m.addGeometry(g)); if (!cast) for (const [g, id] of this.ids) { const i = stageInfo(g); if (i) this.grades.set(g, addGrades(m, id, i)); }
+    const m = (this.mesh = new THREE.BatchedMesh(CAP, nv, ni, mat)); m.matrixAutoUpdate = false; for (const g of geos) this.ids.set(g, m.addGeometry(g)); shareFields(m, this.ids); if (!cast) for (const [g, id] of this.ids) { const i = stageInfo(g); if (i) this.grades.set(g, addGrades(m, id, i)); }
     // Platz 0 bleibt leer: So hat das Vorwärmen auch dann etwas zu zeichnen, wenn noch nichts im Bild steht
     this.sieve = new Sieve(m, CAP, cast); if (!cast) this.sieve.stages(worldView, plan); m.addInstance(0); m.setMatrixAt(0, NONE); this.sieve.add(0, 0); if (!cast) m.setColorAt(0, K.set(1, 0, 1, 1));
   }

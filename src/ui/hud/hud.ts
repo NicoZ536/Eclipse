@@ -53,7 +53,7 @@ export function createHud(ui: Ui): View {
   const el = h('div.hud', h('div.hud-world', world.map((p) => p.el!)), fate.el, intro.el, h('div.hud-tl', vitals.el, partner.el, rows.el, feed.el), h('div.hud-tr', minimap.el, h('div.hud-mp', menu.el, ping.el)), top, dial.el, hints.el, titles.el, watch.el, said.el, near.el, talk.el, night, fps);
 
   const f = { s: session, me: null as unknown as Actor, eye: null as unknown as Actor, kit: NO_KIT, party: [], away: [], mends: new ReviveTrack(), boss: null, veiled: false, light: '', dt: 0, now: 0, byId: new Map(), seals: [], space, cam: new Projector(), touch: false, calm: true, busy: false, stage: true } as HudFrame;
-  let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = false;
+  let slowT = SLOW, spaceT = 0, owed = STEADY, fresh = false, greeted = false, settled = 0;
   /** Akteure dieses Bildes nachschlagen; false, solange die eigene Figur noch nicht da ist. */
   const sync = () => {
     fresh = true; f.boss = null; const st = session.state, { byId } = f; f.seals.length = 0; for (const z of st.zones) if (isSeal(z)) f.seals.push(z); f.light = lightLine(st.zones);
@@ -93,7 +93,7 @@ export function createHud(ui: Ui): View {
   };
   return {
     el, update: refresh,
-    prepare() { if (settled || !sync()) return; settled = true; refresh(); survey(); minimap.slow(f); }, // der erste Umbruch und die Karte kosten am meisten
+    prepare() { if (settled > 1 || !sync()) return; if (!settled++) refresh(); else { survey(); minimap.slow(f); } }, // der erste Umbruch und die Karte kosten am meisten: verteilt auf die beiden Bilder hinter dem Ladebild
     frame(dt) {
       const late = wrote && surveyed; wrote = false; fresh = false; f.busy = ui.root.classList.contains('busy') && !ui.root.classList.contains('chatting'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.

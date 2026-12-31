@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FRAME_BYTES, enrol, partsOf, recall, send, take, type Part } from './core/ship';
+import { asleep, wake } from './core/rest';
 import { uploadEarly } from './core/uploads';
 import { IDLE_ACTOR, RiggedFigure } from './figures/figure';
 import type { Figure } from './figures';
@@ -54,10 +55,10 @@ export class Uploads {
   private piece(b: { parts: Part[] }, most: number): boolean { if (!b.parts.length) return false; const some = take(b.parts, most); uploadEarly((gl) => { send(gl, some); }); return true; }
   /** Netze, auf die jemand wartet (Nahstufen), unterwegs in Teilen */ private wanted = new Map<THREE.BufferGeometry, Part[]>();
   /** Bringt dieses Netz sofort und in Teilen hinüber, je Bild einmal zu rufen; true, sobald alles dort ist. */
-  bring(g: THREE.BufferGeometry): boolean { if (this.held) return false; let parts = this.wanted.get(g); if (!parts) this.wanted.set(g, (parts = partsOf(g))); if (this.piece({ parts }, FRAME_BYTES * 2)) return false; this.wanted.delete(g); uploadEarly((gl) => { enrol(gl, [g]); }); return true; }
+  bring(g: THREE.BufferGeometry): boolean { if (this.held) return false; if (asleep(g)) { wake([g]); return false; } let parts = this.wanted.get(g); if (!parts) this.wanted.set(g, (parts = partsOf(g))); if (this.piece({ parts }, FRAME_BYTES * 2)) return false; this.wanted.delete(g); uploadEarly((gl) => { enrol(gl, [g]); }); return true; }
   /** Das nächste Netz mit dem kommenden Bild hochladen, von einem großen nur ein Stück; false, wenn nichts aussteht. */
   next(): boolean {
-    if (this.held) return false; if (!this.big && this.list.length) { const g = this.list[0]!, parts = partsOf(g); if (parts.reduce((n, p) => n + p.bytes, 0) > FRAME_BYTES * 2) { this.list.shift(); this.big = { g, parts }; } }
+    if (this.held) return false; if (!this.big && this.list.length) { const g = this.list[0]!; if (asleep(g)) { wake(this.list.slice(0, 4)); return true; } const parts = partsOf(g); if (parts.reduce((n, p) => n + p.bytes, 0) > FRAME_BYTES * 2) { this.list.shift(); this.big = { g, parts }; } }
     if (this.big) { if (this.piece(this.big, FRAME_BYTES)) { this.carrier?.removeFromParent(); return true; } this.list.unshift(this.big.g); this.big = null; }
     const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
 }

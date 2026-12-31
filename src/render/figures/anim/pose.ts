@@ -19,7 +19,9 @@ export interface Key {
 }
 export interface Clip {
   /** phased: 0..1 Ausholen, 1..2 Schlag, 2..3 Ausklang; sonst 0..1 über die Dauer */ phased: boolean;
-  data: Float32Array; frames: number; end: number;
+  /** volles Raster, wird bei jedem Zugriff neu gefüllt; das Spiel liest nur die drei Felder danach */ readonly data: Float32Array;
+  /** Pose im ersten Rasterbild */ rest: Float32Array; /** Kanäle, die sich überhaupt ändern (meist die Hälfte) */ ways: Uint8Array; /** … und nur deren Werte je Rasterbild */ vary: Float32Array;
+  frames: number; end: number;
   /** Standarddauer in Sekunden (nicht phasierte Clips) */ dur: number; loop: boolean;
   /** bleibt in der Endpose */ hold: boolean; /** Beine stets vom Clip */ fullBody: boolean; /** Beine laufen auch im Wirkteil weiter (Sturmläufe) */ run: boolean;
   /** Überblendzeit beim Start */ blend: number;
@@ -91,12 +93,21 @@ export function bakeClip(stance: Pose, keys: Key[], o: ClipOpt = {}, paws = fals
   o.post?.({ data, frames, end, stance });
   if (o.gaze) for (let f = 0, rest = stance[C.hipR + 1]! + stance[C.spine + 1]! + stance[C.chest + 1]!; f <= frames; f++) { const b = f * C.N; data[b + C.head + 1]! -= o.gaze * (data[b + C.hipR + 1]! + data[b + C.spine + 1]! + data[b + C.chest + 1]! - rest); }
   const spin = o.strike ? data[Math.round((1.36 / 3) * frames) * C.N + C.chest + 1]! - data[Math.round((0.86 / 3) * frames) * C.N + C.chest + 1]! : 0;
-  return { phased, data, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}), ...(o.back ? { back: o.back } : {}), ...(o.swing ? { swing: o.swing } : {}), ...(o.follow ? { follow: o.follow } : {}), ...(o.sustain ? { sustain: true } : {}), ...(o.settle ? { settle: o.settle } : {}) };
+  return { phased, ...slimGrid(data, frames), get data() { return fullGrid(this); }, frames, end, dur: o.dur ?? 0.6, loop, hold, fullBody: o.fullBody ?? false, run: o.run ?? false, blend: o.blend ?? 0.1, fix: o.fix ?? false, strike: o.strike ?? false, heft: o.heft ?? 0, spin, ...(o.add ? { add: o.add } : {}), ...(o.back ? { back: o.back } : {}), ...(o.swing ? { swing: o.swing } : {}), ...(o.follow ? { follow: o.follow } : {}), ...(o.sustain ? { sustain: true } : {}), ...(o.settle ? { settle: o.settle } : {}) };
 }
+/** Ein Raster hält 44 Kanäle je Bild, viele davon stehen still: Sie liegen nur einmal da. Verglichen wird bitweise, damit jedes Bild genau dieselbe Pose ergibt. */
+function slimGrid(data: Float32Array, frames: number): Pick<Clip, 'rest' | 'ways' | 'vary'> {
+  const N = C.N, bits = new Uint32Array(data.buffer, data.byteOffset, data.length), ways: number[] = [];
+  for (let j = 0; j < N; j++) for (let i = j + N; i < bits.length; i += N) if (bits[i] !== bits[j]) { ways.push(j); break; }
+  const m = ways.length, vary = new Float32Array((frames + 1) * m); for (let f = 0; f <= frames; f++) for (let k = 0; k < m; k++) vary[f * m + k] = data[f * N + ways[k]!]!;
+  return { rest: data.slice(0, N), ways: Uint8Array.from(ways), vary };
+}
+function fullGrid(c: Clip): Float32Array { const { rest, ways, vary, frames } = c, N = C.N, m = ways.length, out = new Float32Array((frames + 1) * N); for (let f = 0; f <= frames; f++) { out.set(rest, f * N); for (let k = 0; k < m; k++) out[f * N + ways[k]!] = vary[f * m + k]!; } return out; }
 /** Pose zur Clipzeit u: kubisch zwischen den Rasterbildern, damit auch lange Ausholbewegungen bei 120 Bildern keine Knicke zeigen. */
 export function sampleClip(c: Clip, u: number, out: Pose) {
-  const n = c.frames, f = Math.min(n, Math.max(0, (u / c.end) * n)), i = Math.min(n - 1, Math.floor(f)), t = f - i, d = c.data, N = C.N, t2 = t * t, t3 = t2 * t;
-  const b = i * N, a = i > 0 ? b - N : c.loop ? (n - 1) * N : b, e = b + N, g = i < n - 1 ? e + N : c.loop ? N : e, wa = -0.5 * t3 + t2 - 0.5 * t, wb = 1.5 * t3 - 2.5 * t2 + 1, we = -1.5 * t3 + 2 * t2 + 0.5 * t, wg = 0.5 * t3 - 0.5 * t2;
-  for (let j = 0; j < N; j++) out[j] = d[a + j]! * wa + d[b + j]! * wb + d[e + j]! * we + d[g + j]! * wg;
+  const { rest, ways, vary: d } = c, n = c.frames, f = Math.min(n, Math.max(0, (u / c.end) * n)), i = Math.min(n - 1, Math.floor(f)), t = f - i, N = C.N, m = ways.length, t2 = t * t, t3 = t2 * t;
+  const b = i * m, a = i > 0 ? b - m : c.loop ? (n - 1) * m : b, e = b + m, g = i < n - 1 ? e + m : c.loop ? m : e, wa = -0.5 * t3 + t2 - 0.5 * t, wb = 1.5 * t3 - 2.5 * t2 + 1, we = -1.5 * t3 + 2 * t2 + 0.5 * t, wg = 0.5 * t3 - 0.5 * t2;
+  for (let j = 0; j < N; j++) { const v = rest[j]!; out[j] = v * wa + v * wb + v * we + v * wg; } // auch Stehendes in derselben Rechnung: Die Gewichte ergeben zusammen nicht auf das letzte Bit eins
+  for (let k = 0; k < m; k++) out[ways[k]!] = d[a + k]! * wa + d[b + k]! * wb + d[e + k]! * we + d[g + k]! * wg;
 }
 export function mixPose(a: Pose, b: Pose, t: number, out: Pose, from = 0, to: number = C.N) { for (let i = from; i < to; i++) out[i] = a[i]! + (b[i]! - a[i]!) * t; }

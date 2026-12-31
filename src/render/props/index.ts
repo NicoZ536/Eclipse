@@ -4,6 +4,8 @@ import { Geo } from '../geo/Geo';
 import { detailLod, shadowProxy, shadowTwin } from '../geo/simplify';
 import { PLANS, stagedGeometry, stagePlan } from '../geo/stages';
 import { hashString } from '../../core/rng';
+import { hold, layDown, restNow, wake, wakeSteps } from '../core/rest';
+import type { Steps } from '../figures/core/tables';
 import { Kit, PropDefs, type PropDef } from './kit';
 import { planOf } from './plans';
 import './nature';
@@ -59,3 +61,13 @@ export const propShadow = (g: THREE.BufferGeometry, coarse = 1) => derive(plain(
 export const propTwin = (g: THREE.BufferGeometry) => derive(plain(g), 't', () => shadowTwin(plain(g)));
 /** Auch die Nebenmodelle: Sichtfenster zeichnen sie einzeln, ohne Freigabe hielte Three.js sie samt Rechenfeldern für immer */
 export function clearPropCache(keep: string[] = []) { for (const [k, g] of cache) if (!keep.some((r) => k.startsWith(r + '/'))) { g.dispose(); for (const d of derived.get(g)?.values() ?? []) d.dispose(); cache.delete(k); } }
+
+/** So viel (Byte) ruht höchstens zusammen */ const TRAY = 1e6;
+const weigh = (g: THREE.BufferGeometry) => { let n = g.index?.count ?? 0; for (const k in g.attributes) n += g.attributes[k]!.count * 6; return n; };
+function* trays(list: Iterable<THREE.BufferGeometry>): Generator<THREE.BufferGeometry[]> { let l: THREE.BufferGeometry[] = [], n = 0; for (const g of list) { l.push(g); if ((n += weigh(g)) > TRAY) { yield l; l = []; n = 0; } } if (l.length) yield l; }
+const stock = (region: string, here: boolean) => [...cache].flatMap(([k, g]) => (k.startsWith(region + '/') === here ? [g] : [])), sides = (l: THREE.BufferGeometry[]) => l.flatMap((g) => [...(derived.get(g)?.values() ?? [])]);
+/** Gleich geht es in dieses Gebiet: Was es zum Zeichnen braucht, packt der Helfer schon aus */ export const wakeProps = (region: string): void => wake(sides(stock(region, true)));
+/** Vor dem Aufbau: darauf warten, und die Modelle anderer Gebiete dürfen ruhen (core/rest.ts) */
+export function* settleProps(region: string): Steps { const others = sides(stock(region, false)); hold(others, false); restNow(others); const own = sides(stock(region, true)); hold(own, true); yield* wakeSteps(own); }
+/** Nach dem Aufbau: Die Vorlagen braucht niemand mehr. Was daraus entstand, bleibt wach, solange man hier ist, denn die Sichtfenster schneiden daraus. */
+export function* restProps(region: string): Steps { const own = stock(region, true); for (const l of trays(own)) { layDown(l); restNow(l); yield; } for (const l of trays(sides(own))) { layDown(l, true); yield; } }

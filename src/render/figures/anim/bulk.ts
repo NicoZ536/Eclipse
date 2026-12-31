@@ -9,7 +9,7 @@ const known = new WeakMap<object, Bulk>();
 export function bulkOf(m: FigureModel): Bulk {
   const g = m.geometry; let o = known.get(g); if (o) return o; o = { x: 0, y: 0, z: 0, r: 0, fist: 0, tail: 0, wide: 0, ends: { R: new Float64Array(0), L: new Float64Array(0) } }; known.set(g, o);
   const P = g.getAttribute('position')?.array, J = g.getAttribute('skinIndex')?.array, w = g.getAttribute('skinIndex')?.itemSize ?? 1, rest = m.rig.pos; if (!P || !J || m.rig.kind === 'quad') return o;
-  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; { const fine: Partial<Record<'R' | 'L', Float64Array>> = {}; o.hull = (right) => (fine[right ? 'R' : 'L'] ??= endsOf(P, J, w, m, right ? B.wpnR : B.wpnL, false, ROUND_WAYS)); } o.spanR = spanOf(o.ends.R); o.spanL = spanOf(o.ends.L); if (!m.key.startsWith('film_')) { o.folk = /^(npc_|c_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key); o.body = capsulesOf(P, J, w, rest, m.opts?.skirt ?? 0, o.folk, m.key.startsWith('npc_') ? 0.75 : 0.6); }
+  o.ends = { R: endsOf(P, J, w, m, B.wpnR), L: endsOf(P, J, w, m, B.wpnL) }; o.hull = hullOf(m, P, J, w); o.spanR = spanOf(o.ends.R); o.spanL = spanOf(o.ends.L); if (!m.key.startsWith('film_')) { o.folk = /^(npc_|c_|guardian|shade\b|shade\||arcanist|soulcaller)/.test(m.key); o.body = capsulesOf(P, J, w, rest, m.opts?.skirt ?? 0, o.folk, m.key.startsWith('npc_') ? 0.75 : 0.6); }
   const ax: number[][] = [[], [], []], side: number[] = [], hand: number[] = []; let back = 0;
   for (let i = 0, n = P.length / 3; i < n; i++) { const b = J[i * w]!; if (b === B.head) for (let k = 0; k < 3; k++) ax[k]!.push(P[i * 3 + k]! - rest[b * 3 + k]!); else if (b === B.handL) hand.push(Math.hypot(P[i * 3]! - rest[b * 3]!, P[i * 3 + 1]! - rest[b * 3 + 1]!, P[i * 3 + 2]! - rest[b * 3 + 2]!)); else if (b === B.wpnR) { const z = P[i * 3 + 2]! - rest[b * 3 + 2]!; back = Math.min(back, z); if (z > 0.2) side.push(Math.max(Math.abs(P[i * 3]! - rest[b * 3]!), Math.abs(P[i * 3 + 1]! - rest[b * 3 + 1]!))); } }
   if (hand.length) { hand.sort((a, b) => a - b); o.fist = Math.max(0, hand[Math.floor(hand.length * 0.7)]! * 0.7 - (0.04 * (m.rig.body.armU + m.rig.body.armL)) / 0.56); }
@@ -29,7 +29,15 @@ function endsOf(P: ArrayLike<number>, J: ArrayLike<number>, w: number, m: Figure
 }
 export interface Hanging { bone: number; points: Float64Array }
 /** Was frei an der Figur hängt (`opts.hang`), mit den äußersten Punkten seines Netzes */
-export function hanging(m: FigureModel): Hanging[] {
+export function hanging(m: FigureModel): readonly Hanging[] { let l = hangs.get(m.geometry); if (!l) hangs.set(m.geometry, (l = hangingOf(m))); return l; }
+/** Eigene Funktion mit eigenen Punkten: Nur was in den Händen liegt, wird behalten, sonst hielte jede Figur ihr ganzes Netz fest */
+function hullOf(m: FigureModel, P: ArrayLike<number>, J: ArrayLike<number>, w: number): (right: boolean) => Float64Array {
+  const { parent } = m.rig, held = new Set<number>([B.wpnR, B.wpnL]); parent.forEach((p, i) => { if (held.has(p)) held.add(i); }); const at: number[] = []; for (let i = 0, n = P.length / 3; i < n; i++) if (held.has(J[i * w]!)) at.push(i);
+  return keptHull(m, Float32Array.from({ length: at.length * 3 }, (_, k) => P[at[(k / 3) | 0]! * 3 + (k % 3)]!), Uint8Array.from(at, (i) => J[i * w]!));
+}
+function keptHull(m: FigureModel, P: Float32Array, J: Uint8Array): (right: boolean) => Float64Array { const fine: Partial<Record<'R' | 'L', Float64Array>> = {}; return (right) => (fine[right ? 'R' : 'L'] ??= endsOf(P, J, 1, m, right ? B.wpnR : B.wpnL, false, ROUND_WAYS)); }
+/** je Netz einmal gemessen: Jede weitere Figur weckte sonst das ruhende Netz (core/rest.ts) */ const hangs = new WeakMap<object, readonly Hanging[]>();
+function hangingOf(m: FigureModel): Hanging[] {
   const P = m.geometry.getAttribute('position')?.array, J = m.geometry.getAttribute('skinIndex')?.array, w = m.geometry.getAttribute('skinIndex')?.itemSize ?? 1; if (!P || !J) return [];
   return (m.opts?.hang ?? []).flatMap((name) => { const bone = m.rig.names.indexOf(name); return bone < 0 ? [] : [{ bone, points: endsOf(P, J, w, m, bone, true) }]; });
 }

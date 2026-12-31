@@ -28,6 +28,7 @@ import { Post, thinFloat } from './post';
 import { engraveUniforms } from './style/engraving';
 import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, recallTier, rememberTier, topTier, type Phone, type QualitySettings, type Tier } from './quality';
 import { settled } from './core/fence';
+import { rest } from './core/rest';
 import { primeShip, shipSteps } from './core/ship';
 import { ProgramKeeper, linked, warmSteps, type WarmPlan } from './core/warm';
 import { SightWindows } from './sight';
@@ -65,7 +66,7 @@ export class Renderer implements RenderApi {
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.resize()).observe(canvas);
   }
   private tellLost: (lost: boolean) => void = () => {}; onLost(fn: (lost: boolean) => void) { this.tellLost = fn; }
-  seats?: RenderApi['seats']; aiming?: RenderApi['aiming'];
+  /** Ruhende Netze, für Werkzeuge */ readonly rest = rest; seats?: RenderApi['seats']; aiming?: RenderApi['aiming'];
   onStir(fn: (note: StirNote) => void) { listener.tell = fn; }
   get yaw() { return this.rig.yaw; }
   private get deps(): EnvDeps { return { scene: this.scene, q: this.q, u: this.u, tex: this.tex, lights: this.lights, mats: this.mats }; }
@@ -129,7 +130,8 @@ export class Renderer implements RenderApi {
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
-  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
+  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps { rest.hush = !!map; const nr = this.building + 1; try { yield* this.raising(map, s); } finally { if (nr === this.building) rest.hush = false; } }
+  private *raising(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam;
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
     const world = yield* this.newest(nr, worldSteps()); if (!world) return; yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
@@ -142,7 +144,7 @@ export class Renderer implements RenderApi {
       yield* this.newest(nr, meanwhile(this.arraying(cam, done), cast())); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
       if (s && !this.back?.film) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
-      yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
+      yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
       if (s && !this.back?.film) { this.warmUp(); yield; if (nr !== this.building) return; } yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
     } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }

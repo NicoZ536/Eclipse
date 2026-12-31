@@ -4,6 +4,7 @@
  * eingewechselt wird es mit derselben Überblendung wie jede andere Stufe.
  */
 import type * as THREE from 'three';
+import { layDown, wake } from '../core/rest';
 import type { FigureModel } from './model';
 import type { Steps } from './core/tables';
 
@@ -15,7 +16,7 @@ const orders = new Map<FigureModel, Order>();
 /** Meldet an, wie die Nahstufe eines Modells entsteht. Verlangt wird sie über `m.finer`. */
 export function offerClose(m: FigureModel, make: () => Steps<FigureModel>): void {
   m.finer = (now) => {
-    const o = orders.get(m), at = performance.now();
+    const o = orders.get(m), at = performance.now(); if (!m.close) wake([m.solid]); /* vertritt die Nahstufe, bis sie steht */
     if (o) { o.at = at; if (now) o.now = at; return; }
     orders.set(m, { m, make, steps: null, full: null, at, now: now ? at : -Infinity, failed: false });
   };
@@ -43,7 +44,7 @@ function fits(o: Order, full: FigureModel): boolean {
   o.steps = null;
   // Das Skelett bleibt das der Spielfassung: Nur bei denselben Knochen passt das feine Netz darauf
   if (full.rig.names.join() !== o.m.rig.names.join()) { o.failed = true; full.geometry.dispose(); console.warn('Nahstufe hat andere Knochen:', o.m.key); return false; }
-  o.full = full.geometry; tidyUp(); return true;
+  o.full = full.geometry; layDown([o.full]); tidyUp(); return true;
 }
 function finish(o: Order, g: THREE.BufferGeometry): void {
   o.full = null; o.m.close = g; tidyUp();
