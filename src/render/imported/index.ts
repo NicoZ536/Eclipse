@@ -49,8 +49,8 @@ export function* awaitClose(name: string): Steps<ImportedModel | null> {
 }
 /** Fordert alle Dateien zugleich an und meldet sich einmal, sobald alle da oder gescheitert sind. */
 export function whenImported(names: readonly string[], then: () => void): void {
-  for (const n of names) importedFile(n); // `every` hört bei der ersten fehlenden auf und holte sonst eine nach der anderen
-  const look = () => (names.every(importedSettled) ? then() : void setTimeout(look, POLL));
+  for (const n of names) { awaited.set(n, performance.now()); importedFile(n); } // `every` hört bei der ersten fehlenden auf und holte sonst eine nach der anderen
+  const look = () => { const now = performance.now(); for (const n of names) awaited.set(n, now); if (names.every(importedSettled)) then(); else setTimeout(look, POLL); };
   look();
 }
 /** Alles aus der Tabelle, für Entwicklerseiten und Werkzeuge */

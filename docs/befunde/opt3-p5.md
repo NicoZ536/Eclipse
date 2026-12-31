@@ -62,6 +62,8 @@ Der belegte Speicher ist der von Chromium samt Helfern und schwankt stark: Die S
 
 **Rechenzeit je Bild im selben Gefecht:** gleich. Zwei Vergleiche mit P4 allein: 7,09 zu 7,36 und 7,23 zu 6,76 ms.
 
+Speicher- und Zeitwerte stammen vom Stand vor dem letzten Einmischen. Danach stichprobenweise wiederholt: drei Gebiete, höchster Wert 187 MB.
+
 ## Was geändert ist
 - **Ruhende Netze** (`render/core/rest.ts`, Umsetzung in `render/rest/`): Liest rund fünf Sekunden lang niemand die Felder eines Netzes, packt ein Helfer sie verlustfrei, Figuren auf rund 35 %. Erst danach geht das Original.
   - Wer `array` liest, bekommt dieselben Zahlen; ist das Netz gerade nur gepackt da, wird es auf der Stelle ausgepackt (einige ms).
@@ -73,7 +75,7 @@ Der belegte Speicher ist der von Chromium samt Helfern und schwankt stark: Die S
 - **Modelldateien** (`imported/loader.ts`, `props/imported.ts`): Vorsorglich geholte Dateien bleiben gepackt. Beim Wiederkommen wird keine Requisitendatei mehr ausgepackt, deren Netz schon steht.
 - **Waffenumriss** (`figures/anim/bulk.ts`): Eine Funktion für am Boden liegende Waffen hielt je getragener Figur das ganze Netz fest. Sie hat jetzt eigene, kleine Felder. Der erste Versuch wirkte nur im unverkleinerten Bau, weil das Bauwerkzeug die Hilfsfunktion wieder einsetzte (35 MB Unterschied). Speicher darum immer am ausgelieferten Bau messen.
 - **Ankunft** (`Renderer.ts`, `ui/hud/hud.ts`): Das Bild des Schilds geht in einem eigenen Schritt hinüber, der erste Aufbau der Anzeige verteilt sich auf die beiden Bilder hinter dem Ladebild.
-- **Titelgröße:** 1494,8 kB bei erlaubten 1500. Die Umsetzung des Packens lädt erst nach dem Titel.
+- **Titelgröße:** 1495,1 kB bei erlaubten 1500. Die Umsetzung des Packens lädt erst nach dem Titel.
 - `src/sim`, `src/contracts`, `server`, das Stylesheet und der Grafikstil sind unverändert.
 
 ## Verworfen
@@ -98,7 +100,7 @@ Der belegte Speicher ist der von Chromium samt Helfern und schwankt stark: Die S
 
 ## Geprüft
 - **Tests:** TESTS
-- **Bild:** `bildlast.mjs gegen`. iPhone quer, mittel: Zuflucht, Wald, Lauf, Nebelmeer, Himmelskette, Unterstadt, Gefecht, Bosse in Wald, Heiligtum und Zitadelle, Film. PC, hoch: Zuflucht, Wald, Gefecht, Boss im Heiligtum. Alle bildpunktgleich.
+- **Bild:** `bildlast.mjs gegen`. iPhone quer, mittel: Zuflucht, Wald, Lauf, Nebelmeer, Himmelskette, Unterstadt, Gefecht, Bosse in Wald, Heiligtum und Zitadelle, Film. PC, hoch: Zuflucht, Wald, Gefecht, Boss im Heiligtum. Alle bildpunktgleich. Nach dem letzten Einmischen acht iPhone-Szenen noch einmal gegen den Ausgangswert: sieben gleich. Beim Boss im Wald weichen 193 Punkte am Widerrist des Hohlen Hirschs ab, das ist die dort beauftragte Änderung seines Modells aus dem Hauptzweig (`c540d253`).
 - **Oberfläche:** Zuflucht und Wald bei Dichte 3: 8 und 53 von 3 Millionen Bildpunkten anders, alle im pulsierenden Zeichen der Minikarte. Zwei alte Läufe unterscheiden sich dort ebenso (15 und 20).
 - **Kontextverlust:** im Spiel, im Laden und neu auch mit gepackten Netzen samt Figuren (43 MB gepackt) bildpunktgleich.
 - **Packen:** rund 64.000 Durchgänge mit Zufallsdaten gegen `zlib`, Byte für Byte gleich.
