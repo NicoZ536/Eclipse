@@ -11,6 +11,12 @@ import * as THREE from 'three';
 /** Entfernung, wo nichts gezeichnet wurde */ export const NOTHING = 160;
 /** Deckender Stoff, der trotzdem mischt (Brocken der Effekte), meldet sich mit diesem Schalter an. Seine Mischart muss Alpha ersetzen: One, Zero */ export const WRITES_DEPTH = { WRITES_DEPTH: '' } as const;
 
+/**
+ * Einstellungen eines Netzes, das zu einem durchscheinenden Stoff mit eigener Tiefe (Geister, Fotos) nur die Entfernung nachträgt: Dessen Alpha ist schon als Deckung vergeben, in einem Zug geht nicht beides.
+ * Gezeichnet wird es mit demselben Netz direkt nach ihm; Farbe schreibt es nie. Dazu gehört der Schalter WRITES_DEPTH.
+ */
+export const DISTANCE_ONLY = { transparent: true, depthWrite: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } satisfies THREE.MaterialParameters;
+
 /** 1/gl_FragCoord.w ist die Entfernung entlang der Blickachse. Unter 1 kommt nur, wer seine Projektion verkleinert (still.ts): Dort bleibt Alpha gewöhnliche Deckung */
 const TAIL = `\nvoid main(){ ownMain();\n#if defined(OPAQUE)||defined(ALPHA_TO_COVERAGE)||defined(WRITES_DEPTH)\n if(pc_fragColor.a>8.) pc_fragColor.a=${TAGGED}.; else if(pc_fragColor.a>.98) pc_fragColor.a=max(1.,1./gl_FragCoord.w);\n#endif\n}\n`;
 /** Hängt die Entfernung an einen Fragmentshader von Three.js; alles andere bleibt, wie es ist */

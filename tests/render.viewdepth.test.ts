@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { carriesDepth, installViewDepth, NOTHING, TAG_FROM, TAGGED, withViewDepth, WRITES_DEPTH } from '../src/render/core/viewDepth';
+import { createFigureMaterial } from '../src/render/figures/core/material';
 import { createSolids } from '../src/render/fx/solids';
 import type { FxCtx } from '../src/render/fx/types';
 import { qualityFor } from '../src/render/quality';
@@ -41,5 +42,10 @@ describe('Entfernung im Alpha', () => {
   it('Brocken decken ganz und melden ihre Entfernung selbst', () => {
     const made: THREE.ShaderMaterial[] = [], scene = { add: (o: THREE.Mesh) => { made.push(o.material as THREE.ShaderMaterial); }, remove() {} }; createSolids({ scene, q: qualityFor('medium') } as unknown as FxCtx, {} as never, { value: 0 });
     const m = made[0]!; expect(m.defines).toMatchObject(WRITES_DEPTH); expect([m.depthWrite, m.blendDst, m.blendSrcAlpha, m.blendDstAlpha]).toEqual([true, THREE.ZeroFactor, THREE.OneFactor, THREE.ZeroFactor]); for (const x of m.fragmentShader.matchAll(/fxOut\((?!vec3)[^;]*;/g)) expect(x[0]).toMatch(/,1\.,0\.\);$/);
+  });
+  it('Geister tragen ihre Entfernung nach, mit denselben Löchern wie im Bild, und schreiben dabei keine Farbe', () => {
+    const { trace, material } = createFigureMaterial(true), m = trace as THREE.MeshLambertMaterial, build = (x: THREE.Material) => { const s = { vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader, uniforms: {} as Record<string, unknown> }; x.onBeforeCompile(s as never, null as never); return s; };
+    expect(m.defines).toMatchObject(WRITES_DEPTH); expect([m.colorWrite, m.depthWrite, m.blendSrcAlpha, m.blendDstAlpha]).toEqual([false, true, THREE.OneFactor, THREE.ZeroFactor]);
+    const s = build(m), own = build(material); expect(s.vertexShader).toContain('uFigOutline * uLineW'); expect(s.fragmentShader.match(/discard/g)).toHaveLength(2); expect(s.uniforms.uDissolve).toBe(own.uniforms.uDissolve); expect(createFigureMaterial(false).trace).toBeUndefined();
   });
 });
