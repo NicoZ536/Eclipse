@@ -61,9 +61,15 @@ function watch(walk) {
     if (open) { if (!H.ms.length) H.loaded = t - born; n++; cur.rest = m - t - inner; H.ms.push(m - t); H.stil.push(e - m); H.each.push(cur); }
   };
 }
+/** Prozessorzeit (ms) der Seite: Hauptfaden und alles zusammen, auch schon beendete Helfer. Nur unter Linux. */
+function spentBy(pids) {
+  const o = { main: 0, all: 0 };
+  for (const p of pids) try { const s = readFileSync(`/proc/${p}/stat`, 'utf8'), v = s.slice(s.lastIndexOf(')') + 2).split(' '); o.all += (+v[11] + +v[12]) * 10; o.main += +readFileSync(`/proc/${p}/task/${p}/schedstat`, 'utf8').split(' ')[0] / 1e6; } catch { /* beendet */ }
+  return o;
+}
 /** Titel öffnen, aufbrechen, `sec` Sekunden nach dem Aufgehen messen; `scene` = hub, wald oder lauf */
 export async function arrive(root, scene, sec, o) {
   const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(o.title ?? 1500);
   await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const g = app.specOf; app.specOf = (a, b, s, d) => g.call(app, a, b, a === 'hub' ? s : 4711, d); (${watch})(args[1]); if (args[2]) __enableSamplingProfiler(); if (args[0]) app.enterHub(); else app.begin('woods', 'wanderer');`, scene === 'hub', scene === 'lauf', !!o.profile);
-  await until(b, `window.__haupt.ms.length`, 'Welt'); await b.wait(sec * 1000); b.result = await b.run('const { ms, stil, each, loaded } = __haupt; return { ms, stil, each, loaded, err: [...new Set(__err)] }'); return b;
+  await until(b, `window.__haupt.ms.length`, 'Welt'); const from = spentBy(b.pid); await b.wait(sec * 1000); const to = spentBy(b.pid); b.result = await b.run('const { ms, stil, each, loaded } = __haupt; return { ms, stil, each, loaded, err: [...new Set(__err)] }'); b.result.faden = to.main - from.main; b.result.nebenan = to.all - from.all - b.result.faden; return b;
 }

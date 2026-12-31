@@ -31,7 +31,14 @@ export function putTogether<T>(list: unknown, all: ArrayBuffer): T {
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
   }; return walk(list) as T;
 }
-const through = async (b: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream) => new Response(new Blob([b]).stream().pipeThrough(by)).arrayBuffer();
+const unpacked = (b: Uint8Array<ArrayBuffer>) => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+/** Packt die Felder hintereinander, jedes an seinem Platz. Sie laufen einzeln hinein: Erst alles zusammenzukopieren kostete in der Spitze rund 70 MB mehr. */
+async function packed(views: readonly [View, number][], bytes: number): Promise<Uint8Array<ArrayBuffer>> {
+  const by = new CompressionStream('deflate-raw'), out = new Response(by.readable).arrayBuffer(), to = by.writable.getWriter(); out.catch(() => {}); /* der Fehler kommt schon beim Schreiben */ let at = 0;
+  const gap = async (end: number) => { if (end > at) await to.write(new Uint8Array(end - at)); at = end; };
+  for (const [v, start] of views) { await gap(start); if (v.byteLength) await to.write(new Uint8Array(v.buffer as ArrayBuffer, v.byteOffset, v.byteLength)); at += v.byteLength; }
+  await gap(bytes); await to.close(); return new Uint8Array(await out);
+}
 const asked = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 /** So lange (ms) darf die Datenbank schweigen: In Safari antwortet sie manchmal nie, etwa nach dem Aufwachen. Dann wird gebaut. */ const PATIENCE = 2500;
 const soon = <T>(p: Promise<T>): Promise<T> => { let late: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<never>((_, no) => { late = setTimeout(() => no(new Error('Vorrat: keine Antwort')), PATIENCE); })]).finally(() => clearTimeout(late)); };
@@ -50,7 +57,7 @@ export class PropStore {
   async read(area: string): Promise<Map<string, Stored>> {
     const out = new Map<string, Stored>();
     try {
-      const crates = await soon(asked(this.db.transaction(STORE).objectStore(STORE).getAll(this.shelfOf(area)))) as Crate[], full = await soon(Promise.all(crates.map((c) => through(c.data, new DecompressionStream('deflate-raw')))));
+      const crates = await soon(asked(this.db.transaction(STORE).objectStore(STORE).getAll(this.shelfOf(area)))) as Crate[], full = await soon(Promise.all(crates.map((c) => unpacked(c.data))));
       crates.forEach((c, i) => { if (full[i]!.byteLength !== c.bytes) throw new Error('Vorrat: unvollständig'); for (const p of c.list as PackedProp[]) out.set(p.key, { ...(p.keeps === undefined ? {} : { keeps: p.keeps }), get: () => putTogether<PackedProp>(p, full[i]!) }); });
     } catch { out.clear(); } return out;
   }
@@ -62,7 +69,7 @@ export class PropStore {
     const over = had + fresh.length > MOST, props = over ? all : fresh;
     const crates: Crate[] = []; for (let i = 0; i < props.length; ) {
       const some: PackedProp[] = []; let size = 0; while (i < props.length && size < CRATE) { const p = props[i++]!; some.push(p); size += takeApart(p).bytes; }
-      const { list, bytes, views } = takeApart(some), flat = new Uint8Array(bytes); for (const [v, at] of views) flat.set(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), at); crates.push({ list, bytes, count: some.length, data: new Uint8Array(await through(flat, new CompressionStream('deflate-raw'))) });
+      const { list, bytes, views } = takeApart(some); crates.push({ list, bytes, count: some.length, data: await packed(views, bytes) });
     }
     if (!(await roomFor(crates.reduce((n, c) => n + c.data.byteLength, 0)))) throw new Error('Vorrat: zu wenig Platz');
     const t = this.db.transaction(STORE, 'readwrite'), s = t.objectStore(STORE), done = ended(t); done.catch(() => {}); /* auch wenn schon vorher etwas wirft */ const now = Date.now(); if (over) s.delete(this.shelfOf(area)); crates.forEach((c, i) => s.put(c, [this.stand, area, now + i / 1000]));
