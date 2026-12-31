@@ -2,6 +2,7 @@
  * Vier Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
  */
 import * as THREE from 'three';
+import { trimState } from './stateTrim';
 import { packUniforms } from './uniformPack';
 
 /**
@@ -9,7 +10,11 @@ import { packUniforms } from './uniformPack';
  * RemoteGraphicsContextGLProxyCocoa.mm), und er mischt in jedem Bild den ganzen Bildschirm mit der leeren Seite dahinter. Unser Schlussbild deckt überall. Beim Löschen und Zeichnen kostet das nichts: ANGLE
  * nimmt nur den Alphakanal vom Schreiben aus. Gezeichnet wird ins Bildziel der Nachbearbeitung, darum ohne eigene Tiefe und Glättung.
  */
-export const solidContext = (canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined => (canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null) ?? undefined;
+export function solidContext(canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined {
+  const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null; if (!ctx) return undefined;
+  if (!lean.has(ctx)) { lean.add(ctx); trimState(ctx); packUniforms(ctx); } return ctx;
+}
+/** Kontexte, die nur noch Geändertes an die Grafik geben */ const lean = new WeakSet<object>();
 
 /** `WEBGL_provoking_vertex`, fehlt in den Typen von TypeScript */ interface Provoking { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void }
 
@@ -59,6 +64,5 @@ export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
   // `flat` nimmt in WebGL den letzten Eckpunkt, Metal kennt nur den ersten: ANGLE schriebe für jeden Effekt eigene Indexlisten, je Bild in einem Rechendurchgang. Unsere `flat`-Werte gelten je Exemplar und sind an allen Ecken gleich.
   const flat = ctx.getExtension('WEBGL_provoking_vertex') as Provoking | null; flat?.provokingVertexWEBGL(flat.FIRST_VERTEX_CONVENTION_WEBGL);
-  if (!done.has(ctx) && typeof ctx.blitFramebuffer === 'function') { done.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); packUniforms(ctx); }
-  ctx.getExtension('WEBGL_multi_draw'); // Three.js holt sie sich früher, als es zeichnet: Auch ihre Aufrufe müssen die Festwerte mitnehmen
+  if (!done.has(ctx) && typeof ctx.blitFramebuffer === 'function') { done.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); }
 }

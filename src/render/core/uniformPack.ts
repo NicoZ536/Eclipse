@@ -5,6 +5,8 @@
  * Es geschieht allein an der Grenze zu WebGL, Three.js merkt nichts davon: Beim Verbinden werden die Vereinbarungen im Text durch Namen für Plätze der Liste ersetzt, danach meldet der Kontext dieselben
  * Festwerte wie sonst. Die Zahlen sind bitgleich, gerechnet wird dasselbe. Kein gemeinsamer Puffer (UBO): Fast jedes Netz bringt eigene Werte mit, der eine Aufruf bliebe also auch mit ihm.
  */
+import { DRAWS, withMultiDraw } from './stateTrim';
+
 type Program = WebGLProgram;
 /** Zeilen (vec4), Spalten je Zeile und GL-Kennung */ interface Kind { rows: number; cols: number; gl: number }
 const KINDS: Record<string, Kind> = { float: { rows: 1, cols: 1, gl: 0x1406 }, bool: { rows: 1, cols: 1, gl: 0x8b56 }, vec2: { rows: 1, cols: 2, gl: 0x8b50 }, vec3: { rows: 1, cols: 3, gl: 0x8b51 }, vec4: { rows: 1, cols: 4, gl: 0x8b52 }, mat3: { rows: 3, cols: 3, gl: 0x8b5b }, mat4: { rows: 4, cols: 4, gl: 0x8b5c } };
@@ -30,9 +32,34 @@ function usage(text: string, { name, list, type }: Found): number {
 
 const place = (type: string, at: number): string => { const row = at >> 2, k = KINDS[type]!; if (k.rows > 1) return `${type}(${Array.from({ length: k.rows }, (_, i) => `uPack[${row + i}]${k.cols === 3 ? '.xyz' : ''}`).join(',')})`; const x = `uPack[${row}]${k.cols === 4 ? '' : '.' + 'xyzw'.slice(at & 3, (at & 3) + k.cols)}`; return type === 'bool' ? `(${x}!=0.)` : x; };
 
+/** Bedingung einer Weiche ausrechnen; `undefined`, wenn sie an etwas hängt, das erst der Übersetzer weiß */
+function decide(line: string, defs: Map<string, string>): boolean | undefined {
+  let open = false; const words = line.replace(/\/\/.*|\/\*.*?\*\//g, '').replace(/\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g, (_, a: string, b: string) => { const n = a ?? b; if (/^(GL_|__)/.test(n)) open = true; return defs.has(n) ? '1' : '0'; }).match(/\d+(?:\.\d+)?|\w+|&&|\|\||[=!<>]=|\S/g) ?? []; let i = 0;
+  const atom = (): number => {
+    const w = words[i++] ?? ''; if (w === '!') return atom() ? 0 : 1; if (w === '-') return -atom(); if (w === '(') { const v = or(); if (words[i++] !== ')') open = true; return v; }
+    let v = w; for (let k = 0; k < 8 && defs.has(v); k++) v = defs.get(v)!; if (/^(GL_|__)/.test(v)) open = true; const n = Number(v); if (/^\d/.test(v) && !Number.isNaN(n)) return n; if (!/^[A-Za-z_]\w*$/.test(v)) open = true; return 0;
+  }, level = (next: () => number, ops: Record<string, (a: number, b: number) => boolean>) => () => { let v = next(); for (let f = ops[words[i]!]; f; f = ops[words[i]!]) { i++; v = +f(v, next()); } return v; };
+  const rank = level(atom, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b }), same = level(rank, { '==': (a, b) => a === b, '!=': (a, b) => a !== b }), and = level(same, { '&&': (a, b) => !!(a && b) }), or: () => number = level(and, { '||': (a, b) => !!(a || b) });
+  const v = or(); return open || i < words.length ? undefined : !!v;
+}
+/** Nur was wirklich übersetzt wird. Weichen, die sich hier nicht entscheiden lassen, bleiben mit allen Zweigen stehen: Zu viel zu behalten schadet nicht */
+export function liveText(text: string): string {
+  const defs = new Map<string, string>(), stack: { was: boolean; taken: boolean }[] = []; let on = true, out = '', at = 0;
+  for (const m of text.matchAll(/^[ \t]*#[ \t]*(ifdef|ifndef|if|elif|else|endif|define|undef)\b(.*)$/gm)) {
+    if (on) out += text.slice(at, m.index); at = m.index + m[0].length; const k = m[1]!, rest = m[2]!.trim(), top = stack[stack.length - 1];
+    if (k === 'define') { if (on) { const d = /^(\w+)(\(?)\s*(.*)$/.exec(rest); if (d) defs.set(d[1]!, d[2] ? '(' : d[3]!.trim()); out += m[0]; } }
+    else if (k === 'undef') { if (on) defs.delete(rest); }
+    else if (k === 'endif') { on = stack.pop()?.was ?? true; }
+    else if (k === 'else' || k === 'elif') { if (!top) continue; const v = k === 'else' ? true : decide(rest, defs); on = top.was && !top.taken && v !== false; if (v === true) top.taken = true; }
+    else { const v = k === 'if' ? decide(rest, defs) : decide(`${k === 'ifdef' ? '' : '!'}defined(${/\w+/.exec(rest)?.[0]})`, defs); stack.push({ was: on, taken: v === true }); on = on && v !== false; }
+  } return on ? out + text.slice(at) : out;
+}
+/** Zwei Bausteine von Three.js nennen einen Eingang ihrer Funktion wie den Festwert */ const TWICE = ['viewMatrix', 'ambientLightColor'];
+const unshadow = (text: string) => TWICE.reduce((t, n) => t.replace(new RegExp(`\\(([^()]*\\bin\\s+\\w+\\s+)${n}\\s*\\)\\s*\\{[^{}]*\\}`, 'g'), (f) => f.replace(new RegExp(`\\b${n}\\b`, 'g'), n + 'In')), text);
+
 /** Plan für beide Texte; null, wenn es nichts zu sammeln gibt */
-export function planPack(vertex: string, fragment: string): Layout | null {
-  const texts = [vertex, fragment], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
+export function planPack(vs: string, fs: string): Layout | null {
+  const texts = [vs, fs].map((t) => liveText(unshadow(t))), [vertex, fragment] = texts as [string, string], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
   for (const text of texts) {
     for (const m of text.matchAll(STRUCT)) { const l: { type: string; name: string }[] = []; let ok = true; for (const line of m[2]!.replace(/\/\/.*/g, '').split(';')) { const q = /^\s*(\w+)\s+(\w+)\s*$/.exec(line); if (q && KINDS[q[1]!]) l.push({ type: q[1]!, name: q[2]! }); else if (line.trim()) ok = false; } if (ok) structs.set(m[1]!, l); }
     for (const m of text.matchAll(DECLARED)) {
@@ -42,7 +69,7 @@ export function planPack(vertex: string, fragment: string): Layout | null {
   }
   const groups: Field[][] = [[], [], []], keep: Found[] = [];
   for (const f of found.values()) {
-    if (out.has(f.name)) continue; const a = usage(vertex, f), b = usage(fragment, f); if (a < 0 || b < 0) continue; keep.push(f); if (!a && !b) continue;
+    if (out.has(f.name)) continue; const a = usage(vertex, f), b = usage(fragment, f); if (a < 0 || b < 0 || !(a || b)) continue; keep.push(f);
     const add = (name: string, type: string, size: number) => groups[OWN.has(name) ? 0 : SHARED.test(name) ? 2 : 1]!.push({ name, type, size, at: 0 }), struct = structs.get(f.type);
     if (struct) for (let i = 0; i < f.size; i++) for (const q of struct) add(`${f.name}[${i}].${q.name}`, q.type, 0); else add(f.list ? `${f.name}[0]` : f.name, f.type, f.size);
   }
@@ -58,11 +85,11 @@ export function planPack(vertex: string, fragment: string): Layout | null {
       const l = names(list); if (!l || remark(text, i) || !l.some((q) => packed.has(q.name))) return all; let s = ''; const rest = l.filter((q) => !packed.has(q.name));
       if (rest.length) s += `uniform ${/^uniform\s+(highp|mediump|lowp)/.exec(all)?.[1] ?? ''} ${type} ${rest.map((q) => q.name + (q.list ? `[${q.size}]` : '')).join(',')};`; for (const q of l) if (packed.has(q.name) && !q.list && at.has(q.name)) s += `\n#define ${q.name} ${place(type, at.get(q.name)!)}`; return s + '\n';
     });
-    for (const f of keep) if (f.list) { const struct = structs.get(f.type); t = t.replace(new RegExp(`\\b${f.name}\\s*\\[\\s*(\\w+)\\s*\\]`, 'g'), (_, i: string) => struct ? `${f.type}(${struct.map((q) => place(q.type, at.get(`${f.name}[${i}].${q.name}`)!)).join(',')})` : f.type === 'vec4' ? `uPack[${at.get(`${f.name}[0]`)! >> 2}+${i}]` : place(f.type, at.get(`${f.name}[0]`)! + +i * 16)); }
+    for (const f of keep) if (f.list) { const struct = structs.get(f.type); t = t.replace(new RegExp(`\\b${f.name}\\s*\\[\\s*(\\w+)\\s*\\]`, 'g'), (all, i: string) => !+i && i !== '0' && f.type !== 'vec4' ? all : struct ? `${f.type}(${struct.map((q) => place(q.type, at.get(`${f.name}[${i}].${q.name}`)!)).join(',')})` : f.type === 'vec4' ? `uPack[${at.get(`${f.name}[0]`)! >> 2}+${i}]` : place(f.type, at.get(`${f.name}[0]`)! + +i * 16)); }
     // hinter die Kopfzeilen, die vor allem anderen stehen müssen
     let head = 0; for (const m of t.matchAll(/^[ \t]*#[ \t]*(?:version|extension)\b.*$/gm)) head = m.index + m[0].length; return `${t.slice(0, head)}\nuniform highp vec4 uPack[${rows}];\n${t.slice(head)}`;
   };
-  return { fields, rows, starts, vertex: rewrite(vertex), fragment: rewrite(fragment) };
+  return { fields, rows, starts, vertex: rewrite(unshadow(vs)), fragment: rewrite(unshadow(fs)) };
 }
 
 /** Werte eines Programms; `from` bis `to` (Zahlen) sind noch nicht oben */
@@ -81,12 +108,12 @@ const touch = (p: Pack, from: number, to: number) => { if (from < p.from) p.from
 type Any = (...a: never[]) => unknown;
 /** Einmal je Kontext, bevor das erste Programm entsteht */
 export function packUniforms(ctx: WebGL2RenderingContext) {
-  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null;
+  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null; (ctx.canvas as Partial<HTMLCanvasElement>).addEventListener?.('webglcontextrestored', () => { program = now = null; });
   const { shaderSource, compileShader, attachShader, linkProgram, useProgram, getProgramParameter, getActiveUniform, getUniformLocation, uniform4fv } = ctx;
   // Erst beim Verbinden stehen beide Texte fest, so lange warten sie
   ctx.shaderSource = (s, src) => { text.set(s, src); }; ctx.compileShader = () => {}; ctx.attachShader = (p, s) => { const l = parts.get(p); if (l) l.push(s); else parts.set(p, [s]); attachShader.call(ctx, p, s); };
   ctx.linkProgram = (p) => {
-    const l = parts.get(p) ?? [], [a, b] = ctx.isContextLost() || l.length !== 2 ? [] : ctx.getShaderParameter(l[0]!, ctx.SHADER_TYPE) === ctx.VERTEX_SHADER ? l : [l[1], l[0]], plan = a && b ? planPack(text.get(a) ?? '', text.get(b) ?? '') : null;
+    const l = parts.get(p) ?? [], [a, b] = l.length !== 2 ? [] : /\bgl_Position\b/.test(text.get(l[0]!) ?? '') ? l : [l[1], l[0]], plan = a && b ? planPack(text.get(a) ?? '', text.get(b) ?? '') : null;
     if (plan) { packs.set(p, new Pack(plan)); text.set(a!, plan.vertex); text.set(b!, plan.fragment); } for (const s of l) { const src = text.get(s); if (src === undefined) continue; text.delete(s); shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p);
   };
   /** eigene Festwerte des Programms (Texturen, ganze Zahlen, Listen), ohne die Sammelliste */
@@ -109,6 +136,5 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
 
   // Zeichnen: vorher das Gesammelte hinüber
   const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = <T extends object>(o: T, k: keyof T) => { const f = o[k] as unknown as Any | undefined; if (typeof f === 'function') o[k] = ((...a: never[]) => { flush(); return f.apply(o, a); }) as never; };
-  for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const) before(ctx, k);
-  const seen = new WeakSet<object>(), getExtension = ctx.getExtension; ctx.getExtension = ((name: string) => { const e = (getExtension as Any).call(ctx, name as never) as object | null; if (e && name === 'WEBGL_multi_draw' && !seen.has(e)) { seen.add(e); for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) before(e as Record<string, unknown>, k); } return e; }) as never;
+  for (const k of DRAWS) before(ctx, k); withMultiDraw(ctx, (e, k) => before(e as Record<string, unknown>, k));
 }

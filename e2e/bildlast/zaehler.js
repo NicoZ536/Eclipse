@@ -10,7 +10,7 @@
   const live = { puffer: new Map(), texturen: new Map(), ziele: new Map() }, bound = { b: {}, t: {}, unit: 0, r: null, draw: null, read: null, vao: null }, fbo = new Map(), prog = new Map(), text = new WeakMap(), parts = new WeakMap();
   const st = { blend: false, scissor: false, depthMask: true, color: true, stencilMask: 0xffffffff, view: [0, 0, 0, 0], box: [0, 0, 0, 0], prog: null };
   let on = false, mute = false, cur = null, ctx = null, now = null; const frames = [];
-  const fresh = () => ({ pass: [], up: new Map(), n: {}, ask: {}, calls: {}, vals: {}, order: 0, used: new Set(), progs: new Map() }), add = (o, k, v = 1) => { o[k] = (o[k] ?? 0) + v; };
+  const fresh = () => ({ pass: [], up: new Map(), n: {}, ask: {}, calls: {}, vals: {}, seq: [], order: 0, used: new Set(), progs: new Map() }), add = (o, k, v = 1) => { o[k] = (o[k] ?? 0) + v; };
   const sizeOf = (d) => (typeof d === 'number' ? d : d?.byteLength ?? 0), face = (t) => (t >= 0x8515 && t <= 0x851a ? 0x8513 : t);
   const upload = (what, thing, bytes, src, /** Teilstück ohne 4-Byte-Raster: ANGLE wartet auf Apple-Chips, bis die Grafikeinheit den Puffer nicht mehr braucht (BufferMtl::setSubDataImpl) */ waits = false) => { if (!on || !bytes) return; const key = src?.buffer ?? src ?? thing, e = now.up.get(key) ?? { what, n: 0, bytes: 0, total: (thing && (live.puffer.get(thing) ?? live.texturen.get(thing)?.bytes)) || 0, late: 0, waits: 0 }; e.n++; if (waits) { e.waits++; add(now.n, 'wartet'); } e.bytes += bytes; now.up.set(key, e); if (cur && (cur.draws || cur.clears)) { /* Bei Puffern weicht ANGLE auf einen neuen aus, der Durchgang läuft weiter. Ihn beendet ein Warten oder eine Textur, die in diesem Bild schon benutzt wurde */ if (waits || (what === 'Textur' && now.used.has(thing))) cur.broken++; e.late++; } };
   const target = (f) => { if (f) return fbo.get(f); const c = ctx.canvas; return { color: { w: c.width, h: c.height, f: 0x8058, s: 1 }, bufs: 1, canvas: true }; };
@@ -40,7 +40,7 @@
   wrap('depthMask', (v) => { st.depthMask = v; if (on) add(now.n, 'zustandswechsel'); }); wrap('colorMask', (r) => { st.color = r; if (on) add(now.n, 'zustandswechsel'); }); wrap('scissor', (...a) => { st.box = a; }); for (const k of ['blendFunc', 'blendFuncSeparate', 'blendEquation', 'blendEquationSeparate', 'depthFunc', 'cullFace', 'frontFace', 'stencilFunc', 'stencilOp', 'stencilMask', 'polygonOffset']) wrap(k, () => { if (on) add(now.n, 'zustandswechsel'); });
   // Festwerte nach Namen, und wie viele davon ihr Programm schon hatte
   const place = new WeakMap(), held = new WeakMap();
-  for (const k in raw) if (/^uniform(\d|Matrix)/.test(k)) wrap(k, (l, ...v) => { const x = v.at(-1), list = x?.length !== undefined ? x : v, was = l && held.get(l), same = !!was && was.length === list.length && was.every((q, i) => q === list[i]); if (l && !same) held.set(l, Array.from(list)); if (on) { add(now.n, 'werte'); const n = place.get(l) ?? '?'; add(now.vals, n); if (same) { add(now.n, 'werteGleich'); add(now.vals, n + ' (gleich)'); } } });
+  for (const k in raw) if (/^uniform(\d|Matrix)/.test(k)) wrap(k, (l, ...v) => { const x = v.find((q) => q?.length !== undefined), [from, len] = x === v[0] && v.length > 1 ? v.slice(1) : [], list = !x ? v : from === undefined ? x : x.slice(from, from + (len || x.length)), was = l && held.get(l), same = !!was && was.length === list.length && was.every((q, i) => q === list[i]); if (l && !same) held.set(l, Array.from(list)); if (on) { add(now.n, 'werte'); const n = place.get(l) ?? '?'; add(now.vals, n); if (same) { add(now.n, 'werteGleich'); add(now.vals, n + ' (gleich)'); } } });
   for (const k of ['getError', 'getParameter', 'readPixels', 'checkFramebufferStatus', 'getProgramParameter', 'getShaderParameter', 'getProgramInfoLog', 'getUniformLocation', 'getActiveUniform', 'getBufferSubData', 'clientWaitSync', 'finish', 'compileShader', 'linkProgram', 'generateMipmap']) wrap(k, () => { if (on) add(now.ask, k); });
   { const f = P.getUniformLocation; P.getUniformLocation = function (p, name) { const l = f.call(this, p, name); if (l) place.set(l, name); return l; }; }
   // Buchhaltung und Hochladen
@@ -59,7 +59,8 @@
   wrap('linkProgram', null, (_r, [p]) => { const l = (parts.get(p) ?? []).map((s) => text.get(s) ?? ''), fs = l.find((s) => isFrag(plain(s).replace(/#define.*/g, ''))) ?? l[1] ?? '', vs = l.find((s) => s !== fs) ?? ''; prog.set(p, { discard: cuts(fs), vs, fs, name: fs.match(/#define SHADER_NAME (.+)/)?.[1] ?? '' }); });
 
   // Zuletzt: jeder Aufruf an die Grafik überhaupt. In Safari geht jeder einzelne an einen anderen Prozess
-  for (const k of Object.keys(raw)) { const f = P[k]; P[k] = function (...a) { if (on) add(now.calls, k); return f.apply(this, a); }; }
+  for (const k of Object.keys(raw)) { const f = P[k]; P[k] = function (...a) { if (on) { add(now.calls, k); now.seq.push([k, a]); } return f.apply(this, a); }; }
+  const ids = new Map(), tell = (x) => { if (x === null || typeof x !== 'object') return String(x); if (x.length !== undefined) return `[${x.length}]`; const c = x.constructor.name.replace('WebGL', ''); if (!ids.has(x)) ids.set(x, ids.size); return `${c}#${ids.get(x)}`; };
 
   const sum = (m) => [...m.values()].reduce((a, v) => a + (typeof v === 'number' ? v : v.bytes), 0);
   /** Laden und Speichern eines Durchgangs in Bytes, wie es ein kachelnder Chip ausführt: Ungelöschtes wird geladen, nicht Verworfenes gespeichert */
@@ -70,7 +71,7 @@
 
   window.__last = {
     get muted() { return mute; }, /** Zeichnen auslassen, aber mitzählen */ mute(v) { mute = v; },
-    start() { frames.length = 0; on = true; now = fresh(); cur = null; }, frame() { if (!on) return; frames.push(now); now = fresh(); cur = null; }, stop() { on = false; },
+    /** Aufrufe des letzten Bildes der Reihe nach */ ablauf() { return (frames.at(-1)?.seq ?? []).map(([k, a]) => `${k}(${a.map(tell).join(', ')})`).join('\n'); }, start() { frames.length = 0; on = true; now = fresh(); cur = null; }, frame() { if (!on) return; if (frames.length) frames.at(-1).seq = []; frames.push(now); now = fresh(); cur = null; }, stop() { on = false; },
     /** Mittel je Bild, Durchgänge des letzten Bildes */
     report(roots = [], source = false, /** gl.info.programs von Three.js, nur für die Namen */ list = [], /** Reihenfolge der Aufrufe mitschreiben: o deckend, d mit discard, b durchscheinend, Programm, Dreiecke */ folge = false) {
       const n = Math.max(1, frames.length), mean = (pick) => { const o = {}; for (const f of frames) for (const [k, v] of Object.entries(pick(f))) add(o, k, v / n); for (const k in o) o[k] = +o[k].toFixed(2); return o; }, known = names(roots), up = new Map();
