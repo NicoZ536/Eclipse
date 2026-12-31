@@ -1,7 +1,5 @@
 # Optimierung, Runde 4, P9: Bildtakt und Schärfe auf dem iPhone
 
-@OFFEN@ Abschlussprüfung läuft noch.
-
 Grundlage: `iphone-messung-1.md` (iPhone 15 Pro, Safari). Alles hier ist gerechnet oder aus diesen Rohdaten nachgespielt. **Auf einem echten iPhone ist nichts geprüft.**
 
 ## Kurzfassung
@@ -79,7 +77,7 @@ Besser wird die Bewegung: Ohne Raster folgte die Schrittweite jedem verfrühten 
 Bei genau 20 ms war es schon vorher gut, weil der alte Code dort zufällig passende 50 Hz annahm.
 
 ## 4. Die 1728 Fälle
-`TAKT=1`: vorher und jetzt 0 langsame Fälle. Mit der einen eingebauten Zufallsfolge weichen einzelne Fälle in beide Richtungen ab, im Kampf bis 44 → 36 Bilder (120 Hz, volle Unruhe). Ob das Streuung ist, klärt derselbe Vergleich über acht Zufallsfolgen (576 Fälle mit Unruhe):
+`TAKT=1`: vorher und jetzt 0 langsame Fälle. Mit der einen eingebauten Zufallsfolge weichen einzelne Fälle ab: Bilder in Ruhe 12 höher, keiner tiefer; danach 22 höher, 6 tiefer; im Kampf 10 tiefer, keiner höher (Mittel 38,56 → 38,54, größte Abweichung 44 → 36 bei 120 Hz und voller Unruhe). Ob das Streuung ist, klärt derselbe Vergleich über acht Zufallsfolgen (576 Fälle mit Unruhe):
 
 | Mittel | vorher | jetzt | Fälle schlechter | besser |
 |---|---|---|---|---|
@@ -92,7 +90,9 @@ Bei genau 20 ms war es schon vorher gut, weil der alte Code dort zufällig passe
 „Schlechter“ heißt: mehr als 1 Bild in Ruhe, 1,5 Bilder im Kampf oder danach, 3 s oder 0,03 Schärfe. Dieselbe Rechnung mit den Einstellungen eines Telefons, nur für die Takterkennung: ebenfalls kein Fall schlechter, 5 besser.
 
 ## Geprüft
-@OFFEN@
+- `npx tsc --noEmit` und `npm run build`: ohne Fehler.
+- Volle Testreihe: 611 Dateien und 14.298 Tests bestanden, 1 Datei und 8 Tests übersprungen (nicht von diesem Paket). Kein bestehender Test und keine Größengrenze wurde geändert.
+- Prüfbrowser ohne Grafikkarte, Karte Wald: Das Spiel startet und zeichnet. Die einzige Fehlermeldung ist der fehlende Spielserver. Über die Bildrate am iPhone sagt das nichts.
 
 ## Offen
 - **Am Gerät zu klären:** ob das iPhone jetzt gleichmäßig läuft und die Schärfe zurückkommt. Im nächsten Messblatt sollte „Anzeige Hz“ nur noch 0, 30, 60, 80, 90 oder 120 zeigen.
