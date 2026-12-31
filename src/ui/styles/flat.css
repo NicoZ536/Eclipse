@@ -73,3 +73,12 @@
 .dense.land .tip.tight .item-tip :is(.item-traits span,.item-name p,p){font-size:12px;line-height:1.15}.dense.land .tip.tight .item-tip :is(h3,.item-traits b){font-size:13px;line-height:1.1}.dense.land .tip.tight .item-tip .cell.big{width:44px;height:44px}
 /* Wartetafel: enger, damit beide Knöpfe über der Home-Leiste und neben den Tasten bleiben */
 .dense.land .soc-card.muster{min-width:0;gap:.15rem;padding:.2rem .4rem .3rem}.dense.land .mu-face{width:2rem;height:2rem}.dense.land .soc-dial{width:2.2rem;height:2.2rem}.dense.land .mu-crew{gap:.15rem .4rem}.dense.land .mu-name b,.dense.land .mu-name b.long{font-size:12.5px}.dense.land .mu-name small{font-size:12px}.dense.land .mu-acts .btn{padding-inline:.5rem;font-size:12.5px;letter-spacing:0}.dense.land .mu-head{font-size:.8rem}.dense.land .soc-notices>*{min-width:0}.dense.land.in-game:not(.busy) .soc-notices{top:calc(var(--st) + 48px)}
+/* Pause unterwegs: Das Schild ließ die Zahlen des Laufs verschwinden */.dense.land .camp-sign{left:.3rem;top:.3rem;padding:.2rem .45rem}.dense.land .camp-sign h3{font-size:.92rem}.dense.land .camp-sign p{font-size:12px;line-height:1.1}
+/* Gespräche und Rückfragen: kleinerer Kopf, der Text behält seine Größe */
+.dense.land .dlg-fate header{gap:.4rem}.dense.land .dlg-fate .dlg-seal{width:42px;height:42px}.dense.land .dlg-fate h2{font-size:1rem}.dense.land .dlg-fate .talk-text{font-size:.92rem;line-height:1.3}
+.dense.land .ask{padding-block:.1rem}.dense.land .ask h3{margin-bottom:.15rem!important;font-size:1.1rem}
+.dense.land .st-head h3{font-size:.95rem}
+.dense.land .acc-card{gap:.1rem;padding:.15rem .6rem .25rem}.dense.land .acc-card h3{font-size:.9rem}.dense.land .acc-card header p{margin:0;font-size:12px}.dense.land .acc-heroes{min-height:30px}
+.dense.land .sys-veil .ask h3{font-size:1.1rem}.dense.land .sys-veil .row{margin-top:.25rem}.dense.land .sys-choice{font-size:12.5px;line-height:1.2}
+/* ---- „Nicht gesichert“ im Kampf: neben dem Joystick statt auf seinem Rand und der Gruppe */
+.shallow.touch.land.in-game .sys-sign.mark{top:auto;bottom:calc(var(--sb) + 4px);left:calc(var(--sl) + var(--stick-w,150px) + .3rem)}#ui.shallow.touch.mirrored.in-game .sys-sign.mark{left:auto;right:calc(var(--sr) + var(--stick-w,150px) + .3rem)}
