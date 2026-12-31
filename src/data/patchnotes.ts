@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 87, date: '2026-12-31', lines: [
+    'Langes Spielen: Das Spiel braucht deutlich weniger Speicher, auch nach vielen Gebietswechseln.',
+    'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
+    'Zwischengegner aus Aufträgen treten ohne Ruckler auf.',
+    'Wer kurz auf dem Titelbild bleibt, ist danach schneller in der Zuflucht.',
+  ] },
   { nr: 86, date: '2026-12-30', lines: [
     'Flüssiger im Kampf: Wenn Gegner, Bosse und Angriffe zum ersten Mal auftauchen, stockt es nicht.',
     'Schwere Kämpfe laufen gleichmäßiger, auch wenn das Handy nach einer Weile warm ist.',
@@ -51,12 +57,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Nichts steht mehr ineinander, und Warnflächen zeigen genau, wo es gefährlich wird.',
     'Alle Aufträge sind mit jeder Klasse und zu viert durchgespielt und ausgeglichen.',
     'Klänge und Umgebung sind neu abgemischt, das Spiel braucht weniger Speicher.',
-  ] },
-  { nr: 79, date: '2026-12-29', lines: [
-    'Neun neue Filme erzählen, wie aus Hütern Feinde wurden und was nach den Kapiteln geschieht.',
-    'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
-    'In der Gruppe seht ihr Filme gemeinsam; übersprungen wird erst, wenn alle zustimmen.',
-    'Der Gefallene Wächter und Tjark führen ihre Waffen sauberer.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

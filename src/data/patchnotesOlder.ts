@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 79, date: '2026-12-29', lines: [
+    'Neun neue Filme erzählen, wie aus Hütern Feinde wurden und was nach den Kapiteln geschieht.',
+    'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
+    'In der Gruppe seht ihr Filme gemeinsam; übersprungen wird erst, wenn alle zustimmen.',
+    'Der Gefallene Wächter und Tjark führen ihre Waffen sauberer.',
+  ] },
   { nr: 78, date: '2026-12-29', lines: [
     'Alle vier Klassen bewegen sich neu: eigene Schläge, Zauber und Haltungen mit spürbarem Gewicht.',
     'Alle Bosse, Wärter und Hauptleute haben eigene Bewegungen, viele kämpfen später anders weiter.',
