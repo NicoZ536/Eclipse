@@ -5,11 +5,11 @@
 Ausgangsstand für alle Vergleiche: `7a0481a` (Fassung 91). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählte Arbeit, keine Zeiten.
 
 ## 1. Kurzfassung
-- **Rechenarbeit im ganzen Bild: @GESAMT@.** Gezählt ist, was je Bildpunkt wirklich läuft, nach Rechenschritten gewichtet (Abschnitt 2).
+- **Rechenarbeit im ganzen Bild: 21 bis 32 % weniger in Spielszenen, 10 % im Film.** Gezählt ist, was je Bildpunkt wirklich läuft, nach Rechenschritten gewichtet (Abschnitt 2).
 - **Das Schlussbild war der teuerste einzelne Shader** und stand bisher in keiner Zählung: rund ein Drittel der Arbeit an jedem Bildpunkt. Es braucht jetzt in ruhigen Szenen weniger als die Hälfte.
-- **Das Bild ist gleich.** @BILD@
+- **Das Bild ist gleich.** 32 Vergleichsbilder auf Mittel und Hoch: höchstens 0,48 % der Punkte weichen ab, fast immer um 1 von 255. Zusammen sind es 24 Punkte über 8, der größte 29 von 255.
 - **Kein neuer Zeichenzustand, keine neue Shaderfassung, keine neue Textur.**
-- **Berichtigung zu P11:** Die Bodenzonen sind nicht die Hauptlast im Kampf. Von rund 17 000 Befehlen laufen je Punkt etwa 250 bis 280. Sie machen im Gefecht rund 5 % der gewichteten Arbeit aus.
+- **Berichtigung zu P11:** Die Bodenzonen sind nicht die Hauptlast im Kampf. Von rund 17 000 Befehlen laufen je Punkt etwa 250 bis 280. Sie machen im Gefecht rund 5 % der gewichteten Arbeit aus, vor P12 gemessen.
 
 ## 2. Wohin die Befehle gehen
 Neues Werkzeug `e2e/bildlast/laufend.mjs`: Es setzt in jeden Block des übersetzten Shaders einen Zähler. So meldet jeder Bildpunkt, was er durchlaufen hat, statt der Summe über alle Zweige.
@@ -58,14 +58,41 @@ Alle neuen Verzweigungen sind im Bild zusammenhängend. Muster von wenigen Punkt
 ## 4. Vorher und nachher
 iPhone quer, Mittel, 1917 x 884. Gewichtete Rechenschritte je Bildpunkt, Szene und Schlussbild zusammen.
 
-@TABELLE@
+| Szene | Szene vorher → nachher | Schlussbild vorher → nachher | zusammen | | in Gruppen |
+|---|---|---|---|---|---|
+| Wald, ruhig | 1098 → 924 | 520 → 255 | 1618 → 1179 | −27 % | −24 % |
+| Wald bei Nacht | 1026 → 880 | 520 → 259 | 1546 → 1139 | −26 % | −23 % |
+| Zuflucht | 971 → 786 | 518 → 249 | 1489 → 1035 | −30 % | −27 % |
+| Gefecht zu viert, 22 Gegner | 1683 → 1475 | 554 → 298 | 2237 → 1773 | −21 % | −19 % |
+| Boss Wald | 1345 → 1181 | 520 → 256 | 1865 → 1437 | −23 % | −20 % |
+| Frostkrone | 894 → 721 | 519 → 237 | 1413 → 958 | −32 % | −30 % |
+| Heiligtum | 1046 → 837 | 519 → 236 | 1565 → 1073 | −31 % | −29 % |
+| Wüste am Leuchtturm | 1162 → 1005 | 519 → 241 | 1681 → 1246 | −26 % | −23 % |
+| Film „Die Laterne“ | 1271 → 1232 | 399 → 277 | 1670 → 1509 | −10 % | −7 % |
 
-@SHADER@
+Im Film sinkt die Arbeit weniger, weil dort der gezeichnete Himmel den größten Einzelposten stellt (1795 Schritte je Punkt auf 35 % des Bildes). Seine Datei gehörte nicht zu diesem Paket.
 
-Die Texturzugriffe sind unverändert (Boden 13 bis 18, Schlussbild 13 je Punkt). Über alle Zweige gezählt wachsen Boden und Welt leicht (1513 → 1599, 1102 → 1112): Die Schranken kommen dazu, durchlaufen wird weniger.
+Je Shader, Schritte je Bildpunkt (läuft in Befehlen / gewichtet):
+
+| Shader | Wald vorher | Wald nachher | Gefecht vorher | Gefecht nachher |
+|---|---|---|---|---|
+| Boden | 738 / 1155 | 634 / 920 (−20 %) | 797 / 1256 | 714 / 1051 (−16 %) |
+| Schlussbild | 384 / 520 | 224 / 255 (−51 %) | 407 / 554 | 252 / 298 (−46 %) |
+| Welt, vorne | 530 / 811 | 504 / 729 (−10 %) | 542 / 839 | 526 / 768 (−8 %) |
+| Welt, hinten | 502 / 753 | 474 / 668 (−11 %) | 529 / 806 | 511 / 732 (−9 %) |
+| Dinge mit offenem Sichtfenster | – | – | 743 / 1172 | 655 / 977 (−17 %) |
+| Wasser | 438 / 775 | 405 / 691 (−11 %) | 441 / 780 | 412 / 705 (−10 %) |
+
+Die Texturzugriffe sind unverändert (Boden 13 bis 18, Schlussbild 13 je Punkt). Über alle Zweige gezählt wachsen Boden und Welt leicht (1513 → 1524, 1102 → 1112): Die Schranken kommen dazu, durchlaufen wird weniger.
 
 ## 5. Bildvergleich
-@VERGLEICH@
+- **Chromium, iPhone quer, Mittel:** 22 Bilder: alle elf Gebiete, Zuflucht am Morgen und unter der schwarzen Sonne, erste Mission bei Nacht, Lauf durch den Wald, Gefecht, vier Bosse, Film. 0,001 bis 0,43 % der Punkte weichen ab. 15 von 37 Millionen um mehr als 8 von 255, der größte um 28.
+- **Chromium, 1920 x 1080, Hoch:** zehn Bilder, 0,002 bis 0,48 %, neun Punkte über 8, der größte 29.
+- **Ansehen:** Die Stellen mit den größten Abweichungen habe ich zwölf- bis 24-fach vergrößert nebeneinander angesehen. Es sind einzelne Punkte auf Kanten, an denen eine Schwelle durch Rundung kippt. Keine Kacheln, keine verschobenen Linien.
+- **Bewegung:** Der Lauf vergleicht das Bild nach 150 bewegten Bildern. Alle Muster hängen an denselben Größen wie zuvor, es gibt also nichts Neues, das flimmern könnte. Eine Bildfolge habe ich nicht verglichen.
+- **WebKit** (`e2e/webkit-szenen.mjs`, 852 x 355, einfache Dichte): @WEBKIT@
+
+**Ein eigener Fehler, nur in WebKit zu sehen und behoben:** In einer Zwischenfassung lasen zwei verschiedene Zweige die Bodentextur. An den Grenzen der Bodenarten hatten benachbarte Punkte dann keine gültige Verkleinerungsstufe, und einzelne standen falsch (Heiligtum: 856 Punkte über 8). Chromium zeigte davon nichts. Jetzt lesen alle Punkte die erste Bodenart gemeinsam, ein Test hält das fest. **Shaderänderungen deshalb immer auch in WebKit vergleichen.**
 
 ## 6. Verworfen
 Die ersten drei sind gebaut und gemessen, die übrigen nach Prüfung des Quelltexts nicht gebaut.
