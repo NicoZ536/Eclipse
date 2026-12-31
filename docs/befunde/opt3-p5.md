@@ -99,7 +99,8 @@ Speicher- und Zeitwerte stammen vom Stand vor dem letzten Einmischen. Danach sti
 - Der Abschnitt „Boss“ von `ruckler.mjs` scheitert wie schon vorher.
 
 ## Geprüft
-- **Tests:** TESTS
+- **Tests:** Typprüfung sauber. Volle Testreihe auf dem Endstand: 611 Dateien, 14.275 Tests bestanden, 8 ausgelassen (schon vorher so angelegt). `render.steps` lief dabei einzeln nach, weil die Datei im Gesamtlauf noch Konfliktmarken trug. Neu: `render.rest` (Ruhen, Aufwachen, Änderungen, Fehler des Helfers), `figures.raster` (Posen bitgleich).
+  - **Angepasst:** `render.steps`, „räumt Halbfertiges weg“, hier wie im Hauptzweig: Der erste Aufbau packt jetzt Modelldateien in eigenen Schritten aus (2930 statt 2805), gezählt wird darum am zweiten. Alle Prüfungen darin sind geblieben.
 - **Bild:** `bildlast.mjs gegen`. iPhone quer, mittel: Zuflucht, Wald, Lauf, Nebelmeer, Himmelskette, Unterstadt, Gefecht, Bosse in Wald, Heiligtum und Zitadelle, Film. PC, hoch: Zuflucht, Wald, Gefecht, Boss im Heiligtum. Alle bildpunktgleich. Nach dem letzten Einmischen acht iPhone-Szenen noch einmal gegen den Ausgangswert: sieben gleich. Beim Boss im Wald weichen 193 Punkte am Widerrist des Hohlen Hirschs ab, das ist die dort beauftragte Änderung seines Modells aus dem Hauptzweig (`c540d253`).
 - **Oberfläche:** Zuflucht und Wald bei Dichte 3: 8 und 53 von 3 Millionen Bildpunkten anders, alle im pulsierenden Zeichen der Minikarte. Zwei alte Läufe unterscheiden sich dort ebenso (15 und 20).
 - **Kontextverlust:** im Spiel, im Laden und neu auch mit gepackten Netzen samt Figuren (43 MB gepackt) bildpunktgleich.
