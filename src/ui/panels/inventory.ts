@@ -126,7 +126,7 @@ export function inventoryPanel(ui: Ui, arg?: string): View {
       h('div.bag-more',
         tool('filter-btn', 'filter', 'Filter', 'Filter und Sortierung', { 'aria-expanded': String(drawer), class: count ? 'on' : '', 'data-fk': 'filter', onclick: () => { ui.click(); drawer = !drawer; drawBag(); } }, count),
         tool('multi-btn', 'check', multi ? 'Fertig' : 'Mehrere', multi ? 'Auswahl beenden' : 'Mehrere auswählen', { 'aria-pressed': String(!!multi), 'data-fk': 'multi-on', disabled: !hero().inventory.length, onclick: () => { ui.click(); setMulti(multi ? null : new Set()); } }))),
-    h('div.bag-filter', { class: drawer ? 'open' : '' },
+    h('div.bag-filter', { class: [drawer ? 'open' : '', /* im flachen Fenster rollen die Filter selbst (flat.css) */ ui.phone ? 'scroll' : ''].join(' '), 'data-keep': 'filter' },
       h('div.gems', { role: 'group', 'aria-label': 'Seltenheit' }, RARITIES.map((r) => rarityGem(ui, r, f.rarities.includes(r), RARITY_NAME[r], () => { f.rarities = f.rarities.includes(r) ? f.rarities.filter((x) => x !== r) : [...f.rarities, r]; drawBag(); }))),
       h('div.bag-chips', chip('Tragbar', f.usable, () => { f.usable = !f.usable; }), chip('Neu', f.fresh, () => { f.fresh = !f.fresh; }), chip('Set', f.set, () => { f.set = !f.set; }),
         h('button.chip.sort', { type: 'button', 'aria-label': `Sortierung: ${sort.label}`, 'data-fk': 'sort', onclick: () => { ui.click(); f.sort = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]!.id; order = f.sort; drawBag(); } }, icon('sort'), sort.label)),

@@ -61,3 +61,5 @@
 .shallow.land .rm-foot:has(>.rm-band){display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:.3rem .5rem}.shallow.land .rm-foot:has(>.rm-band)>:not(.rm-band,.rm-band~.btn){grid-column:1/-1}.shallow.land .rm-foot .rm-band{display:grid;gap:.15rem;padding:0;border:0;font-size:12px;line-height:1.12}.shallow.land .rm-foot .rm-band>.icon{display:none}.shallow.land .rm-foot:has(>.rm-band) .btn{padding-inline:.5rem;font-size:max(12px,.88rem);letter-spacing:0}
 /* ---- Pause zu mehreren: Der Satz „Die Welt läuft weiter“ nimmt Höhe, die Kacheln zeigen trotzdem Zeichen und Namen */
 .shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Gepäck, Filter: Sie füllen die Spalte und rollen; vorher lag die letzte Zeile unerreichbar unter der Kante */
+.shallow.land .hv .bag-filter.open{flex:1 1 0;min-height:0;gap:.25rem;padding:.2rem .7rem 1rem 0;overflow-y:auto}.shallow.land .bag-filter>*{flex:none}.shallow.land .bag-filter.open~.bag-scroll{display:none}
