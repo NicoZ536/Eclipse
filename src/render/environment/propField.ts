@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
 import { shadowOnly } from '../core/shadowOnly';
 import { uploadBatch, uploadEarly } from '../core/uploads';
-import { primerGeometry } from '../geo/primer';
+import { primerGeometry, STAGED } from '../geo/primer';
 import { findDef, propGeometry, propShadow, propStages } from '../props';
 import { worldView } from '../core/size';
 import { addGrades, stageInfo, stageOnDraw, stagePlan } from '../geo/stages';
@@ -48,7 +48,7 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
   yield* build(known.filter((p) => !findDef(p.kind)!.tall), shown, 'low'); yield* build(known.filter((p) => findDef(p.kind)!.tall), shown, 'tall');
   if (ctx.q.shadows) yield* build(known.filter(casts), coarse, 'shadow');
 
-  const single = primerGeometry();
+  const single = primerGeometry(STAGED);
   const cuts = Array.from({ length: CUTS }, () => { const m = stageOnDraw(new THREE.Mesh(single, ctx.material({ hole: true, side: THREE.DoubleSide })), true); m.matrixAutoUpdate = m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.visible = false; m.renderOrder = ORDER.hole; ctx.root.add(m); return m; }); ctx.occluders.use(cuts);
   // Die Gruppen der Karte bewegen sich nie: Sonst rechnete Three.js jedes Bild die Lage aller Netze darin neu
   for (const g of [ctx.root, ...ctx.root.children]) if (g instanceof THREE.Group) { g.updateMatrix(); g.matrixAutoUpdate = false; }
