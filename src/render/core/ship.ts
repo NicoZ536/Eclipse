@@ -25,11 +25,11 @@ export function partsOf(g: THREE.BufferGeometry, known: Set<object> = new Set())
   for (const k in g.attributes) add('field', g.attributes[k] as Field); add('index', g.index); return out;
 }
 /** Eigene Felder des Stapels, die Three.js nicht nach außen gibt */ interface Batch { _matricesTexture?: THREE.Texture | null; _indirectTexture?: THREE.Texture | null; _colorsTexture?: THREE.Texture | null }
-/** Alle Teile unter `root`, zuerst was `near` für das erste Bild hält */
-function gather(root: THREE.Object3D, near: (o: THREE.Object3D) => boolean): Part[] {
+/** Alle Teile unter `root`, zuerst was `near` für das erste Bild hält; `owners` nennt die Netze, denen sie gehören */
+function gather(root: THREE.Object3D, near: (o: THREE.Object3D) => boolean, owners: THREE.Mesh[]): Part[] {
   const known = new Set<object>(), first: Part[] = [], rest: Part[] = [];
   root.traverse((o) => {
-    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry || !(o.layers.mask & 1) /* wird nie selbst gezeichnet, etwa ein Muster, dessen Netz im Stapel liegt */) return; const to = near(o) ? first : rest; to.push(...partsOf(g, known));
+    const m = o as THREE.InstancedMesh, g = m.geometry as THREE.BufferGeometry | undefined; if (!g?.isBufferGeometry || !(o.layers.mask & 1) /* wird nie selbst gezeichnet, etwa ein Muster, dessen Netz im Stapel liegt */) return; const to = near(o) ? first : rest; owners.push(m); to.push(...partsOf(g, known));
     for (const a of [m.instanceMatrix, m.instanceColor]) if (a && m.isInstancedMesh && !known.has(a)) { known.add(a); to.push({ kind: 'field', what: a, bytes: a.array.byteLength }); }
     if ((o as THREE.BatchedMesh).isBatchedMesh) { const b = o as unknown as Batch; for (const t of [b._matricesTexture, b._indirectTexture, b._colorsTexture]) if (t && !known.has(t)) { known.add(t); to.push({ kind: 'texture', what: t, bytes: (t.image as { data?: ArrayBufferView } | null)?.data?.byteLength ?? 0 }); } }
   });
@@ -61,15 +61,37 @@ export function send(gl: THREE.WebGLRenderer, parts: readonly Part[]): number {
   } finally { for (const k in attributes) if (k !== 'position') delete attributes[k]; attributes.position = own; index.geometry.index = none; fields.visible = true; gl.setRenderTarget(before); }
   return madeBytes(ctx) - was + pictures;
 }
+/** Stoff, den niemand sieht: Three.js nimmt ein Netz damit in seine Bücher auf, zeichnet es aber nicht */ const UNSEEN = new THREE.MeshBasicMaterial({ visible: false }), NONE: THREE.Object3D[] = [];
+/**
+ * Meldet Netze bei Three.js an, deren Felder schon oben sind. Sonst kennt es ein Netz erst nach dem ersten Zeichnen, und `dispose()` täte bis dahin nichts: Alles, was auf einer Karte nie ins Bild kam,
+ * bliebe nach dem Verlassen für immer auf der Grafikkarte.
+ */
+export function enrol(gl: THREE.WebGLRenderer, list: Iterable<THREE.Mesh | THREE.BufferGeometry>): void {
+  const b = (bench ??= makeBench()), stand = new THREE.Scene(), seen = new Set<THREE.BufferGeometry>(), undo: (() => void)[] = [], before = gl.getRenderTarget(), { sortObjects } = gl; stand.matrixWorldAutoUpdate = false;
+  for (const x of list) {
+    const inst = (x as THREE.InstancedMesh).isInstancedMesh ? (x as THREE.InstancedMesh) : null, g = (x as THREE.BufferGeometry).isBufferGeometry ? (x as THREE.BufferGeometry) : (x as THREE.Mesh).geometry;
+    if (inst) { /* seine Lagen hängen am Netz selbst, kein Stellvertreter kann sie anmelden */ const { visible, frustumCulled, material, children } = inst; undo.push(() => { inst.visible = visible; inst.frustumCulled = frustumCulled; inst.material = material; inst.children = children; }); inst.visible = true; inst.frustumCulled = false; inst.material = UNSEEN; inst.children = NONE; stand.children.push(inst); seen.add(g); }
+    else if (!seen.has(g)) { seen.add(g); const m = new THREE.Mesh(g, UNSEEN); m.frustumCulled = false; stand.children.push(m); }
+  }
+  if (!stand.children.length) return;
+  try { gl.sortObjects = false; gl.setRenderTarget(b.target); gl.render(stand, b.cam); } finally { gl.sortObjects = sortObjects; gl.setRenderTarget(before); for (const f of undo) f(); stand.children.length = 0; }
+}
+/** Gibt Teile eines Netzes wieder frei, das nur halb hinüberging und noch nie gezeichnet wurde; `left` stand noch aus. */
+export function recall(gl: THREE.WebGLRenderer, g: THREE.BufferGeometry, left: readonly Part[]): void {
+  const open = new Set<object>(left.map((p) => p.what)), t = new THREE.BufferGeometry(); let any = false;
+  for (const k in g.attributes) if (!open.has(g.attributes[k]!)) { t.setAttribute(k, g.attributes[k]!); any = true; } if (g.index && !open.has(g.index)) { t.setIndex(g.index); any = true; } if (!any) return;
+  enrol(gl, [t]); t.dispose();
+}
 /** Nimmt vom Anfang der Liste, was zusammen unter `most` bleibt, mindestens ein Teil */
 export function take(parts: Part[], most: number): Part[] { let n = 0, sum = 0; while (n < parts.length && (!n || sum + parts[n]!.bytes <= most)) sum += parts[n++]!.bytes; return parts.splice(0, n); }
 
+/** Ging von diesem Netz schon etwas hinüber? */ const sentAny = (m: THREE.Mesh, left: ReadonlySet<object>) => Object.values(m.geometry.attributes).some((a) => !left.has(a as object));
 /** Lädt alles unter `root` in Portionen hinauf und wartet nach jeder, bis sie angekommen ist. */
 export function* shipSteps(gl: THREE.WebGLRenderer, root: THREE.Object3D, near: (o: THREE.Object3D) => boolean = () => true): Steps {
-  const all = gather(root, near); let open = 0;
-  while (all.length) {
-    const from = performance.now(); let now = 0; do now += send(gl, take(all, PORTION_BYTES / 4)); while (all.length && open + now + all[0]!.bytes < PORTION_BYTES && performance.now() - from < PORTION_MS);
+  const owners: THREE.Mesh[] = [], all = gather(root, near, owners), left = new Set<object>(all.map((p) => p.what)); let open = 0;
+  try { while (all.length) {
+    const from = performance.now(); let now = 0; do { const some = take(all, PORTION_BYTES / 4); for (const p of some) left.delete(p.what); now += send(gl, some); } while (all.length && open + now + all[0]!.bytes < PORTION_BYTES && performance.now() - from < PORTION_MS);
     open += now; if (open > PORTION_BYTES / 2) { yield* settled(gl); open = 0; } else if (now) yield;
-  }
+  } } finally { /* auch wenn jemand abbricht: Gleich wird alles verworfen */ enrol(gl, all.length ? owners.filter((m) => sentAny(m, left)) : owners); }
   if (open) yield* settled(gl);
 }
