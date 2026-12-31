@@ -95,7 +95,7 @@ vec2 leafInk(vec3 p,vec3 n,float tone,float d){
  return vec2(h*far+(1.-far)*.18*dark,clamp((g+.15)/max(d*6.,.05)+.5,0.,1.)); }
 /** Druckbild: zwei harte Lichtstufen (Licht, Halbton, Schatten), am Übergang und im Schatten gravierte Linien, Schatten als violettblaue Lasur. */
 vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec3 glow,vec3 wp,vec3 ep,vec3 en){
- lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); vec3 tint=lit/max(max(lit.r,max(lit.g,lit.b)),.001);
+ lit+=loc; float l=dot(lit,vec3(.299,.587,.114)); float top=max(max(lit.r,max(lit.g,lit.b)),.001);
  float t=clamp((1.-exp(-l*1.35))*1.1*toneK,0.,1.),r=.5/clamp(fwidth(t)*.7,.006,.05); float hi=engS((t-.62)*r+.5),mid=engS((t-.31)*r+.5);
  float g=clamp(dot(glow,vec3(.5)),0.,1.),fog=worldHaze(wp);
  float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,leafK>.5?1.:dots>.5?th:th+.1*inkDots,leafK>.5?0.:dots); float leafPx=length(fwidth(ep))*.6;
@@ -104,7 +104,7 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(vec3(.37,.36,.50),vec3(.47,.42,.42),lf); /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */
  shade=mix(shade,vec3(.33,.40,.35),leafK*.8); vec3 half_=mix(vec3(.70,.68,.78),vec3(.66,.72,.62),leafK*.8); /* Laub bleibt auch im Schatten grün */
  alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
- vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
+ vec3 wash=alb*(1.-warm+lit*(warm/top))*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
  if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,(texture2D(uEdgeMap,wp.xz*uMapInv).r-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
  return worldFog(mix(wash,uInk*(.75+.5*alb),ink)+glow,wp,fog); }
 `;
@@ -150,6 +150,13 @@ const CLEAR_GLSL = `if(uClear.z>0.){ mat4 cM=modelMatrix;
  cS-=.7;
 #endif
  wP.y-=7.*uClear.z*smoothstep(.8,1.,cS)*(1.-smoothstep(5.,5.6,cS))*(1.-smoothstep(1.9,2.3,cO)); }`;
+/** Lampen auf weißem Grund: Die Farbe des Dings kommt erst im Druckbild dazu, darum fällt Lamberts Faktor einmal am Schluss an statt je Lampe */
+const LAMPS = `varying vec3 vViewPosition; struct LambertMaterial{ vec3 diffuseColor; float specularStrength; };
+void RE_Direct_World(const in IncidentLight l,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 c,const in LambertMaterial m,inout ReflectedLight r){ r.directDiffuse+=saturate(dot(n,l.direction))*l.color; }
+void RE_Ambient_World(const in vec3 i,const in vec3 p,const in vec3 n,const in vec3 v,const in vec3 c,const in LambertMaterial m,inout ReflectedLight r){ r.indirectDiffuse+=i; }
+#define RE_Direct RE_Direct_World
+#define RE_IndirectDiffuse RE_Ambient_World
+`;
 export interface WorldMatOpts { /** Sichtfenster: Fläche dünnt vor verdeckten Figuren aus. Enthält `discard`, darum nur für Dinge, in denen gerade eines offen steht: Es nimmt Apple-Chips das frühe Verwerfen verdeckter Flächen */ hole?: boolean; /** hohes Ding ohne offenes Fenster: weicht Figuren nicht aus */ firm?: boolean; /** Sichtfenster fein: Linien über Mehrfachabtastung geglättet, unregelmäßige Enden */ smooth?: boolean; side?: THREE.Side; /** eigenes Attributlayout (Gelände) */ ground?: boolean; /** Karte ohne Turmlicht: Dessen Rechnung, fast ein Fünftel des Shaders, kommt gar nicht erst hinein */ dim?: boolean; /** Schraffur am Objekt statt an der Welt (bewegte Teile) */ local?: boolean; /** im Stapel, aber mit Wind und Anker eines Einzelnetzes */ lone?: boolean; /** Schraffurstärke 0..1 */ hatch?: number; transparent?: boolean; fragColor?: string; head?: string; vertex?: string; vhead?: string; key?: string }
 
 /**
@@ -208,8 +215,8 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
       .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
-      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
-      .replace('#include <opaque_fragment>', `vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
+      .replace('#include <lights_lambert_pars_fragment>', LAMPS).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
+      .replace('#include <opaque_fragment>', `vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*RECIPROCAL_PI; vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
  ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,normalize(cameraPosition-vWPos))); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
  if(glossK>.01){ vec3 wH=normalize(cameraPosition-vWPos)+uMoon; float nh=dot(wNor,wH),hh=dot(wH,wH); if(nh>0.&&nh*nh>.947*hh) /* daneben ist der Glanz genau 0 */ lit+=uMoonCol*smoothstep(.45,.55,pow(nh*inversesqrt(hh),30.))*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}

@@ -10,8 +10,8 @@ import { tmpdir } from 'node:os'; import { join } from 'node:path';
 
 export const SLOTS = 64;
 const COUNTS = /^Op(F|I|S|U|Ext|Dot|Vector|Matrix|Select|Composite|Bit|Shift|Logical|Convert|DP|Fwidth)/, NOT = /^Op(ExtInstImport|Source|SelectionMerge|Store|Undef|String|Extension|Function|SpecConst)/, TEX = /^OpImage(Sample|Fetch|Gather)/;
-/** Rechenschritte je Komponente; Vorzeichen, Umsortieren und Umdeuten gelten als kostenlos */
-const WEIGHT = { FNegate: 0, CompositeExtract: 0, CompositeConstruct: 0, CompositeInsert: 0, VectorShuffle: 0, Bitcast: 0, FDiv: 2, FMod: 4, Fwidth: 3, FwidthFine: 3, DPdx: 1, DPdy: 1 };
+/** Rechenschritte je Komponente; Vorzeichen, Umsortieren und Umdeuten gelten als kostenlos, Texturzugriffe stehen in ihrer eigenen Spalte */
+const WEIGHT = { FNegate: 0, CompositeExtract: 0, CompositeConstruct: 0, CompositeInsert: 0, VectorShuffle: 0, Bitcast: 0, Image: 0, SampledImage: 0, ImageFetch: 0, ImageSampleImplicitLod: 0, ImageSampleExplicitLod: 0, ImageSampleDrefImplicitLod: 0, ImageSampleDrefExplicitLod: 0, ImageQuerySizeLod: 0, FDiv: 2, FMod: 4, Fwidth: 3, FwidthFine: 3, DPdx: 1, DPdy: 1 };
 const WEIGHT_EXT = { FAbs: 0, FMix: 2, SmoothStep: 6, Pow: 5, Sin: 4, Cos: 4, Exp: 3, Exp2: 2, Log: 3, Log2: 2, Sqrt: 2, InverseSqrt: 2, Atan2: 14, Atan: 10, FClamp: 1, Normalize: 3, Cross: 2, Reflect: 3 };
 function weigh(o, sizes, kind) {
   const w = o.split(' '), name = w[0].slice(2), c = sizes.get(w[1]) ?? 1; if (name === 'Dot') return kind.get(w[2]) ?? 3; if (/^Matrix|^VectorTimesMatrix/.test(name)) return c * 3; if (name !== 'ExtInst') return (WEIGHT[name] ?? 1) * c;

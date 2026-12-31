@@ -19,29 +19,30 @@ const UP = `varying vec2 vUv; uniform sampler2D tex,base; uniform vec2 px; unifo
 const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash,rim; uniform vec4 shock; uniform vec2 fade; uniform highp ivec3 reach; uniform vec3 ink; uniform float edgeK; uniform float stand; uniform vec2 span,frame;
 uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; uniform vec2 tan2; uniform sampler2D grain;
 /* Entfernung aus dem Alpha des Szenenbilds (core/viewDepth.ts), -1 = ohne Kontur (Rauch, Funken, ausgedünnte Flächen im Sichtfenster). Stets ein ganzer Bildpunkt: Gemittelt läge sie zwischen zwei Flächen */
-float lz(int x,int y){ float a=texelFetch(tex,ivec2(x,y),0).a; return a<1.||a>${TAG_FROM}.?-1.:a; }
+float dep(float a){ return a<1.||a>${TAG_FROM}.?-1.:a; } vec4 dep(vec4 a){ return mix(a,vec4(-1.),step(a,vec4(.9999))+step(${TAG_FROM}.,a)); }
+/* die nächsten drei lesen Alpha, wie es dasteht */ float lz(int x,int y){ return texelFetch(tex,ivec2(x,y),0).a; }
 /* die vier Nachbarn rechts, links, oben, unten im Abstand r */ vec4 lz4(ivec2 p,ivec2 n,int r){ ivec4 q=clamp(p.xxyy+ivec4(r,-r,r,-r),ivec4(0),n.xxyy); return vec4(lz(q.x,p.y),lz(q.y,p.y),lz(p.x,q.z),lz(p.x,q.w)); }
 /* der Punkt r weiter zur Sonne (links oben) */ float lee(ivec2 p,ivec2 n,int r){ return lz(max(p.x-r,0),min(p.y+r,n.y)); }
 bool inSight(vec2 u){ vec2 t=(u*2.-1.)*tan2; for(int i=0;i<${SIGHT_MAX};i++){ if(uWinB[i].w<=0.) break; if(length((t-uWinA[i].xy)*uWinA[i].zw)<1.25) return true; } return false; }
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z))*smoothstep(.03,.14,r); uv-=normalize(d+1e-5)*min(w*shock.w*.02,r*.4)/span; }
  vec3 bl=texture2D(bloom,uv).rgb,c=texture2D(tex,uv).rgb+bl*bloomK;
- if(edgeK>0.){ ivec2 size=textureSize(tex,0),end=size-1,at=clamp(ivec2(uv*vec2(size)),ivec2(0),end); float z=lz(at.x,at.y); if(z>0.&&z<=${NOTHING - 1}.){ vec4 n=lz4(at,end,reach.x),f=lz4(at,end,reach.x*2),gap=abs(n-z); float top=max(max(f.x,f.y),max(f.z,f.w)),sun=lee(at,end,reach.y)-z; bool sight=uWinB[0].w>0.;
- /* Auf ruhiger Fläche steht weder Linie noch Goldrand: Beide bleiben unter ihren Schwellen, lap ist höchstens viermal der größte Sprung zum Nachbarn */
- if(4.*max(max(gap.x,gap.y),max(gap.z,gap.w))*stand>.006*z||top-z>.9||sun>.36||sight){
+ if(edgeK>0.){ ivec2 size=textureSize(tex,0),end=size-1,at=clamp(ivec2(uv*vec2(size)),ivec2(0),end); float z=dep(lz(at.x,at.y)); if(z>0.&&z<=${NOTHING - 1}.){ vec4 n=lz4(at,end,reach.x),f=lz4(at,end,reach.x*2),gap=abs(n-z); float top=max(max(f.x,f.y),max(f.z,f.w)),sun=lee(at,end,reach.y); bool sight=uWinB[0].w>0.;
+ /* Auf ruhiger Fläche steht weder Linie noch Goldrand: Beide bleiben unter ihren Schwellen, lap ist höchstens viermal der größte Sprung zum Nachbarn. Kennungen liegen weit weg von jeder Entfernung und kommen hier immer durch */
+ if(4.*max(max(gap.x,gap.y),max(gap.z,gap.w))*stand>.006*z||top-z>.9||sun-z>.36||sight){ n=dep(n); f=dep(f); sun=dep(sun)-z;
   /* Stärke der Kontur: im Gleißen, in der Ferne (unten) und wo nichts steht, ist sie ausgeblendet */ float far=1.-smoothstep(.5,1.6,max(bl.r,max(bl.g,bl.b)));
   /* Halb gedeckte Striche im Sichtfenster mitteln sich zur halben Entfernung. So nah vor seinen Nachbarn steht sonst nichts */
-  if(sight&&inSight(uv)){ vec4 cut=vec4(.53*max(max(top,z),max(max(n.x,n.y),max(n.z,n.w)))); if(z<cut.x) far=0.; n=mix(n,vec4(-1.),lessThan(n,cut)); f=mix(f,vec4(-1.),lessThan(f,cut)); }
+  if(sight&&inSight(uv)){ vec4 cut=vec4(.53*max(max(max(max(f.x,f.y),max(f.z,f.w)),z),max(max(n.x,n.y),max(n.z,n.w)))); if(z<cut.x) far=0.; n=mix(n,vec4(-1.),lessThan(n,cut)); f=mix(f,vec4(-1.),lessThan(f,cut)); }
   float free=min(min(n.x,n.y),min(n.z,n.w))<0.?0.:1.; n=mix(n,vec4(z),lessThan(n,vec4(0.))); f=mix(f,vec4(z),lessThan(f,vec4(0.)));
   /* An geglätteten Kanten liegt ein Bildpunkt in der Mitte zwischen beiden Flächen. Er trägt die Linie selbst (mid: Sprung zwischen den Nachbarn, der dahinter kaum weitergeht; auf Schrägen und sanften Stufen tut er das), dafür entfällt sie auf seiner fernen Seite: So bleibt sie zwei Punkte breit. Auf einer Schräge steigt auch die Gegenseite, dort heben sich beide auf. */
   vec4 j=(n-z)*(1.-step(abs(2.*n-z-f),.3*(z-f))*step(vec4(.02*z),z-f)*step(n.yxwz-z,.5*(z-n))); vec2 dn=abs(vec2(n.x-n.y,n.z-n.w)),wide=abs(vec2(f.x-f.y,f.z-f.w)),mid=max(2.*dn-wide,0.)*step(wide,1.5*dn)*step(abs(vec2(n.x+n.y,n.z+n.w)-2.*z),.5*dn);
   far*=1.-smoothstep(fade.x,fade.y,mid.x+mid.y>.02*z?min(z,min(min(n.x,n.y),min(n.z,n.w))):z); /* der Punkt in der Mitte gehört zur nahen Fläche */
   float lap=max(max(abs(j.x+j.y),abs(j.z+j.w)),max(mid.x,mid.y))*stand,ed=max(smoothstep(.006,.022,lap/z),smoothstep(.9,1.6,max(max(f.x,f.y),max(f.z,f.w))-z)*free),gold=0.;
-  if(ed<1.&&free>0.&&sun>.36) /* auf der vollen Linie ändert der Goldrand nichts mehr, und unter .36 bleibt er auch mit dem zweiten Punkt leer */ gold=smoothstep(.45,.8,min(sun,lee(at,end,reach.z)-z)+.25*sun)*(1.-ed);
+  if(ed<1.&&free>0.&&sun>.36) /* auf der vollen Linie ändert der Goldrand nichts mehr, und unter .36 bleibt er auch mit dem zweiten Punkt leer */ gold=smoothstep(.45,.8,min(sun,dep(lee(at,end,reach.z))-z)+.25*sun)*(1.-ed);
   c=mix(c,rim,gold*far*.8); c=mix(c,ink,ed*far*edgeK); } } }
  if(flashK>0.) c+=flash*flashK*smoothstep(.2,.95,length(vUv-.5)*1.4); /* Blitz nur vom Rand her: Figuren und Warnflächen bleiben lesbar */ gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
- vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(vec3(l),g,sat); g=g*mix(vec3(1.),hi,smoothstep(.25,.95,l))+lo*(1.-smoothstep(0.,.5,l))*.32; g=mix(g,g*g*(3.-2.*g),.22);
+ vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(vec3(l),g,sat); g=g*mix(vec3(1.),hi,smoothstep(.25,.95,l))+lo*(1.-smoothstep(0.,.5,l))*.32; g*=.78+g*(.66-.44*g);
  vec2 q=(vUv-.5)*frame; float r=dot(q,q); if(r>.1406){ /* weiter innen ist sie genau 0 */ float v=smoothstep(.42,1.,sqrt(r)*1.12); g*=1.-v*vig; g=mix(g,g*vec3(.62,.5,.78),v*danger*.6); }
  g*=.925+.15*texelFetch(grain,ivec2(gl_FragCoord.xy),0).r; gl_FragColor=vec4(g,1.); }`;
 /** Papierkorn: zwei Lagen Fasern (Rauschen aus vier Eckwerten, die sich Spalten und Zeilen teilen) und ein Korn je Bildpunkt. Es steht fest auf dem Bild und wird darum nur gerechnet, wenn sich dessen Größe ändert; je Bild war es fast die Hälfte des letzten Durchgangs. */
