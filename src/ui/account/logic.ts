@@ -109,7 +109,7 @@ export function heroLine(b: Pick<SaveBrief, 'characters'>, max = 2): string {
   return l.slice(0, max).map((c) => `${c.name} (Level${N}${c.level})`).join(', ') + (rest > 0 ? ` und ${rest}${N}${rest === 1 ? 'weiterer' : 'weitere'}` : '');
 }
 const SOURCE: Partial<Record<SaveVersion['source'], string>> = { run: 'nach einer Expedition', conflict: 'nicht gewählter Stand', adopt: 'übernommen', resolve: 'nach einer Entscheidung', restore: 'zurückgeholt' };
-export const versionNote = (v: SaveVersion, now: number) => [moment(v.savedAt, now), v.device, SOURCE[v.source]].filter(Boolean).join(' · ');
+export const versionNote = (v: SaveVersion, now: number) => [moment(v.savedAt, now), v.device, SOURCE[v.source]].filter(Boolean).join('\u00a0· ');
 
 export interface ChoiceText { title: string; text: string; local: { head: string; pick: string }; server: { head: string; pick: string }; /** null = kein Aufschub */ later: string | null }
 export function choiceText(kind: SaveChoice['kind']): ChoiceText {

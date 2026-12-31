@@ -7,6 +7,7 @@
  * DANACH=se,tab zieht dieselbe Ansicht danach auf weitere Größen, statt sie je Größe neu zu spielen (prüft zugleich den Wechsel).
  * TEIL=2/4 nimmt jedes vierte ab dem zweiten (mehrere kurze Läufe), Namen mit `*` am Ende nehmen alle, die so beginnen.
  * KERN=webkit zeigt alles im Kern von Safari, MASSE=1 schreibt die Anordnung neben die Bilder (Vergleich beider Kerne: e2e/webkit-gegen.mjs).
+ * RUHEZEIT=1500 wartet vor der Aufnahme länger (WebKit ohne Grafikkarte braucht, bis Rollkanten stehen).
  * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
@@ -39,7 +40,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });
       for (const now of [sz, ...then]) {
         if (now !== sz) { const [w, h] = SIZES[now]; await page.evaluate(() => { for (const k of ['--sl', '--sr', '--st', '--sb']) document.documentElement.style.removeProperty(k); }); await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
-        await page.waitForTimeout(350);
+        await page.waitForTimeout(+(process.env.RUHEZEIT ?? 350));
         const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
         await page.screenshot({ path: `${dir}/${name}-${now}.png` }); if (process.env.MASSE) writeFileSync(`${dir}/${name}-${now}.json`, JSON.stringify(await page.evaluate(measure))); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
       }
