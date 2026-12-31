@@ -1,3 +1,4 @@
+import { bodyOf } from './wardens';
 import { CAT_SOUNDS } from './cats';
 import { CAPTAIN_EXTRA } from './hunts';
 import { LIGHT_EXTRA, LIGHT_OWN } from './light';
@@ -75,7 +76,7 @@ export const regionSounds = (id: RegionId): string[] => [...placeSounds(id), ...
 export const packSounds = (pack: string, all = false): string[] => Object.keys(SOUNDS).filter((n) => SOUNDS[n]!.pack === pack && (all || SOUNDS[n]!.load === 'now'));
 export function bossSounds(id: BossId, heroes = 1): string[] {
   const cues = (Enemies.find(id)?.abilities ?? []).flatMap((a) => [...(BOSS_CUES[a] ?? []), ...(BOSS_HOW[a]?.more ?? []).map((m) => m.name)]).filter(Boolean);
-  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[id], /* wer rennt, prallt auch gegen Wände */ ...(cues.includes('ab_hs_charge') || cues.includes('hs_skid') ? ['hs_wall', 'hs_skid'] : []), ...packOf(id, heroes).flatMap(voicesOf), ...stageSounds(id), ARENA[id]])];
+  return [...new Set([...Object.keys(MANIFEST.sfx).filter((n) => n.startsWith(`boss_${id}_`)), ...cues, ...bodySounds(id), ...signsFor(id), ...packSounds(`boss:${id}`, true), ...packSounds('bosskern', true), ...EXTRA[bodyOf(id)], /* wer rennt, prallt auch gegen Wände */ ...(cues.includes('ab_hs_charge') || cues.includes('hs_skid') ? ['hs_wall', 'hs_skid'] : []), ...packOf(id, heroes).flatMap(voicesOf), ...stageSounds(id), ARENA[bodyOf(id)]])];
 }
 /** Ein Wärter liegt so nah an seiner Tür bereit, von weiter weg schon im Vorrat, m */ const WARDEN = 24, WARDEN_STOCK = 70;
 /** Boss, auf den der Lauf hinausläuft */ const due = (g: GameSession): BossId | null => bossDue(g, Regions.find(g.state.spec.regionId)?.boss);
@@ -98,7 +99,7 @@ const open = (g: GameSession) => { const keys = g.map?.rooms.filter((r) => r.tag
 /** Musikalische Akzente samt Puls und Ton. `boss`: sobald alle Siegel gebrochen sind; `fight`: er lebt und kämpft, dann braucht es die des Gebiets nicht. */
 export function scoreSounds(id: RegionId, boss: BossId | null = null, fight = false, dark = false): string[] {
   const key = KEY[id] ?? 'd', of = (l: string[], k: string) => l.map((x) => `ak_${x}_${k}`); if (id === 'hub') return [`ak_aufstieg_${key}`];
-  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[boss])] : []), ...of(ALWAYS, key), ...(fight ? [] : [...of([...RUN, ...(boss ? ['ton'] : dark ? [...SEALS, 'ton'] : SEALS)], key), ...(boss ? [] : [pulseOf(id)])])];
+  return [...(boss ? [...['auftritt', 'phase', 'tod'].flatMap((x) => (x === 'phase' ? [2, 3].map((n) => `ak_boss_phase_${boss}_${n}`) : [`ak_boss_${x}_${boss}`])), ...of(ALWAYS, BOSS_KEY[bodyOf(boss)])] : []), ...of(ALWAYS, key), ...(fight ? [] : [...of([...RUN, ...(boss ? ['ton'] : dark ? [...SEALS, 'ton'] : SEALS)], key), ...(boss ? [] : [pulseOf(id)])])];
 }
 /**
  * Waffe und Fähigkeiten einer Figur. Beim Koop-Gast fehlt setup (nicht übertragen); dort gelten alle freigeschalteten der Klasse.

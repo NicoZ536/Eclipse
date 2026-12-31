@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import '../src/sim/content';
-import { BossBody } from '../src/audio/bossBody';
+import { BossBody, PAIN, bodySounds } from '../src/audio/bossBody';
+import { bossSounds } from '../src/audio/preload';
+import { lendBoss } from '../src/audio/standIns';
 import { BossClock } from '../src/audio/bossClock';
 import { Combat } from '../src/audio/combat';
 import type { Cue, Desk, LoopCue, Scene } from '../src/audio/desk';
@@ -95,4 +97,13 @@ describe('Gegner und Eliten', () => {
     const fall = (elite: boolean) => combat([{ type: 'death', actorId: 20, defId: 'shadow_hunter', kind: 'enemy', x: 5, z: 0, boss: false, elite }], [foe()]).names(); expect(fall(true)).toContain('elite_death'); expect(fall(false)).not.toContain('elite_death');
   });
   it('den Hinterhalt hört jeder einmal: Die Meldung geht an jeden einzeln', () => { const of = (playerId: number, text = AMBUSH) => { const l: string[] = []; worldCues({ type: 'toast', playerId, text } as any, sceneOf({}).g, (c) => l.push(c.name)); return l; }; expect(of(1)).toEqual(['ambush_hit']); expect(of(2)).toEqual([]); expect(of(1, 'Etwas anderes')).toEqual([]); });
+});
+
+describe('Eigener Boss aus dem Editor', () => {
+  const ALLE = ['hollow_stag', 'ash_tyrant', null] as const;
+  it.each(ALLE)('klingt vollständig wie sein Vorbild (%s) und bringt die Klangausgabe nie zum Stehen', (as) => {
+    const id = `x_probe_${as ?? 'ohne'}` as never; if (as) lendBoss(id, as); const like = as ?? 'fallen_guardian', b = bossOf(id), x = bench(), body = new BossBody();
+    expect(bodySounds(id)).toEqual(bodySounds(like)); expect(bossSounds(id).filter((n) => n === undefined)).toEqual([]); expect(bossSounds(id)).toEqual(expect.arrayContaining(bodySounds(like)));
+    body.hurt(b, 5, x.desk); expect(x.names()).toEqual([PAIN[like].name]); for (let t = 6; t < 12; t += 0.5) body.update(b, sceneOf({ boss: b, t }), t > 9, x.desk); expect(x.names().length).toBeGreaterThan(1);
+  });
 });

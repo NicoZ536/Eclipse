@@ -1,6 +1,6 @@
 /** Portal: Die Reisekarte füllt das Fenster, das Blatt daneben (hochkant darunter) nennt das gewählte Gebiet, seine Aufträge und den Aufbruch. */
 import { regionKnown, wonOn } from '../../meta/aside';
-import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, type DifficultyId, type RegionId } from '../../contracts/ids';
+import { DIFFICULTY_IDS, REGION_RESOURCE, RESOURCE_NAME, isOwnRegion, type DifficultyId, type RegionId } from '../../contracts/ids';
 import { dayOf, LEG } from '../../data/chain';
 import { climbOf } from '../../meta/climb';
 import { doorsAt } from '../../meta/doors';
@@ -40,7 +40,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   let region: Goal = called ?? ahead, diff: DifficultyId = 'wanderer', sheet: RealmLayout = WIDE;
   /** Gunnars Buch: der gewählte Auftrag des Türen-Kapitels, solange dessen Reiter offen ist */ let doorQuest: string | undefined; const book = () => (view.tab === 'doors' ? doorChapter(app.profile) : null), doorOffer = () => { const v = book(); return v?.offers.length ? chosen(v, doorQuest) : null; };
   /** Kapitel, dessen Aufträge gerade zur Wahl stehen: nur auf Wanderer */
-  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), /** Ist das Kapitel geschafft, stehen eigene Aufträge neben der freien Expedition, und diese ist vorgewählt */ wish = (v: ChapterView) => wanted[region] ?? (v.done ? FREE : undefined), offer = () => { const v = chapter(); if (!v) return null; const id = wish(v); return id === FREE ? null : chosen(v, id); }, quest = (): string | undefined => { const door = doorOffer(), hunt = huntSpec(app.profile, region); return door ? door.spec.id : hunt && !roams.has(region) ? hunt.id : trip() ?? (hunt ? FREE : undefined); }, trip = (): string | undefined => (climbing(region) ? ascent() : offer()?.spec.id ?? (early(region) ? EARLY : chapter()?.done ? FREE : undefined));
+  const chapter = () => (diff === 'wanderer' ? openChapter(app.profile, region) : null), /** Ist das Kapitel geschafft, stehen eigene Aufträge neben der freien Expedition, und diese ist vorgewählt */ wish = (v: ChapterView) => wanted[region] ?? (v.done && !(isOwnRegion(region) && v.offers.length) /* dort ist der Auftrag der Grund der Reise */ ? FREE : undefined), offer = () => { const v = chapter(); if (!v) return null; const id = wish(v); return id === FREE ? null : chosen(v, id); }, quest = (): string | undefined => { const door = doorOffer(), hunt = huntSpec(app.profile, region); return door ? door.spec.id : hunt && !roams.has(region) ? hunt.id : trip() ?? (hunt ? FREE : undefined); }, trip = (): string | undefined => (climbing(region) ? ascent() : offer()?.spec.id ?? (early(region) ? EARLY : chapter()?.done ? FREE : undefined));
   /** Der Aufstieg ohne Ende steht erst nach dem Kapitel zur Wahl */ const climbing = (r: RegionId) => r === 'skychain' && !chapter();
   /** Die Kette hinauf: freier Aufstieg oder Kette des Tages, diese immer auf Wanderer */ const ascent = (): Ascent => (wanted.skychain as Ascent | undefined) ?? 'free';
   /** Morgen statt Nacht: erst nach Albrecht, in Gebieten der Haupthandlung */ /** Hier geht es trotz angenommener Jagd frei durch das Gebiet */ const roams = new Set<RegionId>(); const mornings = new Set<RegionId>(), early = (r: RegionId) => mornings.has(r) && earlyOpen(app.profile, r);

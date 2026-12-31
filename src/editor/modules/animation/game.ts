@@ -32,9 +32,12 @@ import { Echo } from './game/echo';
 import { type FaceInfo, type Goal, dialsOf } from './game/face';
 import { type Reel, Sampler, TOLERANCE, angles, fitReel, nameAll } from './game/sampler';
 import { mirrorTracks } from './mirror';
+import { ownFolk } from '../../../data/npcs/book';
+import { costumeOf } from '../../../pack/motion/costume';
 import { Subject } from '../../../pack/motion/subject';
 
 export interface FigureInfo { id: string; name: string; group: string }
+/** Eigene Figur: `wears` ist die Figur des Spiels, deren Knochen und Bewegungen sie trägt */ export interface CastInfo extends FigureInfo { wears?: string }
 export interface MoveInfo { key: string; kind: MoveKind; name: string; takes: number }
 export interface BoneInfo { name: string; label: string; depth: number; /** darf verschoben werden, ohne dass ein Glied abreißt */ moves: boolean; /** Kleinteil, das selten gebraucht wird */ extra: boolean; /** Ende eines Arms oder Beins */ end: boolean }
 export interface Edit { bone: string; prop: Prop; v: number[] }
@@ -44,6 +47,7 @@ export { angles } from './game/sampler'; export type { FaceInfo } from './game/f
 export type AnimNews = 'tick' | 'edit' | 'pick' | 'closed' | 'show' | 'stop';
 export interface AnimPart {
   /** Waffe, wie sie im Spiel heißt */ weaponName(w: string): string;
+  /** alle, die auftreten können: eigene Gegner, Bosse und Bewohner zuerst, dann die des Spiels */ cast(): CastInfo[];
   figures(): FigureInfo[]; /** null = das Figurenpaket lädt noch */ moves(id: string): MoveInfo[] | null; /** erfasst alle Figuren nach und nach; Rückgabe: fertig, gesamt */ scan(ms: number): [number, number];
   readonly showing: Showing | null; readonly playing: boolean; loop: boolean; speed: number; readonly t: number;
   open(figure: string, weapon?: string): Promise<void>; openActor(id: number): void; close(): void; show(move: string, take: number): void; /** freier Clip: Er läuft über dem Stand, unabhängig von einer Bewegung */ free(id: string | null, doc: ClipDoc | null): void; frame(): void;
@@ -144,7 +148,7 @@ export default (kit: Kit): AnimPart => {
   const part: AnimPart = {
     still() { if (!subject || playing) return null; const { S } = subject.fig, l = new Local(S); l.read(); return (bone, prop, was) => { const i = S.rig.index.get(bone); return i === undefined ? null : prop === 'rot' ? angles(l.q[i]!, was) : prop === 'pos' ? l.p[i]!.clone().sub(l.rel[i]!).toArray() : null; }; },
     rigged: () => subject?.fig ?? null, jointAt: (x, y) => !!subject && (handles.over(x, y) || handles.near(x, y)), hub: () => (stage.open ? stage.centre : null), replay() { if (!subject || playing) return; force(); subject.seek(subject.t, true); force(); subject.refresh(); tell('tick'); },
-    motion, weaponName: (w) => WEAPON_NAME[w as WeaponType] ?? w, figures: () => list, moves, scan(ms) { const end = performance.now() + ms; let done = 0; for (const f of list) { if (!known.has(f.id) && performance.now() < end) { try { moves(f.id); } catch { known.set(f.id, []); } } if (known.has(f.id)) done++; } return [done, list.length]; },
+    motion, weaponName: (w) => WEAPON_NAME[w as WeaponType] ?? w, figures: () => list, cast: () => [...Enemies.all().filter((d) => d.id.startsWith('x_')).map((d): CastInfo => ({ id: d.id, name: d.name, group: d.boss || d.role === 'boss' ? 'Bosse' : 'Gegner', wears: costumeOf(d.id).model })), ...ownFolk().map((n): CastInfo => ({ id: `npc_${n.id}`, name: n.name, group: 'Bewohner', wears: costumeOf(`npc_${n.id}`).model })), ...list], moves, scan(ms) { const end = performance.now() + ms; let done = 0; for (const f of list) { if (!known.has(f.id) && performance.now() < end) { try { moves(f.id); } catch { known.set(f.id, []); } } if (known.has(f.id)) done++; } return [done, list.length]; },
     get showing() { return showing; }, get playing() { return playing; }, get loop() { return loop; }, set loop(x) { loop = x; }, get speed() { return speed; }, set speed(x) { speed = Math.min(4, Math.max(0.05, x)); }, get t() { return subject?.t ?? objT; },
     async open(figure, weapon) {
       const info = list.find((f) => f.id === figure); if (!info) throw new Error(`Die Figur „${figure}“ gibt es nicht.`); for (let i = 0; !figureReady(figure); i++) { if (packFailed(figure) || i > 400) throw new Error('Das Paket dieser Figur ließ sich nicht laden.'); await new Promise((r) => setTimeout(r, 50)); }

@@ -13,11 +13,11 @@ export function rows<T>(f: Form, path: string, label: string, o: RowsOptions<T>)
   return {
     kind: 'custom', key: `${f.kind}.${path}`, label, group: o.group ?? f.group, hint: o.hint, wide: true,
     make(): Control {
-      const l = listAt(f.card(), path) as T[], lists: FieldList[] = [], swap = (i: number, j: number) => edit(`${label} umordnen`, (x) => { const [e] = x.splice(i, 1); x.splice(j, 0, e); });
+      const l = listAt(f.card(), path) as T[], lists: FieldList[] = [], heads: HTMLElement[] = [], titled = (item: T, i: number) => o.title?.(item, i) ?? `${i + 1}.`, swap = (i: number, j: number) => edit(`${label} umordnen`, (x) => { const [e] = x.splice(i, 1); x.splice(j, 0, e); });
       const el = h('div.fg-rows', { 'data-rows': path }, h('div.fg-rows-head', (o.group ?? f.group) === label ? h('small', l.length ? `${l.length} eingetragen` : '') : [h('b', { title: o.hint }, label), h('small', l.length ? String(l.length) : '')], f.ro || !o.add || l.length >= (o.max ?? 40) ? null : button(o.addLabel ?? 'Hinzufügen', async () => { const v = await o.add!(); if (v !== null) edit(`${label}: hinzufügen`, (x) => { x.push(v); }); }, { icon: 'plus' })),
-        ...l.map((item, i) => { const fl = fieldList(f.desk.ctx.history, { scope: 'forge' }), title = o.title?.(item, i); fl.set(o.one(`${path}.${i}`, item, i).map((x) => ({ ...x, group: undefined }))); lists.push(fl); return h('div.fg-item', { 'data-i': String(i) }, h('header', h('span', title ?? `${i + 1}.`), f.ro ? null : h('span.fg-item-acts', i ? iconButton('up', 'Nach oben', () => swap(i, i - 1), { cls: 'small' }) : null, i < l.length - 1 ? iconButton('down', 'Nach unten', () => swap(i, i + 1), { cls: 'small' }) : null, l.length > (o.least ?? 0) ? iconButton('close', 'Entfernen', () => edit(`${label}: entfernen`, (x) => { x.splice(i, 1); }), { cls: 'small' }) : null)), fl.el); }),
+        ...l.map((item, i) => { const fl = fieldList(f.desk.ctx.history, { scope: 'forge' }); const head = h('span', titled(item, i)); heads.push(head); fl.set(o.one(`${path}.${i}`, item, i).map((x) => ({ ...x, group: undefined }))); lists.push(fl); return h('div.fg-item', { 'data-i': String(i) }, h('header', head, f.ro ? null : h('span.fg-item-acts', i ? iconButton('up', 'Nach oben', () => swap(i, i - 1), { cls: 'small' }) : null, i < l.length - 1 ? iconButton('down', 'Nach unten', () => swap(i, i + 1), { cls: 'small' }) : null, l.length > (o.least ?? 0) ? iconButton('close', 'Entfernen', () => edit(`${label}: entfernen`, (x) => { x.splice(i, 1); }), { cls: 'small' }) : null)), fl.el); }),
         l.length ? null : h('p.fg-none', o.none ?? 'Noch nichts eingetragen.'));
-      return { el, refresh: () => { for (const x of lists) x.refresh(); } };
+      return { el, refresh: () => { for (const x of lists) x.refresh(); const now = listAt(f.card(), path) as T[]; heads.forEach((e, i) => { if (i < now.length) e.textContent = titled(now[i]!, i); }); } };
     },
   };
 }

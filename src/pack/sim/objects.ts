@@ -37,5 +37,5 @@ export default { shape, mount() {
     /* Eigene Gegenstände stellt der Abschnitt `scene` auf; setzt er die Karte neu zusammen, läuft dieser Schritt von selbst mit */ map(map, spec) { use(); if (concerns(map)) rework(map, spec); },
   };
 }, verify(data): Finding[] {
-  return Object.values(data.objects).flatMap((d): Finding[] => { if (d.of?.startsWith('item:') && !findBase(d.of.slice(5).replace(/#.*$/, ''))) return [{ level: 'warn', text: `„${d.name}“ ersetzt einen Gegenstand, den es im Spiel nicht mehr gibt.` }]; return []; });
+  return Object.values(data.objects).flatMap((d): Finding[] => { if (d.of?.startsWith('item:') && !d.of.startsWith('item:x_') /* eigene prüft scripting/links: Hier stehen erst die Register des Spiels */ && !findBase(d.of.slice(5).replace(/#.*$/, ''))) return [{ level: 'warn', text: `„${d.name}“ ersetzt einen Gegenstand, den es im Spiel nicht mehr gibt.` }]; return []; });
 } } satisfies Applier<ObjectsData, SimHost>;

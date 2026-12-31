@@ -61,7 +61,7 @@ async function boot(): Promise<Kit> {
     part: <T>(id: string) => { const p = parts.get(id); if (p === undefined) throw new Error(`Das Modul „${id}“ hat keinen Spielteil.`); return p as T; },
     on(type, fn) { let l = ears.get(type); if (!l) ears.set(type, (l = new Set())); l.add(fn as never); return () => { l.delete(fn as never); }; },
     emit(type, e) { const l = ears.get(type); if (l) for (const fn of [...l]) { try { (fn as (e: unknown) => void)(e); } catch (x) { console.error(`Editor, Ereignis ${type}`, x); } } },
-    get pack() { return pack; }, mapEdits: new Map(), inputFilter: null,
+    get pack() { return pack; }, mapEdits: new Map(), inputFilter: null, asleep: false,
     folk: (id) => npcById(id)?.name,
     get catalog() { if (!catalog || listed !== stock.stamp) { catalog = createCatalog(); listed = stock.stamp; } return catalog; },
     where() { const w = kit.world; if (!w || app.screen === 'title') return { place: 'title' }; const s = w.state.spec; return s.regionId === 'hub' ? { place: 'hub' } : { place: 'run', region: s.regionId, difficulty: s.difficulty, seed: s.seed, ...(s.door ? { door: s.door } : {}), ...(s.quest ? { quest: s.quest.id } : {}) }; },
@@ -111,6 +111,8 @@ async function boot(): Promise<Kit> {
   installed.told = true; /* Die Einladung, das Spiel als App einzurichten, stünde im Editor nur im Weg */ document.getElementById('boot')?.remove(); app.go('title');
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
+    // Unter einem eigenen Spiel ruht Eclipse: Es rechnet und zeichnet nichts. Der Takt läuft weiter, weil Vorschaubilder daran hängen.
+    if (kit.asleep) { kit.emit('frame', { dt, ms: 0 }); return; }
     // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.
     const live = app.screen === 'game' || app.screen === 'film', going = live && !clock.paused, plan = live ? clock.plan(dt) : [dt];
     try { plan.forEach((d, i) => { drawing = i === plan.length - 1; app.frame(going && clock.paused ? 0 : d); }); drawing = true; view.drawOverlay(); } catch (e) { drawing = true; fault(e); }

@@ -5,7 +5,7 @@
 import { hypot } from '../../core/math';
 import { atan2, cos, sin } from '../../core/exact';
 import { Rng } from '../../core/rng';
-import type { GameData, Item, Level, Move, Shoot, Thing } from '../shape/game';
+import { type GameData, type Item, type Level, type Move, type Shoot, type Thing, personName } from '../shape/game';
 import type { ScriptValue } from '../shape/scripts';
 import type { Rules } from '../scripting/nodes/spiel';
 import { Ways } from './ways';
@@ -24,9 +24,12 @@ export interface Body {
   move: Move; shoot: Shoot | null; /** Uhr der Bewaffnung */ load: number; /** Fortschritt auf dem Weg, Richtung beim Pendeln */ leg: number; way: number; ox: number; oy: number; oz: number; /** Platz nach dem Tod */ sx: number; sy: number; sz: number; link: string; text: string; /** wer sie gerade berührt */ near: number[]; /** Sprünge seit dem Boden, s seit dem Boden, s seit dem Wunsch zu springen */ hops: number; air: number; wish: number;
 }
 export interface Shot { id: number; x: number; y: number; z: number; px: number; py: number; pz: number; vx: number; vy: number; vz: number; team: Body['team']; damage: number; by: number; left: number; color: string; r: number }
-export type What = 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende' | 'sound' | 'music' | 'touch' | 'leave' | 'died' | 'hurt' | 'spawn' | 'used' | 'arrived' | 'jump' | 'strike' | 'shoot' | 'text' | 'shake' | 'level' | 'gate' | 'talk' | 'pop' | 'camera' | 'fault' | 'raised';
+export type What = 'taste' | 'los' | 'knopf' | 'wert' | 'fenster' | 'runde' | 'ende' | 'sound' | 'music' | 'touch' | 'leave' | 'died' | 'hurt' | 'spawn' | 'used' | 'arrived' | 'jump' | 'strike' | 'shoot' | 'text' | 'shake' | 'level' | 'gate' | 'talk' | 'pop' | 'camera' | 'fault' | 'raised' | 'motion';
 export interface OwnEvent { type: 'script'; what: What; name: string; /** Auslöser */ actorId?: number; /** Gegenüber */ other?: number; v?: number; x?: number; y?: number; z?: number; text?: string }
 export type Phase = 'play' | 'won' | 'lost';
+/** Wer nach einem Sieg genannt wird: '' von selbst (je Person: die meisten Punkte, sonst niemand) · last = wer das letzte Ziel erreicht · now = wer irgendein Ziel zuerst erreicht, dann ist sofort Schluss · legs = wer in den meisten Spielfeldern zuerst am Ziel war · points = wer die meisten Punkte hat · none = alle gemeinsam */
+export type Judge = '' | 'last' | 'now' | 'legs' | 'points' | 'none';
+export const JUDGES: readonly Judge[] = ['', 'last', 'now', 'legs', 'points', 'none'];
 
 const turn = (deg: number) => (deg * Math.PI) / 180;
 const flip = (v: ScriptValue): number => (typeof v === 'number' ? v : typeof v === 'boolean' ? (v ? 1 : 0) : Number(v) || 0);
@@ -34,6 +37,7 @@ const flip = (v: ScriptValue): number => (typeof v === 'number' ? v : typeof v =
 export class OwnWorld {
   /** Form, die der gemeinsame Ablauf der Blaupausen erwartet */ readonly state: { time: number; tick: number; actors: Body[] } = { time: 0, tick: 0, actors: [] };
   readonly mem: Record<string, unknown> = {}; /** Blaupausen fragen danach wie in Eclipse */ get map(): null { return null; } events: OwnEvent[] = []; readonly rng: Rng; shots: Shot[] = []; level!: Level; phase: Phase = 'play'; /** Text zum Ende */ verdict = ''; values: Record<string, ScriptValue> = {}; inputs: PlayerIn[] = [];
+  /** Punkte und Leben je Person, wenn das Spiel es will und mehrere spielen */ people: Record<'punkte' | 'leben', number[]> | null = null; /** Leben wurden vergeben: Wer keines mehr hat, scheidet aus */ private mortal = false; judge: Judge = ''; /** Spielfelder, in denen jemand zuerst am Ziel war */ legs: number[] = []; /** wer das Ende auslöste, −1 = niemand */ private ender = -1;
   /** Figuren dürfen schlagen und schießen */ fights = true; /** Uhr: Richtung, 0 = steht */ clock: -1 | 0 | 1 = 0; readonly things: ReadonlyMap<string, Thing>; private nextId = 1; private byId = new Map<number, Body>(); private due: { do: 'level' | 'restart'; id: string } | null = null; /** Feste Körper, die sich nicht bewegen; der Rest wird einzeln gefragt */ private still: Body[] = []; private stale = true;
   /** Läuft nach jedem Schritt; hier hängen die Blaupausen */ scripts: ((w: OwnWorld, dt: number) => void) | null = null;
 
@@ -42,6 +46,7 @@ export class OwnWorld {
   // ------------------------------------------------------------ Aufbau
   private begin() {
     this.values = { punkte: 0, leben: 0, zeit: 0, runde: 0 }; for (const v of this.game.values) this.values[v.name] = v.save && this.saved[v.name] !== undefined && typeof this.saved[v.name] === typeof v.value ? this.saved[v.name]! : v.value;
+    const nil = () => Array.from({ length: this.players }, () => 0); this.people = this.game.each && this.players > 1 ? { punkte: nil(), leben: nil() } : null; this.mortal = false; this.judge = ''; this.legs = nil(); this.ender = -1;
     this.phase = 'play'; this.verdict = ''; this.clock = 0; this.fights = true; for (const k of Object.keys(this.mem)) delete this.mem[k]; this.enter(this.first && this.game.levels.some((l) => l.id === this.first) ? this.first : this.game.levels[0]!.id);
   }
   /** Gespeicherte Werte für das nächste Mal */ keep(): Record<string, ScriptValue> { return Object.fromEntries(this.game.values.filter((v) => v.save).map((v) => [v.name, this.values[v.name]!])); }
@@ -53,7 +58,7 @@ export class OwnWorld {
   }
   private hero(p: number) {
     const { hero } = this.game, s = this.level.start, off = (p - (this.players - 1) / 2) * 1.2, [w, h, d] = hero.look.size, b = this.make({ thing: 'hero', name: hero.name, player: p, x: s.x + off, y: s.y, z: s.z, rot: s.rot, w, h, d, hp: hero.hp, team: 'heroes', falls: true });
-    b.solid = false; b.sx = b.x; b.sy = b.y; b.sz = b.z; return b;
+    b.solid = false; b.sx = b.x; b.sy = b.y; b.sz = b.z; /* Wer ausgeschieden ist, sieht auch im nächsten Spielfeld nur zu */ if (this.out(p)) { b.dead = true; b.gone = 9; b.hp = 0; } return b;
   }
   private make(o: Partial<Body> & Pick<Body, 'thing' | 'x' | 'y' | 'z' | 'w' | 'h' | 'd'>): Body {
     const b: Body = { id: this.nextId++, item: '', name: '', player: -1, px: o.x, py: o.y, pz: o.z, vx: 0, vy: 0, vz: 0, rot: 0, pr: o.rot ?? 0, scale: [1, 1, 1], hp: 0, maxHp: o.hp ?? 0, team: 'none', solid: true, push: false, ghost: false, falls: false, open: false, on: false, ground: -1, dead: false, gone: 0, safe: 0, act: '', actT: 0, move: { kind: 'none', speed: 0, by: [0, 0, 0], range: 0, path: '' }, shoot: null, load: 0, leg: 0, way: 1, ox: o.x, oy: o.y, oz: o.z, sx: o.x, sy: o.y, sz: o.z, link: '', text: '', near: [], hops: 0, air: 0, wish: 9, ...o };
@@ -72,20 +77,38 @@ export class OwnWorld {
   body(id: number): Body | undefined { return this.byId.get(id); }
   get heroes(): Body[] { return this.state.actors.filter((b) => b.player >= 0); }
   itemBody(id: string): Body | undefined { return this.state.actors.find((b) => b.item === id && !b.dead); }
-  nameOf(ref: string): string { const b = ref.startsWith('a:') ? this.byId.get(Number(ref.slice(2))) : undefined; return b ? (b.player > 0 ? `${b.name} ${b.player + 1}` : b.name) : 'niemand'; }
-  get(name: string): ScriptValue { return this.values[name] ?? 0; }
-  set(name: string, v: ScriptValue, by = 0) {
-    if (!Object.hasOwn(this.values, name)) throw new Error(`Den Wert „${name}“ gibt es nicht.`); const was = this.values[name]!, to = typeof was === 'number' ? Math.max(-1e9, Math.min(1e9, flip(v))) : typeof was === 'boolean' ? !!v && v !== 'false' : String(v).slice(0, 200); if (to === was) return; this.values[name] = to; this.emit({ what: 'wert', name, actorId: by, ...(typeof to === 'number' ? { v: to } : { text: String(to) }) });
+  nameOf(ref: string): string { const b = ref.startsWith('a:') ? this.byId.get(Number(ref.slice(2))) : undefined; return b ? (b.player >= 0 && this.players > 1 && this.game.hero.names?.[b.player] ? personName(this.game.hero, b.player) : b.player > 0 ? `${b.name} ${b.player + 1}` : b.name) : 'niemand'; }
+  /** Mitspieler hinter einem Körper, −1 = keiner */ private who(by: number): number { return by ? this.byId.get(by)?.player ?? -1 : -1; }
+  /** Zählt dieser Wert je Person? */ private shared(name: string): number[] | null { return this.people && (name === 'punkte' || name === 'leben') ? this.people[name] : null; }
+  /** Keine Leben mehr: Diese Person sieht nur noch zu */ out(p: number): boolean { return this.mortal && !!this.people && this.people.leben[p]! <= 0; }
+  /** Wert des Spiels; nennt man eine Figur, zählt bei Punkten und Leben je Person der ihre. Ohne sie: die meisten Punkte, alle Leben zusammen. */
+  get(name: string, by = 0): ScriptValue { const l = this.shared(name), p = l ? this.who(by) : -1; return l && p >= 0 ? l[p]! : this.values[name] ?? 0; }
+  /** Zählt dazu: je Person bei der Figur, die es auslöst; ohne sie bei allen */
+  change(name: string, n: number, by = 0): number {
+    const l = this.shared(name), p = this.who(by); if (!l) { const v = flip(this.get(name)) + n; this.set(name, v, by); return flip(this.get(name)); } for (let i = 0; i < l.length; i++) if (p < 0 || i === p) l[i] = Math.max(-1e9, Math.min(1e9, l[i]! + n)); this.total(name, l, by); return p >= 0 ? l[p]! : flip(this.values[name]!);
   }
-  finish(won: boolean, text = '') { if (this.phase !== 'play') return; this.phase = won ? 'won' : 'lost'; this.verdict = text; this.clock = 0; this.emit({ what: 'ende', name: this.phase, text }); }
+  private total(name: string, l: readonly number[], by: number) { if (name === 'leben' && l.some((x) => x > 0)) this.mortal = true; const to = name === 'leben' ? l.reduce((s, x) => s + Math.max(0, x), 0) : Math.max(...l); if (to === this.values[name]) return; this.values[name] = to; this.emit({ what: 'wert', name, actorId: by, v: to }); }
+  /** Schreibt einen Wert; je Person gilt er für alle */
+  set(name: string, v: ScriptValue, by = 0) {
+    if (!Object.hasOwn(this.values, name)) throw new Error(`Den Wert „${name}“ gibt es nicht.`); const l = this.shared(name); if (l) { l.fill(Math.max(-1e9, Math.min(1e9, flip(v)))); this.total(name, l, by); return; } const was = this.values[name]!, to = typeof was === 'number' ? Math.max(-1e9, Math.min(1e9, flip(v))) : typeof was === 'boolean' ? !!v && v !== 'false' : String(v).slice(0, 200); if (to === was) return; this.values[name] = to; this.emit({ what: 'wert', name, actorId: by, ...(typeof to === 'number' ? { v: to } : { text: String(to) }) });
+  }
+  finish(won: boolean, text = '', by = 0) { if (this.phase !== 'play') return; this.ender = this.who(by); if (won && this.ender >= 0) this.legs[this.ender]!++; this.phase = won ? 'won' : 'lost'; this.verdict = text; this.clock = 0; this.emit({ what: 'ende', name: this.phase, text }); }
   /** Wechsel gelten ab dem nächsten Schritt: Mitten in einer Blaupause verschwände ihr sonst der Boden */
-  goTo(id: string) { this.due ??= { do: 'level', id }; } restart(how: 'level' | 'game') { this.due = { do: how === 'game' ? 'restart' : 'level', id: this.level.id }; }
+  goTo(id: string) { this.due ??= { do: 'level', id }; }
+  /** Ein Ziel führt weiter: Wer es zuerst erreicht, gewinnt dieses Spielfeld */
+  advance(id: string, by = 0) { const p = this.who(by); if (this.due) return; if (this.judge === 'now' && this.players > 1 && p >= 0) { this.finish(true, '', by); return; } if (p >= 0) this.legs[p]!++; this.goTo(id); }
+  /** Wer gewonnen hat: Nummer der Person, −1 = alle oder noch offen, −2 = unentschieden */
+  get winner(): number {
+    if (this.phase !== 'won' || this.players < 2) return -1; const best = (l: readonly number[]) => { const top = Math.max(...l), who = l.flatMap((v, i) => (v === top ? [i] : [])); return who.length === 1 ? who[0]! : -2; };
+    switch (this.judge) { case 'none': return -1; case 'last': case 'now': if (this.ender >= 0) return this.ender; break; case 'legs': return best(this.legs); } return this.people ? best(this.people.punkte) : -1;
+  }
+  restart(how: 'level' | 'game') { this.due = { do: how === 'game' ? 'restart' : 'level', id: this.level.id }; }
   get lastLevel(): boolean { return this.game.levels[this.game.levels.length - 1]?.id === this.level.id; }
   nextLevel(): string | null { const l = this.game.levels, i = l.findIndex((x) => x.id === this.level.id); return l[i + 1]?.id ?? null; }
 
   /** Zugriff der gemeinsamen Bausteine des Spielrahmens (src/pack/scripting/nodes/spiel.ts) */
   readonly rules: Rules = {
-    get: (n) => this.get(n), set: (n, v, by) => this.set(n, v, by), finish: (won, text) => this.finish(won, text), menu: (id, open, by) => this.emit({ what: 'fenster', name: id, v: open ? 1 : 0, actorId: by }),
+    get: (n, by) => this.get(n, by), set: (n, v, by) => this.set(n, v, by), change: (n, v, by) => this.change(n, v, by), finish: (won, text, by) => this.finish(won, text, by), menu: (id, open, by) => this.emit({ what: 'fenster', name: id, v: open ? 1 : 0, actorId: by }),
     clock: (way) => { this.clock = way; }, round: () => { const n = flip(this.get('runde')) + 1; this.set('runde', n); this.emit({ what: 'runde', name: 'runde', v: n }); }, restart: (how) => this.restart(how), fight: (on) => { this.fights = on; },
   };
 
@@ -132,6 +155,8 @@ export class OwnWorld {
     }
     this.scripts?.(this, dt);
   }
+  /** Die Zeit steht, aber ein Fenster hat etwas gemeldet: nur die Blaupausen antworten. Sagt, ob es etwas zu tun gab. */
+  react(): boolean { if (!this.events.length || this.phase !== 'play') return false; this.scripts?.(this, 0); return true; }
   private loose: Body[] = [];
   private readonly ways = new Ways();
 
@@ -201,9 +226,9 @@ const now = this.contacts(b), again = (this.state.tick + b.id) % 30 === 0;
       for (const id of now) if (!b.near.includes(id)) this.emit({ what: 'touch', name: this.byId.get(id)!.thing, actorId: b.id, other: id }); else if (again) this.emit({ what: 'touch', name: this.byId.get(id)!.thing, actorId: b.id, other: id, v: 1 }); for (const id of b.near) if (!now.includes(id)) this.emit({ what: 'leave', name: this.byId.get(id)?.thing ?? '', actorId: b.id, other: id }); b.near = now;
     }
   }
-  private bury(dt: number) { for (const b of [...this.state.actors]) { if (!b.dead) continue; b.gone += dt; if (b.player < 0) { if (b.gone > 0.5) this.remove(b); } else if (b.gone > 1.1) this.respawn(b); } }
+  private bury(dt: number) { for (const b of [...this.state.actors]) { if (!b.dead) continue; b.gone += dt; if (b.player < 0) { if (b.gone > 0.5) this.remove(b); } else if (b.gone > 1.1 && !this.out(b.player)) this.respawn(b); } }
 
   /** Prüfsumme des Zustands: gleiche Eingaben ergeben überall dasselbe */
-  digest(): string { let h = 2166136261; const add = (n: number) => { h = Math.imul(h ^ (Math.round(n * 1000) | 0), 16777619); }; for (const b of this.state.actors) { add(b.id); add(b.x); add(b.y); add(b.z); add(b.hp); } for (const q of this.shots) { add(q.x); add(q.z); } for (const v of Object.values(this.values)) add(typeof v === 'number' ? v : String(v).length); return (h >>> 0).toString(16); }
+  digest(): string { let h = 2166136261; const add = (n: number) => { h = Math.imul(h ^ (Math.round(n * 1000) | 0), 16777619); }; for (const b of this.state.actors) { add(b.id); add(b.x); add(b.y); add(b.z); add(b.hp); } for (const q of this.shots) { add(q.x); add(q.z); } for (const v of Object.values(this.values)) add(typeof v === 'number' ? v : String(v).length); if (this.people) for (const l of [this.people.punkte, this.people.leben]) for (const v of l) add(v); return (h >>> 0).toString(16); }
 }
 const IDLE = noInput();

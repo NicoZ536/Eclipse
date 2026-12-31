@@ -61,7 +61,7 @@ export function loadOf(m: FigureModel, root: number): Load[] {
   by.set(root, out); return out;
 }
 
-export interface Task { name: string; /** Clip wie in der Simulation */ clip?: string; act?: string; /** Ausholen, Wirken, Erholen */ time?: [number, number, number]; /** m/s, Richtung gegen den Blick */ speed?: number; dir?: number; gesture?: Move; dead?: boolean; downed?: boolean; dur?: number; guard?: boolean }
+export interface Task { name: string; /** Clip wie in der Simulation */ clip?: string; act?: string; /** Ausholen, Wirken, Erholen */ time?: [number, number, number]; /** m/s, Richtung gegen den Blick */ speed?: number; dir?: number; gesture?: Move; dead?: boolean; downed?: boolean; dur?: number; /** so lange zusehen (s), wenn die Bewegung danach liegen bleibt */ watch?: number; guard?: boolean }
 export interface Finding { what: string; value: number; at: number; bone: string }
 export interface Report { [what: string]: Finding }
 export interface Hero { id: string; look: FigureLook | null }
@@ -112,7 +112,7 @@ export function inspect(h: Hero, task: Task): Report {
   const [wi, ac, re] = task.time ?? [0, 0, 0], L = task.dur ?? (task.time ? wi + ac + re : 1.6);
   if (task.gesture) Object.assign(f, { gesture: bakeMove(task.gesture, f.stance), gestT: 0, kind: 'act', doing: undefined });
   else { a.dead = !!task.dead; a.deadT = 0; a.downed = !!task.downed; a.guarding = !!task.guard; a.anim = { clip: task.clip ?? 'idle', t: 0, dur: task.time ? L : task.dur ?? 0, seq: 2 }; a.action = task.time ? { id: task.act ?? 'x', phase: 'windup', t: 0, windup: wi, active: ac, recover: re, aim: 0, aimX: 0, aimZ: 3, targetId: 0, hit: 0 } : null; }
-  const SUB = 4, end = Math.min(L, 6) + (task.time ? 0.35 : 0); for (let i = 1; i <= end * FPS * SUB; i++) { const t = i / FPS / SUB; if (a.action && t > L) { a.action = null; a.anim = { clip: 'idle', t: 0, dur: 0, seq: 3 }; } step(t, true, SUB); }
+  const SUB = 4, end = task.watch ?? Math.min(L, 6) + (task.time ? 0.35 : 0); for (let i = 1; i <= end * FPS * SUB; i++) { const t = i / FPS / SUB; if (a.action && t > L) { a.action = null; a.anim = { clip: 'idle', t: 0, dur: 0, seq: 3 }; } step(t, true, SUB); }
   f.dispose(); return out;
 }
 /** Gerät an der linken Hand als Würfel: Tiefe eines Punkts darin (m) */

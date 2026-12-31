@@ -13,7 +13,7 @@ import type { GameData } from '../shape/game';
 import type { AssetsData } from '../shape/assets';
 import type { ScriptValue } from '../shape/scripts';
 import { hypot } from '../../core/math';
-import type { Body, OwnEvent, OwnWorld } from './world';
+import type { Body, Judge, OwnEvent, OwnWorld } from './world';
 import type { Place } from './refs';
 
 const own = (r: { w: unknown }): OwnWorld => r.w as OwnWorld, bodies = (r: Run, port: string): Body[] => r.actors(port) as unknown as Body[], spot = (r: Run, port: string): Place | null => r.spot(port) as Place | null;
@@ -54,13 +54,17 @@ const ACTORS: NodeDef[] = [
 const WORLD: NodeDef[] = [
   { type: 'gate', title: 'Tor öffnen oder schließen', group: 'world', hint: 'Ein offenes Tor hält nichts mehr auf', words: 'tür öffnen brücke', in: [IN, { id: 'gate', label: 'Tor', type: 'object', value: 'linked' }, pick('how', '', 'open', [['open', 'öffnen'], ['close', 'schließen'], ['toggle', 'umschalten']])], out: [OUT], run: (r) => { for (const b of bodies(r, 'gate')) own(r).gate(b, r.text('how') === 'toggle' ? !b.open : r.text('how') === 'open'); return 'out'; } },
   { type: 'switch', title: 'Schalterstand', group: 'world', hint: 'Merkt sich an einem Ding, ob es an oder aus ist, und zeigt es', words: 'hebel an aus', in: [IN, who('who', 'Was', 'self'), pick('how', '', 'toggle', [['on', 'an'], ['off', 'aus'], ['toggle', 'umschalten']])], out: [flow('on', 'jetzt an'), flow('off', 'jetzt aus')], run: (r) => { let on = false; for (const b of bodies(r, 'who')) on = b.on = r.text('how') === 'toggle' ? !b.on : r.text('how') === 'on'; return on ? 'on' : 'off'; } },
-  { type: 'level', title: 'Spielfeld wechseln', group: 'world', hint: 'Geht ins nächste oder in ein bestimmtes Spielfeld. Nach dem letzten geht es über „kein weiteres“ weiter.', words: 'level laden weiter', in: [IN, text('level', 'Wohin', '', { list: 'levels', hint: 'leer = das nächste' })], out: [flow('none', 'kein weiteres')], run: (r) => { const to = r.text('level') || own(r).nextLevel(); if (!to) return 'none'; own(r).goTo(to); return undefined; } },
+  { type: 'level', title: 'Spielfeld wechseln', group: 'world', hint: 'Geht ins nächste oder in ein bestimmtes Spielfeld. Nach dem letzten geht es über „kein weiteres“ weiter.', words: 'level laden weiter', in: [IN, text('level', 'Wohin', '', { list: 'levels', hint: 'leer = das nächste' })], out: [flow('none', 'kein weiteres')], run: (r) => { const to = r.text('level') || own(r).nextLevel(); if (!to) return 'none'; own(r).advance(to, r.by.startsWith('a:') ? Number(r.by.slice(2)) : 0); return undefined; } },
+];
+const PEOPLE: NodeDef[] = [
+  { type: 'g_judge', title: 'Sieger bestimmen', group: 'game', hint: 'Legt fest, wen das Fenster „Gewonnen“ nennt, wenn mehrere an einem Gerät spielen', words: 'wettlauf gewinner erster mehrspieler', say: 'Sieger ist: {how}', example: 'Im Wettlauf gewinnt, wer zuerst am letzten Ziel ist.', in: [IN, pick('how', '', 'last', [['last', 'wer das letzte Ziel zuerst erreicht'], ['now', 'wer irgendein Ziel zuerst erreicht'], ['legs', 'wer in den meisten Spielfeldern zuerst am Ziel ist'], ['points', 'wer die meisten Punkte hat'], ['none', 'niemand allein, alle gemeinsam']])], out: [OUT], run: (r) => { own(r).judge = r.text('how') as Judge; return 'out'; } },
 ];
 /** Aufschrift des Exemplars, dem die Blaupause gehört */ const written = (r: Run): string => own(r).body(Number(r.self.slice(2)))?.text ?? '';
 const SHOW: NodeDef[] = [
   { type: 'sound', title: 'Klang abspielen', group: 'show', hint: 'Ein eingebauter oder eingeführter Klang', words: 'geräusch ton', in: [IN, text('name', 'Klang', 'coin', { list: 'tones' })], out: [OUT], run: (r) => { own(r).emit({ what: 'sound', name: r.text('name') }); return 'out'; } },
   { type: 'hint', title: 'Hinweis', group: 'show', hint: 'Kurze Meldung oben im Bild', words: 'text nachricht', in: [IN, text('text', 'Text', 'Gut gemacht!', { long: true })], out: [OUT], run: (r) => { own(r).emit({ what: 'text', name: 'hint', text: r.text('text') || written(r) }); return 'out'; } },
   { type: 'say', title: 'Gespräch', group: 'show', hint: 'Zeigt ein Gesprächsfenster; das Spiel wartet so lange', words: 'dialog tafel reden', in: [IN, text('title', 'Wer', ''), text('text', 'Text', 'Willkommen!', { long: true })], out: [OUT], run: (r) => { own(r).emit({ what: 'talk', name: r.text('title'), text: r.text('text') || written(r), actorId: r.by ? Number(r.by.slice(2)) : 0 }); return 'out'; } },
+  { type: 'motion', title: 'Bewegung abspielen', group: 'show', hint: 'Eine eigene Bewegung aus dem Fenster „Bewegungen“', words: 'animation winken jubeln pose', in: [IN, who(), text('name', 'Bewegung', '', { list: 'motions', need: 'Hier fehlt die Angabe, welche Bewegung laufen soll.' }), pick('how', '', 'once', [['once', 'einmal'], ['loop', 'immer weiter'], ['stop', 'beenden']])], out: [OUT], run: (r) => { for (const b of bodies(r, 'who')) own(r).emit({ what: 'motion', name: r.text('how') === 'stop' ? '' : r.text('name'), actorId: b.id, v: r.text('how') === 'loop' ? 1 : 0 }); return 'out'; } },
   { type: 'shake', title: 'Beben', group: 'show', hint: 'Erschüttert das Bild', words: 'kamera wackeln', in: [IN, num('power', 'Stärke', 0.5, { min: 0.05, max: 1.5, step: 0.05 })], out: [OUT], run: (r) => { own(r).emit({ what: 'shake', name: '', v: r.num('power') }); return 'out'; } },
 ];
 const VALUES: NodeDef[] = [
@@ -76,12 +80,13 @@ const VALUES: NodeDef[] = [
 const READ: NodeDef = { type: 'getvar', title: 'Variable', group: 'value', hint: 'Liest eine Variable der Blaupause', words: 'lesen wert', in: [text('name', '', '', { list: 'vars' })], out: [{ id: 'v', label: 'Wert', type: 'any' }], value: (r) => r.getVar(r.text('name')) };
 /** Ereignisse, die nur auf Meldungen der Welt hören und keine Zeit zählen */
 export const QUIET: ReadonlySet<string> = new Set([...LISTENS, 'level_start', 'touched', 'used', 'killed', 'downed', 'struck', 'arrived', 'custom', 'begin', 'finish']);
-export const OWN_NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...flowPack.nodes, ...logicPack.nodes, READ, ...statePack.nodes, ...treePack.nodes, ...ownPack.nodes, ...GAME_NODES, ...VALUES, ...ACTORS, ...WORLD, ...SHOW].map((d) => [d.type, d.signal ? { when: () => [], ...d } : d]));
+export const OWN_NODES: ReadonlyMap<string, NodeDef> = new Map([...EVENTS, ...flowPack.nodes, ...logicPack.nodes, READ, ...statePack.nodes, ...treePack.nodes, ...ownPack.nodes, ...GAME_NODES, ...PEOPLE, ...VALUES, ...ACTORS, ...WORLD, ...SHOW].map((d) => [d.type, d.signal ? { when: () => [], ...d } : d]));
 /** Eingebaute Klänge (src/pack/view/game/sound) */
 export const TONES: Readonly<Record<string, string>> = { coin: 'Münze', heal: 'Heilung', jump: 'Sprung', click: 'Klick', door: 'Tür', build: 'Bauen', pop: 'Platzen', hit: 'Treffer', hurt: 'Schmerz', shoot: 'Schuss', strike: 'Schlag', win: 'Gewonnen', lose: 'Verloren', step: 'Schritt', magic: 'Zauber', alarm: 'Warnung' };
 const game = (s: Readonly<Record<string, unknown>>) => s.game as GameData | undefined;
 const LISTS: readonly ListDef[] = [...GAME_LISTS,
   { id: 'kinds', items: ({ sections }) => (game(sections)?.things ?? []).map((t) => ({ id: t.id, name: t.name })) }, { id: 'levels', items: ({ sections }) => (game(sections)?.levels ?? []).map((l) => ({ id: l.id, name: l.name })) },
+  { id: 'motions', items: ({ sections }) => (game(sections)?.moves ?? []).map((m) => ({ id: m.id, name: m.name })) },
   { id: 'tones', items: ({ sections }) => [...Object.entries(TONES).map(([id, name]) => ({ id, name, group: 'Eingebaut' })), ...Object.entries((sections.assets as AssetsData | undefined)?.files ?? {}).filter(([, f]) => f.kind === 'sound').map(([id, f]) => ({ id: `asset:${id}`, name: f.name, group: 'Eigene Klänge' }))] },
 ];
 export const OWN_LISTS: ReadonlyMap<string, ListDef> = new Map(LISTS.map((l) => [l.id, l]));

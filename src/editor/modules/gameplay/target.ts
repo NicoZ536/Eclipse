@@ -5,7 +5,7 @@ import type { GameplayPart } from './game';
 import type { HeroView, OpName, Section } from './game/ops';
 import type { StatesPart } from '../states/game';
 import { keep } from '../states/keep';
-import { single } from '../../core/history';
+import { saidChange } from '../../core/naming';
 
 /** Spielstand, an dem eine Ansicht arbeitet: der des laufenden Spiels oder eine Kopie im Spielstand-Editor */
 export interface Target { /** läuft er gerade? */ readonly live: boolean; ready(): boolean; view(parts: readonly Section[]): HeroView; /** Eingriff mit Eintrag im Verlauf */ run(label: string, op: OpName, ...args: unknown[]): void; part(): GameplayPart; on(fn: () => void): () => void }
@@ -16,7 +16,7 @@ export function liveTarget(ctx: Ctx): Target & { tell(): void } {
   const ears = new Set<() => void>(), tell = () => { for (const f of [...ears]) f(); }, part = () => partOf(ctx);
   return {
     live: true, part, tell, ready: () => !!ctx.game.kit?.app.character, view: (p) => part().view(p), on: (f) => { ears.add(f); return () => void ears.delete(f); },
-    run(label, op, ...args) { const l = part().edit(op, ...args); if (!l.length) return; const back = invert(l), go = (x: typeof l) => { part().patch(x); tell(); }; ctx.history.record({ label, scope: 'gameplay', kind: 'sandbox', values: single(l), redo: () => go(l), undo: () => go(back) }); tell(); },
+    run(label, op, ...args) { const l = part().edit(op, ...args); if (!l.length) return; const back = invert(l), go = (x: typeof l) => { part().patch(x); tell(); }; ctx.history.record({ label, scope: 'gameplay', kind: 'sandbox', values: saidChange('gameplay', l, null, null), redo: () => go(l), undo: () => go(back) }); tell(); },
   };
 }
 /** Spielstand als Dokument: Jede Änderung läuft über `write`, das sie ablegt. */

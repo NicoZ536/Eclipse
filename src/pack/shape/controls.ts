@@ -52,4 +52,4 @@ export const shape: Shape<ControlsData> = {
   count: (d) => Object.keys(d.keys).length + d.actions.length + (d.camera ? 1 : 0),
 };
 /** Tasten, die derselbe Mitspieler für zwei Aktionen benutzt */
-export function clashes(actions: readonly Pick<Action, 'id' | 'name' | 'keys'>[]): { key: string; names: string[] }[] { const by = new Map<string, string[]>(); for (const a of actions) for (const k of a.keys.flat()) by.set(k, [...(by.get(k) ?? []), a.name]); return [...by].filter(([, l]) => l.length > 1).map(([key, names]) => ({ key, names })); }
+export function clashes(actions: readonly Pick<Action, 'id' | 'name' | 'keys'>[], /** So viele spielen höchstens an diesem Gerät: Tasten weiterer Mitspieler ruhen */ players = 4): { key: string; names: string[] }[] { const by = new Map<string, string[]>(); for (const a of actions) for (const k of new Set(a.keys.slice(0, players).flat())) by.set(k, [...(by.get(k) ?? []), a.name]); return [...by].filter(([, l]) => l.length > 1).map(([key, names]) => ({ key, names })); }

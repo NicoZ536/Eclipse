@@ -8,7 +8,7 @@ import { enterRealm } from '../scripting/realm';
 import { runScripts } from '../scripting/run';
 import { live } from '../scripting/state';
 import type { GameData } from '../shape/game';
-import { compileGame } from '../shape/game/cards';
+import { compileGame, usableThings } from '../shape/game/cards';
 import type { Script, ScriptsData } from '../shape/scripts';
 import { OWN_NODES, QUIET } from './nodes';
 import { bodyOf, resolveOwn, spotOwn } from './refs';
@@ -31,9 +31,7 @@ export function enterOwnRealm(): void {
     placeOf: (w, r) => { const b = bodyOf(own(w), r); return b ? { x: b.x, z: b.z, rot: b.rot } : null; }, spotOf: () => null, applies: (s) => s.on, furnish() {}, evenOut() {}, clearAway() {}, instances: 1500,
   });
 }
-/** Welche Dinge hören auf „Benutzt“? Nur sie zeigen der Figur die Taste. */
-const usable = (l: readonly Script[]): ReadonlySet<string> => new Set(l.filter((s) => s.on).flatMap((s) => s.nodes.filter((n) => n.type === 'used').flatMap((n) => (n.values?.kind ? [String(n.values.kind)] : s.owner?.kind === 'object' ? [s.owner.id] : []))));
 /** Lässt Karten und eigene Blaupausen in dieser Welt laufen. Eine Blaupause mit Fehler hält an und meldet, warum; der Rest läuft weiter. */
 export function runGame(w: OwnWorld, game: Readonly<GameData>, more: Readonly<ScriptsData> = { scripts: [] }): void {
-  enterOwnRealm(); const scripts = [...compileGame(game), ...more.scripts], data: ScriptsData = { ...more, scripts }; w.usable = usable(scripts); w.scripts = (x, dt) => { live.data = data; live.scripts = scripts; runScripts(x as unknown as World, scripts, dt); };
+  enterOwnRealm(); const scripts = [...compileGame(game), ...more.scripts], data: ScriptsData = { ...more, scripts }; w.usable = usableThings(scripts); w.scripts = (x, dt) => { live.data = data; live.scripts = scripts; runScripts(x as unknown as World, scripts, dt); };
 }

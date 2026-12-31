@@ -149,3 +149,10 @@ describe('Film in der Gruppe', () => {
   });
   it('greift allein nicht ein: Dort hält das Spiel selbst an', () => { const { w } = world([script([['start'], ['film', { film: 'k_woods' }]], ['0.out>1.in'])]); go(w, 1); expect(stateOf(w).rest).toBeUndefined(); expect(w.state.run.time).toBeGreaterThan(0.9); });
 });
+
+describe('Spielstart in gemeinsamen Missionen', () => {
+  const setup = () => { const { w, p } = world([script([['start'], ['hint', { text: 'Da' }]], ['0.out>1.in'])]), q = w.addPlayer(setupFor()); return { w, p, q }; };
+  it('allein beginnt der Ablauf sofort', () => { expect(toasts(go(world([script([['start'], ['hint', { text: 'Da' }]], ['0.out>1.in'])]).w, 0.2))).toContain('Da'); });
+  it('wartet, bis alle ihre Welt sehen, und kommt genau ein Mal', () => { const { w, p, q } = setup(); p.mem.absent = q.mem.absent = true; expect(toasts(go(w, 3))).not.toContain('Da'); p.mem.absent = false; expect(toasts(go(w, 3))).not.toContain('Da'); q.mem.absent = false; expect(toasts(go(w, 2)).filter((t) => t === 'Da').length).toBeGreaterThan(0); expect(toasts(go(w, 2))).not.toContain('Da'); });
+  it('wer gar nicht kommt, hält die anderen nicht ewig auf', () => { const { w, q } = setup(); q.mem.absent = true; expect(toasts(go(w, 15))).not.toContain('Da'); expect(toasts(go(w, 7))).toContain('Da'); });
+});

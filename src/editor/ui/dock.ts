@@ -14,6 +14,7 @@ export class Dock {
   add(d: PanelDef) { if (this.defs.has(d.id)) throw new Error(`Das Fenster „${d.id}“ gibt es schon.`); this.defs.set(d.id, d); }
   /** Nur diese Fenster gibt es gerade (eigenes Spiel); null = alle */ only: ((id: string) => boolean) | null = null;
   get panels(): PanelDef[] { return [...this.defs.values()].filter((d) => this.has(d.id)); } has(id: string) { return this.defs.has(id) && (!this.only || this.only(id)); } isOpen(id: string) { return L.isOpen(this.layout, id); }
+  /** Sieht man es gerade? Offene Fenster können hinter einem anderen Reiter oder einem groß gestellten Fenster liegen. */ isShown(id: string) { return this.live.get(id)?.visible ?? false; }
   /** Steckt es in einem schwebenden Fenster? */ floating(id: string) { return this.layout.floats.some((f) => f.tabs.tabs.includes(id)); }
   use(l: L.Layout) { this.layout = L.inside(l, innerWidth, innerHeight); this.big = null; this.draw(); }
   /** Ein Fenster wurde ausdrücklich geöffnet oder nach vorn geholt */ readonly opened = new Set<(d: PanelDef) => void>();
@@ -21,7 +22,7 @@ export class Dock {
   open(id: string) { const d = this.defs.get(id); if (!d) throw new Error(`Das Fenster „${id}“ gibt es nicht.`); if (!this.has(id)) throw new Error(`„${d.title}“ gehört zu Eclipse und ändert an einem eigenen Spiel nichts.`); if (this.big && this.big !== id) this.big = null; this.set(this.isOpen(id) ? L.activate(this.layout, id) : L.inside(L.placeAtEdge(this.layout, id, d.home), innerWidth, innerHeight)); for (const f of this.opened) f(d); }
   close(id: string) { const p = this.live.get(id); if (this.big === id) this.big = null; this.set(L.tidy(L.without(this.layout, id))); if (p) { for (const f of p.watch) f(false); p.tidy.dispose(); this.sizes.unobserve(p.el); p.el.remove(); this.live.delete(id); } }
   /** Schließt nur, was man sieht; ein Fenster hinter einem anderen Reiter kommt nach vorn. */
-  toggle(id: string) { if (this.live.get(id)?.visible) this.close(id); else this.open(id); }
+  toggle(id: string) { if (this.isShown(id)) this.close(id); else this.open(id); }
   maximize(id: string | null) { this.big = this.big === id ? null : id; this.draw(); }
   private set(l: L.Layout) { this.layout = l; this.draw(); }
 

@@ -1,7 +1,8 @@
 import { Bus } from './bus';
 import { type Change, diff, invert, patch } from './diff';
 import { type DocHead, type Docs, newDocId } from './docs';
-import { type History, single } from './history';
+import type { History } from './history';
+import { saidChange } from './naming';
 
 /** Projekt: alle Änderungen am Spiel, nach Modulen getrennt. Es ist reines JSON und beschreibt nur Abweichungen; das Spiel selbst bleibt unverändert. */
 export interface ProjectBody { format: 1; note: string; createdAt: number; sections: Record<string, unknown>; /** Beim Öffnen aussortierte Abschnitte im Urzustand. Sie bleiben im Projekt, damit nichts verloren geht. */ damaged?: Damaged[] }
@@ -33,7 +34,7 @@ export class Project {
     const before = structuredClone(this.raw<object>(id)), draft = structuredClone(before); fn(draft); const changes = diff(before, draft); if (!changes.length) return; const back = merge ? diff(draft, before) : invert(changes);
     const to = draft, put = (v: object, l: Change[]) => { this.body.sections[id] = structuredClone(v); this.touch(); this.bus.emit('section', { id, changes: l }); };
     // Verschmelzbare Schritte müssen den Endzustand ganz setzen, die übrigen merken sich nur den Unterschied.
-    const go = (l: Change[]) => put(patch(structuredClone(this.raw<object>(id)), l), l); this.history.record({ label, scope: id, kind: 'project', values: single(changes), merge: merge && `${id}:${merge}`, redo: () => (merge ? put(to, changes) : go(changes)), undo: () => (merge ? put(before, back) : go(back)) }); put(draft, changes);
+    const go = (l: Change[]) => put(patch(structuredClone(this.raw<object>(id)), l), l); this.history.record({ label, scope: id, kind: 'project', values: saidChange(id, changes, before, draft), merge: merge && `${id}:${merge}`, redo: () => (merge ? put(to, changes) : go(changes)), undo: () => (merge ? put(before, back) : go(back)) }); put(draft, changes);
   }
   private touch() { this.dirty = true; this.bus.emit('state', undefined); }
   get note() { return this.body.note; } set note(v: string) { this.body.note = v; this.touch(); }

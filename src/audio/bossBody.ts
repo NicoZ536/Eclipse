@@ -1,7 +1,7 @@
 import type { BossId } from '../contracts/ids';
 import type { Actor } from '../contracts/sim';
 import { PRIO, type Desk, type Scene } from './desk';
-import { LENDERS, byKin } from './wardens';
+import { LENDERS, bodyOf, byKin } from './wardens';
 
 /**
  * Der Körper eines Bosses (docs/SOUNDDESIGN.md, 4): Atem, solange er kniet, leise Lebenszeichen zwischen zwei Angriffen, ein Laut auf
@@ -28,7 +28,7 @@ export const SLOW: Partial<Record<BossId, Sigh>> = { eclipse_heart: S('eh_breath
 /** Schwerer Treffer */
 export const PAIN: Record<BossId, Sigh> = { house_steward: S('en_giant_hurt', 1.16, 4), cloth_weaver: S('mb_priest_hurt', 0.8, 4), hollow_stag: S('hs_hurt'), fallen_guardian: S('fg_hurt'), drowned_oracle: S('do_hurt'), ash_tyrant: S('at_hurt'), eclipse_heart: S('eh_hurt'), frost_nurse: S('en_caster_hurt', 0.72, 6), snow_warden: S('en_knight_hurt', 0.78, 6), light_keeper: S('en_lost_hurt', 0.66, 6), chain_marshal: S('en_demon_hurt', 0.7, 6), councilman: S('mb_master_hurt', 0.9, 4), town_crier: S('mb_captain_hurt', 1.2, 4), ...byKin((k, id) => S(k === 'drowned_oracle' ? 'en_caster_hurt' : 'en_knight_hurt', 0.74 + (LENDERS.indexOf(id) % 8) * 0.035 + (LENDERS.indexOf(id) >> 3) * 0.012, 6)) };
 /** Alles, was ein Boss davon braucht */
-export const bodySounds = (id: BossId): string[] => [...(KNEEL[id] ?? []), ...(IDLE[id] ?? []), KNEEL_LOOP[id], SLOW[id], PAIN[id]].flatMap((x) => (x ? [x.name] : []));
+export const bodySounds = (boss: BossId): string[] => { const id = bodyOf(boss); return [...(KNEEL[id] ?? []), ...(IDLE[id] ?? []), KNEEL_LOOP[id], SLOW[id], PAIN[id]].flatMap((x) => (x ? [x.name] : [])); };
 /** Zeiten in s: erst fällt er, dann atmet er; Abstand der Atemzüge */ const FALLEN = 0.9, BREATH = 1.15; /** Ruhe nach einem Angriff, Abstand der Lebenszeichen, nie im Gleichmaß */ const REST = 0.3, SIGN = [0.9, 0.4] as const; /** … der Atemzüge des Herzens */ const CALM = 4; /** … zweier Schmerzlaute */ const ACHE = 1.6; /** Holt er aus, endet sein Atem so rasch */ const HUSH = 0.12; /** So lange gehört die Kehle seinem Laut */ const VOICE = 1.7;
 const FLAT: never[] = [];
 
@@ -36,12 +36,12 @@ export class BossBody {
   private next = 0; private turn = 0; private open = false; private ache = -9; /** ein Lebenszeichen kann noch laufen */ private sighs = false;
   reset() { this.next = this.turn = 0; this.open = this.sighs = false; this.ache = -9; }
   hurt(a: Actor, now: number, desk: Desk) {
-    const p = PAIN[a.boss!.id]; if (now - this.ache < ACHE || a.boss!.transition > 0) return; this.ache = now; this.next = Math.max(this.next, now + REST + 0.5); this.say(p, a, desk, 'ache');
+    const p = PAIN[bodyOf(a.boss!.id)]; if (now - this.ache < ACHE || a.boss!.transition > 0) return; this.ache = now; this.next = Math.max(this.next, now + REST + 0.5); this.say(p, a, desk, 'ache');
   }
   /** Er macht einen Laut zu seiner Zeile (utter.ts): Atem, Regung und Schmerz schweigen so lange, sonst hätte er zwei Kehlen. */
   speak(now: number, desk: Desk) { this.sighs = false; desk.stop('sigh', HUSH); desk.stop('ache', HUSH); this.next = Math.max(this.next, now + VOICE); this.ache = now + VOICE - ACHE; }
   update(b: Actor, s: Scene, open: boolean, desk: Desk) {
-    const { id, transition } = b.boss!, act = b.action; if (open !== this.open) { this.open = open; this.next = s.now + (open ? FALLEN : REST); this.turn = 0; }
+    const { transition } = b.boss!, id = bodyOf(b.boss!.id), act = b.action; if (open !== this.open) { this.open = open; this.next = s.now + (open ? FALLEN : REST); this.turn = 0; }
     if (open) {
       const l = KNEEL_LOOP[id]; if (l && s.now >= this.next) desk.loop('kneel', { name: l.name, bus: 'boss', at: { x: b.x, z: b.z }, range: 34, rate: l.rate, db: l.db, fade: 0.5, send: 0.3 });
     } else if (transition > 0 || (act && act.phase !== 'recover')) { if (this.sighs) { this.sighs = false; desk.stop('sigh', HUSH); } this.next = s.now + REST; return; }
