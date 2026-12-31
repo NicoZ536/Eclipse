@@ -30,11 +30,11 @@ export function forgetImported(name: string): void { files.delete(name); closeFi
 /** Fertig gebautes Modell des Inhaltspakets unter eigenem Namen (pack/view/objects); null nimmt es zurück */
 export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
 /** Wartet in Schritten auf alle Dateien; am Stück Gebautes wartet nie. */
-export function* awaitImported(names: readonly string[]): Steps {
+export function* awaitImported(names: readonly string[], /** Muss diese Datei auch ausgepackt werden? Nicht, wenn ihre Netze schon stehen */ needed: (name: string) => boolean = () => true): Steps {
   if (!names.length) return;
   for (const n of names) importedFile(n);
   yield* waitFor(() => names.every(importedSettled), PATIENCE);
-  for (const n of names) { const m = importedFile(n); if (m?.open) yield* m.open(); }
+  for (const n of names) { const m = importedFile(n); if (m?.open && needed(n)) yield* m.open(); }
 }
 const closeFiles = new Map<string, Late<ImportedModel>>();
 /** Wartet auf den feinen Körper für Nahaufnahmen; null, wenn er nicht zu bekommen ist */

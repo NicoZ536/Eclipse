@@ -8,7 +8,14 @@ import * as THREE from 'three';
  * RemoteGraphicsContextGLProxyCocoa.mm), und er mischt in jedem Bild den ganzen Bildschirm mit der leeren Seite dahinter. Unser Schlussbild deckt überall. Beim Löschen und Zeichnen kostet das nichts: ANGLE
  * nimmt nur den Alphakanal vom Schreiben aus. Gezeichnet wird ins Bildziel der Nachbearbeitung, darum ohne eigene Tiefe und Glättung.
  */
-export const solidContext = (canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined => (canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null) ?? undefined;
+export function solidContext(canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined {
+  const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null; if (!ctx) return undefined;
+  if (lane.ctx !== ctx) { lane.ctx = ctx; lane.fit?.(ctx); } return ctx;
+}
+/** Der sparsame Weg zur Grafik (lean/way.ts) ist aus und wird auch nicht geladen, bis ihn jemand mit `?sammeln` oder die Grafikprobe verlangt: Ein Gewinn ist nur gezählt, nicht am Gerät gemessen */
+export const lane: { /** Kontext des Spiels */ ctx: WebGL2RenderingContext | null; fit: ((ctx: WebGL2RenderingContext) => void) | null } = { ctx: null, fit: null };
+/** Vor dem Renderer aufrufen */
+export async function leanByAddress(search = location.search) { if (/[?&]sammeln\b/.test(search)) lane.fit = (await import('../lean/way')).fit; }
 
 /** `WEBGL_provoking_vertex`, fehlt in den Typen von TypeScript */ interface Provoking { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void }
 
@@ -52,11 +59,11 @@ function countBuffers(ctx: WebGL2RenderingContext) {
 }
 export const madeBytes = (ctx: object): number => made.get(ctx)?.n ?? 0;
 
-const done = new WeakSet<object>();
+/** schon eingerichtet */ export const tuned = new WeakSet<object>();
 /** Nach dem Anlegen und nach jedem Kontextverlust aufrufen */
 export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
   // `flat` nimmt in WebGL den letzten Eckpunkt, Metal kennt nur den ersten: ANGLE schriebe für jeden Effekt eigene Indexlisten, je Bild in einem Rechendurchgang. Unsere `flat`-Werte gelten je Exemplar und sind an allen Ecken gleich.
   const flat = ctx.getExtension('WEBGL_provoking_vertex') as Provoking | null; flat?.provokingVertexWEBGL(flat.FIRST_VERTEX_CONVENTION_WEBGL);
-  if (!done.has(ctx) && typeof ctx.blitFramebuffer === 'function') { done.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); }
+  if (!tuned.has(ctx) && typeof ctx.blitFramebuffer === 'function') { tuned.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); }
 }

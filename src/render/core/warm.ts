@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
 import { LINK_MS, settled } from './fence';
+import { bytesOf } from './rest';
 import { rememberLists } from './uniformLists';
 
 /**
@@ -38,7 +39,7 @@ function kindOf(o: THREE.Object3D): string {
   const m = o as THREE.SkinnedMesh & THREE.InstancedMesh & THREE.BatchedMesh, side = (x: THREE.Material | undefined) => (x ? `${x.type}/${x.customProgramCacheKey()}/${x.side}/${x.alphaTest}/${x.transparent}/${x.vertexColors}/${!!(x as THREE.MeshBasicMaterial).map}` : '-');
   return [o.type, m.isSkinnedMesh, m.isInstancedMesh && !!m.instanceColor, m.isBatchedMesh, m.castShadow, m.receiveShadow, ...[m.material].flat().map(side), side(m.customDepthMaterial), m.geometry && Object.keys(m.geometry.attributes).sort().join()].join('|');
 }
-const weight = (o: THREE.Object3D) => { let n = 0; const g = (o as THREE.Mesh).geometry; if (g) for (const k in g.attributes) n += g.attributes[k]!.array?.byteLength ?? 0; return n; };
+const weight = (o: THREE.Object3D) => { let n = 0; const g = (o as THREE.Mesh).geometry; if (g) for (const k in g.attributes) n += bytesOf(g.attributes[k]!); return n; };
 /** Von jeder Kennung das leichteste Netz */
 function samplesOf(all: THREE.Object3D[]): THREE.Object3D[] { const best = new Map<string, [o: THREE.Object3D, w: number]>(); for (const o of all) { const k = kindOf(o), w = weight(o), b = best.get(k); if (!b || w < b[1]) best.set(k, [o, w]); } return [...best.values()].map((b) => b[0]); }
 /** Wie vorgewärmt wird: `samples` nur je ein Vertreter; `done` merkt sich, was schon an der Reihe war; `first` Größe der ersten Portion */

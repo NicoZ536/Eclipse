@@ -16,11 +16,12 @@ import { speech, spoken } from './figures/anim/stir';
 import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
-import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure } from './figures';
+import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
 import { shadowGeometry } from './figures/core/shadow';
 import { regainSolid } from './figures/core/solid';
+import { layDown, wakeSteps } from './core/rest';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
 import { IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
@@ -52,7 +53,7 @@ export function makeFigure(a: Actor, q: QualitySettings): Rig {
 export const FINE_PARTY = 2;
 /** Netz der Übrigen: Körper wie in der Ferne, die Hülle (nur für farbige Umrisse) gröber. Entsteht nur in der Gruppe; bis es fertig ist, vertritt es das Netz der Ferne. */
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
-function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); groupMesh.set(m, g); }
+function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); yield* wakeSteps([m.solid ?? m.far!]); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); layDown([g]); groupMesh.set(m, g); }
 
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
@@ -142,7 +143,7 @@ export class FigureStage {
   *arriving(region: RegionId, s?: GameSession): Steps {
     const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a)); if (s) for (const id of questCast(s.state.spec).foes) ids.add(id);
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + figureOf(i.data.npc));
-    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); yield* packsFor(ids, ARRIVE_MS); fetchFigures([...(LATER[region] ?? []), ...(s ? questCast(s.state.spec).later : [])]);
+    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); wakeModels(ids); yield* packsFor(ids, ARRIVE_MS); fetchFigures([...(LATER[region] ?? []), ...(s ? questCast(s.state.spec).later : [])]);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {

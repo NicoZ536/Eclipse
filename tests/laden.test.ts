@@ -97,6 +97,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
   it('die Höhepunkte der Aufträge lädt nicht der Titel, sondern die erste Auftragskarte', () => {
     for (const b of [off, on]) { const has = (f: string) => b.out.get(f)!.mods.filter((m) => /\/data\/quests\/moments\/(?!index)\w+\.ts$/.test(m)).length; expect(b.start.map(has).reduce((a, n) => a + n, 0)).toBe(0); expect([...b.out.keys()].filter((f) => has(f) > 5)).toHaveLength(1); }
   });
+  it('den sparsamen Weg zur Grafik lädt nur, wer ihn verlangt', () => { for (const b of [off, on]) for (const f of b.start) expect(b.out.get(f)!.mods.filter((m) => /render\/lean\//.test(m)), f).toEqual([]); });
   it('die Gespräche der Bewohner lädt nicht der Titel, sondern die erste Karte', () => {
     for (const b of [off, on]) { const files = [...b.out.keys()].filter((f) => b.out.get(f)!.mods.some((m) => m.endsWith('/data/npcs/index.ts'))); expect(files).toHaveLength(1); expect(b.start).not.toContain(files[0]); expect(b.start.flatMap((f) => b.out.get(f)!.dynamic)).toContain(files[0]); }
   });

@@ -2,7 +2,7 @@
  * Dateiformat der umgewandelten Modelle (`.bin`), geschrieben von tools/modelle/schreiben.ts. Aufbau: Kennung, Länge der Kopfdaten (JSON), Kopfdaten, dann je Feld Länge und Bytes.
  * Orte tragen Lage, Helligkeit, Dicke und Knochen; Punkte sind Orte mit einer Farbfläche samt Schraffur, denn an Kanten und Farbgrenzen teilen sich mehrere einen Ort. Dazu drei Dreieckslisten (nah, Spielansicht, fern). Orte und Punkte stehen in der Reihenfolge fern, Spielansicht, nah.
  */
-import { finishSteps, type Steps } from '../figures/core/tables';
+import { finishSteps, hypot3, type Steps } from '../figures/core/tables';
 import type { Tone } from '../../data/items/looks/solids';
 import type { MoveKind } from '../core/move';
 import type { Fit } from './fit';
@@ -155,7 +155,7 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
     for (let t = 0; t < m; t += 3) {
       const a = list[t]! * 3, b = list[t + 1]! * 3, c = list[t + 2]! * 3, ax = position[a]!, ay = position[a + 1]!, az = position[a + 2]!;
       const ux = position[b]! - ax, uy = position[b + 1]! - ay, uz = position[b + 2]! - az, vx = position[c]! - ax, vy = position[c + 1]! - ay, vz = position[c + 2]! - az;
-      face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx; const fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!; sizes[t / 3] = Math.hypot(fx, fy, fz);
+      face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx; const fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!; sizes[t / 3] = hypot3(fx, fy, fz);
       for (let e = t; e < t + 3; e++) {
         const v = list[e]!, p = place[v]!; next[e] = first[p]!; first[p] = e;
         if (done[v]) continue; if (!met[v]) { met[v] = 1; fresh[count++] = v; }
@@ -163,13 +163,13 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
       }
     }
     for (let i = 0; i < count; i++) {
-      const v = fresh[i]!, o = v * 3, ox = own[o]!, oy = own[o + 1]!, oz = own[o + 2]!, known = Math.hypot(ox, oy, oz), length = known || 1, mine = cap?.(v); let sx = 0, sy = 0, sz = 0;
+      const v = fresh[i]!, o = v * 3, ox = own[o]!, oy = own[o + 1]!, oz = own[o + 2]!, known = hypot3(ox, oy, oz), length = known || 1, mine = cap?.(v); let sx = 0, sy = 0, sz = 0;
       for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
         const f = (e / 3) | 0, t = f * 3; if (cap && cap(list[t]!) !== mine) continue; const size = sizes[f]!, fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!;
         if (size && (!known || (fx * ox + fy * oy + fz * oz) / (size * length) >= crease)) { sx += fx; sy += fy; sz += fz; }
       }
       // Durch das Runden der Orte kann ein schmales Dreieck seine Fläche verlieren: Dann zählen alle Nachbarn, zur Not zeigt der Punkt nach oben
-      const l = Math.hypot(sx, sy, sz), by = l || length;
+      const l = hypot3(sx, sy, sz), by = l || length;
       if (l) { out[o] = sx / by; out[o + 1] = sy / by; out[o + 2] = sz / by; } else if (known) { out[o] = ox / by; out[o + 1] = oy / by; out[o + 2] = oz / by; } else { out[o] = 0; out[o + 1] = 1 / by; out[o + 2] = 0; }
       done[v] = 1; met[v] = 0;
     }
