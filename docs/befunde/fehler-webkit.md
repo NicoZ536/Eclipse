@@ -35,6 +35,8 @@ Das Spiel lief bisher fast nur in Chromium. Hier ist es zum ersten Mal ganz durc
 | Eingaben | Joystick, Zielen, Zoomen mit zwei Fingern, Antippen, Tastatur; Gamepad nur nachgestellt |
 | Safaris Eigenheiten im Quelltext | `requestIdleCallback` mit Ersatz, kein `vibrate`, Klang nur MP3, alle Felder mindestens 16 px, `user-select` überall mit Vorsatz, Gesten und langer Druck abgefangen, `100vh` nur in Zierbildern, Datumsangaben ohne Textformate |
 
+Tests: voller Lauf 607 Dateien, 14 230 Tests bestanden, 1 Datei und 8 Tests übersprungen (Stand vor Fund 8 und 9). Danach, samt eingemischtem Hauptzweig (P4 bis P6): Typprüfung, Bau, `helfer.mjs` in beiden Kernen und 87 Testdateien zu Oberfläche, Darstellung und Bau bestanden. Szenen, Filme, Gebiete und Abläufe der Tabelle liefen vor dem Einmischen; der neue Helfer `rest.worker` ist nur über den Bautest geprüft.
+
 ## Nur an WebKitGTK oder am Werkzeug, nicht umgebaut
 
 - Streupunkte auf dem Boden an den Rändern der Bodenarten: Der Prozessortreiber (Mesa llvmpipe) rechnet `textureGrad` je Vierergruppe. Chromium zeigt auf demselben Treiber dasselbe Bild.
@@ -48,7 +50,7 @@ Das Spiel lief bisher fast nur in Chromium. Hier ist es zum ersten Mal ganz durc
 
 - Rahmen legendärer Stücke (`2.5px double`): WebKit zeichnet zwei feine Linien, Chromium eine volle. So wie in Safari steht es im Stil.
 - Beim ersten Erscheinen einer Rollkante zeichnet WebKit ein einziges Bild ohne Maske.
-- Karte: Das Land erscheint in WebKit erst nach 50 bis 80 Bildern, in Chromium nach etwa 10. Gezeichnet wird in Häppchen, und ohne Grafikchip füllt hier jedes große `drawImage` (rund 20 ms) eines allein. Am Gerät ungemessen, gehört zum Tempo (P6).
+- Karte: Das Land erschien in WebKit erst nach 50 bis 80 Bildern. Das hat P6 inzwischen behoben; nach dem Einmischen steht es nach höchstens elf.
 - `e2e/account.mjs` wartet nach dem Erstellen auf das Spiel und kennt den Anfangsfilm nicht. Es scheitert auch in Chromium.
 - `e2e/installieren.mjs`: In WebKit bestehen die ersten Schritte, dann wartet der Lauf auf den Installationsdialog von Chromium.
 
