@@ -16,7 +16,7 @@ await page.evaluate(([N, DX, DY, HIGH, EDGE, kind]) => {
   document.querySelector('#linien')?.remove(); const root = document.createElement('div'); root.id = 'linien'; root.style.cssText = 'position:fixed;inset:0;z-index:999999;background:#1d1928'; (document.querySelector('.ui') ?? document.body).append(root);
   for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
     const e = document.createElement('div'), fill = document.createElement('div'); e.className = 'scroll ov ov-d ' + kind; fill.style.cssText = 'flex:none;height:300px';
-    e.style.cssText = `box-sizing:border-box;position:absolute;left:${EDGE + j * DX}px;top:${EDGE + i * DY + i / N}px;width:120px;height:${HIGH + j / N}px;overflow:auto;display:flex;flex-direction:column;--cut:18px;--soft:12px`; e.append(fill); root.append(e);
+    e.style.cssText = `box-sizing:border-box;position:absolute;left:${EDGE + j * DX}px;top:${EDGE + i * DY + i / N}px;width:120px;height:${HIGH + j / N}px;overflow:auto;display:flex;flex-direction:column;--ov-cut:18px;--ov-soft:12px`; e.append(fill); root.append(e);
   }
 }, [N, DX, DY, HIGH, EDGE, kind]);
 // Bei dreifacher Dichte zeichnet WebKitGTK die Prüffläche erst nach Sekunden: warten, bis ihr Grund im Bild steht, sonst misst man das Bild davor

@@ -37,6 +37,12 @@ describe('Rollkanten', () => {
     for (let y = 101; y < 108; y++) { expect(cutAbove(y, 48, () => [rim(100, 'top')])!).toBeLessThan(100); expect(cutBelow(200 - y, 48, () => [rim(100, 'bottom')])!).toBeGreaterThan(100); }
     expect(cutAbove(120, 48, () => [rim(100, 'top')])).toBe(120); // genug vom Kasten zu sehen
   });
+  it('Ersatzwerte greifen: keine Variable mit Ersatzwert ist schon global belegt', () => {
+    // `var(--cut,1.1rem)` der Rollkante traf auf das globale `--cut` der Knöpfe (ein Vieleck): Ohne eigenen Schnitt war die ganze Maske ungültig
+    const css = globSync('src/ui/**/*.css').map((f) => [f, readFileSync(f, 'utf8')] as const), global = new Set(css.flatMap(([, c]) => [...c.matchAll(/:root[^{}]*\{([^}]*)\}/g)].flatMap((m) => [...m[1]!.matchAll(/(--[\w-]+)\s*:/g)].map((v) => v[1]!))));
+    expect(global.has('--cut')).toBe(true); const dead = css.filter(([f]) => !f.endsWith('film.css') /* läuft auch ohne die Oberfläche */).flatMap(([f, c]) => [...c.matchAll(/var\((--[\w-]+)\s*,/g)].filter((m) => global.has(m[1]!)).map((m) => `${f}: ${m[1]}`)); expect(dead).toEqual([]);
+    const own = /const CUTS = \[([^\]]*)\]/.exec(readFileSync('src/ui/core/edges.ts', 'utf8'))![1]!.match(/--[\w-]+/g)!, base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(own.length).toBe(4); for (const v of own) expect(base).toContain(`var(${v},`);
+  });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
 
@@ -66,6 +72,9 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     expect(readFileSync('src/ui/styles/base.css', 'utf8')).toMatch(/--edge-frame:28px solid rgb\(0 0 0\/\.01\)/);
     // Safari lädt Randbilder erst bei Gebrauch: Das erste Fenster stünde sonst einen Augenblick ohne Rahmen da
     const base = readFileSync('src/ui/styles/base.css', 'utf8'), warm = /\.frames,[^@]*?frame-paper\)\}/.exec(base)?.[0] ?? ''; expect(readFileSync('src/ui/UI.ts', 'utf8')).toContain("h('i.frames'"); for (const r of rules) expect(warm).toContain(/--frame-\w+/.exec(r)![0]);
+  });
+  it('Rückfrage: rollt und wird darum nicht mit clip-path beschnitten, WebKit ließe den Rahmen weg', () => {
+    const rules = globSync('src/ui/**/*.css').flatMap((f) => readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, '').split('}')).filter((r) => /\.ask(\.\w+)?\s*\{/.test(r)); expect(rules.some((r) => /overflow-y:auto/.test(r))).toBe(true); for (const r of rules) expect(r).not.toContain('clip-path');
   });
 });
 

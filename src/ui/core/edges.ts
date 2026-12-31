@@ -1,7 +1,7 @@
 /**
  * Zeigt an Rollbereichen und Reiterleisten, dass es weitergeht: `ov-u/-d/-l/-r` blenden die Kante aus und ziehen eine feine Linie.
  * Gemessen wird nur, wenn der Browser das Layout ohnehin fertig hat (ResizeObserver, `scroll`), nie dazwischen.
- * Steht der Bereich still, endet der Ausschnitt unten zwischen zwei Zeilen (`--cut`): Keine Zeile bleibt halb lesbar stehen, und der Winkel liegt darunter statt auf dem Text.
+ * Steht der Bereich still, endet der Ausschnitt unten zwischen zwei Zeilen (`--ov-cut`): Keine Zeile bleibt halb lesbar stehen, und der Winkel liegt darunter statt auf dem Text.
  */
 import { setClass, setVar } from './dom';
 
@@ -37,7 +37,7 @@ function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number, s
   return out;
 }
 
-const CUTS = ['--cut', '--soft', '--cutu', '--softu'];
+const CUTS = ['--ov-cut', '--ov-soft', '--ov-cutu', '--ov-softu'];
 /** Dasselbe für die obere Kante, von oben nach unten gesucht */
 export const cutBelow = (y: number, reach: number, rows: (y: number) => readonly Row[]): number | null => { const c = cutAbove(-y, reach, (at) => rows(-at).map((q) => ({ top: -q.bottom, bottom: -q.top }))); return c === null ? null : -c; };
 
@@ -67,7 +67,7 @@ export class ScrollEdges {
     const b = e.getBoundingClientRect(), bits = this.drawn.get(e)!, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (b.width < 1 || !(bits & 3)) return;
     const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (side: 'top' | 'bottom') => (at: number) => rowsAt(e, b.left, b.right, at, rem * 3, side), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows('top')) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows('bottom')) : null;
     this.soften(e); if (low === null && high === null) return; this.cut.add(e);
-    if (low !== null) { e.style.setProperty('--cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--soft', '1px'); } if (high !== null) { e.style.setProperty('--cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--softu', '1px'); }
+    if (low !== null) { e.style.setProperty('--ov-cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--ov-soft', '1px'); } if (high !== null) { e.style.setProperty('--ov-cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--ov-softu', '1px'); }
   }
   private paint(e: HTMLElement, bits: number) {
     if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
