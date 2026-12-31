@@ -2,7 +2,7 @@
 
 @OFFEN@
 
-Grundlage: `fehler-webkit.md`. Geprüft in WebKitGTK 2.52.6 und Chromium, iPhone 15 Pro quer (852 × 393, sicherer Bereich 59/59/21) und PC (1440 × 900). **Auf einem echten iPhone oder Mac ist nichts geprüft.**
+Grundlage: `fehler-webkit.md`. Geprüft in WebKitGTK 2.52.6 und Chromium, iPhone 15 Pro quer (852 × 393, sicherer Bereich 59/59/21) und PC (1440 × 900). Während der Arbeit kam die erste Messung vom Gerät dazu (`iphone-messung-1.md`): In Safari mit Adressleiste bleiben nur **852 × 283** Punkte. Diese Größe heißt in den Werkzeugen `leiste` und ist seither mitgeprüft. **Auf einem echten iPhone oder Mac ist nichts geprüft.**
 
 ## Bekannte Punkte
 
@@ -31,7 +31,69 @@ Grundlage: `fehler-webkit.md`. Geprüft in WebKitGTK 2.52.6 und Chromium, iPhone
 | Nr. | Fund | Kerne | Ursache | Behebung | Nachweis |
 |---|---|---|---|---|---|
 | 1 | **Mac: Das erste Fenster nach dem Start stand ohne Zierrahmen da**, der Rahmen sprang erst nach einem Augenblick hinein (hier über eine halbe Sekunde) | nur WebKit | WebKit lädt ein Randbild erst, wenn ein Kasten es braucht, und zeichnet ihn so lange ohne | Die Oberfläche holt beide Rahmenbilder schon beim Aufbau (`UI.ts`, `.frames` in `base.css`) | Bild vorher und nachher bei 2 Bildpunkten je Punkt, `tests/ui.base.test.ts` |
-| 2 | Goldlinie am Rollrand: unten schimmerten in Rastern Buchstaben hindurch („Ziele“), oben verschwand sie hinter Karten bis auf Striche in den Lücken (Archiv) | beide | Die Linie lag im Hintergrund, der Inhalt rollte darüber | Oben und unten ist sie jetzt ein Rahmen, unter dem nichts rollt (`base.css`, `core/edges.ts`). Er steht immer, damit nichts rückt; Bereiche mit eigenem Rahmen behalten ihn | `node e2e/webkit-linien.mjs`: 192 von 192 Lagen in beiden Kernen (1 Bildpunkt je Punkt), in WebKit auch bei 2; Bilder |
+| 2 | Goldlinie am Rollrand: unten schimmerten in Rastern Buchstaben hindurch („Ziele“), oben verschwand sie hinter Karten bis auf Striche in den Lücken (Archiv) | beide | Die Linie lag im Hintergrund, der Inhalt rollte darüber | Oben und unten ist sie jetzt ein Rahmen, unter dem nichts rollt (`base.css`, `core/edges.ts`). Er steht immer, damit nichts rückt; Bereiche mit eigenem Rahmen behalten ihn | `node e2e/webkit-linien.mjs`: 192 von 192 Lagen, WebKit bei 1, 2 und 3 Bildpunkten je Punkt, Chromium bei 1 und 2; Bilder |
 | 3 | Am Rollrand blieb ein Splitter vom Rahmen der nächsten Zeile stehen (Schmiede, „Eigenschaft ersetzen“) | beide | Der Schnitt achtete nur auf Schrift | Der Rand eines Kastens zählt wie eine Zeile (`core/edges.ts`) | `tests/ui.base.test.ts`, Bild |
 | 4 | Heiligtum, „Vorräte tauschen“, Telefon: Mengenregler unten angeschnitten, der Hinweis darunter nur durch Rollen zu sehen | beide | Die kleine Größe des Altars galt nie: Der Kopf streckt sein erstes Kind, `width` zählt dort nicht | `max-width` (`stations.css`) | Bild |
 | 5 | Talente: erste Raute vor „Rang 3 von 3“ links angeschnitten | beide | Die Ecke ragte aus dem Rollbereich | Innenrand (`panels.css`) | Bild |
+| 6 | **Rollkante ohne Ausblendung:** Während des Rollens, kurz nach dem Öffnen und dauerhaft in Seiten mit mehreren Spalten (Konto) lief die Schrift hart in die Kante, der Winkel stand mitten im Text | beide | Der Name `--cut` war doppelt vergeben. Global ist er der Kantenschnitt der Knöpfe, ein Vieleck. Ohne eigenen Wert setzte die Rollkante dieses Vieleck in ihre Maske ein, und die ganze Maske war ungültig. Das ist auch der wahre Grund für „ein Bild ohne Maske“ aus dem ersten Bericht | Eigene Namen `--ov-cut` und so weiter (`edges.ts`, `base.css`) | `tests/ui.base.test.ts`: Keine Variable mit Ersatzwert darf global belegt sein; scheitert auf dem alten Stand. Bilder in beiden Kernen |
+| 7 | **„Bild wird wiederhergestellt …“ stand in Safari ohne Zierrahmen da**, auch der Grund am Rand fehlte | nur WebKit | `clip-path` und Rollen am selben Kasten: Dreht sich darin etwas (der Ladering), schneidet WebKit am Innenrand ab | Der Grund liegt 3 px innerhalb des Rahmens statt beschnitten zu werden (`.ask` in `base.css`) | Test wie oben, scheitert auf dem alten Stand; Bild |
+| 8 | Kurzinfo lag unter der Aussparung und der Home-Leiste | beide | Sie rechnete mit dem ganzen Bildschirm | `placeTip` beachtet den sicheren Bereich (`tip.ts`) | `tests/ui.tip.test.ts`, Bild |
+| 9 | Gepäck: Der Reiter „Ziele“ war bei sechsstelligem Gold angeschnitten | beide | zu wenig Platz in der Kopfzeile | engere Reiter in schmalen Fenstern (`bag.css`) | Bild |
+| 10 | Kurzinfo „Heiltrank: Noch 0“, obwohl drei da sind | beide | Liegt die Maus beim Betreten schon darauf, erscheint der Text vor dem ersten Spielstand | Die Zeile fehlt, bis der Stand bekannt ist (`dial.ts`) | nur am Code geprüft |
+
+### Safari mit Adressleiste (283 Punkte hoch)
+
+| Nr. | Fund | Ursache | Behebung |
+|---|---|---|---|
+| 11 | **Gepäck: Stiefel, zweiter Ring, Angriff und Schutz waren unten abgeschnitten** | fünf Reihen zu 44 Punkten passen nicht | vier Reihen, Stiefel und zweiter Ring rücken nach innen (`bag.css`) |
+| 12 | **Händler, „Verkaufen“: Knöpfe angeschnitten, der Erlös fehlte ganz** | Die kleine Größe der Waage galt nie, derselbe Grund wie bei Fund 4. Auch bei 393 war sie zu groß | `max-width` (`stations.css`) |
+| 13 | Schmiede, „Eigenschaft ersetzen“: Die Kosten liefen in die Nachbarspalte | drei Posten in einer Zeile ohne Umbruch | Bei drei Posten bleiben Zeichen und Zahl, der Name weicht (`forge.css`) |
+| 14 | Portal mit vollem Gepäck: Die Warnung ließ für das Gebiet nur eine Zeile | drei Zeilen Warnung | Der zweite Satz entfällt in flachen Fenstern (`portal.ts`, `portal.css`) |
+| 15 | **Zu zweit: Die Sprechtaste lag auf Trank und Spezialgegenstand** (schon ab 370 Punkten abwärts) | Die Tastengruppe reicht dort bis unter die Karte | Sprechtaste rückt zur Mitte (`social.css`) |
+
+Nachweis: `KERN=webkit node src/ui/dev/panels.mjs <ordner> alle leiste` und `shots.mjs <ordner> <szenen> leiste`, Bilder in WebKit, eine Auswahl auch in Chromium.
+
+## Geprüft
+
+- **Fenster und Stationen:** alle Ansichten in WebKit quer (393 und 283) und am PC, Gepäck mit bis zu 200 Gegenständen. Am PC in Chromium gegengelesen (`webkit-gegen.mjs`): Zeilen brechen nur um einzelne Punkte anders.
+- **Szenen in WebKit, quer:** Gespräche, Segenswahl, Auswertungen, Einstellungen, Konto, Störungsmeldungen, Titel, Freunde, Gruppe, Chat, Schnellnachrichten, Aufrichten, Gruppenanzeige, Karten. Eine Auswahl davon auch in 283.
+- **Bossanzeige:** `bossanzeige.mjs`, zehn Gebiete bei 393, vier bei 283. Die Himmelskette hat auf der freien Karte keinen Bossraum und ist dort nicht geprüft.
+- **Untertitel:** `untertitel.mjs`, 21 Filme mit 163 Untertiteln, Schrift 1 und 1,3, WebKit bei 393, 283 und am PC. In Chromium ohne die 283.
+- **Schnelles Tippen:** `tippen.mjs`, je drei Runden zu 30 Tippern in Zuflucht und Wald, beide Kerne: Nichts bleibt hängen.
+- **Seelenrad:** alle 13 Lichter an ihrer Mitte angetippt, vier Bildschirmgrößen, jedes trifft.
+- **Installieren:** Chromium ganz; WebKit iPhone, älteres iPhone, iPad, Mac und der Ablauf.
+- **Editor:** `editor-wege` (`film`, `hud`), `bedienung` („wetter“), `g1 umfang`, `g2 kette`, `bauprobe` dreimal: bestanden.
+- **`ruckler` „Boss“:** läuft durch. Der Lauf endet hier trotzdem mit einem Fehler, weil einzelne Arbeiten ohne Grafikkarte über der Zeitgrenze liegen.
+
+## Nur am Werkzeug, kein Fehler des Spiels
+
+| Beobachtung | Grund |
+|---|---|
+| „Schattenjäger“ bricht vor „er“ ohne Trennstrich | Dem Prüfrechner fehlten deutsche Trennmuster. Mit `hyphen-de` trennt WebKit wie Chromium |
+| Rollbalken liegen dauernd über dem Inhalt | Eigenheit von WebKitGTK |
+| `touchPage`: „die Liste rollt weiter“ scheitert in WebKit | Nachgebildete Finger lösen dort kein echtes Rollen aus |
+| Nach `sysBootError` findet WebKit in derselben Reihe keine 3D-Grafik mehr | Die Szene schaltet sie ab, das Werkzeug setzt das nicht zurück. Einzeln laufen die folgenden Szenen |
+| `smithy-fertig` scheitert nach vollem Gepäck | Das Spiel sperrt zu Recht |
+
+## Offen
+
+- In 283 Punkten Höhe laufen zu viert die Fundmeldungen über den Joystick. Sie sind nur Anzeige und nehmen keinen Finger weg.
+- „Vorräte tauschen“: In 283 Punkten Höhe steht der Regler unter der Kante und ist erst nach dem Rollen zu sehen. Die Knöpfe ¼, ½ und Alles sind immer da.
+- Am Rollrand kann von einem Zeichen ohne Rahmen eine Spitze stehen bleiben; geachtet wird auf Schrift und Kästen.
+
+## Hier nicht prüfbar
+
+Echtes iPhone und echter Mac: Rollen mit Schwung, Gummiband, Home-Geste, Ton, Tempo, Verhalten beim Ein- und Ausblenden der Adressleiste. Ob iOS die Funde 1 und 7 genauso zeigte, ist wahrscheinlich, aber nicht gesehen.
+
+## Neue und geänderte Läufe
+
+| Lauf | Zweck |
+|---|---|
+| `webkit-karte.mjs` | Bilder, bis das Land der Karte steht |
+| `webkit-rahmen.mjs` | doppelte Linien bei 1 bis 3 Bildpunkten je Punkt |
+| `webkit-linien.mjs` | Goldlinie in 192 Lagen; wartet jetzt, bis die Prüffläche steht |
+| `tippen.mjs` | schnelles Tippen, danach darf nichts hängen |
+| `bossanzeige.mjs` | Bossansage und Leiste je Gebiet, `HOEHE=283` für Safari mit Adressleiste |
+| `untertitel.mjs` | alle Untertitel passen und bleiben frei |
+
+Außerhalb dieses Pakets blieb alles unberührt: keine Änderung an `src/sim`, `src/contracts`, `src/render` und `tools/bau.ts`.

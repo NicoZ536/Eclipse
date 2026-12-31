@@ -1,6 +1,6 @@
 /**
  * Bossansage und Lebensleiste in jedem Gebiet auf dem Telefon: Nichts ragt hinaus, nichts überdeckt sich, kein Name ist gekürzt.
- *   [KERN=webkit] node e2e/bossanzeige.mjs [bilderordner] [gebiet,gebiet]
+ *   [KERN=webkit] node e2e/bossanzeige.mjs [bilderordner] [gebiet,gebiet], HOEHE=283 wie in Safari mit Adressleiste
  */
 import { mkdirSync } from 'node:fs';
 import { createServer } from 'vite';
@@ -12,7 +12,7 @@ const [dir, want] = process.argv.slice(2), regions = want?.split(',') ?? ['woods
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 for (const region of regions) {
-  const c = await browser.newContext({ viewport: { width: 852, height: 393 }, hasTouch: true, isMobile: true, deviceScaleFactor: dir ? 2 : 1 }), p = await c.newPage(), found = []; p.on('pageerror', (e) => found.push(e.message));
+  const c = await browser.newContext({ viewport: { width: 852, height: +(process.env.HOEHE ?? 393) }, hasTouch: true, isMobile: true, deviceScaleFactor: dir ? 2 : 1 }), p = await c.newPage(), found = []; p.on('pageerror', (e) => found.push(e.message));
   if (!process.env.WORLD) await p.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
   try {
     await p.goto(`http://127.0.0.1:${server.httpServer.address().port}/`, { timeout: 120_000 }); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90_000 }); await p.addStyleTag({ content: ':root{--sl:59px;--sr:59px;--sb:21px}' }); await char(p, 'guardian', 32);
