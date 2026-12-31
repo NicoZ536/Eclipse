@@ -21,7 +21,9 @@ export interface EnvCtx {
 }
 /**
  * Reihenfolge des Deckenden im Bild: Was andere verdeckt, kommt zuerst, das Gelände darunter danach. So verwirft die Tiefenprüfung den teuren Boden, bevor er gerechnet wird.
- * Alles bleibt unter 0: Geister schreiben ihre Tiefe vorab mit 0 und müssen den Boden schon im Bild finden. `hole` enthält `discard` und folgt deshalb erst nach dem Boden.
+ * Alles bleibt unter 0: Geister schreiben ihre Tiefe vorab mit 0 und müssen den Boden schon im Bild finden.
+ * `hole` und `water` enthalten `discard`: Was der Chip unter ihnen schon vorgemerkt hat, muss er rechnen, bevor sie kommen. Darum folgen sie auf das, was sie verdeckt, stehen aber vor dem Boden, der unter ihnen liegt:
+ * Unter Wasser und hinter Dingen mit offenem Fenster fällt er so ganz weg. `liquid` ist Lava und Abgrund, beide ohne `discard`.
  */
-export const ORDER = { tall: -6, low: -5, grass: -4, ground: -3, liquid: -2, hole: -1 } as const;
+export const ORDER = { tall: -6, low: -5, grass: -4, hole: -3.6, water: -3.4, ground: -3, liquid: -2 } as const;
 export interface EnvModule { /** Hinter dem Ladebild: was im ersten Bild steht, einzeln aufstellen, statt alles im ersten `update` */ arrive?(focus: THREE.Vector3, s: GameSession): Steps; update?(dt: number, focus: THREE.Vector3, s: GameSession | null, cam: THREE.Camera): void; dispose(): void }

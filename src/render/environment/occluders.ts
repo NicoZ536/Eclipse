@@ -40,6 +40,7 @@ export class Occluders {
   /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '', lift?: Item['lift']) { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name, lift }); this.fx = 1e9; }
   private lifted: Item[] = []; private now: Item[] = []; private pool: THREE.Mesh[] = [];
   /** Netze, die Dinge mit offenem Fenster einzeln zeichnen; der große Stapel bleibt dadurch frei von `discard` */ use(pool: THREE.Mesh[]) { this.pool = pool; }
+  /** gerade mit Fenstermaterial gezeichnet */ isCut(s: Shape) { return this.lifted.includes(s as Item) || (s as Live).open === true; }
   /** Was in den offenen Fenstern steht, wandert aus dem Stapel in einzelne Netze mit Fenstermaterial und danach zurück; bewegte Netze wechseln nur das Material. */
   cut(shapes: readonly Shape[]) {
     for (const l of this.live) { const open = shapes.includes(l); if (l.window && open !== l.open) { l.open = open; l.window(open); } }
