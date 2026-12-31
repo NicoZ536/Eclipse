@@ -28,6 +28,8 @@ export function* borderSteps(env: EnvCtx, sketch = false): Steps<EnvModule> {
   if (used.has(SOLID.cliff)) { buildCliffs(b, lines); yield; } if (used.has(SOLID.wall)) { buildWalls(b, lines); yield; } if (used.has(SOLID.ruin)) { buildRuins(b, lines); yield; }
   if (used.has(SOLID.water)) { buildWaterEdge(b, lines, buildQuays(b, lines)); yield; } buildSills(b); if (used.has(SOLID.lava)) { buildLavaEdge(b, lines); yield; } if (used.has(SOLID.void)) { buildAbyss(b, lines); yield; }
   if (sketch) return { dispose() {} };
+  // Was nur der Rand aufstellt, fragte eben zum ersten Mal nach seiner Datei. Ob sie bis hierher ankam, entschied sonst das Tempo des Aufbaus, und mit ihr, welche Lücken gleich gefüllt werden.
+  if (env.files) yield* env.files(seen);
   // Erst jetzt braucht jemand die Mitschrift: Ihre Modelle entstehen einzeln, das ist der größte Brocken
   wild = false; for (const q of seen) { cover.add(q); yield; } sealEdges(b, all, cover); return { dispose() {} };
 }

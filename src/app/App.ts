@@ -154,8 +154,11 @@ export class App implements AppApi {
   private scout() {
     outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character && !this.loader.busy /* dann gehört die Leitung dem Ort, der gerade entsteht; am Feuer kommen sie sofort nach */ ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); if (this.loader.busy && !first) return; /* Die Zuflucht entsteht schon: Fertiges bleibt für sie liegen, neu begonnen würde es nur abgebrochen */ return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
-    moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals);
+    moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
+  /** Wer vom Titel sofort ans Feuer eilt, lässt dem Helfer keine Zeit, ihre Requisiten in den Vorrat zu legen, und zwar bei jedem Besuch. Ist hier alles andere getan, holt er es einmal nach. */
+  private stockHub(spec: MapSpec) { const map = charts.packOf(spec); if (this.stocked || !map || this.props.off || this.props.busy || !this.untouched) return; this.stocked = true; if (!this.props.knows(areaOf(spec, this.finish))) this.props.build({ spec, map, q: this.finish, files: true, keep: true }, () => this.props.drop('hub')); }
+  private stocked = false; /** Gelten die Modelldateien des Spiels? */ private get untouched() { return !swaps.size && !lending(); }
   /** Karte, mit der es dorthin ginge */ private nextOf(r: RegionId): MapSpec { return r === 'hub' ? this.specOf(r, 'wanderer', HUB_SEED) : this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')); }
   /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
   /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
@@ -167,7 +170,7 @@ export class App implements AppApi {
   private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null) {
     this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!;
     if (this.props.busy) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(areaOf(spec, this.finish)); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
-    const plain = !swaps.size && !lending(); this.props.build({ spec, map, q: this.finish, files: plain, keep: plain }, () => { this.scoutIn ||= 0.1; });
+    const plain = this.untouched; this.props.build({ spec, map, q: this.finish, files: plain, keep: plain }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
   private setSession(s: null) { this.bound = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }

@@ -32,6 +32,7 @@ export class PropsAhead {
   focus(regions: readonly RegionId[]) {
     const first = regions.find((r) => !this.has(r)); if (this.making && this.making !== first) this.stop(); for (const r of this.ready.keys()) if (!regions.includes(r)) this.ready.delete(r);
   }
+  /** Wird hier nicht gebraucht */ drop(region: RegionId) { this.ready.delete(region); }
   /** Gleich gibt es zu tun: Der Helfer lädt schon, während die Karte noch entsteht, und holt dieses Fach aus dem Vorrat. */
   wake(area = '') { if (this.worker || this.broken) return; try { const w = (this.worker = this.spawn()); if (w) { w.onerror = () => { this.broken = true; this.stop(); }; if (area) w.postMessage({ soon: area }); } else this.broken = true; } catch { this.broken = true; } }
   /** Baut für diese Karte; danach endet der Helfer und gibt seinen Speicher frei. */
