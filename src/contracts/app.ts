@@ -136,6 +136,17 @@ export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; l
 /** Rechenzeit eines Bildes nach Teilen, siehe render/trace.ts */
 /** Was die Grafikprobe weglässt, siehe render/trial.ts */ export type TrialPart = 'voll' | 'punkte' | 'schatten' | 'leuchthof' | 'figuren' | 'leer';
 export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
+/** Zeichnet ein Bild der Grafikprobe selbst und liefert die gemessenen ms, siehe render/trial.ts. `gl`, `scene` und `figures` sind Dinge von Three.js; `paint` zeichnet einen ganzen Durchgang, `again` = schon einmal in diesem Bild */
+export type TrialDraw = (gl: unknown, scene: unknown, figures: readonly unknown[], paint: (again: boolean) => void) => number;
+/** Zustand der Sekunde für den Leistungsbericht */
+export interface PerfState { /** Takt der Anzeige in Hz */ hz: number; /** gezeichnet wird jeder so vielte */ every: number; scale: number; px: number; tier: string; held: boolean; calls: number; tris: number; fight: boolean; place: string; /** Netze, Texturen und Programme auf der Grafikkarte */ stock?: readonly [number, number, number] }
+/** Leistungsschreiber (render/trace.ts). Das Messblatt bringt seinen eigenen mit (`probe`) */
+export interface PerfLog {
+  readonly laps: Laps & { lap(part: string): void; readonly last: string };
+  attach(gl: unknown): void; /** Anfang eines Bildes */ begin(): void;
+  /** Ende eines Bildes; true = eine Sekunde ist voll, `close` aufrufen */ frame(ms: number, cpu: number, goal: number, why: string, place: string): boolean; close(state: PerfState): void;
+  /** Grafikzeit in ms */ measured(ms: number): void; note(text: string): void; text(head: string[]): string;
+}
 /** Eine Figur beginnt eine Geste (render/figures/anim/stir.ts): was, wo und wie lange. Nur zum Hören. */
 export interface StirNote { /** Name des Modells, etwa guardian, lost, npc_talla */ who: string; style: string; kind: 'calm' | 'alert' | 'talk' | 'act'; /** Stelle in der Liste des Stils oder, bei `own`, der Figur selbst */ nr: number; own: boolean; act?: string; x: number; z: number; dur: number }
 export interface RenderApi {
@@ -162,8 +173,8 @@ export interface RenderApi {
   /** Irgendein Fenster, Gespräch oder eine Rückfrage ist offen: Die Qualitätsmessung ruht so lange und kurz danach */ calm?(on: boolean): void; /** Die Oberfläche deckt das Bild ganz und undurchsichtig ab: Gezeichnet wird erst wieder, wenn man es sieht */ cover?(on: boolean): void; /** Rechenzeit des ganzen letzten Bildes in ms (Simulation, Oberfläche, Bild) */ load?(ms: number): void;
   /** Bei jedem Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = diesen Takt auslassen. Fehlt die Funktion, wird jeder Takt gezeichnet. */ pace?(now: number): number;
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
-  /** Nur für das Messblatt: ein Teil des Bildes fehlt, bis `null` kommt; `done` bekommt laufend die gemessene Grafikzeit in ms. Taktgeber und Schärferegler ruhen so lange */ trial?(part: TrialPart | null, done?: (ms: number) => void): void;
-  /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][]): Laps;
+  /** Nur für das Messblatt: ein Teil des Bildes fehlt, bis `null` kommt; `done` bekommt laufend die gemessene Grafikzeit in ms. Taktgeber und Schärferegler ruhen so lange */ trial?(part: TrialPart | null, done?: (ms: number) => void, draw?: TrialDraw): void;
+  /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][], log?: PerfLog): Laps;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 /** Wohin der Daumen gerade zielt. `cancel`: Loslassen löst hier nichts aus (Knopfmitte oder am Ort nicht erlaubt) */

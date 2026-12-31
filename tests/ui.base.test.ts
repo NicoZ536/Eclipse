@@ -1,7 +1,7 @@
 import './packs.all';
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { cutAbove, hiddenSides, ScrollEdges } from '../src/ui/core/edges';
+import { cutAbove, cutBelow, hiddenSides, rim, ScrollEdges } from '../src/ui/core/edges';
 import { Renderer } from '../src/render/Renderer';
 import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
@@ -33,6 +33,16 @@ describe('Rollkanten', () => {
     for (let y = 100; y < 140; y++) { const l = lines(20, 0, 20), c = cutAbove(y, 48, at(l))!; expect(c).toBeLessThanOrEqual(y); expect(y - c).toBeLessThan(21); expect(l.every((q) => q.bottom - 2.8 <= c || q.top + 2.8 >= c)).toBe(true); }
     expect(cutAbove(100, 48, () => [])).toBe(100); expect(cutAbove(100, 40, (y) => [{ top: y - 10, bottom: y + 10 }])).toBeNull();
   });
+  it('lässt vom nächsten Kasten keinen Splitter stehen', () => {
+    for (let y = 101; y < 108; y++) { expect(cutAbove(y, 48, () => [rim(100, 'top')])!).toBeLessThan(100); expect(cutBelow(200 - y, 48, () => [rim(100, 'bottom')])!).toBeGreaterThan(100); }
+    expect(cutAbove(120, 48, () => [rim(100, 'top')])).toBe(120); // genug vom Kasten zu sehen
+  });
+  it('Ersatzwerte greifen: keine Variable mit Ersatzwert ist schon global belegt', () => {
+    // `var(--cut,1.1rem)` der Rollkante traf auf das globale `--cut` der Knöpfe (ein Vieleck): Ohne eigenen Schnitt war die ganze Maske ungültig
+    const css = globSync('src/ui/**/*.css').map((f) => [f, readFileSync(f, 'utf8')] as const), global = new Set(css.flatMap(([, c]) => [...c.matchAll(/:root[^{}]*\{([^}]*)\}/g)].flatMap((m) => [...m[1]!.matchAll(/(--[\w-]+)\s*:/g)].map((v) => v[1]!))));
+    expect(global.has('--cut')).toBe(true); const dead = css.filter(([f]) => !f.endsWith('film.css') /* läuft auch ohne die Oberfläche */).flatMap(([f, c]) => [...c.matchAll(/var\((--[\w-]+)\s*,/g)].filter((m) => global.has(m[1]!)).map((m) => `${f}: ${m[1]}`)); expect(dead).toEqual([]);
+    const own = /const CUTS = \[([^\]]*)\]/.exec(readFileSync('src/ui/core/edges.ts', 'utf8'))![1]!.match(/--[\w-]+/g)!, base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(own.length).toBe(4); for (const v of own) expect(base).toContain(`var(${v},`);
+  });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
 
@@ -48,7 +58,7 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     const area = (n: number) => { const on = new Set<string>(); return { isConnected: true, matches: () => false, scrollTop: 0, scrollLeft: 0, scrollWidth: 10, clientWidth: 10, clientHeight: 100, get scrollHeight() { log.push('lesen'); return 100 + n * 100; }, style: { setProperty: () => log.push('schreiben') }, classList: { contains: (c: string) => on.has(c), toggle: (c: string, v: boolean) => { log.push('schreiben'); if (v) on.add(c); else on.delete(c); } }, on }; };
     vi.stubGlobal('document', { createElement: bare }); vi.stubGlobal('MutationObserver', class { observe() {} }); vi.stubGlobal('ResizeObserver', class { constructor(f: typeof fire) { fire = f; } observe() {} unobserve() {} });
     vi.stubGlobal('getComputedStyle', () => { log.push('lesen'); return { display: 'flex', rowGap: '8px', paddingBottom: '4px', paddingLeft: '0px', paddingRight: '0px' }; });
-    try { new ScrollEdges(bare() as never); const list = [0, 1, 2].map(area); fire(list.map((target) => ({ target }))); expect(list.map((e) => e.on.has('ov-d'))).toEqual([false, true, true]); expect(log.filter((x) => x === 'lesen').length).toBe(6); expect(log.lastIndexOf('lesen')).toBeLessThan(log.indexOf('schreiben')); } finally { vi.unstubAllGlobals(); }
+    try { new ScrollEdges(bare() as never); log.length = 0; /* der Aufbau misst einmal seinen Rahmen */ const list = [0, 1, 2].map(area); fire(list.map((target) => ({ target }))); expect(list.map((e) => e.on.has('ov-d'))).toEqual([false, true, true]); expect(log.filter((x) => x === 'lesen').length).toBe(6); expect(log.lastIndexOf('lesen')).toBeLessThan(log.indexOf('schreiben')); } finally { vi.unstubAllGlobals(); }
   });
   it('Renderer: Ruhe hinter einem Fenster misst die Leinwand nicht neu', () => {
     let reads = 0; const canvas = { get clientWidth() { reads++; return 393; }, get clientHeight() { reads++; return 760; } }, gov = { scale: 1, min: 0, still() {} };
@@ -60,5 +70,21 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     const rules = globSync('src/ui/**/*.css').flatMap((f) => readFileSync(f, 'utf8').split('}')).filter((r) => /border-image:var/.test(r));
     expect(rules.length).toBeGreaterThan(3); for (const r of rules) { expect(r).toContain('border:var(--edge-frame)'); }
     expect(readFileSync('src/ui/styles/base.css', 'utf8')).toMatch(/--edge-frame:28px solid rgb\(0 0 0\/\.01\)/);
+    // Safari lädt Randbilder erst bei Gebrauch: Das erste Fenster stünde sonst einen Augenblick ohne Rahmen da
+    const base = readFileSync('src/ui/styles/base.css', 'utf8'), warm = /\.frames,[^@]*?frame-paper\)\}/.exec(base)?.[0] ?? ''; expect(readFileSync('src/ui/UI.ts', 'utf8')).toContain("h('i.frames'"); for (const r of rules) expect(warm).toContain(/--frame-\w+/.exec(r)![0]);
+  });
+  it('Rückfrage: rollt und wird darum nicht mit clip-path beschnitten, WebKit ließe den Rahmen weg', () => {
+    const rules = globSync('src/ui/**/*.css').flatMap((f) => readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, '').split('}')).filter((r) => /\.ask(\.\w+)?\s*\{/.test(r)); expect(rules.some((r) => /overflow-y:auto/.test(r))).toBe(true); for (const r of rules) expect(r).not.toContain('clip-path');
+  });
+});
+
+describe('Doppelte Linien', () => {
+  // Zwei Linien und die Lücke brauchen je einen ganzen Punkt: Darunter und bei 4 px zeichnet Safari etwas anderes als Chromium
+  it('sind überall genau 3 px breit', () => {
+    const wrong: string[] = []; let n = 0;
+    for (const f of globSync('src/ui/**/*.css')) for (const [rule] of readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[^{}]*\{[^{}]*\bdouble\b[^{}]*\}/g)) {
+      const doubles = rule.match(/\bdouble\b/g)!.length, exact = (rule.match(/\b3px double\b/g)?.length ?? 0) + (/border-(\w+)-width:3px[^}]*border-\1-style:double/.test(rule) ? 1 : 0); n += doubles; if (doubles !== exact) wrong.push(`${f}: ${rule.trim().slice(0, 120)}`);
+    }
+    expect(n).toBeGreaterThan(4); expect(wrong).toEqual([]);
   });
 });

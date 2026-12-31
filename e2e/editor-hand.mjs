@@ -1,4 +1,5 @@
 // Bedienhilfen für die Läufe des Szenen-Editors: Menüs mit der Maus, Spielen mit echten Tasten
+import { makePaths } from './solo/path.mjs';
 /** Bedienung nur mit der Maus */
 export const maus = (s) => { const { p, js, warte } = s; const M = {
   async leiste(top, ...l) { await p.keyboard.press('Escape'); await p.locator('.ed-menubar button', { hasText: new RegExp(`^${top}$`) }).click(); await warte(120); await M.folge(...l); },
@@ -9,8 +10,14 @@ export const maus = (s) => { const { p, js, warte } = s; const M = {
   async wahl(name, label) { await M.feld(name).locator('select').selectOption(typeof label === 'string' ? { label } : label); await warte(250); } }; return M; };
 /** Läuft mit echten Tasten zu einer Stelle und handelt dort */
 export const spieler = (s) => { const { p, js, warte } = s; const me = () => js((e) => { const w = e.game.kit.world, a = w.players[0], c = e.game.kit.view.camera, d = c.getWorldDirection(new e.game.kit.THREE.Vector3()); return { x: a.x, z: a.z, hp: a.hp, dead: a.dead || a.downed, dx: d.x, dz: d.z, t: w.state.tick }; });
+  /** Nächster Punkt auf einem freien Weg, um Büsche, Mauern und geschlossene Tore herum: Bewuchs steht in jeder neu gebauten Karte anders. Ohne Quelltext (gebauter Editor) geradeaus. */
+  const weg = (x, z) => js(async (e, bau, x, z) => {
+    const f = e.game.frame.contentWindow, w = e.game.kit.world, a = w.players[0]; f.__frei ??= await f.eval('import("/src/sim/movement.ts").then((m) => ({ ist: m.isFree }), () => ({}))'); if (!f.__frei.ist) return null;
+    const stand = w.state.gates.map((g) => +g.closed).join('') + w.map.props.length; if (f.__wege?.w !== w || f.__wege.stand !== stand) f.__wege = { w, stand, suche: new Function(`return (${bau})`)()(w.map.w, w.map.h, (x, z) => f.__frei.ist(w, x, z, a.radius + 0.03)) };
+    const q = f.__wege.suche.next(a, { x, z }); return q && { x: q.x, z: q.z };
+  }, makePaths.toString(), x, z);
   const G = { me, async tasten(l) { for (const k of ['w', 'a', 's', 'd']) if (l.includes(k) !== G.an.has(k)) { if (l.includes(k)) { await p.keyboard.down(k); G.an.add(k); } else { await p.keyboard.up(k); G.an.delete(k); } } }, an: new Set(),
-    async geh(x, z, nah = 1, ms = 20000) { const t0 = Date.now(); let q; while (Date.now() - t0 < ms) { q = await me(); const dx = x - q.x, dz = z - q.z, d = Math.hypot(dx, dz); if (d < nah || q.dead) break; const n = Math.hypot(q.dx, q.dz), fx = q.dx / n, fz = q.dz / n, vor = (dx * fx + dz * fz) / d, re = (-dx * fz + dz * fx) / d, l = []; if (vor > .38) l.push('w'); if (vor < -.38) l.push('s'); if (re > .38) l.push('d'); if (re < -.38) l.push('a'); await G.tasten(l); await warte(60); } await G.tasten([]); q = await me(); return Math.hypot(x - q.x, z - q.z) < nah + 0.6; } }; return G; };
+    async geh(x, z, nah = 1, ms = 20000) { const t0 = Date.now(); let q; while (Date.now() - t0 < ms) { q = await me(); if (Math.hypot(x - q.x, z - q.z) < nah || q.dead) break; const w = (await weg(x, z)) ?? { x, z }, dx = w.x - q.x, dz = w.z - q.z, d = Math.hypot(dx, dz) || 1, n = Math.hypot(q.dx, q.dz), fx = q.dx / n, fz = q.dz / n, vor = (dx * fx + dz * fz) / d, re = (-dx * fz + dz * fx) / d, l = []; if (vor > .38) l.push('w'); if (vor < -.38) l.push('s'); if (re > .38) l.push('d'); if (re < -.38) l.push('a'); await G.tasten(l); await warte(60); } await G.tasten([]); q = await me(); return Math.hypot(x - q.x, z - q.z) < nah + 0.6; } }; return G; };
 
 /** Prüfton als WAV: Sekunden, Hertz, Pegel */
 export const wav = (sek, hz, pegel = 0.3) => { const r = 44100, n = Math.round(sek * r), o = Buffer.alloc(44 + n * 2); o.write('RIFF', 0); o.writeUInt32LE(36 + n * 2, 4); o.write('WAVEfmt ', 8); o.writeUInt32LE(16, 16); o.writeUInt16LE(1, 20); o.writeUInt16LE(1, 22); o.writeUInt32LE(r, 24); o.writeUInt32LE(r * 2, 28); o.writeUInt16LE(2, 32); o.writeUInt16LE(16, 34); o.write('data', 36); o.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) o.writeInt16LE(Math.round(Math.sin((i / r) * hz * 6.2832) * pegel * 32767 * Math.exp((-3 * i) / n)), 44 + i * 2); return o; };

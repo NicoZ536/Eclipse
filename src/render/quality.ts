@@ -52,9 +52,11 @@ export function deviceInfo(gl: WebGL2RenderingContext | WebGLRenderingContext): 
 const VSYNC = 1000 / 60, HALF = 1000 / 30;
 /** Sekunden je Messfenster, im Versuch kürzer; so viele schlechte bzw. gute Sekunden in Folge braucht ein Schritt */ const WINDOW = 1, PROBE = 0.6, BAD = 4, GOOD = 3, /** im Kampf: Jede Änderung legt die Bildziele neu an */ GOOD_BUSY = 12;
 /** ab hier stört die Bildzeit, darunter gilt sie als frei; unter 27 Bildern je Sekunde ist es Not */ const SLOW = 1.2, FREE = 1.08, DIRE = VSYNC * 2.2;
-/** Erste Wartezeiten in Sekunden, sie verdoppeln sich bei Wiederholung: vergeblicher Versuch, gescheiterter Schritt nach oben, bald wieder nötige Senkung */ const AGAIN = 60, CLIMB = 30, KEEP = 90;
+/** Eine Senkung gilt nur, wenn die Bilder danach um wenigstens so viel schneller kommen */ const HELPS = 0.96;
+/** Erste Wartezeiten in Sekunden, sie verdoppeln sich bei Wiederholung: vergeblicher Versuch, gescheiterter Schritt nach oben, bald wieder nötige Senkung */ const AGAIN = 60, CLIMB = 30, CLIMB_MAX = 120, KEEP = 90;
 /** Sekunden knapp unter dem Ziel, bis ein Versuch beginnt; im Kampf so schnell wie bei klarer Überlast */ const NEAR = 10, NEAR_BUSY = 4;
 /** Sekunden: so lange bleibt ein eben noch gebremstes Gerät geschont; höchstens so oft beginnt nach einem Kampf ein Versuch vorzeitig; so lange muss der 30er-Takt außerhalb des Kampfs anhalten, um als Bremse zu gelten */ const WARM = 60, EASE = 20, REST = 5;
+/** So viele Grafikzeiten (eine je Sekunde) belegen, dass Luft ist, wenn auch der nächste Schritt unter diesem Anteil des Takts bliebe */ const PROOFS = 5, ROOM = 0.95;
 const stepped = (v: number) => Math.round(v * 1000) / 1000;
 /** Beim Bildtakt von 60 Hz sieht jede Last zwischen 17 und 33 ms genauso aus wie der gedrosselte Takt des Stromsparmodus */
 const halfRate = (avg: number) => avg > 28.5 && avg < 35.8;
@@ -81,6 +83,7 @@ export class Governor {
   /** letzter Schritt nach oben, solange er sich noch bewähren muss */ private raised: { scale: number; t: number } | null = null; private raisedAt = -Infinity; private raiseAt = 0; private raiseWait = CLIMB; /** bis dahin bleibt eine wiederholt nötige Senkung stehen */ private keepAt = 0; private keepWait = KEEP; /** so oft fiel das Bild durch mehr Pixel unter 30: echte Grafiklast */ private proof = 0;
   /** Ruhe vor dem laufenden Kampf: Was sie an Schärfe hielt und worauf sie noch wartet. Danach gilt es wieder. */ private rested = { scale: 1, keepAt: 0, raiseAt: 0, raiseWait: CLIMB, since: 0 }; /** … bis zu diesem Faktor steigt sie nach dem Kampf ohne Wartezeit; 0 = nichts nachzuholen */ private regain = 0; /** Faktor, mit dem der letzte zu schwere Kampf dieser Karte flüssig lief; 1 = keiner */ private fightScale = 1;
   private fought = false; /** letzter Versuch gleich nach einem Kampf */ private easedAt = -Infinity; /** so lange gilt `cool` nach einer Bremse weiter */ private warmUntil = 0; /** Sekunden im 30er-Takt außerhalb des Kampfs. Hielt nur der Kampf das Bild auf, war es keine Bremse, und danach wird nichts geschont. */ private slowRest = 0;
+  /** letzte Grafikzeiten beim jetzigen Faktor */ private gpu: number[] = [];
   private place = ''; private places = new Map<string, number>();
   constructor(public auto: boolean, tier: Tier, private cap: Tier = 'high') { this.tier = tier; this.ceiling = cap; }
   /** ms = Abstand der Bilder, cpu = eigene Rechenzeit des letzten Bildes. Ergebnis: ob sich Auflösung oder Stufe geändert hat */
@@ -91,8 +94,14 @@ export class Governor {
     const m = this.ms.sort((a, b) => a - b), c = this.cpu.sort((a, b) => a - b), k = Math.max(1, Math.floor(m.length * 0.85)); let sum = 0; for (let i = 0; i < k; i++) sum += m[i]!;
     const secs = this.span, mid = c[c.length >> 1]!; this.drop(); return this.trial ? this.probe(sum / k) : this.judge(sum / k, mid, secs);
   }
+  /** Gemessene Grafikzeit eines Bildes in ms. Sie enthält auch alles Warten davor, ist also nie kleiner als die Arbeit selbst */
+  drawn(ms: number) { this.gpu.push(ms); if (this.gpu.length > PROOFS) this.gpu.shift(); }
+  /** Selbst mit dem nächsten Schritt nach oben bliebe die Grafikeinheit sicher im Takt: Dann gelten Wartezeiten aus schwereren Minuten nicht mehr */
+  private get light() { return this.gpu.length >= PROOFS && [...this.gpu].sort((a, b) => a - b)[PROOFS >> 1]! * (Math.min(1, this.scale + this.step) / this.scale) ** 2 < VSYNC * ROOM; }
+  /** Zeit, in der nicht geurteilt wird (Fenster, Laden, Grafikprobe): Wartezeiten laufen auch dann ab */
+  idle(ms: number): 'none' { if (ms > 0) this.time += Math.min(ms, 250) / 1000; return 'none'; }
   private drop() { this.ms.length = this.cpu.length = 0; this.span = 0; }
-  private change(scale: number, hold = 0.5): 'scale' { this.scale = scale; this.hold = hold; return 'scale'; }
+  private change(scale: number, hold = 0.5): 'scale' { this.gpu.length = 0; this.scale = scale; this.hold = hold; return 'scale'; }
   private get step() { return Math.max(0.06, (1 - this.min) / 3); }
   /** nächster Schritt nach unten, ohne winzigen Rest vor der Untergrenze */ private get lower() { const v = stepped(this.scale - this.step); return v < this.min + 0.02 ? this.min : v; }
   /** Das Gerät zeigt nur noch 30 Bilder, und weniger Pixel ändern daran nichts */ get held() { return this.target === HALF; }
@@ -120,7 +129,7 @@ export class Governor {
       this.calm += secs; if (this.calm > 25) this.lowerAt = Math.min(this.lowerAt, this.time + AGAIN); // es war kein Dauerzustand
       if (this.calm > 60) { this.lowerAt = 0; this.lowerWait = AGAIN; }
     }
-    if (this.scale < this.top) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || (!(!this.busy && this.scale < this.regain - 0.01) && (this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))))) return 'none'; this.good = 1; return this.raise(); }
+    if (this.scale < this.top) { if (this.good < (this.busy ? GOOD_BUSY : GOOD) || (!(!this.busy && this.scale < this.regain - 0.01) && !this.light && (this.time < this.raiseAt || (this.time < this.keepAt && !(this.target === HALF && this.good > 30))))) return 'none'; this.good = 1; return this.raise(); }
     this.proof = 0; if (this.calm > 180) { this.raiseWait = CLIMB; this.keepWait = KEEP; }
     // Die leichte Menübühne belegt nicht, dass die Welt eine höhere Stufe verträgt
     if (this.auto && this.good >= 8 && this.target === VSYNC && this.place !== 'menu' && ORDER.indexOf(this.tier) < ORDER.indexOf(this.ceiling)) this.want(1, true);
@@ -130,7 +139,7 @@ export class Governor {
   private raise(): 'scale' { this.raised = { scale: this.scale, t: 8 }; this.raisedAt = this.time; const up = stepped(this.scale + this.step), { top } = this; return this.change(up > top - 0.02 ? top : up); }
   /** Der letzte Schritt nach oben war zu viel */
   private stepBack(): 'scale' {
-    const to = this.raised!.scale; this.raised = null; this.regain = 0; this.bad = this.good = this.near = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(300, this.raiseWait * 2);
+    const to = this.raised!.scale; this.raised = null; this.regain = 0; this.bad = this.good = this.near = 0; this.raiseAt = this.time + this.raiseWait; this.raiseWait = Math.min(CLIMB_MAX, this.raiseWait * 2);
     if (this.target === HALF && ++this.proof >= 2 && this.auto && this.tier !== 'low') this.want(-1, true); return this.change(to);
   }
   /** Anhaltende Last: Versuch mit weniger Pixeln beginnen; ist er nicht möglich oder gerade gescheitert, bleibt Takt oder Stufe */
@@ -146,14 +155,14 @@ export class Governor {
   /** Ein Messfenster des Versuchs: flüssig = fertig, sonst der nächste kleine Schritt, an der Untergrenze das Urteil */
   private probe(avg: number): 'none' | 'scale' | 'tier' {
     const t = this.trial!;
-    if (avg <= this.target * t.fine) { this.trial = null; this.keep(); return 'none'; }
+    if (avg <= this.target * t.fine && avg < t.ms * HELPS) { this.trial = null; this.keep(); return 'none'; }
     if (this.room) return this.change(this.lower, 0.25);
     const vain = avg > t.ms * (t.fine < SLOW ? 0.97 : 0.93) || (halfRate(avg) && halfRate(t.ms)); const dire = !t.own && avg > DIRE && this.auto && this.tier !== 'low'; if (dire && ++t.end < 3) return 'none'; if (dire && !this.busy) { this.trial = null; return this.fall(!vain); }
     this.trial = null; this.failed();
     if (halfRate(avg)) this.target = HALF; else { this.target = t.goal; if (dire) this.want(-1, !vain); else if (!vain && !t.own && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, true); }
     if (vain) return this.change(Math.min(t.scale, this.top)); this.keep(); return 'none';
   }
-  private fall(sure: boolean): 'tier' { this.tier = this.ceiling = ORDER[ORDER.indexOf(this.tier) - 1]!; this.sure = sure; this.wish = this.trial = this.raised = null; this.scale = 1; this.hold = 6; this.calm = this.bad = this.good = this.proof = 0; this.places.clear(); return 'tier'; }
+  private fall(sure: boolean): 'tier' { this.gpu.length = 0; this.tier = this.ceiling = ORDER[ORDER.indexOf(this.tier) - 1]!; this.sure = sure; this.wish = this.trial = this.raised = null; this.scale = 1; this.hold = 6; this.calm = this.bad = this.good = this.proof = 0; this.places.clear(); return 'tier'; }
   /** Laufenden Versuch abbrechen: Der alte Faktor gilt wieder */
   private abort() { const t = this.trial; if (!t) return; this.trial = null; this.scale = t.scale; this.target = t.goal; }
   /** Beim Kartenwechsel: vorgemerkte Stufe übernehmen. Nach fünf ruhigen Minuten darf eine früher gescheiterte Stufe erneut versucht werden. */
@@ -165,7 +174,7 @@ export class Governor {
   /** Menübühne und Spielwelt sind verschieden schwer: Jede behält ihren eigenen Faktor. true = er hat sich geändert */
   enter(place: string): boolean { if (place === this.place) return false; const was = this.scale; this.abort(); this.places.set(this.place, this.scale); this.place = place; this.scale = this.places.get(place) ?? 1; this.raised = null; this.rest(1); return this.scale !== was; }
   /** Pause der Messung, z. B. nach Shader-Übersetzung. Verwirft das angefangene Messfenster und die Vorgeschichte */
-  rest(sec: number) { this.hold = Math.max(this.hold, sec); this.bad = this.good = this.near = 0; this.drop(); }
+  rest(sec: number) { this.hold = Math.max(this.hold, sec); this.bad = this.good = this.near = 0; this.gpu.length = 0; this.drop(); }
   /** Fenster offen oder Pause: ruhen und einen angefangenen Versuch abbrechen, damit das Bild dahinter scharf steht */
   still(sec: number) { this.abort(); this.rest(sec); }
 }

@@ -1,5 +1,7 @@
 # Optimierung, Runde 3, P4: Zeichenschleife und Grafikaufrufe
 
+> **Nachtrag (P10):** Der sparsame Weg ist wieder entfernt, samt `?sammeln`, `--sammeln` und Wege-Vergleich: Am iPhone war sein Unterschied kleiner als die Streuung, siehe `opt4-p10.md`. Der Bericht bleibt als Beleg stehen.
+
 Zweig `claude/leistung-p4`, Ausgangsstand `08124137` (Fassung 87), dazu der Hauptzweig bis `bc300c1d`. Gemessen im Prüfbrowser (Chromium, vier Kerne, keine Grafikkarte). **Auf einem iPhone oder in Safari wurde nichts gemessen.**
 
 ## Kurzfassung

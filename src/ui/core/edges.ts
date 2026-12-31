@@ -1,7 +1,7 @@
 /**
  * Zeigt an Rollbereichen und Reiterleisten, dass es weitergeht: `ov-u/-d/-l/-r` blenden die Kante aus und ziehen eine feine Linie.
  * Gemessen wird nur, wenn der Browser das Layout ohnehin fertig hat (ResizeObserver, `scroll`), nie dazwischen.
- * Steht der Bereich still, endet der Ausschnitt unten zwischen zwei Zeilen (`--cut`): Keine Zeile bleibt halb lesbar stehen, und der Winkel liegt darunter statt auf dem Text.
+ * Steht der Bereich still, endet der Ausschnitt unten zwischen zwei Zeilen (`--ov-cut`): Keine Zeile bleibt halb lesbar stehen, und der Winkel liegt darunter statt auf dem Text.
  */
 import { setClass, setVar } from './dom';
 
@@ -27,31 +27,35 @@ export function cutAbove(y: number, reach: number, rows: (y: number) => readonly
   for (let at = y; at >= y - reach;) { let top = Infinity; for (const q of rows(at)) { const tall = q.bottom - q.top, head = tall * 0.05, foot = tall * 0.14; /* Luft über und unter den Buchstaben; oben weniger, sonst bleiben Umlautpunkte und Oberlängen stehen */ if (q.top + head < at && q.bottom - foot > at) top = Math.min(top, q.top + head); } if (top === Infinity) return at; at = Math.min(at - 1, top - 1); }
   return null;
 }
-/** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen */
-function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number): Row[] {
+/** Von einem Kasten soll mehr zu sehen sein als sein Rand: Der erste Streifen (`from` = Oberkante) oder letzte (`from` = Unterkante) zählt wie eine Zeile, die man nicht durchschneidet. */
+const RIM = 16; export const rim = (from: number, side: 'top' | 'bottom'): Row => (side === 'top' ? { top: from - 0.5, bottom: from + RIM } : { top: from - RIM, bottom: from + 0.5 });
+/** Hat das Element einen sichtbaren Kasten? */ const boxed = (n: Element) => { const s = getComputedStyle(n); return parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderBottomWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor); };
+/** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen, dazu die Ränder von Kästen an der Kante `side` */
+function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number, side: 'top' | 'bottom'): Row[] {
   const seen = new Set<Element>(), out: Row[] = [], range = document.createRange();
-  for (let x = l + 6; x < r; x += 18) for (const n of document.elementsFromPoint(x, y)) { if (n === e) break; if (seen.has(n) || !e.contains(n)) continue; seen.add(n); for (const t of n.childNodes) if (t.nodeType === 3 && t.textContent!.trim()) { range.selectNodeContents(t); for (const q of range.getClientRects()) if (q.width > 1 && q.height < tall) out.push(q); } }
+  for (let x = l + 6; x < r; x += 18) for (const n of document.elementsFromPoint(x, y)) { if (n === e) break; if (seen.has(n) || !e.contains(n)) continue; seen.add(n); { const q = n.getBoundingClientRect(); if (Math.abs(q[side] - y) < RIM && q.height > RIM * 2 && boxed(n)) out.push(rim(q[side], side)); } for (const t of n.childNodes) if (t.nodeType === 3 && t.textContent!.trim()) { range.selectNodeContents(t); for (const q of range.getClientRects()) if (q.width > 1 && q.height < tall) out.push(q); } }
   return out;
 }
 
-const CUTS = ['--cut', '--soft', '--cutu', '--softu'];
+const CUTS = ['--ov-cut', '--ov-soft', '--ov-cutu', '--ov-softu'];
 /** Dasselbe für die obere Kante, von oben nach unten gesucht */
 export const cutBelow = (y: number, reach: number, rows: (y: number) => readonly Row[]): number | null => { const c = cutAbove(-y, reach, (at) => rows(-at).map((q) => ({ top: -q.bottom, bottom: -q.top }))); return c === null ? null : -c; };
 
 export class ScrollEdges {
+  /** Breite des Rahmens, den `ov-rand` gibt, wie der Browser sie rundet */ private rim = '';
   /** wartet, bis der Bereich steht */ private still = new Map<HTMLElement, ReturnType<typeof setTimeout>>(); private cut = new WeakSet<Element>();
   private live = new Set<HTMLElement>(); private drawn = new WeakMap<Element, number>(); /** zuletzt gezeigter Reiter je Fenster */ private shown = new WeakMap<Element, string>();
   private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); els.forEach((e) => this.reveal(e)); /* erst alles lesen, dann alles schreiben: abwechselnd rechnete der Browser je Bereich den Stil der ganzen Seite neu */ const fits = els.map((e) => this.fit(e)), bits = els.map(sides); els.forEach((e, i) => { fits[i]!(); this.paint(e, bits[i]!); this.settle(e, 30); }); });
   private tree = new MutationObserver(() => this.scan());
 
-  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
+  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); const probe = document.createElement('i'); probe.className = 'ov-rand'; root.append(probe); this.rim = getComputedStyle(probe).borderTopWidth; probe.remove(); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
   /** Nur Ebenen mit Fenstern; die Kampfanzeige ändert sich je Bild und rollt nie. */
   watch(layer: Element) { this.tree.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-selected'] }); this.scan(); }
 
   /** Neu angemeldete Bereiche meldet der ResizeObserver noch vor dem nächsten Bild; so messen wir geänderten Inhalt ohne erzwungenes Layout. */
   private scan() {
     for (const e of this.live) if (!e.isConnected) { this.size.unobserve(e); this.live.delete(e); clearTimeout(this.still.get(e)); this.still.delete(e); }
-    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); this.size.observe(e); });
+    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else { this.live.add(e); /* vor der ersten Messung, sonst änderte der Rahmen das Maß und alles liefe noch einmal */ if (!e.matches('.tabs,.x')) e.classList.add('ov-rand'); } this.size.observe(e); });
   }
   private soften(e: HTMLElement) { this.cut.delete(e); for (const v of CUTS) e.style.removeProperty(v); }
   private settle(e: HTMLElement, ms: number) {
@@ -61,17 +65,17 @@ export class ScrollEdges {
   /** Läuft nur im Stillstand, einmal je Halt: erst lesen, dann schreiben */
   private snap(e: HTMLElement) {
     const b = e.getBoundingClientRect(), bits = this.drawn.get(e)!, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (b.width < 1 || !(bits & 3)) return;
-    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (at: number) => rowsAt(e, b.left, b.right, at, rem * 3), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows) : null;
+    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (side: 'top' | 'bottom') => (at: number) => rowsAt(e, b.left, b.right, at, rem * 3, side), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows('top')) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows('bottom')) : null;
     this.soften(e); if (low === null && high === null) return; this.cut.add(e);
-    if (low !== null) { e.style.setProperty('--cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--soft', '1px'); } if (high !== null) { e.style.setProperty('--cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--softu', '1px'); }
+    if (low !== null) { e.style.setProperty('--ov-cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--ov-soft', '1px'); } if (high !== null) { e.style.setProperty('--ov-cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--ov-softu', '1px'); }
   }
   private paint(e: HTMLElement, bits: number) {
     if ((this.drawn.get(e) ?? 0) === bits && e.classList.contains('ov') === bits > 0) return; this.drawn.set(e, bits); e.classList.toggle('ov', bits > 0); SIDES.forEach((c, i) => e.classList.toggle(c, !!(bits & (1 << i))));
   }
   /** Maße für das haftende Zeichen (base.css): Zeilenabstand und Innenränder. Läuft nur im ResizeObserver, das Layout ist dort fertig. Liest sofort, das Schreiben kommt als Funktion zurück. */
   private fit(e: HTMLElement): () => void {
-    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), /* --ov-ganz: ein Raster, über dessen ganze Höhe das Zeichen haften kann, siehe .gift-row */ grid = s.display === 'grid' && !s.getPropertyValue('--ov-ganz'), gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight); feet.set(e, foot);
-    return () => { setClass(e, 'ov-raster', grid); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
+    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), /* --ov-ganz: ein Raster, über dessen ganze Höhe das Zeichen haften kann, siehe .gift-row */ grid = s.display === 'grid' && !s.getPropertyValue('--ov-ganz'), gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight), /* steht dort unser Rahmen (`ov-rand`) oder ein eigener? */ own = !e.classList.contains('ov-rand') || px(s.borderLeftWidth) > 0 || s.borderTopWidth !== this.rim; feet.set(e, foot);
+    return () => { setClass(e, 'ov-raster', grid); setClass(e, 'ov-eigen', own); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
   }
   /** Der gewählte Reiter darf nicht außerhalb der Leiste liegen; von Hand verschobene Leisten bleiben, wo sie sind. */
   private reveal(e: HTMLElement) {

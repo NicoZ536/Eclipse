@@ -10,13 +10,8 @@ import { installViewDepth } from './viewDepth';
  * nimmt nur den Alphakanal vom Schreiben aus. Gezeichnet wird ins Bildziel der Nachbearbeitung, darum ohne eigene Tiefe und Glättung.
  */
 export function solidContext(canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined {
-  const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null; if (!ctx) return undefined;
-  if (lane.ctx !== ctx) { lane.ctx = ctx; lane.fit?.(ctx); } return ctx;
+  return (canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null) ?? undefined;
 }
-/** Der sparsame Weg zur Grafik (lean/way.ts) ist aus und wird auch nicht geladen, bis ihn jemand mit `?sammeln` oder die Grafikprobe verlangt: Ein Gewinn ist nur gezählt, nicht am Gerät gemessen */
-export const lane: { /** Kontext des Spiels */ ctx: WebGL2RenderingContext | null; fit: ((ctx: WebGL2RenderingContext) => void) | null } = { ctx: null, fit: null };
-/** Vor dem Renderer aufrufen */
-export async function leanByAddress(search = location.search) { if (/[?&]sammeln\b/.test(search)) lane.fit = (await import('../lean/way')).fit; }
 
 /** `WEBGL_provoking_vertex`, fehlt in den Typen von TypeScript */ interface Provoking { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void }
 
@@ -59,7 +54,7 @@ function countBuffers(ctx: WebGL2RenderingContext) {
 }
 export const madeBytes = (ctx: object): number => made.get(ctx)?.n ?? 0;
 
-/** schon eingerichtet */ export const tuned = new WeakSet<object>();
+/** schon eingerichtet */ const tuned = new WeakSet<object>();
 /** Nach dem Anlegen und nach jedem Kontextverlust aufrufen */
 export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
