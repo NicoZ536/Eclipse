@@ -25,6 +25,8 @@ function preamble(o) {
   const tell = (kind, text) => { try { void post('/__wk/say', { method: 'POST', body: JSON.stringify({ kind, text: String(text).slice(0, 2000) }), keepalive: true }).catch(() => {}); } catch { /* Seite geht */ } }, word = (x) => { if (x instanceof Error) return x.stack ? `${x.message}\n${x.stack}` : x.message; if (typeof x === 'object' && x) { try { return JSON.stringify(x); } catch { /* Kreis */ } } return String(x); };
   for (const k of ['error', 'warn', 'log', 'info', 'debug']) { const f = console[k]; console[k] = (...a) => { tell(k === 'warn' ? 'warning' : k, a.map(word).join(' ')); f.apply(console, a); }; }
   addEventListener('error', (e) => { if (e.message) tell('pageerror', e.error ? word(e.error) : e.message); }); addEventListener('unhandledrejection', (e) => tell('pageerror', word(e.reason)));
+  /* 48 kHz wie das iPhone, WebKitGTK nähme 44,1. Musik aus <audio> läuft hier am Klangnetz vorbei: Der Anschluss dafür stürzt nach Sekunden ab (AudioSourceProviderGStreamer.cpp, gibt es nur in WebKitGTK). */
+  const Ctx = window.AudioContext; if (Ctx) window.AudioContext = class AudioContext extends Ctx { constructor(x = {}) { super({ sampleRate: 48000, ...x }); } createMediaElementSource() { return this.createGain(); } };
   if (o.touch) {
     Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 }); const [a, b] = o.screen; Object.defineProperty(screen, 'width', { get: () => a }); Object.defineProperty(screen, 'height', { get: () => b });
     const real = window.matchMedia.bind(window); window.matchMedia = (q) => { const say = /pointer:\s*coarse/.test(q) ? true : /(hover:\s*hover|pointer:\s*fine)/.test(q) ? false : null; if (say === null) return real(q); const m = real('all'); return { matches: say, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => m.matches }; };
@@ -65,7 +67,7 @@ const parts = (s) => (typeof s === 'string' ? s.split(/\s*>>\s*/).map((x) => (/^
 const glob = (g) => (g instanceof RegExp ? g : typeof g === 'function' ? { test: (u) => g(new URL(u)) } : new RegExp('^' + g.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\0').replace(/\*/g, '[^/]*').replace(/\?/g, '\\?').replace(/\0/g, '.*') + '$'));
 /** Taste → Zeichen für WebDriver */
 const KEYS = { Escape: '\uE00C', Enter: '\uE007', Tab: '\uE004', Backspace: '\uE003', Delete: '\uE017', Space: ' ', ' ': ' ', ArrowLeft: '\uE012', ArrowUp: '\uE013', ArrowRight: '\uE014', ArrowDown: '\uE015', Shift: '\uE008', ShiftLeft: '\uE008', Control: '\uE009', ControlLeft: '\uE009', Alt: '\uE00A', AltLeft: '\uE00A', Meta: '\uE03D', Home: '\uE011', End: '\uE010', PageUp: '\uE00E', PageDown: '\uE00F', ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => ['F' + (i + 1), String.fromCharCode(0xe031 + i)])) };
-const keyOf = (k) => KEYS[k] ?? (/^Key[A-Z]$/.test(k) ? k[3].toLowerCase() : /^Digit\d$/.test(k) ? k[5] : k);
+const keyOf = (k) => KEYS[k] ?? { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', ControlRight: '\uE009', ShiftRight: '\uE008', AltRight: '\uE00A' }[k] ?? (/^Key[A-Z]$/.test(k) ? k[3].toLowerCase() : /^Digit\d$/.test(k) ? k[5] : k);
 /** Funktionen als Text; Fehler von `undefined` wie bei Playwright als null */
 const body = (fn) => (typeof fn === 'function' ? `(${/^(async\s+)?(function|\(|[\w$]+\s*=>)/.test(fn.toString()) ? fn : 'function ' + fn})` : null);
 
