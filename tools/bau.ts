@@ -141,6 +141,20 @@ export const layers = [
 ];
 
 /**
+ * Schichten der Helfer (Worker): Was fest an ihrer Startdatei hängt, liegt in `kern`, die Startdatei bindet ihn nur ein. Sonst holten sich die nachgeladenen Teile Gemeinsames aus der Startdatei selbst, und das
+ * geht in Safari schief: WebKit führt sie nicht unter ihrer Adresse, legt sie beim Rückgriff ein zweites Mal an, und jeder Teil meldet sich im falschen Exemplar an. Der Helfer fiel dort jedes Mal aus.
+ * Geprüft in tests/laden.test.ts und mit `KERN=webkit node e2e/helfer.mjs`.
+ */
+interface Upward { getModuleInfo(id: string): { isEntry: boolean; importers: readonly string[] } | null }
+const fixed = new WeakMap<Upward['getModuleInfo'], Map<string, boolean>>();
+function kernOf(id: string, g: Upward): string | null {
+  let known = fixed.get(g.getModuleInfo); if (!known) fixed.set(g.getModuleInfo, (known = new Map())); let hit = known.get(id);
+  if (hit === undefined) { const seen = new Set([id]), todo = [id]; hit = false; for (let q = todo.pop(); q && !hit; q = todo.pop()) { const m = g.getModuleInfo(q); if (m?.isEntry) hit = true; for (const up of m?.importers ?? []) if (!seen.has(up)) { seen.add(up); todo.push(up); } } known.set(id, hit); }
+  return hit && !g.getModuleInfo(id)?.isEntry /* mit ihr im selben Teil wäre er wieder die Startdatei */ ? 'kern' : null;
+}
+export const workerLayers = [{ name: kernOf }];
+
+/**
  * Die Abschnitte eines Projekts bekommen three von `src/pack/liveView.ts` gereicht. Als Ganzes hielte das jede Klasse der Bibliothek im Titel fest (rund 30 kB), auch ohne jeden Inhalt.
  * Im Bau steht dort darum nur, was unter `src/pack` als `THREE.Name` vorkommt; ein neuer Abschnitt zählt von selbst mit.
  */
