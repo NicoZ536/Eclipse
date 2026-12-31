@@ -39,30 +39,30 @@ const place = (type: string, at: number): string => { const row = at >> 2, k = K
 function decide(line: string, defs: Map<string, string>): boolean | undefined {
   let open = false; const words = line.replace(/\/\/.*|\/\*.*?\*\//g, '').replace(/\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g, (_, a: string, b: string) => { const n = a ?? b; if (/^(GL_|__)/.test(n)) open = true; return defs.has(n) ? '1' : '0'; }).match(/\d+(?:\.\d+)?|\w+|&&|\|\||[=!<>]=|\S/g) ?? []; let i = 0;
   const atom = (): number => {
-    const w = words[i++] ?? ''; if (w === '!') return atom() ? 0 : 1; if (w === '-') return -atom(); if (w === '(') { const v = or(); if (words[i++] !== ')') open = true; return v; }
+    const w = words[i++] ?? ''; if (w === '!') return atom() ? 0 : 1; if (w === '-') return -atom(); if (w === '(') { const v: number = or(); if (words[i++] !== ')') open = true; return v; }
     let v = w; for (let k = 0; k < 8 && defs.has(v); k++) v = defs.get(v)!; if (/^(GL_|__)/.test(v)) open = true; const n = Number(v); if (/^\d/.test(v) && !Number.isNaN(n)) return n; if (!/^[A-Za-z_]\w*$/.test(v)) open = true; return 0;
-  }, level = (next: () => number, ops: Record<string, (a: number, b: number) => boolean>) => () => { let v = next(); for (let f = ops[words[i]!]; f; f = ops[words[i]!]) { i++; v = +f(v, next()); } return v; };
-  const rank = level(atom, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b }), same = level(rank, { '==': (a, b) => a === b, '!=': (a, b) => a !== b }), and = level(same, { '&&': (a, b) => !!(a && b) }), or: () => number = level(and, { '||': (a, b) => !!(a || b) });
-  const v = or(); return open || i < words.length ? undefined : !!v;
+  }, level = (next: () => number, ops: Record<string, (a: number, b: number) => boolean>) => (): number => { let v = next(); for (let f = ops[words[i]!]; f; f = ops[words[i]!]) { i++; v = +f(v, next()); } return v; };
+  const rank: () => number = level(atom, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b }), same = level(rank, { '==': (a, b) => a === b, '!=': (a, b) => a !== b }), and = level(same, { '&&': (a, b) => !!(a && b) }), or: () => number = level(and, { '||': (a, b) => !!(a || b) });
+  const whole = or(); return open || i < words.length ? undefined : !!whole;
 }
-/** Nur was wirklich übersetzt wird. Weichen, die sich hier nicht entscheiden lassen, bleiben mit allen Zweigen stehen: Zu viel zu behalten schadet nicht */
-export function liveText(text: string): string {
-  const defs = new Map<string, string>(), stack: { was: boolean; taken: boolean }[] = []; let on = true, out = '', at = 0;
+/** Nur was wirklich übersetzt wird. Weichen, die sich hier nicht entscheiden lassen, bleiben mit allen Zweigen stehen: Dann taugt das Ergebnis zum Nachsehen, aber nicht zum Übersetzen (`sure` ist false) */
+export function liveText(text: string): { text: string; sure: boolean } {
+  const defs = new Map<string, string>(), stack: { was: boolean; taken: boolean }[] = []; let on = true, out = '', at = 0, sure = true; const ask = (line: string) => { const v = decide(line, defs); if (v === undefined && on) sure = false; return v; };
   for (const m of text.matchAll(/^[ \t]*#[ \t]*(ifdef|ifndef|if|elif|else|endif|define|undef)\b(.*)$/gm)) {
     if (on) out += text.slice(at, m.index); at = m.index + m[0].length; const k = m[1]!, rest = m[2]!.trim(), top = stack[stack.length - 1];
     if (k === 'define') { if (on) { const d = /^(\w+)(\(?)\s*(.*)$/.exec(rest); if (d) defs.set(d[1]!, d[2] ? '(' : d[3]!.trim()); out += m[0]; } }
     else if (k === 'undef') { if (on) defs.delete(rest); }
     else if (k === 'endif') { on = stack.pop()?.was ?? true; }
-    else if (k === 'else' || k === 'elif') { if (!top) continue; const v = k === 'else' ? true : decide(rest, defs); on = top.was && !top.taken && v !== false; if (v === true) top.taken = true; }
-    else { const v = k === 'if' ? decide(rest, defs) : decide(`${k === 'ifdef' ? '' : '!'}defined(${/\w+/.exec(rest)?.[0]})`, defs); stack.push({ was: on, taken: v === true }); on = on && v !== false; }
-  } return on ? out + text.slice(at) : out;
+    else if (k === 'else' || k === 'elif') { if (!top) continue; const v = k === 'else' ? true : top.was && !top.taken ? decide(rest, defs) : false; if (v === undefined) sure = false; on = top.was && !top.taken && v !== false; if (v === true) top.taken = true; }
+    else { const v: boolean | undefined = !on ? false : ask(k === 'if' ? rest : `${k === 'ifdef' ? '' : '!'}defined(${/\w+/.exec(rest)?.[0]})`); stack.push({ was: on, taken: v === true }); on = on && v !== false; }
+  } return { text: on ? out + text.slice(at) : out, sure };
 }
 /** Zwei Bausteine von Three.js nennen einen Eingang ihrer Funktion wie den Festwert */ const TWICE = ['viewMatrix', 'ambientLightColor'];
 const SHADOWS = TWICE.map((n) => [new RegExp(`\\bin (?:mat4|vec3) ${n} ?\\)\\s*\\{[^{}]*\\}`, 'g'), new RegExp(`\\b${n}\\b`, 'g'), n + 'In'] as const), unshadow = (text: string) => SHADOWS.reduce((t, [part, name, to]) => t.replace(part, (f) => f.replace(name, to)), text);
 
 /** Plan für beide Texte; null, wenn es nichts zu sammeln gibt */
 export function planPack(vertexText: string, fragmentText: string): Layout | null {
-  const vs = unshadow(vertexText), fs = unshadow(fragmentText), texts = [liveText(vs), liveText(fs)], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
+  const cut = [vertexText, fragmentText].map((t) => { const l = liveText(t), text = unshadow(l.text); return { live: text, full: l.sure ? text : unshadow(t) }; }), texts = cut.map((c) => c.live), found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
   for (const text of texts) {
     for (const m of text.matchAll(STRUCT)) { const l: { type: string; name: string }[] = []; let ok = true; for (const line of m[2]!.replace(/\/\/.*/g, '').split(';')) { const q = /^\s*(\w+)\s+(\w+)\s*$/.exec(line); if (q && KINDS[q[1]!]) l.push({ type: q[1]!, name: q[2]! }); else if (line.trim()) ok = false; } if (ok) structs.set(m[1]!, l); }
     for (const m of text.matchAll(DECLARED)) {
@@ -92,7 +92,7 @@ export function planPack(vertexText: string, fragmentText: string): Layout | nul
     // hinter die Kopfzeilen, die vor allem anderen stehen müssen
     let head = 0; for (const m of t.matchAll(/^[ \t]*#[ \t]*(?:version|extension)\b.*$/gm)) head = m.index + m[0].length; return `${t.slice(0, head)}\nuniform highp vec4 uPack[${rows}];\n${t.slice(head)}`;
   };
-  return { fields, rows, starts, vertex: rewrite(vs), fragment: rewrite(fs) };
+  return { fields, rows, starts, vertex: rewrite(cut[0]!.full), fragment: rewrite(cut[1]!.full) };
 }
 
 /** Werte eines Programms; `from` bis `to` (Zahlen) sind noch nicht oben */
@@ -136,7 +136,7 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
   ctx.uniform4f = (l, x, y, z, w) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data; d[at] = x; d[at + 1] = y; d[at + 2] = z; d[at + 3] = w; touch(p, at, at + 4); } else uniform4f.call(ctx, l, x, y, z, w); };
   const list = (name: 'uniform1fv' | 'uniform2fv' | 'uniform3fv' | 'uniform4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, v: ArrayLike<number>, from?: number, n?: number) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data, n = v.length; for (let i = 0; i < n; i++) d[at + i] = v[i]!; touch(p, at, at + n); } else set.call(ctx, l as never, v as never, (from ?? 0) as never, (n ?? 0) as never); }) as never; }; list('uniform1fv'); list('uniform2fv'); list('uniform3fv'); list('uniform4fv');
   /** Matrizen spaltenweise, jede Spalte in einer eigenen Zeile */
-  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length / cols; for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < cols; j++) d[at + i * 4 + j] = v[k++]!; touch(p, at, at + n * 4); } else set.call(ctx, l as never, turned as never, v as never); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
+  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length; if (cols === 4) for (let i = 0; i < n; i++) d[at + i] = v[i]!; else for (let i = 0, k = at; i < n; i += 3, k += 4) { d[k] = v[i]!; d[k + 1] = v[i + 1]!; d[k + 2] = v[i + 2]!; } touch(p, at, at + (n / cols) * 4); } else set.call(ctx, l as never, turned as never, v as never); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
 
   // Zeichnen: vorher das Gesammelte hinüber
   const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = (o: object, k: string) => ahead(o as Record<string, Any>, k, flush);

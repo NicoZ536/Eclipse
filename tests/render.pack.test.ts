@@ -54,9 +54,9 @@ describe('Sammelliste der Festwerte', () => {
     for (const f of plan.fields) if (size[f.type]! < 4) expect((f.at & 3) + size[f.type]!, f.name).toBeLessThanOrEqual(4); const at = (n: string) => plan.fields.find((f) => f.name === n)!.at; expect(at('modelViewMatrix')).toBeLessThan(at('uTint')); expect(at('uTint')).toBeLessThan(at('pointLights[0].color'));
   });
   it('rechnet Weichen aus und behält im Zweifel alle Zweige', () => {
-    const live = (t: string) => liveText(t).replace(/^\s*#.*$/gm, '').replace(/\s+/g, ' ').trim();
+    const live = (t: string) => liveText(t).text.replace(/^\s*#.*$/gm, '').replace(/\s+/g, ' ').trim();
     expect(live('#define A 2\n#if A > 1 && ! defined( B )\nx\n#elif A == 2\ny\n#else\nz\n#endif\nw')).toBe('x w'); expect(live('#if defined B || C\nx\n#else\ny\n#endif')).toBe('y'); expect(live('#ifdef A\n#ifdef B\nx\n#else\ny\n#endif\n#else\nz\n#endif')).toBe('z');
-    expect(live('#define A 1\n#undef A\n#ifdef A\nx\n#endif')).toBe(''); expect(live('#if __VERSION__ > 200\nx\n#else\ny\n#endif'), 'weiß nur der Übersetzer').toBe('x y'); expect(live('#if ( 2 > 1 ) && ( 0 == 0 )\nx\n#endif')).toBe('x');
+    expect(live('#define A 1\n#undef A\n#ifdef A\nx\n#endif')).toBe(''); expect(live('#if __VERSION__ > 200\nx\n#else\ny\n#endif'), 'weiß nur der Übersetzer').toBe('x y'); expect([liveText('#if __VERSION__ > 200\nx\n#endif').sure, liveText('#if A > 200\nx\n#endif').sure]).toEqual([false, true]); expect(live('#if ( 2 > 1 ) && ( 0 == 0 )\nx\n#endif')).toBe('x');
   });
   it('schickt vor dem Zeichnen alles Geänderte in einem Aufruf, ohne Änderung keinen', () => {
     const { gl, drawn, take } = fake(); trimState(gl); packUniforms(gl); const p = program(gl, 'P'), all = Array.from({ length: gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) as number }, (_, i) => gl.getActiveUniform(p, i)!.name); expect(all).toEqual(expect.arrayContaining(['map', 'grain', ...names])); expect(all.some((n) => n.startsWith('uPack'))).toBe(false);
