@@ -49,8 +49,9 @@ export function advance(w: Work, ms: number): boolean { const end = performance.
 
 const tap = document.createElement('canvas'); tap.width = tap.height = 1;
 /** Browser merken sich Zeichenbefehle und führen sie erst beim ersten Gebrauch aus, dann alle auf einmal. Ein abgegriffener Punkt löst das schrittweise aus.
- * Danach muss die Abnahme leer sein: Hielte sie das Blatt noch fest, würde es vor dem nächsten Strich jedes Mal ganz kopiert. Zurücklesen gliche dasselbe aus, wartet in Safari aber auf den Grafikprozess. */
-const settle = (c: HTMLCanvasElement) => { tap.getContext('2d')!.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); tap.width = 1; };
+ * Danach muss die Abnahme leer sein: Hielte sie das Blatt noch fest, würde es vor dem nächsten Strich jedes Mal ganz kopiert. Zurücklesen gliche dasselbe aus, wartet in Safari aber auf den Grafikprozess.
+ * Safari (WebKit) zeichnet abseits des Hauptfadens und kopiert beim Abgreifen immer das ganze Blatt: rund 1 ms je Strich statt 0,04 (gemessen in WebKitGTK). Dort entfällt es, das Blatt wird dasselbe. */
+const EAGER = !/^Apple/.test(globalThis.navigator?.vendor ?? ''), settle = (c: HTMLCanvasElement) => { if (!EAGER) return; tap.getContext('2d')!.drawImage(c, 0, 0, 1, 1, 0, 0, 1, 1); tap.width = 1; };
 
 /** Gesamtblatt in kleinem Maßstab, ohne Nebel vorgezeichnet */
 export interface Overview { img: HTMLCanvasElement; u0: number; v0: number; scale: number }
