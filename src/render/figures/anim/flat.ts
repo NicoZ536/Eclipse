@@ -5,8 +5,8 @@
 import * as THREE from 'three';
 
 /** Gemerkte Lage von Bild zu Bild, damit sie nicht zwischen zwei gleich guten Seiten springt */
-export interface Flat { on: boolean; /** Welche Seite unten liegt: Winkel um die Längsachse gegen den Boden (rad), NaN = noch keine gewählt */ roll: number }
-export const flatState = (): Flat => ({ on: false, roll: NaN });
+export interface Flat { on: boolean; /** Welche Seite unten liegt: Winkel um die Längsachse gegen den Boden (rad), NaN = noch keine gewählt */ roll: number; /** wie weit es sich schon hingelegt hat (0..1), zweistufig geglättet */ w: number; pre: number; /** so weit dreht es sich über dem Boden vom Leib weg (rad), ebenso geglättet */ away: number; first: number; /** gewählter Winkel */ goal: number; /** so lange (s) bleibt er schon gleich */ calm: number }
+export const flatState = (): Flat => ({ on: false, roll: NaN, w: 0, pre: 0, away: 0, first: 0, goal: 0, calm: 0 });
 
 const STEEP = 1.2, /** Aufwand: 1 m höherer Griff gegen 1 rad Rollung */ TURN = 0.02, /** und gegen 1 rad Abweichung vom letzten Bild: Die einmal gewählte Seite bleibt */ STAY = 0.15, STEPS = 12;
 const axis = new THREE.Vector3(), side = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), level = new THREE.Quaternion(), turn = new THREE.Quaternion(), LONG = new THREE.Vector3(0, 0, 1);
@@ -38,4 +38,19 @@ export function layFlat(q: THREE.Quaternion, ends: Float64Array, grip: number, g
   const height = lowest(roll); let tilt = pitch;
   if (height <= grip) { let near = 0, far = 1; if (need(roll, was) <= grip) near = 1; else for (let i = 0; i < 12; i++) { const m = (near + far) / 2; if (need(roll, tilt + (was - tilt) * m) <= grip) near = m; else far = m; } tilt += (was - tilt) * near; } // so nah an der alten Neigung wie möglich
   if (free) st.roll = near(roll + base); q.copy(level).multiply(turn.setFromAxisAngle(LONG, roll)).premultiply(turn.setFromAxisAngle(side, tilt)); return Math.max(0, height - grip);
+}
+
+const /** Suchschritt (rad) und weitester Winkel */ SWING = 0.09, SWINGS = 17, at = new THREE.Vector3(), near2 = new THREE.Vector3(), lineOf = new THREE.Line3(), spin = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), POINTS = 15;
+/**
+ * Ein Stab liegt neben dem Gefallenen, nicht in ihm: kleinster Winkel um die Senkrechte durch den Griff, bei dem der Schaft von `span[0]` bis `span[1]` am Leib vorbeiführt.
+ * `body`: Kapseln aus bulk.ts (Gelenk, Gelenk, Halbmesser). Der letzte Winkel hat Vorrang, sonst wechselte er die Seite.
+ */
+export function asideOf(q: THREE.Quaternion, grip: THREE.Vector3, span: ArrayLike<number>, body: ArrayLike<number>, joints: readonly THREE.Vector3[], last: number): number {
+  const deep = (yaw: number) => {
+    axis.set(0, 0, 1).applyQuaternion(q).applyQuaternion(spin.setFromAxisAngle(UP, yaw)); let sum = 0;
+    for (let c = 0; c < body.length; c += 3) { const r = body[c + 2]! + 0.03; lineOf.set(joints[body[c]!]!, joints[body[c + 1]!]!); for (let i = 0; i < POINTS; i++) { const z = span[0]! + ((span[1]! - span[0]!) * i) / (POINTS - 1); if (Math.abs(z) < 0.12) continue; at.copy(grip).addScaledVector(axis, z); sum += Math.max(0, r - lineOf.closestPointToPoint(at, true, near2).distanceTo(at)); } }
+    return sum;
+  };
+  let best = 0, least = Infinity; for (let k = 0; k <= SWINGS; k++) for (const s of k ? [1, -1] : [1]) { const yaw = s * k * SWING, c = deep(yaw) * 8 + 0.12 * Math.abs(yaw) + 0.3 * Math.abs(yaw - last); if (c < least) { least = c; best = yaw; } }
+  return best;
 }

@@ -100,6 +100,8 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 
 - **npc_veyra:** Stege getrennt (4 in der Spieldatei, 42 in der Nahdatei), danach Rückseiten geprüft.
 - **Lange Stäbe im Sturz:** Betroffen waren fast alle, nicht nur w_soulstaff_wreath. Gemessen wie im Spiel (Sturz 1,2 s) steckten Köpfe im Fallen bis 32 cm, im Liegen bis 26 cm im Boden: Kopf und Ende wippten sich an der niedrigen Hand fest. Jetzt rollt der Stab flach, und die Hand liegt nötigenfalls höher auf ihm (`anim/flat.ts`). Höchstwert danach 3,8 cm. `tests/figures.liegen.test.ts` misst jeden Stab.
+- **Körper im Liegen:** Gefallene schwebten bis 30 cm über dem Boden, einzelne Beine und Hände ragten hoch. `anim/lie.ts` senkt jetzt Rumpf, Beine, Arme und Kopf nacheinander auf den Boden, lässt die Hand mit der Klinge sinken und gibt dabei weich nach (0,1 s), damit im Fallen nichts springt. shell_crab, sol_hook, anchor_hauler und ember_fiend behalten die Haltung ihrer Todesbewegung: Zangen, Haken und Anker geben nicht nach wie Glieder. `tests/figures.liegen.test.ts` misst elf Figuren aus vier Richtungen.
+- **Rückseiten:** Im Liegen sind andere Säume zu sehen. Über der Grenze lagen acht Figuren, geschlossen an npc_arnulf, npc_guest_bath, npc_guest_chainforge, npc_guest_mill, npc_maera, npc_ysolde, sol_crossbow und sol_medic.
 
 ## Prüfungen
 
@@ -107,3 +109,5 @@ Geprüft und richtig: raven_hunter hält den Speer in der Faust, das Geweih des 
 - `npx vitest run tests/figures tests/modelle tests/bosses tests/laden` auf dem Endstand: 4197 von 4197 Fällen bestanden. Kein bestehender Test und kein Grenzwert geändert; neu sind `modelle.stege.test.ts` und `modelle.lider.test.ts`.
 - Bildnisse der Stationen für alle sichtbar geänderten Figuren neu gezeichnet und angesehen, ohne npc_veyra.
 - Nicht geprüft: Figuren in laufender Spielszene (nur auf dem Prüfstand `figures.html`).
+
+**Nachtrag Stäbe und Bücher:** Hebt sich eine Hand beim Liegen, gilt nur der Unterschied zur alten Armlage; vorher drehte sich der Unterarm schon bei einem Millimeter in einem Bild um bis zu 100 Grad. Lange Stäbe gleiten schon im Fallen neben den Leib (`asideOf` in `anim/flat.ts`), Bücher in der linken Hand legen sich mit allen Ecken auf. Bei `npc_arnulf` und `npc_maera` tragen Latz, Schurz und Unterschenkel in der Nahstufe ganz eine Innenseite, weil sie im Liegen jedes Mal anders fallen. Alle 3.599 Figuren- und Filmprüfungen bestehen mit unveränderten Grenzen.

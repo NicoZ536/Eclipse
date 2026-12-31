@@ -1,5 +1,5 @@
 /** Löst den Posenvektor in Knochenlagen auf: Rumpfkette vorwärts, Arme und Beine über Zweigelenk-IK. */
-import { flatState, layFlat } from './flat';
+import { asideOf, flatState, layFlat } from './flat';
 import type { Bulk, Empty, Hanging } from './bulk';
 import * as THREE from 'three';
 import { clamp01, smoothstep } from '../../../core/math';
@@ -112,21 +112,35 @@ export function groundWeapon(S: BoneState, reach: number, tail = 0, lie = 0, /**
 
 /** Zeit (s), in der sich Gehaltenes auf den Boden legt */ const LAY = 0.016;
 /** Ab dieser Tiefe (m) gilt das Auspendeln in `layHands` als gescheitert */ const FAILED = 0.004;
-const down = new Q(), palm = new V(), raised = new Q();
+/** Zeit (s), in der sich ein Stab flach hinrollt */ const ROLL_OVER = 0.05, /** und in der er neben den Leib gleitet */ SWING_ASIDE = 0.05;
+const down = new Q(), palm = new V(), raised = new Q(), tipped = new Q();
 /** Höhe des tiefsten Endes in der Lage `q` */ const depth = (E: Float64Array, q: THREE.Quaternion, grip: number) => { let y = Infinity; for (let i = 0; i < E.length; i += 3) y = Math.min(y, grip + v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(q).y); return y; };
-/** Hebt eine Hand samt dem, was sie hält, um `low`; der Ellbogen bleibt auf seiner Seite */
-function raiseHand(S: BoneState, b: Body, right: boolean, low: number) {
+const lain = { a: new Q(), f: new Q(), e: new V(), h: new V() }, ref = { a: new Q(), f: new Q() };
+/**
+ * Hebt eine Hand samt dem, was sie hält, um `low`; der Ellbogen bleibt auf seiner Seite.
+ * `keep`: Der Arm liegt schon (lie.ts). Neu gelöst drehte sich der Unterarm schon bei einem Millimeter um sich selbst; darum gilt nur der Unterschied zwischen der Lösung ohne und mit Anheben.
+ */
+function raiseHand(S: BoneState, b: Body, right: boolean, low: number, keep = false) {
   const o0 = right ? B.armR : B.armL, h = S.p[o0 + 2]!, w = S.p[o0 + 3]!;
   const a = S.p[o0]!, e = S.p[o0 + 1]!; v3.copy(h).sub(a); const t = (v1.copy(e).sub(a).dot(v3) / Math.max(1e-6, v3.lengthSq())); pole.copy(e).sub(a).addScaledVector(v3, -t); if (pole.lengthSq() < 1e-6) pole.set(0, 1, 0); pole.normalize(); if (pole.y < 0) pole.y *= 0.5;
-  v1.copy(h).sub(e).normalize(); palm.copy(h); tgt.copy(h); tgt.y += low; v2.copy(v1); const bent = down; LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; LIMB[3] = 0.32 * (b.armU + b.armL); twoBone(S, o0, o0 + 1, o0 + 2, tgt, pole, 1, right ? armRest.R : armRest.L); LIMB[3] = 0; palm.subVectors(h, palm); w.add(palm); for (const i of right ? S.atWeapon : S.atLeft) S.p[i]!.add(palm);
+  v1.copy(h).sub(e).normalize(); palm.copy(h); tgt.copy(h); tgt.y += low; v2.copy(v1); const bent = down; LIMB[0] = b.armU; LIMB[1] = b.armL; LIMB[2] = 0.03; LIMB[3] = 0.32 * (b.armU + b.armL); const rest = right ? armRest.R : armRest.L, qa = S.q[o0]!, qf = S.q[o0 + 1]!;
+  if (keep) { lain.a.copy(qa); lain.f.copy(qf); lain.e.copy(e); lain.h.copy(h); tgt.y -= low; twoBone(S, o0, o0 + 1, o0 + 2, tgt, pole, 1, rest); ref.a.copy(qa).invert(); ref.f.copy(qf).invert(); tgt.y += low; }
+  twoBone(S, o0, o0 + 1, o0 + 2, tgt, pole, 1, rest); LIMB[3] = 0;
+  if (keep) { ref.a.premultiply(qa); ref.f.premultiply(qf); qa.copy(ref.a).multiply(lain.a); qf.copy(ref.f).multiply(lain.f); lain.h.sub(lain.e).applyQuaternion(ref.f); e.copy(lain.e).sub(a).applyQuaternion(ref.a).add(a); h.copy(e).add(lain.h); }
+  palm.subVectors(h, palm); w.add(palm); for (const i of right ? S.atWeapon : S.atLeft) S.p[i]!.add(palm);
   bent.setFromUnitVectors(v2, v1.copy(h).sub(e).normalize()); S.q[o0 + 2]!.premultiply(bent); S.turnWeapon(bent, right); v1.copy(w).sub(h); v2.copy(v1).applyQuaternion(bent).sub(v1); w.add(v2); for (const i of right ? S.atWeapon : S.atLeft) S.p[i]!.add(v2); // die Hand geht mit dem Unterarm
 }
 /** Nach der Gesamtdrehung (Sturz, Rolle): Keine Hand steckt im Boden, der Arm beugt sich darüber. `loose`: Die Bewegung ist kein Schlag; dann liegt auch auf dem Boden, was sie hält, mit seiner ganzen Form statt nur mit der Spitze. */
 export function layHands(S: BoneState, b: Body, bulk: Bulk, size: number, loose: boolean, /** gefallen: Sperriges darf flach rollen und die Hand anheben */ fallen = false) {
   for (let k = 0; k < 2; k++) {
     const right = k === 0, o0 = right ? B.armR : B.armL, h = S.p[o0 + 2]!, w = S.p[o0 + 3]!, low = 0.045 * size - Math.min(h.y, w.y);
-    if (low > 0) raiseHand(S, b, right, low);
-    const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length || !bulk.body) continue; const q = S.q[o0 + 3]!, flat = right ? S.flatR : S.flatL; down.copy(q); let held = -1; const span = right ? bulk.spanR! : bulk.spanL!, up = v3.set(0, 0, 1).applyQuaternion(q).y, lvl = right ? 0.015 - sunk(S, up) : 0.015; if (!fallen) flat.on = false; if (!loose || w.y + Math.min(up * span[0]!, up * span[1]!) - span[2]! >= lvl) flat.on = false; else for (let pass = 0; pass < 10; pass++) { /* Hebt sich ein Ende, senkt sich oft ein anderes: mehrere Durchgänge */
+    if (low > 0) raiseHand(S, b, right, low, fallen);
+    const E = right ? bulk.ends.R : bulk.ends.L; if (!E.length || !bulk.body) continue; const q = S.q[o0 + 3]!, flat = right ? S.flatR : S.flatL;
+    if (right && fallen && bulk.folk && bulk.spanR![0]! < -0.35) { // Ein Stab gleitet schon im Fallen neben den Leib
+      if (S.p[B.chest]!.y < 1.05 * size && flat.calm < 0.6) { const goal = asideOf(q, w, bulk.spanR!, bulk.body, S.p, flat.goal); flat.calm = goal === flat.goal ? flat.calm + S.dt : 0; flat.goal = goal; }
+      const t = 1 - Math.exp(-S.dt / SWING_ASIDE); flat.first += (flat.goal - flat.first) * t; flat.away += (flat.first - flat.away) * t; if (Math.abs(flat.away) > 1e-6) S.turnWeapon(q1.setFromAxisAngle(v3.set(0, 1, 0), flat.away), true);
+    } else flat.goal = flat.first = flat.away = flat.calm = 0;
+    down.copy(q); let held = -1; const span = right ? bulk.spanR! : bulk.spanL!, up = v3.set(0, 0, 1).applyQuaternion(q).y, lvl = right ? 0.015 - sunk(S, up) : 0.015; const clear = w.y + Math.min(up * span[0]!, up * span[1]!) - span[2]! >= lvl + (fallen && right && bulk.folk ? 0.08 : 0); if (!fallen || !loose) flat.on = false; if (loose && (flat.on || !clear)) for (let pass = 0; pass < 10; pass++) { /* Hebt sich ein Ende, senkt sich oft ein anderes: mehrere Durchgänge */
       let y = lvl, x = -1; for (let i = 0; i < E.length; i += 3) { v3.set(E[i]!, E[i + 1]!, E[i + 2]!).applyQuaternion(down); if (w.y + v3.y < y - 1e-4) { y = w.y + v3.y; x = i; v2.copy(v3); } }
       if (x < 0 || y >= lvl - 1e-4) break; const l = v2.length(), was = held; held = x;
       if (was >= 0 && was !== x) { // Liegt schon ein Ende auf, rollt der Gegenstand darüber ab: Ein Sensenblatt legt sich flach, ohne dass das Stielende wieder eintaucht
@@ -134,9 +148,9 @@ export function layHands(S: BoneState, b: Body, bulk: Bulk, size: number, loose:
       }
       if (Math.hypot(v2.x, v2.z) < 1e-3) v2.x += 0.01 * l; const want = Math.min(0.98, (lvl + 0.002 - w.y) / l), by = Math.asin(want) - Math.asin(Math.max(-1, Math.min(1, v2.y / l))); if (by <= 0) break; down.premultiply(q1.setFromAxisAngle(v3.set(-v2.z, 0, v2.x).normalize(), by));
     }
-    if (fallen && bulk.folk && held >= 0 && !flat.on && depth(E, down, w.y) < lvl - FAILED) { flat.on = true; flat.roll = NaN; }
+    if (fallen && bulk.folk && !flat.on && ((held >= 0 && span[0]! < -0.35) /* lang nach beiden Seiten: ein Stab */ || depth(right ? bulk.hull!(true) : E, down, w.y) < lvl - (held >= 0 ? FAILED : 0.02) || (!right && depth(bulk.hull!(false), down, w.y) < lvl - 0.08) /* Buchecke, die unter den groben Endpunkten fehlt */)) { flat.on = true; flat.roll = NaN; flat.w = flat.pre = 0; }
     if (flat.on) { // Kopf und Ende wippen sich fest: flach hinrollen, notfalls mit höherem Griff
-      const H = bulk.hull!(right); down.copy(q); const lift = layFlat(down, H, w.y, lvl, flat); if (lift > 0.001) { raised.copy(down); raiseHand(S, b, right, lift); down.copy(raised); layFlat(down, H, w.y, lvl, flat); }
+      const H = bulk.hull!(right), k = 1 - Math.exp(-S.dt / ROLL_OVER); flat.pre += (1 - flat.pre) * k; flat.w += (flat.pre - flat.w) * k; /* was einmal liegt, bleibt liegen */ tipped.copy(down); down.copy(q); const lift = layFlat(down, H, w.y, lvl, flat) * flat.w; if (lift > 1e-5) { raised.copy(down); raiseHand(S, b, right, lift, true); down.copy(raised); layFlat(down, H, w.y, lvl, flat); } down.slerp(tipped, 1 - flat.w);
     }
     const lay = right ? S.layR : S.layL; q3.copy(q).invert().premultiply(down); { const pre = right ? S.preR : S.preL, k = 1 - Math.exp(-S.dt / LAY); pre.slerp(q3, k); lay.slerp(pre, k); } if (lay.w > 0.999999) continue; S.turnWeapon(lay, right);
     // Die Hand dreht mit, so weit das Gelenk mag
@@ -144,7 +158,7 @@ export function layHands(S: BoneState, b: Body, bulk: Bulk, size: number, loose:
     if (flat.on) { // Mit der Hand sank der Griff: noch einmal auflegen, ohne weiter zu rollen
       const H = bulk.hull!(right); for (let pass = 0; pass < 2; pass++) {
         raised.copy(q); let off = layFlat(raised, H, w.y, lvl, flat, false); if (!off) off = -Math.min(Math.max(0, depth(H, raised, w.y) - lvl), Math.max(0, Math.min(h.y, w.y) - 0.045 * size)); // zu tief: heben; schwebt er: die Hand sinkt nach
-        if (Math.abs(off) > 0.001) raiseHand(S, b, right, off); S.turnWeapon(q3.copy(q).invert().premultiply(raised), right);
+        off *= flat.w; if (Math.abs(off) > 1e-5) raiseHand(S, b, right, off, true); S.turnWeapon(q3.copy(q).invert().premultiply(raised.slerp(q, 1 - flat.w)), right);
       }
     }
   }
