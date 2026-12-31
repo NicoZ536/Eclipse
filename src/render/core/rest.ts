@@ -42,7 +42,7 @@ const READ: PropertyDescriptor = { configurable: true, enumerable: true, get(thi
 const browserWorker = (): RestWorker => new Worker(new URL('./rest.worker.ts', import.meta.url), { type: 'module' }) as unknown as RestWorker;
 const jobs = new Map<number, { bed: Bed; pack: boolean }>(); let beds: WeakRef<Bed>[] = [], worker: RestWorker | null = null, count = 0, idle = 0, ticking = false;
 /** Stellschrauben und Zähler für Tests und Werkzeuge: `rushed` = so oft musste auf der Stelle ausgepackt werden, `tell` nennt das Feld */
-export const rest = { spawn: browserWorker as () => RestWorker, off: typeof Worker === 'undefined' || typeof CompressionStream === 'undefined', rushed: 0, tell: null as ((a: Attr, bytes: number) => void) | null, look, sizes: () => { let raw = 0, packed = 0, n = 0; for (const r of beds) { const b = r.deref(); if (!b) continue; n++; if (b.own) raw += b.bytes; else packed += b.bytes; } return { n, raw, packed }; } };
+export const rest = { spawn: browserWorker as () => RestWorker, /** Während eine Karte entsteht, wird nur ausgepackt: Packen nähme dem Aufbau Rechenzeit weg */ hush: false, off: typeof Worker === 'undefined' || typeof CompressionStream === 'undefined', rushed: 0, tell: null as ((a: Attr, bytes: number) => void) | null, look, sizes: () => { let raw = 0, packed = 0, n = 0; for (const r of beds) { const b = r.deref(); if (!b) continue; n++; if (b.own) raw += b.bytes; else packed += b.bytes; } return { n, raw, packed }; } };
 
 function post(bed: Bed, pack: boolean): boolean {
   if (rest.off) return false;
@@ -50,7 +50,7 @@ function post(bed: Bed, pack: boolean): boolean {
   const data = pack ? bed.copy() : bed.give(), id = ++count; bed.busy = true; jobs.set(id, { bed, pack }); worker.postMessage({ id, data, pack, lanes: bed.lanes, size: bed.bytes } satisfies RestJob, [data]); return true;
 }
 /** Das nächste Stück packen; immer nur eines, damit Eiliges nicht warten muss */
-function next(): void { for (const r of beds) { const b = r.deref(); if (b && ripe(b) && !b.settle()) { post(b, true); return; } } }
+function next(): void { if (rest.hush) return; for (const r of beds) { const b = r.deref(); if (b && ripe(b) && !b.settle()) { post(b, true); return; } } }
 const ripe = (b: Bed) => !!b.own && !b.used && !b.held && !b.done && !b.busy && b.calm >= CALM;
 /** Eine Runde: Wer seit der letzten nicht gelesen wurde, darf bald ruhen */
 function look(): void {

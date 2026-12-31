@@ -16,7 +16,7 @@ const orders = new Map<FigureModel, Order>();
 /** Meldet an, wie die Nahstufe eines Modells entsteht. Verlangt wird sie über `m.finer`. */
 export function offerClose(m: FigureModel, make: () => Steps<FigureModel>): void {
   m.finer = (now) => {
-    const o = orders.get(m), at = performance.now(); if (!o) wake([m.solid]); /* vertritt die Nahstufe, bis sie steht */
+    const o = orders.get(m), at = performance.now(); if (!m.close) wake([m.solid]); /* vertritt die Nahstufe, bis sie steht */
     if (o) { o.at = at; if (now) o.now = at; return; }
     orders.set(m, { m, make, steps: null, full: null, at, now: now ? at : -Infinity, failed: false });
   };
