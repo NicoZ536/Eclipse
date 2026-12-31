@@ -1,7 +1,8 @@
 /**
  * Vorrat fertiger Requisiten auf dem Gerät, nur im Requisitenhelfer. Ein Gebiet zu bauen kostet einige Sekunden Rechenzeit, und bei jedem Besuch entstehen fast dieselben Modelle: Die Karte würfelt, wo etwas steht, nicht wie es aussieht.
  * Was einmal gebaut ist, liegt darum gepackt in IndexedDB und kommt beim nächsten Mal in rund 0,2 s zurück, auch nach Tagen. Es sind dieselben Zahlen, Byte für Byte.
- * Der Vorrat gilt nur für genau diesen Programmstand: Der Name der Programmdatei trägt die Prüfsumme von allem, was darin steckt, auch der Baupläne und Modelldateien. Fehlt er, ist er voll oder verboten, wird gebaut wie immer.
+ * Der Vorrat gilt nur für genau diesen Programmstand, und den nennt die Startdatei des Helfers: Sie führt alle übrigen Teile beim Namen, auch die nachgeladenen, und jeder Name trägt die Prüfsumme seines Inhalts samt der Namen darin.
+ * Ändert sich ein Bauplan, eine Modelldatei oder eine Farbe, heißt also auch sie anders. Der Name dieses Teils hier genügt nicht, es bindet nicht alles ein (tests/vorrat.stand.test.ts). Fehlt der Vorrat, ist er voll oder verboten, wird gebaut wie immer.
  */
 import type { PackedProp } from '../render/props/pack';
 
@@ -32,31 +33,39 @@ export function putTogether<T>(list: unknown, all: ArrayBuffer): T {
 }
 const through = async (b: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream) => new Response(new Blob([b]).stream().pipeThrough(by)).arrayBuffer();
 const asked = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+/** So lange (ms) darf die Datenbank schweigen: In Safari antwortet sie manchmal nie, etwa nach dem Aufwachen. Dann wird gebaut. */ const PATIENCE = 2500;
+const soon = <T>(p: Promise<T>): Promise<T> => { let late: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<never>((_, no) => { late = setTimeout(() => no(new Error('Vorrat: keine Antwort')), PATIENCE); })]).finally(() => clearTimeout(late)); };
+/** Spielstand und Vorrat teilen sich den Platz, den der Browser dieser Seite gibt. So viel (Byte) bleibt darum immer frei. */ const SPARE = 1e8;
+async function roomFor(bytes: number): Promise<boolean> { try { const { quota, usage } = await navigator.storage.estimate(); return quota === undefined || usage === undefined || quota - usage - bytes > SPARE; } catch { return true; /* Browser ohne Auskunft */ } }
 const ended = (t: IDBTransaction) => new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); });
 
 export class PropStore {
   private constructor(private db: IDBDatabase, private stand: string) {}
-  static async open(stand = standOf(import.meta.url)): Promise<PropStore | null> {
+  static async open(stand = standOf((globalThis as { location?: Location }).location?.href ?? '')): Promise<PropStore | null> {
     if (!stand || typeof indexedDB === 'undefined' || typeof CompressionStream === 'undefined') return null;
-    try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => { r.result.createObjectStore(STORE); }; return new PropStore(await asked(r), stand); } catch { return null; }
+    try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => { r.result.createObjectStore(STORE); }; return new PropStore(await soon(asked(r)), stand); } catch { return null; }
   }
   /** Schlüssel: Stand, Fach (Gebiet und Stufe, `areaOf` in ./props), Zeitpunkt der Lieferung */ private shelfOf(area: string) { return IDBKeyRange.bound([this.stand, area], [this.stand, area, []]); }
   /** Alles aus diesem Fach; leer, wenn etwas nicht stimmt */
   async read(area: string): Promise<Map<string, Stored>> {
     const out = new Map<string, Stored>();
     try {
-      const crates = await asked(this.db.transaction(STORE).objectStore(STORE).getAll(this.shelfOf(area))) as Crate[], full = await Promise.all(crates.map((c) => through(c.data, new DecompressionStream('deflate-raw'))));
+      const crates = await soon(asked(this.db.transaction(STORE).objectStore(STORE).getAll(this.shelfOf(area)))) as Crate[], full = await soon(Promise.all(crates.map((c) => through(c.data, new DecompressionStream('deflate-raw')))));
       crates.forEach((c, i) => { if (full[i]!.byteLength !== c.bytes) throw new Error('Vorrat: unvollständig'); for (const p of c.list as PackedProp[]) out.set(p.key, { ...(p.keeps === undefined ? {} : { keeps: p.keeps }), get: () => putTogether<PackedProp>(p, full[i]!) }); });
     } catch { out.clear(); } return out;
   }
-  /** Legt Neues dazu und räumt auf: fremde Programmstände, zu lange nicht gebrauchte Gebiete */
-  async write(area: string, fresh: readonly PackedProp[], /** alles, was diese Karte brauchte: gilt, wenn das Fach überliefe */ all: readonly PackedProp[], /** so viele lagen schon da */ had: number): Promise<void> {
+  /** Gibt allen Platz her */
+  async clear(): Promise<void> { try { const t = this.db.transaction(STORE, 'readwrite'), done = ended(t); t.objectStore(STORE).clear(); await done; } catch { /* dann eben nicht */ } }
+  /** Legt Neues dazu und räumt auf: fremde Programmstände, zu lange nicht gebrauchte Gebiete. Reicht der Platz nicht, geht der ganze Vorrat: Der Spielstand hat Vorrang. */
+  async write(area: string, fresh: readonly PackedProp[], all: readonly PackedProp[], had: number): Promise<void> { try { await this.put(area, fresh, all, had); } catch (e) { await this.clear(); throw e; } }
+  private async put(area: string, fresh: readonly PackedProp[], /** alles, was diese Karte brauchte: gilt, wenn das Fach überliefe */ all: readonly PackedProp[], /** so viele lagen schon da */ had: number): Promise<void> {
     const over = had + fresh.length > MOST, props = over ? all : fresh;
     const crates: Crate[] = []; for (let i = 0; i < props.length; ) {
       const some: PackedProp[] = []; let size = 0; while (i < props.length && size < CRATE) { const p = props[i++]!; some.push(p); size += takeApart(p).bytes; }
       const { list, bytes, views } = takeApart(some), flat = new Uint8Array(bytes); for (const [v, at] of views) flat.set(new Uint8Array(v.buffer, v.byteOffset, v.byteLength), at); crates.push({ list, bytes, count: some.length, data: new Uint8Array(await through(flat, new CompressionStream('deflate-raw'))) });
     }
-    const t = this.db.transaction(STORE, 'readwrite'), s = t.objectStore(STORE), done = ended(t), now = Date.now(); if (over) s.delete(this.shelfOf(area)); crates.forEach((c, i) => s.put(c, [this.stand, area, now + i / 1000]));
+    if (!(await roomFor(crates.reduce((n, c) => n + c.data.byteLength, 0)))) throw new Error('Vorrat: zu wenig Platz');
+    const t = this.db.transaction(STORE, 'readwrite'), s = t.objectStore(STORE), done = ended(t); done.catch(() => {}); /* auch wenn schon vorher etwas wirft */ const now = Date.now(); if (over) s.delete(this.shelfOf(area)); crates.forEach((c, i) => s.put(c, [this.stand, area, now + i / 1000]));
     const keys = await asked(s.getAllKeys()) as [string, string, number][], last = new Map<string, number>(); for (const [stand, a, at] of keys) if (stand === this.stand) last.set(a, Math.max(last.get(a) ?? 0, at)); last.set(area, Infinity); for (const a of last.keys()) if (a.startsWith('hub')) last.set(a, Infinity); // dorthin geht es immer wieder
     const keep = new Set([...last].sort((a, b) => b[1] - a[1]).slice(0, AREAS).map((a) => a[0])); for (const k of keys) if (k[0] !== this.stand || !keep.has(k[1])) s.delete(k); await done;
   }
