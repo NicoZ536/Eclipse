@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 90, date: '2026-12-31', lines: [
+    'iPhone: Bewegungen laufen gleichmäßiger, nach schweren Kämpfen wird das Bild schneller scharf.',
+    'Safari mit Adressleiste: Gepäck, Händler, Schmiede und Portal passen ganz auf den Bildschirm.',
+    'Zu zweit am Handy liegt die Sprechtaste nicht mehr auf Trank und Spezialgegenstand.',
+    'Safari: Legendäre Rahmen und Fenster sehen jetzt so aus wie in anderen Browsern.',
+    'Der Leistungstest erklärt vorher, was passiert, und lässt sich jederzeit abbrechen.',
+  ] },
   { nr: 89, date: '2026-12-31', lines: [
     'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
     'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
@@ -48,13 +55,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Viele Bewohner haben sauberere Gesichter: keine Flecken, keine Splitter, ruhigere Augenlider.',
     'Hände liegen fester an Stäben und Geräten, Röcke stoßen seltener durch die Beine.',
     'Schaut ein Kater weg, wendet er sich beim Streicheln zu euch um.',
-  ] },
-  { nr: 82, date: '2026-12-30', lines: [
-    'Das Spiel zeichnet viel sparsamer: weniger Ruckeln, weniger Wärme, dasselbe Bild.',
-    'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich nach eurem Gerät.',
-    'Röcke, Umhänge, Bärte und Zöpfe schwingen jetzt bei allen Figuren mit.',
-    'Das Spiel startet schneller, und Karten sind früher fertig.',
-    'Über dem Land im Morgen fliegen Schwalben.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
