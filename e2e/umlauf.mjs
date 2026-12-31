@@ -3,7 +3,6 @@
  * node e2e/umlauf.mjs [--teile alle|fenster,drehen,film,auftrag,titel,…] [--mal 6]      jeder Handgriff für sich: So findet man die Stelle
  * node e2e/umlauf.mjs --laeufe 14 [--sek 60] [--tempo 3] [--json ziel.json]              Aufträge am Stück, dazwischen Zuflucht mit allen Stationen, Film und gedrehtem Gerät
  * node e2e/umlauf.mjs --shader [--regionen woods,…] [--q high]   Was wird mitten im Spiel zum ersten Mal übersetzt? Je Gebiet alle Gegner, der Boss mit allen Phasen und jeder Angriff. Dazu neue Zeichenzustände, siehe solo/zustaende.mjs. Mit --laeufe stattdessen in ganzen Aufträgen samt Fenstern und Filmen
- * `--sammeln`: mit dem sparsamen Weg zur Grafik (render/lean/way.ts); ein Programm, das darauf nicht läuft, steht am Ende unter „Fehler“.
  * Gewertet wird das zweite Drittel gegen das letzte: Vorräte füllen sich am Anfang, ein Leck wächst weiter. Zeichenaufrufe werden gezählt, nicht ausgeführt.
  */
 import { chromium } from './browser.mjs';
@@ -18,7 +17,7 @@ const cacheDir = `node_modules/.vite-umlauf-${process.pid}`, server = await crea
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--disable-gpu-compositing', '--js-flags=--expose-gc'] });
 const ctx = await browser.newContext({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }), page = await ctx.newPage(), errors = []; page.setDefaultTimeout(120000);
 page.on('pageerror', (e) => { errors.push(e.message); console.log('  Fehler', e.message); }); page.on('console', (m) => { if (m.type() === 'error' && !/40[14]|Failed to load/.test(m.text())) errors.push(m.text()); });
-await page.addInitScript(probe); if (SHADER) await page.addInitScript(zustaende); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug${a.includes('--sammeln') ? '&sammeln' : ''}`); await page.waitForFunction(() => window.__app?.screen === 'title'); const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable'); await page.mouse.click(5, 5);
+await page.addInitScript(probe); if (SHADER) await page.addInitScript(zustaende); await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug`); await page.waitForFunction(() => window.__app?.screen === 'title'); const cdp = await ctx.newCDPSession(page); await cdp.send('Performance.enable'); await page.mouse.click(5, 5);
 await page.evaluate(async ([tempo, q]) => {
   const app = window.__app, S = window.__dauer; app.createCharacter('Nyxa', 'shade'); const p = app.profile; p.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel']; p.characters[0].level = 16; for (const b in p.hub.buildings) p.hub.buildings[b] = Math.max(2, p.hub.buildings[b]); app.updateSettings((s) => { s.frameRate = 'auto'; if (q) s.quality = q; }); app.render.gov.frame = () => 'none'; app.render.pace = () => 1 / 60;
   const bot = await import('/tests/world.bot.ts'), sample = app.input.sample.bind(app.input); S.tempo = tempo; S.idle = true;

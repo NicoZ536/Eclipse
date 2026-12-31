@@ -3,7 +3,6 @@ import './sim/content';
 import './pack/content/rules';
 import { App } from './app/App';
 import { createRenderer } from './render/Renderer';
-import { leanByAddress } from './render/core/context';
 import { createInput } from './input/Input';
 import { watchViewport } from './input/viewport';
 import { createAudio } from './audio/Audio';
@@ -36,7 +35,7 @@ async function boot() {
   pageBuild(); const mark = pageMark(), release = mark ? await (await import('./pack/release/load')).startRelease(mark) : null;
   let app!: App, local: Storage | null = null; try { local = localStorage; } catch { /* gesperrt */ }
   const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner), { onConflict: () => app?.conflict() }), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
-  await leanByAddress(); const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
+  const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);
   render.onStir?.((note) => audio.stir?.(note));
   const film = createFilm({ render, audio, root, settings: () => app?.profile.settings ?? null, rests: () => root.classList.contains('turning'), crew: () => app?.social.films ?? null });
   app = new App(profile, store, render, input, audio, account, undefined, film); render.seats = () => app.seats; render.aiming = () => input.aiming;

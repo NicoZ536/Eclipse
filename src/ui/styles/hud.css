@@ -356,7 +356,7 @@
 .touch .hud.dead .fps{left:var(--left);transform:none}.touch .fps{margin:0;left:50%;bottom:max(.3rem,var(--sb));transform:translateX(-50%)}
 .in-game .toasts{left:var(--say-x,50%);top:var(--say-y,calc(var(--st) + 6.4rem));width:min(var(--say-w,34rem),34rem)}
 
-/* quer steht rechts unter den Tasten der Chat-Knopf */.phone.land .hud-ping{right:auto;left:4px}
+/* quer steht rechts unter den Tasten der Chat-Knopf */.phone.land .hud-ping{right:auto;left:4px}@media(max-height:370px){.phone.land:not(.mirrored) .hud-ping{transform:translateX(-26px)}}
 /* ---- Tablet: Auftrag und Bossleiste zwischen Leben und Karte, der Bossname über den Tasten */
 .touch:not(.phone) .hud-tc{left:calc(var(--left) + 14.4rem);right:calc(var(--right) + 12.3rem);width:auto;transform:none}
 .touch:not(.phone) .intro:not(.at-top) .intro-band{bottom:calc(var(--touch-h,340px) + 1rem)}.touch:not(.phone) .intro.at-top .intro-band{top:var(--say-y,8rem)}

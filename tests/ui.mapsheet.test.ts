@@ -38,6 +38,14 @@ describe('Landkarte: Vorzeichnen in Häppchen', () => {
     expect(right).toBeGreaterThan(img.width * 0.8); expect(low).toBeGreaterThan(img.height * 0.8);
   });
 
+  it('Safari: kein Abgreifen zwischen den Strichen, sonst kopiert WebKit jedes Mal das ganze Blatt und das Land kommt Dutzende Bilder später', async () => {
+    vi.stubGlobal('navigator', { vendor: 'Apple Computer, Inc.' }); vi.resetModules();
+    try {
+      const { MapSheet } = await import('../src/ui/hud/mapsheet'), { Fog } = await import('../src/ui/hud/fog'), map = generateLevel(spec('woods')), sheet = new MapSheet(map, Math.PI / 4, new Fog(map)); seen.open = seen.segs = 0; seen.held = null;
+      while (!sheet.advance(50)); expect(seen.segs).toBeGreaterThan(2000); expect(seen.held).toBeNull(); expect(seen.open, 'jeder Strich steht noch aus, keiner wurde abgegriffen').toBeGreaterThan(100);
+    } finally { vi.stubGlobal('navigator', undefined); vi.resetModules(); }
+  });
+
   it('lange Linienzüge laufen über Paketgrenzen ohne Lücke weiter', async () => {
     const { Strokes } = await import('../src/ui/hud/mapsheet'), s = new Strokes(), n = 700, l: number[] = []; for (let i = 0; i < n; i++) l.push(i, i * 2); const seg: number[][] = []; let at: number[] = [];
     const move = vi.spyOn(FakePath.prototype, 'moveTo').mockImplementation((x, y) => { at = [x, y]; }), line = vi.spyOn(FakePath.prototype, 'lineTo').mockImplementation((x, y) => { seg.push([...at, x, y]); at = [x, y]; });

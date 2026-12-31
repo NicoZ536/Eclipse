@@ -101,7 +101,7 @@ export function portalPanel(ui: Ui, arg?: string): View {
   const foot = (): Child => {
     const c = app.character!, group = fellows(app), why = canEnter(app.profile, where(), grade()) ? null : entryHint(app.profile, where(), grade()), offer = runOffer(app.social.party), gone = offer.kind === 'join' || offer.kind === 'waits' ? app.social.party?.run : null, n = c.inventory.length;
     return h('footer.rm-foot', fellowRow(group),
-      n >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: n >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : n >= INVENTORY_CAP ? `Dein Gepäck ist übervoll: ${n} von ${INVENTORY_CAP}. Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.` : `Dein Gepäck ist fast voll: ${n} von ${INVENTORY_CAP}.`) : null,
+      n >= INVENTORY_CAP - 10 ? h('p.rm-why', { class: n >= INVENTORY_CAP ? '' : 'calm' }, icon('bag'), n >= BAG_FULL ? `Dein Gepäck ist randvoll: ${n} Gegenstände. Zerlege oder verkaufe zuerst etwas.` : n >= INVENTORY_CAP ? h('span', `Dein Gepäck ist übervoll: ${n} von ${INVENTORY_CAP}.`, h('span.rm-more', ` Ab ${BAG_LIMIT} werden gewöhnliche und ungewöhnliche Funde zerlegt.`)) : `Dein Gepäck ist fast voll: ${n} von ${INVENTORY_CAP}.`) : null,
       // Ist die Gruppe schon unterwegs, führt der kürzere Weg zu ihr
       gone ? h('div.rm-band', { role: 'status' }, icon('duo'), h('span', `Schon unterwegs: ${gone.quest ? placeText(gone.region, gone.difficulty, gone.quest) : Regions.find(gone.region)?.name ?? 'Mission'}.`), runButton(ui)) : null,
       why ? h('p.rm-why', icon('lock'), why) : group.length && !gone && !(ui.phone && group.length > 1) ? h('p.rm-why.calm', icon('duo'), travelText(group)) : null,

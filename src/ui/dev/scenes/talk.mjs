@@ -71,7 +71,7 @@ const SCENES = {
   /** echte Segenwahl: Die Antwort muss ankommen und das Fenster schließen */
   dBoonPick: async (p) => {
     await play(p, 'woods'); await sim(p, (w, me) => { w.mem.uiProbe = me.id; }); await p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId, { extra: 1 }); });
-    await p.locator('.gift').first().waitFor({ timeout: 8000 }); await p.waitForTimeout(600); await p.locator('.gift').nth(1).click(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); need(await p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length === 1), 'Segen nicht erhalten');
+    await p.locator('.gift').first().waitFor({ timeout: 8000 }); /* gleich nach dem Erscheinen zählt kein Tipp (Lull in panels/dialog.ts) */ await p.locator('.dialog:not(.dlg-hold)').waitFor({ timeout: 8000 }); await p.waitForTimeout(100); await p.locator('.gift').nth(1).click(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); need(await p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length === 1), 'Segen nicht erhalten');
   },
   /** Weitertippen auf der Angriffstaste, während die Segenswahl aufgeht: Es darf nichts gewählt werden. Danach gilt ein ruhiger Tipp. */
   dBoonMash: async (p) => {

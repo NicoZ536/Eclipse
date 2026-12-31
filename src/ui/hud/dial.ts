@@ -65,7 +65,7 @@ export class Dial implements HudPart {
     const text = (d: AbilityDef | undefined) => () => describe(d, this.me);
     this.medals.forEach((m, i) => attachTip(this.ui, m.el, () => text(this.ability(i))()));
     attachTip(this.ui, this.disc, () => h('div', describe(Abilities.find(this.kit?.ultimate ?? ''), this.me), h('p.faint', `Ladung ${Math.floor(this.me?.ult ?? 0)} %`)));
-    attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt dich sofort um einen großen Teil deines Lebens.'), h('p.faint', `Noch ${this.me?.potions ?? 0}`)));
+    attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt dich sofort um einen großen Teil deines Lebens.'), this.me && h('p.faint', `Noch ${this.me.potions}`)));
     attachTip(this.ui, this.guard.el, () => h('div', h('b', 'Blocken'), h('p.dim', 'Halte die Taste gedrückt, um zu blocken. Drückst du sie erst kurz vor dem Treffer, parierst du.')));
     attachTip(this.ui, this.heavy.el, () => h('div', h('b', 'Schwerer Angriff'), h('p.dim', 'Ein langsamer, kräftiger Schlag, der die Haltung des Gegners bricht.')));
     attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv kannst du Spezialgegenstände freischalten.')); });
