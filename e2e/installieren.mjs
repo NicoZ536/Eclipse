@@ -1,6 +1,6 @@
 /**
  * Anleitung zum Einrichten als App, im echten Browser mit fremden Kennungen: Fenster beim Öffnen, Kästchen, Reihenfolge mit den Patchnotes, Einstellungsseite, Installationsdialog.
- * node e2e/installieren.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner] [--nur name,name|geraete|ablauf]   (in WebKit gut 4 Minuten, darum teilbar)
+ * node e2e/installieren.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner] [--nur name,name|geraete|ablauf]   (teilbar, falls es eilt)
  */
 import assert from 'node:assert/strict';
 import { chromium as playwright } from '@playwright/test'; const chromium = process.env.KERN === 'webkit' ? (await import('./webkit-seite.mjs')).webkitKern : playwright; // bewusst nicht ./browser.mjs: Hier soll das Fenster aufgehen
@@ -16,6 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ok = (t) => console.
 /** Ein Gerät. `before` läuft vor dem Spiel in der Seite. */
 async function device(ua, size, before) {
   const { inset, ...o } = size, c = await browser.newContext({ ...o, userAgent: ua, deviceScaleFactor: shots ? 2 : 1, permissions: ['clipboard-read', 'clipboard-write'] }), p = await c.newPage(); p.on('pageerror', (e) => errors.push(e.message)); await c.addInitScript(() => { try { Object.defineProperty(Navigator.prototype, 'userAgentData', { configurable: true, get: () => undefined }); } catch { /* gibt es nicht */ } if (navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => 5 }); }); if (before) await c.addInitScript(before);
+  /* Geprüft wird das Fenster. Die Welt dahinter zeichnete in WebKit der Prozessor, vier Geräte zugleich brauchten Minuten */ if (process.env.KERN === 'webkit') await c.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
   if (inset) { const cdp = await c.newCDPSession(p), [top, right, bottom, left] = inset; await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left, topMax: top, rightMax: right, bottomMax: bottom, leftMax: left } }).catch((e) => console.log('  (ohne Aussparung:', e.message, ')')); }
   await start(p); return p;
 }

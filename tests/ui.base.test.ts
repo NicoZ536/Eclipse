@@ -1,7 +1,7 @@
 import './packs.all';
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { cutAbove, hiddenSides, ScrollEdges } from '../src/ui/core/edges';
+import { cutAbove, cutBelow, hiddenSides, rim, ScrollEdges } from '../src/ui/core/edges';
 import { Renderer } from '../src/render/Renderer';
 import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
@@ -32,6 +32,10 @@ describe('Rollkanten', () => {
     const lines = (h: number, from: number, n: number) => Array.from({ length: n }, (_, i) => ({ top: from + i * h, bottom: from + i * h + h })), at = (l: { top: number; bottom: number }[]) => (y: number) => l.filter((q) => q.top < y && q.bottom > y);
     for (let y = 100; y < 140; y++) { const l = lines(20, 0, 20), c = cutAbove(y, 48, at(l))!; expect(c).toBeLessThanOrEqual(y); expect(y - c).toBeLessThan(21); expect(l.every((q) => q.bottom - 2.8 <= c || q.top + 2.8 >= c)).toBe(true); }
     expect(cutAbove(100, 48, () => [])).toBe(100); expect(cutAbove(100, 40, (y) => [{ top: y - 10, bottom: y + 10 }])).toBeNull();
+  });
+  it('lässt vom nächsten Kasten keinen Splitter stehen', () => {
+    for (let y = 101; y < 108; y++) { expect(cutAbove(y, 48, () => [rim(100, 'top')])!).toBeLessThan(100); expect(cutBelow(200 - y, 48, () => [rim(100, 'bottom')])!).toBeGreaterThan(100); }
+    expect(cutAbove(120, 48, () => [rim(100, 'top')])).toBe(120); // genug vom Kasten zu sehen
   });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });

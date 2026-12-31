@@ -27,10 +27,13 @@ export function cutAbove(y: number, reach: number, rows: (y: number) => readonly
   for (let at = y; at >= y - reach;) { let top = Infinity; for (const q of rows(at)) { const tall = q.bottom - q.top, head = tall * 0.05, foot = tall * 0.14; /* Luft über und unter den Buchstaben; oben weniger, sonst bleiben Umlautpunkte und Oberlängen stehen */ if (q.top + head < at && q.bottom - foot > at) top = Math.min(top, q.top + head); } if (top === Infinity) return at; at = Math.min(at - 1, top - 1); }
   return null;
 }
-/** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen */
-function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number): Row[] {
+/** Von einem Kasten soll mehr zu sehen sein als sein Rand: Der erste Streifen (`from` = Oberkante) oder letzte (`from` = Unterkante) zählt wie eine Zeile, die man nicht durchschneidet. */
+const RIM = 9; export const rim = (from: number, side: 'top' | 'bottom'): Row => (side === 'top' ? { top: from - 0.5, bottom: from + RIM } : { top: from - RIM, bottom: from + 0.5 });
+/** Hat das Element einen sichtbaren Kasten? */ const boxed = (n: Element) => { const s = getComputedStyle(n); return parseFloat(s.borderTopWidth) + parseFloat(s.borderLeftWidth) + parseFloat(s.borderBottomWidth) > 0 || !/^(transparent|rgba\(.*, 0\))$/.test(s.backgroundColor); };
+/** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen, dazu die Ränder von Kästen an der Kante `side` */
+function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number, side: 'top' | 'bottom'): Row[] {
   const seen = new Set<Element>(), out: Row[] = [], range = document.createRange();
-  for (let x = l + 6; x < r; x += 18) for (const n of document.elementsFromPoint(x, y)) { if (n === e) break; if (seen.has(n) || !e.contains(n)) continue; seen.add(n); for (const t of n.childNodes) if (t.nodeType === 3 && t.textContent!.trim()) { range.selectNodeContents(t); for (const q of range.getClientRects()) if (q.width > 1 && q.height < tall) out.push(q); } }
+  for (let x = l + 6; x < r; x += 18) for (const n of document.elementsFromPoint(x, y)) { if (n === e) break; if (seen.has(n) || !e.contains(n)) continue; seen.add(n); { const q = n.getBoundingClientRect(); if (Math.abs(q[side] - y) < RIM && q.height > RIM * 2 && boxed(n)) out.push(rim(q[side], side)); } for (const t of n.childNodes) if (t.nodeType === 3 && t.textContent!.trim()) { range.selectNodeContents(t); for (const q of range.getClientRects()) if (q.width > 1 && q.height < tall) out.push(q); } }
   return out;
 }
 
@@ -61,7 +64,7 @@ export class ScrollEdges {
   /** Läuft nur im Stillstand, einmal je Halt: erst lesen, dann schreiben */
   private snap(e: HTMLElement) {
     const b = e.getBoundingClientRect(), bits = this.drawn.get(e)!, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (b.width < 1 || !(bits & 3)) return;
-    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (at: number) => rowsAt(e, b.left, b.right, at, rem * 3), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows) : null;
+    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (side: 'top' | 'bottom') => (at: number) => rowsAt(e, b.left, b.right, at, rem * 3, side), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows('top')) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows('bottom')) : null;
     this.soften(e); if (low === null && high === null) return; this.cut.add(e);
     if (low !== null) { e.style.setProperty('--cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--soft', '1px'); } if (high !== null) { e.style.setProperty('--cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--softu', '1px'); }
   }
