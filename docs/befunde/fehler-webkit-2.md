@@ -1,7 +1,5 @@
 # Fehlersuche in WebKit, zweiter Durchgang (Paket Q2)
 
-@OFFEN@
-
 Grundlage: `fehler-webkit.md`. Geprüft in WebKitGTK 2.52.6 und Chromium, iPhone 15 Pro quer (852 × 393, sicherer Bereich 59/59/21) und PC (1440 × 900). Während der Arbeit kam die erste Messung vom Gerät dazu (`iphone-messung-1.md`): In Safari mit Adressleiste bleiben nur **852 × 283** Punkte. Diese Größe heißt in den Werkzeugen `leiste` und ist seither mitgeprüft. **Auf einem echten iPhone oder Mac ist nichts geprüft.**
 
 ## Bekannte Punkte
@@ -64,6 +62,8 @@ Nachweis: `KERN=webkit node src/ui/dev/panels.mjs <ordner> alle leiste` und `sho
 - **Installieren:** Chromium ganz; WebKit iPhone, älteres iPhone, iPad, Mac und der Ablauf.
 - **Editor:** `editor-wege` (`film`, `hud`), `bedienung` („wetter“), `g1 umfang`, `g2 kette`, `bauprobe` dreimal: bestanden.
 - **`ruckler` „Boss“:** läuft durch. Der Lauf endet hier trotzdem mit einem Fehler, weil einzelne Arbeiten ohne Grafikkarte über der Zeitgrenze liegen.
+
+- **Abschluss:** Typprüfung, Testreihe, Spiel-, Editor- und Serverbau ohne Fehler. Die Testreihe lief in Teilen: drei Viertel vor dem letzten Einmischen des gemeinsamen Zweigs (P9), das letzte danach, dazu dann noch einmal alle Oberflächentests und die von P9 geänderten.
 
 ## Nur am Werkzeug, kein Fehler des Spiels
 
