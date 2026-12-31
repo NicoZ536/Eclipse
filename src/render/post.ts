@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { engraveUniforms } from './style/engraving';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
+import { carriesDepth, dropDepth, NOTHING, TAG_FROM } from './core/viewDepth';
 import type { Theme } from './environment/theme';
 import { linked } from './core/warm';
 import type { Steps } from './figures/core/tables';
@@ -15,26 +16,26 @@ const DOWN = `varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform 
 const UP = `varying vec2 vUv; uniform sampler2D tex,base; uniform vec2 px; uniform float k; void main(){ vec2 a=px*1.4; vec3 s=texture2D(tex,vUv).rgb*4.;
  s+=(texture2D(tex,vUv-px).rgb+texture2D(tex,vUv+vec2(-px.x,px.y)).rgb+texture2D(tex,vUv+vec2(px.x,-px.y)).rgb+texture2D(tex,vUv+px).rgb)*2.;
  s+=texture2D(tex,vUv+vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(0.,a.y)).rgb+texture2D(tex,vUv+vec2(0.,a.y)).rgb; gl_FragColor=store(texelFetch(base,ivec2(gl_FragCoord.xy),0).rgb+s/16.*k); }`;
-const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash,rim; uniform vec4 shock; uniform sampler2D depth; uniform vec2 px; uniform vec4 clip; uniform vec3 ink; uniform float edgeK; uniform float stand; uniform vec2 span,frame;
+const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash,rim; uniform vec4 shock; uniform vec2 px,fade; uniform vec3 ink; uniform float edgeK; uniform float stand; uniform vec2 span,frame;
 uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; uniform vec2 tan2; uniform sampler2D grain;
-/* Rohtiefe wächst mit der Entfernung: das Fernste mehrerer Punkte findet sich vor dem Umrechnen. Feste Stufe, damit in Verzweigungen keine Ableitung nötig ist */
-float dz(vec2 u){ return textureLod(depth,u,0.).r; } float lin(float d){ return clip.x*clip.y/(clip.y-d*(clip.y-clip.x)); } float lz(vec2 u){ return lin(dz(u)); }
-/* die vier Nachbarn rechts, links, oben, unten; bend = Knick der Fläche dazwischen */ vec4 dz4(vec2 u,vec2 r){ return vec4(dz(u+vec2(r.x,0.)),dz(u-vec2(r.x,0.)),dz(u+vec2(0.,r.y)),dz(u-vec2(0.,r.y))); } vec4 lin4(vec4 d){ return clip.x*clip.y/(clip.y-d*(clip.y-clip.x)); } float bend(vec4 n,float z){ return max(abs(n.x+n.y-2.*z),abs(n.z+n.w-2.*z)); }
-/* Sichtfenster: Das Weltmaterial kennzeichnet seine stehen gebliebenen Stichlinien im Alpha (über 1). Sie bekommen keine Kontur, alles andere im Fenster behält sie. */
+/* Entfernung aus dem Alpha des Szenenbilds (core/viewDepth.ts), -1 = ohne Kontur (Rauch, Funken, ausgedünnte Flächen im Sichtfenster). Stets ein ganzer Bildpunkt: Gemittelt läge sie zwischen zwei Flächen */
+float dep(float a){ return a<1.||a>${TAG_FROM}.?-1.:a; } float lz(vec2 u){ ivec2 n=textureSize(tex,0); return dep(texelFetch(tex,clamp(ivec2(u*vec2(n)),ivec2(0),n-1),0).a); }
+/* die vier Nachbarn rechts, links, oben, unten */ vec4 lz4(vec2 u,vec2 r){ return vec4(lz(u+vec2(r.x,0.)),lz(u-vec2(r.x,0.)),lz(u+vec2(0.,r.y)),lz(u-vec2(0.,r.y))); }
 bool inSight(vec2 u){ vec2 t=(u*2.-1.)*tan2; for(int i=0;i<${SIGHT_MAX};i++){ if(uWinB[i].w<=0.) break; if(length((t-uWinA[i].xy)*uWinA[i].zw)<1.25) return true; } return false; }
-/* bis etwa 4 reichen aufgehellte Stellen unter additiven Effekten, darüber beginnt die Kennung */ float tag(float a){ return clamp(max((a-4.)*.5,(1.-a)*60.),0.,1.); }
-/* Rauch und Funken (Kennung 64 im Alpha) tragen nirgends eine Kontur: Sie sind nur wenige Bildpunkte groß, die Linie würde sie zudecken */ float air(vec2 u){ return clamp((texture2D(tex,u).a-10.)*.25,0.,1.); }
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z))*smoothstep(.03,.14,r); uv-=normalize(d+1e-5)*min(w*shock.w*.02,r*.4)/span; }
- vec4 s0=texture2D(tex,uv); vec3 bl=texture2D(bloom,uv).rgb,c=s0.rgb+bl*bloomK; float z=edgeK>0.?lz(uv):clip.w;
- /* Stärke der Kontur ohne Sichtfenster: in der Ferne, im Rauch und im Gleißen ist sie ausgeblendet, dort entfällt das Suchen */
- float open=clamp((s0.a-10.)*.25,0.,1.),far=(1.-smoothstep(clip.z,clip.w,z))*(1.-smoothstep(.5,1.6,max(bl.r,max(bl.g,bl.b))));
- if(far*(1.-open)>0.){ vec4 n=lin4(dz4(uv,px)),q=vec4(0.); float nb=0.;
-  if(uWinB[0].w>0.&&inSight(uv)){ open=max(open,tag(s0.a)); q=vec4(tag(texture2D(tex,uv+vec2(px.x,0.)).a),tag(texture2D(tex,uv-vec2(px.x,0.)).a),tag(texture2D(tex,uv+vec2(0.,px.y)).a),tag(texture2D(tex,uv-vec2(0.,px.y)).a)); n=mix(n,vec4(z),q); nb=max(max(q.x,q.y),max(q.z,q.w)); }
-  float lap=bend(n,z)*stand; if(lap>.006*z&&open<1.){ n=mix(n,vec4(z),vec4(air(uv+vec2(px.x,0.)),air(uv-vec2(px.x,0.)),air(uv+vec2(0.,px.y)),air(uv-vec2(0.,px.y)))); lap=bend(n,z)*stand; }
-  float ed=smoothstep(.006,.022,lap/z),gold=0.,free=1.-nb;
-  if(ed<1.&&free>0.){ /* auf der vollen Linie ändern Sprung und Goldrand nichts mehr */ vec4 w=dz4(uv,px*2.); ed=max(ed,smoothstep(.9,1.6,lin(max(max(w.x,w.y),max(w.z,w.w)))-z)*free);
-   float sun=ed<1.?lz(uv+vec2(-1.,1.)*px*2.6)-z:0.; if(sun>.36) /* darunter bleibt der Goldrand auch mit dem zweiten Punkt leer */ gold=smoothstep(.45,.8,min(sun,lz(uv+vec2(-1.,1.)*px*4.4)-z)+.25*sun)*(1.-ed)*free; }
-  float k=(1.-open)*far; c=mix(c,rim,gold*k*.8); c=mix(c,ink,ed*k*edgeK); }
+ vec3 bl=texture2D(bloom,uv).rgb,c=texture2D(tex,uv).rgb+bl*bloomK; float z=edgeK>0.?lz(uv):-1.;
+ /* Stärke der Kontur: im Gleißen, in der Ferne (unten) und wo nichts steht, ist sie ausgeblendet */
+ float far=z<0.||z>${NOTHING - 1}.?0.:1.-smoothstep(.5,1.6,max(bl.r,max(bl.g,bl.b)));
+ if(far>0.){ vec4 n=lz4(uv,px),f=lz4(uv,px*2.); float top=max(max(max(n.x,n.y),max(n.z,n.w)),max(max(f.x,f.y),max(f.z,f.w)));
+  /* Halb gedeckte Striche im Sichtfenster mitteln sich zur halben Entfernung. So nah vor seinen Nachbarn steht sonst nichts */
+  if(uWinB[0].w>0.&&inSight(uv)){ vec4 cut=vec4(.53*max(top,z)); if(z<cut.x) far=0.; n=mix(n,vec4(-1.),lessThan(n,cut)); f=mix(f,vec4(-1.),lessThan(f,cut)); }
+  float free=min(min(n.x,n.y),min(n.z,n.w))<0.?0.:1.; n=mix(n,vec4(z),lessThan(n,vec4(0.))); f=mix(f,vec4(z),lessThan(f,vec4(0.)));
+  /* An geglätteten Kanten liegt ein Bildpunkt in der Mitte zwischen beiden Flächen. Er trägt die Linie selbst (mid: Sprung zwischen den Nachbarn, der dahinter nicht weitergeht wie auf einer Schräge), dafür entfällt sie auf seiner fernen Seite: So bleibt sie zwei Punkte breit. */
+  vec4 j=(n-z)*(1.-step(abs(2.*n-z-f),.3*(z-f))*step(vec4(.02*z),z-f)); vec2 dn=abs(vec2(n.x-n.y,n.z-n.w)),mid=max(2.*dn-abs(vec2(f.x-f.y,f.z-f.w)),0.)*step(abs(vec2(n.x+n.y,n.z+n.w)-2.*z),.5*dn);
+  far*=1.-smoothstep(fade.x,fade.y,mid.x+mid.y>.02*z?min(z,min(min(n.x,n.y),min(n.z,n.w))):z); /* der Punkt in der Mitte gehört zur nahen Fläche */
+  float lap=max(max(abs(j.x+j.y),abs(j.z+j.w)),max(mid.x,mid.y))*stand,ed=max(smoothstep(.006,.022,lap/z),smoothstep(.9,1.6,max(max(f.x,f.y),max(f.z,f.w))-z)*free),gold=0.;
+  if(ed<1.&&free>0.){ /* auf der vollen Linie ändert der Goldrand nichts mehr */ float sun=lz(uv+vec2(-1.,1.)*px*2.6)-z; if(sun>.36) /* darunter bleibt er auch mit dem zweiten Punkt leer */ gold=smoothstep(.45,.8,min(sun,lz(uv+vec2(-1.,1.)*px*4.4)-z)+.25*sun)*(1.-ed); }
+  c=mix(c,rim,gold*far*.8); c=mix(c,ink,ed*far*edgeK); }
  if(flashK>0.) c+=flash*flashK*smoothstep(.2,.95,length(vUv-.5)*1.4); /* Blitz nur vom Rand her: Figuren und Warnflächen bleiben lesbar */ gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -67,10 +68,10 @@ export class Post {
   /** thin = Leuchthof im sparsamen Gleitkommaformat, siehe thinFloat */
   constructor(samples: number, private bloom: boolean, thin: boolean, world: Pick<WorldUniforms, 'uWinA' | 'uWinB'>) {
     const o = { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, stencilBuffer: true, resolveStencilBuffer: false, storeMultisampledDepthBuffer: false, storeMultisampledStencilBuffer: false, samples }); /* Stencil: Kontur im Sichtfenster */ this.rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type, undefined, undefined, undefined, undefined, undefined, undefined, THREE.DepthStencilFormat); const small = () => new THREE.WebGLRenderTarget(4, 4, thin ? { ...o, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : o); if (bloom) { for (let i = 0; i < 5; i++) this.mips.push(small()); for (let i = 0; i < 4; i++) this.sums.push(small()); }
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { ...o, depthBuffer: true, stencilBuffer: true, resolveDepthBuffer: false, resolveStencilBuffer: false, samples }); /* Stencil: Kontur im Sichtfenster */ carriesDepth(this.rt); const small = () => new THREE.WebGLRenderTarget(4, 4, thin ? { ...o, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : o); if (bloom) { for (let i = 0; i < 5; i++) this.mips.push(small()); for (let i = 0; i < 4; i++) this.sums.push(small()); }
     const M = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, toneMapped = false) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped, blending: THREE.NoBlending });
     this.down = M(store(thin) + DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } }); this.up = M(store(thin) + UP, { tex: { value: null }, base: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.9 } });
-    this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, rim: { value: new THREE.Color(1, 0.67, 0.26) }, shock: { value: new THREE.Vector4() }, /** so viel weiter steht die Kamera weg als quer: Schwellen der Kontur gelten im Verhältnis zum Abstand */ stand: { value: 1 }, /** Bildmaße für Druckwelle (kurze Seite = 1) und Vignette (lange Seite dunkelt) */ span: { value: new THREE.Vector2(1, 1) }, frame: { value: new THREE.Vector2(1, 1) }, depth: { value: null }, px: { value: new THREE.Vector2() }, clip: { value: new THREE.Vector4(1, 160, ...FADE) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 }, uWinA: world.uWinA, uWinB: world.uWinB, tan2: { value: new THREE.Vector2() }, grain: { value: this.grain.texture } }, true); this.grit = M(GRAIN, {});
+    this.fin = M(FINAL, { tex: { value: null }, bloom: { value: null }, bloomK: { value: 0.42 }, sat: { value: 1 }, vig: { value: 0.34 }, danger: { value: 0 }, flashK: { value: 0 }, lo: { value: new THREE.Color() }, hi: { value: new THREE.Color(1, 1, 1) }, flash: { value: new THREE.Color() }, rim: { value: new THREE.Color(1, 0.67, 0.26) }, shock: { value: new THREE.Vector4() }, /** so viel weiter steht die Kamera weg als quer: Schwellen der Kontur gelten im Verhältnis zum Abstand */ stand: { value: 1 }, /** Bildmaße für Druckwelle (kurze Seite = 1) und Vignette (lange Seite dunkelt) */ span: { value: new THREE.Vector2(1, 1) }, frame: { value: new THREE.Vector2(1, 1) }, px: { value: new THREE.Vector2() }, fade: { value: new THREE.Vector2(...FADE) }, ink: engraveUniforms.uInk, edgeK: { value: 0.9 }, uWinA: world.uWinA, uWinB: world.uWinB, tan2: { value: new THREE.Vector2() }, grain: { value: this.grain.texture } }, true); this.grit = M(GRAIN, {});
     this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.fin); this.quad.frustumCulled = false; this.quad.matrixAutoUpdate = false; this.quad.onBeforeRender = (gl) => { if (this.stale) this.press(gl as THREE.WebGLRenderer); if (bloom && !this.plain) this.glow(gl as THREE.WebGLRenderer); gl.state.buffers.color.setMask(true); gl.clear(true, false, false); /* Das Schlussbild deckt alles; ungelöscht lüde der Chip erst den alten Inhalt der Leinwand */ }; this.scene.add(this.quad);
   }
   /** Auch nach einem Kontextverlust gerufen: Dann ist das Papierkorn verloren */ setSize(w: number, h: number) { this.stale = true; this.rt.setSize(w, h); for (const l of [this.mips, this.sums]) l.forEach((m, i) => m.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); const u = this.fin.uniforms, asp = w / h, long = Math.min(Math.max(asp, 1 / asp), 1.8) / 1.6, tall = asp < 1; u.span!.value.set(Math.max(1, asp), Math.max(1, 1 / asp)); u.frame!.value.set(tall ? 1 : long, tall ? long : 1); const k = inkWidth(w, h); u.px!.value.set(k / w, k / h); }
@@ -92,7 +93,7 @@ export class Post {
     const u = this.fin.uniforms;
     this.flashT = Math.max(0, this.flashT - dt); u.flashK!.value = this.flashS * (this.flashT / this.flashD) ** 2; this.shockT += dt * 1.9; u.shock!.value.z = 0.08 + this.shockT * 0.9; u.shock!.value.w = this.shockS * Math.max(0, 1 - this.shockT); u.danger!.value = danger;
     gl.setRenderTarget(this.rt); /* gl.render löscht selbst; ein eigenes Löschen davor wäre vor dem Schattendurchgang ein leerer Durchgang über das ganze Bild */ gl.render(scene, cam); const calls = gl.info.render.calls, tris = gl.info.render.triangles, ac = gl.autoClear;
-    u.tex!.value = this.rt.texture; u.depth!.value = this.rt.depthTexture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.clip!.value.x = pc.near; u.clip!.value.y = pc.far; u.clip!.value.z = FADE[0] * stand; u.clip!.value.w = FADE[1] * stand; u.stand!.value = stand; const h = Math.tan((pc.fov * Math.PI) / 360); u.tan2!.value.set(h * pc.aspect, h); } u.bloom!.value = this.sums[0]?.texture ?? BLACK;
+    if (!this.rt.samples) dropDepth(gl); u.tex!.value = this.rt.texture; const pc = cam as THREE.PerspectiveCamera; if (pc.isPerspectiveCamera) { u.fade!.value.set(FADE[0], FADE[1]).multiplyScalar(stand); u.stand!.value = stand; const h = Math.tan((pc.fov * Math.PI) / 360); u.tan2!.value.set(h * pc.aspect, h); } u.bloom!.value = this.sums[0]?.texture ?? BLACK;
     gl.autoClear = false; gl.setRenderTarget(null); gl.render(this.scene, this.cam); /* rechnet zuerst den Leuchthof, siehe glow */ gl.autoClear = ac; return { calls: calls + 10, tris };
   }
   /** Ziel der Szene: Proben müssen in dasselbe Format zeichnen */ get target() { return this.rt; }

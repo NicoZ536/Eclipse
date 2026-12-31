@@ -2,6 +2,7 @@
  * Vier Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
  */
 import * as THREE from 'three';
+import { installViewDepth } from './viewDepth';
 
 /**
  * Leinwand ohne Durchsicht. Three.js fordert immer eine durchsichtige an: Safari meldet sie dem Zusammensetzer dann als durchscheinend (`DisplayBufferDisplayDelegate::create(!attributes.alpha, …)` in WebKits
@@ -21,8 +22,7 @@ export async function leanByAddress(search = location.search) { if (/[?&]sammeln
 
 /**
  * Aufgelöst wird die Kantenglättung mit `blitFramebuffer`, unter Metal ein eigener Durchgang über das ganze Bild: Er lüde zuerst Farbe, Tiefe und Stencil seines Ziels aus dem Speicher, um sie gleich
- * vollständig zu überschreiben. Ein Löschen davor erspart das Laden. Verwerfen (`invalidateFramebuffer`) taugt dafür nicht: Den Stencil allein verwirft ANGLE bei gemeinsamer Tiefe nicht, und je nach Fassung
- * gälte danach auch die Tiefe als leer, aus der die Kontur entsteht.
+ * vollständig zu überschreiben. Ein Löschen davor erspart das Laden.
  */
 function resolveClean(gl: THREE.WebGLRenderer, ctx: WebGL2RenderingContext) {
   const blit = ctx.blitFramebuffer;
@@ -65,5 +65,5 @@ export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
   // `flat` nimmt in WebGL den letzten Eckpunkt, Metal kennt nur den ersten: ANGLE schriebe für jeden Effekt eigene Indexlisten, je Bild in einem Rechendurchgang. Unsere `flat`-Werte gelten je Exemplar und sind an allen Ecken gleich.
   const flat = ctx.getExtension('WEBGL_provoking_vertex') as Provoking | null; flat?.provokingVertexWEBGL(flat.FIRST_VERTEX_CONVENTION_WEBGL);
-  if (!tuned.has(ctx) && typeof ctx.blitFramebuffer === 'function') { tuned.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); }
+  if (!tuned.has(ctx) && typeof ctx.blitFramebuffer === 'function') { tuned.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); installViewDepth(gl, ctx); }
 }
