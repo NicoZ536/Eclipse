@@ -5,7 +5,7 @@
  * Es geschieht allein an der Grenze zu WebGL, Three.js merkt nichts davon: Beim Verbinden werden die Vereinbarungen im Text durch Namen für Plätze der Liste ersetzt, danach meldet der Kontext dieselben
  * Festwerte wie sonst. Die Zahlen sind bitgleich, gerechnet wird dasselbe. Kein gemeinsamer Puffer (UBO): Fast jedes Netz bringt eigene Werte mit, der eine Aufruf bliebe also auch mit ihm.
  */
-import { ahead, DRAWS, withMultiDraw } from './stateTrim';
+import { ahead, DRAWS, onRestored, withMultiDraw } from './stateTrim';
 
 type Program = WebGLProgram;
 /** Bis 4 KB (256 vec4) legt ANGLE die Festwerte unmittelbar in den Befehl, darüber braucht es einen Puffer (`kInlineConstDataMaxSize`). Der größte Schattierer hier hat 101 */ const MOST = 240;
@@ -110,21 +110,27 @@ class Spot { constructor(readonly pack: Pack, readonly at: number, readonly cols
 const touch = (p: Pack, from: number, to: number) => { if (from < p.from) p.from = from; if (to > p.to) p.to = to; };
 
 type Any = (...a: never[]) => unknown;
-/** Einmal je Kontext, bevor das erste Programm entsteht */
-export function packUniforms(ctx: WebGL2RenderingContext) {
-  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null; (ctx.canvas as Partial<HTMLCanvasElement>).addEventListener?.('webglcontextrestored', () => { program = now = null; });
+/** Einmal je Kontext, bevor das erste Programm entsteht. `failed` nennt Programme, die umgeschrieben nicht zu verbinden waren. Gibt zurück, was es wirkungslos macht */
+export function packUniforms(ctx: WebGL2RenderingContext, failed: (name: string) => void = () => {}) {
+  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null; const reset = () => { program = now = null; }, stop = onRestored(ctx, reset);
   const { shaderSource, compileShader, attachShader, linkProgram, useProgram, getProgramParameter, getActiveUniform, getUniformLocation, uniform4fv } = ctx;
   // Erst beim Verbinden stehen beide Texte fest, so lange warten sie
   ctx.shaderSource = (s, src) => { text.set(s, src); }; ctx.compileShader = () => {}; ctx.attachShader = (p, s) => { const l = parts.get(p); if (l) l.push(s); else parts.set(p, [s]); attachShader.call(ctx, p, s); };
   ctx.linkProgram = (p) => {
     const l = parts.get(p) ?? [], [a, b] = l.length !== 2 ? [] : /\bgl_Position\b/.test(text.get(l[0]!) ?? '') ? l : [l[1], l[0]], plan = a && b ? planPack(text.get(a) ?? '', text.get(b) ?? '') : null;
-    if (plan) { packs.set(p, new Pack(plan)); text.set(a!, plan.vertex); text.set(b!, plan.fragment); } for (const s of l) { const src = text.get(s); if (src === undefined) continue; text.delete(s); shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p);
+    if (plan) { packs.set(p, new Pack(plan)); trust.set(p, [a!, b!].map((s) => [s, text.get(s)!])); text.set(a!, plan.vertex); text.set(b!, plan.fragment); } for (const s of l) { const src = text.get(s); if (src === undefined) continue; text.delete(s); shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p);
+  };
+  /** Ausgangstexte, bis feststeht, dass der umgeschriebene Text taugt */ const trust = new WeakMap<Program, [WebGLShader, string][]>();
+  /** Erste Frage an ein fertiges Programm: Ist es nicht zu verbinden, entsteht es noch einmal aus dem ursprünglichen Text und bleibt ohne Sammelliste. Nur dann wartet das Bild darauf */
+  const settle = (p: Program) => {
+    const old = trust.get(p); if (!old) return; trust.delete(p); if (ctx.isContextLost() || getProgramParameter.call(ctx, p, ctx.LINK_STATUS)) return;
+    packs.delete(p); for (const [s, src] of old) { shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p); const name = /#define SHADER_NAME (\S+)/.exec(old[1]![1])?.[1] ?? 'ohne Namen'; console.error('Sammelliste: zurück auf den ursprünglichen Text', name); failed(name);
   };
   /** eigene Festwerte des Programms (Texturen, ganze Zahlen, Listen), ohne die Sammelliste */
   const others = (p: Program) => { let l = extra.get(p); if (!l) { l = []; for (let i = 0, n = getProgramParameter.call(ctx, p, ctx.ACTIVE_UNIFORMS) as number; i < n; i++) { const u = getActiveUniform.call(ctx, p, i); if (u && !u.name.startsWith('uPack[')) l.push(u); } extra.set(p, l); } return l; };
-  ctx.getProgramParameter = (p: Program, k: number) => { const q = k === ctx.ACTIVE_UNIFORMS && packs.get(p); return q ? others(p).length + q.plan.fields.length : getProgramParameter.call(ctx, p, k); };
-  ctx.getActiveUniform = (p, i) => { const q = packs.get(p); if (!q) return getActiveUniform.call(ctx, p, i); const l = others(p); if (i < l.length) return l[i] as WebGLActiveInfo; const f = q.plan.fields[i - l.length]; return f ? ({ name: f.name, size: Math.max(1, f.size), type: KINDS[f.type]!.gl } as WebGLActiveInfo) : null; };
-  ctx.getUniformLocation = (p, name) => packs.get(p)?.spots.get(name) ?? getUniformLocation.call(ctx, p, name);
+  ctx.getProgramParameter = (p: Program, k: number) => { if (k === ctx.ACTIVE_UNIFORMS || k === ctx.LINK_STATUS) settle(p); const q = k === ctx.ACTIVE_UNIFORMS && packs.get(p); return q ? others(p).length + q.plan.fields.length : getProgramParameter.call(ctx, p, k); };
+  ctx.getActiveUniform = (p, i) => { settle(p); const q = packs.get(p); if (!q) return getActiveUniform.call(ctx, p, i); const l = others(p); if (i < l.length) return l[i] as WebGLActiveInfo; const f = q.plan.fields[i - l.length]; return f ? ({ name: f.name, size: Math.max(1, f.size), type: KINDS[f.type]!.gl } as WebGLActiveInfo) : null; };
+  ctx.getUniformLocation = (p, name) => { settle(p); return packs.get(p)?.spots.get(name) ?? getUniformLocation.call(ctx, p, name); };
   ctx.useProgram = (p) => { program = p; now = (p && packs.get(p)) ?? null; useProgram.call(ctx, p); };
 
   // Setzen: ins Feld statt zur Grafikkarte
@@ -141,4 +147,5 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
   // Zeichnen: vorher das Gesammelte hinüber
   const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = (o: object, k: string) => ahead(o as Record<string, Any>, k, flush);
   for (const k of DRAWS) before(ctx, k); withMultiDraw(ctx, before);
+  return () => { stop(); reset(); };
 }

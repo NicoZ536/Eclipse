@@ -3,8 +3,10 @@
  * Ohne den Parameter wird nichts davon geladen oder gemessen. Der Bericht enthält weder Namen noch Konto und verlässt das Gerät nur über die Zwischenablage.
  */
 import type { AudioApi, GameSession, InputApi, Laps, RenderApi } from '../contracts/app';
+import { lane } from '../render/core/context';
 import { TRIAL } from '../render/trial';
 import type { App } from './App';
+import { compareWays, type Watch } from './wege';
 
 /** Zeit eines Aufrufs einem Teil zuschlagen; Verschachteltes zählt nur innen */
 export function timer(laps: Pick<Laps, 'add'>, clock = () => performance.now()) {
@@ -34,7 +36,7 @@ export function mountMessen(app: App, render: RenderApi, audio: AudioApi, input:
   // Anzeigen und Zeichnen haben eigene Marken im Renderer; hier zählt, was außerhalb davon läuft
   const time = timer(laps), seen = new WeakSet<GameSession>(); time(app, 'emit', 'Oberfläche'); time(audio, 'update', 'Ton'); time(audio, 'handle', 'Ton'); time(input, 'sample', 'Oberfläche'); time(render, 'handle', 'Effekte'); time(app as unknown as { save(): void }, 'save', 'Speichern');
 
-  const text = document.createElement('div'), copy = document.createElement('button'), test = document.createElement('button'), fold = document.createElement('button'), box = document.createElement('div'); box.style.cssText = CSS; copy.style.cssText = test.style.cssText = fold.style.cssText = BTN; copy.type = test.type = fold.type = 'button'; test.textContent = 'Grafikprobe'; let trials = ''; copy.textContent = 'Bericht kopieren'; fold.textContent = '–'; fold.setAttribute('aria-label', 'Messblatt ein- oder ausklappen');
+  const text = document.createElement('div'), copy = document.createElement('button'), test = document.createElement('button'), fold = document.createElement('button'), box = document.createElement('div'); box.style.cssText = CSS; copy.style.cssText = test.style.cssText = fold.style.cssText = BTN; copy.type = test.type = fold.type = 'button'; test.textContent = 'Grafikprobe'; let trials = ''; let watch: Watch | null = null; copy.textContent = 'Bericht kopieren'; fold.textContent = '–'; fold.setAttribute('aria-label', 'Messblatt ein- oder ausklappen');
   const small = () => { const s = text.hidden; text.hidden = copy.hidden = test.hidden = !s; fold.textContent = s ? '–' : 'Messen'; };
   /** Muss im Tipp selbst laufen, sonst verweigert Safari die Zwischenablage */
   const give = async () => {
@@ -42,14 +44,14 @@ export function mountMessen(app: App, render: RenderApi, audio: AudioApi, input:
     if (!ok) { const t = document.createElement('textarea'); t.value = report; t.readOnly = true; t.style.cssText = 'position:fixed;inset:12% 6% auto;height:60%;width:88%;z-index:10000;font:12px monospace;-webkit-user-select:text;user-select:text;pointer-events:auto'; document.body.append(t); t.focus(); t.setSelectionRange(0, report.length); ok = document.execCommand('copy'); if (ok) t.remove(); else t.onblur = () => t.remove(); }
     copy.textContent = ok ? 'Kopiert' : 'Text markieren und kopieren'; setTimeout(() => { copy.textContent = 'Bericht kopieren'; }, 2500);
   };
-  copy.addEventListener('click', () => void give()); test.hidden = !render.trial; test.addEventListener('click', () => { test.disabled = true; void graphicsTrial(render, (t) => { test.textContent = t; }).then((t) => { trials = t; test.textContent = 'Probe fertig'; test.disabled = false; }); }); fold.addEventListener('click', small); for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) box.addEventListener(t, (e) => e.stopPropagation());
+  copy.addEventListener('click', () => void give()); test.hidden = !render.trial; test.addEventListener('click', () => { test.disabled = true; const tell = (t: string) => { test.textContent = t; }; void (async () => { trials = await graphicsTrial(render, tell); const { failed, leanOn, takeWay } = await import('../render/lean/way'); /* Der Verlust ist gewollt: Sonst hielte das Spiel an und die Pause deckte das Bild zu. Kommt es nicht zurück, erfährt es die App */ const known = (lost: boolean) => app['imageLost'](lost), take = async (on: boolean) => { render.onLost?.(() => {}); const ok = await takeWay(on); render.onLost?.(known); if (!ok && lane.ctx?.isContextLost()) known(true); return ok; }; trials += `\n\n${await compareWays(render, { take, leanOn, failed }, (w) => { watch = w; }, tell)}`; })().catch((e: unknown) => { trials += `\nVergleich gescheitert: ${e instanceof Error ? e.message : String(e)}`; }).finally(() => { test.textContent = 'Probe fertig'; test.disabled = false; }); }); fold.addEventListener('click', small); for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) box.addEventListener(t, (e) => e.stopPropagation());
   box.append(copy, test, fold, text); document.body.append(box);
   let last = performance.now(), frames = 0, longest = 0, before = last;
   const show = (now: number) => {
-    const p = render.perf, span = (now - last) / 1000, h = heap(); shares = laps.take(); minute.push(shares); if (!text.hidden) text.textContent = `${Math.round(frames / span)} Bilder/s  längstes ${Math.round(longest)} ms${p.held ? '  gebremst' : ''}\n${p.drawCalls} Aufrufe  ${Math.round(p.triangles / 1000)}k Dreiecke  ${p.pixelRatio.toFixed(2)} px  ${p.tier}\n${PARTS.filter((k) => (shares.get(k) ?? 0) >= 0.05).map((k) => `${k} ${n1(shares.get(k)!)}`).join('  ').replace(/((?:\S+ \S+ {2}){2}\S+ \S+) {2}/g, '$1\n')}\nSumme ${n1([...shares.values()].reduce((a, b) => a + b, 0))} ms${h ? `  JS ${Math.round(h / 1048576)} MB` : ''}`;
+    const p = render.perf, span = (now - last) / 1000, h = heap(); shares = laps.take(); minute.push(shares); const d = shares.get('Zeichnen'); if (watch && d !== undefined) watch.draw.push(d); if (!text.hidden) text.textContent = `${Math.round(frames / span)} Bilder/s  längstes ${Math.round(longest)} ms${p.held ? '  gebremst' : ''}\n${p.drawCalls} Aufrufe  ${Math.round(p.triangles / 1000)}k Dreiecke  ${p.pixelRatio.toFixed(2)} px  ${p.tier}\n${PARTS.filter((k) => (shares.get(k) ?? 0) >= 0.05).map((k) => `${k} ${n1(shares.get(k)!)}`).join('  ').replace(/((?:\S+ \S+ {2}){2}\S+ \S+) {2}/g, '$1\n')}\nSumme ${n1([...shares.values()].reduce((a, b) => a + b, 0))} ms${h ? `  JS ${Math.round(h / 1048576)} MB` : ''}`;
     last = now; frames = 0; longest = 0;
   };
   return (frame) => (dt) => {
-    const s = app.session; if (s && !seen.has(s)) { seen.add(s); time(s, 'update', 'Simulation'); } const t = performance.now(); longest = Math.max(longest, t - before); before = t; frames++; frame(dt); const end = performance.now(); laps.close(end - t); if (end - last >= 1000) show(end);
+    const s = app.session; if (s && !seen.has(s)) { seen.add(s); time(s, 'update', 'Simulation'); } const t = performance.now(); longest = Math.max(longest, t - before); if (watch) { watch.frames++; watch.longest = Math.max(watch.longest, t - before); } before = t; frames++; frame(dt); const end = performance.now(); laps.close(end - t); if (end - last >= 1000) show(end);
   };
 }

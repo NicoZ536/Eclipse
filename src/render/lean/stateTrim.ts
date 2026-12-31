@@ -15,14 +15,17 @@ class Sampler { readonly slots: Int32Array; readonly units: Int32Array; construc
 interface Desk { list: Sampler[]; found: Map<string, Sampler>; types: Map<string, { kind: number; n: number }> | null; /** Stand, für den alles sitzt */ seen: number }
 
 type Any = (...a: never[]) => unknown;
-/** Einmal je Kontext, bevor Three.js ihn benutzt */
+/** Nach einem Kontextverlust beginnt die Grafikkarte von vorn. Am Fenster und in der Einfangphase, damit es vor Three.js geschieht, das sich im selben Ereignis neu einrichtet. Gibt das Abmelden zurück */
+export function onRestored(ctx: WebGL2RenderingContext, reset: () => void): () => void {
+  const on = (e: Event) => { if (e.target === ctx.canvas) reset(); }; globalThis.addEventListener?.('webglcontextrestored', on, true); return () => globalThis.removeEventListener?.('webglcontextrestored', on, true);
+}
+/** Einmal je Kontext, bevor Three.js ihn benutzt. Gibt zurück, was ihn wirkungslos macht (way.ts) */
 export function trimState(ctx: WebGL2RenderingContext) {
   /** ungebunden: je Art ein eigener Platz, sonst teilten sich zwei Arten einen */ const NONE = TARGETS.map(() => ({})), desks = new WeakMap<WebGLProgram, Desk>(), params = new WeakMap<object, Map<number, number>>();
   let desk: Desk | null = null, slot = 0, unit = 0, state = 0, turn = 0; const want: object[] = [], units: (object | null)[] = [], stamp = new Float64Array(UNITS), uses = new Uint32Array(UNITS), where = new Map<object, number>();
   let mesh: WebGLVertexArrayObject | null = null, meshUp: WebGLVertexArrayObject | null = null; const caps = new Map<number, boolean>(), capsUp = new Map<number, boolean>(), box = new Int32Array(4); const turned: number[] = []; let boxNew = false;
   const reset = () => { desk = null; slot = unit = 0; state++; want.length = 0; units.fill(null, 0, UNITS); stamp.fill(-1); uses.fill(0); where.clear(); mesh = meshUp = null; caps.clear(); capsUp.clear(); turned.length = 0; boxNew = false; }; units.length = UNITS; reset();
-  // Nach einem Kontextverlust beginnt die Grafikkarte von vorn. Dieser Zuhörer steht vor dem von Three.js, das sich danach neu einrichtet
-  (ctx.canvas as Partial<HTMLCanvasElement>).addEventListener?.('webglcontextrestored', reset);
+  const stop = onRestored(ctx, reset);
 
   // ---- Texturen
   const { activeTexture, bindTexture, deleteTexture, uniform1i, uniform1iv, getActiveUniform, getUniformLocation, getProgramParameter, useProgram } = ctx;
@@ -76,6 +79,7 @@ export function trimState(ctx: WebGL2RenderingContext) {
   // ---- Zeichnen
   const ready = () => { if (desk && desk.seen !== state) settle(desk); spread(); set(); }, before = (o: object, k: string, first: () => void) => ahead(o as Record<string, Any>, k, first);
   for (const k of DRAWS) before(ctx, k, ready); for (const k of ['clear', 'clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'blitFramebuffer']) before(ctx, k, set); withMultiDraw(ctx, (e, k) => before(e, k, ready));
+  return () => { stop(); reset(); };
 }
 /** `first` vor jedem Aufruf. Bis sechs Angaben ohne Feld dazwischen, überzählige beachtet WebGL nicht */
 export function ahead(o: Record<string, Any>, k: string, first: () => void) {
