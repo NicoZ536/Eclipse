@@ -39,7 +39,7 @@ export class Spacing {
 /** Arbeitszustand eines Randaufbaus: Zufall, Freihalteflächen, Kurzschreibweisen. */
 export class BorderKit {
   readonly r: Rng; /** Requisiten, Tore und Objekte der Karte */ readonly keep = new Spacing(4); /** dieselben als Umrisse */ private readonly taken: Taken; private readonly end: number = Infinity;
-  constructor(readonly c: EnvCtx, /** Innenraum hinter einer vereisten Tür: Dort streut keine Landschaft */ hall?: { z: number }) { if (hall) this.end = Math.floor(hall.z - 26) * c.map.w;
+  constructor(readonly c: EnvCtx, /** Innenraum hinter einer vereisten Tür: Dort streut keine Landschaft */ hall?: { z: number }, /** nichts messen, alles passt */ private readonly blind = false) { if (hall) this.end = Math.floor(hall.z - 26) * c.map.w;
     const m = c.map; this.r = new Rng(hash2(m.seed, 0x51ab)); this.taken = takenOf(m, (p) => propY(c.field, p));
     for (const p of m.props) this.keep.add(p.x, p.z, p.kind.startsWith('b_') ? 4.6 : p.kind === 'boat' ? 1.9 /* liegt frei im Wasser */ : Math.max(0.5, p.collide));
     for (const i of m.interactables) this.keep.add(i.x, i.z, i.kind === 'building' ? 3 : i.kind === 'ice_door' ? 1.9 : Math.max(0.8, i.radius * 0.7));
@@ -53,7 +53,7 @@ export class BorderKit {
   /** Größte Höhe, die an dieser Stelle keine begehbare Fläche verdeckt: die Kamera blickt fest von +x+z her, 55° geneigt. */
   headroom(x: number, z: number) { for (let d = 0.8; d < 8; d += 0.8) if (this.sd(x - d * 0.707, z - d * 0.707) < -0.25) return 0.7 + d * 1.35; return 99; }
   /** Steckte das Randstück in einer Requisite oder einem Objekt der Karte? */
-  jams(p: Placed): boolean { if (!findDef(p.kind) || this.sd(p.x, p.z) > 15) return false; this.c.probe?.(p); const s: Spot = { kind: p.kind, x: p.x, z: p.z, y: p.y ?? this.c.field.heightAt(p.x, p.z) - 0.03, rot: p.rot, scale: p.scale ?? 1, ...(p.sy ? { sy: p.sy } : {}), shape: shapeOf(propGeometry(p.kind, p.variant, this.c.theme)), edge: true }; return !!this.taken.hit(s, undefined, true); }
+  jams(p: Placed): boolean { if (!findDef(p.kind) || this.sd(p.x, p.z) > 15) return false; this.c.probe?.(p); if (this.blind) return false; const s: Spot = { kind: p.kind, x: p.x, z: p.z, y: p.y ?? this.c.field.heightAt(p.x, p.z) - 0.03, rot: p.rot, scale: p.scale ?? 1, ...(p.sy ? { sy: p.sy } : {}), shape: shapeOf(propGeometry(p.kind, p.variant, this.c.theme)), edge: true }; return !!this.taken.hit(s, undefined, true); }
   /** Stellt ein Randstück auf; steht dort schon etwas, bleibt der Platz frei (Lücken schließt seal.ts) */
   place(kind: string, x: number, z: number, o: Partial<Placed> = {}): boolean { const p: Placed = { kind, variant: this.r.int(0, 999), x, z, rot: this.r.range(0, 6.283), ...o }; if (this.jams(p)) return false; this.c.place(p); return true; }
   /** Alle Füllungszellen einer Art mit Randabstand in [a, b), deterministisch gemischt */

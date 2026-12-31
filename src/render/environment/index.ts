@@ -11,7 +11,9 @@ import { depthShift } from '../core/size';
 import { aimStages, stagePlan } from '../geo/stages';
 import { clearPropCache, restProps, settleProps, wakeProps } from '../props';
 import { fetchPlans, plansFor, planSteps } from '../props/plans';
-import { closeFiles, interactFiles, propFiles } from '../props/imported';
+import { closeFiles, propFiles } from '../props/imported';
+import { accept, delivery } from '../props/pack';
+import { itemsOf } from './propsFiles';
 import { buildingLights } from '../props/buildings';
 import { primerGeometry } from '../geo/primer';
 import { fieldSteps, propY, type Field } from './field';
@@ -36,7 +38,6 @@ import { Sunrise } from './sunrise';
 import type { EnvCtx, EnvModule, Placed } from './types';
 import { createNpcFigure } from '../figures';
 import { hasFigure } from '../figures/packs';
-import { resourceOf } from './objects/kinds';
 import { useNpcs } from './objects/npc';
 useNpcs({ has: hasFigure, make: createNpcFigure });
 
@@ -59,11 +60,11 @@ export function* environmentSteps(d: EnvDeps, map: LevelMap): Steps<Environment>
   try { const env = yield* raise(d, map, undo); whole = true; return env; } finally { if (!whole) for (const f of undo.reverse()) f(); }
 }
 /** Dateien der Karte (Dinge und Benutzbares) alle zugleich anfordern; gewartet wird nur auf die Baupläne, denn sie kennen die Namen. Während Figuren und Boden entstehen, sind die Dateien schon unterwegs. */
-export function* askFiles(map: LevelMap): Steps { wakeProps(map.regionId); yield* planSteps(plansFor(map)); for (const g of filesOf(map, themeOf(map))) { g.next(); g.return(); } }
-const filesOf = (map: LevelMap, theme: Theme): Steps[] => [propFiles(map.props.filter((p) => !p.hidden), theme.id), interactFiles(theme.id, new Set(map.interactables.filter((i) => i.kind === 'resource').map((i) => resourceOf(i, theme.id))))];
+export function* askFiles(map: LevelMap): Steps { wakeProps(map.regionId); yield* planSteps(plansFor(map)); if (delivery.now) return; /* der Helfer kennt sie schon, danach muss niemand sie zur Probe auspacken */ for (const g of filesOf(map, themeOf(map))) { g.next(); g.return(); } }
+const filesOf = (map: LevelMap, theme: Theme): Steps[] => itemsOf(map, theme).map((l) => propFiles(l, theme.id));
 function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
   yield* planSteps(plansFor(map));
-  const { scene, u, q } = d, theme = themeOf(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); const field = yield* fieldSteps(map); yield* settleProps(map.regionId); yield;
+  const { scene, u, q } = d, theme = themeOf(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); const field = yield* fieldSteps(map); yield* accept(); yield* settleProps(map.regionId); yield;
   const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o: WorldMatOpts = { ...w, dim: !beamRegion(map.regionId), ...(w.hole ? { smooth: q.tier !== 'low' } : {}) }, k = JSON.stringify([o.dim, o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }

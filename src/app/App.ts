@@ -24,7 +24,11 @@ import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
 import { MAKER_MS, chartReady, chartSoon, charts, folk, laterEvents, moments, outlines } from './charts';
 import { PropsAhead } from './props';
+import { areaOf } from './propsJob';
 import { meanwhile, waitFor } from '../render/figures/core/tables';
+import { lending } from '../render/imported';
+import { theWorld } from '../render/world';
+import { swaps } from '../core/swap';
 import { Loader, STILL, type LoadSteps } from './loading';
 import { Line, browserLineEnv, type LineEnv } from '../net/Line';
 import { ClientSession } from '../net/ClientSession';
@@ -52,7 +56,7 @@ const RUN_SAVE = 15;
  * wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
 interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number; /** gescheiterte Versuche mit diesem Ticket */ tries?: number }
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
-/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000;
+/** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500;
 
 /** Ablaufsteuerung: Bildschirme, Spielstand, Sitzungen. Einziger Ort, der alle Teilsysteme kennt. */
 export class App implements AppApi {
@@ -103,7 +107,7 @@ export class App implements AppApi {
   private builds(s: ScreenId) { return s !== 'game' && s !== 'result' && s !== this.screen && ((s === 'title' && (this.screen === 'game' || this.screen === 'result')) || this.heavy.has(s)); }
   private turn(s: ScreenId) {
     const from = performance.now(), again = this.shown.has(s); this.shown.add(s); this.screen = s;
-    if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.scoutIn = 1.5; this.emit('screen', s);
+    if (s === 'title') this.render.setBackdrop({ kind: 'title' }); else if (s === 'game') this.render.setBackdrop(null); this.scoutIn = s === 'title' ? 0.2 /* hier wartet niemand auf ruhige Bilder, und manche drücken sofort */ : 1.5; this.emit('screen', s);
     if (again && performance.now() - from > STILL) this.heavy.add(s); else this.heavy.delete(s); // das erste Mal sagt nichts über die nächsten
   }
   // ---- Laden
@@ -159,15 +163,21 @@ export class App implements AppApi {
   /** Danach die Requisiten: höchstens zwei Gebiete (das gewählte, das neueste, das zuletzt besuchte), sie belegen je rund 30 MB */
   private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
   /** Den Requisiten fehlt noch ihre Karte */ private lacking = false;
+  /** Güte, in der die Requisiten entstehen */ private get finish() { const { tier, detail } = this.render.perf; return { tier, shadows: tier !== 'low', detail: detail ?? 0.55 }; }
   private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null) {
-    this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!, { tier, detail } = this.render.perf;
-    if (this.props.busy) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
-    this.props.build({ spec, map, q: { tier, shadows: tier !== 'low', detail: detail ?? 0.55 } }, () => { this.scoutIn ||= 0.1; });
+    this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!;
+    if (this.props.busy) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(areaOf(spec, this.finish)); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
+    const plain = !swaps.size && !lending(); this.props.build({ spec, map, q: this.finish, files: plain, keep: plain }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
   private setSession(s: null) { this.bound = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
-  private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* meanwhile(this.charted(spec), this.expecting(spec.regionId)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
+  private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* meanwhile(this.equipped(spec), this.expecting(spec.regionId)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
+  /** Karte holen. Kennt der Vorrat des Requisitenhelfers das Gebiet, liefert er es gleich dazu; sonst baut die Umgebung selbst, was noch fehlt. */
+  private *equipped(spec: MapSpec): LoadSteps {
+    const r = spec.regionId, area = this.props.off || this.props.has(r) || (r === 'hub' && this.hubSeen) ? '' : areaOf(spec, this.finish), stored = !!area && this.props.knows(area); if (stored) { this.props.focus([r]); this.props.wake(area); } yield* this.charted(spec);
+    if (stored) this.furnish([r], spec);
+  }
   /** Während die Karte entsteht: erst die Spielwelt, von der alles abhängt, dann Dateien, die dieser Ort sicher braucht. Alle zugleich nähmen dem Kartenhelfer die Leitung weg. */
   private *expecting(r: RegionId): LoadSteps { if (this.render.prepare) yield* this.render.prepare(); folk.fetch(); this.render.expect?.(r); }
   /** Fehlt die Karte noch, rechnet sie der Helfer zu Ende, statt dass der Hauptfaden dafür stillsteht. */
@@ -179,7 +189,7 @@ export class App implements AppApi {
   }
   /** Bild der neuen Welt aufbauen, noch ohne hineinzugehen */
   private *raise(s: GameSession): LoadSteps {
-    if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
+    if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; const world = theWorld.now; if (world && this.props.rich(r)) world.delivery.now = () => this.props.delivering(r, STOCK_MS); else { if (world) world.delivery.now = null; yield* this.props.settling(r); } if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild

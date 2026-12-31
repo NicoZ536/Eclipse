@@ -2,6 +2,7 @@
 import { Late } from '../../core/late';
 import { waitFor, type Steps } from '../figures/core/tables';
 import type { ImportedModel } from './loader';
+import { proven } from './proven';
 
 export type { ImportedModel };
 import { importedIds, importedName, type ImportedKind } from './table';
@@ -15,7 +16,7 @@ const files = new Map<string, Late<ImportedModel>>();
 /** Wann hat zuletzt jemand auf diese Datei gewartet? Vorsorglich Geholtes (am Feuer 40 Figuren späterer Gebiete auf einmal) bleibt gepackt. */ const awaited = new Map<string, number>();
 function late(name: string): Late<ImportedModel> {
   let l = files.get(name);
-  if (!l) files.set(name, (l = new Late(`Modell ${name}`, async () => (await import('./loader')).loadModel(name, () => performance.now() - (awaited.get(name) ?? -1e9) < 1000))));
+  if (!l) files.set(name, (l = new Late(`Modell ${name}`, async () => (await import('./loader')).loadModel(name, () => performance.now() - (awaited.get(name) ?? -1e9) < 1000, () => proven.has(name)))));
   return l;
 }
 
@@ -27,7 +28,7 @@ export function importedSettled(name: string): boolean {
   return !!l.fetch() || l.failed;
 }
 /** Die Datei wurde ausgetauscht (core/swap): beim nächsten Bedarf neu holen */
-export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); }
+export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); proven.delete(name); }
 /** Fertig gebautes Modell des Inhaltspakets unter eigenem Namen (pack/view/objects); null nimmt es zurück */
 const lent = new Set<string>(); /** Trägt gerade etwas aus dem Inhaltspaket einen Dateinamen? Ein Helfer kennt das nicht */ export const lending = () => lent.size > 0;
 export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) lent.add(name); else lent.delete(name); if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
