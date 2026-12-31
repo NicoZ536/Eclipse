@@ -29,7 +29,8 @@ export function importedSettled(name: string): boolean {
 /** Die Datei wurde ausgetauscht (core/swap): beim nächsten Bedarf neu holen */
 export function forgetImported(name: string): void { files.delete(name); closeFiles.delete(name); }
 /** Fertig gebautes Modell des Inhaltspakets unter eigenem Namen (pack/view/objects); null nimmt es zurück */
-export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
+const lent = new Set<string>(); /** Trägt gerade etwas aus dem Inhaltspaket einen Dateinamen? Ein Helfer kennt das nicht */ export const lending = () => lent.size > 0;
+export function lendImported(name: string, load: (() => Promise<ImportedModel>) | null): void { if (load) lent.add(name); else lent.delete(name); if (load) files.set(name, new Late(`Modell ${name}`, load)); else files.delete(name); }
 /** Wartet in Schritten auf alle Dateien; am Stück Gebautes wartet nie. */
 export function* awaitImported(names: readonly string[], /** Muss diese Datei auch ausgepackt werden? Nicht, wenn ihre Netze schon stehen */ needed: (name: string) => boolean = () => true): Steps {
   if (!names.length) return;

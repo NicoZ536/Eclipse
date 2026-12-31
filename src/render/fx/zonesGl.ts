@@ -143,11 +143,17 @@ const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0
 /** Gestochene Modelle in einem Stapel (ein Drawcall). Leuchtende Teile nehmen die je Instanz gesetzte Farbe an. */
 export class SolidBatch {
   readonly mesh: THREE.BatchedMesh; /** bis hierher darf gerade gefüllt werden: hält Plätze für wichtigere Körper frei */ limit: number; /** in diesem Bild abgewiesene Körper */ dropped = 0; private n = 0; private shown = 0; private kind: Int16Array; private tints: Float32Array; private mat: THREE.Material;
-  constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true) {
+  constructor(private ctx: FxCtx, geos: THREE.BufferGeometry[], readonly cap: number, shadow = true, /** erst Platz anlegen, dann mit `grow` füllen */ later = false) {
     this.limit = cap; let nv = 0, ni = 0; for (const g of geos) { nv += g.attributes.position!.count; ni += g.index!.count; }
     this.mat = worldMaterial(ctx.u, ctx.lights.skip, { local: true, side: THREE.DoubleSide, key: 'fxTint', vhead: 'varying vec3 vTint;', vertex: 'vTint=vec3(1.);\n#ifdef USE_BATCHING_COLOR\n vTint=getBatchingColor(getIndirectIndex(gl_DrawID)).rgb;\n#endif\n', head: 'varying vec3 vTint;', fragColor: 'if(vSurf.x>.5){ alb=vCol*vTint; glowAdd=vCol*vTint*vSurf.x*1.15; }' });
     const m = (this.mesh = new THREE.BatchedMesh(cap, nv, ni, this.mat)); m.sortObjects = false; m.perObjectFrustumCulled = false; m.frustumCulled = false; m.castShadow = shadow && ctx.q.shadows; m.customDepthMaterial = TINTED_DEPTH; m.matrixAutoUpdate = false; m.visible = false;
-    const graded: [number, StageInfo][] = []; for (const g of geos) { const id = m.addGeometry(g), info = stageInfo(g); if (info) graded.push([id, info]); g.dispose(); } for (const [id, info] of graded) this.grades.set(id, { stageInfo: info, gradeIds: addGrades(m, id, info) }); /* erst jetzt, sonst verschöben sich die Nummern der Modelle */ for (let i = 0; i < cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); ctx.scene.add(m);
+    this.kind = new Int16Array(cap); this.tints = new Float32Array(cap * 3).fill(1); this.todo = [...geos]; if (!later) while (this.grow(Infinity)); ctx.scene.add(m);
+  }
+  private todo: THREE.BufferGeometry[] | null; private graded: [number, StageInfo][] = [];
+  /** Nimmt höchstens `ms` lang Modelle auf; true, solange noch etwas fehlt */
+  grow(ms: number): boolean {
+    const { mesh: m, todo, graded } = this; if (!todo) return false; const end = performance.now() + ms; while (todo.length) { const g = todo.shift()!, id = m.addGeometry(g), info = stageInfo(g); if (info) graded.push([id, info]); g.dispose(); if (todo.length && performance.now() > end) return true; }
+    for (const [id, info] of graded) this.grades.set(id, { stageInfo: info, gradeIds: addGrades(m, id, info) }); /* erst jetzt, sonst verschöben sich die Nummern der Modelle */ for (let i = 0; i < this.cap; i++) { m.addInstance(0); m.setColorAt(i, WHITE); m.setVisibleAt(i, false); } this.rest(); this.todo = null; return false;
   }
   /** Modelle mit Detailstufen (geo/stages.ts): Nummern ihrer Listen im Stapel. */ private grades = new Map<number, { stageInfo: StageInfo; gradeIds: Int32Array }>();
   /** Leer bleibt der erste Eintrag mit Größe 0 stehen: So zeichnet das Vorwärmen (warm.ts) den unsichtbaren Stapel wirklich */ private rest() { this.mesh.setMatrixAt(0, NONE); this.mesh.setVisibleAt(0, true); }

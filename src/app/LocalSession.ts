@@ -3,18 +3,20 @@ import type { Actor, GameCommand, LevelMap, MapSpec, PlayerInput, PlayerSetup, S
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
-import { chart, settleChart } from './chart';
+import { chart, settleChart, type Chart } from './chart';
 import { charts } from './charts';
 import { newId } from '../meta/common';
 
+/** Schritte der Probe */ const REHEARSED = 4;
 /** Lokal simulierte Welt: Solo mit KI-Begleiter. */
 export class LocalSession implements GameSession {
   /** Nur für den Editor (src/editor): letzter Griff an die fertige Karte, bevor die Welt daraus entsteht. Im Spiel immer null. */ static prepare: ((map: LevelMap, spec: MapSpec) => LevelMap) | null = null;
   readonly role = 'solo' as const; readonly world: World; readonly localId: number;
   /** Kennung des Laufs für den Zwischenstand im Spielstand */ readonly runId = newId();
   alpha = 0; /** Gebiete, in die es von hier aus weitergehen kann */ reach?: RegionId[]; /** andere in der eigenen Zuflucht, setzt die App */ visitors?: readonly Actor[]; private acc = 0; private out: SimEvent[] = [];
-  constructor(spec: MapSpec, setup: PlayerSetup, companion: CompanionId | null) {
-    const map = settleChart(charts.take(spec) ?? chart(spec));
+  private chart: Chart;
+  constructor(private spec: MapSpec, private setup: PlayerSetup, private companion: CompanionId | null) {
+    const own = (this.chart = charts.take(spec) ?? chart(spec)), map = settleChart(own);
     this.world = new World(spec, LocalSession.prepare ? LocalSession.prepare(map, spec) : map);
     this.localId = this.world.addPlayer(setup).id;
     if (companion) this.world.addCompanion(this.localId, companion, setup.level);
@@ -33,4 +35,13 @@ export class LocalSession implements GameSession {
   drain() { const e = this.out; if (e.length) this.out = []; return e; }
   command(c: GameCommand) { this.world.command(this.localId, c); }
   dispose() {}
+  /**
+   * Probe hinter dem Ladebild: Eine zweite Welt auf derselben Karte, mit eigenen Räumen, Toren und Dingen, rechnet ein paar Schritte und wird weggeworfen. Beim allerersten Schritt übersetzt der Browser die ganze Simulation; das dauerte in Safari 16 bis 50 ms,
+   * genau wenn sich das Ladebild hob. Die echte Welt merkt davon nichts, ihr erster Schritt bleibt ihr erster.
+   */
+  *rehearse(): Generator<void, void, void> {
+    if (World.born || LocalSession.prepare) return; const { map, nav, land } = this.chart, setup = structuredClone(this.setup), { rooms, gates, interactables } = structuredClone({ rooms: map.rooms, gates: map.gates, interactables: map.interactables });
+    const w = new World(this.spec, settleChart({ map: { ...map, rooms, gates, interactables }, nav, land })); yield; const id = w.addPlayer(setup).id, me = w.actor(id)!; if (this.companion) w.addCompanion(id, this.companion, setup.level); yield;
+    for (let n = 0; n < REHEARSED; n++) { w.inputs.set(id, { seq: n, mx: 0, mz: 1, aimX: me.x, aimZ: me.z + 2, buttons: n % 2, targetId: 0 }); w.step(TICK); w.drain(); yield; }
+  }
 }

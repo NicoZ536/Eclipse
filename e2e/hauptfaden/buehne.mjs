@@ -18,11 +18,12 @@ function stage(scene) {
   const timed = (o, name, part) => { const g = o?.[name]; if (!g) return; o[name] = function (...x) { const outer = inner, t = performance.now(); inner = 0; try { return g.apply(this, x); } finally { const d = performance.now() - t; cur[part] = (cur[part] ?? 0) + d - inner; inner = outer + d; } }; };
   H.parts = () => { if (w) timed(w, 'step', 'sim'); timed(r, 'frame', 'bild'); timed(r, 'handle', 'effekte'); timed(r.stage, 'sync', 'figuren'); timed(r.env, 'update', 'umgebung'); timed(r.fx, 'update', 'effekte'); timed(r.post, 'render', 'zeichnen'); timed(r, 'warmUp', 'vorwärmen'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app, 'emit', 'anzeige'); };
   const frame = app.frame.bind(app); app.frame = () => {}; const hop = new MessageChannel(), next = () => new Promise((ok) => { hop.port1.onmessage = ok; hop.port2.postMessage(0); });
-  H.run = async (count) => {
-    const ms = [], stil = [], teile = {}; for (let i = 0; i < count; i++) {
-      n++; act(); cur = {}; inner = 0; const t = performance.now(); frame(1 / 60); const m = performance.now(), Z = window.__zugriffe, flush = () => { document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); }; if (Z) { Z.frame(); Z.own(flush); } else flush(); const e = performance.now(); ms.push(m - t); stil.push(e - m); cur.rest = m - t - inner; for (const p in cur) teile[p] = (teile[p] ?? 0) + cur[p];
-      if (w) for (const a of w.state.actors) hash = (hash * 1.000001 + a.x * 3 + a.z * 7 + a.hp) % 1e9; await next();
-    } return { ms, stil, teile, hash, akteure: w?.state.actors.length ?? 0, film: window.__deckNow?.()?.clock.t };
+  /** `pace`: im Takt von 60 Bildern statt so schnell es geht, mit den Teilen jedes Bildes */
+  H.run = async (count, pace) => {
+    let due = performance.now(); const each = [], ms = [], stil = [], teile = {}; for (let i = 0; i < count; i++) {
+      n++; act(); cur = {}; inner = 0; const t = performance.now(); frame(1 / 60); const m = performance.now(), Z = window.__zugriffe, flush = () => { document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); }; if (Z) { Z.frame(); Z.own(flush); } else flush(); if (pace) each.push({ ...cur, turn: window.__turns?.used }); const e = performance.now(); ms.push(m - t); stil.push(e - m); cur.rest = m - t - inner; for (const p in cur) teile[p] = (teile[p] ?? 0) + cur[p];
+      if (w) for (const a of w.state.actors) hash = (hash * 1.000001 + a.x * 3 + a.z * 7 + a.hp) % 1e9; await next(); if (pace) { due = Math.max(due + 1000 / 60, performance.now()); while (performance.now() < due - 1) await new Promise((ok) => setTimeout(ok, Math.max(0, due - performance.now() - 1))); }
+    } return { each, ms, stil, teile, hash, akteure: w?.state.actors.length ?? 0, film: window.__deckNow?.()?.clock.t };
   };
 }
 
@@ -46,4 +47,23 @@ export async function openStage(root, scene, k, o) {
     await until(b, `__app.screen === 'game' && !__app.curtain?.up && !__app.loader.busy`, 'Welt');
   }
   await b.run(`(${stage})(args[0]); if (args[1] === 'alles') __silence();`, scene, o.mute ?? 'zeichnen'); return b;
+}
+
+/** Läuft in der Seite: misst die unveränderte Ankunft. Ladebild, Bildtakt und Helfer laufen wie beim Spieler; gezählt wird ab dem Bild, in dem der Vorhang weg ist. */
+function watch(walk) {
+  const app = window.__app, r = app.render, H = (window.__haupt = { ms: [], stil: [], each: [], load: [] }), frame = app.frame.bind(app); let cur = {}, inner = 0, seen = null, n = 0; r.gov.frame = () => 'none'; window.__seed(11); const born = performance.now();
+  const timed = (o, name, part) => { const g = o?.[name]; if (!g || g.__mine) return; o[name] = function (...x) { const outer = inner, t = performance.now(); inner = 0; try { return g.apply(this, x); } finally { const d = performance.now() - t; cur[part] = (cur[part] ?? 0) + d - inner; inner = outer + d; } }; o[name].__mine = true; };
+  const sample = app.input.sample.bind(app.input); app.input.sample = (a, b) => { const i = sample(a, b); if (walk) { i.mx = Math.sin(n / 240); i.mz = Math.cos(n / 240); } return i; };
+  timed(r, 'frame', 'bild'); timed(r, 'handle', 'effekte'); timed(r, 'warmUp', 'vorwärmen'); timed(r.stage, 'sync', 'figuren'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app, 'emit', 'anzeige');
+  app.frame = (dt) => {
+    const s = app.session; if (s?.world && s !== seen) { seen = s; timed(s.world, 'step', 'sim'); } timed(r.env, 'update', 'umgebung'); timed(r.fx, 'update', 'effekte'); timed(r.post, 'render', 'zeichnen');
+    cur = {}; inner = 0; const t = performance.now(); frame(dt); const m = performance.now(); document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); const e = performance.now(), open = app.screen === 'game' && !app.curtain?.up;
+    if (open) { if (!H.ms.length) H.loaded = t - born; n++; cur.rest = m - t - inner; H.ms.push(m - t); H.stil.push(e - m); H.each.push(cur); }
+  };
+}
+/** Titel öffnen, aufbrechen, `sec` Sekunden nach dem Aufgehen messen; `scene` = hub, wald oder lauf */
+export async function arrive(root, scene, sec, o) {
+  const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(1500);
+  await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const g = app.specOf; app.specOf = (a, b, s, d) => g.call(app, a, b, a === 'hub' ? s : 4711, d); (${watch})(args[1]); if (args[2]) __enableSamplingProfiler(); if (args[0]) app.enterHub(); else app.begin('woods', 'wanderer');`, scene === 'hub', scene === 'lauf', !!o.profile);
+  await until(b, `window.__haupt.ms.length`, 'Welt'); await b.wait(sec * 1000); b.result = await b.run('const { ms, stil, each, loaded } = __haupt; return { ms, stil, each, loaded, err: [...new Set(__err)] }'); return b;
 }

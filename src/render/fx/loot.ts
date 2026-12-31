@@ -8,15 +8,15 @@ import { lerp } from '../../core/math';
 import { drawMaterial, InstMesh, PULL_GLSL, SolidBatch, unitQuad, zoneUniforms } from './zonesGl';
 import { actorOf } from './pool';
 import { findBase, localBases } from '../../data/items';
-import { squeezed, type ItemLook } from '../../data/items/looks/solids';
 import type { GameSession } from '../../contracts/app';
 import { sourcesOf } from '../../sim/loot';
 import { DOORS_READY, doorsOf } from '../../data/doors';
 import type { Source } from '../../data/items/sources';
 import type { RegionId } from '../../contracts/ids';
 import { stagedGeometry, stagePlan } from '../geo/stages';
-import { gearGeometry, groundSize, groundTones } from './lootGear';
-import { importedFile, importedName, importedSettled } from '../imported';
+import { GearHelper } from './gear';
+import { filesOf, pieceOf, seedOf, type Piece } from './lootPieces';
+import { importedSettled } from '../imported';
 import { itemModel, LOOT, lootSteps, resourceModel, type LootModel } from './lootModels';
 import { TINT } from './palette';
 import { SPR, type FxKit, type FxModule } from './types';
@@ -55,32 +55,27 @@ const PULL = 0.3, POP = 0.5;
 /** Gebiete mit vereisten Türen halten auch deren Stücke bereit */
 const stocked = (r: RegionId): Source[] => [...sourcesOf(r), ...(DOORS_READY && doorsOf(r).length ? ['doors' as const] : [])];
 
-/** Dateien eines Bodenstücks: das Stück und, falls eigens gebaut, sein Gegenstück der linken Hand */
-const filesOf = (id: string): string[] => [id, `${id}#side`].map((k) => importedName('items', k)).filter(Boolean);
-/** Form eines Stücks am Boden, aus seinen Dateien oder aus dem Bauplan. Hat das Stück eine eigene Anordnung für den Boden (gekreuztes Paar, Schwert mit Schild, Zierde am Helm), treten die Dateien dort an die Stelle ihrer Körper. */
-export function pieceOf(e: { id: string; look: ItemLook }, seed: number): THREE.BufferGeometry {
-  const get = (id: string) => { const name = importedName('items', id); return name ? importedFile(name) : null; }, file = get(e.id);
-  return !file ? gearGeometry(e.look, seed) : e.look.item ? gearGeometry(e.look, seed, { main: file.data, side: get(`${e.id}#side`)?.data }) : file.make.groundMesh(file.data, seed, groundSize, groundTones(e.look), (y) => squeezed(e.look, y));
-}
-
+export { pieceOf };
 /** mit Detailstufen */ const refine = (g: THREE.BufferGeometry, ctx: FxKit['ctx']) => stagedGeometry(g, stagePlan(ctx.q.tier));
 /** Beutestücke samt Detailstufen in Schritten */
 export function* lootParts(ctx: FxKit['ctx']): Steps<THREE.BufferGeometry[]> { const out: THREE.BufferGeometry[] = []; for (const g of yield* lootSteps()) { out.push(refine(g, ctx)); yield; } return out; }
 export function createLoot(kit: FxKit, /** aus `lootParts` */ models = finishSteps(lootParts(kit.ctx))): FxModule {
   const { ctx } = kit, fine = (g: THREE.BufferGeometry) => refine(g, ctx), time = { value: 0 }, light = new InstMesh(ctx.scene, unitQuad(), drawMaterial(zoneUniforms(ctx, time), VERT, FRAG), 150, ['iPos', 'iSz', 'iCol'], 5), D = light.data, solids = new SolidBatch(ctx, models, 90, ctx.q.tier === 'high');
-  // Bodenstücke des Gebiets: Beim Betreten entstehen sie in kleinen Schritten, fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
-  const slots = new Map<string, number>(); let gear: SolidBatch | null = null, /** noch nicht ganz auf der Grafikkarte */ coming: SolidBatch | null = null, place = '', todo: { id: string; look: ItemLook }[] = [], done: THREE.BufferGeometry[] = [];
-  const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; work = null; };
+  // Bodenstücke des Gebiets: Beim Betreten baut sie ein Helfer (ohne ihn: hier in kleinen Schritten), fertig gehen sie Feld für Feld auf die Grafikkarte. Bis dahin und für Fremdes vertritt das Modell der Art.
+  const slots = new Map<string, number>(); let gear: SolidBatch | null = null, /** noch nicht ganz auf der Grafikkarte */ coming: SolidBatch | null = null, place = '', todo: Piece[] = [], done: THREE.BufferGeometry[] = [];
+  const clearGear = () => { gear?.dispose(); coming?.dispose(); gear = coming = null; slots.clear(); for (const g of done) g.dispose(); done = []; todo = []; work = null; helper.stop(); };
+  /** baut die Stücke nebenan */ const helper = new GearHelper();
   /** fragt alle Dateien zugleich an, nicht eine nach der anderen */ const ready = () => !todo.flatMap((e) => filesOf(e.id)).filter((name) => !importedSettled(name)).length;
   /** Form und Detailstufen eines Stücks sind zwei Schritte: Zusammen dauern sie leicht länger als ein ganzes Bild */ let work: Generator<void, void> | null = null;
-  function* pieces(): Generator<void, void> { while (todo.length) { const e = todo.pop()!, raw = pieceOf(e, done.length + 40); yield; slots.set(e.id, done.push(fine(raw)) - 1); yield; } }
+  function* pieces(): Generator<void, void> { while (todo.length) { const e = todo.pop()!, raw = pieceOf(e, seedOf(done.length)); yield; slots.set(e.id, done.push(fine(raw)) - 1); yield; } }
   function stock(s: GameSession) {
     const region = s.state.spec.regionId, me = s.state.actors.find((a) => a.id === s.localId), cls = me?.setup?.classId; if (!cls) return; const key = `${region}|${cls}`;
-    if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); }
+    if (key !== place) { place = key; clearGear(); todo = localBases(stocked(region), cls).map((b) => ({ id: b.id, look: b.look!() })); if (helper.order(todo.slice().reverse(), ctx.q.tier)) return; }
+    if (helper.busy) return; const built = helper.take(); if (built) { todo = []; for (const p of built) slots.set(p.id, done.push(p.g) - 1); }
     if (!coming && !work && !todo.length && !done.length) return; if (!work && todo.length && !ready()) return; if (!turns.ask('beute')) return;
-    if (coming) { if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; }
+    if (coming) { if (coming.grow(STOCK_MS)) return; if (!coming.lay()) { gear = coming; coming = null; gear.begin(); } return; }
     if (todo.length) work ??= pieces(); if (work) { const t = performance.now(); do if (work.next().done) { work = null; break; } while (performance.now() - t < STOCK_MS); return; }
-    coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high'); done = []; // eigenes Bild: Der Stapel kopiert alle Punkte auf einmal
+    coming = new SolidBatch(ctx, done, GEAR_CAP, ctx.q.tier === 'high', true); done = []; // eigenes Bild: Er legt schon den Platz für alle an, kopiert wird danach stückweise
   }
   const body = (l: Look, x: number, y: number, z: number, ry: number, rx: number, rz: number, s: number, tint: THREE.Color) => { const k = gear && l.base ? slots.get(l.base) : undefined; if (k === undefined) solids.put(LOOT[l.model], x, y, z, ry, rx, rz, s, tint); else gear!.put(k, x, y, z, ry, rx, rz, s * 1.08, tint); };
   const live = new Map<number, Vis>(); let tick = 0;

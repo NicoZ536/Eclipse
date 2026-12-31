@@ -2,7 +2,7 @@
  * Arbeit des Hauptfadens in WebKit (JavaScriptCore) und Chromium (V8): derselbe Ablauf, Bild für Bild mit festem Startwert und fester Schrittweite, am gebauten Spiel. Zeichenaufrufe sind stillgelegt, denn hier zeichnet der Prozessor.
  *
  *   npx vite build --minify false --outDir <bau>        (Namen bleiben lesbar)
- *   node e2e/hauptfaden.mjs <bau> [andererBau …] [--kern webkit|chromium] [--szene hub,wald,lauf,gefecht,boss,film] [--bilder 900] [--warm 600] [--stumm zeichnen|alles] [--dichte 1] [--profil ordner] [--json datei] [--protokoll datei] [--zugriffe]
+ *   node e2e/hauptfaden.mjs <bau> [andererBau …] [--kern webkit|chromium] [--szene hub,wald,lauf,gefecht,boss,film] [--bilder 900] [--warm 600] [--stumm zeichnen|alles] [--dichte 1] [--profil ordner] [--json datei] [--protokoll datei] [--zugriffe] [--anfang sekunden [--echt] [--laeufe 3] [--einzeln]]
  *
  * Mehrere Bauten laufen nebeneinander in eigenen Fenstern und wechseln sich alle 15 Bilder ab; `A B A B` misst jeden doppelt und zeigt damit die Streuung, `A A` einen Stand gegen sich selbst.
  * Teile: sim (Spielkern), figuren, effekte, umgebung, bild (übrige Szene), zeichnen (Three.js samt Aufrufen), anzeige (Oberfläche), ton, rest; danach stil: Stil und Anordnung, durch eine Abfrage erzwungen. Malen und Zusammensetzen fehlen.
@@ -10,17 +10,32 @@
  * WebKit rundet die Uhr auf 1 ms, mit abgeschotteter Seite (COOP/COEP, sendet der Server hier) auf 0,02 ms. `faden` ist die Prozessorzeit des Hauptfadens nach dem Kernel, `nebenan` die der Übersetzer und der Müllabfuhr.
  * `--protokoll`: Meldungen von JavaScriptCore aus den gemessenen Bildern, dazu etwa JSC_reportDFGCompileTimes=1 (welche Funktion wird immer wieder neu übersetzt?) oder JSC_logGC=1 (Müllabfuhr) setzen.
  * `--zugriffe`: statt Zeiten die Schreibzugriffe der Oberfläche je Bild und die Lesezugriffe, die mitten im Bild Stil oder Umbruch erzwingen.
+ * `--anfang 10`: nur die ersten Sekunden nach dem Ankommen, im Takt von 60 Bildern (Übersetzer und Helfer rechnen dazwischen weiter wie am Gerät): Mittel, p95, p99, längste Bilder und deren Teile. Die Bauten laufen nacheinander, `--laeufe` wiederholt es mit frischen Seiten. `--echt`: hub, wald oder lauf mit unveränderter Ankunft und dem Bildtakt des Browsers, gezählt ab dem Aufgehen des Ladebilds; `geladen` ist die Zeit bis dahin.
  * `--profil`: Stichprobenmesser von JavaScriptCore, Auswertung mit e2e/hauptfaden-profil.mjs. Die Zeiten sind dann nicht vergleichbar.
  */
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path';
-import { closeStage, openStage, PAGE as PAGES, processes } from './hauptfaden/buehne.mjs'; import { probe } from './hauptfaden/zugriffe.mjs';
+import { arrive, closeStage, openStage, PAGE as PAGES, processes } from './hauptfaden/buehne.mjs'; import { probe } from './hauptfaden/zugriffe.mjs';
 const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; };
-const CORE = take('kern', 'webkit'), SCENES = take('szene', 'gefecht').split(','), FRAMES = +take('bilder', 900), WARM = +take('warm', 600), MUTE = take('stumm', 'zeichnen'), SCALE = +take('dichte', 1), PROFILE = take('profil', ''), JSON_OUT = take('json', ''), LOG = take('protokoll', ''), ACCESS = args.includes('--zugriffe') && !!args.splice(args.indexOf('--zugriffe'), 1), builds = args.map((p) => resolve(p)); if (!builds.length) builds.push(resolve('dist'));
+const CORE = take('kern', 'webkit'), SCENES = take('szene', 'gefecht').split(','), FRAMES = +take('bilder', 900), WARM = +take('warm', 600), MUTE = take('stumm', 'zeichnen'), SCALE = +take('dichte', 1), PROFILE = take('profil', ''), JSON_OUT = take('json', ''), LOG = take('protokoll', ''), START = +take('anfang', 0), RUNS = +take('laeufe', 1), REAL = args.includes('--echt') && !!args.splice(args.indexOf('--echt'), 1), EACH = args.includes('--einzeln') && !!args.splice(args.indexOf('--einzeln'), 1), ACCESS = args.includes('--zugriffe') && !!args.splice(args.indexOf('--zugriffe'), 1), builds = args.map((p) => resolve(p)); if (!builds.length) builds.push(resolve('dist'));
 const BLOCK = 15, sum = (l) => l.reduce((a, b) => a + b, 0), q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; }, f = (v, n = 2) => (v ?? 0).toFixed(n);
 
 /** Prozessorzeit (ms) der Fäden: der Hauptfaden des Seitenprozesses und alles daneben */
 const threads = (pid) => { const o = { faden: 0, nebenan: 0 }; try { for (const t of readdirSync(`/proc/${pid}/task`)) { const v = +readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0] / 1e6, name = readFileSync(`/proc/${pid}/task/${t}/comm`, 'utf8'); if (+t === pid) o.faden += v; else if (/JIT|Heap|Compiler|ThreadPool|GC/i.test(name)) o.nebenan += v; } } catch { /* beendet */ } return o; };
 const all = {}, PAGE = PAGES[CORE];
+/** Die ersten Sekunden: je Lauf eine frische Seite, ein Bau nach dem anderen */
+async function beginning(scene) {
+  const rows = builds.map(() => []); for (let run = 0; run < RUNS; run++) for (const k of run % 2 ? [...builds.keys()].reverse() : builds.keys()) {
+    const o1 = { core: CORE, profile: PROFILE, mute: MUTE, scale: SCALE }, b = REAL ? await arrive(builds[k], scene, START, o1) : await openStage(builds[k], scene, 0, { core: CORE, profile: PROFILE, mute: MUTE, scale: SCALE }); if (!REAL) await b.run(PROFILE ? '__haupt.parts(); __enableSamplingProfiler()' : '__haupt.parts()');
+    const r = REAL ? b.result : await b.run('return __haupt.run(args[0], true)', START * 60), t = r.ms.map((v, i) => v + r.stil[i]), parts = {}; for (const e of r.each) for (const p in e) if (typeof e[p] === 'number') parts[p] = (parts[p] ?? 0) + e[p] / t.length;
+    const o = { mittel: sum(t) / t.length, p95: q(t, 0.95), p99: q(t, 0.99), max: q(t, 1), ueber8: t.filter((v) => v > 8).length, ueber16: t.filter((v) => v > 16).length, ...(REAL ? { geladen: r.loaded, bilder: t.length } : {}) }; rows[k].push(o);
+    console.log(`${builds[k].split('/').pop().padEnd(8)} ${scene} ${CORE}: Mittel ${f(o.mittel)} p95 ${f(o.p95)} p99 ${f(o.p99)} max ${f(o.max)} | über 8 ms: ${o.ueber8}, über 16: ${o.ueber16}${REAL ? ` | geladen ${f(o.geladen, 0)} bilder ${o.bilder}${r.err.length ? ' FEHLER ' + r.err : ''}` : ''} | ${Object.entries(parts).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v)}`).join('  ')}  stil ${f(sum(r.stil) / t.length)}`);
+    if (EACH) for (const i of [...t.keys()].sort((x, y) => t[y] - t[x]).slice(0, 14)) console.log(`    Bild ${String(i).padStart(3)}: ${f(t[i], 1)} ms  ${Object.entries(r.each[i]).filter(([, v]) => typeof v === 'number' && v > 0.7).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v, 1)}`).join('  ')}  stil ${f(r.stil[i], 1)}`);
+    if (EACH) console.log('    je Sekunde: ' + Array.from({ length: START }, (_, s) => f(sum(t.slice(s * 60, s * 60 + 60)) / 60, 1)).join(' '));
+    if (PROFILE) { mkdirSync(PROFILE, { recursive: true }); const old = new Set(readdirSync(PROFILE)); await b.run('__dumpAndClearSamplingProfilerSamples()'); const n = readdirSync(PROFILE).find((x) => !old.has(x)); if (n) renameSync(join(PROFILE, n), join(PROFILE, `anfang-${scene}-${k}.json`)); } await b.end(); b.server.close();
+  }
+  if (RUNS > 1) for (const [k, l] of rows.entries()) console.log(`== ${builds[k].split('/').pop()} ${scene}, Mitte (Spanne) aus ${RUNS}: ${Object.keys(l[0]).map((n) => { const v = l.map((o) => o[n]).sort((x, y) => x - y); return `${n} ${f(q(v, 0.5), 1)} (${f(v[0], 1)}–${f(v.at(-1), 1)})`; }).join('  ')}`); all[scene] = rows;
+}
+if (START) { for (const scene of SCENES) await beginning(scene); if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(all, null, 1)); await closeStage(); process.exit(0); }
 for (const scene of SCENES) {
   const pages = await Promise.all(builds.map((root, k) => openStage(root, scene, k, { core: CORE, profile: PROFILE, mute: MUTE, scale: SCALE })));
   try {
