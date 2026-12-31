@@ -1,7 +1,5 @@
 # Optimierung, Runde 5, P12: Rechenarbeit je Bildpunkt
 
-@OFFEN@ Umsetzung steht, Abschlussprüfung läuft.
-
 Ausgangsstand für alle Vergleiche: `7a0481a` (Fassung 91). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählte Arbeit, keine Zeiten.
 
 ## 1. Kurzfassung
@@ -90,7 +88,7 @@ Die Texturzugriffe sind unverändert (Boden 13 bis 18, Schlussbild 13 je Punkt).
 - **Chromium, 1920 x 1080, Hoch:** zehn Bilder, 0,002 bis 0,48 %, neun Punkte über 8, der größte 29.
 - **Ansehen:** Die Stellen mit den größten Abweichungen habe ich zwölf- bis 24-fach vergrößert nebeneinander angesehen. Es sind einzelne Punkte auf Kanten, an denen eine Schwelle durch Rundung kippt. Keine Kacheln, keine verschobenen Linien.
 - **Bewegung:** Der Lauf vergleicht das Bild nach 150 bewegten Bildern. Alle Muster hängen an denselben Größen wie zuvor, es gibt also nichts Neues, das flimmern könnte. Eine Bildfolge habe ich nicht verglichen.
-- **WebKit** (`e2e/webkit-szenen.mjs`, 852 x 355, einfache Dichte): @WEBKIT@
+- **WebKit** (`e2e/webkit-szenen.mjs`, 852 x 355, einfache Dichte): 14 Bilder: alle elf Gebiete, Zuflucht, Nacht, Boss Wald. 0,002 bis 0,40 % der Punkte weichen ab, meist um 1 von 255. Ein einziger liegt über 8 (9 von 255). Kein Hinweis des Übersetzers, keine Fehlermeldung. Gefecht, Lauf und Film liefen dort nicht.
 
 **Ein eigener Fehler, nur in WebKit zu sehen und behoben:** In einer Zwischenfassung lasen zwei verschiedene Zweige die Bodentextur. An den Grenzen der Bodenarten hatten benachbarte Punkte dann keine gültige Verkleinerungsstufe, und einzelne standen falsch (Heiligtum: 856 Punkte über 8). Chromium zeigte davon nichts. Jetzt lesen alle Punkte die erste Bodenart gemeinsam, ein Test hält das fest. **Shaderänderungen deshalb immer auch in WebKit vergleichen.**
 
@@ -126,7 +124,17 @@ Nur, was in den Quellen steht:
 3. Ob es dauerhaft kühl bleibt: 15 bis 20 Minuten spielen.
 
 ## 9. Prüfstand
-@PRUEF@
+**P12 allein** (Shader-Stand `0207cf1`):
+- Volle Testreihe: 617 Dateien und 14 343 Tests bestanden, 1 Datei und 8 Tests übersprungen (schon vorher so angelegt). Kein bestehender Test und keine Grenze wurde geändert.
+- Neu: `tests/render.rechenarbeit.test.ts`. Er liest die Schranken aus den Shadertexten und prüft, dass jenseits von ihnen wirklich nichts zu zeichnen wäre.
+- Titel weiter unter 1500 kB (`tests/laden.test.ts`). Typprüfung und Bau ohne Fehler.
+- `e2e/zustaende.mjs`: nach dem Ladebild 0 neue Zustände für Wald, neues Spiel mit Anfangsfilm, Wald nach Kontextverlust, Nebelmeer und Wüste. Vorrat höchstens 95 von 96, wie zuvor.
+
+**Zusammen mit P13** (Fassung 92 eingemischt):
+- Typprüfung, Bau und 169 Tests zu Laden, Shadern, Effekten und Vorwärmen bestanden. Die volle Reihe lief auf diesem Stand hier nicht noch einmal.
+- `zustaende.mjs` im Wald: 0 neue Zustände, Vorrat 95.
+- Bildvergleich gegen Fassung 91: Wald und Zuflucht genau wie mit P12 allein. In Gefecht und Boss Wald weichen 3,6 und 3,7 % ab, fast alle um höchstens 8 von 255, 20 und 6 Punkte mehr. Das kommt mit den Effektflächen aus P13 dazu; P12 allein lag dort bei 0,04 %.
+- Der WebKit-Vergleich und die Zahlen in Abschnitt 4 stammen vom Stand davor.
 
 ## 10. Quellen
 1. Apple: [Advanced Metal Shader Optimization, WWDC16](https://developer.apple.com/videos/play/wwdc2016/606/)
