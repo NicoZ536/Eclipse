@@ -63,3 +63,7 @@
 .shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* ---- Gepäck, Filter: Sie füllen die Spalte und rollen; vorher lag die letzte Zeile unerreichbar unter der Kante */
 .shallow.land .hv .bag-filter.open{flex:1 1 0;min-height:0;gap:.25rem;padding:.2rem .7rem 1rem 0;overflow-y:auto}.shallow.land .bag-filter>*{flex:none}.shallow.land .bag-filter.open~.bag-scroll{display:none}
+/* Archiv und Heiligtum: kleiner Kopf, Kosten und Knopf in einer Zeile; vorher war von der Wirkung nichts zu sehen */
+.dense.land .st-title{gap:.5rem}.dense.land .st-title>.rune.big{width:38px;height:38px}.dense.land .st-title>.rune.big .icon{width:24px;height:24px}.dense.land .st-title h3{font-size:.95rem}.dense.land .st-title p{font-size:max(12px,.76rem);line-height:1.12}.dense.land .station .st-sheet{gap:.15rem}
+.dense.land :is(.st-sanctuary,.st-archive) .st-sheet .bl-act{flex-wrap:nowrap;gap:.4rem;padding-top:.25rem}.dense.land :is(.st-sanctuary,.st-archive) .bl-cost span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dense.land .station .bl-why{font-size:max(12px,.78rem);line-height:1.12}.dense.land .lib-show{width:64px;height:64px}
+.dense.land .st-sanctuary .st-title>:first-child{width:38px;height:38px}
