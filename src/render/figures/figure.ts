@@ -15,6 +15,7 @@ import { PLAIN, clothOf, type ClothRule } from '../../sim/rules';
 import { createFigureMaterial, type FigureKit, type FigureMaterial } from './core/material';
 import { wearTint } from './core/dye';
 import { tintColor } from './core/sculpt';
+import { getUp, layDown, skinOf } from './anim/lie';
 import { BoneState, applyRoot, clearFloor, groundWeapon, layHands, layHanging, settleHips, solveBiped, tuckFeet, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
 import { ChainSim, bipedCaps } from './anim/chains';
@@ -51,6 +52,8 @@ const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSi
 const camDir = new THREE.Vector3(0, 0.82, 0.57), sling = new THREE.Vector3(), slope = new THREE.Vector3(), slingQ = new THREE.Quaternion(), slungP = new THREE.Vector3(), slungQ = new THREE.Quaternion(), FWD = new THREE.Vector3(0, 0, 1), BACK = new THREE.Vector3(0, 0.12, -1).normalize();
 const TAU = Math.PI * 2;
 /** Ab dieser Länge hinter der Hand (m) hebt ein Stab den Umhang */ const LONG_TAIL = 0.3;
+/** Panzer, Haken und Anker geben nicht nach wie Glieder: Diese vier behalten die Haltung ihrer Todesbewegung */
+const RIGID = new Set(['shell_crab', 'sol_hook', 'anchor_hauler', 'ember_fiend']);
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 /** Das Netz wählt die Größe im Bild (core/stages.ts), vor dem ersten Bild diese Entfernung zum eigenen Helden (Meter); im Gedränge genügt ab der so vielten Figur ein gröberes. 1 m Spielraum gegen Hin und Her. */
@@ -131,8 +134,10 @@ export class RiggedFigure implements Figure {
     for (const i of this.stiff) S.follow(i); // Zusatzknochen starr; Ketten setzen ihre Knochen danach selbst
     if (this.feet && !this.quad) this.shoulder(S, dt);
     if (m.extra) { const c = this.context(a, dt, s), ry = this.root.rotation.y, cs = cos(ry), sn = sin(ry); c.view.set(camDir.x * cs - camDir.z * sn, camDir.y, camDir.x * sn + camDir.z * cs); m.extra(c); }
-    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.tune = this.cloth ?? clothOf(m.key) ?? PLAIN; this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
+    applyRoot(S, this.P, this.LL, S.n); if (this.quad) layLegs(S, this.P, m.quad!); else { clearFloor(S, this.P, this.LL / 0.89); this.lie(a, dt); } if (this.opts.reach) groundWeapon(S, this.opts.reach, this.opts.bulk?.tail, a.dead || a.downed || this.opts.bulk?.folk ? this.opts.bulk?.wide : 0, !this.quad && !!this.opts.bulk, !!this.opts.bulk?.folk); if (!this.quad && this.opts.bulk) layHands(S, m.rig.body, this.opts.bulk, this.LL / 0.89, a.dead || a.downed || !this.clip?.phased, a.dead); if (this.hung.length) layHanging(S, this.hung); this.root.updateWorldMatrix(true, false); this.chains.tune = this.cloth ?? clothOf(m.key) ?? PLAIN; this.chains.view(sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x)); this.chains.step(this.root.matrixWorld, dt, this.root.scale.x); for (const i of this.onChain) { const k = S.s[i]!; S.follow(i); S.s[i] = k; } S.toMatrices(this.skel.boneMatrices as Float32Array); this.skel.touch();
   }
+  /** Wer tot am Boden liegt, liegt auf. Steht er wieder auf, lässt es nach. */ private lying = 0;
+  private lie(a: Actor, dt: number) { if (a.dead && !this.lying) getUp(this.S); this.lying = a.dead ? 1 : Math.max(0, this.lying - dt / 0.3); if (!this.lying || RIGID.has(this.model.key)) return; const tilt = Math.max(Math.abs(this.P[C.root + 1]!), Math.abs(this.P[C.root + 2]!)); layDown(this.S, skinOf(this.model), this.opts.bulk, this.lying * smoothstep((tilt - 0.8) / 0.6), this.LL / 0.89); }
   /** 0..1: weiches Erscheinen und Verschwinden, gesetzt von der Bühne */ presence = 1; /** wurde seit dem letzten Zurücksetzen gezeichnet */ shown = true;
   /** Nach einer Pause außerhalb des Bildes: Der Weg seither war kein Schritt. */ rest() { this.last.x = NaN; this.acc = 0; }
   /** Zusatzknochen ohne eigene Kette, dazu jene, an denen ein solcher hängt */ private stiff: number[]; /** Zusatzknochen an einer Kette: Sie folgen erst, wenn die Kette liegt */ private onChain: number[];
