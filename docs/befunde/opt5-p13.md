@@ -1,7 +1,5 @@
 # Optimierung, Runde 5, P13: Bodenzonen und Effekte im Kampf
 
-@OFFEN@ Umsetzung und Bildabnahme fertig, volle Testreihe läuft.
-
 Ausgangsstand für alle Vergleiche: `7a0481a` (Fassung 91). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählte Arbeit, keine Grafikzeit.
 
 ## 1. Kurzfassung
@@ -130,7 +128,8 @@ iPhone quer, Mittel, ein Augenblick je Szene. Befehle je Bildpunkt des ganzen Bi
 ## 5. Zustände, Prozessor, Titel
 - `e2e/zustaende.mjs`: nach dem Ladebild 0 neue Zustände, Vorrat 95 von 96 wie zuvor, 74 Angriffe gezeigt.
 - Effekte auf dem Hauptfaden: Safari-Kern 0,39 und 0,43 ms vorher, 0,42 und 0,41 ms jetzt (`hauptfaden.mjs`, je zwei Läufe); Chromium 0,17 → 0,16 ms (`gefecht.mjs`). Beides ist Streuung.
-- @MUELL@
+- Müll der Effekte je Bild: 2,2 KB vorher, 1,5 KB jetzt (`muell.mjs`, je ein Lauf von 8 s). Der Kampf verläuft dort jedes Mal anders, der Unterschied ist kein Gewinn; der Programmablauf ist derselbe.
+- Prüfungen auf dem Endstand mit eingemischtem gemeinsamem Zweig (`977f22e`): Typprüfung und Bau sauber, volle Testreihe 14 340 bestanden, 8 übersprungen (schon vorher so angelegt). Bildvergleiche und Zählungen liefen kurz vor dem Einmischen; es brachte keine Änderung am Spiel.
 - Der Titel wächst nicht, die Effekte werden nachgeladen. Die Grenzen in `tests/laden.test.ts` sind unverändert.
 - Neuer Test `tests/render.zonennetz.test.ts`: Das engere Netz reicht über jede Zeichnung hinaus und schneidet innen nur Leeres weg.
 
