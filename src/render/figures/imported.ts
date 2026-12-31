@@ -41,6 +41,7 @@ function dyed(data: ImportedModel['data'], dye: Record<string, string> | undefin
 
 /** Das volle Netz einer Figur noch einmal, Feld für Feld wie in `buildImported` */
 function* solidSteps(file: ImportedModel, build: () => FigureModel): Steps<BufferGeometry> {
+  if (file.open) yield* file.open(); // am Stück kostete das Auspacken mitten im Spiel ein halbes Bild
   const { data, make } = file, m = withoutBody(broughtBy(data), data, build), gear = m.geometry; yield;
   if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
   const body = yield* make.figureNear(dyed(data, m.dye), m.rig); yield; yield* bakeSteps(gear);
