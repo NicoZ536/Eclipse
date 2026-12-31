@@ -46,3 +46,10 @@
 /* ---- Kurzinfo zu Gegenständen: drei Spalten über die ganze sichere Breite, sie lässt sich nicht rollen */
 .shallow.land .tip.tight .item-tip{columns:3;column-gap:1rem;width:calc(100vw - var(--sl) - var(--sr) - 3rem)}.shallow.land .tip.tight:has(.item-tip){padding:.35rem .6rem;font-size:12px}
 .shallow.land .tip.tight .item-tip :is(.item-lines.base,li){break-inside:avoid}
+/* ---- Segenswahl: Zeichen links neben Name und Art, so steht jede Beschreibung ganz da */
+.shallow.land .dlg-gifts header{display:flex;justify-content:center;align-items:baseline;gap:.8rem}.shallow.land .dlg-gifts h2{font-size:1.2rem}
+.shallow.land .gift{border-width:13px!important;border-image-width:13px!important;grid-template-columns:auto minmax(0,1fr);justify-items:start;column-gap:.4rem;row-gap:.05rem;text-align:left}.shallow.land .gift::before{inset:-6px}
+.shallow.land .gift-art{grid-area:1/1/3/2;align-self:center;width:44px;height:44px}.shallow.land .gift>b{grid-area:1/2;align-self:end;font-size:1rem}.shallow.land .gift-marks{grid-area:2/2;justify-content:flex-start}.shallow.land .gift-desc{grid-area:3/1/5/3;margin-top:.25rem;font-size:max(12px,.96rem);line-height:1.22}
+.dense.land .gift-art{width:34px;height:34px}.dense.land .gift>b{font-size:.86rem}.dense.land .gift-marks{font-size:12px}.dense.land .gift-desc{font-size:max(12px,.8rem);line-height:1.18}.dense.land .dlg-gifts header p{display:none}
+/* ---- Antwort kommt nicht an: Der Hinweis steht neben seinem Knopf, sonst bliebe vom Text darüber nichts übrig */
+.shallow.land .dlg-fate .talk-lost{flex-wrap:nowrap;gap:.5rem;font-size:max(12px,.86rem);line-height:1.12}.shallow.land .dlg-fate .talk-lost .btn{flex:none;padding-inline:.8rem}.shallow.land .dlg-fate footer{gap:.25rem}
