@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 91, date: '2026-12-31', lines: [
+    'Die Grafik schreibt je Bild ein Drittel weniger Daten und stockt seltener bei neuen Gegnern.',
+    'Kommt ihr in ein Gebiet zurück, liegen seine Gebäude und Requisiten schon auf dem Gerät bereit.',
+    'Safari mit Adressleiste: Segen, Gepäck, Schmiede und Pause sind jetzt ganz lesbar.',
+    'Auch mit großer Schrift passen Werte, Händler, Heiligtum und Gespräche auf flache Bildschirme.',
+    'Verlorene Seelen sind beim Zuschlagen am Rücken nicht mehr offen.',
+  ] },
   { nr: 90, date: '2026-12-31', lines: [
     'iPhone: Bewegungen laufen gleichmäßiger, nach schweren Kämpfen wird das Bild schneller scharf.',
     'Safari mit Adressleiste: Gepäck, Händler, Schmiede und Portal passen ganz auf den Bildschirm.',
@@ -48,13 +55,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
   { nr: 84, date: '2026-12-30', lines: [
     'Große Gegner haben oben mehr Platz im Bild, ihr Kopf steht nicht mehr hinter der Leiste.',
     'Im Hintergrund ist vieles für kommende Inhalte vorbereitet.',
-  ] },
-  { nr: 83, date: '2026-12-30', lines: [
-    'Beim Laden steht das Spiel nicht mehr still, und die Zuflucht ist beim ersten Start früher da.',
-    'Der Pferdeschwanz der Magierin schwingt frei und steckt nicht mehr im Umhang.',
-    'Viele Bewohner haben sauberere Gesichter: keine Flecken, keine Splitter, ruhigere Augenlider.',
-    'Hände liegen fester an Stäben und Geräten, Röcke stoßen seltener durch die Beine.',
-    'Schaut ein Kater weg, wendet er sich beim Streicheln zu euch um.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

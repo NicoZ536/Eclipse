@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 83, date: '2026-12-30', lines: [
+    'Beim Laden steht das Spiel nicht mehr still, und die Zuflucht ist beim ersten Start früher da.',
+    'Der Pferdeschwanz der Magierin schwingt frei und steckt nicht mehr im Umhang.',
+    'Viele Bewohner haben sauberere Gesichter: keine Flecken, keine Splitter, ruhigere Augenlider.',
+    'Hände liegen fester an Stäben und Geräten, Röcke stoßen seltener durch die Beine.',
+    'Schaut ein Kater weg, wendet er sich beim Streicheln zu euch um.',
+  ] },
   { nr: 82, date: '2026-12-30', lines: [
     'Das Spiel zeichnet viel sparsamer: weniger Ruckeln, weniger Wärme, dasselbe Bild.',
     'Auf dem Telefon bleibt der Bildtakt gleichmäßig und richtet sich nach eurem Gerät.',
