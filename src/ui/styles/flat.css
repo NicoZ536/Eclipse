@@ -53,3 +53,5 @@
 .dense.land .gift-art{width:34px;height:34px}.dense.land .gift>b{font-size:.86rem}.dense.land .gift-marks{font-size:12px}.dense.land .gift-desc{font-size:max(12px,.8rem);line-height:1.18}.dense.land .dlg-gifts header p{display:none}
 /* ---- Antwort kommt nicht an: Der Hinweis steht neben seinem Knopf, sonst bliebe vom Text darüber nichts übrig */
 .shallow.land .dlg-fate .talk-lost{flex-wrap:nowrap;gap:.5rem;font-size:max(12px,.86rem);line-height:1.12}.shallow.land .dlg-fate .talk-lost .btn{flex:none;padding-inline:.8rem}.shallow.land .dlg-fate footer{gap:.25rem}
+/* ---- Zustände stehen neben dem Wappen statt darunter: Ihre Zähler lagen auf der Levelzahl, und die Gruppe braucht die Höhe */
+.shallow.land .v-extra{grid-column:2/-1;margin:-.15rem 0 0 .1rem}

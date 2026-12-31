@@ -25,6 +25,10 @@ describe('Dauer', () => {
 describe('Platz der Ansagen', () => {
   const safe = { l: 59, r: 59, t: 0, b: 21 }, box = (x0: number, y0: number, x1: number, y1: number): Rect => ({ x0, y0, x1, y1 });
   it('steht zwischen Gruppe und Tasten, ohne sie zu berühren', () => { const s = slotFor({ w: 852, h: 393, safe, discs: [{ x: 560, y: 70, r: 24 }], rects: [box(60, 50, 200, 140), box(540, 0, 790, 90), box(210, 0, 530, 40)] }, 46, 84); expect(s.x - s.w / 2).toBeGreaterThanOrEqual(200); expect(s.x + s.w / 2).toBeLessThanOrEqual(536); expect(s.y).toBe(46); });
+  it('weicht Funden nicht auf die Laufzeitanzeige aus', () => {
+    const fixed = [box(59, 0, 235, 140), box(540, 0, 790, 80)], find = { ...box(240, 70, 386, 170), find: true }, s = slotFor({ w: 852, h: 283, safe, discs: [], rects: [...fixed, find] }, 48, 84);
+    expect(s).toEqual(slotFor({ w: 852, h: 283, safe, discs: [], rects: fixed }, 48, 84)); expect(s.x + s.w / 2).toBeLessThan(540); expect(s.x - s.w / 2).toBeGreaterThan(235);
+  });
   it('rückt unter die Nachbarn, wenn es dort zu schmal ist', () => { const s = slotFor({ w: 820, h: 1180, safe: { l: 0, r: 0, t: 0, b: 0 }, discs: [], rects: [box(10, 10, 300, 230), box(560, 10, 810, 340)] }, 140, 100, 400); expect(s.y).toBeGreaterThanOrEqual(230); expect(s.w).toBeGreaterThanOrEqual(400); });
 });
 describe('Feste Plätze', () => {

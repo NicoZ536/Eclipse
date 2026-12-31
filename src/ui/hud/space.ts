@@ -5,7 +5,7 @@
 import { viewH } from '../../input/viewport';
 
 /** `text`: verdrängt nur Schrift, keine Randpfeile (Titel in der Bildmitte) */
-export interface Rect { x0: number; y0: number; x1: number; y1: number; text?: boolean; /** Zeile einer Nachricht */ chat?: boolean }
+export interface Rect { x0: number; y0: number; x1: number; y1: number; text?: boolean; /** Zeile einer Nachricht */ chat?: boolean; /** Zeile eines Fundes */ find?: boolean }
 export interface Disc { x: number; y: number; r: number }
 /** Verschobene Lage eines Feldes: Mitte unten */
 export interface Spot { x: number; y: number }
@@ -133,7 +133,7 @@ export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
   s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; s.talk = null; const k = lookup(root); if (!k) return;
   const q = k.probe?.getBoundingClientRect(); if (q) { s.safe.l = Math.max(0, q.left); s.safe.t = Math.max(0, q.top); s.safe.r = Math.max(0, s.w - q.right); s.safe.b = Math.max(0, s.h - q.bottom); }
-  const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text, chat: el.classList.contains('soc-heard') }); };
+  const add = (el: Element, text: boolean) => { const r = el.getBoundingClientRect(); if (r.width > 1 && r.height > 1 && !(without && el.matches(without))) s.rects.push({ x0: r.left - 2, y0: r.top - 2, x1: r.right + 2, y1: r.bottom + 2, text, chat: el.classList.contains('soc-heard'), find: el.classList.contains('fd') }); };
   const all = (list: Part[]) => { for (const p of list) { if (p.gate && !p.gate.classList.contains('on')) continue; if (p.list) { for (const e of p.el.children) if (!e.matches('.zone.out')) add(e, e.matches(TEXTS)); } else { const n = s.rects.length; add(p.el, p.text); if (s.rects.length > n && p.el.classList.contains('soc-key')) s.talk = s.rects[n]!; } } };
   if (k.first) all(k.pills); all(k.parts); if (!k.first) all(k.pills); if (k.toasts) for (const t of k.toasts.children) if (!t.matches('.out')) add(t, true);
   if (k.sign) add(k.sign, false);
@@ -155,6 +155,8 @@ export function slotFor(s: Pick<Space, 'rects' | 'discs' | 'w' | 'h' | 'safe'>, 
   const L = s.safe.l + 8, R = s.w - s.safe.r - 8, walls = [...s.rects.filter((q) => !q.text), ...s.discs.map((d) => ({ x0: d.x - d.r, x1: d.x + d.r, y0: d.y - d.r, y1: d.y + d.r }))];
   const at = (y: number): Slot => { let l = L, r = R; for (const q of walls) if (q.y1 > y && q.y0 < y + h) { if (q.x0 + q.x1 < s.w) l = Math.max(l, q.x1 + 8); else r = Math.min(r, q.x0 - 8); } return { x: Math.round((l + r) / 2), y: Math.round(y), w: Math.round(r - l) }; };
   let best = at(top); if (best.w < least) for (const y of walls.map((q) => q.y1 + 6).filter((y) => y > top && y < s.h / 3).sort((a, b) => a - b)) { const q = at(y); if (q.w > best.w) best = q; if (best.w >= least) break; }
+  // Nehmen nur die Funde den Platz (zu viert stehen sie flach neben der Gruppe), reicht die Ansage über sie hinweg, aber nie auf feste Teile
+  if (best.w < 160 && s.rects.some((q) => q.find)) return slotFor({ discs: s.discs, w: s.w, h: s.h, safe: s.safe, rects: s.rects.filter((q) => !q.find) }, top, h, least);
   return best.w < 160 ? { x: Math.round((L + R) / 2), y: best.y, w: Math.round(R - L) } : best;
 }
 
