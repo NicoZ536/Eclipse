@@ -1,11 +1,11 @@
 /**
  * Anleitung zum Einrichten als App, im echten Browser mit fremden Kennungen: Fenster beim Öffnen, Kästchen, Reihenfolge mit den Patchnotes, Einstellungsseite, Installationsdialog.
- * node e2e/installieren.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner] [--nur name]
+ * node e2e/installieren.mjs [--fertig: vorhandenen Bau benutzen] [--shots ordner] [--nur name,name|geraete|ablauf]   (in WebKit gut 4 Minuten, darum teilbar)
  */
 import assert from 'node:assert/strict';
 import { chromium as playwright } from '@playwright/test'; const chromium = process.env.KERN === 'webkit' ? (await import('./webkit-seite.mjs')).webkitKern : playwright; // bewusst nicht ./browser.mjs: Hier soll das Fenster aufgehen
 import { build, preview } from 'vite';
-const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = opt('--shots'), only = opt('--nur');
+const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null), shots = opt('--shots'), only = opt('--nur')?.split(',') ?? null, looks = (name) => !only || only.includes(name) || only.includes('geraete');
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ', WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/', DROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 const wide = { viewport: { width: 852, height: 393 }, screen: { width: 852, height: 393 }, hasTouch: true, isMobile: true, inset: [0, 59, 21, 59] }, small = { ...wide, viewport: { width: 852, height: 343 }, inset: [0, 59, 0, 59] }, pc = { viewport: { width: 1280, height: 720 } };
 const SAFARI = IOS + 'Version/26.1 Mobile/15E148 Safari/604.1';
@@ -32,8 +32,8 @@ const LOOK = [
   ['ipad', MAC + '605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', { viewport: { width: 1180, height: 820 }, screen: { width: 1180, height: 820 }, hasTouch: true, isMobile: true }, true],
 ];
 try {
-  const jobs = LOOK.filter(([name]) => !only || only === name).map(([name, ua, size, own]) => async () => { const p = await device(ua, size); if (own) { await hero(p); await start(p); } await rises(p); await shot(p, name); await fits(p, name); if (shots) console.log('  ', name, '·', (await p.locator('.inst-window').innerText()).replace(/\s+/g, ' ').slice(0, 140)); await p.context().close(); });
-  if (!only) jobs.unshift(async () => {
+  const jobs = LOOK.filter(([name]) => looks(name)).map(([name, ua, size, own]) => async () => { const p = await device(ua, size); if (own) { await hero(p); await start(p); } await rises(p); await shot(p, name); await fits(p, name); if (shots) console.log('  ', name, '·', (await p.locator('.inst-window').innerText()).replace(/\s+/g, ' ').slice(0, 140)); await p.context().close(); });
+  if (!only || only.includes('ablauf')) jobs.unshift(async () => {
     // ---- jedes Mal, außer angekreuzt
     const p = await device(WIN, pc); await rises(p); assert.equal(await p.evaluate(() => window.__app.profile.characters.length), 0); ok('Neuer Spieler: erscheint auf dem ruhigen Titel'); await p.waitForFunction(() => document.activeElement?.dataset.fk === 'install-ok'); await p.keyboard.press('Escape'); await popup(p).waitFor({ state: 'detached' }); ok('Fokus auf „Alles klar“, Esc schließt');
     await p.evaluate(() => { window.__app.go('create'); window.__app.go('title'); }); await stays(p); ok('Innerhalb eines Öffnens nur einmal'); await start(p); await rises(p); ok('Beim nächsten Öffnen wieder da');
@@ -50,6 +50,11 @@ try {
     // ---- als App gestartet, gesperrter Speicher
     const a = await device(SAFARI, wide, () => Object.defineProperty(navigator, 'standalone', { get: () => true })); await stays(a); await hero(a); await start(a); await stays(a); await a.evaluate(() => window.__app.emit('panel', 'settings')); await a.locator('[data-fk=page-install]').tap(); await a.locator('.inst-ready').waitFor(); await shot(a, 'einstellungen-eingerichtet'); ok('Vom Home-Bildschirm: kein Fenster, Einstellungen sagen, dass alles eingerichtet ist'); await a.context().close();
     const z = await device(WIN, pc, () => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { get() { throw new DOMException('gesperrt', 'SecurityError'); } }); }); await rises(z); await z.locator('.acc-check').click(); await z.locator('[data-fk=install-ok]').click(); await popup(z).waitFor({ state: 'detached' }); ok('Gesperrter Speicher: Fenster geht auf und zu, nichts bricht'); await z.context().close();
+  }, async () => {
+    // ---- Safari kennt keinen Dialog: Dort führt nur die Anleitung zum Home-Bildschirm und am Mac ins Dock. Nach jedem Schritt steht etwas zu tun da, und kein Knopf verspricht mehr.
+    const steps = (p) => p.locator('.inst-window .inst li').allInnerTexts().then((l) => l.map((t) => t.replace(/\s+/g, ' ').trim())), own = async (p, name, want) => { await rises(p); const l = await steps(p); assert.equal(l.length, want.length, l.join(' | ')); want.forEach((w, i) => assert.match(l[i], w)); assert.equal(await p.locator('[data-fk=install-now]').count(), 0); await shot(p, name); await fits(p, name); };
+    const p = await device(SAFARI, wide); if (process.env.KERN === 'webkit') assert.equal(await p.evaluate(() => 'onbeforeinstallprompt' in window), false); await own(p, 'safari-iphone', [/drei Punkte.*„Teilen“/, /„Zum Home-Bildschirm“/, /„Als Web-App öffnen“.*„Hinzufügen“/]); await p.locator('.acc-check').tap(); await p.locator('[data-fk=install-ok]').tap(); await popup(p).waitFor({ state: 'detached' }); await start(p); await stays(p); await p.context().close();
+    const m = await device(MAC + '605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', pc); await own(m, 'safari-mac', [/„Ablage“/, /„Zum Dock hinzufügen“/, /„Hinzufügen“/]); await m.context().close(); ok('Safari: Anleitung zum Home-Bildschirm und ins Dock, ohne Knopf zum Installieren');
   }, async () => {
     // ---- Dialog des Browsers (nachgestellt)
     const i = await device(DROID, wide, () => addEventListener('DOMContentLoaded', () => { const e = new Event('beforeinstallprompt', { cancelable: true }); e.prompt = async () => { window.asked = (window.asked ?? 0) + 1; }; e.userChoice = Promise.resolve({ outcome: 'accepted' }); dispatchEvent(e); window.held = e.defaultPrevented; })); await rises(i); assert.equal(await i.evaluate(() => window.held), true); await shot(i, 'android-installieren'); await fits(i, 'android-installieren'); await i.locator('[data-fk=install-now]').tap(); await i.locator('.inst-ready').waitFor(); assert.equal(await i.evaluate(() => window.asked), 1); await shot(i, 'android-fertig'); ok('Installieren öffnet den Dialog, danach steht dort, dass es fertig ist'); await i.context().close();
