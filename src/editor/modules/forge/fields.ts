@@ -35,6 +35,15 @@ export class Form {
       refresh(); return { el: h('span.ed-row.fg-ref', p.el, go, make), refresh };
     } };
   }
+  /** Bewegung einer Fähigkeit: wählen, eine eigene öffnen oder gleich eine neue anlegen */
+  move(items: () => readonly PickItem[]): Field {
+    const path = 'anim', get = () => String(at(this.card(), path) ?? ''), set = this.ro ? undefined : (v: string) => this.write('Bewegung', (c) => setAt(c, path, v), path), run = (id: string, ...a: string[]) => this.desk.ctx.commands.run(id, ...a), fail = (e: unknown) => this.desk.ctx.dialogs.toast(e instanceof Error ? e.message : String(e), 'bad');
+    return { kind: 'custom', ...this.base(path, 'Bewegung', { hint: 'Wie sich die Figur dabei bewegt. „+“ legt eine eigene an und öffnet sie zum Animieren.' }), make: () => {
+      const p = pickInput({ items, get, set, label: 'Bewegung', empty: 'wählen …' }), go = iconButton('right', 'Eigene Bewegung bearbeiten', () => void Promise.resolve(run('animation.edit', get().slice(4))).catch(fail), { cls: 'small' });
+      const make = set ? iconButton('plus', 'Neue Bewegung …', () => void (async () => { const { dialogs } = this.desk.ctx, name = await dialogs.prompt({ title: 'Neue Bewegung', label: 'Name', value: nameOfCard(this.card()) }); if (!name) return; const id = await run('animation.new', this.desk.figureFor(this.id), name); if (typeof id === 'string') set(`own:${id}`); p.refresh(); })().catch(fail), { cls: 'small' }) : null;
+      const refresh = () => { p.refresh(); go.hidden = !get().startsWith('own:'); }; refresh(); return { el: h('span.ed-row.fg-ref', p.el, go, make), refresh };
+    } };
+  }
   /** Zeichen aus dem Spiel oder ein eigenes Bild */
   icon(path = 'icon', o: More = {}): Field { return this.picture(path, 'Zeichen', () => [...ownImages(this.desk), ...this.part.list('icons')], { hint: 'Bild auf Knöpfen und in Listen. Eigene Bilder nimmst du unter „Dateien“ auf.', ...o }); }
   private picture(path: Path, label: string, list: () => readonly PickItem[], o: More): Field {
