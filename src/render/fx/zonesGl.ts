@@ -87,14 +87,14 @@ export function bandGeometry(n: number): THREE.BufferGeometry {
  * Bodenform: iPos = xyz+rot, iShp = Art,a,b,c. vP = Ort in Metern (x quer, y nach vorn). Das Netz umschließt nur die Form samt Rand, nicht das ganze Rechteck:
  * m = Rand nach außen, h = so tief reicht die Zeichnung von der Kante nach innen (1e3 = bis zur Mitte). Beides setzt `edge`; was wegfällt, war leer.
  */
-export const areaVert = (edge: string) => PULL_GLSL + /* glsl */`
+export const areaVert = (edge: string, /** eigene Werte je Fläche: Vereinbarung und Zuweisung */ head = '', body = '') => PULL_GLSL + head + /* glsl */`
 attribute vec4 iPos,iShp,iSt,iEx; varying vec2 vP; flat varying vec4 vShp,vSt,vEx,vPos,vMid; flat varying vec2 vDir;
 void main(){ int k=int(iShp.x+.5); float m=.42,h=1e3,i=position.x,r=iShp.y; bool rim=position.y>.5; ${edge}
  if(k==2){ float q=mod(floor(i*${(4 / AREA_N).toFixed(6)}+.001),4.); vec2 b=vec2(iShp.z,r)*.5; vP=vec2(0.,iShp.w+b.y)+vec2(q==1.||q==2.?1.:-1.,q>1.?1.:-1.)*(rim?b+m:max(b-h,0.)); }
  else if(k==1&&iShp.z<1.55){ // Fächer um die Spitze: Bogen, seitlicher Saum, Rückseite des kleinen Kreises um die Spitze
   float t=i-${(AREA_N / 2).toFixed(1)},g=abs(t),a=iShp.z,M=.4+m; vec2 c=vec2(sin(a),cos(a)),n=vec2(c.y,-c.x),p; if(g<8.5){ float w=a*g*.125; p=vec2(sin(w),cos(w))*(r+m)/cos(a*.0625); } else if(g<9.5) p=c*(r+m)+n*m; else if(g<10.5) p=n*M+c*M*.5; else if(g<11.5) p=vec2(M*(1.-c.x)/c.y,-M); else p=vec2(0.,-M); vP=rim?vec2(t<0.?-p.x:p.x,p.y):vec2(0.); }
  else { float w=i*${((Math.PI * 2) / AREA_N).toFixed(6)}; vP=vec2(0.,k==0?iShp.z:0.)+vec2(sin(w),cos(w))*(rim?(r+m)*${(1 / Math.cos(Math.PI / AREA_N) + 1e-4).toFixed(6)}:max(0.,k==3?iShp.z-m:r-h)); }
- vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; vDir=vec2(sin(iShp.z),cos(iShp.z)); vMid=k==0?vec4(0.,iShp.z,r,r):k==2?vec4(0.,iShp.w+r*.5,length(iShp.yz)*.5,min(r,iShp.z)*.5):vec4(0.,0.,r,k==3?(r-iShp.z)*.5:min(r*.5,r*sin(min(iShp.z,1.57))*.6)); float s=sin(iPos.w),c=cos(iPos.w);
+ vShp=iShp; vSt=iSt; vEx=iEx; vPos=iPos; vDir=vec2(sin(iShp.z),cos(iShp.z)); vMid=k==0?vec4(0.,iShp.z,r,r):k==2?vec4(0.,iShp.w+r*.5,length(iShp.yz)*.5,min(r,iShp.z)*.5):vec4(0.,0.,r,k==3?(r-iShp.z)*.5:min(r*.5,r*sin(min(iShp.z,1.57))*.6)); ${body} float s=sin(iPos.w),c=cos(iPos.w);
  gl_Position=fxPull(vec3(iPos.x+c*vP.x+s*vP.y,iPos.y,iPos.z-s*vP.x+c*vP.y),.32); }
 `;
 /** Abstand zur Trefferform (<0 innen), Füllkoordinate 0..1 von innen/hinten nach außen. Je Form fest und darum schon im Eckpunkt gerechnet: Mitte, Reichweite und halbe Dicke (vMid), Richtung der Fächerkante (vDir). */
@@ -109,6 +109,8 @@ float areaSd(vec2 p){ int k=int(vShp.x+.5);
 float areaQ(vec2 p){ int k=int(vShp.x+.5); if(k==0) return length(p-vMid.xy)/vShp.y; if(k==3) return (length(p)-vShp.z)/max(.01,vShp.y-vShp.z); if(k==2) return (p.y-vShp.w)/vShp.y; return length(p)/vShp.y; }
 `;
 export const areaReach = (s: Shape) => (s.k === 'rect' ? (s.offset ?? 0) + s.l : s.r + (s.k === 'circle' ? s.offset ?? 0 : 0));
+/** Farben einer Fläche: einmal je Eckpunkt aus der Tabelle geholt, statt dreimal je Bildpunkt */
+export const PAL_VERT = [`uniform vec2 uResolution; uniform float uLinePx; uniform vec3 uPal[${PAL_KEYS.length * 3}]; flat varying vec3 cK,cM,cD;`, 'int pi=int(iEx.y+.5)*3; cK=uPal[pi]; cM=uPal[pi+1]; cD=uPal[pi+2];'] as const;
 export function writeShape(d: Float32Array, o: number, s: Shape) {
   if (s.k === 'circle') { d[o] = 0; d[o + 1] = s.r; d[o + 2] = s.offset ?? 0; d[o + 3] = 0; }
   else if (s.k === 'cone') { d[o] = 1; d[o + 1] = s.r; d[o + 2] = Math.min(3.14, s.arc / 2); d[o + 3] = 0; }
