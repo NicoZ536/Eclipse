@@ -1,7 +1,5 @@
 # Optimierung, Runde 3, P8: Ladezeit und erster Auftritt
 
-@OFFEN@ Die volle Testreihe am Endstand läuft noch.
-
 Zweig `claude/leistung-p8`, verglichen mit dem gemeinsamen Zweig `ed4ab73` (Fassung 89 mit P1 bis P7). Gemessen in WebKitGTK 2.52 und Chromium auf demselben Prüfrechner (vier Kerne, keine Grafikkarte, Zeichenaufrufe stumm). **Auf einem iPhone ist nichts gemessen.**
 
 ## Kurzfassung
@@ -108,7 +106,7 @@ Endstand, `e2e/hauptfaden.mjs --anfang 10 --echt --titel 6`, je acht Läufe:
 - **Netze aller 187 Figuren** samt Nahstufe: Fingerabdruck alt und neu gleich. Das Werkzeug schwankte vorher von selbst und ist behoben.
 - **Helfer in WebKit** (`KERN=webkit node e2e/helfer.mjs`): keine Ausfälle.
 - `npx tsc --noEmit` und Bau ohne Fehler.
-- @TESTS@
+- **Volle Testreihe am Endstand dieses Zweigs:** 14 320 bestanden, 0 fehlgeschlagen, 8 ausgelassen; keine Auslassung stammt aus diesem Paket. Der gemeinsame Zweig ist seither weiter (P11, Q3) und enthält den Code von P8 schon. Das Zusammenspiel mit P11 und Q3 ist hier nicht geprüft.
 
 ## Offen
 - **iPhone:** Ladezeit, Bildtakt und Speicher sind dort ungemessen.
