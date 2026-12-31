@@ -1,6 +1,6 @@
 /**
  * Kontextverlust: iOS nimmt der Seite unter Speicherdruck die Grafik weg. Danach muss dasselbe Bild wieder dastehen, gleich ob es im laufenden Spiel geschieht oder mitten im Laden.
- * npm run build && node e2e/kontextverlust.mjs [--dist dist] [--ort woods] [--bilder ordner]
+ * npm run build && node e2e/kontextverlust.mjs [--dist dist] [--ort woods] [--bilder ordner] [--fall spiel|laden|ruhe]
  * Verglichen wird die stehende Umgebung ohne Effekte, Bildpunkt für Bildpunkt; „ruhe“ wartet, bis die Netze gepackt sind (core/rest.ts), und vergleicht auch die Figuren.
  */
 import { chromium } from './browser.mjs';
@@ -13,9 +13,9 @@ const server = createServer((r, s) => { const p = decodeURIComponent(r.url.split
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 /** Läuft in der Seite: stehendes Bild der Umgebung */
 const picture = (folk = false) => { const app = window.__app, r = app.render; app.frame = () => {}; const s = app.session; r.stage.figs.forEach((f) => { f.root.visible = folk; }); r.fx.reset(); r.rig.snap(s.map.spawn.x, s.map.spawn.z); for (let i = 0; i < 4; i++) r.env.update(5, r.rig.focus, null, r.rig.cam); r.lights.t = 8; for (let i = 0; i < 80; i++) r.lights.update(1 / 16, r.rig.focus); for (const l of r.lights.dyn) l.intensity = 0; r.deps.u.uTime.value = 10; r.deps.u.uHero.value.set(-999, 0, -999); r.deps.u.uHero2.value.set(-999, 0, -999); r.gl.shadowMap.needsUpdate = true; r.post.render(r.gl, r.scene, r.rig.cam, 0, 0); return r.gl.domElement.toDataURL('image/png'); };
-const lose = async (p) => p.evaluate(async () => { const c = window.__app.render.gl.getContext(), x = (window.__lose ??= c.getExtension('WEBGL_lose_context')); x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 300)); return c.isContextLost(); });
+const lose = async (p) => p.evaluate(async () => { const c = window.__app.render.gl.getContext(), x = (window.__lose ??= c.getExtension('WEBGL_lose_context')); x.loseContext(); await new Promise((r) => setTimeout(r, 300)); x.restoreContext(); await new Promise((r) => setTimeout(r, 300)); /* Wiederhergestellt wird über mehrere Bilder (Renderer.heal). Der Bildtakt steht nach der ersten Aufnahme, darum hier von Hand */ const R = window.__app.render; for (const end = performance.now() + 60000; R.lost && R.mend && performance.now() < end; ) { R.heal(50); await new Promise((r) => setTimeout(r, 0)); } return c.isContextLost() || R.lost; });
 const diff = (p, x, y) => p.evaluate(async ([x, y]) => { const read = async (u) => { const i = new Image(); i.src = u; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return g.getImageData(0, 0, i.width, i.height).data; }, [a, b] = [await read(x), await read(y)]; let n = 0, most = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d) { n++; most = Math.max(most, d); } } return { werte: n, hoechstens: most, hell: a.reduce((s, v) => s + v, 0) / a.length }; }, [x, y]);
-await Promise.all(['spiel', 'laden', 'ruhe'].map(async (when) => {
+await Promise.all(['spiel', 'laden', 'ruhe'].filter((x) => opt('fall', x) === x).map(async (when) => {
   const p = await (await browser.newContext({ viewport: { width: 640, height: 296 } })).newPage(), bad = []; p.on('pageerror', (e) => bad.push(e.message.slice(0, 200)));
   try {
     await p.goto(`http://127.0.0.1:${server.address().port}/?debug`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 });

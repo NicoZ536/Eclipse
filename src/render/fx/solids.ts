@@ -1,6 +1,7 @@
 /** Brocken: kleine gestochene Körper (Stein, Platte, Splitter, Kristall, Dorn, Tropfen, Kralle) mit Tuschekontur und zwei flachen Lichtstufen. Ein Zeichenaufruf, Bewegung zustandslos auf der GPU. */
 import { RULES } from '../../sim/rules';
 import * as THREE from 'three';
+import { WRITES_DEPTH } from '../core/viewDepth';
 import type { Debris, FxCtx, Range, Rise } from './types';
 import { FX_LINE, FxPool, fxMaterial, glow, lin, type FxUniforms } from './pool';
 
@@ -55,7 +56,7 @@ export const SOLID = { rock: 0, slab: 1, spike: 2, crystal: 3, splinter: 4, drop
 const pick = (r: Range | undefined, d: number) => (r === undefined ? d : typeof r === 'number' ? r : r[0] + (r[1] - r[0]) * Math.random());
 
 export function createSolids(ctx: FxCtx, u: FxUniforms, time: THREE.IUniform) {
-  const base = solidGeometry(), q = 0.4 + 0.6 * Math.min(1, ctx.q.particles), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG, { depthWrite: true }), ctx.q.tier === 'low' ? 90 : 170, 20, ['a0', 'a1', 'a2', 'a3', 'a4'], 6), D = pool.data;
+  const base = solidGeometry(), q = 0.4 + 0.6 * Math.min(1, ctx.q.particles), pool = new FxPool(ctx.scene, base, fxMaterial(u, VERT, FRAG, { depthWrite: true, /* deckt immer ganz */ defines: { ...WRITES_DEPTH }, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor }), ctx.q.tier === 'low' ? 90 : 170, 20, ['a0', 'a1', 'a2', 'a3', 'a4'], 6), D = pool.data;
   const write = (o: number, x: number, y: number, z: number, t0: number, life: number, kind: number, color: string, lo: string, hdr: number) => { const c = lin(color), e = lin(lo), h = glow(c, hdr); D[o] = x; D[o + 1] = y; D[o + 2] = z; D[o + 3] = t0; D[o + 7] = life; D[o + 8] = c.r * h; D[o + 9] = c.g * h; D[o + 10] = c.b * h; D[o + 11] = kind; D[o + 14] = Math.random(); D[o + 16] = e.r; D[o + 17] = e.g; D[o + 18] = e.b; };
   const count = (n: number) => { const r = n <= 3 ? n : n * q; return Math.floor(r) + (Math.random() < r % 1 ? 1 : 0); };
   return { pool,

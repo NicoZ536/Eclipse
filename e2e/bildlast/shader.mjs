@@ -16,4 +16,9 @@ function cost(src, stage) {
   seen.set(key, out); return out;
 }
 for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-')))) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.programme[0]?.fs) { console.log(f, 'ohne Quelltexte, mit --shader aufnehmen'); continue; } console.log(f); console.table(r.programme.map((p) => ({ stoff: p.name.split(' ')[0], kennung: (p.fs.match(/#define (USE_\w+|ENG_DIR)/g) ?? []).map((x) => x.slice(8)).join(' ').slice(0, 40), aufrufe: p.aufrufe, dreiecke: p.dreiecke, discard: p.discard, ...cost(p.fs, 'frag'), eckpunkt: cost(p.vs, 'vert').rechnen }))); }
+/** Arbeit je Bildpunkt des Bildes: gerechnete Fläche mal Befehle über alle Zweige */
+for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-')))) {
+  const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.flaeche || !r.programme[0]?.fs) continue; const rows = r.flaeche.map((e) => { const p = r.programme.find((q) => q.nr === e.nr), c = p ? cost(p.fs, 'frag') : null; return { nr: e.nr, art: e.art, stoff: p?.name.split(' ')[0] ?? '?', aufrufe: e.aufrufe, flaeche: e.flaeche, rechnen: c?.rechnen, texturen: c?.texturen, arbeit: Math.round(e.flaeche * (c?.rechnen ?? 0)) }; }).sort((x, y) => y.arbeit - x.arbeit), sum = (k, only = () => true) => rows.filter(only).reduce((n, x) => n + x[k], 0);
+  console.log(f, 'gerechnete Fläche', sum('flaeche').toFixed(2), 'davon deckend', sum('flaeche', (x) => x.art === 'deckend').toFixed(2), '· Arbeit je Bildpunkt', sum('arbeit')); console.table(rows.slice(0, 24));
+}
 rmSync(tmp, { recursive: true, force: true });

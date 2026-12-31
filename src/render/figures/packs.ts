@@ -10,7 +10,7 @@ import { Late } from '../../core/late';
 
 export const PACKS = {
   /* Grundspiel: kommt, sobald der Titel steht */
-  foes: { ids: 'shadow_hunter cursed_knight mist_witch soul_eater colossus shadeling thorn_beast ruin_archer drowned tide_priest ember_fiend ash_shaman eclipse_acolyte', load: () => import('./models/pack_foes') },
+  foes: { ids: 'shadow_hunter cursed_knight mist_witch soul_eater colossus shadeling thorn_beast ruin_archer drowned tide_priest ember_fiend ash_shaman eclipse_acolyte npc_mule beat_core ward_fire ward_site', load: () => import('./models/pack_foes') },
   lords: { ids: 'hollow_stag drowned_oracle fallen_guardian ash_tyrant eclipse_heart mirror_image raven_hunter wall_captain high_priest chain_smith chain_master', load: () => import('./models/pack_lords') },
   /* Zuflucht */
   cats: { ids: 'npc_cat_kuschel npc_cat_gizmo', load: () => import('./models/pack_cats') },
@@ -27,6 +27,7 @@ export const PACKS = {
   morning: { ids: 'veil_walker shutter_guard night_moth candle_snuffer bell_footman scarecrow cloth_weaver house_steward npc_albrecht', load: () => import('./models/pack_morning') },
 } satisfies Record<string, { ids: string; load: () => Promise<{ FIGURES: Record<string, Builder> }> }>;
 export type FigurePack = keyof typeof PACKS;
+/** Alle Figuren dieser Pakete */ export const packIds = (...packs: FigurePack[]): string[] => packs.flatMap((p) => PACKS[p].ids.split(' '));
 const HOME = new Map<string, FigurePack>((Object.keys(PACKS) as FigurePack[]).flatMap((p) => PACKS[p].ids.split(' ').map((id) => [id, p] as const)));
 
 const late = Object.fromEntries((Object.keys(PACKS) as FigurePack[]).map((p) => [p, new Late(p, async () => { const { FIGURES } = await PACKS[p].load(); Object.assign(MODELS, FIGURES); return true; })])) as Record<FigurePack, Late<boolean>>;

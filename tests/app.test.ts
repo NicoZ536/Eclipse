@@ -289,6 +289,13 @@ describe('Laden hinter dem Ladebild', () => {
     expect([a.screen, a.session, log, c.up, drawn.mock.calls.length]).toEqual(['loading', null, [], true, 0]); expect(c.views).toEqual([{ place: 'hub', why: undefined }]);
     await c.paint(); expect([a.screen, a.session.map.regionId, log, c.up]).toEqual(['game', 'hub', ['hub'], true]); look(a, 1); expect(c.up).toBe(true); look(a, 1); expect([c.up, c.lowered, drawn.mock.calls.length]).toEqual([false, 1, 2]);
   });
+  it('rechnet schon, während es aufblendet, fasst die bisherige Welt aber erst an, wenn es ganz deckt; Menüs warten ganz ab', async () => {
+    const a = make(); a.enterHub(); const c = veil(a), log = built(a), early: string[] = [], back = vi.fn(); a.render.expect = (r: string) => void early.push(r); a.render.setBackdrop = back; vi.stubGlobal('requestAnimationFrame', (f: () => void) => setTimeout(f, 0));
+    try {
+      a.startExpedition('woods', 'wanderer'); await vi.waitFor(() => expect(early).toEqual(['woods'])); await rest(); expect([log, a.session.map.regionId, a.screen]).toEqual([[], 'hub', 'loading']); await c.paint(); await vi.waitFor(() => expect(log).toEqual(['woods'])); await vi.waitFor(() => expect(a.session.map.regionId).toBe('woods')); look(a);
+      a.quitToTitle(); await rest(); await rest(); expect(back.mock.calls.filter((x) => x[0]?.kind === 'title')).toEqual([]); await c.paint(); expect(back.mock.calls.filter((x) => x[0]?.kind === 'title')).toHaveLength(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it('hält die Welt an, solange man sie nicht sieht', async () => { const a = make(), c = veil(a); built(a); a.startExpedition('woods', 'wanderer'); await c.paint(); const at = a.session.state.time; look(a, 2); expect(a.session.state.time).toBe(at); look(a, 2); expect(a.session.state.time).toBeGreaterThan(at); });
   it('endet die Mission, während ihr Ladebild steht, sieht der Spieler trotzdem sein Ergebnis', async () => {
     const g = await group('guardian', 'shade'), [a, b] = g.l, c = veil(b); a.startExpedition('woods', 'wanderer'); await g.sim(0.3); b.social.answerEmbark(true); for (let i = 0; i < 4 && b.screen !== 'loading'; i++) await g.sim(0.2); expect([b.screen, c.up]).toEqual(['loading', true]);

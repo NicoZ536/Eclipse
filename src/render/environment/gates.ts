@@ -3,7 +3,7 @@ import type { Gate } from '../../contracts/sim';
 import { clamp01, damp, smoothstep } from '../../core/math';
 import { buildGate, GATE_H } from './objects/gateModels';
 import { stageOnDraw } from '../geo/stages';
-import { propCache, propStages } from '../props';
+import { propCache, propStages, shelf } from '../props';
 import { createMaterials, trackSolid, type FxMat, type Materials, type Solid } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 import { finishSteps, type Steps } from '../figures/core/tables';
@@ -15,6 +15,7 @@ const spanOf = (g: Pick<Gate, 'len'>) => Math.max(1.5, g.len), keyOf = (g: Pick<
 /** Modell je Bauart und Länge, einmal je Karte. Es liegt bei den Requisiten im Zwischenspeicher: So bringt es auch der Helfer mit (`propsOf.ts`), und die nächste Karte desselben Gebiets findet es vor. */
 function* gateSteps(ctx: EnvCtx, geos: Map<string, THREE.BufferGeometry | null>, g: Pick<Gate, 'look' | 'len'>): Steps {
   const key = keyOf(g), at = (part: string) => `${ctx.theme.id}/tor_${key.replace('/', '_')}/${part}`; if (geos.has(key + 'f')) return;
+  for (const part of ['f', 'm']) if (!propCache.has(at(part))) shelf.take?.(at(part));
   if (!propCache.has(at('f')) && !propCache.has(at('m'))) { const b = buildGate(g.look, ctx.theme, spanOf(g)); yield; if (b.frame) propCache.set(at('f'), b.frame.build()); yield; if (b.move) propCache.set(at('m'), b.move.build()); }
   for (const part of ['f', 'm']) { const g = propCache.get(at(part)); geos.set(key + part, g ? propStages(g, ctx.q.tier) : null); yield; } for (const q of [geos.get(key + 'f'), geos.get(key + 'm')]) if (q) { yield; const m = new THREE.Mesh(q); ctx.occluders.track(m); ctx.occluders.untrack(m); } /* rechnet das Raumgitter für die Verdeckung gleich mit */
 }

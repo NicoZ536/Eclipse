@@ -7,6 +7,7 @@ import { keepParts, keptOf } from '../imported/keep';
 import { noise3 } from '../core/noise';
 import { Geo, SURF, washColor } from '../geo/Geo';
 import { importedIds } from '../imported/table';
+import { proven } from '../imported/proven';
 import { blends, findDef, importedProps, propCache } from './index';
 import { SNOW, soften } from './frost';
 import { Kit } from './kit';
@@ -35,7 +36,7 @@ function snowed(geo: Geo, amount: number, colour: string) {
 }
 /** Was jede Abfrage aus dem Kopf einer Datei wissen will: einmal gemerkt, sonst packte jeder Besuch alle Dateien neu aus */
 const facts = new WeakMap<ImportedModel, { figure: boolean; keeps: boolean }>();
-const factsOf = (file: ImportedModel) => { let f = facts.get(file); if (!f) facts.set(file, (f = { figure: file.data.kind === 'figure', keeps: keptOf(file.data).length > 0 || !!file.data.snow })); return f; };
+const factsOf = (file: ImportedModel) => { let f = facts.get(file); const told = proven.get(file.name); if (!f && told !== undefined) facts.set(file, (f = { figure: false, keeps: told })); /* der Helfer hat sie schon gelesen */ if (!f) facts.set(file, (f = { figure: file.data.kind === 'figure', keeps: keptOf(file.data).length > 0 || !!file.data.snow })); return f; };
 importedProps.of = (kind, variant, t, cold) => {
   const name = nameOf(kind, variant, t.id), file = name && !broken.has(name) ? importedFile(name) : null;
   if (!file) return null;
@@ -51,15 +52,17 @@ export function* propFiles(items: Iterable<Item>, theme: string): Steps {
 }
 /** Die Netze stehen: ausgepackte Felder dieser Dateien nicht erst nach einer Weile loslassen, gleich nach der Ankunft ist der Speicher am vollsten */
 export function closeFiles(items: Iterable<Item>, theme: string): void { for (const n of namesOf(items, theme)) importedFile(n)?.close?.(); }
-interface Item { kind: string; variant?: number }
-function namesOf(items: Iterable<Item>, theme: string): string[] { const names = new Set<string>(); for (const { kind, variant } of items) { const name = nameOf(kind, variantOf(kind, variant ?? 0), theme); if (name) names.add(name); } return [...names]; }
+export interface Item { kind: string; variant?: number }
+/** Namen der Dateien dieser Dinge */ export function namesOf(items: Iterable<Item>, theme: string): string[] { const names = new Set<string>(); for (const { kind, variant } of items) { const name = nameOf(kind, variantOf(kind, variant ?? 0), theme); if (name) names.add(name); } return [...names]; }
 /** Arten, die nur in einem Gebiet stehen, mit ihren Gebieten; was hier fehlt, kommt überall vor */
 const HOME: Record<string, string> = { s_: 'mistsea hub', u_: 'undercity', k_: 'skychain' };
 /** Vorsätze der benutzbaren Dinge: allgemein, Jagd, Rohstoffe, Nebelmeer, Unterstadt, Himmelskette */
 const USED = /^[ihrsuk]_/;
 /** Benutzbare Dinge wählen ihre Modelle selbst: Von ihnen kommt, was in der Tabelle steht und im Gebiet vorkommen kann. */
-export function* interactFiles(theme: string, /** Rohstoffe der Karte */ resources: ReadonlySet<string>): Steps {
+export function interactItems(theme: string, /** Rohstoffe der Karte */ resources: ReadonlySet<string>): Item[] {
   const kinds = importedIds('props').map((id) => id.split('/').find((part) => USED.test(part))).filter((k) => k !== undefined);
   const here = kinds.filter((kind) => (kind.startsWith('r_') ? resources.has(kind.replace(/^r_|_x$/g, '')) : HOME[kind.slice(0, 2)]?.split(' ').includes(theme) ?? true));
-  yield* propFiles([...new Set(here)].flatMap((kind) => Array.from({ length: findDef(kind)?.n ?? 1 }, (_, variant) => ({ kind, variant }))), theme);
+  return [...new Set(here)].flatMap((kind) => Array.from({ length: findDef(kind)?.n ?? 1 }, (_, variant) => ({ kind, variant })));
 }
+/** Im Helfer: Was er über eine Datei herausfand, schickt er der Seite mit */
+export function told(name: string): boolean | undefined { const file = importedFile(name); return file ? factsOf(file).keeps : undefined; }

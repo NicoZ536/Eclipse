@@ -19,25 +19,28 @@ const breathe = (() => {
   return () => new Promise<void>((ok) => { due.push(ok); port2.postMessage(0); });
 })();
 
+/** Zwei Bilder weiter steht das Ladebild auf dem Schirm und blendet auf */ const painted = () => new Promise<void>((ok) => { if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => requestAnimationFrame(() => ok())); });
+
 interface Job { steps: LoadSteps | null; running: boolean }
 export class Loader {
   curtain: Curtain | null = null; private job: Job | null = null; /** Aufbau fertig, das erste Bild fehlt noch: seit wann */ private since = 0; private frames = 0;
   /** Es wird aufgebaut: Welt und Bild ruhen, ein zweiter Druck zählt nicht. */ get busy() { return !!this.job; }
   /** Ohne Ladebild im Hintergrund: Ein Film ist zu sehen und läuft weiter. */ quiet = false;
+  /** Das Ladebild deckt ganz ab. Bis dahin blendet es auf: Rechnen darf der Aufbau schon, aber nichts anfassen, was noch zu sehen ist. */ covered = true;
   /** Das Ladebild verdeckt noch, was dahinter geschieht. */ get veiled() { return !!this.curtain?.up; }
   /** Zieht das Ladebild schon auf, der Aufbau (`run`) folgt gleich. null = ohne Ladebild, sofort weiter */
   announce(view: LoadView): Promise<void> | null { const c = this.curtain; if (!c) return null; this.halt(); this.quiet = false; this.job = { steps: null, running: false }; return c.raise(view); }
-  /** Baut hinter dem Ladebild auf, mit `quiet` hinter einem Film. Ein neuer Auftrag ersetzt den laufenden. */
-  run(view: LoadView, make: () => LoadSteps, fail: (e: unknown) => void, quiet = false) {
+  /** Baut hinter dem Ladebild auf, mit `quiet` hinter einem Film. Ein neuer Auftrag ersetzt den laufenden. `early`: Der Aufbau achtet selbst auf `covered` und darf schon beginnen, während das Ladebild noch aufblendet. */
+  run(view: LoadView, make: () => LoadSteps, fail: (e: unknown) => void, quiet = false, early = false) {
     const c = this.curtain; if (!c) { finishSteps(make()); return; }
     this.halt(); this.quiet = quiet; const job: Job = (this.job = { steps: null, running: false });
-    void this.work(job, c, view, make).catch((e) => { if (this.job !== job) return console.error('Laden', e); this.job = null; this.since = 0; c.lower(); fail(e); });
+    void this.work(job, c, view, make, early).catch((e) => { if (this.job !== job) return console.error('Laden', e); this.job = null; this.since = 0; c.lower(); fail(e); });
   }
-  private async work(job: Job, c: Curtain, view: LoadView, make: () => LoadSteps) {
-    if (!this.quiet) await c.raise(view); if (this.job !== job) return; const steps = (job.steps = make());
+  private async work(job: Job, c: Curtain, view: LoadView, make: () => LoadSteps, early: boolean) {
+    if (!this.quiet) { const up = c.raise(view); this.covered = false; void up.then(() => { this.covered = true; }); await (early ? Promise.race([up, painted()]) : up); } if (this.job !== job) return; const steps = (job.steps = make());
     for (let from = performance.now(); ; ) {
       job.running = true; let r: IteratorResult<void | 'wait', void>; try { r = steps.next(); } finally { job.running = false; }
-      if (this.job !== job) { steps.return(); return; } if (r.done) break; const idle = r.value === 'wait'; if (idle || performance.now() - from > (this.quiet ? SLICE_QUIET : SLICE)) { await (idle ? nap(NAP) : breathe()); from = performance.now(); if (this.job !== job) return; }
+      if (this.job !== job) { steps.return(); return; } if (r.done) break; const idle = r.value === 'wait'; if (idle || performance.now() - from > (this.quiet || !this.covered ? SLICE_QUIET : SLICE)) { await (idle ? nap(NAP) : breathe()); from = performance.now(); if (this.job !== job) return; }
     }
     this.job = null; this.since = performance.now(); this.frames = 0;
   }
