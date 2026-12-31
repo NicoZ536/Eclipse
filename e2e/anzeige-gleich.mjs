@@ -2,6 +2,7 @@
  * Anzeige zweier Bauten Bildpunkt für Bildpunkt, mitten im Gefecht: derselbe Kampf mit festem Startwert, die Welt dahinter bleibt schwarz.
  *   node e2e/anzeige-gleich.mjs <bauAlt> <bauNeu> [--kern webkit|chromium] [--szene gefecht,hub,lauf,boss] [--bilder 8] [--ordner ziel] [--geraet quer|pc] [--karte 40] [--dichte 1]
  * Verglichen werden Aufnahmen der ganzen Anzeige (ohne Übergänge und Bewegungen des Stils, denn die laufen nach der Uhr) und in `--karte` weiteren Bildern die Leinwand der kleinen Karte.
+ * Rechnen beide nicht mehr denselben Kampf (Fingerabdruck der Welt), sagt es das und wertet ab da nicht weiter.
  * Derselbe Bau gegen sich selbst muss überall 0 ergeben.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path';
@@ -21,8 +22,8 @@ for (const scene of SCENES) {
     const [a, b] = await Promise.all(pages.map(async (b) => { await b.run('return __haupt.run(37)'); await b.run(`await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));`); return b.picture(); })), r = await compare(url(a), url(b)); if (r.n) bad++;
     if (DIR) { writeFileSync(join(DIR, `${scene}-${CORE}-${k}-a.png`), a); writeFileSync(join(DIR, `${scene}-${CORE}-${k}-b.png`), b); } console.log(`${scene} (${CORE}) Bild ${k}: ${r.n ? `${r.n} Bildpunkte anders, höchstens ${r.max}, Bereich ${r.box}` : 'gleich'}`);
   }
-  let n = 0, most = 0, worst = 0; for (let k = 0; k < MAPS; k++) { const [a, b] = await Promise.all(pages.map((b) => b.run(`await __haupt.run(5); return document.querySelector('.minimap canvas').toDataURL()`))), r = await compare(a, b); if (r.n) { n++; most = Math.max(most, r.n); worst = Math.max(worst, r.max); if (DIR && r.n === most) for (const [c, u] of [['a', a], ['b', b]]) writeFileSync(join(DIR, `${scene}-${CORE}-karte-${c}.png`), Buffer.from(u.split(',')[1], 'base64')); } }
-  if (n) bad++; if (MAPS) console.log(`${scene} (${CORE}) kleine Karte: ${n ? `${n} von ${MAPS} Bildern anders, höchstens ${most} Bildpunkte um ${worst}` : `${MAPS} von ${MAPS} gleich`}`);
+  let n = 0, most = 0, worst = 0, apart = -1; for (let k = 0; k < MAPS; k++) { const [a, b] = await Promise.all(pages.map((b) => b.run(`const { hash } = await __haupt.run(5), me = __app.session?.state.actors.find((x) => x.id === __app.session.localId); return [document.querySelector('.minimap canvas').toDataURL(), hash, me && [me.x, me.z, me.action?.ability]]`))).then((l) => { if (l[0][1] !== l[1][1] && apart < 0) { apart = k; console.log(`   Welten laufen ab Bild ${k * 5} auseinander:`, JSON.stringify(l.map((x) => x[2]))); } return l.map((x) => x[0]); }), r = await compare(a, b); if (r.n && apart < 0) { n++; most = Math.max(most, r.n); worst = Math.max(worst, r.max); if (DIR && r.n === most) for (const [c, u] of [['a', a], ['b', b]]) writeFileSync(join(DIR, `${scene}-${CORE}-karte-${c}.png`), Buffer.from(u.split(',')[1], 'base64')); } }
+  if (n || apart >= 0) bad++; if (MAPS) console.log(`${scene} (${CORE}) kleine Karte: ${n ? `${n} von ${MAPS} Bildern anders, höchstens ${most} Bildpunkte um ${worst}` : `${MAPS} von ${MAPS} gleich`}`);
   const errors = await Promise.all(pages.map((b) => b.run('return [...new Set(__err)].slice(0, 4)'))); if (errors.flat().length) console.log('Seitenfehler', JSON.stringify(errors)); for (const b of pages) { await b.end(); b.server.close(); }
 }
 await judge.close(); await closeStage(); process.exit(bad ? 1 : 0);
