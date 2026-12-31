@@ -7,7 +7,7 @@ Zweig `claude/leistung-p8`, verglichen mit dem gemeinsamen Zweig `ed4ab73` (Fass
 2. **Der allererste Besuch wird nicht belegbar schneller**, ebenso der erste nach jeder neuen Fassung: Dann ist der Vorrat leer.
 3. **Erscheint ein Boss oder eine Gruppe zum ersten Mal, steht das Bild kürzer:** In WebKit Boss 42 → 23 ms, Gruppe 48 → 17 ms, in Chromium 40 → 16 und 46 → 8 ms.
 4. **Die ersten zehn Sekunden nach dem Ladebild sind unverändert.** Weder p99 noch Mittel sinken belegbar.
-5. **Das Bild ist gleich**, bildpunktgenau verglichen in beiden Browserkernen. Eine Ausnahme ist eine Behebung: Der Rand mancher Karten hing bisher davon ab, wie schnell geladen wurde.
+5. **Das Bild ist in allen verglichenen Szenen gleich**, bildpunktgenau: alt gegen neu in Chromium, Vorrat gegen Neubau in Chromium und WebKit. Eine Ausnahme ist eine Behebung: Der Rand mancher Karten hing bisher davon ab, wie schnell geladen wurde.
 
 ## Zahlen
 
