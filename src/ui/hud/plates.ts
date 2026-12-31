@@ -57,7 +57,7 @@ export class Plates implements HudPart {
       const p = shown[i]!, a = who[i]!, aimed = p.aimed;
       // Unter Tasten und Leisten weicht die Tafel ein Stück; was zu weit wandern müsste, tritt zurück.
       o.x = p.x; o.y = p.y; const free = f.space.fit(o, p.w, p.h, aimed || isWard(a) ? 90 : 34); setFlag(p.el, 'under', !free && !isWard(a)); /* was zu schützen ist, verschwindet nie */ if (!free) { o.x = p.x; o.y = p.y; } else f.space.claim(o.x, o.y, p.w, p.h);
-      setPlace(p.el, o.x, o.y, ' translate(-50%,-100%)'); const hp = a.hp / a.stats.maxHp;
+      setPlace(p.el, o.x, o.y); const hp = a.hp / a.stats.maxHp;
       fill(p.life, hp); fill(p.trailEl, p.trail.step(hp, f.dt)); fill(p.shield, a.shield / a.stats.maxHp); if (isWard(a)) setFlag(p.el, 'low', hp < LOW);
     }
     for (const [id, p] of this.live) { if (p.used) { p.used = false; continue; } this.live.delete(id); p.id = 0; this.tag(p, false); setStyle(p.el, 'display', 'none'); this.free.push(p); }

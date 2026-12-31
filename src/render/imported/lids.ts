@@ -18,6 +18,8 @@ const KIN = 0.12;
 /** Dunkler (hellster Kanal, linear) ist nur Tusche oder Haar */
 const DARK = 0.12;
 
+/** So viele Abstände rechnet ein Schritt: Beim ersten Mal, noch unübersetzt, braucht Safari dafür 2 bis 3 ms */ const PAIRS = 12_000;
+
 export interface LidSkin { /** Punkte, für die alles Weitere gilt */ points: Uint32Array; color: Float32Array; normal: Float32Array; hatch: Float32Array; shade: Uint8Array; /** Ist die Haut daneben punktiert, und in welchem Winkel laufen ihre Striche? */ stipple: boolean; angle: number }
 
 /** Werte für alle Punkte der Lidhaut; `null`, wenn die Datei kein gezeichnetes Lid hat. `head` = Kopfhöhe des Skeletts (m) */
@@ -29,23 +31,25 @@ export function* lidSteps(d: MeshData, head: number): Steps<LidSkin | null> {
   const weight = Float32Array.from({ length: d.n }, (_, v) => share(v, (b) => b === lid)), own = new Set<number>();
   for (let v = 0; v < d.n; v++) if (weight[v]! > 0.05 && d.looks[d.look[v]!]!.stipple) own.add(d.look[v]!);
   if (!own.size) return null; yield;
-  const points = Uint32Array.from({ length: d.n }, (_, v) => v).filter((v) => own.has(d.look[v]!));
+  const points = Uint32Array.from({ length: d.n }, (_, v) => v).filter((v) => own.has(d.look[v]!)); yield;
   const mimic = names.map((n) => n.startsWith('x_')), skin: number[] = [], P = d.position, N = d.normal;
   // Häufigster Ton rund um die Lider = Haut
   const drawn = d.looks.map((l) => !l.stipple && !l.noise); // Weiß, Iris und Wimpern sind glatt gefärbt
-  const lids = [...points].filter((v) => weight[v]! > 0.5), near = 2 * REACH * head, common = new Float64Array(d.looks.length), still = [...new Set(d.lists[0])].filter((v) => !own.has(d.look[v]!) && !drawn[d.look[v]!] && N[v * 3 + 2]! >= 0.15 && share(v, (b) => mimic[b]!) < 0.05 && Math.max(...d.looks[d.look[v]!]!.c) > DARK);
+  const lids = [...points].filter((v) => weight[v]! > 0.5), near = 2 * REACH * head, common = new Float64Array(d.looks.length), still: number[] = [], /** Farbflächen, aus denen Haut kommen kann */ plain = d.looks.map((l, i) => !own.has(i) && !drawn[i] && Math.max(...l.c) > DARK), seen = new Uint8Array(d.n), list = d.lists[0];
+  for (let i = 0; i < list.length; i++) { if (i % 6000 === 5999) yield; const v = list[i]!; if (seen[v]) continue; seen[v] = 1; if (plain[d.look[v]!] && N[v * 3 + 2]! >= 0.15 && share(v, (b) => mimic[b]!) < 0.05) still.push(v); }
+  yield;
   const middle = (g: number) => { const side = lids.filter((v) => P[v * 3]! * g > 0); return side.length ? [0, 1, 2].map((k) => side.reduce((sum, v) => sum + P[v * 3 + k]!, 0) / side.length) : null; }, eyes = [1, -1].flatMap((g) => { const m = middle(g); return m ? [m] : []; });
   for (const v of still) if (eyes.some((m) => hypot3(P[v * 3]! - m[0]!, P[v * 3 + 1]! - m[1]!, P[v * 3 + 2]! - m[2]!) < near)) common[d.look[v]!]!++;
   const main = d.looks[common.indexOf(Math.max(...common))]!.c, kin = d.looks.map((l, i) => !own.has(i) && !drawn[i] && !l.lining && l.c.every((c, k) => Math.abs(c - main[k]!) <= KIN));
   for (const v of still) if (kin[d.look[v]!]) skin.push(v);
   if (!skin.length) return null; yield;
-  const n = points.length, color = new Float32Array(n * 3), normal = new Float32Array(n * 3), hatch = new Float32Array(n * 2), shade = new Uint8Array(n), reach = REACH * head, ways = new Map<string, number>();
+  const n = points.length, color = new Float32Array(n * 3), normal = new Float32Array(n * 3), hatch = new Float32Array(n * 2), shade = new Uint8Array(n), reach = REACH * head, ways = new Map<string, number>(), way = d.looks.map((l) => `${l.stipple ? 1 : 0},${l.angle ?? 1.36}`), tone = Float64Array.from(d.looks.flatMap((l) => l.c)), /** Lidpunkte je Schritt */ pack = Math.max(1, Math.round(PAIRS / skin.length));
   for (let i = 0; i < n; i++) {
-    if (i % 24 === 23) yield; const v = points[i]!, drop = weight[v]! * WAY * head, x = P[v * 3]!, y = P[v * 3 + 1]! - drop, z = P[v * 3 + 2]!, sum = new Float64Array(8);
+    if (i % pack === pack - 1) yield; const v = points[i]!, drop = weight[v]! * WAY * head, x = P[v * 3]!, y = P[v * 3 + 1]! - drop, z = P[v * 3 + 2]!, sum = new Float64Array(8);
     for (const s of skin) {
-      const far = (P[s * 3]! - x) ** 2 + (P[s * 3 + 1]! - y) ** 2 + (P[s * 3 + 2]! - z) ** 2, w = Math.exp(-far / (reach * reach)) + 1e-12, c = d.looks[d.look[s]!]!.c;
-      for (let k = 0; k < 3; k++) { sum[k]! += w * c[k]!; sum[3 + k]! += w * N[s * 3 + k]!; } sum[6]! += w * d.shade[s]!; sum[7]! += w;
-      if (weight[v]! > 0.5) { const l = d.looks[d.look[s]!]!, way = `${l.stipple ? 1 : 0},${l.angle ?? 1.36}`; ways.set(way, (ways.get(way) ?? 0) + w); }
+      const far = (P[s * 3]! - x) ** 2 + (P[s * 3 + 1]! - y) ** 2 + (P[s * 3 + 2]! - z) ** 2, w = Math.exp(-far / (reach * reach)) + 1e-12, l = d.look[s]!;
+      for (let k = 0; k < 3; k++) { sum[k]! += w * tone[l * 3 + k]!; sum[3 + k]! += w * N[s * 3 + k]!; } sum[6]! += w * d.shade[s]!; sum[7]! += w;
+      if (weight[v]! > 0.5) ways.set(way[l]!, (ways.get(way[l]!) ?? 0) + w);
     }
     const long = hypot3(sum[3]!, sum[4]!, sum[5]!) || 1; for (let k = 0; k < 3; k++) { color[i * 3 + k] = (sum[k]! / sum[7]!) * TINT; normal[i * 3 + k] = sum[3 + k]! / long; }
     shade[i] = Math.round(sum[6]! / sum[7]!);

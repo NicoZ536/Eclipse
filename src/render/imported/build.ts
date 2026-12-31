@@ -90,7 +90,7 @@ function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: 
   const body = d.lists[level], inner = d.lining?.[level] ?? [], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
   // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt. Innenseiten zählen zum Körper, aber weder für die Richtung nach außen noch für die Hülle.
   const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
-  for (const list of [body, inner]) for (const v of list) { if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  for (const list of [body, inner]) for (let i = 0; i < list.length; i++) { if (i % (PIECE * 6) === PIECE * 6 - 1) yield; const v = list[i]!; if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
   yield;
   // Zerlegte Figuren: Hüllendreiecke einer gröberen Stufe, die an den Schnitt grenzen, ragten beim Beugen schwarz über die feine Haut hinaus
   const cut = d.cuts && hullLevel !== level ? atCut(d) : null;

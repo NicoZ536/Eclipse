@@ -10,9 +10,10 @@
 /* Freistehende Schrift trägt einen Tuscherand statt eines Schattens */
 .hud .num,.zone,.levelup,.downed,.finale,.p-head,.v-boons,.boon-more,.fd,.objective,.bb-head,.pl-name,.pl-mods,.bc-d,.m-t,.st-row.hero .st-t,.xpfoot span,.fps,.sl-t,.sealrow,.downmark b,.hp-name,.hp-note,.hud-ping{-webkit-text-stroke:3px #0b0a10;paint-order:stroke fill;stroke-linejoin:round}
 .hud .num{font:700 .95rem/1 var(--text);color:var(--moon)}
+/* Balken und Zahlen ändern sich im Kampf in jedem Bild. Jede Angabe, die für sie gilt, rechnet der Browser dabei neu: Farben darum in der Langform (`background:var()` müsste er jedes Mal zerlegen), Gemeinsames steht am Elternteil. */
 .hud .fill,.hud .trail,.hud .over{position:absolute;inset:0;transform-origin:0 50%;display:block}
-.hud .trail{background:#d3c49f}
-.hud .over{height:38%;bottom:auto;background:var(--shield)}
+.hud .trail{background-color:#d3c49f}
+.hud .over{height:38%;bottom:auto;background-color:var(--shield)}
 /* gestochene Schattenseite der Balken */
 .engrave{position:absolute;inset:0;background:repeating-linear-gradient(115deg,#160f24 0 1px,transparent 1px 4px);opacity:.42;-webkit-mask:linear-gradient(transparent 30%,#000);mask:linear-gradient(transparent 30%,#000)}
 
@@ -25,10 +26,10 @@
 
 /* ---- Balken im Verbund (Touch, Partner) */
 .vb{position:relative;overflow:hidden;background:var(--pl);clip-path:polygon(0 0,calc(100% - .4em) 0,100% 50%,calc(100% - .4em) 100%,0 100%)}
-.vb.life{height:1.12rem;border:1px solid var(--line);border-right:0}.vb.life .fill{background:var(--life)}
-.vb.energy{height:.42rem;border:1px solid #57493a;border-right:0;margin-top:2px;width:94%}.vb.energy .fill{background:var(--energy)}
-.vb.stam{height:.2rem;margin-top:2px;width:88%}.vb.stam .fill{background:var(--stam)}
-.vb.exp{height:2px;margin-top:2px;width:88%;background:#0b0a1099}.vb.exp .fill{background:var(--ember-2)}
+.vb.life{height:1.12rem;border:1px solid var(--line);border-right:0}.vb.life .fill{background-color:var(--life)}
+.vb.energy{height:.42rem;border:1px solid #57493a;border-right:0;margin-top:2px;width:94%}.vb.energy .fill{background-color:var(--energy)}
+.vb.stam{height:.2rem;margin-top:2px;width:88%}.vb.stam .fill{background-color:var(--stam)}
+.vb.exp{height:2px;margin-top:2px;width:88%;background:#0b0a1099}.vb.exp .fill{background-color:var(--ember-2)}
 .vb .num{position:absolute;right:.9em;top:50%;transform:translateY(-50%);font-size:.86rem}
 .v-crest{position:relative;width:2.6rem;height:2.6rem;flex:none;display:grid;place-items:center;color:var(--gold)}
 .v-crest::before{content:'';position:absolute;inset:0;transform:rotate(45deg) scale(.72);background:var(--pl-2);border:1.4px solid currentColor}
@@ -79,14 +80,14 @@
 .wing-out{position:absolute;inset:0;color:var(--line)}
 .wing.energy .wing-in,.wing.energy .wing-out{transform:scaleX(-1)}
 .wing .fill,.wing .trail,.wing .over{transform-origin:100% 50%}
-.wing.life .fill{background:var(--life)}.wing.energy .fill{background:var(--energy)}
+.wing.life .fill{background-color:var(--life)}.wing.energy .fill{background-color:var(--energy)}
 .wing-line path{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}.wing-line .r2{stroke-width:.9;opacity:.6}
 .wing .num{position:absolute;top:51%;transform:translateY(-50%);font-size:calc(var(--u)*1.12)}
 .wing.life .num{right:calc(var(--u)*1.6)}.wing.energy .num{left:calc(var(--u)*1.6)}
 .wing.low .wing-out{color:var(--blood)}.wing.low .fill{animation:low-beat 1s ease-in-out infinite alternate}
 @keyframes low-beat{to{background:#7d2b39}}
 .stamina{position:absolute;left:calc(var(--u)*9);right:calc(var(--u)*9);top:calc(var(--u)*4.32);height:calc(var(--u)*.24);background:var(--pl-2);outline:1px solid var(--void)}
-.stamina .fill{transform-origin:50% 50%;background:var(--stam)}.stamina.spent .fill{background:var(--blood)}
+.stamina .fill{transform-origin:50% 50%;background-color:var(--stam)}.stamina.spent .fill{background-color:var(--blood)}
 .medals{position:absolute;left:0;right:0;top:calc(var(--u)*4.95);display:flex;justify-content:center;align-items:center;gap:calc(var(--u)*.65)}
 .medals .gap{width:calc(var(--u)*7.3)}
 .medal{position:relative;width:calc(var(--u)*3.35);height:calc(var(--u)*3.35);display:grid;place-items:center;color:var(--e,var(--moon))}
@@ -140,7 +141,7 @@
 .p-name{font:700 1.08rem/1.1 var(--text);color:var(--partner)}
 .p-note{font-size:.88rem;line-height:1.1;color:var(--mist)}
 .partner .vb.life{height:.66rem;border-color:color-mix(in srgb,var(--partner) 60%,#0b0a10)}.partner .vb.energy{height:.32rem}
-.vb.ultbar{height:.2rem;margin-top:2px;width:88%}.vb.ultbar .fill{background:var(--ember-2)}.partner.ult .ultbar .fill{background:var(--gold)}
+.vb.ultbar{height:.2rem;margin-top:2px;width:88%}.vb.ultbar .fill{background-color:var(--ember-2)}.partner.ult .ultbar .fill{background-color:var(--gold)}
 .partner .st-row{margin-top:.35rem}
 .partner.down .p-ring{display:block}.partner.down .p-note{color:var(--blood);font-weight:700}.partner.down:not(.helped) .p-note{animation:hp-wane .9s ease-in-out infinite alternate}
 .partner.helped .p-note{color:var(--heal)}
@@ -206,10 +207,10 @@
 .bb-ph{color:var(--mist);font:700 1rem/1 var(--text)}
 .bb-bar{position:relative;width:100%;height:1rem;margin-top:.3rem}
 .bb-in{position:absolute;inset:0;overflow:hidden;background:var(--hatch-paper),var(--pl-2);border:1.2px solid var(--line);clip-path:polygon(.7rem 0,calc(100% - .7rem) 0,100% 50%,calc(100% - .7rem) 100%,.7rem 100%,0 50%)}
-.bb-in .fill{background:var(--life)}.bb-bar.guarded .fill{background:#6b5f7d}
+.bb-in .fill{background-color:var(--life)}.bb-bar.guarded .fill{background-color:#6b5f7d}
 .bb-bar::before,.bb-bar::after{content:'';position:absolute;top:50%;width:.55rem;height:.55rem;margin-top:-.275rem;transform:rotate(45deg);background:var(--line);outline:2px solid #0b0a10}.bb-bar::before{left:-.45rem}.bb-bar::after{right:-.45rem}
 .bb-marks i{position:absolute;top:-.15rem;bottom:-.15rem;width:2px;margin-left:-1px;background:var(--moon);outline:1.5px solid #0b0a10}
-.bb-poise{position:relative;width:62%;height:.22rem;margin-top:.25rem;background:var(--pl);overflow:hidden}.bb-poise .fill{background:var(--stam);transform-origin:50% 50%}.bb-poise.broken{background:var(--gold)}
+.bb-poise{position:relative;width:62%;height:.22rem;margin-top:.25rem;background:var(--pl);overflow:hidden}.bb-poise .fill{background-color:var(--stam);transform-origin:50% 50%}.bb-poise.broken{background:var(--gold)}
 .bossbar .st-row{margin-top:.35rem}
 /* Der Boss ist unsichtbar: Seine Werte treten zurück, Siegel und Licht bleiben */
 .bossbar>:is(.bb-head,.bb-bar,.bb-poise,.st-row){transition:opacity .4s}.bossbar.veiled>:is(.bb-head,.bb-bar,.bb-poise,.st-row){opacity:0}
@@ -221,13 +222,13 @@
 /* ---- Über den Köpfen */
 .plates,.floaters,.barks,.beacons,.seals{position:absolute;inset:0}
 .seals{z-index:0}.target-mark{z-index:1}.plates{z-index:2}.floaters{z-index:3}.beacons,.downs{z-index:4}.barks{z-index:5}.prompt{z-index:6}
-.plate{position:absolute;left:0;top:0;display:grid;justify-items:center;will-change:transform;contain:layout style;transition:opacity .15s}.plate.under{opacity:0}
-.pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background:var(--foe)}
+.plate{position:absolute;left:0;top:0;translate:-50% -100%;display:grid;justify-items:center;will-change:transform;contain:layout style;transition:opacity .15s}.plate.under{opacity:0}
+.pl-bar{position:relative;width:3.2rem;height:.34rem;background:var(--pl-2);outline:1px solid #0b0a10;overflow:hidden}.pl-bar .fill{background-color:var(--foe)}
 .pl-name,.pl-mods{display:none;white-space:nowrap}
 .plate .st-row{margin-bottom:.15rem;min-height:0}
 .plate.elite .pl-bar{width:5.6rem;height:.42rem;outline-color:var(--line)}.plate.elite .pl-name,.plate.aimed .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--moon);margin-bottom:.14rem}
 /* Schützling: Türkis wie Verbündete, unter einem Drittel warnt der Rand */
-.plate.ward .pl-bar{width:5.6rem;height:.46rem;outline-color:var(--partner)}.plate.ward .pl-bar .fill{background:var(--partner)}.plate.ward .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--partner);margin-bottom:.14rem}.plate.ward.low .pl-bar{outline:2px solid var(--foe)}.plate.ward.low .pl-bar .fill{background:var(--foe)}
+.plate.ward .pl-bar{width:5.6rem;height:.46rem;outline-color:var(--partner)}.plate.ward .pl-bar .fill{background-color:var(--partner)}.plate.ward .pl-name{display:block;font:700 1rem/1.1 var(--text);color:var(--partner);margin-bottom:.14rem}.plate.ward.low .pl-bar{outline:2px solid var(--foe)}.plate.ward.low .pl-bar .fill{background-color:var(--foe)}
 .plate.elite .pl-name{font:500 .9rem/1.15 var(--display)}
 .plate.elite.aimed .pl-mods,.mouse .plate.elite .pl-mods{display:flex;gap:.5rem;font-size:.88rem;line-height:1.1;font-weight:700;margin-bottom:.18rem}.pl-mods span{color:color-mix(in srgb,var(--m) 45%,#e4d8ba)}
 .plate.aimed{z-index:2}.plate.aimed .pl-bar{width:4.4rem;height:.42rem;outline-color:var(--moon)}.plate.elite.aimed .pl-bar{width:5.6rem;outline-color:var(--line)}
@@ -236,10 +237,11 @@
 .target-mark .b{paint-order:stroke;stroke:#0b0a10;stroke-width:2.5}
 .target-mark.locked{color:var(--gold)}.target-mark.locked .a{stroke-width:7}
 /* Schadenszahlen: helle Serifenziffern mit Tuscherand */
-.dmg{position:absolute;left:0;top:0;font:700 1.12rem/1 var(--display);white-space:nowrap;-webkit-text-stroke:3.5px #160f24;paint-order:stroke fill;stroke-linejoin:round;color:#efe6cf;will-change:transform,opacity;contain:layout style}
+.floaters{font:700 1.12rem/1 var(--display);white-space:nowrap;-webkit-text-stroke:3.5px #160f24;paint-order:stroke fill;stroke-linejoin:round;color:#efe6cf}
+.dmg{position:absolute;left:0;top:0;translate:-50% -50%;will-change:transform,opacity;contain:layout style}
 .dmg.crit{color:var(--gold)}.dmg.own{color:var(--blood)}.dmg.heal{color:var(--heal)}.dmg.blocked{color:var(--mist)}.dmg.far{font-size:.98rem}
-.dmg.word{color:var(--mist);font:700 1.05rem/1 var(--text)}.dmg.word.shield{color:var(--shield)}.dmg.parry{color:var(--gold)}
-.dmg.syn{font:700 1.4rem/1 var(--display);-webkit-text-stroke-width:4px}
+.dmg.word{color:var(--mist);font-family:var(--text);font-size:1.05rem}.dmg.word.shield{color:var(--shield)}.dmg.parry{color:var(--gold)}
+.dmg.syn{font-size:1.4rem;-webkit-text-stroke-width:4px}
 .bark{position:absolute;left:0;top:0;max-width:min(17rem,44vw);width:max-content;padding:.3rem .75rem .4rem;color:var(--moon);background:var(--pl-2);border:1px solid var(--fine);line-height:1.2;text-align:center;text-wrap:balance;font-size:1rem}
 .bark b{display:block;font:500 max(11.5px,.82rem)/1.2 var(--display);color:var(--mist)}.bark.ally b{color:var(--ally,var(--partner))}.bark.own b{color:var(--gold)}
 .bark.ally{border-color:color-mix(in srgb,var(--ally,var(--partner)) 50%,#0b0a10)}

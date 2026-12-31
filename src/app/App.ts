@@ -2,7 +2,7 @@ import { DAILY, dayOf, daySeed } from '../data/chain';
 import type { AccountApi, AppApi, LobbyPlayer, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
 import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
-import type { GameCommand, LevelMap, MapSpec, QuestSpec, RunPlayerLoot, RunState, SimEvent } from '../contracts/sim';
+import { TICK, type GameCommand, type LevelMap, type MapSpec, type QuestSpec, type RunPlayerLoot, type RunState, type SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
 import { rank } from '../data/items';
 import { StaleSaveError, type SaveStore } from '../meta/save';
@@ -182,6 +182,7 @@ export class App implements AppApi {
     if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; this.props.settle(r); if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
+    if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
   }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
@@ -637,10 +638,11 @@ export class App implements AppApi {
     const p = this.social.party; if (this.crew.of !== p) this.crew = { of: p, list: (p?.members ?? []).flatMap((m) => (m.hero ? [{ name: m.hero.name, classId: m.hero.classId, level: m.hero.level, ready: true, host: m.id === p!.lead, local: m.id === p!.you, connected: m.online, slot: m.slot, account: m.name, inWorld: m.inRun, tint: m.tint }] : [])) }; return this.crew.list;
   }
   // ---- Bild
+  /** Die Welt ruhte seit der Ankunft: Ihr erstes Bild macht einen gewöhnlichen Schritt. Früher holte es die Zeit hinter dem Ladebild nach, bis zu sieben Schritte auf einmal, genau wenn man zum ersten Mal hinsieht. */ private waking = false;
   frame(dt: number) {
     this.loader.tick(); const s = this.session;
     if (s && this.screen === 'game') {
-      if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone) && !this.arrives(s) && !(this.alone && this.loader.veiled)) { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(dt, this.input.sample(s, this.render)); }
+      if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone)) { if (this.arrives(s) || (this.alone && this.loader.veiled)) this.waking = true; else { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(this.waking ? Math.min(dt, TICK) : dt, this.input.sample(s, this.render)); this.waking = false; } }
       for (const e of s.drain()) this.onSim(e, s);
       if (this.tale && !this.talking) { const f = this.tale; this.tale = null; this.prolog?.interlude(f.id, f.cast); }
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }

@@ -30,15 +30,18 @@ export function shaderPlain(always = false): Plugin {
 }
 /**
  * Die Helfer für Karten und Requisiten würfeln Gegenstände nur aus, sie zeichnen keine. Das Aussehen der Ausrüstung (`data/items/looks`, rund ein Achtel des Kartenhelfers) und was Bosse im Kampf sagen und was in Rückblicken erzählt wird (`data/story/*Lines`, `visions`) wird dort durch leere Bausteine ersetzt:
- * Jeder Aufruf, jedes Feld und jede Aufzählung ergibt wieder nichts. `tests/laden.test.ts` vergleicht die Karten des gebauten Helfers mit denen des vollständigen Spiels.
+ * Jeder Aufruf, jedes Feld und jede Aufzählung ergibt wieder nichts. Der Helfer für Bodenstücke (`render/fx/gear.worker`) ist die Ausnahme: Er formt Ausrüstung und behält die Bausteine der Baupläne. `tests/laden.test.ts` vergleicht die Karten des gebauten Helfers mit denen des vollständigen Spiels.
  */
 export function workerPlain(): Plugin {
+  /** Jeder Helfer ist ein eigener Bau mit eigenem Exemplar dieses Zusatzes */ let shapes = false;
   return {
     name: 'helfer-ohne-aussehen', apply: 'build', enforce: 'pre',
+    buildStart(o) { shapes = [o.input].flat().concat(...(typeof o.input === 'object' ? [Object.values(o.input)] : [])).some((f) => /\/fx\/gear\.worker\.ts$/.test(String(f))); },
     transform(code, id) {
       /* gezeichnet wird im Helfer nicht: Shader-Bausteine und Zeichner von three bleiben draußen (rund 25 kB), ebenso was sie umschreibt */
       if (/\/three\/build\/three\.module\.js$/.test(id)) return { code: "export * from './three.core.js';\nexport const ShaderChunk = {}, ShaderLib = {}, UniformsLib = {};", map: null };
       if (/\/src\/render\/core\/lightChunks\.ts$/.test(id)) return { code: 'export {};', map: null };
+      if (shapes && /\/looks\/solids\.ts$/.test(id)) return null;
       if (!/\/src\/data\/(items\/looks\/\w+|story\/(?:\w+Lines|visions))\.ts$/.test(id)) return null; const names = [...code.matchAll(/^export (?:const|function) (\w+)/gm)].map((m) => m[1]); if (/^export (?!const |function |interface |type )/m.test(code)) throw new Error(`${id}: unbekannte Form von export`);
       return { code: `const none = new Proxy(() => {}, { apply: () => none, get: (_t, k) => (k === Symbol.iterator ? function* () {} : k === Symbol.toPrimitive ? () => 0 : none) });\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
     },

@@ -20,7 +20,8 @@
 }
 #ui{/* „Ar-kane“ und „Schattenjä-ger“ liest niemand gern: nur lange Wörter trennen, nie unter vier Buchstaben */-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;hyphenate-limit-chars:11 4 4;font:400 1rem/1.38 var(--text);color:var(--moon);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 #ui.contrast{--moon:#fff8e6;--mist:#ece2cd;--faint:#d3c8b2;--edge:#a08a62;--edge-hi:#ffdf9f;--night:#0f0c17;--slate:#17131f;--slate-2:#241e32;--ink-2:#241b28;--ink-3:#3d3340}
-:where(#ui) *,:where(#ui) *::before,:where(#ui) *::after{box-sizing:border-box}
+/* Ausgenommen ist, was sich im Kampf in jedem Bild ändert (Zahlen, Lebensleisten und ihre Balken): Allein diese Regel ließ WebKit an jedem davon zwei Pseudoelemente ausrechnen, die es nicht gibt. */
+:where(#ui) *,:where(#ui) :not(:where(.dmg,.plate,i.fill,i.trail,i.over))::before,:where(#ui) :not(:where(.dmg,.plate,i.fill,i.trail,i.over))::after{box-sizing:border-box}
 :where(#ui) h1,:where(#ui) h2,:where(#ui) h3,:where(#ui) h4,:where(#ui) p,:where(#ui) ul,:where(#ui) dl,:where(#ui) dd{margin:0;padding:0}
 :where(#ui) ul{list-style:none}
 :where(#ui) small{font-size:max(12px,.84em)}
@@ -36,7 +37,7 @@
 .ic.eng .e-line .gl{stroke:currentColor}.ic.eng .e-line .g2.gl{opacity:.7}
 .ic.eng .e-line :not(.gl):not(g){fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;opacity:1}
 .ic.eng .e-hatch .g2,.ic.eng .e-wash .g2{opacity:.55}
-#ui *{font-variant-numeric:lining-nums!important}#ui .tnum{font-variant-numeric:lining-nums tabular-nums!important}
+/* dieselben Teile erben es */#ui :not(:where(.dmg,.plate,i.fill,i.trail,i.over)){font-variant-numeric:lining-nums!important}#ui .tnum{font-variant-numeric:lining-nums tabular-nums!important}
 .layer{position:absolute;inset:0;pointer-events:none}
 .layer>*{pointer-events:auto}
 .scroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}

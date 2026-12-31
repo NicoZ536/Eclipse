@@ -110,7 +110,8 @@ export class TriangleMemory {
   private a = new Int32Array(EDGES).fill(-1); private b = new Int32Array(EDGES).fill(-1); private e = 0;
   private v = new Int32Array(RECENT).fill(-1); private p = 0;
   /** i-jüngste Kante, so gerichtet, wie das Nachbardreieck sie braucht */
-  edge(i: number): [number, number] { const k = (this.e - 1 - i + 2 * EDGES) % EDGES; return [this.a[k]!, this.b[k]!]; }
+  edge(i: number): [number, number] { const k = this.edgeAt(i); return [this.a[k]!, this.b[k]!]; }
+  /** … ohne Zwischenobjekt */ edgeAt(i: number): number { return (this.e - 1 - i + 2 * EDGES) % EDGES; } from(k: number): number { return this.a[k]!; } to(k: number): number { return this.b[k]!; }
   /** i-jüngster Punkt, i ab 1 */
   recent(i: number): number { return this.v[(this.p - i + 2 * RECENT) % RECENT]!; }
   remember(v: number) { this.v[this.p] = v; this.p = (this.p + 1) % RECENT; }
@@ -118,8 +119,9 @@ export class TriangleMemory {
   add(a: number, b: number, c: number) { this.keep(b, a); this.keep(c, b); this.keep(a, c); }
 }
 
+/** Dreiecke oder Punkte je Schritt */ const SPAN = 4000;
 /** `fresh`: so viele Punkte sind schon vorgekommen */
-function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
+function* readTriangles(bytes: Uint8Array, fresh: { n: number }): Steps<Uint32Array> {
   const r = new VarReader(bytes), count = r.unsigned(), out = new Uint32Array(count * 3), memory = new TriangleMemory();
   let last = 0;
   const explicit = () => {
@@ -128,19 +130,20 @@ function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
     memory.remember(v);
     return (last = v);
   };
-  for (let t = 0; t < count; t++) {
+  const read = (from: number, to: number) => { for (let t = from; t < to; t++) {
     const code = r.byte(), edge = code >> 4, third = code & 15;
     let a: number, b: number, c: number;
     if (edge === EXPLICIT) { a = explicit(); b = explicit(); c = explicit(); }
     else {
-      [a, b] = memory.edge(edge);
+      const k = memory.edgeAt(edge); a = memory.from(k); b = memory.to(k);
       if (third === EXPLICIT) c = explicit();
       else if (third === 0) { c = last = fresh.n++; memory.remember(c); }
       else c = memory.recent(third);
     }
     memory.add(a, b, c);
-    out.set([a, b, c], t * 3);
-  }
+    out[t * 3] = a; out[t * 3 + 1] = b; out[t * 3 + 2] = c;
+  } };
+  for (let t = 0; t < count; t += SPAN) { if (t) yield; read(t, Math.min(count, t + SPAN)); }
   return out;
 }
 
@@ -148,11 +151,11 @@ function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
  * Richtung je Punkt. Harte Kanten stehen in der Datei als getrennte Punkte am selben Ort; hier mittelt jeder Punkt die Flächen seines Orts, die von den eigenen höchstens um `crease` abknicken.
  * Es zählt die feinste Liste, in der ein Punkt vorkommt, damit alle Stufen dieselben Richtungen haben.
  */
-export function pointNormals(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number, /** Kappen (`Look.cap`): Sie und die Haut daneben mitteln nur unter sich */ cap?: (v: number) => boolean): Float32Array {
+export function* normalSteps(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number, /** Kappen (`Look.cap`): Sie und die Haut daneben mitteln nur unter sich */ cap?: (v: number) => boolean): Steps<Float32Array> {
   const n = place.length, out = new Float32Array(n * 3), own = new Float32Array(n * 3), done = new Uint8Array(n), met = new Uint8Array(n), fresh = new Int32Array(n);
   for (const list of lists) {
     const m = list.length, face = new Float32Array(m), sizes = new Float64Array(m / 3), first = new Int32Array(places).fill(-1), next = new Int32Array(m); let count = 0;
-    for (let t = 0; t < m; t += 3) {
+    const faces = (from: number, to: number) => { for (let t = from; t < to; t += 3) {
       const a = list[t]! * 3, b = list[t + 1]! * 3, c = list[t + 2]! * 3, ax = position[a]!, ay = position[a + 1]!, az = position[a + 2]!;
       const ux = position[b]! - ax, uy = position[b + 1]! - ay, uz = position[b + 2]! - az, vx = position[c]! - ax, vy = position[c + 1]! - ay, vz = position[c + 2]! - az;
       face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx; const fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!; sizes[t / 3] = hypot3(fx, fy, fz);
@@ -161,8 +164,9 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
         if (done[v]) continue; if (!met[v]) { met[v] = 1; fresh[count++] = v; }
         own[v * 3]! += fx; own[v * 3 + 1]! += fy; own[v * 3 + 2]! += fz;
       }
-    }
-    for (let i = 0; i < count; i++) {
+    } };
+    for (let t = 0; t < m; t += SPAN * 3) { faces(t, Math.min(m, t + SPAN * 3)); yield; }
+    const mean = (from: number, to: number) => { for (let i = from; i < to; i++) {
       const v = fresh[i]!, o = v * 3, ox = own[o]!, oy = own[o + 1]!, oz = own[o + 2]!, known = hypot3(ox, oy, oz), length = known || 1, mine = cap?.(v); let sx = 0, sy = 0, sz = 0;
       for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
         const f = (e / 3) | 0, t = f * 3; if (cap && cap(list[t]!) !== mine) continue; const size = sizes[f]!, fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!;
@@ -172,7 +176,8 @@ export function pointNormals(position: Float32Array, place: ArrayLike<number>, p
       const l = hypot3(sx, sy, sz), by = l || length;
       if (l) { out[o] = sx / by; out[o + 1] = sy / by; out[o + 2] = sz / by; } else if (known) { out[o] = ox / by; out[o + 1] = oy / by; out[o + 2] = oz / by; } else { out[o] = 0; out[o + 1] = 1 / by; out[o + 2] = 0; }
       done[v] = 1; met[v] = 0;
-    }
+    } };
+    for (let i = 0; i < count; i += SPAN / 2) { mean(i, Math.min(count, i + SPAN / 2)); yield; }
   }
   return out;
 }
@@ -232,7 +237,8 @@ function readBones(bytes: Uint8Array, n: number, bones: number): { skinIndex: Ui
 /** Trennt die Innenseiten von der eigentlichen Fläche: Vermessen und Umrechnen sollen sie nicht doppelt zählen */
 function parted(lists: MeshData['lists'], look: Uint16Array, looks: readonly Look[]): Pick<MeshData, 'lists' | 'lining'> {
   const inner = looks.map((l) => !!l.lining); if (!inner.includes(true)) return { lists };
-  const part = (want: boolean) => lists.map((l) => l.filter((_, i) => inner[look[l[i - (i % 3)]!]!] === want)) as MeshData['lists'];
+  const pick = (l: Uint32Array, want: boolean) => { const out = new Uint32Array(l.length); let n = 0; for (let t = 0; t < l.length; t += 3) if (inner[look[l[t]!]!] === want) { out[n++] = l[t]!; out[n++] = l[t + 1]!; out[n++] = l[t + 2]!; } return out.slice(0, n); };
+  const part = (want: boolean) => lists.map((l) => pick(l, want)) as unknown as MeshData['lists'];
   return { lists: part(false), lining: part(true) };
 }
 
@@ -255,7 +261,7 @@ export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
     at += 4 + size;
   }
   for (const [name, size] of [['shade', places], ['thick', places]] as const) if (fields[name].length !== size) throw new Error(`Modelldatei: Feld ${name}`);
-  const fresh = { n: 0 }, far = readTriangles(fields.far, fresh), mid = readTriangles(fields.mid, fresh), near = readTriangles(fields.near, fresh);
+  const fresh = { n: 0 }, far = yield* readTriangles(fields.far, fresh), mid = yield* readTriangles(fields.mid, fresh); yield; const near = yield* readTriangles(fields.near, fresh); yield;
   for (const list of [far, mid, near]) for (const v of list) if (v >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
   yield; const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
   yield; const position = spread(readDeltas(fields.position, places, 3, head.step, head.origin), 3, place), looks = new VarReader(fields.look), look = Uint16Array.from({ length: n }, () => looks.unsigned()), hatch = new Float32Array(n * 2);
@@ -264,10 +270,11 @@ export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
     if (!chart) throw new Error('Modelldatei: Punkt ohne Farbfläche');
     hatch.set(onChart(chart, !!l.back, position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!), i * 2);
   }
-  yield; const home = head.cuts ? sharedPlaces(position, place) : place; yield; const normal = pointNormals(position, home, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)); yield;
+  yield; const home = head.cuts ? sharedPlaces(position, place) : place; yield; const normal = yield* normalSteps(position, home, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)); yield;
+  const lists = parted([near, mid, far], look, head.looks); yield;
   return {
     ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal,
     position, hatch,
-    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), ...parted([near, mid, far], look, head.looks),
+    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), ...lists,
   };
 }

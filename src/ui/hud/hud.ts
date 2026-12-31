@@ -82,7 +82,14 @@ export function createHud(ui: Ui): View {
   /** Der feste Platz der Ansagen folgt aus dem, was darüber und daneben steht. Meldungen aus Fenstern stehen an derselben Stelle. */
   const slot = () => {
     const rem = parseFloat(document.documentElement.style.fontSize) || 16, r = top.getBoundingClientRect(), s = slotFor(space, Math.max(r.bottom + 6, ui.phone ? space.safe.t + 48 : rem * 6.4), ui.phone ? 84 : rem * 5, ui.phone ? 0 : rem * 20), key = `${s.x}|${s.y}|${s.w}`; if (key === placed) return; placed = key;
-    for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) ui.root.style.setProperty(k, `${v}px`);
+    // Nur an die Teile, die sie lesen: An der Wurzel rechnete der Browser dafür den Stil der ganzen Oberfläche neu (WebKit 12 ms, Chrome 3 ms)
+    for (const e of [titles.el, intro.el, ...ui.root.querySelectorAll<HTMLElement>(':scope>.layer-toast,:scope>.update-sign')]) for (const [k, v] of [['--say-x', s.x], ['--say-y', s.y], ['--say-w', s.w]] as const) e.style.setProperty(k, `${v}px`);
+  };
+  /** Ein Bild mit Zeitschritt 0, solange das Ladebild noch steht: Beim ersten Mal übersetzt der Browser jeden Teil, in Safari 25 bis 40 ms. Was erzählt oder zählt, was man gesehen hat (Titel, Hinweise, Auftritte, Aufstieg, Funde), bleibt aus. */
+  const quiet = new Set<HudPart>([titles, hints, intro, fate, levelUp, feed, barks]);
+  const rehearse = () => {
+    f.dt = 0; f.cam.read(look, f.eye.x, f.eye.z, space.w, space.h); space.begin(); space.own = null; active().slow?.(f); active().frame?.(f);
+    for (const p of parts) if (!quiet.has(p)) { p.slow?.(f); p.frame?.(f); } space.begin();
   };
   let placed = '', surveyed = false;
   const survey = () => { surveyed = true; measureSpace(space, ui.root); slot(); active().measured?.(f); for (const p of parts) p.measured?.(f); };
@@ -93,12 +100,13 @@ export function createHud(ui: Ui): View {
   };
   return {
     el, update: refresh,
-    prepare() { if (settled > 1 || !sync()) return; if (!settled++) refresh(); else { survey(); minimap.slow(f); } }, // der erste Umbruch und die Karte kosten am meisten: verteilt auf die beiden Bilder hinter dem Ladebild
+    // Der erste Umbruch, die Karte und der erste Durchlauf aller Teile kosten am meisten: verteilt auf die beiden Bilder hinter dem Ladebild
+    prepare() { if (settled > 1 || !sync()) return; if (!settled++) refresh(); else { survey(); rehearse(); } },
     frame(dt) {
       const late = wrote && surveyed; wrote = false; fresh = false; f.busy = ui.root.classList.contains('busy') && !ui.root.classList.contains('chatting'); if (!sync()) return; fresh = false; f.dt = Math.min(dt, 0.1); setFlag(night, 'on', !!session.state.run.prolog?.dark);
       // Hinter einem Fenster ist die Anzeige unsichtbar: Hinweise, Titel, Rufe und Funde warten, bis man sie sehen kann. Der Bossauftritt richtet sich nach der Welt.
       setFlag(ui.root, 'talking', closeUp.talk > 0.05); if (f.busy) { slowT = SLOW; hints.slow(f); intro.frame(f); return; } f.now += f.dt;
-      if (!greeted) { greeted = true; refresh(); if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
+      if (!greeted) { greeted = true; if (settled < 2) refresh(); /* sonst eben hinter dem Ladebild geschehen */ if (!titles.region(f)) barks.mute(6, f.now); const ph = session.state.run.phase; if (ph === 'victory' || ph === 'failed') fate.finish(ph === 'victory', f); }
       if (space.stale && !late) survey(); // sonst zu Beginn des nächsten Bildes, siehe onSim
       if ((slowT += dt) >= SLOW) { slowT = 0; slow(); }
       titles.quiet = intro.playing; f.stage = titles.big || intro.playing;
