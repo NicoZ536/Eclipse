@@ -3,7 +3,7 @@ import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rest } from '../src/render/core/rest';
-import { asleep, bytesOf, helper, hold, layDown, look, wake, wakeSteps, type RestJob, type RestWorker } from '../src/render/rest/beds';
+import { asleep, bytesOf, helper, hold, layDown, look, restNow, wake, wakeSteps, type RestJob, type RestWorker } from '../src/render/rest/beds';
 import { inflate } from '../src/render/rest/inflate';
 import { RAW, ROWS, STEPS, loosen, squeeze } from '../src/render/rest/squeeze';
 import { shareFields } from '../src/render/core/uploads';
@@ -34,6 +34,7 @@ describe('Ruhen', () => {
   it('eine Änderung geht nicht verloren', () => { const g = net(); layDown([g]); rounds(); const a = g.attributes.position! as THREE.BufferAttribute; a.setXYZ(3, 9, 8, 7); a.needsUpdate = true; rounds(); expect(asleep(g)).toBe(true); expect([a.getX(3), a.getY(3), a.getZ(3)]).toEqual([9, 8, 7]); });
   it('auch nicht, während der Helfer packt', () => { const g = net(); layDown([g]); for (let i = 0; i < 4 && !mail.length; i++) look(); expect(mail).toHaveLength(1); const a = g.attributes.position! as THREE.BufferAttribute; a.setX(0, 42); a.needsUpdate = true; deliver(); rounds(); expect(a.getX(0)).toBe(42); });
   it('eigene Felder lösen die Gruppe auf', () => { const g = net(), was = copy(g); layDown([g]); rounds(); const own = new Float32Array(2700); (g.attributes.position as { array: THREE.TypedArray }).array = own; expect(g.attributes.position!.array).toBe(own); expect(now(g).slice(1)).toEqual(was.slice(1)); rounds(); expect(asleep(g)).toBe(false); expect(Object.getOwnPropertyDescriptor(g.attributes.normal!, 'array')!.get).toBeUndefined(); });
+  it('schon einmal Gepacktes ruht sofort, auch solange nichts Neues gepackt wird', () => { const g = net(), was = copy(g); layDown([g]); rounds(); void g.index!.array; rest.hush = true; restNow([g]); expect(asleep(g)).toBe(true); rest.hush = false; expect(now(g)).toEqual(was); });
   it('ein Klon ist ein gewöhnliches Netz', () => { const g = net(), was = copy(g); layDown([g]); rounds(); const c = g.clone(); expect(now(c)).toEqual(was); expect(asleep(c)).toBe(false); });
   it('Fehler des Helfers: alles bleibt ausgepackt', () => { broken = true; const g = net(), was = copy(g); layDown([g]); rounds(); expect(asleep(g)).toBe(false); expect(now(g)).toEqual(was); });
 });
