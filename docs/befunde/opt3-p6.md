@@ -12,7 +12,7 @@ Zweig `claude/leistung-p6`, Ausgangsstand `e128b77c` (Fassung 87), P4 und P5 ein
 ## Der Ausfall der Helfer
 Karten und Requisiten entstehen in Helfern neben dem Hauptfaden. Sie laden je Gebiet ein Teil nach, und dieses Teil bindet die Startdatei des Helfers ein. WebKit führt die Startdatei dann **ein zweites Mal** aus; mit zwei Dateien von zusammen sechs Zeilen ist das nachgestellt. Das Teil meldet sich bei der falschen Kopie an, der Helfer bricht ab („Teil des Kartenbaus meldet sich nicht an“), und das Spiel weicht still auf den Hauptfaden aus. Darum fiel es nie auf.
 
-Jetzt besteht die Startdatei nur noch aus dem Aufruf eines Kerns, und die Teile binden den Kern ein (`helperKernel` in `tools/bau.ts`, auch für den Editor). Der Name der Startdatei ändert sich dabei, sonst nähme der Browser die alte aus dem Zwischenspeicher. `tests/laden.test.ts` wacht darüber.
+Jetzt besteht die Startdatei nur noch aus dem Aufruf eines Kerns, und die Teile binden den Kern ein (`workerLayers` in `tools/bau.ts`, auch für den Editor; übernommen ist die Fassung aus `fehler-webkit.md`, die denselben Fehler über die Aufteilung des Bauwerkzeugs löst). Der Name der Startdatei ändert sich dabei, sonst nähme der Browser die alte aus dem Zwischenspeicher. `tests/laden.test.ts` wacht darüber.
 
 | WebKit, zwei Läufe | vorher | nachher |
 |---|---|---|
