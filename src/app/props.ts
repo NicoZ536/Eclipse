@@ -21,10 +21,11 @@ const hint = (area: string, on: boolean) => { const l = hinted(); if (l.includes
 
 export class PropsAhead {
   /** angekommen, aber noch nicht übernommen */ private ready = new Map<RegionId, { parcels: Parcel[]; whole: boolean }>(); private worker: PropsWorker | null = null; private making: RegionId | null = null; private broken = false;
-  /** hat alles geliefert und legt noch in den Vorrat */ private filing: PropsWorker | null = null; /** Kennt der Vorrat das Gebiet, an dem er baut? null = noch keine Antwort */ private known: boolean | null = null;
+  /** siehe `storing` */ private filing: PropsWorker | null = null; /** Kennt der Vorrat das Gebiet, an dem er baut? null = noch keine Antwort */ private known: boolean | null = null;
   constructor(private spawn: () => PropsWorker | null = browserWorker) {}
   /** vollständig vorbereitet */ has(region: RegionId) { return !!this.ready.get(region)?.whole; }
   /** baut gerade */ get busy() { return !!this.making; }
+  /** hat geliefert und legt noch in den Vorrat */ get storing() { return !!this.filing; }
   /** Lohnt es, hinter dem Ladebild auf ihn zu warten? */ rich(region: RegionId) { return this.making === region && this.known !== false; }
   /** Lag dieses Fach zuletzt im Vorrat? */ knows(area: string) { return hinted().includes(area); }
   /** kein Helfer verfügbar */ get off() { return this.broken || (this.spawn === browserWorker && typeof Worker === 'undefined'); }
@@ -35,13 +36,13 @@ export class PropsAhead {
   /** Wird hier nicht gebraucht */ drop(region: RegionId) { this.ready.delete(region); }
   /** Gleich gibt es zu tun: Der Helfer lädt schon, während die Karte noch entsteht, und holt dieses Fach aus dem Vorrat. */
   wake(area = '') { if (this.worker || this.broken) return; try { const w = (this.worker = this.spawn()); if (w) { w.onerror = () => { this.broken = true; this.stop(); }; if (area) w.postMessage({ soon: area }); } else this.broken = true; } catch { this.broken = true; } }
-  /** Baut für diese Karte; danach endet der Helfer und gibt seinen Speicher frei. */
+  /** Baut für diese Karte; danach endet der Helfer und gibt seinen Speicher frei. `done`: alles geliefert, und noch einmal, wenn auch der Vorrat liegt. */
   build(job: PropsJob, done: () => void = () => {}) {
     const region = job.spec.regionId; if (this.making || this.broken || this.has(region)) return; this.wake(); const w = this.worker; if (!w) return;
     try {
       const got = { parcels: [] as Parcel[], whole: false }; const area = areaOf(job.spec, job.q); let note: PropsNote | null = null; this.making = region; this.known = job.keep ? null : false; this.ready.set(region, got);
       w.onmessage = (e) => {
-        if (!note) { note = e.data as PropsNote; if (note === 'vorrat' || note === 'leer') { hint(area, (this.known = note === 'vorrat')); note = null; } else if (note === 'fertig' || note === 'voll') { hint(area, note === 'fertig'); end(w); if (this.filing === w) this.filing = null; } return; }
+        if (!note) { note = e.data as PropsNote; if (note === 'vorrat' || note === 'leer') { hint(area, (this.known = note === 'vorrat')); note = null; } else if (note === 'fertig' || note === 'voll') { hint(area, note === 'fertig'); end(w); if (this.filing === w) this.filing = null; done(); } return; }
         got.parcels.push(e); if (note !== 'teil') { got.whole = true; if (note === 'ablage') { this.worker = this.making = null; end(this.filing); this.filing = w; } else this.stop(); done(); } note = null;
       };
       w.postMessage(job);

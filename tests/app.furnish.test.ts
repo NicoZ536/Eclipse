@@ -15,3 +15,11 @@ it('während die Zuflucht entsteht, bleibt liegen, was der Helfer für sie schon
   const a = make(); a.profile.story.flags.prolog_done = 1; a.profile.story.flags.film_seen = 1; const kept: string[][] = []; a.render.perf = { tier: 'low' }; a.props = { busy: false, off: false, has: () => true, focus(r: string[]) { kept.push(r); }, settle() {}, stop() {}, wake() {}, build() {} };
   const busy = vi.spyOn(a.loader, 'busy', 'get').mockReturnValue(true); a.scout(); expect(kept).toEqual([]); busy.mockReturnValue(false); a.scout(); expect(kept.length).toBe(1); vi.restoreAllMocks();
 });
+it('in der Zuflucht arbeitet immer nur ein Helfer, und ihre eigenen Requisiten holt er erst nach einer Weile nach', () => {
+  const a = make(), jobs: string[] = [], has = new Set<string>(); let now = 1000; vi.spyOn(performance, 'now').mockImplementation(() => now); a.profile.story.flags.prolog_done = 1; a.profile.story.unlockedRegions = ['woods']; a.render.perf = { tier: 'low' };
+  a.props = { busy: false, storing: true, off: false, has: (r: string) => has.has(r), knows: () => false, focus() {}, stop() {}, wake() {}, drop() {}, build(j: PropsJob) { jobs.push(j.spec.regionId); } }; vi.spyOn(charts, 'packOf').mockReturnValue(new ArrayBuffer(8)); vi.spyOn(charts, 'plan').mockReturnValue(undefined);
+  a.session = { state: { run: { phase: 'hub' } } }; a.screen = 'game'; a.since = now;
+  a.scout(); expect(jobs, 'der vorige legt noch ab').toEqual([]); a.goal = 'woods'; a.scout(); expect(jobs, 'das gewählte Ziel wartet nicht').toEqual(['woods']); a.goal = null; a.props.storing = false; has.add('woods');
+  now += 5000; a.scoutIn = 0; a.scout(); expect(jobs.length, 'gleich nach der Ankunft nicht').toBe(1); expect(a.scoutIn).toBeCloseTo(15);
+  now += 15000; a.scoutIn = 0; a.scout(); expect(jobs).toEqual(['woods', 'hub']); a.scout(); expect(jobs.length, 'nur einmal').toBe(2); vi.restoreAllMocks();
+});
