@@ -11,6 +11,7 @@ await page.addInitScript(() => { // zählt je Helfer Aufträge, Antworten und Au
 });
 await page.goto(`${server.resolvedUrls.local[0]}?debug`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60_000 });
 await page.evaluate(() => { const a = window.__app; a.updateSettings((s) => { s.quality = 'low'; }); a.createCharacter('Test', 'guardian'); a.enterHub(); }); await page.waitForFunction(() => window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 90_000 });
+/* am Feuer entsteht das nächste Gebiet samt Requisiten im Voraus */ await page.waitForFunction(() => window.__helfer['props.worker']?.antworten > 0 || Object.values(window.__helfer).some((q) => q.ausfaelle.length), null, { timeout: 40_000 }).catch(() => {});
 await page.evaluate(() => window.__app.startExpedition('woods', 'wanderer')); await page.waitForFunction(() => window.__app.session?.state.run.phase === 'active' && window.__app.screen === 'game', null, { timeout: 90_000 }); await page.waitForTimeout(1500);
 const log = await page.evaluate(() => window.__helfer); for (const n of ['charts.worker', 'props.worker']) { const q = log[n], ok = q?.antworten > 0 && !q.ausfaelle.length; if (!ok) bad++; console.log(`${ok ? '✓' : '✗'} ${n}: ${JSON.stringify(q ?? 'nie gestartet')}`); }
 await browser.close(); await server.close(); process.exit(bad ? 1 : 0);

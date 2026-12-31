@@ -146,11 +146,12 @@ export const layers = [
  * Geprüft in tests/laden.test.ts und mit `KERN=webkit node e2e/helfer.mjs`.
  */
 interface Upward { getModuleInfo(id: string): { isEntry: boolean; importers: readonly string[] } | null }
-const fixed = new WeakMap<Upward['getModuleInfo'], Map<string, boolean>>();
+/** Ohne Zwischenspeicher: Jeder Helfer ist ein eigener Bau, `getModuleInfo` aber in allen dieselbe Funktion. */
 function kernOf(id: string, g: Upward): string | null {
-  let known = fixed.get(g.getModuleInfo); if (!known) fixed.set(g.getModuleInfo, (known = new Map())); let hit = known.get(id);
-  if (hit === undefined) { const seen = new Set([id]), todo = [id]; hit = false; for (let q = todo.pop(); q && !hit; q = todo.pop()) { const m = g.getModuleInfo(q); if (m?.isEntry) hit = true; for (const up of m?.importers ?? []) if (!seen.has(up)) { seen.add(up); todo.push(up); } } known.set(id, hit); }
-  return hit && !g.getModuleInfo(id)?.isEntry /* mit ihr im selben Teil wäre er wieder die Startdatei */ ? 'kern' : null;
+  if (g.getModuleInfo(id)?.isEntry) return null; // mit ihr im selben Teil wäre er wieder die Startdatei
+  const seen = new Set([id]), todo = [id];
+  for (let q = todo.pop(); q; q = todo.pop()) { const m = g.getModuleInfo(q); if (m?.isEntry) return 'kern'; for (const up of m?.importers ?? []) if (!seen.has(up)) { seen.add(up); todo.push(up); } }
+  return null;
 }
 export const workerLayers = [{ name: kernOf }];
 
