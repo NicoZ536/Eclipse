@@ -99,9 +99,10 @@ export function planPack(vertexText: string, fragmentText: string): Layout | nul
 class Pack {
   readonly data: Float32Array; from = 0; to: number; readonly spots = new Map<string, Spot>(); private readonly doors: (WebGLUniformLocation | null | undefined)[] = [];
   constructor(readonly plan: Layout) { this.data = new Float32Array(plan.rows * 4); this.to = this.data.length; for (const f of plan.fields) this.spots.set(f.name, new Spot(this, f.at, KINDS[f.type]!.cols)); }
+  private door(g: number, ctx: WebGL2RenderingContext, p: Program, find: WebGL2RenderingContext['getUniformLocation']) { const d = this.doors[g]; return d === undefined ? (this.doors[g] = find.call(ctx, p, `uPack[${this.plan.starts[g]}]`)) : d; }
   send(ctx: WebGL2RenderingContext, p: Program, find: WebGL2RenderingContext['getUniformLocation'], put: WebGL2RenderingContext['uniform4fv']) {
-    const { starts } = this.plan, row = this.from >> 2, door = (g: number) => (this.doors[g] === undefined ? (this.doors[g] = find.call(ctx, p, `uPack[${starts[g]}]`)) : this.doors[g]!); let g = 2; while (g && (starts[g]! > row || !door(g))) g--; const first = starts[g]! * 4, end = (this.to + 3) & ~3;
-    put.call(ctx, door(g), this.data, first, end - first); this.from = this.data.length; this.to = 0;
+    const { starts } = this.plan, { data } = this; let g = 2; while (g && (starts[g]! * 4 > this.from || !this.door(g, ctx, p, find))) g--; const first = starts[g]! * 4;
+    put.call(ctx, this.door(g, ctx, p, find), data, first, ((this.to + 3) & ~3) - first); this.from = data.length; this.to = 0;
   }
 }
 /** Steht für die Stelle eines Festwerts, die sonst WebGL vergibt */
@@ -133,9 +134,9 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
   ctx.uniform2f = (l, x, y) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data; d[at] = x; d[at + 1] = y; touch(p, at, at + 2); } else uniform2f.call(ctx, l, x, y); };
   ctx.uniform3f = (l, x, y, z) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data; d[at] = x; d[at + 1] = y; d[at + 2] = z; touch(p, at, at + 3); } else uniform3f.call(ctx, l, x, y, z); };
   ctx.uniform4f = (l, x, y, z, w) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data; d[at] = x; d[at + 1] = y; d[at + 2] = z; d[at + 3] = w; touch(p, at, at + 4); } else uniform4f.call(ctx, l, x, y, z, w); };
-  const list = (name: 'uniform1fv' | 'uniform2fv' | 'uniform3fv' | 'uniform4fv', set = ctx[name]) => { ctx[name] = ((l: unknown, v: ArrayLike<number>, ...more: number[]) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data, n = v.length; for (let i = 0; i < n; i++) d[at + i] = v[i]!; touch(p, at, at + n); } else (set as Any).call(ctx, ...([l, v, ...more] as never[])); }) as never; }; list('uniform1fv'); list('uniform2fv'); list('uniform3fv'); list('uniform4fv');
+  const list = (name: 'uniform1fv' | 'uniform2fv' | 'uniform3fv' | 'uniform4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, v: ArrayLike<number>, from?: number, n?: number) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data, n = v.length; for (let i = 0; i < n; i++) d[at + i] = v[i]!; touch(p, at, at + n); } else set.call(ctx, l as never, v as never, (from ?? 0) as never, (n ?? 0) as never); }) as never; }; list('uniform1fv'); list('uniform2fv'); list('uniform3fv'); list('uniform4fv');
   /** Matrizen spaltenweise, jede Spalte in einer eigenen Zeile */
-  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name]) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>, ...more: number[]) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length / cols; for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < cols; j++) d[at + i * 4 + j] = v[k++]!; touch(p, at, at + n * 4); } else (set as Any).call(ctx, ...([l, turned, v, ...more] as never[])); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
+  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length / cols; for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < cols; j++) d[at + i * 4 + j] = v[k++]!; touch(p, at, at + n * 4); } else set.call(ctx, l as never, turned as never, v as never); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
 
   // Zeichnen: vorher das Gesammelte hinüber
   const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = (o: object, k: string) => ahead(o as Record<string, Any>, k, flush);

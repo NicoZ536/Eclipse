@@ -12,9 +12,9 @@ import { packUniforms } from './uniformPack';
  */
 export function solidContext(canvas: HTMLCanvasElement): WebGL2RenderingContext | undefined {
   const ctx = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }) as WebGL2RenderingContext | null; if (!ctx) return undefined;
-  if (!lean.has(ctx)) { lean.add(ctx); trimState(ctx); packUniforms(ctx); } return ctx;
+  if (!lean.has(ctx) && !/[?&]einzeln\b/.test(globalThis.location?.search ?? '')) { lean.add(ctx); trimState(ctx); packUniforms(ctx); } return ctx;
 }
-/** Kontexte, die nur noch Geändertes an die Grafik geben */ const lean = new WeakSet<object>();
+/** Kontexte, die nur noch Geändertes an die Grafik geben. `?einzeln` in der Adresse schaltet das ab: So lässt es sich am Gerät mit `?messen` vergleichen */ const lean = new WeakSet<object>();
 
 /** `WEBGL_provoking_vertex`, fehlt in den Typen von TypeScript */ interface Provoking { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void }
 

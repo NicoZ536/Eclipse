@@ -39,7 +39,9 @@ export function trimState(ctx: WebGL2RenderingContext) {
   ctx.deleteTexture = (t) => { if (t) { const u = where.get(t); if (u !== undefined) { where.delete(t); units[u] = null; stamp[u] = -1; uses[u] = 0; } for (let i = 0; i < want.length; i++) if (want[i] === t) want[i] = NONE[i & 3]!; state++; } deleteTexture.call(ctx, t); };
   /** Texturen des Programms auf ihre Plätze */
   const settle = (d: Desk) => {
-    if (++turn % FADE === 0) for (let i = 0; i < UNITS; i++) uses[i]! >>= 1; const { list } = d; for (const s of list) for (let i = 0; i < s.n; i++) { const u = where.get(wanted(s.slots[i]!, s.kind)); if (u !== undefined) { stamp[u] = turn; uses[u]!++; } } // erst merken, dann verdrängen
+    if (++turn % FADE === 0) for (let i = 0; i < UNITS; i++) uses[i]! >>= 1; const { list } = d; let all = true;
+    for (const s of list) for (let i = 0; i < s.n; i++) { const t = want[s.slots[i]! * 4 + s.kind] ?? NONE[s.kind]!, was = s.units[i]!, u = units[was] === t ? was : where.get(t); if (u !== was) all = false; if (u !== undefined) { stamp[u] = turn; uses[u]!++; } } // meist liegt jede, wo sie lag. Erst merken, dann verdrängen
+    d.seen = state; if (all) return;
     for (const s of list) { let moved = false; for (let i = 0; i < s.n; i++) { const u = seat(wanted(s.slots[i]!, s.kind), s.kind); if (s.units[i] !== u) { s.units[i] = u; moved = true; } } if (moved) { if (s.n === 1) uniform1i.call(ctx, s.door, s.units[0]!); else uniform1iv.call(ctx, s.door, s.units); } } d.seen = state;
   };
   // Alles, was die gerade gebundene Textur meint, braucht sie auf dem wirklichen Platz
