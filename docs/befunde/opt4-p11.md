@@ -1,7 +1,5 @@
 # Optimierung, Runde 4, P11: Grafikzeit und Aussetzer beim ersten Zeichnen
 
-@OFFEN@ Umsetzung und Bildabnahme fertig, Bericht und letzter Push stehen noch aus.
-
 Grundlage: `iphone-messung-1.md` (iPhone 15 Pro, Safari). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählt oder aus den Quelltexten von ANGLE und WebKit gerechnet, keine ist eine gemessene Grafikzeit am Gerät. Was nur dort zu klären ist, steht in Abschnitt 7.
 
 ## 1. Kurzfassung
@@ -121,9 +119,10 @@ Nicht geprüft: Hochformat im Bildvergleich. In den Aufträgen kamen 12 Beutest�
 ## 8. Prüfstand
 - **Volle Testreihe** auf dem Stand vor dem letzten Einmischen: 613 Dateien, 14 307 Tests grün, 8 übersprungen, **1 rot**: `figures.durchblick.f`, `npc_lost_soul`, 202 cm² offene Stelle in Bewegung (Grenze 150).
   - Das liegt am Modell, nicht an P11: Mit 16 Startwerten des Zufalls gemessen, liegt der Ausgangsstand `fd28d23` 11-mal über der Grenze, der Stand mit P11 8-mal. Das zusätzliche Netz der Geister verschiebt nur, welche Bewegung der Test trifft.
-  - Das Modell wird getrennt behoben. Test und Grenze sind unverändert.
+  - Das Modell ist inzwischen im gemeinsamen Zweig behoben (`d65c9ea`), Grenze und Test blieben unverändert.
 - **Nach dem Einmischen** von `332acc9` (P8 und P11 zusammen): Typprüfung sauber, Bau erfolgreich, 60 Testdateien zu Laden, Grafik, Vorrat und App mit 721 Tests grün. Die volle Reihe lief auf diesem Stand nicht noch einmal.
 - Ebenfalls danach: Kontextverlust im Spiel 0 abweichende Werte; `zustaende.mjs --verlust` und `--weg anfang` 0; dazu die sieben Gebiete und die Aufträge aus Abschnitt 4. Die Bildvergleiche stammen von davor.
+- **Endstand**, mit `e27fd22` eingemischt: Typprüfung sauber, Bau erfolgreich, alle Testdateien zu Figuren, Grafik, Laden, Vorrat und App mit 4305 Tests grün, `npc_lost_soul` eingeschlossen. Kontextverlust im Spiel erneut 0 abweichende Werte, `zustaende.mjs --verlust` erneut 0 neue Zustände. Auch hier lief die volle Reihe nicht noch einmal.
 - `umlauf.mjs --shader --laeufe 2 --sek 420` nennt jetzt Beute und Segen je Auftrag. Zustände, die ein Film hinter seiner schwarzen Fläche baut, zählen dort nicht mehr als sichtbar, die eigene Gegenprobe ebenso wenig.
 
 ## 9. Quellen
