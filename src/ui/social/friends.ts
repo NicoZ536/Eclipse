@@ -15,9 +15,9 @@ import { cleanName, nameProblem } from '../account/logic';
 
 /** Link für alle, die noch keine Freunde sind: teilen, wo das Gerät es kann, sonst kopieren. */
 export async function shareLink(ui: Ui) {
-  const url = await ui.app.social.inviteLink(); if (!url) { ui.audio.ui('error'); return ui.toast('Gerade gibt es keinen Link. Versuche es gleich noch einmal.', 'bad'); }
-  if (typeof navigator.share === 'function' && ui.input.touch) { try { return await navigator.share({ title: 'Rogue Duo – Eclipse', text: 'Komm mit, ich spiele gerade!', url }); } catch (e) { if ((e as Error).name === 'AbortError') return; } }
-  await ui.copy(url, 'Link kopiert. Er gilt eine Stunde.');
+  const none = () => { ui.audio.ui('error'); ui.toast('Gerade gibt es keinen Link. Versuche es gleich noch einmal.', 'bad'); }, link = ui.app.social.inviteLink();
+  if (typeof navigator.share === 'function' && ui.input.touch) { const url = await link; if (!url) return none(); try { return await navigator.share({ title: 'Rogue Duo – Eclipse', text: 'Komm mit, ich spiele gerade!', url }); } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+  const url = link.then((u) => { if (!u) throw new Error('kein Link'); return u; }); await ui.copy(url, 'Link kopiert. Er gilt eine Stunde.').catch(none);
 }
 
 export function friendsPanel(ui: Ui): View {
