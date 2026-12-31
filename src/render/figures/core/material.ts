@@ -122,17 +122,17 @@ float figInk(float tone, float lt) { return vStip > 2.5 ? 0. : vStip > .5 ? figD
       if (vMatl.z > 0.) { float pulse = .88 + .12 * sin(uTime * 2.6 + vRest.y * 5. + vRest.x * 3.); totalEmissiveRadiance += vColor.rgb * vMatl.z * vMatl.z * 1.8 * uGlow * pulse; }${cut ? '\n      totalEmissiveRadiance += uDissolveCol * edgeBurn * 2.;' : ''}`)
     .replace('#include <aomap_fragment>', /* glsl */ `
       // Tonwerte für den Stich: gebackene Verschattung wird Schraffur, Metall bekommt harte Glanzbänder aus Papierweiß
-      vec3 fN = normalize(vNormal), fV = normalize(vViewPosition), upV = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);
+      vec3 fN = normalize(vNormal), upV = viewMatrix[1].xyz; /* die Kamera dreht nur, die Länge ist 1 */ ${ghost || rim ? 'vec3 fV = normalize(vViewPosition);' : ''}
       diffuseColor.rgb *= 1. - .8 * vMatl.z; // Leuchtendes trägt seine Farbe über die Emission, sonst bleicht es aus
       if (vStip > 2.5) { float fu = figFur(vEngPos.xy); diffuseColor.rgb *= 1. + fu * mix(2., .55, smoothstep(.015, .12, dot(diffuseColor.rgb, vec3(.3, .59, .11)))); diffuseColor.rgb += vec3(.02, .02, .022) * smoothstep(.15, .9, dot(fN, upV)) * clamp(.7 + 1.6 * fu, 0., 1.6); } // dunkles Fell glänzt oben grau
       vec3 alb0 = diffuseColor.rgb; float form = vMatl.y * 1.4;
       if (vMatl.x > 0.) { // Glanzbänder nur auf Metall, das meiste ist Tuch und Haut
-        float ry = dot(reflect(-fV, fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
+        float ry = dot(reflect(-normalize(vViewPosition), fN), upV), band = smoothstep(.12, .5, ry) * (1. - .75 * smoothstep(.72, .92, ry)) + .8 * smoothstep(.95, .985, ry);
         form *= mix(1., .62 + 1.0 * band, vMatl.x * (.75 - .45 * vSmall));
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .83, .76), vMatl.x * smoothstep(.40, .44, ry) * smoothstep(.80, .76, ry) * (.5 - .3 * vSmall)); // klein im Bild: ruhige Fläche statt Flecken
       }
       // Zwei Lichtstufen mit klarer Kante, dazwischen ein schmaler Halbton; Schatten als violettblaue Lasur
-      vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV) + uLamp * (.55 + .45 * dot(fN, fV))) * form, aw = fwidth(lt) * .8 + .008;
+      vec3 light0 = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(alb0, vec3(.02)); float lt = (dot(light0, vec3(.3, .59, .11)) + .2 + .1 * dot(fN, upV) + (uLamp > 0. ? uLamp * (.55 + .45 * dot(fN, normalize(vViewPosition))) : 0.)) * form, aw = fwidth(lt) * .8 + .008;
       float sHalf = smoothstep(.36 - aw, .36 + aw, lt), sLit = smoothstep(.60 - aw, .60 + aw, lt), sDeep = smoothstep(.17 - aw, .17 + aw, lt);
       float stepped = mix(mix(.20, .42, sDeep), mix(.68, .98, sLit), sHalf);
       stepped = mix(stepped, mix(mix(.40, .62, sDeep), mix(.90, 1.16, sLit), sHalf), vSmall); // klein im Bild: Die Kamera sieht fast nur Schattenseiten und die Kontur frisst den Rand, also hellere Flächen, gleiche Stufen

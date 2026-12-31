@@ -1,0 +1,49 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createWorldUniforms, sightPattern, worldMaterial, WORLD_GLSL } from '../src/render/core/world';
+import { FRAG as GROUND } from '../src/render/environment/ground';
+import { FINAL } from '../src/render/post';
+
+/** Zahl aus dem Shadertext: So prüft der Test die Schwelle, die wirklich dasteht */
+const num = (src: string, at: RegExp) => { const m = at.exec(src); expect(m, String(at)).not.toBeNull(); return +m![1]!; };
+const step = (e: number, x: number) => (x < e ? 0 : 1), smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const world = () => { const m = worldMaterial(createWorldUniforms(), { value: 2 }), l = THREE.ShaderLib.lambert!, s = { uniforms: {}, vertexShader: l.vertexShader, fragmentShader: l.fragmentShader }; m.onBeforeCompile(s as never, null as never); return s.fragmentShader; };
+
+/** Linie und Goldrand des Schlussbilds, wie der Shader sie ohne die Abkürzung rechnet */
+function contour(z: number, n: number[], f: number[], sun: number, stand: number) {
+  const back = [1, 0, 3, 2], j = n.map((v, i) => (v - z) * (1 - step(Math.abs(2 * v - z - f[i]!), 0.3 * (z - f[i]!)) * step(0.02 * z, z - f[i]!) * step(n[back[i]!]! - z, 0.5 * (z - v))));
+  const mid = [0, 2].map((i) => { const dn = Math.abs(n[i]! - n[i + 1]!), wide = Math.abs(f[i]! - f[i + 1]!); return Math.max(2 * dn - wide, 0) * step(wide, 1.5 * dn) * step(Math.abs(n[i]! + n[i + 1]! - 2 * z), 0.5 * dn); });
+  const lap = Math.max(Math.abs(j[0]! + j[1]!), Math.abs(j[2]! + j[3]!), ...mid) * stand, line = Math.max(smooth(0.006, 0.022, lap / z), smooth(0.9, 1.6, Math.max(...f) - z)); return { line, gold: sun > 0.36 ? 1 - line : 0 };
+}
+
+describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
+  it('Schlussbild: Auf ruhiger Fläche stünde weder Linie noch Goldrand', () => {
+    const lap = /if\(([\d.]+)\*max\(max\(gap\.x,gap\.y\),max\(gap\.z,gap\.w\)\)\*stand>([\d.]+)\*z\|\|top-z>([\d.]+)\|\|sun-z>([\d.]+)\|\|sight\)/.exec(FINAL)!.slice(1).map(Number) as [number, number, number, number]; let quiet = 0, seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let i = 0; i < 60000; i++) {
+      const z = 4 + rnd() * 60, stand = 0.6 + rnd(), wild = 10 ** (rnd() * 4 - 3.5), near = () => z + (rnd() - 0.5) * wild, n = [near(), near(), near(), near()], f = [near(), near(), near(), near()], sun = (rnd() - 0.5) * wild, gap = Math.max(...n.map((v) => Math.abs(v - z)));
+      if (lap[0] * gap * stand > lap[1] * z || Math.max(...f) - z > lap[2] || sun > lap[3]) continue; quiet++; expect(contour(z, n, f, sun, stand)).toEqual({ line: 0, gold: 0 });
+    }
+    expect(quiet).toBeGreaterThan(5000); expect(quiet).toBeLessThan(59000);
+  });
+  it('Schlussbild: Die Vignette beginnt erst außerhalb der ausgelassenen Fläche', () => { const r = num(FINAL, /if\(r>([\d.]+)\)/), from = num(FINAL, /v=smoothstep\(([\d.]+),1\.,sqrt\(r\)/), k = num(FINAL, /sqrt\(r\)\*([\d.]+)\)/); expect(Math.sqrt(r) * k).toBeLessThanOrEqual(from); expect(Math.sqrt(r) * k).toBeGreaterThan(from - 0.001); });
+  it('Glanz: Neben dem Glanzpunkt ist er null', () => { const s = world(), cut = num(s, /nh\*nh>([\d.]+)\*hh/), from = num(s, /smoothstep\(([\d.]+),\.55,pow\(nh/); expect(Math.sqrt(cut) ** 30).toBeLessThanOrEqual(from); });
+  it('Boden: Fels, Lichtsicheln, Siegel und Wasser beginnen erst jenseits ihrer Schranke', () => {
+    expect(num(GROUND, /if\(wNor\.y<([\d.]+)\)/)).toBe(num(GROUND, /steep=smoothstep\(([\d.]+),/)); expect(GROUND).toMatch(/dot\(cf,cf\)<cs\*cs\)\{[^}]*cr=smoothstep\(cs,cs-\.05,length\(cf\)\)/);
+    // Schranke mit Ableitungen darin: Sie muss weiter reichen als die Prüfung, die danach entscheidet
+    expect(Math.sqrt(num(GROUND, /if\(rr<R\*R\*([\d.]+)\+/))).toBeGreaterThan(num(GROUND, /if\(r<R\*([\d.]+)\)/)); expect(num(GROUND, /if\(wd>(-[\d.]+)\)\{ (?:\/\*[^*]*\*\/ )?float px/)).toBeLessThanOrEqual(num(GROUND, /qg=min[^;]*; if\(wd>(-[\d.]+)\)/) - 0.2);
+  });
+  it('Boden: Die erste Bodenart lesen alle Bildpunkte gemeinsam', () => {
+    // In einem Zweig hätten benachbarte Punkte an Artgrenzen keine gültige Verkleinerungsstufe. Chromium zeigt den Fehler nicht, WebKit schon
+    const at = GROUND.indexOf('layer('), before = GROUND.slice(0, at), count = (c: string) => before.split(c).length; expect(GROUND.slice(at - 5, at)).toBe('GS S='); expect(count('{')).toBe(count('}')); expect(GROUND.split('layer(').length - 1).toBe(2);
+  });
+  it('Sichtfenster: Neben dem Fenster bleibt die Fläche voll', () => {
+    const p = sightPattern(true), wave = [...p.matchAll(/([+=]|n\+=)(\.\d+)\*sin\((?:p|c|al)[.*]/g)].slice(-4).reduce((n, m) => n + +m[2]!, 0), rim = num(p, /m=w\.y\*smoothstep\((-\.\d+),/); expect(wave).toBeGreaterThan(0.3); expect(num(p, /if\(w\.x<(-[\d.]+)\)/)).toBeLessThan(rim - wave - 0.1);
+  });
+  it('Dunst: Vor seiner Grenze wird nichts gemischt', () => { expect(WORLD_GLSL).toContain('if(q<=uFogP.x*uFogP.x) return 0.;'); expect(WORLD_GLSL).toContain('if(h>0.) c=mix(c,uFogCol'); });
+  it('die eigenen Lampen des Weltstoffs passen zu denen von Three.js', () => {
+    const s = world(), fields = [...THREE.ShaderChunk.lights_lambert_fragment.matchAll(/material\.(\w+)/g)].map((m) => m[1]!), own = /struct LambertMaterial\{([^}]*)\}/.exec(s)![1]!; expect(fields.length).toBeGreaterThan(0); for (const f of fields) expect(own).toContain(` ${f};`);
+    // Lamberts Faktor steht einmal am Schluss, sonst wäre alles um π zu hell
+    expect(s).not.toContain('#include <lights_lambert_pars_fragment>'); expect(s).toContain('(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*RECIPROCAL_PI'); expect(s).not.toContain('BRDF_Lambert( material');
+    const args = (n: string, src: string) => new RegExp(`void ${n}\\(([^)]*)\\)`).exec(src)![1]!.split(',').map((x) => x.trim().split(/\s+/).slice(0, -1).join(' ')); for (const [a, b] of [['RE_Direct_World', 'RE_Direct_Lambert'], ['RE_Ambient_World', 'RE_IndirectDiffuse_Lambert']] as const) expect(args(a, s)).toEqual(args(b, THREE.ShaderChunk.lights_lambert_pars_fragment));
+  });
+});

@@ -10,7 +10,7 @@ Ausgangsstand für alle Vergleiche: `7a0481a` (Fassung 91). **Auf einem echten i
 - **Vorrat an Zeichenzuständen, Prozessorzeit und Zeichenaufrufe:** unverändert, denn es gibt keinen neuen Stoff und keine Änderung am Ablauf je Bild.
 
 ## 2. Befund: Wohin die Befehle gehen
-Neu gezählt wird, was wirklich läuft: Aus jedem Shader entsteht eine Fassung, die in jedem durchlaufenen Zweig und je Schleifenrunde mitzählt (`e2e/bildlast/schritte.mjs`, Schalter `--schritte` in `bildlast.mjs`). Gezählt wird übersetztes SPIR-V; Metal übersetzt anders, der Vergleich vorher/nachher trägt.
+Neu gezählt wird, was wirklich läuft: Aus jedem Shader entsteht eine Fassung, die in jedem durchlaufenen Zweig und je Schleifenrunde mitzählt (`e2e/bildlast/schritte.mjs`, damals auch als Schalter in `bildlast.mjs`; dort zählt seit dem Zusammenführen `--laufend` aus P12, das auch Deckendes und das Schlussbild erfasst). Gezählt wird übersetztes SPIR-V; Metal übersetzt anders, der Vergleich vorher/nachher trägt.
 
 Drei Ursachen:
 1. **Alles überall gerechnet.** Jeder Punkt rechnete Rand, Zähne, Füllfront, Aufblitzen und Einschlagkranz mit, auch meterweit davon entfernt. In Schleifen (Blasen, Blitze, Ballen, Arme) lief jede Runde ganz durch, obwohl die meisten den Punkt nicht erreichen.

@@ -17,7 +17,7 @@ const VERT = /* glsl */`attribute vec2 aSd; varying float vSd,vSize; varying vec
 const HEAD = /* glsl */`
 varying float vSd,vSize; varying vec3 vW; uniform vec3 uEye,uInk,uPaper,uDeep,uShallow,uGlow; uniform float uLinePx,uHatch,uDawn;
 ${WORLD_GLSL}${ENGRAVE_GLSL}
-float inkLine(float u,float fw,float w){ float f=fw*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
+float inkLine(float u,float fw,float w){ if(w<=.02) return 0.; /* so schmal steht kein Strich */ float f=fw*2.; return (1.-smoothstep(w-f,w+f,abs(fract(u)-.5)*2.))*smoothstep(.02,.1,w)*(1.-smoothstep(.7,1.3,f)); }
 float inkLine(float u,float w){ return inkLine(u,fwidth(u),w); }
 float nz(vec2 p){ return texture2D(uDetail,p).a; }
 /** Verfinsterte Sonne in Richtung S, gesehen in Richtung R: x = Scheibe, y = Korona (Strahlenlinien), z = Saum */
@@ -35,8 +35,8 @@ const WATER = HEAD + /* glsl */`uniform vec3 uSunRef; uniform float uSunOn; unif
 void main(){ vec2 P=vW.xz; float t=uTime, a=nz(P*.043+t*vec2(.004,.0062)), b=nz(P*.117-t*vec2(.011,.005)), c=nz(P*.29+t*vec2(.013,.02));
  /* kleine Becken: weniger Ringe, ruhige Stufen, die Mitte immer tief */ float big=smoothstep(4.5,8.,vSize); float s=max(vSd-.08,0.), calm=smoothstep(.6,1.9,vSize); /* schmale Kanäle: Die Tiefe schwankt dort kaum, sonst zerfiele ihre Mitte in dunkle Flecken */ float q=max(s-.17,0.)+((a-.5)*mix(.5,1.5,big)+(b-.5)*mix(.3,.5,big))*mix(.12,1.,calm), qw=fwidth(q)+.01;
  vec3 loc=worldLight(vec3(P.x,0.,P.y),vec3(0.,1.,0.)); float ll=dot(loc,vec3(.33));
- float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float shoal=smoothstep(-.1,.4,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.);
- vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q)); /* Mitte eines Teichs: dieselbe Kühlung wie das Flachwasser ringsum (ground.ts), sonst liegt sie als brauner Fleck darin */ col*=mix(vec3(1.),vec3(.78,.96,1.2),smoothstep(-3.6,-1.6,(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.)*(1.-big));
+ float dp=mix(clamp(vSize*.55,.5,1.75),2.9,big),md=min(.95,dp*.5); /* Flachwasser davor (ground.ts): dort kein Ufersaum */ float rand=(texture2D(uEdgeMap,P*uMapInv).g-.5)*8.,shoal=smoothstep(-.1,.4,rand);
+ vec3 col=mix(mix(uShallow,uDeep,.5),uShallow,1.-smoothstep(md-qw,md+qw,q)); col=mix(col,uDeep,smoothstep(dp-qw,dp+qw,q)); /* Mitte eines Teichs: dieselbe Kühlung wie das Flachwasser ringsum (ground.ts), sonst liegt sie als brauner Fleck darin */ col*=mix(vec3(1.),vec3(.78,.96,1.2),smoothstep(-3.6,-1.6,rand)*(1.-big));
  // Küstenlinien: Abstand wächst seewärts, Strich schwillt an und reißt ab
  float near=1.-smoothstep(mix(.55,2.4,big),mix(1.15,5.6,big),q); float shore=inkLine(pow(max(q,0.)+.05,.7)*3.4-t*.1,(.08+.36*smoothstep(.36,.72,c))*near);
  // Wellenstriche, im Bild annähernd waagerecht (Kamera dreht nie)
