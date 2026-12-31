@@ -149,31 +149,29 @@ function readTriangles(bytes: Uint8Array, fresh: { n: number }): Uint32Array {
  * Es zählt die feinste Liste, in der ein Punkt vorkommt, damit alle Stufen dieselben Richtungen haben.
  */
 export function pointNormals(position: Float32Array, place: ArrayLike<number>, places: number, lists: readonly Uint32Array[], crease: number, /** Kappen (`Look.cap`): Sie und die Haut daneben mitteln nur unter sich */ cap?: (v: number) => boolean): Float32Array {
-  const n = place.length, out = new Float32Array(n * 3), own = new Float32Array(n * 3), done = new Uint8Array(n);
+  const n = place.length, out = new Float32Array(n * 3), own = new Float32Array(n * 3), done = new Uint8Array(n), met = new Uint8Array(n), fresh = new Int32Array(n);
   for (const list of lists) {
-    const face = new Float32Array(list.length), first = new Int32Array(places).fill(-1), next = new Int32Array(list.length), fresh = new Set<number>();
-    for (let t = 0; t < list.length; t += 3) {
-      const [a, b, c] = [list[t]! * 3, list[t + 1]! * 3, list[t + 2]! * 3] as const;
-      const ux = position[b]! - position[a]!, uy = position[b + 1]! - position[a + 1]!, uz = position[b + 2]! - position[a + 2]!, vx = position[c]! - position[a]!, vy = position[c + 1]! - position[a + 1]!, vz = position[c + 2]! - position[a + 2]!;
-      face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx;
+    const m = list.length, face = new Float32Array(m), sizes = new Float64Array(m / 3), first = new Int32Array(places).fill(-1), next = new Int32Array(m); let count = 0;
+    for (let t = 0; t < m; t += 3) {
+      const a = list[t]! * 3, b = list[t + 1]! * 3, c = list[t + 2]! * 3, ax = position[a]!, ay = position[a + 1]!, az = position[a + 2]!;
+      const ux = position[b]! - ax, uy = position[b + 1]! - ay, uz = position[b + 2]! - az, vx = position[c]! - ax, vy = position[c + 1]! - ay, vz = position[c + 2]! - az;
+      face[t] = uy * vz - uz * vy; face[t + 1] = uz * vx - ux * vz; face[t + 2] = ux * vy - uy * vx; const fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!; sizes[t / 3] = Math.hypot(fx, fy, fz);
       for (let e = t; e < t + 3; e++) {
-        const v = list[e]!, p = place[v]!;
-        next[e] = first[p]!; first[p] = e;
-        if (done[v]) continue;
-        fresh.add(v);
-        for (let k = 0; k < 3; k++) own[v * 3 + k]! += face[t + k]!;
+        const v = list[e]!, p = place[v]!; next[e] = first[p]!; first[p] = e;
+        if (done[v]) continue; if (!met[v]) { met[v] = 1; fresh[count++] = v; }
+        own[v * 3]! += fx; own[v * 3 + 1]! += fy; own[v * 3 + 2]! += fz;
       }
     }
-    for (const v of fresh) {
-      const o = v * 3, known = Math.hypot(own[o]!, own[o + 1]!, own[o + 2]!), length = known || 1, sum = [0, 0, 0];
+    for (let i = 0; i < count; i++) {
+      const v = fresh[i]!, o = v * 3, ox = own[o]!, oy = own[o + 1]!, oz = own[o + 2]!, known = Math.hypot(ox, oy, oz), length = known || 1, mine = cap?.(v); let sx = 0, sy = 0, sz = 0;
       for (let e = first[place[v]!]!; e >= 0; e = next[e]!) {
-        const t = e - (e % 3); if (cap && cap(list[t]!) !== cap(v)) continue; const size = Math.hypot(face[t]!, face[t + 1]!, face[t + 2]!), dot = face[t]! * own[o]! + face[t + 1]! * own[o + 1]! + face[t + 2]! * own[o + 2]!;
-        if (size && (!known || dot / (size * length) >= crease)) for (let k = 0; k < 3; k++) sum[k]! += face[t + k]!;
+        const f = (e / 3) | 0, t = f * 3; if (cap && cap(list[t]!) !== mine) continue; const size = sizes[f]!, fx = face[t]!, fy = face[t + 1]!, fz = face[t + 2]!;
+        if (size && (!known || (fx * ox + fy * oy + fz * oz) / (size * length) >= crease)) { sx += fx; sy += fy; sz += fz; }
       }
       // Durch das Runden der Orte kann ein schmales Dreieck seine Fläche verlieren: Dann zählen alle Nachbarn, zur Not zeigt der Punkt nach oben
-      const l = Math.hypot(...sum), from = l ? sum : known ? [own[o]!, own[o + 1]!, own[o + 2]!] : [0, 1, 0], by = l || length;
-      for (let k = 0; k < 3; k++) out[o + k] = from[k]! / by;
-      done[v] = 1;
+      const l = Math.hypot(sx, sy, sz), by = l || length;
+      if (l) { out[o] = sx / by; out[o + 1] = sy / by; out[o + 2] = sz / by; } else if (known) { out[o] = ox / by; out[o + 1] = oy / by; out[o + 2] = oz / by; } else { out[o] = 0; out[o + 1] = 1 / by; out[o + 2] = 0; }
+      done[v] = 1; met[v] = 0;
     }
   }
   return out;

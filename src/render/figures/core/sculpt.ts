@@ -101,7 +101,7 @@ export function withoutBody<T>(brought: ReadonlySet<'R' | 'L'>, body: MeshData, 
 const BACK = 1e-4;
 
 export class Sculpt {
-  /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private readonly only = bodyless; private kept = 0;
+  /** nur Behaltenes zeichnen, und wie tief wir gerade in `keep` stecken */ private only = bodyless; private kept = 0;
   /** Was `fn` zeichnet, erscheint auch an Figuren, deren Körper aus einer Datei kommt. */
   keep(fn: () => void) { this.kept++; try { fn(); } finally { this.kept--; } }
   /** Nur an Figuren, deren Körper aus einer Datei kommt: schließt Lücken, die dort an bewegten Gelenken klaffen. */
@@ -398,7 +398,16 @@ export class Sculpt {
   get triangles() { return this.fcount / 3; }
 
   /** Schließt das Zeichnen ab. Das gelieferte Netz ist noch leer: Normalen mit Knickwinkel, Hülle, Farben, Gewichte und Verschattung füllt `bakeSteps`. */
-  finish(o: FinishOpt = {}): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); open.set(g, () => this.bake(g, o)); return g; }
+  finish(o: FinishOpt = {}): THREE.BufferGeometry { const g = new THREE.BufferGeometry(); this.due++; open.set(g, () => this.bake(g, o)); return g; }
+  /** bestellte, noch ungefüllte Netze */ private due = 0;
+  /**
+   * Alle Netze stehen: Arbeitsfelder, Zeichenplan und die gelesene Datei loslassen. Bewegungen eines Modells (`life`, `extra`) sehen den Baukasten über ihren gemeinsamen Rahmen und hielten sonst alles davon fest,
+   * solange das Modell im Vorrat liegt (0,3 bis 1 MB je Figur).
+   */
+  private clear(): void {
+    this.pos = this.shade = this.uv = this.ws = new Float64Array(0); this.hat = new Float32Array(0); this.faces = this.ids = new Int32Array(0); this.cap = this.fcap = 0;
+    this.runs = []; this.run = null; this.slots = []; this.slot = null; this.plan = []; this.bound.clear(); this.only = null;
+  }
 
   private *bake(g: THREE.BufferGeometry, o: FinishOpt): Steps {
     for (const draw of this.plan) { const r = draw(); if (r) yield* r; yield; } const { pos: P } = this, parts = this.slots.flat(), F = this.faces.subarray(0, this.fcount), nv = this.count, b = new Baker(P, F, nv); yield; b.normals(); yield; let work = 0;
@@ -417,6 +426,7 @@ export class Sculpt {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
     g.setAttribute('hatchDir', new THREE.BufferAttribute(hat, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
     const index = b.out.subarray(0, b.ni); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.userData.body = body; o.then?.(g);
+    if (!--this.due) this.clear();
   }
 
   /** Farbe, Material und Gewichte der Punkte from..to eines Abschnitts. */

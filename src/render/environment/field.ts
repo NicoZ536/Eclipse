@@ -37,13 +37,17 @@ function unevenness(m: LevelMap): Float32Array | null {
   }
   return out;
 }
+/** Abstand je Zahl von Zellen quer und längs, einmal gerechnet: `Math.hypot` kostete die Hälfte des Aufbaus. −1 = noch nicht gebraucht */ const SPAN = 128, steps = new Float64Array(SPAN * SPAN).fill(-1);
 export const buildField = (m: LevelMap): Field => finishSteps(fieldSteps(m));
 export function* fieldSteps(m: LevelMap): Steps<Field> {
   const { w, h } = m, n = w * h, dry = m.regionId === 'lightsands', under = m.regionId === 'frostcrown' ? SNOWED : dry ? SANDED : FILL_KIND, sd = new Float32Array(n), kind = new Uint8Array(n), near = new Uint8Array(n);
   // Zwei Chamfer-Durchläufe, die zugleich den nächsten Gegenpart merken
   const dist = (inside: (i: number) => boolean) => {
     const d = new Float32Array(n).fill(1e6), src = new Int32Array(n).fill(-1); for (let i = 0; i < n; i++) if (inside(i)) { d[i] = 0; src[i] = i; }
-    const rel = (i: number, x: number, z: number, dx: number, dz: number) => { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) return; const s = src[Z * w + X]!; if (s < 0) return; const e = Math.hypot((s % w) - x, ((s / w) | 0) - z); if (e < d[i]!) { d[i] = e; src[i] = s; } };
+    const rel = (i: number, x: number, z: number, dx: number, dz: number) => {
+      const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) return; const s = src[Z * w + X]!; if (s < 0 || s === src[i]) return;
+      const sz = (s / w) | 0, a = Math.abs(s - sz * w - x), b = Math.abs(sz - z), k = a * SPAN + b; let e: number; if (a < SPAN && b < SPAN) { e = steps[k]!; if (e < 0) steps[k] = e = Math.hypot(a, b); } else e = Math.hypot(a, b); if (e < d[i]!) { d[i] = e; src[i] = s; }
+    };
     for (let z = 0; z < h; z++) { for (let x = 0; x < w; x++) { const i = z * w + x; rel(i, x, z, -1, 0); rel(i, x, z, 0, -1); rel(i, x, z, -1, -1); rel(i, x, z, 1, -1); } for (let x = w - 1; x >= 0; x--) rel(z * w + x, x, z, 1, 0); }
     for (let z = h - 1; z >= 0; z--) { for (let x = w - 1; x >= 0; x--) { const i = z * w + x; rel(i, x, z, 1, 0); rel(i, x, z, 0, 1); rel(i, x, z, 1, 1); rel(i, x, z, -1, 1); } for (let x = 0; x < w; x++) rel(z * w + x, x, z, -1, 0); }
     return { d, src };
@@ -57,7 +61,7 @@ export function* fieldSteps(m: LevelMap): Steps<Field> {
   if (near.includes(SOLID.void)) { const toVoid = dist((i) => near[i] === SOLID.void).d; for (let i = 0; i < n; i++) if (m.solid[i] && sd[i]! > 5 && toVoid[i]! < 7) near[i] = SOLID.void; }
   // Ein See endet nie offen am Abgrund, sonst hinge seine Fläche als graues Tuch in die Tiefe: Dazwischen liegt ein Damm aus Geröll
   if (near.includes(SOLID.void) && near.includes(SOLID.water)) { const toVoid = dist((i) => near[i] === SOLID.void && !!m.solid[i]).d; for (let i = 0; i < n; i++) if (m.solid[i] && near[i] === SOLID.water && toVoid[i]! < DAM) { near[i] = SOLID.ruin; kind[i] = under[SOLID.ruin]!; } }
-  const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
+  const blur = (a: Float32Array) => { const o = new Float32Array(n); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const i = z * w + x; if (x && z && x < w - 1 && z < h - 1) { o[i] = (a[i - w - 1]! + a[i - w]! * 2 + a[i - w + 1]! + a[i - 1]! * 2 + a[i]! * 4 + a[i + 1]! * 2 + a[i + w - 1]! + a[i + w]! * 2 + a[i + w + 1]!) / 16; continue; } let s = 0, c = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Z = z + dz; if (X < 0 || Z < 0 || X >= w || Z >= h) continue; const k = (dx ? 1 : 2) * (dz ? 1 : 2); s += a[Z * w + X]! * k; c += k; } o[z * w + x] = s / c; } return o; };
   yield; const smooth = blur(blur(sd)); yield;
   // Glatt, aber nie auf der falschen Seite: Die gezeichnete Kante bleibt höchstens eine Handbreit neben der Zellkante, an der man anstößt
   for (let i = 0; i < n; i++) sd[i] = m.solid[i] ? Math.max(EDGE, smooth[i]!) : Math.min(-EDGE, smooth[i]!);

@@ -1,9 +1,30 @@
 /** Lädt eine Modelldatei. Die Adressen tragen eine Prüfsumme, sie bleiben also im Zwischenspeicher, bis sich das Modell ändert. */
 import { swaps } from '../../core/swap';
 import * as make from './build';
-import { decodeSteps, type MeshData } from './format';
+import { decodeModel, decodeSteps, type MeshData } from './format';
+import type { Steps } from '../figures/core/tables';
 
-export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make }
+export interface ImportedModel { name: string; data: MeshData; /** Aufbau zu Figur, Gegenstand oder Requisite */ make: typeof make; /** Packt in Schritten aus, falls die Felder schon wieder freigegeben sind */ open?(): Steps }
+
+/** So lange (ms) bleiben ausgepackte Felder nach dem letzten Zugriff liegen */ export const HOLD = 8000;
+/** Ausgepackt, zuletzt gebraucht wann? */ const unpacked = new Map<StoredModel, number>(); let sweeping = false;
+function sweep(): void {
+  const now = performance.now(); for (const [m, at] of unpacked) if (now - at >= HOLD) { unpacked.delete(m); m.close(); }
+  sweeping = unpacked.size > 0; if (sweeping) setTimeout(sweep, HOLD / 2);
+}
+/**
+ * Ausgepackt belegt eine Datei das Sechsfache, gebraucht wird sie nur, solange daraus Netze entstehen. Danach bleibt allein die gepackte Fassung liegen; wer später noch einmal daraus baut,
+ * packt sie wieder aus (im Mittel 1 bis 9 ms). Das Ergebnis ist dasselbe, und das Netz wird dafür nicht gebraucht.
+ */
+class StoredModel implements ImportedModel {
+  readonly make = make; private held: MeshData | null = null;
+  constructor(readonly name: string, private raw: ArrayBuffer | null) {}
+  get data(): MeshData { this.held ??= decodeModel(this.raw!); this.touch(); return this.held; }
+  /** Werkzeuge setzen eigene Felder ein; die Datei gilt dann nicht mehr */ set data(d: MeshData) { this.held = d; this.raw = null; }
+  *open(): Steps { if (!this.held) { const d = yield* decodeSteps(this.raw!); this.held ??= d; } this.touch(); }
+  close(): void { if (this.raw) this.held = null; }
+  private touch(): void { if (!this.raw) return; unpacked.set(this, performance.now()); if (!sweeping) { sweeping = true; setTimeout(sweep, HOLD / 2); } }
+}
 const URLS = import.meta.glob<string>('./data/*.bin', { query: '?url&no-inline', import: 'default', eager: true });
 
 /** Feine Körper für Nahaufnahmen; nicht jede Figur hat einen */ const CLOSE = import.meta.glob<string>('./close/*.bin', { query: '?url&no-inline', import: 'default', eager: true });
@@ -19,6 +40,6 @@ export const loadClose = (name: string): Promise<ImportedModel> => { const url =
 async function read(name: string, url: string): Promise<ImportedModel> {
   const answer = await fetch(url);
   if (!answer.ok) throw new Error(`Modelldatei ${name}: ${answer.status}`);
-  const steps = decodeSteps(await answer.arrayBuffer());
-  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) return { name, data: r.value, make }; if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
+  const model = new StoredModel(name, await answer.arrayBuffer()), steps = model.open();
+  for (let from = performance.now(); ; ) { const r = steps.next(); if (r.done) return model; if (performance.now() - from > SPAN) { await new Promise((ok) => setTimeout(ok, 0)); from = performance.now(); } }
 }

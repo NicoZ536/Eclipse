@@ -9,7 +9,7 @@ import { turns } from '../core/turns';
 import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
 import type { Fx, FxCtx } from './fx';
-import { theWorld, worldSteps } from './world';
+import { theWorld, worldSteps, type WorldParts } from './world';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { films } from './film/film';
 import type { FilmCast, FilmId } from '../contracts/film';
@@ -40,6 +40,7 @@ import { Warmup } from './warm';
 import { GpuMeter, Laps, Trace } from './trace';
 import { without } from './trial';
 
+/** So lange (ms) entstehen auf dem Titel je Bild Effekte */ const SIMMER = 3;
 /** Vor der ersten Karte gibt es nichts zu zeigen */ const NO_FX: Fx = { handle() {}, update() {}, reset() {}, dispose() {} };
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
@@ -85,7 +86,7 @@ export class Renderer implements RenderApi {
   }
   /** Stufe wechseln: Lichtvorrat, Effekte, Nachbearbeitung und Umgebung neu aufsetzen, Kameralage bleibt */
   private setTier(t: Tier) {
-    if (this.q.tier === t) return; this.q = qualityFor(t, this.phone); this.fx.dispose(); this.lights.configure(this.q); this.dropMaterials(); this.fx = this.makeFx(); this.applyQuality(); this.resize();
+    if (this.q.tier === t) return; this.q = qualityFor(t, this.phone); const had = this.fx !== NO_FX; this.fx.dispose(); this.lights.configure(this.q); this.dropMaterials(); this.fx = had ? this.makeFx() : NO_FX; /* vor der ersten Karte entstehen sie in Schritten */ this.applyQuality(); this.resize();
     const m = this.map, { x, z } = this.rig.focus; if (m) { this.buildLevel(m); this.rig.snap(x, z); } if (this.backSpec) this.setBackdrop(this.backSpec);
   }
   /** Weltmaterialien bleiben über Kartenwechsel erhalten (keine Neuübersetzung), nur eine neue Stufe verwirft sie */
@@ -117,13 +118,21 @@ export class Renderer implements RenderApi {
   *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(!!map && map.regionId !== 'hub'); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
   /** Laufende Aufbauten: Läuft davor ein Film, sagt sein Takt gerade nichts über das Gerät. */ private lifting = 0;
   private buildLevel(map: LevelMap | null) { finishSteps(this.levelSteps(map)); }
+  /** Alle Effekte in Schritten, rund hundert Modelle. Auf dem Titel beginnt es schon in der ruhigen Zeit (`ahead`); wer eher losspielt, führt Angefangenes zu Ende. */
+  private *effects(world: WorldParts): Steps {
+    while (this.fx === NO_FX) {
+      const q = this.q; if (this.brewing?.q !== q) { this.brewing?.steps.return(undefined as never); this.brewing = { q, steps: world.fxSteps(this.fxCtx) }; } /* für eine andere Stufe begonnen: von vorn */
+      let r: IteratorResult<unknown, Fx>; try { r = this.brewing.steps.next(); } catch (e) { this.brewing = null; throw e; } if (r.done) { this.brewing = null; this.fx = r.value; } else yield r.value as void | 'wait';
+    }
+  }
+  private brewing: { q: QualitySettings; steps: Steps<Fx> } | null = null;
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
   private *levelSteps(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam;
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
-    const world = yield* this.newest(nr, worldSteps()); if (!world) return; if (this.fx === NO_FX) { const fx = yield* this.newest(nr, world.fxSteps(this.fxCtx)); if (!fx) return; if (this.fx === NO_FX) this.fx = fx; else fx.dispose(); /* währenddessen kam eine neue Stufe */ }
+    const world = yield* this.newest(nr, worldSteps()); if (!world) return; yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     const env = yield* this.newest(nr, world.environmentSteps(this.deps, map)); if (!env) return;
     this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
@@ -181,7 +190,11 @@ export class Renderer implements RenderApi {
   }
   private paint(scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number, stand: number) { const { gl } = this; if (this.post) this.post.render(gl, scene, cam, dt, danger, stand); else { gl.setRenderTarget(null); gl.render(scene, cam); } }
   /** Im Menü: was gleich nach dem Titel gebraucht wird, der Reihe nach */
-  private ahead() { this.stage.idle(); if (theWorld.fetch() && fetchPack('foes')) fetchPack('lords'); }
+  private ahead() {
+    this.stage.idle(); const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.stage.building || this.fx !== NO_FX || this.lifting) return;
+    const steps = (this.simmer ??= this.effects(world)); for (const end = performance.now() + SIMMER; performance.now() < end; ) if (steps.next().done) { this.simmer = null; return; }
+  }
+  private simmer: Steps | null = null;
   /**
    * Hinter einem Fenster, das alles abdeckt: Die Grafikkarte ruht. Vorgebaut wird weiter, denn genau jetzt wählt jemand sein Ziel. Zu mehreren läuft die Welt; damit sich dort nichts aufstaut,
    * altern Figuren und Effekte wie sonst. Steht die Welt, rechnet nur jedes vierte Bild, was ohnehin niemand sieht.

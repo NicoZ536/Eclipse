@@ -1,7 +1,7 @@
 /**
  * Bildlast: zählt an festen Szenen, was ein Bild der Grafikkarte abverlangt, nimmt es auf und vergleicht zwei Bauten Bildpunkt für Bildpunkt. Gemeinsames Werkzeug der Optimierung.
  *
- *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,lauf,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
+ *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gebiet:mistsea,lauf,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ecke] [--zugleich 3]
  *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
  *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
  *
@@ -37,6 +37,7 @@ const COUNT = 15;
 const SCENES = {
   hub: { url: 'environment.html?region=hub&seed=7&real&alles', set: () => { const s = __dev.map.spawn; __dev.look([s.x, s.z], 1, 0, 90); }, run: (n) => __dev.step(n, 1 / 30) },
   woods: { url: 'environment.html?region=woods&seed=7&real', set: () => __dev.look('r1', 1, 0, 90), run: (n) => __dev.step(n, 1 / 30) },
+  /* `gebiet:mistsea`: der erste Raum hinter der Ankunft */ gebiet: (region) => ({ url: `environment.html?region=${region}&seed=7&real`, set: () => __dev.look('r1', 1, 0, 90), run: (n) => __dev.step(n, 1 / 30) }),
   lauf: { url: 'environment.html?region=woods&seed=7&real', count: 90, /* quer durch die ersten Räume, 5,4 m je Sekunde: Kacheln kommen ins Bild und verlassen es */ set: () => { const way = [__dev.map.spawn, ...__dev.map.rooms.slice(1, 7)]; let [x, z] = [way[0].x, way[0].z], to = 1; window.__walk = (n) => { for (let i = 0; i < n; i++) { const q = way[to % way.length], d = Math.hypot(q.x - x, q.z - z); if (d < 1) to++; else { x += ((q.x - x) / d) * 0.18; z += ((q.z - z) / d) * 0.18; } __dev.go(x, z); __dev.step(1, 1 / 30); } }; __dev.look([x, z], 1, 0, 60); __walk(60); }, run: (n) => __walk(n) },
   gefecht: { url: 'environment.html?region=woods&seed=7&real&party', set: () => { /* 18 Gegner stellt partyLoad, vier zähe kommen dazu */ __dev.partyLoad('crowd', { sec: 0.5, dry: true }); const w = __dev.session.world, foes = w.state.actors.filter((q) => q.kind === 'enemy' && !q.dead); for (let i = 0; i < 4; i++) { const f = foes[i], e = w.spawnEnemy(f.defId, f.x + 1.2, f.z + 1.2, { level: 10, roomId: -1 }); e.stats.maxHp = e.hp = 1e5; } __dev.partyLoad('crowd', { sec: 4, dry: true, setup: false, from: 30 }); }, run: (n) => __dev.partyLoad('crowd', { sec: n / 30, setup: false, from: 270 }) },
   boss: (region) => ({ url: `environment.html?region=${region}&seed=7&real&party`, set: () => { __dev.partyLoad('boss', { sec: 4, dry: true }); }, run: (n) => __dev.partyLoad('boss', { sec: n / 30, setup: false, from: 240 }) }),

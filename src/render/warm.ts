@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FRAME_BYTES, partsOf, send, take, type Part } from './core/ship';
+import { FRAME_BYTES, enrol, partsOf, recall, send, take, type Part } from './core/ship';
 import { uploadEarly } from './core/uploads';
 import { IDLE_ACTOR, RiggedFigure } from './figures/figure';
 import type { Figure } from './figures';
@@ -48,13 +48,13 @@ export class Uploads {
   add(g: THREE.BufferGeometry) { if (this.known.has(g)) return; this.known.add(g); this.list.push(g); }
   /** Es wird gerade nicht gezeichnet: Was jetzt an die Reihe käme, ginge nie hinüber und fehlte später mitten im Kampf */ held = false;
   /** Von vorn beginnen: Ausstehendes verwerfen, alles darf erneut angemeldet werden (zwischen zwei Karten wird die Grafikkarte geleert) */
-  clear() { this.known = new WeakSet(); this.list.length = 0; this.big = null; this.wanted.clear(); this.carrier?.removeFromParent(); }
+  clear() { const half: [THREE.BufferGeometry, Part[]][] = [...(this.big ? [[this.big.g, this.big.parts] as [THREE.BufferGeometry, Part[]]] : []), ...this.wanted]; /* halb hinübergegangen: Three.js weiß davon noch nichts */ if (half.length) uploadEarly((gl) => { for (const [g, left] of half) recall(gl, g, left); }); this.known = new WeakSet(); this.list.length = 0; this.big = null; this.wanted.clear(); this.carrier?.removeFromParent(); }
   /** Großes Netz, das gerade in Teilen hinübergeht */ private big: { g: THREE.BufferGeometry; parts: Part[] } | null = null;
   /** Schickt mit dem kommenden Bild ein Stück davon; false, wenn alles unterwegs ist */
   private piece(b: { parts: Part[] }, most: number): boolean { if (!b.parts.length) return false; const some = take(b.parts, most); uploadEarly((gl) => { send(gl, some); }); return true; }
   /** Netze, auf die jemand wartet (Nahstufen), unterwegs in Teilen */ private wanted = new Map<THREE.BufferGeometry, Part[]>();
   /** Bringt dieses Netz sofort und in Teilen hinüber, je Bild einmal zu rufen; true, sobald alles dort ist. */
-  bring(g: THREE.BufferGeometry): boolean { if (this.held) return false; let parts = this.wanted.get(g); if (!parts) this.wanted.set(g, (parts = partsOf(g))); if (this.piece({ parts }, FRAME_BYTES * 2)) return false; this.wanted.delete(g); return true; }
+  bring(g: THREE.BufferGeometry): boolean { if (this.held) return false; let parts = this.wanted.get(g); if (!parts) this.wanted.set(g, (parts = partsOf(g))); if (this.piece({ parts }, FRAME_BYTES * 2)) return false; this.wanted.delete(g); uploadEarly((gl) => { enrol(gl, [g]); }); return true; }
   /** Das nächste Netz mit dem kommenden Bild hochladen, von einem großen nur ein Stück; false, wenn nichts aussteht. */
   next(): boolean {
     if (this.held) return false; if (!this.big && this.list.length) { const g = this.list[0]!, parts = partsOf(g); if (parts.reduce((n, p) => n + p.bytes, 0) > FRAME_BYTES * 2) { this.list.shift(); this.big = { g, parts }; } }
