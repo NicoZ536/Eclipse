@@ -24,7 +24,7 @@ function stickyInset(root: HTMLElement): number {
 /** Zeile als Ober- und Unterkante im Bild */ export interface Row { top: number; bottom: number }
 /** Wo der Ausschnitt enden muss, damit er keine Zeile durchschneidet: bei `y` oder darüber, höchstens `reach` weiter oben. null = dort liegt überall Schrift (etwa mehrere Spalten), dann blendet die Kante weich aus. `rows(y)` nennt die Zeilen auf dieser Höhe. */
 export function cutAbove(y: number, reach: number, rows: (y: number) => readonly Row[]): number | null {
-  for (let at = y; at >= y - reach;) { let top = Infinity; for (const q of rows(at)) { const air = (q.bottom - q.top) * 0.14; /* Luft über und unter den Buchstaben */ if (q.top + air < at && q.bottom - air > at) top = Math.min(top, q.top + air); } if (top === Infinity) return at; at = Math.min(at - 1, top - 1); }
+  for (let at = y; at >= y - reach;) { let top = Infinity; for (const q of rows(at)) { const tall = q.bottom - q.top, head = tall * 0.05, foot = tall * 0.14; /* Luft über und unter den Buchstaben; oben weniger, sonst bleiben Umlautpunkte und Oberlängen stehen */ if (q.top + head < at && q.bottom - foot > at) top = Math.min(top, q.top + head); } if (top === Infinity) return at; at = Math.min(at - 1, top - 1); }
   return null;
 }
 /** Schriftzeilen im Bereich `e`, die auf Höhe `y` liegen */

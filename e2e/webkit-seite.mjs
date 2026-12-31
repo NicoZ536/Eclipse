@@ -143,7 +143,7 @@ class Context extends Emitter {
     await b.run('for (const d of await indexedDB.databases()) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = r; q.onblocked = () => setTimeout(r, 2000); }); localStorage.clear(); sessionStorage.clear(); for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister(); for (const c of await caches.keys()) await caches.delete(c)'); return b;
   }
   async start(k, size, agent) {
-    const line = (this.line = { owner: this, sockets: new Set() });
+    const line = (this.line = { owner: this, sockets: new Set(), used: 0 });
     line.server = http.createServer((q, r) => void line.owner.pass(q, r).catch((e) => { try { r.writeHead(502); r.end(String(e)); } catch { /* schon weg */ } }));
     line.server.on('connection', (s) => { line.sockets.add(s); s.on('close', () => line.sockets.delete(s)); });
     line.server.on('upgrade', (q, s, head) => { const me = line.owner; if (me.offline) return s.destroy(); const t = net.connect(+(me.target.port || 80), me.target.hostname, () => { t.write(`${q.method} ${q.url} HTTP/1.1\r\n${Object.entries(me.heads(q)).map(([a, b]) => `${a}: ${b}`).join('\r\n')}\r\n\r\n`); if (head.length) t.write(head); t.pipe(s); s.pipe(t); }); t.on('error', () => s.destroy()); s.on('error', () => t.destroy()); s.on('close', () => t.destroy()); });
@@ -160,10 +160,10 @@ class Context extends Emitter {
     const read = async (a) => { const l = []; for await (const b of a) l.push(b); return Buffer.concat(l); }, dress = (html) => html.replace(/<head[^>]*>/i, (m) => `${m}<script>(${preamble})(${JSON.stringify({ touch: !!this.o.hasTouch, screen: this.o.isMobile ? [Math.min(this.o.viewport.width, this.o.viewport.height), Math.max(this.o.viewport.width, this.o.viewport.height)] : [this.o.viewport.width, this.o.viewport.height], shaders: +(process.env.SCHATTIERER ?? 0), swap: process.env.TAUSCH ? JSON.parse(process.env.TAUSCH) : null })});${this.init.map((s) => `try{${s}}catch(e){console.error(e)}`).join(';').replace(/<\/script/gi, '<\\/script')}</script>`);
     const answer = (status, headers, data) => { const h = { ...headers }; for (const k of ['content-length', 'transfer-encoding', 'content-encoding', 'content-security-policy']) delete h[k]; const html = /text\/html/.test(h['content-type'] ?? ''); r.writeHead(status, h); r.end(html ? dress(data.toString()) : data); };
     for (const [g, f] of this.routes) if (g.test(url)) {
-      let done = false; const route = { request: () => ({ url: () => url, method: () => q.method, headers: () => q.headers, postData: () => sent.toString() || null, postDataJSON: () => JSON.parse(sent.toString()), resourceType: () => q.headers['sec-fetch-dest'] ?? '' }), abort: async () => { done = true; q.socket.destroy(); }, fallback: async () => {}, continue: async () => {},
+      let done = false, on = false; const route = { request: () => ({ url: () => url, method: () => q.method, headers: () => q.headers, postData: () => sent.toString() || null, postDataJSON: () => JSON.parse(sent.toString()), resourceType: () => q.headers['sec-fetch-dest'] ?? '' }), abort: async () => { done = true; q.socket.destroy(); }, fallback: async () => { on = true; }, continue: async () => { on = true; },
         fulfill: async (x) => { done = true; const from = x.response, h = { ...(from?.headers() ?? {}), ...(x.contentType ? { 'content-type': x.contentType } : {}), ...x.headers }; if (x.json !== undefined) h['content-type'] = 'application/json'; answer(x.status ?? from?.status() ?? 200, h, x.json !== undefined ? Buffer.from(JSON.stringify(x.json)) : x.body !== undefined ? Buffer.from(x.body) : from ? await from.body() : Buffer.alloc(0)); },
         fetch: async () => { const a = await load({ plain: true }), d = await read(a); return { status: () => a.statusCode, ok: () => a.statusCode < 400, headers: () => a.headers, body: async () => d, text: async () => d.toString(), json: async () => JSON.parse(d.toString()) }; } };
-      await f(route, route.request()); if (done) return; break;
+      await f(route, route.request()); if (done || !on) return; /* ohne Antwort bleibt die Anfrage hängen, wie bei Playwright */ break;
     }
     const a = await load(); if (!/text\/html/.test(a.headers['content-type'] ?? '')) { if (a.statusCode >= 400) page?.emit('response', { url: () => url, status: () => a.statusCode, ok: () => false }); r.writeHead(a.statusCode, a.headers); a.on('error', () => r.destroy()); a.pipe(r); return; } answer(a.statusCode, a.headers, await read(a));
   }
@@ -175,7 +175,7 @@ class Context extends Emitter {
     if (x.type === 'touchStart') { for (const [id, a, b] of l) if (!on.has(id)) { on.add(id); await page.raw('__wk.down(...args)', id, a, b); } else await page.raw('__wk.move(...args)', id, a, b); } else if (x.type === 'touchMove') await page.raw('for (const q of args[0]) __wk.move(...q)', l); else { const gone = l.length ? l.map((q) => q[0]) : [...on]; for (const id of gone) { on.delete(id); await page.raw('__wk.up(...args)', id, x.type === 'touchCancel'); } } return {}; } }; }
   async close() {
     if (this.shut) return; this.shut = true; this.owner?.contexts.delete(this); if (!this.b) return; const page = this.list[0], blank = new Context({}); blank.target = this.target ?? new URL('http://127.0.0.1');
-    try { if (this.owner?.ended) throw 0; this.line.owner = blank; await page.turnOf(() => this.b.go(`http://127.0.0.1:${this.port}/__wk/leer`)); POOL.push({ kind: this.kind, b: this.b, line: this.line }); } catch { await drop(this); }
+    try { if (this.owner?.ended || ++this.line.used >= 12 /* danach ist der Prozess groß und langsam */) throw 0; this.line.owner = blank; await page.turnOf(() => this.b.go(`http://127.0.0.1:${this.port}/__wk/leer`)); POOL.push({ kind: this.kind, b: this.b, line: this.line }); } catch { await drop(this); }
   }
 }
 /** Freie Browser, je Bildpunktdichte und Kennung */ const POOL = [], drop = async ({ b, line }) => { await b.end(); for (const s of line.sockets) s.destroy(); line.server.close(); };
