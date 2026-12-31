@@ -70,7 +70,7 @@ export class ScrollEdges {
   }
   /** Maße für das haftende Zeichen (base.css): Zeilenabstand und Innenränder. Läuft nur im ResizeObserver, das Layout ist dort fertig. Liest sofort, das Schreiben kommt als Funktion zurück. */
   private fit(e: HTMLElement): () => void {
-    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), grid = s.display === 'grid', gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight); feet.set(e, foot);
+    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), /* --ov-ganz: ein Raster, über dessen ganze Höhe das Zeichen haften kann, siehe .gift-row */ grid = s.display === 'grid' && !s.getPropertyValue('--ov-ganz'), gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight); feet.set(e, foot);
     return () => { setClass(e, 'ov-raster', grid); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
   }
   /** Der gewählte Reiter darf nicht außerhalb der Leiste liegen; von Hand verschobene Leisten bleiben, wo sie sind. */

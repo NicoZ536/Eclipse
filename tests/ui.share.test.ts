@@ -1,6 +1,6 @@
 /** Einladungslink am Rechner: Safari lässt nur innerhalb der Geste kopieren, der Link kommt aber erst mit der Antwort des Servers. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Ui } from '../src/ui/core/ui';
+import type { Ui } from '../src/ui/core/ctx';
 import { shareLink } from '../src/ui/social/friends';
 
 const table = (link: Promise<string | null>, touch = false) => { const said: string[] = [], copied: (string | Promise<string>)[] = []; const ui = { app: { social: { inviteLink: () => link } }, input: { touch }, audio: { ui: () => {} }, toast: (t: string) => said.push(t), copy: async (t: string | Promise<string>) => { copied.push(t); await t; } } as unknown as Ui; return { ui, said, copied }; };
