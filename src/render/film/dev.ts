@@ -12,14 +12,13 @@ import { FILM_PARTS } from '../../film/late';
 import { isLate } from '../../film/live';
 import { LIFT, type FilmScene } from './film';
 import { createRenderer } from '../Renderer';
-import { leanByAddress } from '../core/context';
 import { createFilmScreen } from '../../ui/film';
 
 const Q = new URLSearchParams(location.search), get = (k: string, d: string) => Q.get(k) ?? d, id = get('film', 'kette') as FilmId, cls = get('cls', 'guardian') as ClassId, weapon = { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff' }[cls as string] ?? 'sword_shield';
 const cast: FilmCast = { hero: { classId: cls, look: { weapon, armorTier: 1, weaponTier: 1, tint: '#7a3040' } as never }, mate: { defId: cls === 'guardian' ? 'c_arcanist' : 'c_guardian', look: { weapon: cls === 'guardian' ? 'staff' : 'sword_shield', armorTier: 1, weaponTier: 1, tint: '#3a5a8a' } as never } };
 // &gruppe=4: volle Gruppe wie im Koop
 if (Q.has('gruppe')) { const rest = (['guardian', 'shade', 'arcanist', 'soulcaller'] as const).filter((c) => c !== cls).map((c, i) => ({ classId: c as ClassId, look: { weapon: { guardian: 'sword_shield', shade: 'daggers', arcanist: 'staff', soulcaller: 'soulstaff' }[c], armorTier: 3, weaponTier: 3, tint: ['#3a5a8a', '#3a7a5a', '#8a6a2a'][i]! } as never })); cast.mate = { defId: rest[0]!.classId, look: rest[0]!.look }; cast.more = rest.slice(1, Number(Q.get('gruppe')) - 1); }
-await leanByAddress(); const render = createRenderer(document.getElementById('game') as HTMLCanvasElement) as ReturnType<typeof createRenderer> & { gov: { frame(): string; scale: number }; back: FilmScene; post: { flash?: unknown } };
+const render = createRenderer(document.getElementById('game') as HTMLCanvasElement) as ReturnType<typeof createRenderer> & { gov: { frame(): string; scale: number }; back: FilmScene; post: { flash?: unknown } };
 render.applySettings({ ...defaultSettings(), quality: get('q', 'high') as never }); render.gov.frame = () => 'none'; render.gov.scale = 1; render.resize();
 if (isLate(id)) await FILM_PARTS[id].whole();
 const deck = makeDeck(id, cast); theDeck.now = deck; const ui = createFilmScreen(document.getElementById('ui')!); ui.open({ subtitles: () => true, onSkip: () => true, votes: () => (Q.has('stimmen') ? { n: Number(Q.get('stimmen')!.split('-')[1]), yes: Number(Q.get('stimmen')!.split('-')[0]), mine: Q.has('meine') } : null) }); const t0 = performance.now(); render.setBackdrop({ kind: 'film', id, cast } as Backdrop); while (!render.back.step(50)) await new Promise((r) => setTimeout(r, 20)); /* in Schritten wie im Spiel: Nur so wartet der Bau auf Modelldateien */ deck.stage = 'ready'; deck.rolling = true; deck.lift = deck.script.handover - LIFT;
