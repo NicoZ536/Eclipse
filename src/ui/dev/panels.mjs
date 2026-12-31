@@ -4,7 +4,8 @@
  * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
 import { chromium } from '../../../e2e/browser.mjs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { measure } from '../../../e2e/webkit-gegen.mjs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
@@ -84,7 +85,7 @@ for (const sz of sizes.split(',')) {
     } await shut(); return Object.entries(out).map(([k, l]) => `${k} ${mid(l)}`).join(', '); }));
   for (const name of names) {
     const t0 = Date.now(); try {
-      await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` });
+      await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` }); if (env.MASSE) writeFileSync(`${dir}/${name}-${sz}.json`, JSON.stringify(await p.evaluate(measure)));
       if (env.PRUEFEN) { const f = await p.evaluate(audit); if (f.length) { bad++; console.log(`${name} ${sz}\n   ${f.slice(0, 60).join('\n   ')}`); } }
     } catch (e) { bad++; console.log(name, sz, 'GESCHEITERT', String(e.message).split('\n').slice(0, 3).join(' ')); await p.screenshot({ path: `${dir}/${name}-${sz}-fehler.png` }).catch(() => {}); }
     if (p.errors.length) { bad++; console.log(name, sz, 'FEHLER', p.errors.splice(0).slice(0, 3).join(' | ')); }

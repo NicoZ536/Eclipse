@@ -6,17 +6,19 @@
  * Gemeldet werden Knöpfe außerhalb des Bildes, von einem Rahmen abgeschnittene Knöpfe und Schrift unter 11,4 px in Fenstern.
  * DANACH=se,tab zieht dieselbe Ansicht danach auf weitere Größen, statt sie je Größe neu zu spielen (prüft zugleich den Wechsel).
  * TEIL=2/4 nimmt jedes vierte ab dem zweiten (mehrere kurze Läufe), Namen mit `*` am Ende nehmen alle, die so beginnen.
+ * KERN=webkit zeigt alles im Kern von Safari, MASSE=1 schreibt die Anordnung neben die Bilder (Vergleich beider Kerne: e2e/webkit-gegen.mjs).
  * MORE=1 prüft dazu Überlagertes, Tippflächen unter 44 px und abgeschnittene Schrift.
  * node src/ui/dev/shots.mjs <zielordner> <szenario,szenario|alle> [größe,größe|alle] – Szenarien stehen in scenes.mjs.
  */
 import { chromium } from '../../../e2e/browser.mjs';
 import { createServer } from 'vite';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { measure } from '../../../e2e/webkit-gegen.mjs';
 import { SAFE, SCENES, SIZES } from './scenes.mjs';
 import { inspect } from './checks.mjs';
 import { fakeSocial } from './socialplugin.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
-const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2);
+const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2); mkdirSync(dir, { recursive: true });
 // Hier gibt es keinen Dienst: Anfragen enden gleich, statt an einen fremden auf Port 8790 zu gehen. Echte Abläufe fährt live.mjs.
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false }, logLevel: 'error', plugins: [fakeSocial(), { name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_req, res) => { res.statusCode = 503; res.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`;
@@ -39,7 +41,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
         if (now !== sz) { const [w, h] = SIZES[now]; await page.evaluate(() => { for (const k of ['--sl', '--sr', '--st', '--sb']) document.documentElement.style.removeProperty(k); }); await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
         await page.waitForTimeout(350);
         const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
-        await page.screenshot({ path: `${dir}/${name}-${now}.png` }); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
+        await page.screenshot({ path: `${dir}/${name}-${now}.png` }); if (process.env.MASSE) writeFileSync(`${dir}/${name}-${now}.json`, JSON.stringify(await page.evaluate(measure))); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
       }
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }
     if (errors.length) { bad++; console.log(name, sz, 'FEHLER', errors.slice(0, 3).join(' | ')); } await ctx.close();

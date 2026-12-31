@@ -130,19 +130,27 @@ class Page extends Emitter {
 }
 
 class Context extends Emitter {
-  constructor(o) { super(); this.o = o; this.init = []; this.routes = []; this.list = []; this.offline = false; }
+  constructor(o) { super(); this.o = o; this.init = []; this.routes = []; this.list = []; this.offline = false;
+    const base = () => this.target.origin, abs = (u) => new URL(u, base());
+    const ask = async (method, u, x = {}) => { const res = await fetch(abs(u), { method, headers: { ...(x.data && typeof x.data === 'object' ? { 'content-type': 'application/json' } : {}), ...x.headers }, body: x.data === undefined ? undefined : typeof x.data === 'string' ? x.data : JSON.stringify(x.data) }), t = await res.text(); return { status: () => res.status, ok: () => res.ok, text: async () => t, json: async () => JSON.parse(t), headers: () => Object.fromEntries(res.headers) }; }; this.request = { get: (u, x) => ask('GET', u, x), post: (u, x) => ask('POST', u, x), put: (u, x) => ask('PUT', u, x), delete: (u, x) => ask('DELETE', u, x) }; }
+  /** Browser und Leitung des vorigen Geräts gleicher Art übernehmen (spart Start und Laden der Module), sein Speicher wird geleert */
   async open() {
-    const { o } = this, k = o.deviceScaleFactor ?? 1, size = o.viewport ?? { width: 1280, height: 720 }; o.viewport = size; this.sockets = new Set();
-    this.server = http.createServer((q, r) => void this.pass(q, r).catch((e) => { try { r.writeHead(502); r.end(String(e)); } catch { /* schon weg */ } }));
-    this.server.on('connection', (s) => { this.sockets.add(s); s.on('close', () => this.sockets.delete(s)); });
-    this.server.on('upgrade', (q, s, head) => { if (this.offline) return s.destroy(); const t = net.connect(+(this.target.port || 80), this.target.hostname, () => { t.write(`${q.method} ${q.url} HTTP/1.1\r\n${Object.entries(this.heads(q)).map(([a, b]) => `${a}: ${b}`).join('\r\n')}\r\n\r\n`); if (head.length) t.write(head); t.pipe(s); s.pipe(t); }); t.on('error', () => s.destroy()); s.on('error', () => t.destroy()); s.on('close', () => t.destroy()); });
-    await new Promise((ok) => this.server.listen(0, '127.0.0.1', ok)); this.port = this.server.address().port; const base = () => this.target.origin, abs = (u) => new URL(u, base());
-    const ask = async (method, u, x = {}) => { const res = await fetch(abs(u), { method, headers: { ...(x.data && typeof x.data === 'object' ? { 'content-type': 'application/json' } : {}), ...x.headers }, body: x.data === undefined ? undefined : typeof x.data === 'string' ? x.data : JSON.stringify(x.data) }), t = await res.text(); return { status: () => res.status, ok: () => res.ok, text: async () => t, json: async () => JSON.parse(t), headers: () => Object.fromEntries(res.headers) }; }; this.request = { get: (u, x) => ask('GET', u, x), post: (u, x) => ask('POST', u, x), put: (u, x) => ask('PUT', u, x), delete: (u, x) => ask('DELETE', u, x) };
-    const b = await webkit({ port: await freePort(), width: size.width, height: size.height + 38, scale: k, room: [Math.max(2000, size.width), Math.max(1400, size.height + 200)], agent: o.userAgent ?? (o.isMobile ? IPHONE : undefined) }); this.b = b; return b;
+    const { o } = this, k = Math.max(1, Math.round(o.deviceScaleFactor ?? 1)), size = o.viewport ?? { width: 1280, height: 720 }, agent = o.userAgent ?? (o.isMobile ? IPHONE : ''); o.viewport = size; this.kind = `${k}|${agent}`; const old = POOL.findIndex((x) => x.kind === this.kind);
+    if (old < 0) { await this.start(k, size, agent); return this.b; } const { b, line } = POOL.splice(old, 1)[0]; this.b = b; this.line = line; line.owner = this; this.port = line.port;
+    await b.run('for (const d of await indexedDB.databases()) await new Promise((r) => { const q = indexedDB.deleteDatabase(d.name); q.onsuccess = q.onerror = r; q.onblocked = () => setTimeout(r, 2000); }); localStorage.clear(); sessionStorage.clear(); for (const r of (await navigator.serviceWorker?.getRegistrations()) ?? []) await r.unregister(); for (const c of await caches.keys()) await caches.delete(c)'); return b;
+  }
+  async start(k, size, agent) {
+    const line = (this.line = { owner: this, sockets: new Set() });
+    line.server = http.createServer((q, r) => void line.owner.pass(q, r).catch((e) => { try { r.writeHead(502); r.end(String(e)); } catch { /* schon weg */ } }));
+    line.server.on('connection', (s) => { line.sockets.add(s); s.on('close', () => line.sockets.delete(s)); });
+    line.server.on('upgrade', (q, s, head) => { const me = line.owner; if (me.offline) return s.destroy(); const t = net.connect(+(me.target.port || 80), me.target.hostname, () => { t.write(`${q.method} ${q.url} HTTP/1.1\r\n${Object.entries(me.heads(q)).map(([a, b]) => `${a}: ${b}`).join('\r\n')}\r\n\r\n`); if (head.length) t.write(head); t.pipe(s); s.pipe(t); }); t.on('error', () => s.destroy()); s.on('error', () => t.destroy()); s.on('close', () => t.destroy()); });
+    await new Promise((ok) => line.server.listen(0, '127.0.0.1', ok)); this.port = line.port = line.server.address().port;
+    this.b = await webkit({ port: await freePort(), width: size.width, height: size.height + 38, scale: k, room: [2000, 1400], agent: agent || undefined });
   }
   heads(q) { const h = { ...q.headers, host: this.target.host, ...this.o.extraHTTPHeaders }; for (const k of ['origin', 'referer']) if (h[k]) h[k] = h[k].replace(`http://127.0.0.1:${this.port}`, this.target.origin); return h; }
   async pass(q, r) {
     const page = this.list[0], bytes = []; for await (const b of q) bytes.push(b); const sent = Buffer.concat(bytes);
+    if (q.url === '/__wk/leer') { r.writeHead(200, { 'content-type': 'text/html' }); r.end('<!doctype html><title>leer</title>'); return; }
     if (q.url === '/__wk/say') { r.writeHead(204); r.end(); const { kind, text } = JSON.parse(sent.toString()); if (kind === 'pageerror') { const e = new Error(text.split('\n')[0]); e.stack = text; page?.emit('pageerror', e); } else page?.emit('console', { type: () => kind, text: () => text, location: () => ({ url: '' }), args: () => [] }); return; }
     if (this.offline) return void q.socket.destroy(); const url = this.target.origin + q.url;
     const load = (extra = {}) => new Promise((ok, no) => { const h = this.heads(q); if (/text\/html/.test(h.accept ?? '') || extra.plain) h['accept-encoding'] = 'identity'; const p = http.request({ host: this.target.hostname, port: this.target.port || 80, path: q.url, method: q.method, headers: { ...h, ...extra.headers } }, ok); p.on('error', no); p.end(extra.postData ?? sent); });
@@ -157,13 +165,17 @@ class Context extends Emitter {
     const a = await load(); if (!/text\/html/.test(a.headers['content-type'] ?? '')) { if (a.statusCode >= 400) page?.emit('response', { url: () => url, status: () => a.statusCode, ok: () => false }); r.writeHead(a.statusCode, a.headers); a.on('error', () => r.destroy()); a.pipe(r); return; } answer(a.statusCode, a.headers, await read(a));
   }
   async newPage() { if (this.list.length) throw new Error('WebKit: nur eine Seite je Gerät'); const p = new Page(this, this.b ?? (await this.open()), this.o); this.list.push(p); return p; }
-  pages() { return this.list; } async addInitScript(fn, arg) { this.init.push(typeof fn === 'function' ? `${body(fn)}(${JSON.stringify(arg) ?? ''})` : fn.content ?? fn); } async setOffline(v) { this.offline = v; if (v) for (const s of this.sockets) s.destroy(); } async route(...a) { this.routes.unshift([glob(a[0]), a[1], String(a[0])]); } async grantPermissions() {} async addCookies() { throw new Error('WebKit: addCookies fehlt'); } setDefaultTimeout() {} browser() { return this.owner; }
+  pages() { return this.list; } async addInitScript(fn, arg) { this.init.push(typeof fn === 'function' ? `${body(fn)}(${JSON.stringify(arg) ?? ''})` : fn.content ?? fn); } async setOffline(v) { this.offline = v; if (v) for (const s of this.line?.sockets ?? []) s.destroy(); } async route(...a) { this.routes.unshift([glob(a[0]), a[1], String(a[0])]); } async grantPermissions() {} async addCookies() { throw new Error('WebKit: addCookies fehlt'); } setDefaultTimeout() {} browser() { return this.owner; }
   /** Vom DevTools-Protokoll gibt es hier nur die Finger; Messbefehle bleiben ohne Wirkung. */
   async newCDPSession(page) { const on = new Set(); return { on() {}, off() {}, detach: async () => {}, send: async (what, x = {}) => {
     if (what !== 'Input.dispatchTouchEvent') { if (/^(Performance\.getMetrics|Profiler\.stop|Tracing|HeapProfiler\.take|Runtime)/.test(what)) throw new Error('WebKit kennt nicht: ' + what); return {}; } const l = (x.touchPoints ?? []).map((q) => [q.id ?? 0, q.x, q.y]);
     if (x.type === 'touchStart') { for (const [id, a, b] of l) if (!on.has(id)) { on.add(id); await page.raw('__wk.down(...args)', id, a, b); } else await page.raw('__wk.move(...args)', id, a, b); } else if (x.type === 'touchMove') await page.raw('for (const q of args[0]) __wk.move(...q)', l); else { const gone = l.length ? l.map((q) => q[0]) : [...on]; for (const id of gone) { on.delete(id); await page.raw('__wk.up(...args)', id, x.type === 'touchCancel'); } } return {}; } }; }
-  async close() { if (this.shut) return; this.shut = true; await this.b?.end(); for (const s of this.sockets ?? []) s.destroy(); this.server?.close(); this.owner?.contexts.delete(this); }
+  async close() {
+    if (this.shut) return; this.shut = true; this.owner?.contexts.delete(this); if (!this.b) return; const page = this.list[0], blank = new Context({}); blank.target = this.target ?? new URL('http://127.0.0.1');
+    try { if (this.owner?.ended) throw 0; this.line.owner = blank; await page.turnOf(() => this.b.go(`http://127.0.0.1:${this.port}/__wk/leer`)); POOL.push({ kind: this.kind, b: this.b, line: this.line }); } catch { await drop(this); }
+  }
 }
+/** Freie Browser, je Bildpunktdichte und Kennung */ const POOL = [], drop = async ({ b, line }) => { await b.end(); for (const s of line.sockets) s.destroy(); line.server.close(); };
 export const webkitKern = {
-  async launch() { const contexts = new Set(), b = { contexts, isConnected: () => true, version: () => 'WebKitGTK', on() {}, newContext: async (o = {}) => { const c = new Context({ ...o }); c.owner = { contexts }; contexts.add(c); return c; }, newPage: async (o) => (await b.newContext(o)).newPage(), close: async () => { for (const c of [...contexts]) await c.close(); } }; return b; }, executablePath: () => 'MiniBrowser',
+  async launch() { const contexts = new Set(), owner = { contexts, ended: false }, b = { contexts, isConnected: () => true, version: () => 'WebKitGTK', on() {}, newContext: async (o = {}) => { const c = new Context({ ...o }); c.owner = owner; contexts.add(c); return c; }, newPage: async (o) => (await b.newContext(o)).newPage(), close: async () => { owner.ended = true; for (const c of [...contexts]) await c.close(); for (const x of POOL.splice(0)) await drop(x); } }; return b; }, executablePath: () => 'MiniBrowser',
 };
