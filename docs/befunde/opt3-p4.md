@@ -3,9 +3,9 @@
 Zweig `claude/leistung-p4`, Ausgangsstand `08124137` (Fassung 87), dazu der Hauptzweig bis `bc300c1d`. Gemessen im Prüfbrowser (Chromium, vier Kerne, keine Grafikkarte). **Auf einem iPhone oder in Safari wurde nichts gemessen.**
 
 ## Kurzfassung
-1. **Für Spieler ändert sich nichts.** Der neue Weg halbiert zwar die Aufrufe an die Grafik, ein Zeitgewinn ist aber nirgends gemessen. Er ist darum aus, wird auch nicht geladen und lässt sich mit `?sammeln` einschalten.
-2. **Aufrufe:** im Gefecht 467 statt 1060 je Bild, in der Zuflucht 299 statt 554, im Wald 187 statt 331. In Safari geht jeder davon als eigene Nachricht an einen anderen Prozess.
-3. **Rechenzeit in Chrome:** im Grafikprozess etwas weniger, im Hauptfaden etwas mehr, zusammen kein Gewinn. Beim Laden dauert ein Schritt 10 bis 20 ms länger.
+1. **Für Spieler ändert sich nichts.** Der neue Weg halbiert zwar die Aufrufe an die Grafik, bringt im Prüfbrowser aber keinen klaren Zeitgewinn. Er ist darum aus, wird auch nicht geladen und lässt sich mit `?sammeln` einschalten.
+2. **Aufrufe:** im Gefecht 471 statt 1060 je Bild, in der Zuflucht 304 statt 554, im Wald 187 statt 331. In Safari geht jeder davon als eigene Nachricht an einen anderen Prozess.
+3. **Rechenzeit in Chrome:** im Grafikprozess etwas weniger, im Hauptfaden etwas mehr, zusammen kein klarer Gewinn. Beim Laden dauert ein Schritt 10 bis 20 ms länger.
 4. **Entscheiden kann das nur das iPhone.** Die Grafikprobe unter `?messen` misst jetzt beide Wege nacheinander an derselben Szene und schreibt sie nebeneinander in den Bericht.
 5. **Sonst war wenig zu holen:** Szenenbaum, Sortieren und Schattendurchgang sind schon knapp. Vier weitere Ideen brachten nichts oder änderten das Bild und sind wieder draußen.
 
@@ -27,20 +27,52 @@ Unter den Festwerten war keiner überflüssig: Three.js merkt sich je Programm, 
 
 Rechenzeit des Hauptfadens fürs Zeichnen, ms je Bild (Profil des Ausgangsstands, je ein Lauf, samt allem darunter; die Zeilen überschneiden sich):
 
-@PROFIL@
+| | Zuflucht | Wald | Gefecht | Boss (Wald) |
+|---|---|---|---|---|
+| Zeichnen gesamt | 0,617 | 0,314 | 0,927 | 0,923 |
+| Programm und Festwerte setzen (`setProgram`) | 0,230 | 0,126 | 0,380 | 0,396 |
+| Schattendurchgang | 0,119 | 0,043 | 0,098 | 0,122 |
+| Szenenbaum durchgehen (`projectObject`) | 0,094 | 0,040 | 0,130 | 0,124 |
+| Matrizen (`updateMatrixWorld`) | 0,040 | 0,012 | 0,033 | 0,036 |
 
 Der größte Posten ist das Setzen von Programm und Festwerten. Ein einzelner Brocken steckt nicht darin, es sind viele kleine Vergleiche.
 
 ## Alter und sparsamer Weg
 **Aufrufe je Bild** (Mittel; `node e2e/bildlast.mjs auf … --sammeln`):
 
-@TABELLE@
+| | alle, alter Weg | alle, sparsam | Festwerte, alter Weg | Festwerte, sparsam |
+|---|---|---|---|---|
+| Zuflucht | 554 | 304 | 202 | 69 |
+| Wald | 331 | 187 | 38 | 38 |
+| Lauf im Wald | 531 | 248 | 161 | 48 |
+| Gefecht | 1060 | 471 | 506 | 98 |
+| Boss Wald | 916 | 408 | 410 | 83 |
+| Boss Valtheris | 888 | 413 | 399 | 83 |
+| Boss Heiligtum | 863 | 383 | 393 | 79 |
+| Boss Aschelande | 871 | 394 | 392 | 76 |
+| Boss Zitadelle | 880 | 394 | 403 | 80 |
+| Boss Frostkrone | 952 | 440 | 417 | 89 |
+| Boss Lichtsand | 910 | 411 | 399 | 83 |
+| Boss Kette | 895 | 420 | 419 | 94 |
+| Boss Nebelmeer | 899 | 415 | 401 | 82 |
+| Boss Unterstadt | 877 | 392 | 389 | 81 |
+| Boss Morgenland | 873 | 426 | 344 | 87 |
+| Film | 395 | 293 | 89 | 46 |
 
-Auf Hoch sind es im Gefecht 496 statt 1207, in der Zuflucht 309 statt 611.
+Zwei Läufe desselben Wegs weichen um bis zu 8 Aufrufe voneinander ab, darum stehen oben in der Aufteilung zum Teil andere Summen.
+
+Auf Hoch sind es im Gefecht 492 statt 1207, in der Zuflucht 309 statt 611.
 
 **Rechenzeit fürs Zeichnen, ms je Bild** (`node e2e/bildlast.mjs zeit <baum> <baum> --sammeln`: beide Wege im selben Browser im Wechsel, 24 Abschnitte zu 40 Bildern, drei Läufe; angegeben ist die Spanne der drei Mitten):
 
-@ZEIT@
+| | Hauptfaden, alter Weg | Hauptfaden, sparsam | Grafikprozess, alter Weg | Grafikprozess, sparsam |
+|---|---|---|---|---|
+| Zuflucht | 0,53–0,67 | 0,57–0,69 | 0,13–0,23 | 0,12–0,21 |
+| Wald | 0,24–0,31 | 0,27–0,33 | 0,07–0,12 | 0,06–0,10 |
+| Gefecht | 0,83–1,03 | 0,92–1,07 | 0,31–0,43 | 0,26–0,38 |
+| Boss (Wald) | 0,74–0,99 | 0,79–1,01 | 0,29–0,45 | 0,22–0,37 |
+
+Innerhalb eines Laufs war der Hauptfaden mit dem sparsamen Weg jedes Mal langsamer, um 0,02 bis 0,10 ms, der Grafikprozess gleich schnell oder bis 0,08 ms schneller. Beides zusammengezählt war nur der Boss in allen drei Läufen schneller, um 0,01 bis 0,06 ms.
 
 Ein Weg gegen sich selbst weicht dabei um unter 1 % ab. Im Hauptfaden steckt nur das Zeichnen, im Grafikprozess das Entgegennehmen aller Aufrufe eines Bildes. Gezeichnet wird bei beidem nicht.
 
@@ -87,15 +119,19 @@ Gelesen am 31.12.2026 auf dem Hauptzweig. Welchen Stand das iPhone trägt, ist n
 ## Gleiches Bild
 - **Chromium, sparsamer Weg gegen den Hauptzweig:** 26 von 26 Szenen Bildpunkt für Bildpunkt gleich. Mittel, iPhone quer: Zuflucht, Wald, Lauf, Gefecht, Bosse in allen elf Gebieten, Film. Hoch, iPhone quer: Zuflucht, Wald, Gefecht, zwei Bosse, Film. Hoch, 1920 × 1080: Zuflucht, Wald, Gefecht, Boss.
 - **WebKit, sparsamer Weg: nicht gleich.** Gemeldet vom Lead, von mir nicht nachgestellt (WebKitGTK 2.52, Zwischenstand dieses Zweigs): Im Wald weichen 482 von 302.460 Bildpunkten ab, höchstens 84 Stufen, einzelne Punkte an Rändern von Bodenflächen. Der alte Weg gegen sich selbst war dort gleich. Im Gefecht brauchten beide 138 ms je Bild; WebGL läuft dort im selben Prozess, über Safaris Nachrichten sagt das nichts.
-- **Ab Werk** @WERK@
+- **Chromium, ab Werk gegen den Hauptzweig:** dieselben 26 von 26 Szenen gleich.
 
 ## Geprüft
-@GEPRUEFT@
+- `tsc` sauber. Volle Testreihe: 607 Dateien, 14.241 Tests grün, 8 übersprungen (schon vorher so, keiner davon von hier). Danach kamen nur dieser Bericht und zwei Prüfwerkzeuge aus dem Hauptzweig dazu.
+- Kontextverlust im Spiel und beim Laden: mit beiden Wegen danach bildgleich.
+- Sparsamer Weg in allen elf Gebieten mit allen Gegnern, Bossen und Angriffen: dabei nichts mitten im Spiel übersetzt, kein neuer Zeichenzustand. Vor dem Durchgang meldet das Werkzeug einen Zustand (`MeshBasicMaterial`, `normal`); im Wald gegengeprüft, der alte Weg meldet denselben.
+- Grafikprobe im gebauten Spiel (`messblatt.mjs --probe`): beide Wege gemessen, kein Programm zurückgefallen.
+- Der Titel enthält nichts aus `src/render/lean`, die Größengrenzen sind unverändert.
 
 ## Offen
 - **Wirkung am iPhone.** Spart der sparsame Weg dort messbar Zeit, kann er zum Standard werden; vorher wäre die Abweichung in WebKit zu klären. Spart er nichts, gehört `src/render/lean` gelöscht.
 - Ein Einmischen von P5 (`146b09a8`) ging ohne Konflikt, gemeinsam gemessen ist nichts.
-- Weniger Aufrufe als jetzt mit `?sammeln` gibt es nur mit weniger Netzen: Von 467 im Gefecht sind rund 80 Zeichnen, 80 Festwerte und 77 Netzwechsel.
+- Weniger Aufrufe als jetzt mit `?sammeln` gibt es nur mit weniger Netzen: Von 471 im Gefecht sind rund 80 Zeichnen, 80 Festwerte und 77 Netzwechsel.
 
 ## Am Gerät
 Stromsparmodus aus, Helligkeit fest, nicht am Ladekabel.

@@ -12,7 +12,7 @@ Zweig `claude/leistung-p6`, Ausgangsstand `e128b77c` (Fassung 87), P4 und P5 ein
 ## Der Ausfall der Helfer
 Karten und Requisiten entstehen in Helfern neben dem Hauptfaden. Sie laden je Gebiet ein Teil nach, und dieses Teil bindet die Startdatei des Helfers ein. WebKit führt die Startdatei dann **ein zweites Mal** aus; mit zwei Dateien von zusammen sechs Zeilen ist das nachgestellt. Das Teil meldet sich bei der falschen Kopie an, der Helfer bricht ab („Teil des Kartenbaus meldet sich nicht an“), und das Spiel weicht still auf den Hauptfaden aus. Darum fiel es nie auf.
 
-Jetzt besteht die Startdatei nur noch aus dem Aufruf eines Kerns, und die Teile binden den Kern ein (`helperKernel` in `tools/bau.ts`, auch für den Editor). Der Name der Startdatei ändert sich dabei, sonst nähme der Browser die alte aus dem Zwischenspeicher. `tests/laden.test.ts` wacht darüber.
+Jetzt besteht die Startdatei nur noch aus dem Aufruf eines Kerns, und die Teile binden den Kern ein (`workerLayers` in `tools/bau.ts`, auch für den Editor; übernommen ist die Fassung aus `fehler-webkit.md`, die denselben Fehler über die Aufteilung des Bauwerkzeugs löst). Der Name der Startdatei ändert sich dabei, sonst nähme der Browser die alte aus dem Zwischenspeicher. `tests/laden.test.ts` wacht darüber.
 
 | WebKit, zwei Läufe | vorher | nachher |
 |---|---|---|
@@ -107,7 +107,11 @@ Die langen Stillstände in WebKit sind **kein Rechnen des Spiels**: Dessen läng
 - **Q1:** Seitenfehler „Teil des Kartenbaus meldet sich nicht an“ in WebKit ist mit diesem Zweig behoben.
 
 ## Bild und Prüfungen
-@PRUEFUNG@
+- **Chromium** (`bildlast.mjs auf/gegen`, iPhone quer, Mittel, gegen `e128b77c`): 10 von 10 Szenen bildpunktgleich (Zuflucht, Wald, Lauf, Gefecht, fünf Bosse, Film).
+- **WebKit** (`webkit-szenen.mjs`): 6 von 6 gleich (Zuflucht, Wald, Lauf, Gefecht, Boss im Wald, Film). Im ersten Durchgang wich die Zuflucht ab, weil das Bild des Holzschilds noch nicht geladen war; das Werkzeug wartet jetzt darauf, wie `bildlast.mjs`.
+- Nicht verglichen: Hochformat, Niedrig und Hoch, PC, die Bosse der späteren Gebiete.
+- **Tests:** Typprüfung sauber. Volle Testreihe in acht Abschnitten: 14.270 bestanden, 8 ausgelassen, keiner fehlgeschlagen, darin `tests/laden.test.ts` mit einem neuen Fall. Ein erster Lauf am Stück war am Zeitlimit abgebrochen. Kein bestehender Test und keine Grenze geändert. `npm run build` läuft durch.
+- Der Stand enthält P4 und P5 bis `cf4848c7`; was danach auf diesen Zweigen und auf `claude/kind-ptolemy-tos089` dazukam, ist nicht eingemischt.
 
 ## Was offen bleibt
 - Ob die Helfer in Safari auf dem iPhone vorher wirklich ausfielen und jetzt laufen, zeigt nur das Gerät.

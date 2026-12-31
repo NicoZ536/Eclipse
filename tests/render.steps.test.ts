@@ -52,6 +52,7 @@ describe('Vorwärmen in Portionen', () => {
 describe('Umgebung in Schritten', () => {
   it('räumt Halbfertiges weg, egal wo sie abbricht, und steht sonst vollständig da', () => {
     const map = generateLevel(spec('hub', 7)), scene = new THREE.Scene(), tex = { texture: new THREE.Texture() }, lights = { map: [] as unknown[], skip: { value: 1 } }, d = { scene, q: { ...qualityFor('low'), shadows: false }, u: createWorldUniforms(), tex: { detail: tex, ground: tex }, lights, mats: new Map() } as unknown as EnvDeps;
+    finishSteps(environmentSteps(d, map)).dispose(); // der erste Aufbau bereitet Vorlagen auf und braucht darum mehr Schritte als jeder weitere; gezählt wird erst danach
     let n = 0; const all = environmentSteps(d, map); let r = all.next(); while (!r.done) { n++; r = all.next(); } const parts = r.value.root.children.length; expect(n).toBeGreaterThan(40); expect(parts).toBeGreaterThan(8); r.value.dispose(); expect(scene.children.length).toBe(0);
     for (const at of [1, Math.floor(n * 0.5), n]) { const g = environmentSteps(d, map); for (let i = 0; i < at; i++) g.next(); expect(scene.children.length).toBe(1); g.return(undefined as never); expect(scene.children.length).toBe(0); expect(lights.map).toEqual([]); }
   });

@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 80, date: '2026-12-29', lines: [
+    'Große Fehlersuche: Jede Figur, Karte, Seite und jeder Auftrag wurde einzeln geprüft.',
+    'Der Kopf des Hohlen Hirschs ist nicht mehr verzogen, Waffen und Kleidung sitzen überall fester.',
+    'Nichts steht mehr ineinander, und Warnflächen zeigen genau, wo es gefährlich wird.',
+    'Alle Aufträge sind mit jeder Klasse und zu viert durchgespielt und ausgeglichen.',
+    'Klänge und Umgebung sind neu abgemischt, das Spiel braucht weniger Speicher.',
+  ] },
   { nr: 79, date: '2026-12-29', lines: [
     'Neun neue Filme erzählen, wie aus Hütern Feinde wurden und was nach den Kapiteln geschieht.',
     'Kuschel und Gizmo haben ihren eigenen kleinen Film in der Zuflucht.',
