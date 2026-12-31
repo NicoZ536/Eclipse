@@ -59,7 +59,7 @@ Die Simulation (`src/sim`) ist nicht angefasst.
 - Das allererste Bild einer Karte dauert weiter 20 bis 60 ms (Landkarte, Anzeige, Ton).
 - Zu mehreren am echten Dienst nur der Ausgangswert (Mitte 6,2, p95 9,0 ms), kein Vergleich danach.
 
-**Prüfungen:** `npx tsc --noEmit` sauber. Volle Testreihe: 596 Dateien, 13941 Tests bestanden, 8 übersprungen (eine Datei; schon vorher so, an bestehenden Tests ist nichts geändert). Neu: `tests/render.sightcut.test.ts`.
+**Prüfungen:** `npx tsc --noEmit` sauber. Volle Testreihe: 596 Dateien, 13941 Tests bestanden, 8 übersprungen (vorhandene Bedingungen in den Tests, etwa fehlender Webserver oder Läufe nur auf Wunsch; an bestehenden Tests ist nichts geändert). Neu: `tests/render.sightcut.test.ts`.
 
 ## Am Gerät
 Fassung 85 und dieser Stand nacheinander, dasselbe iPhone, gleiche Helligkeit, Stromsparmodus aus, dazwischen abkühlen lassen.
