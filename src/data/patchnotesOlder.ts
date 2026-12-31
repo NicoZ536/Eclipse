@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 81, date: '2026-12-29', lines: [
+    'Geweih und Schädel des Hohlen Hirschs bewegen sich jetzt als ein Stück.',
+    'Karhaz hat im Anfangsfilm seinen Hammer zurück und umfasst ihn auch im Kampf richtig.',
+    'Corvin wirft seine Münze aus der offenen Hand.',
+    'Neunzehn Figuren, die schräg am Helden vorbeisahen, schauen jetzt geradeaus.',
+    'Das Dornentier hat kein fünftes Bein mehr.',
+  ] },
   { nr: 80, date: '2026-12-29', lines: [
     'Große Fehlersuche: Jede Figur, Karte, Seite und jeder Auftrag wurde einzeln geprüft.',
     'Der Kopf des Hohlen Hirschs ist nicht mehr verzogen, Waffen und Kleidung sitzen überall fester.',

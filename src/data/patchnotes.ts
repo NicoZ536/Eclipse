@@ -9,6 +9,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 89, date: '2026-12-31', lines: [
+    'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
+    'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
+    'Beute am Boden wird neben dem Spiel vorbereitet und bremst die ersten Sekunden nicht mehr.',
+  ] },
   { nr: 88, date: '2026-12-31', lines: [
     'Safari: Karten entstehen jetzt neben dem Spiel, Laden und Loslaufen ruckeln weniger.',
     'Das Spiel braucht noch einmal spürbar weniger Arbeitsspeicher, vor allem in der Zuflucht.',
@@ -50,13 +55,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Röcke, Umhänge, Bärte und Zöpfe schwingen jetzt bei allen Figuren mit.',
     'Das Spiel startet schneller, und Karten sind früher fertig.',
     'Über dem Land im Morgen fliegen Schwalben.',
-  ] },
-  { nr: 81, date: '2026-12-29', lines: [
-    'Geweih und Schädel des Hohlen Hirschs bewegen sich jetzt als ein Stück.',
-    'Karhaz hat im Anfangsfilm seinen Hammer zurück und umfasst ihn auch im Kampf richtig.',
-    'Corvin wirft seine Münze aus der offenen Hand.',
-    'Neunzehn Figuren, die schräg am Helden vorbeisahen, schauen jetzt geradeaus.',
-    'Das Dornentier hat kein fünftes Bein mehr.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
