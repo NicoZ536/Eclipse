@@ -24,7 +24,7 @@ GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac,float edge){ vec4 lo=uLo[k],hi=u
  if(gp.w>0.){ float crack=smoothstep(-2.8,-1.,edge); s.c=mix(s.c,mix(lo.rgb*.8,gp.rgb,crack),t.a*.4); s.g=uGapRaw[k]*(gp.w*t.a*1.5*crack); } else if(gp.w<-2.5) s.c=mix(s.c,gp.rgb,smoothstep(.4,.56,t.a*.5+(mac-.6)*4.2+.04)*.85); /* Sand sammelt sich in großen Wehen, dazwischen liegen die Platten frei */ else s.c=mix(s.c,gp.rgb,(gp.w<0.?smoothstep(.38,.62,t.a)*(gp.w<-1.5?smoothstep(.52,.6,mac):1.2):t.a)*.7); return s; }
 `.replaceAll('KINDS', String(Object.keys(GROUND).length));
 /* Nachbarn ohne Gewicht werden im Shader nicht gelesen: Im Kern einer Zelle liegt nur ihre eigene Art */
-const FRAG = /* glsl */`
+export const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
  vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8., crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); ivec2 top=ivec2(1./uMapInv+.5)-1; GS S;
  if(E.a>.999) S=layer(int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5),P,dx,dy,nA.a,edge); /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */

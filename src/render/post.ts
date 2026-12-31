@@ -16,7 +16,7 @@ const DOWN = `varying vec2 vUv; uniform sampler2D tex; uniform vec2 px; uniform 
 const UP = `varying vec2 vUv; uniform sampler2D tex,base; uniform vec2 px; uniform float k; void main(){ vec2 a=px*1.4; vec3 s=texture2D(tex,vUv).rgb*4.;
  s+=(texture2D(tex,vUv-px).rgb+texture2D(tex,vUv+vec2(-px.x,px.y)).rgb+texture2D(tex,vUv+vec2(px.x,-px.y)).rgb+texture2D(tex,vUv+px).rgb)*2.;
  s+=texture2D(tex,vUv+vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(a.x,0.)).rgb+texture2D(tex,vUv-vec2(0.,a.y)).rgb+texture2D(tex,vUv+vec2(0.,a.y)).rgb; gl_FragColor=store(texelFetch(base,ivec2(gl_FragCoord.xy),0).rgb+s/16.*k); }`;
-const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash,rim; uniform vec4 shock; uniform vec2 fade; uniform highp ivec3 reach; uniform vec3 ink; uniform float edgeK; uniform float stand; uniform vec2 span,frame;
+/** Schlussbild; offen für die Prüfung der Schwellen */ export const FINAL = `varying vec2 vUv; uniform sampler2D tex,bloom; uniform float bloomK,sat,vig,danger,flashK; uniform vec3 lo,hi,flash,rim; uniform vec4 shock; uniform vec2 fade; uniform highp ivec3 reach; uniform vec3 ink; uniform float edgeK; uniform float stand; uniform vec2 span,frame;
 uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; uniform vec2 tan2; uniform sampler2D grain;
 /* Entfernung aus dem Alpha des Szenenbilds (core/viewDepth.ts), -1 = ohne Kontur (Rauch, Funken, ausgedünnte Flächen im Sichtfenster). Stets ein ganzer Bildpunkt: Gemittelt läge sie zwischen zwei Flächen */
 float dep(float a){ return a<1.||a>${TAG_FROM}.?-1.:a; } vec4 dep(vec4 a){ return mix(a,vec4(-1.),step(a,vec4(.9999))+step(${TAG_FROM}.,a)); }

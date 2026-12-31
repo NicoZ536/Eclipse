@@ -128,7 +128,7 @@ export const SIGHT_INK = 'float sightInk(float c,float m){ return max(engLines(c
  */
 export const sightPattern = (fine: boolean) => /* glsl */`
 ${SIGHT_INK}
-float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p);
+float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p); if(w.x<-.5){ m=0.; return 1.; } /* so weit neben jedem Fenster bleibt die Fläche voll: n verschiebt den Rand höchstens um .33 */
  ep+=.035*sin(ep.yzx*5.3+1.7)+.012*sin(ep.zxy*17.); vec3 a=abs(en.y)>.72?vec3(.8244,.1206,.5529):vec3(.2125,.9659,.1545); float c=dot(ep,a);
  float n=.13*sin(p.x*2.1+1.6*sin(p.z*1.3+p.y*.7))+.1*sin(p.y*2.9-p.z*2.3+1.3*sin(p.x*1.7));
  ${fine ? 'float al=dot(ep,cross(a,en)); n+=.05*sin(c*9.3+1.3*sin(al*.9))+.05*sin(c*23.7+2.1*sin(al*1.7+2.));' : ''}
