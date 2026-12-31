@@ -1,4 +1,5 @@
 import { toastMs } from './core/format';
+import { findSpot, isFree, readScene, type Shape } from './core/spot';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
 import { followNews } from './panels/news';
@@ -55,6 +56,7 @@ import './styles/account.css';
 import './core/shell.css';
 import './social/social.css';
 import './styles/tight.css';
+import './styles/flat.css';
 import './cursor/cursor.css';
 import { installStandin } from './cursor/standin';
 
@@ -65,6 +67,7 @@ const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScree
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
+/** So lange wartet ein erreichtes Ziel höchstens auf freien Platz */ const SEAT_WAIT_MS = 12000;
 warmFonts();
 /** Fließtext wird auch bei kleinster Größe nicht kleiner. */ const MIN_REM = 12;
 
@@ -238,9 +241,27 @@ class UiShell implements Ui {
     const shown = [...this.toastBox.children] as HTMLElement[]; if (shown.some((e) => e.dataset.t === text && !e.classList.contains('out')) || this.epics.includes(text)) return;
     if (this.hud && this.app.screen === 'game' && (!this.root.classList.contains('busy') || this.root.classList.contains('chatting'))) return this.announce(text, tone, world);
     if (tone === 'epic' && shown.some((e) => e.classList.contains('epic'))) { this.epics.push(text); return; }
-    const el = h('div.toast', { class: tone, 'data-t': text, ...(world ? { 'data-world': '1' } : {}) }, text); this.toastBox.append(el); if (tone === 'epic' && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally();
-    const stay = toastMs(text); setTimeout(() => el.classList.add('out'), stay);
-    setTimeout(() => { el.remove(); this.tally(); const next = tone === 'epic' ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
+    const el = h('div.toast.wait', { class: tone, 'data-t': text, ...(world ? { 'data-world': '1' } : {}) }, text); this.toastBox.append(el); while (this.toastBox.children.length > 3) this.toastBox.firstElementChild!.remove(); this.tally(); clearTimeout(this.seatIn); requestAnimationFrame(() => this.seat());
+  }
+  /** Ab jetzt ist die Meldung zu sehen und ihre Zeit läuft. */
+  private show(el: HTMLElement) {
+    const text = el.dataset.t!, epic = el.classList.contains('epic'), stay = toastMs(text); el.classList.remove('wait'); if (epic && text.startsWith('Ziel erreicht')) this.audio.ui('ui_goal'); setTimeout(() => el.classList.add('out'), stay);
+    setTimeout(() => { el.remove(); this.tally(); const next = epic ? this.epics.shift() : undefined; if (next) this.toast(next, 'epic'); }, stay + 300);
+  }
+  private seatIn: ReturnType<typeof setTimeout> | undefined; /** seit wann ein Ziel auf freien Platz wartet */ private seatSince = 0; /** so viele Meldungen fasst der gewählte Platz */ private seated = 0;
+  /** Setzt die Meldungen dahin, wo sie weder Schrift noch Knöpfe verdecken, und rückt sie nach, wenn sich das Fenster darunter ändert. Ein erreichtes Ziel wartet, bis Platz ist; alles andere ist eine Antwort auf den Spieler und kommt sofort. */
+  private seat() {
+    clearTimeout(this.seatIn); const b = this.toastBox, list = [...b.children] as HTMLElement[], waiting = list.filter((e) => e.classList.contains('wait')); if (!list.length) { this.seatSince = 0; return; }
+    if (this.root.classList.contains('in-game') && !this.root.classList.contains('busy')) { b.removeAttribute('style'); b.classList.remove('slim'); waiting.forEach((e) => this.show(e)); this.seatIn = setTimeout(() => this.seat(), 300); return; } /* Fenster zu: Den Platz nennt die Spielanzeige */
+    const inset = getComputedStyle(this.root), px = (k: string) => parseFloat(inset.getPropertyValue(k)) || 0, w = this.root.clientWidth, height = this.root.clientHeight, sl = Math.max(6, px('--sl')), sr = Math.max(6, px('--sr')), sb = px('--sb');
+    const areas = [{ x0: sl, y0: Math.max(4, px('--st')), x1: w - sr, y1: height - Math.max(4, sb) }]; if (sb > 15 && !this.portrait) /* neben dem Strich für die Home-Geste */ areas.push({ x0: sl, y0: height - sb - 2, x1: w / 2 - 135, y1: height - 1 }, { x0: w / 2 + 135, y0: height - sb - 2, x1: w - sr, y1: height - 1 });
+    const measure = (max: number, slim: boolean): Shape => { b.classList.toggle('slim', slim); b.style.width = 'max-content'; b.style.maxWidth = `${max}px`; return { w: Math.ceil(b.offsetWidth), h: Math.ceil(b.offsetHeight) }; }, wide = Math.min(544, areas[0]!.x1 - areas[0]!.x0), forms: [number, boolean][] = [[wide, false], [290, false], [220, false], [170, false], [wide, true], [230, true]];
+    const layers = this.asking ? [this.askLayer] : this.dialog ? [this.modalLayer] : this.desk.open ? [this.desk.layer] : this.panel ? [this.panelLayer] : [this.screenLayer], scene = readScene([...layers, this.notices.layer], areas);
+    const at = b.getBoundingClientRect(); if (!waiting.length && this.seated === list.length && isFree({ x0: at.left, y0: at.top, x1: at.right, y1: at.bottom }, scene)) { this.seatIn = setTimeout(() => this.seat(), 300); return; }
+    const shapes = forms.map(([m, s]) => measure(m, s)), spot = findSpot(shapes, scene); this.seated = list.length;
+    if (spot) { const [m, s] = forms[spot.shape]!; b.classList.toggle('slim', s); Object.assign(b.style, { maxWidth: `${m}px`, left: `${spot.x}px`, top: `${spot.y}px`, transform: 'none' }); }
+    const now = performance.now(), hold = !!spot?.over && waiting.length > 0 && list.every((e) => e.classList.contains('epic')); if (!hold) this.seatSince = 0; else this.seatSince ||= now;
+    if (!hold || now - this.seatSince > SEAT_WAIT_MS) waiting.forEach((e) => this.show(e)); this.seatIn = setTimeout(() => this.seat(), 300);
   }
   /** Alles, was im Spiel kurz angesagt wird, in einer Schlange (hud/herald.ts); sie überdauert den Umbau der Anzeige. */ readonly says = new Herald<Say>();
   private announce(text: string, tone: Tone, world: boolean) {
@@ -289,7 +310,7 @@ class UiShell implements Ui {
     if (size !== this.size) { this.size = size; hideTip(); this.reveal(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
     this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
-    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem]] as const) this.root.classList.toggle(c, on);
+    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem], /* Safari mit Adressleiste, siehe flat.css */ ['shallow', phone && !portrait && ht <= 312], /* dazu große Schrift */ ['dense', phone && !portrait && ht <= 312 && ht < 18 * rem]] as const) this.root.classList.toggle(c, on);
     const held = markFocus(this.root); if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) { if (this.turn.on) this.below.turn = held; this.syncInput(); if (!this.turn.on) { if (this.input.device !== 'touch') restoreFocus(this.root, this.below.turn); this.below.turn = null; } }
     this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }

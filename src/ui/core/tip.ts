@@ -17,9 +17,10 @@ export const hideTip = () => { open?.remove(); open = null; };
 export function attachTip(ui: Ui, el: HTMLElement, content: () => Node, tap = true) {
   const show = () => {
     hideTip(); const t = h('div.tip', { role: 'tooltip' }, content()); ui.root.append(t); open = t;
-    if (t.offsetHeight > viewH() - 16) t.classList.add('tight'); // zu hoch: Der Inhalt lässt weg, was er anderswo auch zeigt
     const s = getComputedStyle(t), px = (v: string) => parseFloat(v) || 0; /* Aussparung und Home-Leiste, vom Stylesheet aufgelöst (.tip) */
-    const { x, y } = placeTip(el.getBoundingClientRect(), t.getBoundingClientRect(), { left: PAD + px(s.scrollMarginLeft), top: PAD + px(s.scrollMarginTop), right: innerWidth - PAD - px(s.scrollMarginRight), bottom: viewH() - PAD - px(s.scrollMarginBottom) });
+    const area = { left: PAD + px(s.scrollMarginLeft), top: PAD + px(s.scrollMarginTop), right: innerWidth - PAD - px(s.scrollMarginRight), bottom: viewH() - PAD - px(s.scrollMarginBottom) };
+    if (t.offsetHeight > area.bottom - area.top) t.classList.add('tight'); // zu hoch: Der Inhalt lässt weg, was er anderswo auch zeigt
+    const { x, y } = placeTip(el.getBoundingClientRect(), t.getBoundingClientRect(), area);
     t.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
   };
   el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(); }); el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });

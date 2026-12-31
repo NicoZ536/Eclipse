@@ -37,6 +37,11 @@ function rowsAt(e: HTMLElement, l: number, r: number, y: number, tall: number, s
   return out;
 }
 
+/** Von einem Zeichen (Seltenheit, Raute, Symbol) soll mindestens die Hälfte zu sehen sein, sonst steht nur eine Spitze am Rand. */
+export const crown = (q: Row, side: 'top' | 'bottom'): Row => { const half = (q.bottom - q.top) / 2; return side === 'top' ? { top: q.top, bottom: q.top + half } : { top: q.top + half, bottom: q.bottom }; };
+/** Kleine Zeichen, die im Ausschnitt oder an seiner Kante liegen. Eigens gesucht: Sie nehmen meist keinen Finger an, `elementsFromPoint` sieht sie nicht. */
+const signsIn = (e: HTMLElement, view: DOMRect, tall: number): Row[] => [...e.querySelectorAll('svg,i,.rk-mark')].map((n) => n.getBoundingClientRect()).filter((q) => q.width > 3 && q.height > 3 && q.height < tall && q.bottom > view.top && q.top < view.bottom);
+
 const CUTS = ['--ov-cut', '--ov-soft', '--ov-cutu', '--ov-softu'];
 /** Dasselbe für die obere Kante, von oben nach unten gesucht */
 export const cutBelow = (y: number, reach: number, rows: (y: number) => readonly Row[]): number | null => { const c = cutAbove(-y, reach, (at) => rows(-at).map((q) => ({ top: -q.bottom, bottom: -q.top }))); return c === null ? null : -c; };
@@ -65,7 +70,7 @@ export class ScrollEdges {
   /** Läuft nur im Stillstand, einmal je Halt: erst lesen, dann schreiben */
   private snap(e: HTMLElement) {
     const b = e.getBoundingClientRect(), bits = this.drawn.get(e)!, rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (b.width < 1 || !(bits & 3)) return;
-    const reach = Math.min(rem * 2.6, b.height * 0.4), rows = (side: 'top' | 'bottom') => (at: number) => rowsAt(e, b.left, b.right, at, rem * 3, side), low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows('top')) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows('bottom')) : null;
+    const reach = Math.min(rem * 2.6, b.height * 0.4), signs = signsIn(e, b, rem * 3), rows = (side: 'top' | 'bottom') => (at: number) => [...rowsAt(e, b.left, b.right, at, rem * 3, side), ...signs.map((q) => crown(q, side))], low = bits & 2 ? cutAbove(b.bottom - rem * 1.1, reach, rows('top')) : null, high = bits & 1 ? cutBelow(b.top + 2, Math.min(reach, rem * 2), rows('bottom')) : null;
     this.soften(e); if (low === null && high === null) return; this.cut.add(e);
     if (low !== null) { e.style.setProperty('--ov-cut', `${(b.bottom - low).toFixed(1)}px`); e.style.setProperty('--ov-soft', '1px'); } if (high !== null) { e.style.setProperty('--ov-cutu', `${(high - b.top).toFixed(1)}px`); e.style.setProperty('--ov-softu', '1px'); }
   }

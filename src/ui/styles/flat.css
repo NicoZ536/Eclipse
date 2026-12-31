@@ -1,0 +1,85 @@
+/* ==== iPhone in Safari mit Adressleiste: 283 Punkte Höhe, abzüglich Kopf und Home-Leiste bleiben 205 für den Inhalt.
+   Hier weichen Schmuck und Luft, nie Zahlen, Namen oder Knöpfe. Die Wurzel trägt dafür `shallow`, gesetzt in UI.measure. ==== */
+/* ---- Händler: Bild links, Name und Gewinn daneben; das Tuch hängt darüber statt davor */
+.shallow.land .stall-awning{height:.85rem;margin-bottom:0}.shallow.land .stall .st-tip{margin-bottom:.35rem}
+.shallow.land .stall-shelf{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.4rem .7rem;padding:.35rem .5rem .3rem 0}
+.shallow.land .stall-good{display:grid!important;grid-template:auto auto/74px minmax(0,1fr);align-content:center;column-gap:.55rem;padding:0!important;text-align:left}
+.shallow.land .stall-hook{grid-row:1/3;height:66px;margin:0}.shallow.land .stall-hook::before{inset:1px 6px 12px}.shallow.land .stall-hook .ware{inset:3px 6px 12px}.shallow.land .stall-hook>.icon{margin-top:.3rem;width:2.8rem;height:2.8rem}
+.shallow.land .stall-tag{right:-3px;bottom:-1px;min-height:1.35rem;font-size:max(12px,.86rem);padding-block:0}.shallow.land .stall-up{left:0;top:.1rem}
+.shallow.land .stall-name{align-self:end;padding:0;line-height:1.1}.shallow.land .stall-name b{min-height:0;font-size:max(12px,.88rem)}.shallow.land .stall-gain{align-self:start;justify-content:flex-start;margin-top:.1rem}
+.shallow.land .st-market .st-foot{padding-top:.35rem}
+/* ---- Schmiede: Das Feuer steht links neben dem Namen und bekommt die ganze Höhe des Kopfes */
+.shallow.land .st-smithy:not(.at-rework) .st-head{height:41%}.shallow.land .st-smithy:not(.at-rework) .fo-stage{flex-direction:row-reverse}
+.shallow.land .st-smithy:not(.at-rework) .fo-title{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;border-left:1px solid var(--edge)}.shallow.land .st-smithy:not(.at-rework) .fo-title p{white-space:normal}
+.shallow.land .fo-yield small{display:none}
+/* Vier Baustoffe untereinander schoben den Knopf auf die Home-Leiste: ab drei Posten zwei Spalten mit Zeichen und Zahl */.shallow.land .at-craft .bl-cost:has(>:nth-child(3)){display:grid;grid-template-columns:auto auto;gap:.2rem .8rem}.shallow.land .at-craft .bl-cost:has(>:nth-child(3)) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Der Rollbalken von Safari liegt über dem Inhalt */.shallow.land .station .st-read{padding-right:.7rem}
+/* ---- Eigenschaft ersetzen: Kosten und Knopf teilen sich eine Zeile, so stehen zwei Eigenschaften ganz da */
+.shallow.land .st-smithy.at-rework .bl-act{flex-wrap:nowrap}.shallow.land .at-rework .bl-act-info{flex:1 1 0}.shallow.land .at-rework .bl-cost{gap:.7rem}.shallow.land .st-smithy.at-rework .bl-act .btn{width:auto}
+.shallow.land .at-rework .fo-title{padding-block:.1rem}.shallow.land .at-rework .st-sheet{gap:.25rem}
+/* ---- Vorräte tauschen: Der Regler steht ohne Rollen da */
+.shallow.land .alms-altar{max-width:6.4rem}.shallow.land .alms-sums{padding:.1rem 0}.shallow.land .alms-sums b{font-size:1.2rem}.shallow.land .at-barter .st-sheet,.shallow.land .at-barter .st-read{gap:.3rem}
+/* ---- Pause: Name und Zusatz stehen ganz in der Kachel */
+.shallow.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.shallow.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.shallow.land .rest-list .rest-entry small{display:block;line-height:1.05}
+/* ---- Gepäck: kleineres Bild im Blatt; „Mehrere“ zeigt Schwächere und Seltenheiten ohne Rollen */
+.shallow.land .detail-head .cell.big{width:46px;height:46px}.shallow.land .hv .inv-detail .detail-head{padding-bottom:.25rem}
+.shallow.land .hv .multi-sum{gap:.25rem}.shallow.land .hv .multi-head{flex-wrap:nowrap;margin-top:.35rem;min-height:0;height:34px;align-items:flex-end}.shallow.land .hv .multi-sum h3{align-self:flex-start;font-size:1.1rem;white-space:nowrap}.shallow.land .hv .multi-sum .quick{flex-flow:row;align-items:center;justify-content:space-between;gap:2px}.shallow.land .multi-sum .quick>span{min-width:0;font-size:12px;line-height:1.1}.shallow.land .hv .multi-sum .weaker{width:100%;min-width:0}.shallow.land .multi-sum .rar-count{display:none}
+/* ---- Konto: Felder samt Fehlermeldung ohne Rollen, der Rollbalken neben den Feldern */
+.shallow.land .acc-fields{gap:.3rem;padding:0 .7rem .1rem .1rem}.shallow.land .acc-field label{margin-bottom:.1rem;line-height:1.15}.shallow.land .acc-field :is(.acc-error,.acc-hint){margin-top:.1rem!important;line-height:1.15}.shallow.land :is(.select-list,.acc-heroes){padding-right:.7rem}
+/* ---- Wegweiser: niedrigeres Bild, damit darunter ganze Einträge stehen */
+.shallow.land .guide-scene{min-height:84px}.shallow.land .guide-scene>.st-portrait{height:80px!important}.shallow.land .guide-lead{margin-block:.25rem;padding:.3rem .7rem .4rem}.shallow.land .guide-lead h3{font-size:1.1rem}.shallow.land .guide-lead p{margin-top:.1rem;font-size:max(12px,.88rem);line-height:1.2}.shallow.land .guide-page{gap:.6rem}
+/* ---- Zu viert reicht die Gruppe bis an den Joystick: Die Funde stehen daneben statt darunter */
+.shallow.touch.land .crowd .feed{position:absolute;left:calc(var(--tl) + .5rem);top:5.4rem;width:max-content;max-width:min(10.5rem,18vw)}
+.shallow.land .hud{--hp-h:25.5px}.shallow.land .hud-party{gap:0}.shallow.land :is(.hp-name,.hp-note){line-height:1}
+.shallow.touch.mirrored.land .crowd .feed{position:fixed;left:auto;right:calc(var(--right) + 12.5rem);top:calc(var(--top) + var(--mm) + 4px)}
+/* ==== Dazu große Schrift (`dense`): Jetzt weichen auch die Bilder und die Zusätze ==== */
+.dense.land .station .st-tip{padding:.15rem .5rem;margin-bottom:.2rem;font-size:max(12px,.74rem);line-height:1.15}.dense.land .station .st-tip .icon{width:1rem;height:1rem}
+.dense.land .st-smithy .st-head{height:auto!important}.dense.land .st-smithy .fo-stage{height:auto}.dense.land .st-smithy .fo-view{display:none}.dense.land .st-smithy .fo-title{border-left:0!important}.dense.land .fo-gain{font-size:max(12px,.88rem);gap:.5rem}
+.dense.land .at-craft .bl-cost{display:grid;grid-template-columns:auto auto;gap:.2rem .6rem}.dense.land .at-craft .bl-cost span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.dense.land .station .bl-act .btn{padding-inline:.7rem;letter-spacing:0}.dense.land .st-smithy .bl-act .btn>.icon{display:none}
+.dense.land .stall-awning{display:none}.dense.land .st-market .st-head .cell.big{width:46px;height:46px}.dense.land .st-market .item-head h3{font-size:.95rem}
+.dense.land :is(.alms-altar,.st-market .scale){display:none}
+.dense.land .detail-head h3{font-size:.92rem}.dense.land .detail-head p{font-size:12px;line-height:1.1}
+.dense.land .rest-list{grid-auto-rows:minmax(48px,1fr)!important}.dense.land .rest-list .rest-entry{min-height:48px}.dense.land .rest-list .rest-entry small{display:none}
+/* Werte: Von der Säule bleibt die Zahl, damit der Name über dem Knopf Platz hat */.dense.land .pl-hall{padding-top:0;justify-content:center}.dense.land :is(.pl-top,.pl-hall>i){display:none}.dense.land .pl-foot b{font-size:1.4rem}.dense.land .pl-word{min-height:0;margin-top:.15rem;font-size:max(12px,.8rem)}.dense.land .pl-pillar{padding-block:.1rem!important}
+.dense.land .hv .ab-head{gap:.4rem}.dense.land .hv .ab-head .rune.big{width:2.2rem;height:2.2rem}.dense.land .hv .ab-head .rune.big .icon{width:1.5rem;height:1.5rem}.dense.land .hv .ab-head h3{font-size:.86rem;letter-spacing:0}
+/* Der Strahlenkranz der ersten und letzten Reihe stieß an die Kante */.shallow.land .hv .sky{padding-block:7px 3px}
+/* ---- Kurzinfo zu Gegenständen: drei Spalten über die ganze sichere Breite, sie lässt sich nicht rollen */
+.shallow.land .tip.tight .item-tip{columns:3;column-gap:1rem;width:calc(100vw - var(--sl) - var(--sr) - 3rem)}.shallow.land .tip.tight:has(.item-tip){padding:.35rem .6rem;font-size:12px}
+.shallow.land .tip.tight .item-tip :is(.item-lines.base,li){break-inside:avoid}
+/* ---- Segenswahl: Zeichen links neben Name und Art, so steht jede Beschreibung ganz da */
+.shallow.land .dlg-gifts header{display:flex;justify-content:center;align-items:baseline;gap:.8rem}.shallow.land .dlg-gifts h2{font-size:1.2rem}
+.shallow.land .gift{border-width:13px!important;border-image-width:13px!important;grid-template-columns:auto minmax(0,1fr);justify-items:start;column-gap:.4rem;row-gap:.05rem;text-align:left}.shallow.land .gift::before{inset:-6px}
+.shallow.land .gift-art{grid-area:1/1/3/2;align-self:center;width:44px;height:44px}.shallow.land .gift>b{grid-area:1/2;align-self:end;font-size:1rem}.shallow.land .gift-marks{grid-area:2/2;justify-content:flex-start}.shallow.land .gift-desc{grid-area:3/1/5/3;margin-top:.25rem;font-size:max(12px,.96rem);line-height:1.22}
+.dense.land .gift-art{width:34px;height:34px}.dense.land .gift>b{font-size:.86rem}.dense.land .gift-marks{font-size:12px}.dense.land .gift-desc{font-size:max(12px,.8rem);line-height:1.18}.dense.land .dlg-gifts header p{display:none}
+/* ---- Antwort kommt nicht an: Der Hinweis steht neben seinem Knopf, sonst bliebe vom Text darüber nichts übrig */
+.shallow.land .dlg-fate .talk-lost{flex-wrap:nowrap;gap:.5rem;font-size:max(12px,.86rem);line-height:1.12}.shallow.land .dlg-fate .talk-lost .btn{flex:none;padding-inline:.8rem}.shallow.land .dlg-fate footer{gap:.25rem}
+/* ---- Zustände stehen neben dem Wappen statt darunter: Ihre Zähler lagen auf der Levelzahl, und die Gruppe braucht die Höhe */
+.shallow.land .v-extra{grid-column:2/-1;margin:-.15rem 0 0 .1rem}
+/* ---- Karten der Gruppe enden vor den Tasten */
+.shallow.touch.land.in-game:not(.busy) .soc-notices{width:39vw}
+/* ---- Portal, wenn die Gruppe schon unterwegs ist: beide Knöpfe nebeneinander, sonst sähe man vom Gebiet nur die Überschrift */
+.shallow.land .rm-foot:has(>.rm-band){display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:.3rem .5rem}.shallow.land .rm-foot:has(>.rm-band)>:not(.rm-band,.rm-band~.btn){grid-column:1/-1}.shallow.land .rm-foot .rm-band{display:grid;gap:.15rem;padding:0;border:0;font-size:12px;line-height:1.12}.shallow.land .rm-foot .rm-band>.icon{display:none}.shallow.land .rm-foot:has(>.rm-band) .btn{padding-inline:.5rem;font-size:max(12px,.88rem);letter-spacing:0}
+/* ---- Pause zu mehreren: Der Satz „Die Welt läuft weiter“ nimmt Höhe, die Kacheln zeigen trotzdem Zeichen und Namen */
+.shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- Gepäck, Filter: Sie füllen die Spalte und rollen; vorher lag die letzte Zeile unerreichbar unter der Kante */
+.shallow.land .hv .bag-filter.open{flex:1 1 0;min-height:0;gap:.25rem;padding:.2rem .7rem 1rem 0;overflow-y:auto}.shallow.land .bag-filter>*{flex:none}.shallow.land .bag-filter.open~.bag-scroll{display:none}
+/* Archiv und Heiligtum: kleiner Kopf, Kosten und Knopf in einer Zeile; vorher war von der Wirkung nichts zu sehen */
+.dense.land .st-title{gap:.5rem}.dense.land .st-title>.rune.big{width:38px;height:38px}.dense.land .st-title>.rune.big .icon{width:24px;height:24px}.dense.land .st-title h3{font-size:.95rem}.dense.land .st-title p{font-size:max(12px,.76rem);line-height:1.12}.dense.land .station .st-sheet{gap:.15rem}
+.dense.land :is(.st-sanctuary,.st-archive) .st-sheet .bl-act{flex-wrap:nowrap;gap:.4rem;padding-top:.25rem}.dense.land :is(.st-sanctuary,.st-archive) .bl-cost span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dense.land .station .bl-why{font-size:max(12px,.78rem);line-height:1.12}.dense.land .lib-show{width:64px;height:64px}
+.dense.land .st-sanctuary .st-title>:first-child{width:38px;height:38px}
+/* Gruppe: schmale Zeilen, damit die dritte über dem Joystick endet */
+.dense.land .hud{--hp-h:23px}.dense.land :is(.hp-name,.hp-note){font-size:12px;line-height:.95}.dense.land .hp-crest{width:23px;height:23px}.dense.land .hp-row .vb.life{width:5.8rem}
+/* Der Name eines Gebiets reicht bis an die Laufzeit heran, sie weicht ihm kurz */.shallow.land .hud.titled .hud-ping{opacity:0}
+.dense.land .tip.tight .item-tip :is(.item-traits span,.item-name p,p){font-size:12px;line-height:1.15}.dense.land .tip.tight .item-tip :is(h3,.item-traits b){font-size:13px;line-height:1.1}.dense.land .tip.tight .item-tip .cell.big{width:44px;height:44px}
+/* Wartetafel: enger, damit beide Knöpfe über der Home-Leiste und neben den Tasten bleiben */
+.dense.land .soc-card.muster{min-width:0;gap:.15rem;padding:.2rem .4rem .3rem}.dense.land .mu-face{width:2rem;height:2rem}.dense.land .soc-dial{width:2.2rem;height:2.2rem}.dense.land .mu-crew{gap:.15rem .4rem}.dense.land .mu-name b,.dense.land .mu-name b.long{font-size:12.5px}.dense.land .mu-name small{font-size:12px}.dense.land .mu-acts .btn{padding-inline:.5rem;font-size:12.5px;letter-spacing:0}.dense.land .mu-head{font-size:.8rem}.dense.land .soc-notices>*{min-width:0}.dense.land.in-game:not(.busy) .soc-notices{top:calc(var(--st) + 48px)}
+/* Pause unterwegs: Das Schild ließ die Zahlen des Laufs verschwinden */.dense.land .camp-sign{left:.3rem;top:.3rem;padding:.2rem .45rem}.dense.land .camp-sign h3{font-size:.92rem}.dense.land .camp-sign p{font-size:12px;line-height:1.1}
+/* Gespräche und Rückfragen: kleinerer Kopf, der Text behält seine Größe */
+.dense.land .dlg-fate header{gap:.4rem}.dense.land .dlg-fate .dlg-seal{width:42px;height:42px}.dense.land .dlg-fate h2{font-size:1rem}.dense.land .dlg-fate .talk-text{font-size:.92rem;line-height:1.3}
+.dense.land .ask{padding-block:.1rem}.dense.land .ask h3{margin-bottom:.15rem!important;font-size:1.1rem}
+.dense.land .st-head h3{font-size:.95rem}
+.dense.land .acc-card{gap:.1rem;padding:.15rem .6rem .25rem}.dense.land .acc-card h3{font-size:.9rem}.dense.land .acc-card header p{margin:0;font-size:12px}.dense.land .acc-heroes{min-height:30px}
+.dense.land .sys-veil .ask h3{font-size:1.1rem}.dense.land .sys-veil .row{margin-top:.25rem}.dense.land .sys-choice{font-size:12.5px;line-height:1.2}
+/* ---- „Nicht gesichert“ im Kampf: neben dem Joystick statt auf seinem Rand und der Gruppe */
+.shallow.touch.land.in-game .sys-sign.mark{top:auto;bottom:calc(var(--sb) + 4px);left:calc(var(--sl) + var(--stick-w,150px) + .3rem)}#ui.shallow.touch.mirrored.in-game .sys-sign.mark{left:auto;right:calc(var(--sr) + var(--stick-w,150px) + .3rem)}
