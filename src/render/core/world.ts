@@ -63,7 +63,7 @@ ${BEAM_GLSL}#endif
 /* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
- if(l.r+l.g+l.b>1e-5){ c=l.rgb*(1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)))*exp(-max(0.,p.y-2.4)*.3); }
+ if(l.r+l.g+l.b>1e-5){ c=l.rgb; if(l.a>0.) c*=1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)); if(p.y>2.4) c*=exp((2.4-p.y)*.3); }
  float m=max(c.r,max(c.g,c.b));
  if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),r=.5/(.05+fwidth(q)); vec4 x=clamp((vec4(q)-vec4(.09,.26,.7,1.8))*(r*vec4(3.3333333,1.6666667,1.,.5))+.5,0.,1.); float s=dot(x*x*(3.-2.*x),vec4(.1,.2,.4,.8)); c*=s*(.75+.25*n.y)/m; }
  vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
@@ -71,9 +71,9 @@ vec3 worldLight(vec3 p,vec3 n){
  if(uBeamK.z>0.){ beamAt(p); c+=beamLight(p,n); }
 #endif
  return c; }
-float worldHaze(vec3 p){ return smoothstep(uFogP.x,uFogP.y,distance(p.xz,uFocus.xz)); }
+float worldHaze(vec3 p){ vec2 d=p.xz-uFocus.xz; float q=dot(d,d); if(q<=uFogP.x*uFogP.x) return 0.; /* davor steht kein Dunst */ return smoothstep(uFogP.x,uFogP.y,sqrt(q)); }
 /* h = worldHaze an dieser Stelle */
-vec3 worldFog(vec3 c,vec3 p,float h){ c=mix(c,uFogCol+uEast*clamp((uFocus.x-p.x)*.045-.1,0.,1.),h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
+vec3 worldFog(vec3 c,vec3 p,float h){ if(h>0.) c=mix(c,uFogCol+uEast*clamp((uFocus.x-p.x)*.045-.1,0.,1.),h*.85); if(p.y<-.15) c=mix(c,uFogDeep,1.-exp((p.y+.15)*.28)); return c; }
 vec3 worldFog(vec3 c,vec3 p){ return worldFog(c,p,worldHaze(p)); }
 `;
 /** Druckbild: Licht → Tonwert → Kolorierung + Tuschelinien, Nebel als ausdünnende Linien. Farbiges Licht tönt, helles Feuerlicht hebt das Papier an. */
@@ -104,9 +104,9 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(vec3(.37,.36,.50),vec3(.47,.42,.42),lf); /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */
  shade=mix(shade,vec3(.33,.40,.35),leafK*.8); vec3 half_=mix(vec3(.70,.68,.78),vec3(.66,.72,.62),leafK*.8); /* Laub bleibt auch im Schatten grün */
  alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
- vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi)*(1.+.3*smoothstep(1.4,3.5,l));
+ vec3 wash=alb*mix(vec3(1.),tint,warm)*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
  if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,(texture2D(uEdgeMap,wp.xz*uMapInv).r-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
- return worldFog(mix(wash,mix(uInk,alb*uInk*2.,.25),ink)+glow,wp,fog); }
+ return worldFog(mix(wash,uInk*(.75+.5*alb),ink)+glow,wp,fog); }
 `;
 /**
  * Lage eines Punkts in den Sichtfenstern: x = Tiefe im Fenster (1 Mitte, 0 Rand, negativ außen), y = Öffnung; sightB merkt sich das maßgebliche Fenster.
@@ -209,9 +209,9 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
       .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
-      .replace('#include <opaque_fragment>', `${o.ground ? '' : 'vec3 wV=normalize(cameraPosition-vWPos);'} vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
- ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,wV)); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
- if(glossK>.01){ float sp=pow(max(0.,dot(wNor,normalize(${o.ground ? 'normalize(cameraPosition-vWPos)' : 'wV'}+uMoon))),30.); lit+=uMoonCol*smoothstep(.45,.55,sp)*glossK*1.2; }
+      .replace('#include <opaque_fragment>', `vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb,vec3(.02)); vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
+ ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,normalize(cameraPosition-vWPos))); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
+ if(glossK>.01){ vec3 wH=normalize(cameraPosition-vWPos)+uMoon; float nh=dot(wNor,wH),hh=dot(wH,wH); if(nh>0.&&nh*nh>.947*hh) /* daneben ist der Glanz genau 0 */ lit+=uMoonCol*smoothstep(.45,.55,pow(nh*inversesqrt(hh),30.))*glossK*1.2; }
  ${o.ground ? 'if(uShadeK>0.) lit*=1.-uShadeK*texture2D(uShadeMap,vWPos.xz*uMapInv).r; lit+=uMoonCol*sickle*.75;' : ''}
  outgoingLight=inkPrint(alb,lit,loc,toneK,inkK,hatchK,glowAdd,vWPos,${engPos},${engNor});
  ${o.hole ? `float seen=1.;

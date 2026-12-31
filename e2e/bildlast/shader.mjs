@@ -1,13 +1,15 @@
 /**
  * Rechenbefehle je Bildpunkt der benutzten Shader, nach Aufrufen sortiert. Braucht einen Ordner aus `bildlast.mjs auf … --shader` und die Pakete glslang-tools und spirv-tools.
- * node e2e/bildlast/shader.mjs <ordner> [szene]
+ * node e2e/bildlast/shader.mjs <ordner> [szene] [--kurz] [--zeilen 40]
  * Gezählt wird das übersetzte und optimierte SPIR-V über alle Zweige: Ein Vergleich vorher/nachher desselben Shaders trägt, die Zahl selbst ist kein Maß für Metal.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-const [dir, scene = ''] = process.argv.slice(2), tmp = mkdtempSync(join(tmpdir(), 'shader-')), seen = new Map();
+import { join } from 'node:path'; import { instrument } from './laufend.mjs';
+const args = process.argv.slice(2), at = args.indexOf('--zeilen'), ROWS = at < 0 ? 0 : +args.splice(at, 2)[1], short = args.indexOf('--kurz'), SHORT = short >= 0 && !!args.splice(short, 1);
+const [dir, scene = ''] = args, tmp = mkdtempSync(join(tmpdir(), 'shader-')), seen = new Map();
+const OVERVIEW = !SHORT && !ROWS;
 const HEAVY = /Sin|Cos|Tan|Atan|Pow|Exp|Log|Sqrt|Normalize|Length|Distance|FDiv/;
 /** Rechnen, davon teure (Winkel, Potenzen, Wurzeln, Teilen), Texturzugriffe, Ableitungen, Sprünge */
 function cost(src, stage) {
@@ -15,10 +17,12 @@ function cost(src, stage) {
   try { execFileSync('glslangValidator', ['-G', '--aml', '--amb', '-S', stage, '-o', s, f], { stdio: 'pipe' }); execFileSync('spirv-opt', ['-O', s, '-o', o]); const l = execFileSync('spirv-dis', ['--no-color', o], { maxBuffer: 1e9 }).toString().split('\n').filter((x) => !/Op(Decorate|MemberDecorate|Name|MemberName|Type|Constant|Variable|Source|Capability|Entry|Execution|Memory|ExtInst(Import)|Label|Function|Return|AccessChain|Load|Store|Undef|SelectionMerge|LoopMerge|Phi)/.test(x)), n = (r) => l.filter((x) => r.test(x)).length; out = { rechnen: n(/Op(F|I|S|U|Ext|Dot|Vector|Matrix|Select|Composite|Bit|Shift|Logical|Convert|DP|Fwidth)/), teuer: l.filter((x) => HEAVY.test(x)).length, texturen: n(/OpImage(Sample|Fetch|Gather)/), ableitungen: n(/OpFwidth|OpDPd/), spruenge: n(/OpBranchConditional|OpSwitch/) }; } catch (e) { out = { fehler: String(e.stdout ?? e.message).split('\n').find((x) => /ERROR/.test(x))?.slice(0, 160) ?? 'nicht übersetzbar' }; }
   seen.set(key, out); return out;
 }
-for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-')))) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.programme[0]?.fs) { console.log(f, 'ohne Quelltexte, mit --shader aufnehmen'); continue; } console.log(f); console.table(r.programme.map((p) => ({ stoff: p.name.split(' ')[0], kennung: (p.fs.match(/#define (USE_\w+|ENG_DIR)/g) ?? []).map((x) => x.slice(8)).join(' ').slice(0, 40), aufrufe: p.aufrufe, dreiecke: p.dreiecke, discard: p.discard, ...cost(p.fs, 'frag'), eckpunkt: cost(p.vs, 'vert').rechnen }))); }
-/** Arbeit je Bildpunkt des Bildes: gerechnete Fläche mal Befehle über alle Zweige */
-for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-')))) {
-  const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.flaeche || !r.programme[0]?.fs) continue; const rows = r.flaeche.map((e) => { const p = r.programme.find((q) => q.nr === e.nr), c = p ? cost(p.fs, 'frag') : null; return { nr: e.nr, art: e.art, stoff: p?.name.split(' ')[0] ?? '?', aufrufe: e.aufrufe, flaeche: e.flaeche, rechnen: c?.rechnen, texturen: c?.texturen, arbeit: Math.round(e.flaeche * (c?.rechnen ?? 0)) }; }).sort((x, y) => y.arbeit - x.arbeit), sum = (k, only = () => true) => rows.filter(only).reduce((n, x) => n + x[k], 0);
-  console.log(f, 'gerechnete Fläche', sum('flaeche').toFixed(2), 'davon deckend', sum('flaeche', (x) => x.art === 'deckend').toFixed(2), '· Arbeit je Bildpunkt', sum('arbeit')); console.table(rows.slice(0, 24));
+if (OVERVIEW) for (const f of readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-')))) { const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.programme[0]?.fs) { console.log(f, 'ohne Quelltexte, mit --shader aufnehmen'); continue; } console.log(f); console.table(r.programme.map((p) => ({ stoff: p.name.split(' ')[0], kennung: (p.fs.match(/#define (USE_\w+|ENG_DIR)/g) ?? []).map((x) => x.slice(8)).join(' ').slice(0, 40), aufrufe: p.aufrufe, dreiecke: p.dreiecke, discard: p.discard, ...cost(p.fs, 'frag'), eckpunkt: cost(p.vs, 'vert').rechnen }))); }
+/** Arbeit je Bildpunkt des Bildes: gerechnete Fläche mal Befehle über alle Zweige; `laeuft` und `gelesen` sind gemessen (bildlast.mjs --laufend) */
+const files = readdirSync(dir).filter((x) => x.endsWith('.json') && x.startsWith(scene.replaceAll(':', '-'))), lines = new Map();
+for (const f of files) {
+  const r = JSON.parse(readFileSync(join(dir, f), 'utf8')); if (!r.flaeche || !r.programme[0]?.fs) continue; const rows = r.flaeche.map((e) => { const p = r.programme.find((q) => q.nr === e.nr), c = p ? cost(p.fs, 'frag') : null, run = e.laufend; if (run && p && ROWS) instrument(p.fs).slots.forEach((s, i) => { if (run[i + 4]) { const k = lines.get(e.nr + s.text) ?? { nr: e.nr, arbeit: 0, alle: 0, anweisung: s.text.slice(0, 260) }; k.arbeit += run[i + 4] / files.length; k.alle += (e.flaeche * s.n) / files.length; lines.set(e.nr + s.text, k); } }); return { nr: e.nr, art: e.art, stoff: p?.name.split(' ')[0] ?? '?', aufrufe: e.aufrufe, flaeche: e.flaeche, rechnen: c?.rechnen, texturen: c?.texturen, arbeit: Math.round(e.flaeche * (c?.rechnen ?? 0)), ...(run ? { laeuft: Math.round(run[0] / Math.max(e.flaeche, 1e-9)), gelesen: +(run[2] / Math.max(e.flaeche, 1e-9)).toFixed(1), skalar: Math.round(run[1] / Math.max(e.flaeche, 1e-9)), wirklich: Math.round(run[0]), gewicht: Math.round(run[1]), gruppe: Math.round(e.gruppe ?? run[1]) } : {}) }; }).sort((x, y) => (y.wirklich ?? y.arbeit) - (x.wirklich ?? x.arbeit)), sum = (k, only = (x) => x.art !== 'schluss') => rows.filter(only).reduce((n, x) => n + x[k], 0);
+  console.log(f, 'gerechnete Fläche', sum('flaeche').toFixed(2), 'davon deckend', sum('flaeche', (x) => x.art === 'deckend').toFixed(2), '· Arbeit je Bildpunkt', sum('arbeit'), ...(rows[0]?.wirklich === undefined ? [] : ['· wirklich gelaufen', sum('wirklich'), '· gewichtet', sum('gewicht'), 'in Gruppen', sum('gruppe'), '· Schlussbild', sum('wirklich', (x) => x.art === 'schluss'), 'gewichtet', sum('gewicht', (x) => x.art === 'schluss'), 'in Gruppen', sum('gruppe', (x) => x.art === 'schluss')])); if (!SHORT) console.table(rows.slice(0, 24));
 }
+if (lines.size) { console.log('Teuerste Anweisungen, Gewicht je Bildpunkt des Bildes: gelaufen, über alle Zweige'); for (const l of [...lines.values()].sort((a, b) => b.arbeit - a.arbeit).slice(0, ROWS)) console.log(String(l.nr).padStart(3), l.arbeit.toFixed(1).padStart(7), l.alle.toFixed(1).padStart(7), l.anweisung); }
 rmSync(tmp, { recursive: true, force: true });

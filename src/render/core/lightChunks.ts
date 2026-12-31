@@ -3,6 +3,7 @@
  * - Der weiche Schattenrand tastet fünf Punkte einer Scheibe ab, je Bildpunkt gedreht. Statt zehnmal Sinus und Kosinus genügt ein Winkelpaar für fünf feste Punkte; der Radius steckt schon in der Drehung.
  * - Vom Mond abgewandte Flächen bekommen ohnehin kein Licht: kein Blick in die Schattenkarte.
  * - Punktlichter ohne Leuchtkraft oder außer Reichweite entfallen (der Vorrat in lights.ts ist selten ausgelastet, Effektlichter reichen nur wenige Meter).
+ *   Dunkle entfallen vor jeder Rechnung: Das gilt für alle Bildpunkte gleich, der Zweig kostet also nichts.
  *   Das übliche quadratische Abklingen braucht weder Potenz noch Wurzel.
  * Ändert Three.js einen dieser Bausteine, bricht `swap` mit einer Meldung ab.
  */
@@ -14,7 +15,7 @@ function swap(chunk: 'shadowmap_pars_fragment' | 'lights_fragment_begin', from: 
 }
 swap('shadowmap_pars_fragment', /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;/g, '$& vec2 dial = vec2( cos( phi ), sin( phi ) ); mat2 turn = mat2( dial * radius, vec2( - dial.y, dial.x ) * radius );');
 swap('shadowmap_pars_fragment', /vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `turn * ${TAP[+i]}`);
-swap('lights_fragment_begin', /getPointLightInfo\( pointLight, geometryPosition, directLight \);/, `{ vec3 toLight = pointLight.position - geometryPosition; float dist2 = dot( toLight, toLight ), far = pointLight.distance > 0.0 ? dist2 / ( pointLight.distance * pointLight.distance ) : 0.0;
+swap('lights_fragment_begin', /getPointLightInfo\( pointLight, geometryPosition, directLight \);/, `if ( max( pointLight.color.r, max( pointLight.color.g, pointLight.color.b ) ) > 0.0 ) { vec3 toLight = pointLight.position - geometryPosition; float dist2 = dot( toLight, toLight ), far = pointLight.distance > 0.0 ? dist2 / ( pointLight.distance * pointLight.distance ) : 0.0;
 		if ( far < 1.0 && pointLight.color.r + pointLight.color.g + pointLight.color.b > 0.0 ) {
 
 		directLight.direction = toLight * inversesqrt( dist2 ); directLight.visible = true;
