@@ -52,7 +52,7 @@ export function* stagesOf(s: Subject, /** `null`: ohne die Nahstufe */ read: Rea
   if (s.id in FILM) return;
   const m = figureModel(s.id, s.look, detail);
   if (m.solid) yield ['near', m.solid, m, size(data, 0)];
-  yield ['mid', m.geometry, m, size(data, 1)];
+  /* Geister kennen nur ein Netz, das volle (figures/imported.ts) */ yield m.ghost ? ['near', m.geometry, m, size(data, 0)] : ['mid', m.geometry, m, size(data, 1)];
   if (m.far) yield ['far', m.far, m, size(data, 2)];
 }
 
