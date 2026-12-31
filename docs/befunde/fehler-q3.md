@@ -1,7 +1,5 @@
 # Das ganze Spiel in Safari mit Adressleiste (Paket Q3)
 
-@OFFEN@
-
 Grundlage: `fehler-webkit-2.md`. Auf dem iPhone 15 Pro quer bleiben mit Adressleiste 852 × 283 Punkte (`leiste` in den Werkzeugen), davon sind links und rechts je 59 und unten 21 gesperrt. Nach der Kopfzeile bleiben rund 205 Punkte für den Inhalt. Geprüft in WebKitGTK 2.52.6. **Auf einem echten iPhone ist nichts geprüft.**
 
 Alles, was nur für flache Fenster gilt, steht in `src/ui/styles/flat.css`. Die Oberfläche trägt dafür die Klasse `shallow` (Telefon quer, höchstens 312 Punkte hoch), bei großer Schrift zusätzlich `dense`; gesetzt werden beide in `UI.measure`. Größere Bildschirme sind davon unberührt.
@@ -74,7 +72,8 @@ Nachweis: `GROSS=1.3 KERN=webkit node src/ui/dev/panels.mjs <ordner> <ansichten>
 - **Schriftgröße 1,3 in `leiste`:** 45 Fenster und 32 Szenen.
 - **Filme:** `untertitel.mjs` in WebKit, 21 Filme mit 163 Untertiteln, Schrift 1 und 1,3, alle Größen. **Bossansage:** `HOEHE=283 bossanzeige.mjs` für Wald und Heiligtum.
 - **Gegenprobe:** 18 Fenster in `quer` und 13 am PC in WebKit angesehen.
-- **Abschluss:** @TESTS@
+- **Abschluss:** Typprüfung und Bau von Spiel, Server und Editor ohne Fehler. Volle Testreihe in sechs Teilen, `tests/laden.test.ts` einzeln: 14335 bestanden, 8 übersprungen, keiner gescheitert. An den übersprungenen wurde nichts geändert.
+- **Angepasste Erwartung:** `tests/ui.account.test.ts` erwartet in der Fassungszeile ein geschütztes Leerzeichen vor dem Punkt, weil die Zeile sonst vor ihm umbricht. Sonst wurde kein bestehender Test geändert, nur ergänzt.
 
 ## Offen
 
