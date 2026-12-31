@@ -10,6 +10,7 @@ import { defaultSettings, newCharacter, newProfile } from '../../meta/profile';
 import { homeOf } from '../../meta/home';
 import { buildSetup } from '../../meta/setup';
 import { createRenderer } from '../Renderer';
+import { leanByAddress } from '../core/context';
 import { bareLevel } from '../../sim/world/generator';
 import { withDoor } from '../../sim/world/gen/annex';
 import { RULES } from '../../sim/world/doors/rules';
@@ -45,7 +46,7 @@ if (p.has('sun')) st.run.sun = Number(p.get('sun')); if (p.has('early')) { st.sp
 if (p.has('covers')) (['sun_cloth', 'sun_shutter'] as const).forEach((kind, v) => [0, 1].forEach((on) => { const x = 14 + v * 22 + on * 44, z = 11, sun = st.run.sun ?? 0; st.interactables.push({ id: 960 + v * 2 + on, kind, x, z, rot: v ? Math.PI / 2 : 0.5, radius: 0.9, state: on, prompt: on ? '' : 'x', hold: 0.8, roomId: 0, progress: 0, data: {} }); test.index[(on ? 'open' : 'shut') + v] = { x: x + (v && on ? 5 : 2), z: z + 2 };
   if (on) st.zones.push({ id: 970 + v, look: v ? 'daylight_beam' : 'daylight_pool', element: 'fire', team: 'heroes', ownerId: 0, x, z, rot: v ? Math.PI / 2 : 0.5, shape: v ? { k: 'rect', l: 12 + 4 * sun, w: 4 } : { k: 'circle', r: 5.5 + 2.5 * sun }, t: 1, arm: 0, life: 1e6, tags: ['mark', 'daylight'], mem: {} } as unknown as (typeof st.zones)[number]); }));
 if (p.has('party')) addParty(s);
-const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); set.quality = (p.get('q') ?? 'high') as typeof set.quality; r.applySettings(set); (r as any).gov.frame = () => 'none'; const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;
+await leanByAddress(); const map: LevelMap = s.world.map, r = createRenderer(document.getElementById('game') as HTMLCanvasElement), set = defaultSettings(); set.quality = (p.get('q') ?? 'high') as typeof set.quality; r.applySettings(set); (r as any).gov.frame = () => 'none'; const t0 = performance.now(); r.setLevel(map); const buildMs = performance.now() - t0;
 const me = st.actors.find((a) => a.id === s.localId)!;
 const view: GameSession = { role: 'solo', state: st, map, localId: s.localId, alpha: 1, update() {}, drain: () => [], command() {}, dispose() {} };
 const go = (x: number, z: number) => { me.x = me.px = x; me.z = me.pz = z; };

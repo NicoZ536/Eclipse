@@ -1,10 +1,11 @@
-/** Ruhende Netze (core/rest.ts): Gepackt und wieder ausgepackt muss jedes Feld dieselben Bytes haben, gleich ob nebenher oder auf der Stelle. */
+/** Ruhende Netze (render/rest): Gepackt und wieder ausgepackt muss jedes Feld dieselben Bytes haben, gleich ob nebenher oder auf der Stelle. */
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { asleep, bytesOf, hold, layDown, rest, wake, wakeSteps, type RestJob, type RestWorker } from '../src/render/core/rest';
-import { inflate } from '../src/render/core/inflate';
-import { RAW, ROWS, STEPS, loosen, squeeze } from '../src/render/core/squeeze';
+import { rest } from '../src/render/core/rest';
+import { asleep, bytesOf, helper, hold, layDown, look, wake, wakeSteps, type RestJob, type RestWorker } from '../src/render/rest/beds';
+import { inflate } from '../src/render/rest/inflate';
+import { RAW, ROWS, STEPS, loosen, squeeze } from '../src/render/rest/squeeze';
 import { shareFields } from '../src/render/core/uploads';
 
 const noise = (n: number, range: number) => Uint8Array.from({ length: n }, () => Math.floor(Math.random() * range));
@@ -23,15 +24,15 @@ describe('Umordnen', () => {
 const net = (n = 900) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => Math.sin(i) * 3), 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(noise(n * 4, 40), 4)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(noise(n * 3, 256)), 3, true)); g.setIndex(new THREE.BufferAttribute(Uint16Array.from({ length: n * 3 }, (_, i) => (i * 7) % n), 1)); return g; };
 const copy = (g: THREE.BufferGeometry) => [...Object.values(g.attributes), g.index!].map((a) => a.array.slice()), now = (g: THREE.BufferGeometry) => [...Object.values(g.attributes), g.index!].map((a) => a.array);
 describe('Ruhen', () => {
-  const mail: (() => void)[] = []; let broken = false; const deliver = () => { while (mail.length) mail.shift()!(); }, rounds = (n = 6) => { for (let i = 0; i < n; i++) { rest.look(); deliver(); } };
+  const mail: (() => void)[] = []; let broken = false; const deliver = () => { while (mail.length) mail.shift()!(); }, rounds = (n = 6) => { for (let i = 0; i < n; i++) { look(); deliver(); } };
   class Helper implements RestWorker { onmessage: RestWorker['onmessage'] = null; onerror: RestWorker['onerror'] = null; terminate() {} postMessage(m: RestJob) { const b = new Uint8Array(m.data.slice(0)); let data: ArrayBuffer | null = null, size = m.size; if (!broken && m.pack) { const s = squeeze(b, m.lanes); size = s.length; data = new Uint8Array(deflateRawSync(s)).slice().buffer; } else if (!broken) data = loosen(new Uint8Array(inflateRawSync(b)).slice(), m.lanes, m.size).buffer; mail.push(() => this.onmessage!({ data: { id: m.id, data, size } })); } }
-  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout'] }); rest.off = false; rest.spawn = () => new Helper(); rest.rushed = 0; broken = false; mail.length = 0; }); afterEach(() => { deliver(); rest.off = true; vi.useRealTimers(); });
-  it('ruht erst nach einer Weile und kommt auf der Stelle gleich wieder', () => { const g = net(), was = copy(g), size = bytesOf(g.attributes.position!); layDown([g]); rest.look(); deliver(); expect(asleep(g)).toBe(false); rounds(); expect(asleep(g)).toBe(true); expect(bytesOf(g.attributes.position!)).toBe(size); expect(asleep(g)).toBe(true); expect(now(g)).toEqual(was); expect(rest.rushed).toBe(1); expect(asleep(g)).toBe(false); rounds(); expect(asleep(g)).toBe(true); });
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout'] }); rest.off = false; helper.spawn = () => new Helper(); rest.rushed = 0; broken = false; mail.length = 0; }); afterEach(() => { deliver(); rest.off = true; vi.useRealTimers(); });
+  it('ruht erst nach einer Weile und kommt auf der Stelle gleich wieder', () => { const g = net(), was = copy(g), size = bytesOf(g.attributes.position!); layDown([g]); look(); deliver(); expect(asleep(g)).toBe(false); rounds(); expect(asleep(g)).toBe(true); expect(bytesOf(g.attributes.position!)).toBe(size); expect(asleep(g)).toBe(true); expect(now(g)).toEqual(was); expect(rest.rushed).toBe(1); expect(asleep(g)).toBe(false); rounds(); expect(asleep(g)).toBe(true); });
   it('packt nebenher aus', () => { const g = net(), was = copy(g); layDown([g]); rounds(); wake([g]); expect(asleep(g)).toBe(true); deliver(); expect(asleep(g)).toBe(false); expect(now(g)).toEqual(was); expect(rest.rushed).toBe(0); });
   it('wartet in Schritten', () => { const g = net(); layDown([g]); rounds(); const s = wakeSteps([g]); expect(s.next()).toEqual({ done: false, value: 'wait' }); deliver(); expect(s.next().done).toBe(true); expect(asleep(g)).toBe(false); });
   it('gelesen oder gehalten bleibt wach', () => { const g = net(), h = net(); layDown([g]); layDown([h], true); for (let i = 0; i < 8; i++) { void g.attributes.position!.array; rounds(1); } expect(asleep(g)).toBe(false); expect(asleep(h)).toBe(false); hold([h], false); rounds(); expect(asleep(h)).toBe(true); });
   it('eine Änderung geht nicht verloren', () => { const g = net(); layDown([g]); rounds(); const a = g.attributes.position! as THREE.BufferAttribute; a.setXYZ(3, 9, 8, 7); a.needsUpdate = true; rounds(); expect(asleep(g)).toBe(true); expect([a.getX(3), a.getY(3), a.getZ(3)]).toEqual([9, 8, 7]); });
-  it('auch nicht, während der Helfer packt', () => { const g = net(); layDown([g]); for (let i = 0; i < 4 && !mail.length; i++) rest.look(); expect(mail).toHaveLength(1); const a = g.attributes.position! as THREE.BufferAttribute; a.setX(0, 42); a.needsUpdate = true; deliver(); rounds(); expect(a.getX(0)).toBe(42); });
+  it('auch nicht, während der Helfer packt', () => { const g = net(); layDown([g]); for (let i = 0; i < 4 && !mail.length; i++) look(); expect(mail).toHaveLength(1); const a = g.attributes.position! as THREE.BufferAttribute; a.setX(0, 42); a.needsUpdate = true; deliver(); rounds(); expect(a.getX(0)).toBe(42); });
   it('eigene Felder lösen die Gruppe auf', () => { const g = net(), was = copy(g); layDown([g]); rounds(); const own = new Float32Array(2700); (g.attributes.position as { array: THREE.TypedArray }).array = own; expect(g.attributes.position!.array).toBe(own); expect(now(g).slice(1)).toEqual(was.slice(1)); rounds(); expect(asleep(g)).toBe(false); expect(Object.getOwnPropertyDescriptor(g.attributes.normal!, 'array')!.get).toBeUndefined(); });
   it('ein Klon ist ein gewöhnliches Netz', () => { const g = net(), was = copy(g); layDown([g]); rounds(); const c = g.clone(); expect(now(c)).toEqual(was); expect(asleep(c)).toBe(false); });
   it('Fehler des Helfers: alles bleibt ausgepackt', () => { broken = true; const g = net(), was = copy(g); layDown([g]); rounds(); expect(asleep(g)).toBe(false); expect(now(g)).toEqual(was); });
