@@ -76,13 +76,17 @@ describe('Bildabstände', () => {
 });
 describe('Auslöser', () => {
   const card = () => {
-    const programs: { name: string; type?: string; id?: number }[] = [{ name: 'Alt' }], ctx = { bufferData() {}, blitFramebuffer() {}, getExtension: () => null, texStorage2D() {}, texImage2D() {}, createFramebuffer: () => ({}) }, gl = { getContext: () => ctx, info: { programs, memory: { geometries: 3 } } };
+    const programs: { name: string; type?: string; id?: number; cacheKey?: string; fragmentShader?: object }[] = [{ name: 'Alt' }], ctx = { bufferData() {}, blitFramebuffer() {}, getExtension: () => null, texStorage2D() {}, texImage2D() {}, createFramebuffer: () => ({}), shaderSource() {} }, gl = { getContext: () => ctx, info: { programs, memory: { geometries: 3 } } };
     tuneContext(gl as unknown as THREE.WebGLRenderer); const c = new Causes(); c.attach(gl); return { c, ctx: ctx as unknown as WebGL2RenderingContext, gl, programs };
   };
   it('nennt neue Programme, Texturen und Netze mit Anzahl und Größe, sonst „unbekannt“', () => {
     const { c, ctx, gl, programs } = card(); c.cut(); expect(c.text()).toBe('unbekannt'); programs.push({ name: 'Nebel' }, { name: '', type: 'MeshBasicMaterial', id: 7 }); gl.info.memory.geometries = 5; ctx.bufferData(1, new Uint8Array(2048), 2); ctx.texStorage2D(0x0de1, 1, 0x8058, 512, 512);
     expect(c.text(), 'gehört erst zum nächsten Abstand').toBe('unbekannt'); c.cut(); expect(c.text()).toBe('2 Programme (Nebel, MeshBasicMaterial 7), 1 Textur (1.0 MB), 2 Netze (2 kB)'); c.cut(); expect(c.text()).toBe('unbekannt');
     ctx.texStorage2D(0x0de1, 1, 0x9999, 4, 4); c.note('Karte woods'); c.cut(); expect(c.text()).toBe('Karte woods, 1 Textur (Bytes unbekannt)');
+  });
+  it('beschreibt Programme ohne Namen durch Kennung oder eigene Werte', () => {
+    const { c, ctx, programs } = card(), shader = {}; ctx.shaderSource(shader as WebGLShader, 'uniform mat4 viewMatrix;\nuniform highp sampler2D tex;\nuniform float bloomK;\nvoid main() {}'); programs.push({ name: '', type: 'ShaderMaterial', id: 5, fragmentShader: shader }, { name: '', type: 'MeshLambertMaterial', id: 6, cacheKey: 'lambert,0,true,ink:2' }, { name: '', type: 'MeshBasicMaterial', id: 7, cacheKey: 'basic,1,onBeforeCompile() {}' });
+    c.cut(); expect(c.text()).toBe('3 Programme (ShaderMaterial 5 [tex bloomK], MeshLambertMaterial 6 [ink:2], MeshBasicMaterial 7)');
   });
   it('teilt eine Lücke auf in Hintergrund, Laden und Stillstand', () => {
     const c = new Causes(); let t = performance.now(); c.wake(t); c.cut(t); c.set('Laden', true, (t += 500)); c.set('Seite im Hintergrund', true, (t += 3000)); c.set('Seite im Hintergrund', false, (t += 10000)); c.set('Laden', false, (t += 1000)); c.wake((t += 4000)); c.cut(t); expect(c.absence(18500)).toBe('Seite im Hintergrund 10.0 s, Laden 4.0 s, Stillstand (keine Weckrufe) 4.5 s');

@@ -1,7 +1,7 @@
 /**
  * Leistungsschreiber: hält je Sekunde fest, wie flüssig gezeichnet wurde und was dabei lief. Bleibt im Gerät, bis der Spieler den Bericht selbst kopiert.
  * Auf dem Handy gibt es keine Messwerkzeuge; ohne diese Zahlen lässt sich nicht unterscheiden, ob das System bremst, die Grafikeinheit oder das eigene Programm.
- * Wird nur mit dem Messblatt (`?messen`) geladen und dem Renderer von app/messen.ts übergeben.
+ * Der Renderer führt ihn immer: Der Knopf „Leistungsbericht kopieren“ in den Einstellungen liest ihn. Mit dem Messblatt (`?messen`) kommen Teile, Auslöser, Ort und weitere Abschnitte dazu, siehe app/messen.ts.
  */
 import type { PerfLog, PerfState } from '../contracts/app';
 import type { Causes } from './causes';

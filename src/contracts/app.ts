@@ -140,7 +140,7 @@ export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild 
 export type TrialDraw = (gl: unknown, scene: unknown, figures: readonly unknown[], paint: (again: boolean) => void) => number;
 /** Zustand der Sekunde für den Leistungsbericht */
 export interface PerfState { /** Takt der Anzeige in Hz */ hz: number; /** gezeichnet wird jeder so vielte */ every: number; scale: number; px: number; tier: string; held: boolean; calls: number; tris: number; fight: boolean; place: string; /** Netze, Texturen und Programme auf der Grafikkarte */ stock?: readonly [number, number, number] }
-/** Leistungsschreiber (render/trace.ts). Der Renderer kennt nur diese Schnittstelle, denn ohne Messblatt wird der Schreiber nicht geladen */
+/** Leistungsschreiber (render/trace.ts). Das Messblatt bringt seinen eigenen mit (`probe`) */
 export interface PerfLog {
   readonly laps: Laps & { lap(part: string): void; readonly last: string };
   attach(gl: unknown): void; /** Anfang eines Bildes */ begin(): void;

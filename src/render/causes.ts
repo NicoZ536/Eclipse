@@ -7,7 +7,8 @@ import { madeBytes } from './core/context';
 
 /** Warum kein Bild kommt; das Erste, das gilt, bekommt die Zeit */ const REASONS = ['Seite im Hintergrund', 'Kontextverlust', 'Laden'] as const;
 export type Reason = (typeof REASONS)[number];
-interface Program { name: string; type?: string; id?: number }
+interface Program { name: string; type?: string; id?: number; cacheKey?: string; fragmentShader?: object }
+/** Werte, die Three.js jedem Programm mitgibt: Sie unterscheiden nichts */ const COMMON = new Set(['viewMatrix', 'cameraPosition', 'isOrthographic', 'toneMappingExposure', 'logarithmicDepthBufFC']);
 interface Count {
   programs: string[]; textures: number; textureBytes: number; /** Format ohne bekannte Größe dabei */ vague: boolean; targets: number; nets: number; netBytes: number;
   notes: string[]; /** ms je Grund */ away: Map<Reason, number>; /** längster Abstand zweier Weckrufe */ asleep: number;
@@ -27,7 +28,7 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 export class Causes {
   /** seit Beginn des laufenden Bildes */ private now = none(); /** vom vorigen bis zu diesem Beginn */ private last = none();
   private active = new Set<Reason>(); private since = performance.now(); private woke = NaN;
-  private gl: THREE.WebGLRenderer | null = null; private known = new WeakSet<object>(); private geometries = 0; private made = 0;
+  private gl: THREE.WebGLRenderer | null = null; private known = new WeakSet<object>(); /** Text je Schattierer */ private sources = new WeakMap<object, string>(); private geometries = 0; private made = 0;
 
   attach(gl: unknown) {
     const r = (this.gl = gl as THREE.WebGLRenderer), ctx = r.getContext() as WebGL2RenderingContext, calls = ctx as unknown as Record<string, ((...a: unknown[]) => unknown) | undefined>;
@@ -40,7 +41,14 @@ export class Causes {
       if (a[1] !== 0) return; if (a.length >= 9) return this.texture(a[2], Number(a[3]) * Number(a[4]), 1);
       const image = a[5] as { width?: number; height?: number } | null; this.texture(a[2], (image?.width ?? NaN) * (image?.height ?? NaN), 1);
     });
+    tap('shaderSource', ([shader, text]) => { this.sources.set(shader as object, String(text)); });
     tap('createFramebuffer', () => { this.now.targets++; });
+  }
+  /** Name des Stoffs; ohne ihn Art, Nummer und woran man das Programm erkennt: seine Kennung oder die ersten eigenen Werte im Text */
+  private nameOf(p: Program): string {
+    if (p.name) return p.name; const key = /,([^,(){}\n]{2,40})$/.exec(p.cacheKey ?? '')?.[1], source = (p.fragmentShader && this.sources.get(p.fragmentShader)) || '';
+    const own = [...source.matchAll(/^\s*uniform\s+(?:\w+\s+)?\w+\s+(\w+)/gm)].map((m) => m[1]!).filter((n) => !COMMON.has(n)).slice(0, 3), hint = key && !/^(true|false|\d+)$/.test(key) ? key : /Shader/.test(p.type ?? '') ? own.join(' ') : '';
+    return [p.type ?? 'ohne Namen', p.id, hint && `[${hint}]`].filter(Boolean).join(' ');
   }
   private texture(format: unknown, pixels: number, levels: number) {
     const bytes = pixels * (PIXEL[Number(format)] ?? NaN) * (levels > 1 ? 4 / 3 : 1); this.now.textures++;
@@ -57,7 +65,7 @@ export class Causes {
   cut(now = performance.now()) {
     this.pass(now); const c = this.now, info = this.gl?.info;
     if (info) {
-      for (const p of (info.programs ?? []) as unknown as Program[]) if (!this.known.has(p)) { this.known.add(p); c.programs.push(p.name || `${p.type ?? 'ohne Namen'} ${p.id ?? ''}`.trim()); }
+      for (const p of (info.programs ?? []) as unknown as Program[]) if (!this.known.has(p)) { this.known.add(p); c.programs.push(this.nameOf(p)); }
       c.nets = Math.max(0, info.memory.geometries - this.geometries); this.geometries = info.memory.geometries;
       const made = madeBytes(this.gl!.getContext()); c.netBytes = made - this.made; this.made = made;
     }

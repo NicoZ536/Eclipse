@@ -58,7 +58,8 @@ export class TrialView {
   }
   async start() {
     if (this.stop || trialRuns()) return; const stop = (this.stop = new AbortController()), card = el('div', NOTE), text = el('div', 'flex:1'), left = el('strong', 'font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap');
-    card.setAttribute('role', 'status'); text.append(el('strong', 'display:block', 'Probe läuft, kein Fehler'), el('span', 'font-size:13px', 'Teile des Bildes fehlen mit Absicht.')); card.append(text, left, button('Abbrechen', `${QUIET}margin:0`, () => this.cancel('von Hand'))); this.show(card);
+    card.setAttribute('role', 'status'); text.append(el('strong', 'display:block', 'Probe läuft, kein Fehler'), el('span', 'font-size:13px', 'Teile des Bildes fehlen mit Absicht.')); const halt = button('Abbrechen', `${QUIET}margin:0`, () => this.cancel('von Hand'));
+    halt.addEventListener('pointerdown', () => this.cancel('von Hand')); /* schon beim Aufsetzen: Bei schweren Bildern würde aus dem Tipp sonst ein langer Druck ohne Klick */ card.append(text, left, halt); this.show(card);
     let shown = -1, fault = ''; try { await this.run((s) => { const sec = Math.ceil(s.left); if (sec !== shown) left.textContent = `noch ${(shown = sec)} s`; }, stop.signal); } catch (e) { fault = e instanceof Error ? e.message : String(e); }
     this.stop = null; const why = stop.signal.aborted ? `Probe abgebrochen (${String(stop.signal.reason)}).` : fault ? `Probe gescheitert: ${fault}` : 'Probe fertig, das Ergebnis steht im Bericht.';
     const end = el('div', NOTE), said = el('div', 'padding:3px 6px 3px 0'); end.setAttribute('role', 'status'); said.append(el('strong', 'display:block', 'Alles wieder da'), el('span', 'font-size:13px', why)); end.append(said); this.show(end); this.later = setTimeout(() => { if (this.card === end) this.show(null); }, 5000);
@@ -100,7 +101,7 @@ export function mountMessen(app: App, render: RenderApi, audio: AudioApi, input:
 
   // ---- Blatt
   const box = shield(el('div', BOX)), live = el('div', LIVE), tools = el('div', ''), view = new TrialView(async (tell, signal) => { const at = app.session, watch = setInterval(() => { if (app.session !== at || loading()) view.cancel('Ortswechsel'); }, 100); try { trials = await graphicsTrial(render, tell, signal); } finally { clearInterval(watch); } });
-  const report = () => render.report!().replace('\n', `\n${headOf(LATEST_NOTE, fromHome(), app.profile.settings.frameRate).join('\n')}\n`);
+  const plain = render.report.bind(render), report = (render.report = () => plain().replace('\n', `\n${headOf(LATEST_NOTE, fromHome(), app.profile.settings.frameRate).join('\n')}\n`)); // auch für den Knopf in den Einstellungen
   const copy = button('Bericht kopieren', BUTTON, () => void copyText(report()).then((ok) => { copy.textContent = ok ? 'Kopiert' : 'Text markieren und kopieren'; setTimeout(() => { copy.textContent = 'Bericht kopieren'; }, 2500); }));
   const test = button('Grafikprobe', QUIET, () => { fold(true); view.ask(); }), folder = button('Messen', SMALL, () => fold(!tools.hidden));
   const fold = (away: boolean) => { tools.hidden = live.hidden = away; folder.textContent = away ? 'Messen' : '–'; folder.style.cssText = away ? SMALL : QUIET; }; folder.setAttribute('aria-label', 'Messblatt ein- oder ausklappen'); test.hidden = !render.trial;
