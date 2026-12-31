@@ -43,10 +43,11 @@ export function propGeometry(kind: string, variant: number, t: Theme): THREE.Buf
   const v = ((variant % d.n) + d.n) % d.n;
   const thaw = ICED.has(kind) && (variant >= THAWED /* Randgelände zählt seine Spielarten beliebig hoch */ || MILD.has(t.id)), dye = thaw ? Math.floor(Math.max(0, variant - THAWED) / d.n) % DYES.length : -1, key = `${t.id}/${kind}/${v}${thaw ? `t${dye}` : ''}`;
   const plan = () => { const geo = new Geo(hashString(kind) % 997), kit = new Kit(geo, t, hashString(kind) + v * 101, v); kit.thaw = thaw; season.dry = thaw || t.id === 'undercity'; season.dye = thaw ? DYES[dye]! : null; d.build(kit, v); season.dry = false; season.dye = null; return geo; };
-  const file = importedProps.of?.(kind, v, t, ICED.has(kind) && !thaw && t.id !== 'undercity'); if (file) { const at = `${file.keeps ? key : `${t.id}/${kind}/${v}`}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = file.build(plan))); return made; }
-  let g = cache.get(key); if (!g) cache.set(key, (g = plan().build()));
+  const file = importedProps.of?.(kind, v, t, ICED.has(kind) && !thaw && t.id !== 'undercity'); if (file) { const at = `${file.keeps ? key : `${t.id}/${kind}/${v}`}#${file.name}`; let made = cache.get(at); if (!made) cache.set(at, (made = shelf.take?.(at) ?? file.build(plan))); return made; }
+  let g = cache.get(key); if (!g) cache.set(key, (g = shelf.take?.(key) ?? plan().build()));
   return g;
 }
+/** Nur im Helfer: fertige Netze vom letzten Mal (app/propStore.ts), samt ihren Nebenmodellen */ export const shelf: { take: ((key: string) => THREE.BufferGeometry | null) | null } = { take: null };
 /** Nebenmodelle je Requisite: Schatten bzw. vereinfachte Fassung, nach Körnung zwischengespeichert */
 export const propDerived = new WeakMap<THREE.BufferGeometry, Map<string, THREE.BufferGeometry>>(); const derived = propDerived;
 const derive = (g: THREE.BufferGeometry, key: string, make: () => THREE.BufferGeometry) => { let m = derived.get(g); if (!m) derived.set(g, (m = new Map())); let d = m.get(key); if (!d) m.set(key, (d = make())); return d; };

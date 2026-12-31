@@ -48,5 +48,9 @@ export function* meanwhile<T>(main: Steps, side: Steps<T>): Steps<T> {
     while (!extra?.done) { extra = side.next(); if (!extra.done) yield extra.value; } return extra.value;
   } finally { main.return(); side.return(undefined as never); }
 }
+/** Geht `main` und nutzt dessen Wartezeiten für `side`, ohne es zu Ende zu führen: Wer `side` begonnen hat, setzt es später selbst fort und räumt es auf. */
+export function* beside<T>(main: Steps<T>, side: Steps<unknown>): Steps<T> {
+  try { for (;;) { const m = main.next(); if (m.done) return m.value; if (m.value !== 'wait') { yield m.value; continue; } const s = side.next(); yield s.done ? 'wait' : s.value; } } finally { main.return(undefined as never); }
+}
 /** Alle Schritte sofort ausführen. */
 export function finishSteps<T>(g: Steps<T>): T { rush++; try { for (;;) { const r = g.next(); if (r.done) return r.value; } } finally { rush--; } }

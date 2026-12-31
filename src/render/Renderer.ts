@@ -36,7 +36,7 @@ import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
 import { fetchPack } from './figures/packs';
-import { finishSteps, meanwhile, type Steps } from './figures/core/tables';
+import { beside, finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter } from './meter';
 import { Trace } from './trace';
@@ -113,8 +113,8 @@ export class Renderer implements RenderApi {
 
   // ---- Welt und Menüs
   setLevel(map: LevelMap | null) { finishSteps(this.raiseLevel(map)); }
-  expect(region: RegionId) { theWorld.fetch(); if (region === 'hub') this.stage.expect(); }
-  /** Umgebung und Effekte holen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* worldSteps(); }
+  expect(region: RegionId) { theWorld.fetch()?.wakeProps(region); this.stage.expect(region); }
+  /** Umgebung und Effekte holen und die Effekte bauen, falls sie noch fehlen. Der Titel kommt ohne sie aus. */ *prepare(): Steps { yield* this.effects(yield* worldSteps()); }
   /** Dasselbe in Schritten, siehe app/loading.ts. Bricht jemand ab, räumt der nächste Aufbau das Halbfertige weg. */
   *raiseLevel(map: LevelMap | null, s?: GameSession): Steps { this.trace.note(map ? `Karte ${map.regionId}` : 'Karte verlassen'); this.pacer.onLevel(!!map && map.regionId !== 'hub'); if (map && !this.back?.film && this.gov.onLevel()) { this.map = null; if (this.gov.auto && this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } this.lifting++; try { yield* this.levelSteps(map, s); } finally { this.lifting--; } }
   /** Laufende Aufbauten: Läuft davor ein Film, sagt sein Takt gerade nichts über das Gerät. */ private lifting = 0;
@@ -136,17 +136,19 @@ export class Renderer implements RenderApi {
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
     const world = yield* this.newest(nr, worldSteps()); if (!world) return; yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
-    const env = yield* this.newest(nr, world.environmentSteps(this.deps, map)); if (!env) return;
-    this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
-    // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze. Während die Grafikkarte daran arbeitet, entstehen die Figuren.
-    this.env.update(0.016, this.rig.focus, null, cam); let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, cast = function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); };
+    // Die Figuren entstehen, während die Umgebung auf den Helfer oder später auf die Grafikkarte wartet.
+    let figs: Figure[] = []; const done = new WeakSet<THREE.Object3D>(), { stage } = this, crew = (function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); })();
     try {
-      yield* this.newest(nr, meanwhile(this.arraying(cam, done), cast())); if (nr !== this.building) return;
+      const env = yield* this.newest(nr, beside(world.environmentSteps(this.deps, map), crew)); if (!env) return;
+      this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
+      // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
+      this.env.update(0.016, this.rig.focus, null, cam);
+      yield* this.newest(nr, s ? beside(meanwhile(this.arraying(cam, done), crew), stage.trying(s)) : meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } for (const f of figs) { this.translate(this.scene, cam, f.root); yield; if (nr !== this.building) return; }
       if (s && !this.back?.film) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
       yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
       if (s && !this.back?.film) { this.warmUp(); yield; if (nr !== this.building) return; } yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
-    } finally { for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
+    } finally { crew.return(); for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
   private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }

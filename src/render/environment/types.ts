@@ -16,6 +16,7 @@ export interface EnvCtx {
   /** gemeinsames Material holen (nach Optionen zwischengespeichert, nicht selbst freigeben) */ material(o?: WorldMatOpts): THREE.MeshLambertMaterial;
   /** Modell für die Stapel anmelden – nur während des Aufbaus */ place(p: Placed): void;
   /** Modell, das der Aufbau zum Vergleichen gebaut hat, ohne es aufzustellen */ probe?(p: Placed): void;
+  /** auf die Modelldateien dieser Dinge warten; fehlt im Helfer und in Werkzeugen */ files?(items: Iterable<Placed>): Steps;
   /** statisches Licht in die Lichtkarte legen – nur während des Aufbaus */ light(l: LightPlacement): void;
 }
 /**

@@ -27,6 +27,7 @@ export const PACKS = {
   morning: { ids: 'veil_walker shutter_guard night_moth candle_snuffer bell_footman scarecrow cloth_weaver house_steward npc_albrecht', load: () => import('./models/pack_morning') },
 } satisfies Record<string, { ids: string; load: () => Promise<{ FIGURES: Record<string, Builder> }> }>;
 export type FigurePack = keyof typeof PACKS;
+/** Alle Figuren dieser Pakete */ export const packIds = (...packs: FigurePack[]): string[] => packs.flatMap((p) => PACKS[p].ids.split(' '));
 const HOME = new Map<string, FigurePack>((Object.keys(PACKS) as FigurePack[]).flatMap((p) => PACKS[p].ids.split(' ').map((id) => [id, p] as const)));
 
 const late = Object.fromEntries((Object.keys(PACKS) as FigurePack[]).map((p) => [p, new Late(p, async () => { const { FIGURES } = await PACKS[p].load(); Object.assign(MODELS, FIGURES); return true; })])) as Record<FigurePack, Late<boolean>>;
