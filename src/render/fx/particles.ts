@@ -27,7 +27,7 @@ void main(){
 const FRAG = FX_LINE + /* glsl */`
 uniform sampler2D uAtlas; varying vec2 vUv; flat varying vec4 vC,vH,vK; flat varying float vS;
 void main(){
- vec4 t=texture2D(uAtlas,vUv); if(t.a<=0.) discard; // leere Ecken der Sprites
+ vec4 t=texture2D(uAtlas,vUv); if(t.a<=0.) discard; if(t.a<=0.) return; // leere Ecken der Sprites. Beides: Unter Metal läuft der Shader nach dem Verwerfen weiter (docs/befunde/opt6-p14.md)
  // Ausklang: Form wird weggeätzt statt weich ausgeblendet
  float er=vK.y,a=t.a*(vK.x>=0.?vK.x:smoothstep(er-.16,er,t.b+.02));
  if(vS>=0.) a=max(a*vS,t.a*t.g*smoothstep(er-.1,er+.06,t.b+.3)); // Rauch dünnt zur Strichzeichnung aus

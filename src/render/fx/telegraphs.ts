@@ -14,7 +14,7 @@ import type { FxKit, FxModule } from './types';
 const EDGE = 'm=iSt.y>0.?.3:.16; if(iSt.z>1.5) h=.44;';
 /** iSt: Füllung, Aufblitz 0..1, Art (0 normal, 1 unblockbar, 2 + Farbnummer = eigene Zone, -1 nur schraffiert, -2 sicherer Lichtkreis, -3 Schutzschatten), Deckung */
 const FRAG = AREA_GLSL + /* glsl */`
-void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; float aq=areaQ(p),qw=fwidth(aq),q=clamp(aq,0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
+void main(){ vec2 p=vP; metric(p); float d=areaSd(p); if(d>.3) discard; if(d>.3) return; float aq=areaQ(p),qw=fwidth(aq),q=clamp(aq,0.,1.),H=areaH(),k=clamp(H/.85,.34,1.),fill=vSt.x,fl=vSt.y,red=vSt.z;
  if(vSt.z<-2.5){ // Schutzschatten: kühl und still, deckt die Warnschraffur zu; Füllung 1 = gleich trifft das volle Licht
   float pu=.5+.5*sin(uFxT*4.),r=length(p-areaC()),in_=inside(d); vec3 te=vec3(.3,1.2,1.08); lay(vec3(.035,.10,.16),in_*mix(.12,.8,fill)); lay(te*.42,engLines((p.x+p.y)*.62,.2)*inside(d+.3)*mix(.35,.75,fill)); lay(uInk,ln(d+.13,.16)*.85); lay(te*1.25,ln(d+.13,.06+.03*fill)); lay(vec3(1.1,1.5,1.4),ln(d+.13,.018)*fill);
   float a=abs(fract(pol(p-areaC())*12.)-.5)/12.*TAU*r,y=-d-.42-.12*pu,t=max(a-(.3-y)*.6,max(-y,y-.3)); lay(uInk,inside(t-.05)*fill*.8); lay(te*1.2,inside(t)*fill); L*=vSt.w; outFx(); return; }

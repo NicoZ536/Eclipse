@@ -11,12 +11,13 @@ import { stageList, stageNow, type Stage } from './geo/stages';
 /** Mitte und Halbmesser je Häufchen, Nachgiebigkeit im Wind und größter Ausschlag der eigenen Bewegung (core/move.ts) */
 interface Piles { index: Uint32Array; balls: Float32Array; soft: Float32Array; sway: Float32Array; n: number }
 interface Cut { geo: THREE.BufferGeometry; index: THREE.BufferAttribute; on: Uint8Array; /** Dreiecksliste, aus der er gerade schöpft, -1 = noch keine */ stage: number; /** weg damit */ end: () => void }
-/** Rand um die Ellipse eines Fensters: Die Maske der Kontur verwirft unter -0,25; die Ausdünnung (sightKeep) ändert unter -0,3 keinen Bildpunkt mehr: Dort bleibt m samt Zacken unter 0,06, und so weit sind alle Striche noch zu */ const MASK = 0.25, THIN = 0.31, /** Was schon aufgeschnitten ist, bleibt es ein Stück länger: Im Wind wechselte es sonst hin und her */ KEEP = 0.41, /** Ungenauigkeit der Ecken in Metern: Detailstufen ziehen Punkte bis zu 0,11 m weit (geo/stages.ts) */ LOOSE = 0.16;
-/** je Ecke Bildlage und x in der Welt; daneben y und z */ const TRI = new Float64Array(9), HOLD = new Float64Array(6), /** Darunter bleibt die Fläche immer voll (sightKeep: Höhe .4, Zacken .17) */ FOOT = 0.23, V = new THREE.Vector3(), MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
+/** Rand um die Ellipse eines Fensters: Die Maske der Kontur verwirft unter -0,25; die Ausdünnung (sightKeep) ändert unter -0,3 keinen Bildpunkt mehr: Dort bleibt m samt Zacken unter 0,06, und so weit sind alle Striche noch zu */ const MASK = 0.25, THIN = 0.31, /** Was schon aufgeschnitten ist, bleibt es ein Stück länger: Im Wind wechselte es sonst hin und her */ KEEP = 0.41;
+const V = new THREE.Vector3(), MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
 
 /** Rauch und Funken bekommen keinen Umriss, ihre Dreiecke entfallen ganz */ const airy = (k: number) => k > 0.0294 && k < 0.0412;
 /** So weit kann ein Punkt höchstens von seiner Ruhelage weg: Drehendes um den doppelten Achsabstand, sonst das Vierfache des Ausschlags */
 const reachOf = (mv: Attr, uv: Attr | undefined, v: number) => { const k = Math.round(mv.getX(v) * 255), a = mv.getY(v) ** 2; return k < 1 || k > 7 ? 0 : 4 * a + (k > 5 && uv ? 64 * Math.hypot(uv.getX(v), uv.getY(v)) : 0); };
+/** Ecken eines Häufchens, sein größter Ausschlag, Rand um die Fenster, offene Fenster (siehe `windows`) und ihre Zahl */ export type Fine = (corners: Uint32Array, sway: number, rim: number, win: Float64Array, wins: number) => boolean;
 type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /** `stage`: aus welcher Dreiecksliste. Die Form zieht der Shader zurecht (geo/stages.ts), hier zählen nur die Ecken */
@@ -35,7 +36,7 @@ export function pilesOf(g: THREE.BufferGeometry, stage: Stage = 0): Piles {
 
 export class SightCut {
   private piles = new WeakMap<THREE.BufferGeometry, (Piles | undefined)[]>(); /** Häufchen eines Modells in einer Stufe */ private pile(g: THREE.BufferGeometry, s: Stage): Piles { let l = this.piles.get(g); if (!l) this.piles.set(g, (l = [])); return (l[s] ??= pilesOf(g, s)); } /** je Modell so viele Ausschnitte, wie es gleichzeitig vorkommt */ private cuts = new Map<THREE.BufferGeometry, Cut[]>(); private used = new Map<THREE.BufferGeometry, number>();
-  private view: ArrayLike<number> = []; constructor(private u: Pick<WorldUniforms, 'uWinA' | 'uWinB' | 'uMood' | 'uTime' | 'uMotion'>) {}
+  constructor(private u: Pick<WorldUniforms, 'uWinA' | 'uWinB' | 'uMood'>) {}
   /** Vor den Dingen eines Bildes */ begin() { this.used.clear(); }
   private make(g: THREE.BufferGeometry): Cut {
     const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1])), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
@@ -44,7 +45,7 @@ export class SightCut {
   }
   /** Welche Häufchen reichen in ein Fenster? `each` bekommt Nummer und Antwort; true beendet die Suche. Läuft im Gefecht tausendfach je Bild, darum mit flachen Zahlen und ohne `Math.hypot` */
   private scan(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, rim: number, stage: Stage, each: (i: number, on: boolean) => boolean | void) {
-    this.view = cam.matrixWorldInverse.elements; const p = this.pile(g, stage), { balls, soft, sway } = p, e = MV.multiplyMatrices(cam.matrixWorldInverse, matrix).elements, w = matrix.elements, scale = matrix.getMaxScaleOnAxis(), storm = Math.max(1, this.u.uMood.value.w), wins = this.windows();
+    const p = this.pile(g, stage), { balls, soft, sway } = p, e = MV.multiplyMatrices(cam.matrixWorldInverse, matrix).elements, w = matrix.elements, scale = matrix.getMaxScaleOnAxis(), storm = Math.max(1, this.u.uMood.value.w), wins = this.windows();
     const e0 = e[0]!, e1 = e[1]!, e2 = e[2]!, e4 = e[4]!, e5 = e[5]!, e6 = e[6]!, e8 = e[8]!, e9 = e[9]!, e10 = e[10]!, e12 = e[12]!, e13 = e[13]!, e14 = e[14]!, w0 = w[0]!, w1 = w[1]!, w2 = w[2]!, w4 = w[4]!, w5 = w[5]!, w6 = w[6]!, w8 = w[8]!, w9 = w[9]!, w10 = w[10]!, w12 = w[12]!, w13 = w[13]!, w14 = w[14]!;
     for (let i = 0; i < p.n; i++) {
       const o = i * 4, x = balls[o]!, y = balls[o + 1]!, z = balls[o + 2]!, r = (balls[o + 3]! + sway[i]! * storm) * scale + soft[i]! * 4 * storm + SLACK, d = -(e2 * x + e6 * y + e10 * z + e14); let on = d <= r * 1.5;
@@ -58,29 +59,7 @@ export class SightCut {
   /** Offene Fenster nach WIN: Mitte und Kehrwert der Halbachsen, der größere davon, Richtung und Abstand der Ebene; liefert ihre Zahl */
   private wins = 0; private windows(): number { const { uWinA, uWinB } = this.u; let n = 0; for (const b of uWinB.value) { if (b.w <= 0) break; const a = uWinA.value[n]!, q = n++ * 8; WIN[q] = a.x; WIN[q + 1] = a.y; WIN[q + 2] = a.z; WIN[q + 3] = a.w; WIN[q + 4] = Math.max(a.z, a.w); WIN[q + 5] = b.x; WIN[q + 6] = b.y; WIN[q + 7] = b.z; } return (this.wins = n); }
   /** Wird das Ding in einem Fenster ausgedünnt? Wenn nicht, sieht es mit und ohne Fenstermaterial gleich aus */
-  touches(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, /** ist es gerade aufgeschnitten? */ open = false, /** bewegtes Netz: Sein Wind hat einen anderen Anker */ moving = false): boolean { if (!g.index) return true; let hit = false; const rim = open ? KEEP : THIN; this.scan(g, matrix, cam, rim, 0, (i, on) => (hit = on && this.meets(g, i, matrix, rim, moving))); return hit; }
-  /**
-   * Genauer als die Kugel, die im Wind auf Meter anwächst: Reicht eines der Dreiecke dieses Häufchens wirklich in ein Fenster? Der Wind ist nachgerechnet (WIND_GLSL in core/world.ts), eigene Bewegung zählt mit ihrem größten Ausschlag.
-   * WIN und Blick stehen noch vom Vorsieben.
-   */
-  private meets(g: THREE.BufferGeometry, pile: number, matrix: THREE.Matrix4, rim: number, moving: boolean): boolean {
-    const { index, sway } = this.pile(g, 0), { uMood, uTime, uMotion } = this.u, p = g.attributes.position!, mat = g.attributes.aMat, w = matrix.elements, { sin, cos, sqrt, min, max } = Math, storm = uMood.value.w, t = uTime.value, X = w[12]!, Z = w[14]!, ph = X * 0.35 + Z * 0.27, gust = (0.5 + 0.5 * sin(t * 0.7 - X * 0.17 - Z * 0.11 + 1.3 * sin(t * 0.23 + Z * 0.04))) ** 2, big = 0.45 + 1.25 * gust, small = (0.1 + 0.16 * gust) * uMotion.value, E = this.view;
-    const scale = max(1, matrix.getMaxScaleOnAxis()), loose = (LOOSE + sway[pile]! * max(1, storm)) * scale, to = min(index.length, (pile + 1) * PILE * 3);
-    for (let i = pile * PILE * 3; i < to; i += 3) {
-      let top = -1e9, near = 1e9, wide = 0; for (let k = 0; k < 3; k++) {
-        const v = index[i + k]!, a = p.getX(v), b = p.getY(v), c = p.getZ(v), soft = mat ? mat.getY(v) : 0, y = w[1]! * a + w[5]! * b + w[9]! * c + w[13]!; let x = w[0]! * a + w[4]! * b + w[8]! * c + X, z = w[2]! * a + w[6]! * b + w[10]! * c + Z;
-        if (soft > 0) { if (moving) return true; const wx = x, wz = z; x += ((sin(t * 1.5 + ph + y * 0.4) * big + 0.5 * gust) * storm + sin(t * 5.1 + wx * 2 + wz) * small) * soft; z += ((cos(t * 1.2 + ph * 1.3) * big + 0.3 * gust) * storm + cos(t * 4.3 + wz * 2.3 - wx) * small) * soft; }
-        const d = -(E[2]! * x + E[6]! * y + E[10]! * z + E[14]!); if (d < 1) return true; TRI[k * 3] = (E[0]! * x + E[4]! * y + E[8]! * z + E[12]!) / d; TRI[k * 3 + 1] = (E[1]! * x + E[5]! * y + E[9]! * z + E[13]!) / d; near = min(near, d); wide = max(wide, sqrt(TRI[k * 3]! ** 2 + TRI[k * 3 + 1]! ** 2)); top = max(top, y); TRI[k * 3 + 2] = x; HOLD[k * 2] = y; HOLD[k * 2 + 1] = z;
-      }
-      if (top < FOOT - loose) continue; const reach = (loose / max(0.1, near - loose)) * (1 + wide);
-      for (let k = 0; k < this.wins; k++) {
-        const q = k * 8, far = 1 + rim + reach * WIN[q + 4]!; let front = -1e9; for (let j = 0; j < 3; j++) front = max(front, TRI[j * 3 + 2]! * WIN[q + 5]! + HOLD[j * 2 + 1]! * WIN[q + 6]! - WIN[q + 7]! + 0.5 * max(0, HOLD[j * 2]! - 1)); if (front + 1.5 * loose < -rim / 4) continue;
-        // Abstand des Dreiecks zur Fenstermitte, gemessen in Halbachsen
-        let inside = 0, best = 1e9; for (let j = 0; j < 3; j++) { const n = ((j + 1) % 3) * 3, ax = (TRI[j * 3]! - WIN[q]!) * WIN[q + 2]!, ay = (TRI[j * 3 + 1]! - WIN[q + 1]!) * WIN[q + 3]!, dx = (TRI[n]! - WIN[q]!) * WIN[q + 2]! - ax, dy = (TRI[n + 1]! - WIN[q + 1]!) * WIN[q + 3]! - ay, s = min(1, max(0, -(ax * dx + ay * dy) / max(1e-12, dx * dx + dy * dy))), cx = ax + dx * s, cy = ay + dy * s; best = min(best, cx * cx + cy * cy); inside += ax * dy - ay * dx > 0 ? 1 : -1; }
-        if (Math.abs(inside) === 3 || best <= far * far) return true;
-      }
-    } return false;
-  }
+  touches(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, /** ist es gerade aufgeschnitten? */ open = false, /** prüft ein Häufchen, das die Kugel nicht ausschließt, Dreieck für Dreieck (environment/sightReach.ts) */ fine?: Fine): boolean { if (!g.index) return true; let hit = false; const rim = open ? KEEP : THIN, p = this.pile(g, 0); this.scan(g, matrix, cam, rim, 0, (i, on) => (hit = on && (!fine || fine(p.index.subarray(i * PILE * 3, (i + 1) * PILE * 3), p.sway[i]!, rim, WIN, this.wins)))); return hit; }
   /** Der Teil des Modells, der die Kontur berühren kann; null = nichts davon */
   of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera): THREE.BufferGeometry | null {
     if (!g.index) return g; const stage = stageNow(g, matrix); let l = this.cuts.get(g); if (!l) this.cuts.set(g, (l = [])); const k = this.used.get(g) ?? 0; this.used.set(g, k + 1); const cut = (l[k] ??= this.make(g)); let changed = cut.stage !== stage, any = false; cut.stage = stage; if (changed) cut.on.fill(0);

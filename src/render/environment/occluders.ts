@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { stageInfo } from '../geo/stages';
 import { tablesOf, type Grid } from '../geo/tables';
+import { Fronts } from './frontFirst';
+import { reaches } from './sightReach';
 
 /**
  * Beantwortet, ob eine Figur aus Sicht der Kamera verdeckt ist. Jedes hohe Modell bekommt dafür einmalig ein grobes Raumgitter aus seinen
@@ -38,15 +40,16 @@ export interface Shape { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 export class Occluders {
   private items: Item[] = []; private near: Item[] = []; private cand: Item[] = []; private live: Live[] = []; private shown = new Set<THREE.BufferGeometry>(); /** Halbmesser des zuletzt getroffenen Dings (0 = bewegtes Netz) */ hitR = 0; private fx = 1e9; private fz = 1e9;
   /** feststehendes Modell */ add(geo: THREE.BufferGeometry, m: THREE.Matrix4, name = '', lift?: Item['lift']) { if (!geo.boundingBox) geo.computeBoundingBox(); const box = geo.boundingBox!.clone().applyMatrix4(m); this.items.push({ geo, matrix: m.clone(), inv: m.clone().invert(), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2, name, lift }); this.fx = 1e9; }
-  private lifted: Item[] = []; private now: Item[] = []; private pool: THREE.Mesh[] = [];
+  private lifted: Item[] = []; private now: Item[] = []; private pool: THREE.Mesh[] = []; private fronts = new Fronts<Item>();
   /** Netze, die Dinge mit offenem Fenster einzeln zeichnen; der große Stapel bleibt dadurch frei von `discard` */ use(pool: THREE.Mesh[]) { this.pool = pool; }
+  /** Prüfung Dreieck für Dreieck; hier, weil der Titel sie nicht braucht */ readonly reaches = reaches;
   /** gerade mit Fenstermaterial gezeichnet */ isCut(s: Shape) { return this.lifted.includes(s as Item) || (s as Live).open === true; }
   /** Was in den offenen Fenstern steht, wandert aus dem Stapel in einzelne Netze mit Fenstermaterial und danach zurück; bewegte Netze wechseln nur das Material. */
-  cut(shapes: readonly Shape[]) {
+  cut(shapes: readonly Shape[], cam: THREE.Camera) {
     for (const l of this.live) { const open = shapes.includes(l); if (l.window && open !== l.open) { l.open = open; l.window(open); } }
     const { now, lifted, pool } = this; now.length = 0; for (const s of shapes) if ((s as Item).lift && now.length < pool.length) now.push(s as Item); if (!now.length && !lifted.length) return;
     let n = 0; for (const i of lifted) if (now.includes(i)) lifted[n++] = i; else i.lift!(false); lifted.length = n; for (const i of now) if (!lifted.includes(i)) { i.lift!(true); lifted.push(i); this.shown.add(i.geo); }
-    for (let k = 0; k < pool.length; k++) { const m = pool[k]!, i = now[k]; m.visible = !!i; if (i) { m.geometry = i.geo; m.matrixWorld = i.matrix; } }
+    for (let k = 0; k < pool.length; k++) { const m = pool[k]!, i = now[k]; m.visible = !!i; if (i) { m.geometry = this.fronts.of(i, now, cam); m.matrixWorld = i.matrix; } }
   }
   /** Gitter vorab bauen: beim Laden, sonst ruckelt die erste Verdeckung */ prepare() { for (const i of this.items) gridOf(i.geo); }
   /** bewegtes Netz, Lage aus matrixWorld; solange es noch aus dem Boden wächst (grown.z < 1), verdeckt es nichts. `window` meldet, ob ein Fenster in ihm offen steht. */
@@ -77,5 +80,5 @@ export class Occluders {
     for (const l of this.live) { if ((out.length >= max && !cuts) || out.includes(l)) continue; const box = this.boxOf(l, cuts); if (box && this.meets(box, o, cuts ? wide * 1.4 + 1 : wide)) out.push(l); }
     for (const i of this.cand) if (out.length < max && !out.includes(i) && this.meets(i.box, o, wide)) { out.push(i); this.shown.add(i.geo); }
   }
-  /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.cand = []; this.live = []; this.lifted = []; this.now = []; this.pool = []; }
+  /** Einzeln hochgeladene Netze der Kontur freigeben */ dispose() { this.fronts.dispose(); for (const g of this.shown) g.dispose(); this.shown.clear(); this.items = []; this.near = []; this.cand = []; this.live = []; this.lifted = []; this.now = []; this.pool = []; }
 }

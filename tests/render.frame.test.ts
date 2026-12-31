@@ -75,6 +75,6 @@ describe('Hochladen', () => {
 describe('Fenstermaterial bewegter Dinge', () => {
   it('meldet Öffnen und Schließen je einmal, auch solange das Ding noch wächst', () => {
     const o = new Occluders(), root = new THREE.Group(), m = new THREE.Mesh(new THREE.BoxGeometry(1, 5, 1).translate(0, 2.5, 0)), log: boolean[] = [], grow = { z: 0.5 }, from = new THREE.Vector3(5, 0.9, 3.5), dir = new THREE.Vector3(0, Math.sin(0.96), Math.cos(0.96)).normalize(); root.add(m); m.position.set(5, 0, 5); root.updateMatrixWorld(true); o.track(m, grow, (on) => log.push(on));
-    const step = (p: THREE.Vector3) => { const cuts: never[] = []; o.along(p, dir, 2, cuts, 40, true); o.cut(cuts); }; step(from); step(from); expect(log).toEqual([true]); const line: never[] = []; o.along(from, dir, 2, line, 8); expect(line.length, 'Kontur erst nach dem Wachsen').toBe(0); step(new THREE.Vector3(40, 0.9, 3.5)); expect(log).toEqual([true, false]);
+    const step = (p: THREE.Vector3) => { const cuts: never[] = []; o.along(p, dir, 2, cuts, 40, true); o.cut(cuts, new THREE.PerspectiveCamera()); }; step(from); step(from); expect(log).toEqual([true]); const line: never[] = []; o.along(from, dir, 2, line, 8); expect(line.length, 'Kontur erst nach dem Wachsen').toBe(0); step(new THREE.Vector3(40, 0.9, 3.5)); expect(log).toEqual([true, false]);
   });
 });

@@ -82,6 +82,7 @@ uniform vec3 uInk,uPaper,uCorona; uniform vec4 uDusk; uniform sampler2D uEdgeMap
 ${ENGRAVE_GLSL}
 float inkDots=0.; /* 1 = punktieren statt schraffieren */
 float leafK=0.; /* 1 = Laub: Blattbögen statt Strichlage */
+float rimR=-1.; /* Randabstand aus uEdgeMap, falls ihn der Stoff schon gelesen hat (Boden) */
 /** Eine Lage kurzer, hängender Blattbögen im Raster von einem Bogen je Zelle; c in Zellen, w = halbe Strichbreite, px = Bildpunkt, beides in Zellen; keep = Anteil gezeichneter Bögen */
 float leafArcs(vec2 c,float w,float px,float keep){ c.x+=.5*mod(floor(c.y),2.); vec2 id=floor(c),g=fract(c)-.5; vec3 h=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453);
  if(h.z>keep) return 0.; g+=(h.xy-.5)*.24; float a=(h.x-.5)*1.5; g=vec2(g.x*cos(a)-g.y*sin(a),g.x*sin(a)+g.y*cos(a)); float u=1.-g.x*g.x*9.; if(u<=0.) return 0.;
@@ -105,7 +106,7 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  shade=mix(shade,vec3(.33,.40,.35),leafK*.8); vec3 half_=mix(vec3(.70,.68,.78),vec3(.66,.72,.62),leafK*.8); /* Laub bleibt auch im Schatten grün */
  alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
  vec3 wash=alb*(1.-warm+lit*(warm/top))*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
- if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,(texture2D(uEdgeMap,wp.xz*uMapInv).r-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
+ if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,((rimR<0.?texture2D(uEdgeMap,wp.xz*uMapInv).r:rimR)-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
  return worldFog(mix(wash,uInk*(.75+.5*alb),ink)+glow,wp,fog); }
 `;
 /**

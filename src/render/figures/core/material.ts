@@ -47,7 +47,7 @@ const NOISE = /* glsl */ `float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,3
 float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
 /** Auflösen und Verblassen nehmen ganze Bildpunkte heraus */
-const DISSOLVE = 'float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard;';
+const DISSOLVE = 'float dn = fn3(vRest * 9.) * .65 + fn3(vRest * 23.) * .35; dn = dn * .8 + .2 * (1. - clamp(vRest.y * .5, 0., 1.)); float d = uDissolve * 1.15; if (dn < d) discard; if (dn + 2. * fwidth(dn) < d) return;'; /* `discard` beendet den Shader unter Metal nicht, siehe docs/befunde/opt6-p14.md */
 const VANISH = 'if (uFade < 1.) { float bay = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); if (uFade < 0. ? bay <= -uFade : bay > uFade) discard; }';
 /** Nur die Entfernung eines Geists (viewDepth.ts), mit denselben Löchern und derselben Kennung wie sein Bild */
 const TRACE = `varying vec3 vRest; varying float vStip; uniform float uDissolve, uFade, uAside;\n${NOISE}\nvoid main() { if (uDissolve > 0.) { ${DISSOLVE} } ${VANISH} gl_FragColor = vec4(0., 0., 0., vStip > 1.5 && vStip < 2.5 || uAside > .5 ? 64. : 1.); }`;

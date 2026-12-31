@@ -17,7 +17,7 @@ describe('Ausschnitt der Kontur', () => {
       const A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], open = 1 + (round % SIGHT_MAX); for (let i = 0; i < SIGHT_MAX; i++) { const t = rng.range(0, 6.28); A.push(new THREE.Vector4(rng.range(-0.4, 0.4), rng.range(-0.2, 0.2), rng.range(4, 14), rng.range(4, 14))); B.push(new THREE.Vector4(Math.sin(t), Math.cos(t), rng.range(-3, 3), i < open ? 1 : 0)); }
       const m = new THREE.Matrix4().compose(new THREE.Vector3(rng.range(-3, 3), 0, rng.range(-3, 3)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.range(0, 6)), new THREE.Vector3(1, 1, 1).multiplyScalar(rng.range(0.7, 1.4)));
       const cut = new SightCut({ uWinA: { value: A }, uWinB: { value: B }, uMood: { value: new THREE.Vector4(0, 0, 0, 1) } } as never), p = pilesOf(g), scale = m.getMaxScaleOnAxis(), want = (rim: number) => Array.from({ length: p.n }, (_, i) => reaches(cam, m, new THREE.Vector3().fromArray(p.balls, i * 4), p.balls[i * 4 + 3]! * scale + 0.3, rim, A, B));
-      expect(cut.touches(g, m, cam)).toBe(want(0.4).some(Boolean)); cut.begin(); const got = cut.of(g, m, cam), on = want(0.25), list: number[] = []; on.forEach((yes, i) => { if (yes) list.push(...p.index.subarray(i * 36, Math.min(p.index.length, i * 36 + 36))); });
+      expect(cut.touches(g, m, cam)).toBe(want(0.31).some(Boolean)); cut.begin(); const got = cut.of(g, m, cam), on = want(0.25), list: number[] = []; on.forEach((yes, i) => { if (yes) list.push(...p.index.subarray(i * 36, Math.min(p.index.length, i * 36 + 36))); });
       expect(got ? [...got.index!.array.slice(0, got.drawRange.count)] : []).toEqual(list); if (list.length) seen++; if (on.includes(false)) away++;
     }
     expect(seen).toBeGreaterThan(10); expect(away).toBeGreaterThan(10);

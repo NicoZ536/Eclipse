@@ -14,7 +14,7 @@ export class Pool {
       vertexShader: /* glsl */`varying vec3 vP; void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }`,
       fragmentShader: /* glsl */`varying vec3 vP; uniform float uTime,uLinePx,uEdge,uStir; uniform vec3 uDeep,uLit,uInk,uFog,uP[3],uC[3]; ${LINES_GLSL}
 void main(){ float wob=.10*(n1(vec2(vP.x*1.1,uTime*.22))-.5)+.05*(n1(vec2(vP.x*3.3,uTime*.5+4.))-.5),ed=vP.z-uEdge-wob*.7; if(ed<0.) discard;
- vec3 V=vP-cameraPosition; float D=length(V); V/=D; vec2 q=vP.xz*vec2(.9,2.1); float t=uTime*.35;
+ if(ed+2.*fwidth(ed)<0.) return; /* unter Metal endet er mit dem Verwerfen nicht */ vec3 V=vP-cameraPosition; float D=length(V); V/=D; vec2 q=vP.xz*vec2(.9,2.1); float t=uTime*.35;
  vec2 g=vec2(n1(q+vec2(t,0.))-n1(q+vec2(t+.35,0.)),n1(q*1.3+vec2(3.,-t))-n1(q*1.3+vec2(3.,.35-t)))+.5*vec2(n1(q*3.1-t)-n1(q*3.1-t+vec2(.3,0.)),n1(q*2.7+t+9.)-n1(q*2.7+t+vec2(9.,9.3)));
  vec3 N=normalize(vec3(g.x*(.10+.22*uStir),1.,g.y*(.16+.30*uStir))); vec3 R=reflect(V,N); float fr=pow(1.-abs(V.y),3.);
  vec3 c=mix(uDeep,uLit,.18+.62*fr+.25*(n1(q*.35+t*.3)-.5)); float ink=.30+.35*(1.-fr);

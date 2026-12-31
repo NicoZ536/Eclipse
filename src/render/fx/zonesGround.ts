@@ -175,7 +175,7 @@ void burst(float b,int s){ float f=1.-b,q=areaQ(vP),n=nz(vP*.3+vEx.z),m=nz(vP*.7
  else lay(uInk,engLines(vP.x*.8+vP.y*.6,.3*f)*inside(torn)*.6);
  float fl=max(0.,1.-b*7.); if(fl>0.){ float e=D_+.05+(m-.35)*1.1*min(1.,H)+(1.-fl)*H*.7; lay(uInk,inside(e-.07)*fl); float c_=hot?max(e,(q-.3-.24*(m-.4))*R):e+.16*min(1.,H); if(hot){ lay(cD*1.1,inside(e)*min(1.,fl*2.)*.8); lay(cM*1.3,iso(n*4.4,.09)*inside(e+.1)*min(1.,fl*2.)); } else lay(cM*1.35,inside(e)*min(1.,fl*2.)); lay(cK*1.35,inside(c_)*min(1.,fl*1.7)); }
  f=max(0.,1.-b*2.2); if(f<.02) return; float o=1.-pow(1.-min(1.,b*2.2),2.4),d=(q-o)*(int(vShp.x+.5)==2?vShp.y:R); if(abs(d)>.13*f+.03+1.2*gPx) return; float gap=smoothstep(.3,.42,m)*step(q,1.02)*inside(D_); lay(uInk,ln(d,.13*f)*gap); lay(cK*1.2,ln(d+.03,.05*f)*gap); }
-void main(){ metric(vP); C=vP-areaC(); rr=length(C); D_=int(vShp.x+.5)==0?rr-vShp.y:areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; if(D_>(b>=0.?.42:.3)) discard; R=areaR(); T=uFxT; int s=int(st+.5); if(s<32&&((POLAR>>s)&1)!=0) A=pol(C);
+void main(){ metric(vP); C=vP-areaC(); rr=length(C); D_=int(vShp.x+.5)==0?rr-vShp.y:areaSd(vP); float st=vEx.x,age=vEx.w,b=vSt.y; float end=b>=0.?.42:.3; if(D_>end) discard; if(D_>end) return; R=areaR(); T=uFxT; int s=int(st+.5); if(s<32&&((POLAR>>s)&1)!=0) A=pol(C);
  // Aufwachsen von innen; Ausklang löst die Zeichnung fleckig auf
  float env=vSt.x,mask=1.; bool on=true; if(age<.3){ float x=age*4.4-areaQ(vP)+.1; mask=smoothstep(0.,.18,x); on=x+2.*fwidth(x)>0.; } if(env<1.){ float x=env*1.24-.12-nz(vP*.21+vEx.z); mask*=smoothstep(-.12,.12,x); on=on&&x+2.*fwidth(x)>-.12; }
  /* on: noch nicht aufgewachsen oder schon verlöscht, dann gibt es nichts zu zeichnen. Der Zuschlag hält Bildpunktgruppen zusammen */
