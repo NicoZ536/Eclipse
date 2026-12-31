@@ -113,6 +113,11 @@ export function pastKey(key: Rect | null, w: number, x0: number, x1: number, y0:
   if (!key || y1 <= key.y0 || y0 >= key.y1) return 0; return Math.max(0, Math.ceil(key.x0 + key.x1 < w ? key.x1 + 2 - x0 : x1 - key.x0 + 2));
 }
 
+/** Wie weit die Funde nach unten müssen, damit keine Ansage auf ihnen liegt: In flachen Fenstern stehen sie zu viert darunter statt daneben. */
+export function under(rects: readonly Rect[], box: Rect): number {
+  let y = box.y0; for (const q of rects) if (q.text && q.x0 < box.x1 && q.x1 > box.x0 && q.y0 < box.y0 + 24 && q.y1 > y) y = q.y1 + 2; return Math.round(y - box.y0);
+}
+
 /** Dauerhafte Teile der Anzeige, die Weltbeschriftungen verdrängen; die drei letzten sind Listen, deren Zeilen zählen. */
 const PARTS = '.vitals,.v-extra,.partner,.minimap,.hud-menu,.hud-ping,.objective,.sea-strip,.bossbar,.hint,.linkbar,.intro-band,.downed,.wt,.wings,.medals,.disc,.dial-top>*,.hud-party,.feed,.titles,.soc-near,.soc-key,.soc-lines', LISTS = ['hud-party', 'feed', 'titles', 'soc-lines'];
 /** Diese gelten nur, solange sie (oder ihre Hülle) `on` tragen */ const GATED = '.hud-ping,.bossbar,.hint,.linkbar,.downed,.wt,.soc-near,.soc-key', TEXTS = '.zone,.intro-band,.downed';
