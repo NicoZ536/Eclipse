@@ -2,6 +2,7 @@ import { probeRibbon } from './pack/release/apart';
 import './sim/content';
 import './pack/content/rules';
 import { App } from './app/App';
+import { larder } from './app/props';
 import { createRenderer } from './render/Renderer';
 import { createInput } from './input/Input';
 import { watchViewport } from './input/viewport';
@@ -32,7 +33,7 @@ async function boot() {
   // Stand von der bisherigen Seite: aus der Adresse nehmen, bevor irgendetwas sie weitergibt
   let moved: string | null = null, movedFault = ''; if (location.hash) { try { moved = await readMove(location.hash); } catch (e) { movedFault = e instanceof Error ? e.message : String(e); } if (location.hash.startsWith('#umzug=')) history.replaceState(null, '', location.pathname + location.search); }
   // Veröffentlichter Inhalt gilt vor dem Spielstand: Der wird mit den Regeln geprüft, die gleich gelten. Ohne Vermerk in der Startseite geschieht hier nichts.
-  pageBuild(); const mark = pageMark(), release = mark ? await (await import('./pack/release/load')).startRelease(mark) : null;
+  pageBuild(); const mark = pageMark(); larder.shut = !!mark?.probe; const release = mark ? await (await import('./pack/release/load')).startRelease(mark) : null;
   let app!: App, local: Storage | null = null; try { local = localStorage; } catch { /* gesperrt */ }
   const account = new Account({ api: createApi(), stores: (owner) => createSaveStore(browserBackends(owner), { onConflict: () => app?.conflict() }), forget: forgetPlace, local }), store = account.store, profile = await account.start(moved);
   const render = createRenderer(canvas), input = createInput(canvas, root), audio = createAudio(() => render.yaw);

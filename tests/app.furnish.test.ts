@@ -1,6 +1,7 @@
 /** Requisiten im Voraus: Sie warten auf die Karte des Kartenhelfers und sind gleich danach an der Reihe, eine nach der anderen. */
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import type { PropsJob } from '../src/app/props';
+import { larder, PropsAhead, type PropsJob, type PropsWorker } from '../src/app/props';
 import { make } from './app.kit';
 import { charts } from '../src/app/charts';
 
@@ -22,4 +23,13 @@ it('in der Zuflucht arbeitet immer nur ein Helfer, und ihre eigenen Requisiten h
   a.scout(); expect(jobs, 'der vorige legt noch ab').toEqual([]); a.goal = 'woods'; a.scout(); expect(jobs, 'das gewählte Ziel wartet nicht').toEqual(['woods']); a.goal = null; a.props.storing = false; has.add('woods');
   now += 5000; a.scoutIn = 0; a.scout(); expect(jobs.length, 'gleich nach der Ankunft nicht').toBe(1); expect(a.scoutIn).toBeCloseTo(15);
   now += 15000; a.scoutIn = 0; a.scout(); expect(jobs).toEqual(['woods', 'hub']); a.scout(); expect(jobs.length, 'nur einmal').toBe(2); vi.restoreAllMocks();
+});
+it('ist der Vorrat zu, wie im Editor und in der Testfassung, fragt ihn der Helfer nicht und legt nichts hinein', () => {
+  const said: (PropsJob | { soon: string })[] = [], ahead = new PropsAhead(() => ({ postMessage: (m) => said.push(m), terminate() {}, onmessage: null, onerror: null }) satisfies PropsWorker), job = { spec: { regionId: 'woods' }, map: new ArrayBuffer(8), q: { tier: 'low', shadows: false, detail: 0.5 }, files: true, keep: true } as unknown as PropsJob;
+  larder.shut = true; try { ahead.wake('woods|low'); ahead.build(job); expect(said).toEqual([{ ...job, keep: false }]); ahead.stop(); ahead.drop('woods'); } finally { larder.shut = false; }
+  ahead.wake('woods|low'); ahead.build(job); expect(said.slice(1)).toEqual([{ soon: 'woods|low' }, job]); ahead.stop();
+});
+it('Editor und Testfassung schließen den Vorrat, bevor das Spiel entsteht', () => {
+  const at = (file: string, first: string, then: string) => { const text = readFileSync(file, 'utf8'), a = text.indexOf(first); expect(a, file).toBeGreaterThan(0); expect(text.indexOf(then), file).toBeGreaterThan(a); };
+  at('src/editor/game/boot.ts', 'larder.shut = true', 'new App('); at('src/main.ts', 'larder.shut = !!mark?.probe', 'new App(');
 });
