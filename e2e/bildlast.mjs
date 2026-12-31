@@ -3,6 +3,7 @@
  *
  *   node e2e/bildlast.mjs auf <ordner> [--baum pfad] [--szenen hub,woods,gebiet:mistsea,lauf,gefecht,boss:woods,film] [--geraet iphone|pc] [--q medium|high] [--alle] [--nur bild|zahl] [--shader] [--folge] [--ablauf] [--ecke] [--zugleich 3]
  *   node e2e/bildlast.mjs gegen <vorher> <nachher>       vergleicht Bilder und Zahlen; Differenzbilder liegen danach in <nachher>/unterschied. Endet mit 1, wenn ein Bild abweicht.
+ *   node e2e/bildlast.mjs zeit <baumA> <baumB> [--szenen gefecht] [--runden 16] [--bilder 30] [--profil ordner]   Rechenzeit des Zeichnens beider Fassungen im Wechsel: Hauptfaden (nur der Teil „paint“) und Grafikprozess (alles, was ein Bild an die Grafik gibt). Gezeichnet wird nicht.
  *   node e2e/bildlast.mjs zeig <ordner> [szene]          Zahlen eines Ordners, mit Szene ausführlich (Durchgänge, Hochladen, Programme)
  *
  * --baum: anderer Arbeitsbaum, etwa `git worktree add ../alt 0c0c80bd && ln -s $PWD/node_modules ../alt/node_modules`. --alle: beide Geräte in beiden Stufen (rund viermal so lang).
@@ -68,6 +69,25 @@ async function shoot(out) {
   } finally { await browser.close(); await server.close(); rmSync(cacheDir, { recursive: true, force: true }); }
   return bad;
 }
+/** Beide Fassungen im selben Browser, kurze Abschnitte im Wechsel. Ein Abschnitt läuft in einem Zug, die Seite setzt dazwischen nichts zusammen; im Grafikprozess bleibt so nur, was das Spiel ihm schickt. */
+async function timing(...trees) {
+  const names = take('szenen', 'gefecht').split(','), rounds = +take('runden', '16'), profile = take('profil', ''), count = +take('bilder', '30'), browser = await chromium.launch({ args: ARGS }), root = await browser.newBrowserCDPSession();
+  const servers = []; for (const [i, tree] of trees.entries()) { const s = await createServer({ root: tree, configFile: `${tree}/vite.config.ts`, server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: `node_modules/.vite-zeit-${process.pid}-${i}`, logLevel: 'error' }); await s.listen(); servers.push(s); }
+  const q = (l, p) => [...l].sort((x, y) => x - y)[Math.min(l.length - 1, Math.floor(l.length * p))], pid = (await root.send('SystemInfo.getProcessInfo')).processInfo.find((x) => x.type === 'GPU').id, /* Rechenzeit aller Fäden in ms, auf Nanosekunden genau (Linux) */ gpu = () => readdirSync(`/proc/${pid}/task`).reduce((n, t) => { try { return n + +readFileSync(`/proc/${pid}/task/${t}/schedstat`, 'utf8').split(' ')[0]; } catch { return n; } }, 0) / 1e6;
+  for (const name of names) {
+    const s = sceneOf(name), pages = await Promise.all(servers.map(async (server) => {
+      const page = await browser.newPage({ viewport: { width: 852, height: 393 }, deviceScaleFactor: 3 }); page.setDefaultTimeout(0); await page.addInitScript(() => { const now = performance.now.bind(performance); window.__clock = now; }); await page.addInitScript(still); await page.addInitScript(phone);
+      await page.addInitScript(() => { const P = WebGL2RenderingContext.prototype, none = () => {}, draws = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer']; for (const k of draws) { const f = P[k]; P[k] = function (...a) { if (!window.__mute) f.apply(this, a); else P.uniform1f.call(this, null, 0); /* ein leerer Aufruf an seiner Stelle */ }; } const ext = P.getExtension; P.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw' && !e.__zeit) { e.__zeit = true; for (const k of ['multiDrawElementsWEBGL', 'multiDrawElementsInstancedWEBGL', 'multiDrawArraysWEBGL', 'multiDrawArraysInstancedWEBGL']) { const f = e[k]; e[k] = (...a) => { if (!window.__mute) f.apply(e, a); }; } } return e; }; void none; });
+      await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/${s.url}&q=medium`, { timeout: 300000 }); await page.waitForFunction(() => window.__dev || window.__ready !== undefined, null, { timeout: 300000 }); await page.evaluate(() => { window.__mute = true; }); await page.evaluate(s.set); await page.evaluate(late); await page.evaluate(s.run, 60);
+      await page.evaluate(([film]) => { const r = film ? __render : __dev.render, f = r.paint.bind(r); window.__spent = []; window.__gl = r.gl.getContext(); r.paint = (...x) => { const t = __clock(); f(...x); __spent.push(__clock() - t); }; }, [!!s.film]); return { page, main: [], gpu: [] };
+    }));
+    if (profile) for (const p of pages) { p.cdp = await p.page.context().newCDPSession(p.page); await p.cdp.send('Profiler.enable'); await p.cdp.send('Profiler.setSamplingInterval', { interval: 100 }); await p.cdp.send('Profiler.start'); }
+    for (let k = 0; k < rounds; k++) for (const p of k % 2 ? [...pages].reverse() : pages) { const settle = () => p.page.evaluate(() => { __gl.readPixels(0, 0, 1, 1, 6408, 5121, new Uint8Array(4)); }); await settle(); const g = gpu(); await p.page.evaluate(() => { __spent.length = 0; }); await p.page.evaluate(s.run, count); await settle(); p.gpu.push((gpu() - g) / count); p.main.push(await p.page.evaluate(() => __spent.reduce((a, b) => a + b, 0) / __spent.length)); }
+    if (profile) { mkdirSync(profile, { recursive: true }); for (const [i, p] of pages.entries()) writeFileSync(`${profile}/${file(name)}-${i}.cpuprofile`, JSON.stringify((await p.cdp.send('Profiler.stop')).profile)); }
+    for (const [i, p] of pages.entries()) console.log(`${name.padEnd(14)} ${trees[i].split('/').pop().padEnd(10)} Hauptfaden ${q(p.main, 0.5).toFixed(3)} ms (Mitte, halbe Spanne ${q(p.main, 0.25).toFixed(3)} bis ${q(p.main, 0.75).toFixed(3)}, kleinster ${q(p.main, 0).toFixed(3)}) · Grafikprozess ${q(p.gpu, 0.5).toFixed(2)} ms (${q(p.gpu, 0.25).toFixed(2)} bis ${q(p.gpu, 0.75).toFixed(2)}, kleinster ${q(p.gpu, 0).toFixed(2)})`); await Promise.all(pages.map((p) => p.page.close()));
+  }
+  await browser.close(); for (const [i, s] of servers.entries()) { await s.close(); rmSync(`node_modules/.vite-zeit-${process.pid}-${i}`, { recursive: true, force: true }); } return 0;
+}
 const brief = (key, r) => { const j = r.jeBild; return `${key.padEnd(30)} Durchgänge ${j.durchgaenge} · Aufrufe ${j.aufrufe} · Dreiecke ${Math.round(j.dreiecke / 1000)} k · Programme ${j.programmwechsel ?? 0} · Werte ${j.werte ?? 0} · hoch ${j.hochgeladenKB} KB in ${j.uebertragungen} · Punkte ${j.punkteMio} Mio · laden ${j.ladenMB} MB, speichern ${j.speichernMB} MB`; };
 
 /** Zahlen beider Ordner nebeneinander, nur was sich geändert hat */
@@ -97,5 +117,5 @@ function show(dir, scene) {
     console.log(`Leinwand ${r.leinwand}, Dichte ${r.mass}; je Bild`, JSON.stringify(r.jeBild)); console.table(r.durchgaenge.map(({ folge: _, ...q }) => q)); for (const q of r.durchgaenge) if (q.folge && q.aufrufe > 1) console.log(q.was, q.folge); console.log('Aufrufe an die Grafik', JSON.stringify(r.rufe)); console.log('Festwerte', JSON.stringify(r.werte)); console.log('Abfragen', JSON.stringify(r.abfragen), 'Speicher', JSON.stringify(r.speicher), 'größte Texturen', (r.groesste ?? []).join(' · ')); console.table(r.hochladen.slice(0, 30)); console.table(r.programme.slice(0, 40).map(({ vs: _v, fs: _f, ...q }) => q));
   }
 }
-const [mode, x, y] = a; let end = 0; if (mode === 'auf' && x) end = await shoot(x); else if (mode === 'gegen' && y) end = await compare(x, y); else if (mode === 'zeig' && x) show(x, y); else { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); end = 1; }
+const [mode, x, y] = a; let end = 0; if (mode === 'auf' && x) end = await shoot(x); else if (mode === 'gegen' && y) end = await compare(x, y); else if (mode === 'zeit' && y) end = await timing(x, y); else if (mode === 'zeig' && x) show(x, y); else { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]); end = 1; }
 process.exit(end ? 1 : 0);

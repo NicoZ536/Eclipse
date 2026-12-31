@@ -5,6 +5,7 @@
  * Hier behält jede Textur ihren Platz, solange welche frei sind, und das Programm erfährt einmal, wo sie liegt. Netz, Schalter und Ausschnitt gehen unmittelbar vor dem Zeichnen oder Löschen hinüber.
  * Gezeichnet wird in derselben Reihenfolge mit denselben Werten.
  */
+const INDEX = 0x8893;
 /** So viele Plätze hat jedes Gerät mit WebGL 2 über beide Stufen */ const UNITS = 32, /** Nach so vielen Programmwechseln (rund sechs Bilder) zählt früherer Gebrauch halb */ FADE = 256;
 /** Art der Textur je Ziel und je Kennung im Schattierer */
 const TARGETS = [0x0de1, 0x8513, 0x806f, 0x8c1a], kindOf = (target: number) => (target === 0x0de1 ? 0 : target === 0x806f ? 2 : target === 0x8c1a ? 3 : 1 /* Würfel samt seinen Seiten */);
@@ -50,7 +51,7 @@ export function trimState(ctx: WebGL2RenderingContext) {
 
   // Three.js fragt nach jedem Festwert und dann nach seiner Stelle: Texturen bekommen unsere
   const deskOf = (p: WebGLProgram) => { let d = desks.get(p); if (!d) desks.set(p, (d = { list: [], found: new Map(), types: null, seen: -1 })); return d; };
-  /** jede dieser Fragen hält Safari an, bis der andere Prozess antwortet: nur einmal stellen */ const actives = new WeakMap<WebGLProgram, WebGLActiveInfo[]>();
+  /** Festwerte je Programm, nur einmal erfragt */ const actives = new WeakMap<WebGLProgram, WebGLActiveInfo[]>();
   const activeOf = (p: WebGLProgram) => { let l = actives.get(p); if (!l) { l = []; for (let i = 0, n = getProgramParameter.call(ctx, p, ctx.ACTIVE_UNIFORMS) as number; i < n; i++) { const u = getActiveUniform.call(ctx, p, i); if (u) l.push(u); } actives.set(p, l); } return l; };
   ctx.getProgramParameter = (p: WebGLProgram, k: number) => (k === ctx.ACTIVE_UNIFORMS ? activeOf(p).length : getProgramParameter.call(ctx, p, k)); ctx.getActiveUniform = (p, i) => activeOf(p)[i] ?? null;
   const typesOf = (p: WebGLProgram, d: Desk) => { if (!d.types) { d.types = new Map(); for (const u of activeOf(p)) { const kind = SAMPLERS[u.type]; if (kind !== undefined) d.types.set(u.name, { kind, n: u.size }); } } return d.types; };
@@ -63,7 +64,7 @@ export function trimState(ctx: WebGL2RenderingContext) {
   const { bindVertexArray, deleteVertexArray } = ctx, spread = () => { if (mesh !== meshUp) { meshUp = mesh; bindVertexArray.call(ctx, mesh); } };
   ctx.bindVertexArray = (v) => { mesh = v; }; ctx.deleteVertexArray = (v) => { if (v) { if (mesh === v) mesh = null; if (meshUp === v) meshUp = null; } deleteVertexArray.call(ctx, v); };
   /** Was in das gebundene Netz schreibt */ const into = (k: string, only?: number) => { const o = ctx as unknown as Record<string, Any>, f = o[k]; if (typeof f === 'function') o[k] = (...a) => { if (only === undefined || a[0] === only) spread(); return f.apply(ctx, a); }; };
-  for (const k of ['enableVertexAttribArray', 'disableVertexAttribArray', 'vertexAttribPointer', 'vertexAttribIPointer', 'vertexAttribDivisor']) into(k); for (const k of ['bindBuffer', 'bufferData', 'bufferSubData']) into(k, 0x8893 /* Indexliste */);
+  for (const k of ['enableVertexAttribArray', 'disableVertexAttribArray', 'vertexAttribPointer', 'vertexAttribIPointer', 'vertexAttribDivisor']) into(k); for (const k of ['bufferData', 'bufferSubData']) into(k, INDEX); const { bindBuffer } = ctx; ctx.bindBuffer = (t, b) => { if (t === INDEX) spread(); bindBuffer.call(ctx, t, b); };
 
   // ---- Schalter und Ausschnitt
   const { enable, disable, scissor } = ctx, flip = (c: number, v: boolean) => { if (caps.get(c) !== v) { caps.set(c, v); capsNew = true; } };
@@ -71,8 +72,12 @@ export function trimState(ctx: WebGL2RenderingContext) {
   const set = () => { if (capsNew) { capsNew = false; for (const [c, v] of caps) if (capsUp.get(c) !== v) { capsUp.set(c, v); (v ? enable : disable).call(ctx, c); } } if (boxNew && caps.get(0x0c11 /* Ausschnitt gilt */)) { boxNew = false; scissor.call(ctx, box[0]!, box[1]!, box[2]!, box[3]!); } };
 
   // ---- Zeichnen
-  const ready = () => { if (desk && desk.seen !== state) settle(desk); spread(); set(); }, before = (o: object, k: string, first: () => void) => { const all = o as Record<string, Any>, f = all[k]; if (typeof f === 'function') all[k] = (...a) => { first(); return f.apply(o, a); }; };
+  const ready = () => { if (desk && desk.seen !== state) settle(desk); spread(); set(); }, before = (o: object, k: string, first: () => void) => ahead(o as Record<string, Any>, k, first);
   for (const k of DRAWS) before(ctx, k, ready); for (const k of ['clear', 'clearBufferfv', 'clearBufferiv', 'clearBufferuiv', 'clearBufferfi', 'blitFramebuffer']) before(ctx, k, set); withMultiDraw(ctx, (e, k) => before(e, k, ready));
+}
+/** `first` vor jedem Aufruf. Bis sechs Angaben ohne Feld dazwischen, überzählige beachtet WebGL nicht */
+export function ahead(o: Record<string, Any>, k: string, first: () => void) {
+  const f = o[k]; if (typeof f !== 'function') return; if (f.length > 6 || k.startsWith('multi') || k.startsWith('blit')) o[k] = (...a) => { first(); return f.apply(o, a); }; else o[k] = (a, b, c, d, e, g) => { first(); f.call(o, a, b, c, d, e, g); };
 }
 export const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements'] as const;
 /** Die Mehrfachaufrufe sitzen in einer Erweiterung, die der Kontext immer als dasselbe Ding herausgibt */

@@ -5,9 +5,10 @@
  * Es geschieht allein an der Grenze zu WebGL, Three.js merkt nichts davon: Beim Verbinden werden die Vereinbarungen im Text durch Namen für Plätze der Liste ersetzt, danach meldet der Kontext dieselben
  * Festwerte wie sonst. Die Zahlen sind bitgleich, gerechnet wird dasselbe. Kein gemeinsamer Puffer (UBO): Fast jedes Netz bringt eigene Werte mit, der eine Aufruf bliebe also auch mit ihm.
  */
-import { DRAWS, withMultiDraw } from './stateTrim';
+import { ahead, DRAWS, withMultiDraw } from './stateTrim';
 
 type Program = WebGLProgram;
+/** Bis 4 KB (256 vec4) legt ANGLE die Festwerte unmittelbar in den Befehl, darüber braucht es einen Puffer (`kInlineConstDataMaxSize`). Der größte Schattierer hier hat 101 */ const MOST = 240;
 /** Zeilen (vec4), Spalten je Zeile und GL-Kennung */ interface Kind { rows: number; cols: number; gl: number }
 const KINDS: Record<string, Kind> = { float: { rows: 1, cols: 1, gl: 0x1406 }, bool: { rows: 1, cols: 1, gl: 0x8b56 }, vec2: { rows: 1, cols: 2, gl: 0x8b50 }, vec3: { rows: 1, cols: 3, gl: 0x8b51 }, vec4: { rows: 1, cols: 4, gl: 0x8b52 }, mat3: { rows: 3, cols: 3, gl: 0x8b5b }, mat4: { rows: 4, cols: 4, gl: 0x8b5c } };
 /** Wechselt mit jedem Netz: steht vorn, dann genügt meist der Anfang der Liste */ const OWN = new Set(['modelViewMatrix', 'normalMatrix', 'bindMatrixInverse', 'modelMatrix']);
@@ -16,16 +17,18 @@ const KINDS: Record<string, Kind> = { float: { rows: 1, cols: 1, gl: 0x1406 }, b
 /** Ein Festwert, wie ihn Three.js kennt */ export interface Field { name: string; type: string; /** Länge einer Liste, sonst 0 */ size: number; /** erste Zahl in der Liste */ at: number }
 export interface Layout { fields: Field[]; /** Länge in vec4 */ rows: number; /** Anfänge der drei Gruppen in vec4 */ starts: number[]; vertex: string; fragment: string }
 
-const DECLARED = /\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;{}()]+);/g, STRUCT = /\bstruct\s+(\w+)\s*\{([^}]*)\}/g, WORD = /\w/, TYPES = /(?:^|[^\w])(?:float|int|uint|bool|[iub]?vec[234]|mat[234])\s+$/;
+const DECLARED = /\buniform\s+(?:(?:highp|mediump|lowp)\s+)?(\w+)\s+([^;{}()]+);/g, STRUCT = /\bstruct\s+(\w+)\s*\{([^}]*)\}/g;
 interface Found { type: string; name: string; size: number; list: boolean }
 const names = (list: string): { name: string; size: number; list: boolean }[] | null => { const out = []; for (const part of list.split(',')) { const m = /^\s*(\w+)\s*(?:\[\s*(\w+)\s*\])?\s*$/.exec(part); if (!m) return null; out.push({ name: m[1]!, size: m[2] ? Number(m[2]) : 0, list: !!m[2] }); } return out; };
 /** Steht die Stelle in einem Zeilenkommentar? */ const remark = (text: string, i: number) => text.slice(text.lastIndexOf('\n', i) + 1, i).includes('//');
 
-/** Wie kommt der Name im Text vor? 0 = nur vereinbart, 1 = benutzt, -1 = heißt auch etwas anderes (Feld, örtliche Größe) oder eine Liste wird nicht mit festen Zahlen gelesen */
+/** Davor heißt der Name etwas anderes: eine örtliche Größe, ein Eingang, ein eigenes Kürzel */ const NEWLY = new Set('float int uint bool vec2 vec3 vec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 define'.split(' '));
+const word = (c: number) => (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c === 95, blank = (c: number) => c === 32 || c === 9;
+/** Wie kommt der Name im Text (ohne die Vereinbarungen) vor? 0 = gar nicht, 1 = benutzt, -1 = heißt auch etwas anderes, oder eine Liste wird nicht mit festen Zahlen gelesen */
 function usage(text: string, { name, list, type }: Found): number {
   let used = 0; for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + name.length)) {
-    const end = i + name.length; if ((i && WORD.test(text[i - 1]!)) || WORD.test(text[end] ?? '')) continue; const from = Math.max(text.lastIndexOf(';', i), text.lastIndexOf('\n', i), text.lastIndexOf('}', i)) + 1, before = text.slice(from, i);
-    if (/\buniform\b/.test(before)) continue; if (/\.\s*$/.test(before) || TYPES.test(before) || /#\s*(define|undef|ifdef|ifndef)\s+$/.test(before)) return -1; used = 1;
+    const end = i + name.length; let k = i - 1; if (word(text.charCodeAt(k)) || word(text.charCodeAt(end))) continue; while (blank(text.charCodeAt(k))) k--; if (text[k] === '.') return -1;
+    if (k < i - 1) { const last = k; while (word(text.charCodeAt(k))) k--; if (NEWLY.has(text.slice(k + 1, last + 1))) return -1; } used = 1;
     if (list && !(type === 'vec4' ? /^\s*\[\s*\w+\s*\]/ : /^\s*\[\s*\d+\s*\]/).test(text.slice(end, end + 24))) return -1;
   } return used;
 }
@@ -55,11 +58,11 @@ export function liveText(text: string): string {
   } return on ? out + text.slice(at) : out;
 }
 /** Zwei Bausteine von Three.js nennen einen Eingang ihrer Funktion wie den Festwert */ const TWICE = ['viewMatrix', 'ambientLightColor'];
-const unshadow = (text: string) => TWICE.reduce((t, n) => t.replace(new RegExp(`\\(([^()]*\\bin\\s+\\w+\\s+)${n}\\s*\\)\\s*\\{[^{}]*\\}`, 'g'), (f) => f.replace(new RegExp(`\\b${n}\\b`, 'g'), n + 'In')), text);
+const SHADOWS = TWICE.map((n) => [new RegExp(`\\bin (?:mat4|vec3) ${n} ?\\)\\s*\\{[^{}]*\\}`, 'g'), new RegExp(`\\b${n}\\b`, 'g'), n + 'In'] as const), unshadow = (text: string) => SHADOWS.reduce((t, [part, name, to]) => t.replace(part, (f) => f.replace(name, to)), text);
 
 /** Plan für beide Texte; null, wenn es nichts zu sammeln gibt */
-export function planPack(vs: string, fs: string): Layout | null {
-  const texts = [vs, fs].map((t) => liveText(unshadow(t))), [vertex, fragment] = texts as [string, string], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
+export function planPack(vertexText: string, fragmentText: string): Layout | null {
+  const vs = unshadow(vertexText), fs = unshadow(fragmentText), texts = [liveText(vs), liveText(fs)], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
   for (const text of texts) {
     for (const m of text.matchAll(STRUCT)) { const l: { type: string; name: string }[] = []; let ok = true; for (const line of m[2]!.replace(/\/\/.*/g, '').split(';')) { const q = /^\s*(\w+)\s+(\w+)\s*$/.exec(line); if (q && KINDS[q[1]!]) l.push({ type: q[1]!, name: q[2]! }); else if (line.trim()) ok = false; } if (ok) structs.set(m[1]!, l); }
     for (const m of text.matchAll(DECLARED)) {
@@ -67,7 +70,7 @@ export function planPack(vs: string, fs: string): Layout | null {
       for (const q of l) { const struct = structs.has(type), was = found.get(q.name); if (was && (was.type !== type || was.size !== q.size)) out.add(q.name); /* Listen nur mit fester Länge */ if ((!KINDS[type] && !struct) || (struct && !q.list) || (q.list && (!(q.size > 0) || (!struct && type !== 'vec4' && type !== 'mat4')))) out.add(q.name); found.set(q.name, { type, ...q }); }
     }
   }
-  const groups: Field[][] = [[], [], []], keep: Found[] = [];
+  const [vertex, fragment] = texts.map((t) => t.replace(DECLARED, '')) as [string, string], groups: Field[][] = [[], [], []], keep: Found[] = [];
   for (const f of found.values()) {
     if (out.has(f.name)) continue; const a = usage(vertex, f), b = usage(fragment, f); if (a < 0 || b < 0 || !(a || b)) continue; keep.push(f);
     const add = (name: string, type: string, size: number) => groups[OWN.has(name) ? 0 : SHARED.test(name) ? 2 : 1]!.push({ name, type, size, at: 0 }), struct = structs.get(f.type);
@@ -79,7 +82,7 @@ export function planPack(vs: string, fs: string): Layout | null {
     starts.push(rows); const open: { at: number; left: number }[] = [], cost = (f: Field) => KINDS[f.type]!.rows * KINDS[f.type]!.cols * Math.max(1, f.size);
     for (const f of [...g].sort((a, b) => cost(b) - cost(a))) { const k = KINDS[f.type]!, hole = k.rows === 1 && !f.size ? open.find((o) => o.left >= k.cols) : undefined; if (hole) { f.at = hole.at; hole.at += k.cols; hole.left -= k.cols; continue; } f.at = rows * 4; rows += k.rows * Math.max(1, f.size); if (k.rows === 1 && k.cols < 4 && !f.size) open.push({ at: f.at + k.cols, left: 4 - k.cols }); }
   }
-  const at = new Map(fields.map((f) => [f.name, f.at])), packed = new Set(keep.map((f) => f.name));
+  if (rows > MOST) return null; const at = new Map(fields.map((f) => [f.name, f.at])), packed = new Set(keep.map((f) => f.name));
   const rewrite = (text: string) => {
     let t = text.replace(DECLARED, (all, type: string, list: string, i: number) => {
       const l = names(list); if (!l || remark(text, i) || !l.some((q) => packed.has(q.name))) return all; let s = ''; const rest = l.filter((q) => !packed.has(q.name));
@@ -89,7 +92,7 @@ export function planPack(vs: string, fs: string): Layout | null {
     // hinter die Kopfzeilen, die vor allem anderen stehen müssen
     let head = 0; for (const m of t.matchAll(/^[ \t]*#[ \t]*(?:version|extension)\b.*$/gm)) head = m.index + m[0].length; return `${t.slice(0, head)}\nuniform highp vec4 uPack[${rows}];\n${t.slice(head)}`;
   };
-  return { fields, rows, starts, vertex: rewrite(unshadow(vs)), fragment: rewrite(unshadow(fs)) };
+  return { fields, rows, starts, vertex: rewrite(vs), fragment: rewrite(fs) };
 }
 
 /** Werte eines Programms; `from` bis `to` (Zahlen) sind noch nicht oben */
@@ -97,8 +100,8 @@ class Pack {
   readonly data: Float32Array; from = 0; to: number; readonly spots = new Map<string, Spot>(); private readonly doors: (WebGLUniformLocation | null | undefined)[] = [];
   constructor(readonly plan: Layout) { this.data = new Float32Array(plan.rows * 4); this.to = this.data.length; for (const f of plan.fields) this.spots.set(f.name, new Spot(this, f.at, KINDS[f.type]!.cols)); }
   send(ctx: WebGL2RenderingContext, p: Program, find: WebGL2RenderingContext['getUniformLocation'], put: WebGL2RenderingContext['uniform4fv']) {
-    const { starts } = this.plan, row = this.from >> 2; let g = 2; while (g && starts[g]! > row) g--; const first = starts[g]! * 4, end = (this.to + 3) & ~3; let door = this.doors[g]; if (door === undefined) door = this.doors[g] = find.call(ctx, p, `uPack[${starts[g]}]`);
-    put.call(ctx, door, this.data, first, end - first); this.from = this.data.length; this.to = 0;
+    const { starts } = this.plan, row = this.from >> 2, door = (g: number) => (this.doors[g] === undefined ? (this.doors[g] = find.call(ctx, p, `uPack[${starts[g]}]`)) : this.doors[g]!); let g = 2; while (g && (starts[g]! > row || !door(g))) g--; const first = starts[g]! * 4, end = (this.to + 3) & ~3;
+    put.call(ctx, door(g), this.data, first, end - first); this.from = this.data.length; this.to = 0;
   }
 }
 /** Steht für die Stelle eines Festwerts, die sonst WebGL vergibt */
@@ -135,6 +138,6 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
   const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name]) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>, ...more: number[]) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length / cols; for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < cols; j++) d[at + i * 4 + j] = v[k++]!; touch(p, at, at + n * 4); } else (set as Any).call(ctx, ...([l, turned, v, ...more] as never[])); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
 
   // Zeichnen: vorher das Gesammelte hinüber
-  const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = <T extends object>(o: T, k: keyof T) => { const f = o[k] as unknown as Any | undefined; if (typeof f === 'function') o[k] = ((...a: never[]) => { flush(); return f.apply(o, a); }) as never; };
-  for (const k of DRAWS) before(ctx, k); withMultiDraw(ctx, (e, k) => before(e as Record<string, unknown>, k));
+  const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = (o: object, k: string) => ahead(o as Record<string, Any>, k, flush);
+  for (const k of DRAWS) before(ctx, k); withMultiDraw(ctx, before);
 }
