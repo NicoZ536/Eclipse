@@ -364,6 +364,7 @@ const HANGING = {
   wreck_bosun: [{ hang: ['schurz*'], tones: ['8c6a50', '6a4c3e'], box: all(0.46, 1.0, [0.02, 1]) }, { hang: ['zopf'], tones: ['689088'], box: all(1.6, 1.95, [-1, -0.14]), along: 'z', hold: 0.08, off: [] }, { under: ['schurz*'] }],
   fog_ringer: [{ hang: ['robe*'], not: ['bc9860'], box: all(-0.1, 1.06), off: ARMS, spare: [all(0.24, 1.1, [-1, -0.13])] }, { hang: ['haar*'], tones: ['fbf6ea', 'dcd6c4'], box: all(0.2, 1.24, [-1, -0.1], [-0.4, 0.4]), hold: 0.2 }],
   hollow_stag: [
+    /* fast schwarze Splitter am Widerrist: Rindenbraun */ { from: '170d05', to: '463b36', box: all(1.4, 2.2, [-0.5, 0.5]) },
     ...[['L', [0.06, 0.5]], ['R', [-0.5, -0.06]]].flatMap(([side, x]) => [
       { hang: ['mane' + side], tones: STAG_COAT, box: [x, [0.95, 1.5], [0.44, 0.92]], hold: 0.16, off: [] },
       { hang: ['drape' + side], tones: STAG_COAT, box: [x, [0.95, 1.45], [0.02, 0.44]], hold: 0.14, off: [] },
