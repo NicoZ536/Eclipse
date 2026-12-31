@@ -64,6 +64,8 @@ describe('Fenster öffnen ohne erzwungenes Layout', () => {
     const rules = globSync('src/ui/**/*.css').flatMap((f) => readFileSync(f, 'utf8').split('}')).filter((r) => /border-image:var/.test(r));
     expect(rules.length).toBeGreaterThan(3); for (const r of rules) { expect(r).toContain('border:var(--edge-frame)'); }
     expect(readFileSync('src/ui/styles/base.css', 'utf8')).toMatch(/--edge-frame:28px solid rgb\(0 0 0\/\.01\)/);
+    // Safari lädt Randbilder erst bei Gebrauch: Das erste Fenster stünde sonst einen Augenblick ohne Rahmen da
+    const base = readFileSync('src/ui/styles/base.css', 'utf8'), warm = /\.frames,[^@]*?frame-paper\)\}/.exec(base)?.[0] ?? ''; expect(readFileSync('src/ui/UI.ts', 'utf8')).toContain("h('i.frames'"); for (const r of rules) expect(warm).toContain(/--frame-\w+/.exec(r)![0]);
   });
 });
 

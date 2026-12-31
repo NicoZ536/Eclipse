@@ -83,7 +83,7 @@ class UiShell implements Ui {
   constructor(readonly root: HTMLElement, readonly app: AppApi, readonly input: InputApi, readonly render: RenderApi, readonly audio: AudioApi) {
     installEngraving(root); this.desk = new Desk(this, () => { this.guard?.cover(); this.syncInput(); }); this.wheel = new QuickWheel(this); this.notices = new Notices(this);
     root.append(this.hudLayer, this.wheel.layer, this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.notices.layer, this.askLayer, h('div.layer.layer-toast', this.toastBox), this.loading.el); app.curtain = this.loading;
-    this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el, this.turn.el); this.system.sync();
+    this.system = new SystemLayer(this, () => this.disturbed()); this.system.el.addEventListener('focusin', (e) => { const from = e.relatedTarget; if (from instanceof HTMLElement && !this.system.el.contains(from)) this.below.system = markFocus(root, from); }); root.append(this.system.el, this.turn.el, h('i.frames', { 'aria-hidden': 'true' })); this.system.sync();
     this.guard = new PressGuard(root); this.measure(); this.followSystem(); this.applySettings(); followNews(this); followInstall(this);
     const edges = new ScrollEdges(root); for (const l of [this.screenLayer, this.panelLayer, this.desk.layer, this.modalLayer, this.askLayer]) edges.watch(l);
     // Beim Drehen meldet iOS die Größe in mehreren Schritten, teils zu früh. Maßgeblich ist, was die Oberfläche wirklich einnimmt.

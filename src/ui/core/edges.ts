@@ -54,7 +54,7 @@ export class ScrollEdges {
   /** Neu angemeldete Bereiche meldet der ResizeObserver noch vor dem nächsten Bild; so messen wir geänderten Inhalt ohne erzwungenes Layout. */
   private scan() {
     for (const e of this.live) if (!e.isConnected) { this.size.unobserve(e); this.live.delete(e); clearTimeout(this.still.get(e)); this.still.delete(e); }
-    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); /* am Außenmaß: `ov-raster` gibt dem Bereich einen Rahmen, am Innenmaß meldete er sich dafür gleich noch einmal */ this.size.observe(e, { box: 'border-box' }); });
+    this.root.querySelectorAll<HTMLElement>(SEL).forEach((e) => { if (this.live.has(e)) this.size.unobserve(e); else this.live.add(e); /* am Außenmaß: `ov-rand` und `ov-raster` geben dem Bereich einen Rahmen, am Innenmaß meldete er sich dafür gleich noch einmal */ this.size.observe(e, { box: 'border-box' }); });
   }
   private soften(e: HTMLElement) { this.cut.delete(e); for (const v of CUTS) e.style.removeProperty(v); }
   private settle(e: HTMLElement, ms: number) {
@@ -73,8 +73,8 @@ export class ScrollEdges {
   }
   /** Maße für das haftende Zeichen (base.css): Zeilenabstand und Innenränder. Läuft nur im ResizeObserver, das Layout ist dort fertig. Liest sofort, das Schreiben kommt als Funktion zurück. */
   private fit(e: HTMLElement): () => void {
-    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), /* --ov-ganz: ein Raster, über dessen ganze Höhe das Zeichen haften kann, siehe .gift-row */ grid = s.display === 'grid' && !s.getPropertyValue('--ov-ganz'), gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight); feet.set(e, foot);
-    return () => { setClass(e, 'ov-raster', grid); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
+    const s = getComputedStyle(e), px = (v: string) => parseFloat(v) || 0, foot = px(s.paddingBottom), /* --ov-ganz: ein Raster, über dessen ganze Höhe das Zeichen haften kann, siehe .gift-row */ grid = s.display === 'grid' && !s.getPropertyValue('--ov-ganz'), gap = s.display === 'flex' ? px(s.rowGap) : 0, left = px(s.paddingLeft), right = px(s.paddingRight), /* wer selbst einen Rahmen hat, behält ihn */ rand = !e.matches('.tabs,.x') && (e.classList.contains('ov-rand') || !px(s.borderTopWidth)); feet.set(e, foot);
+    return () => { setClass(e, 'ov-raster', grid); setClass(e, 'ov-rand', rand); setVar(e, '--ovg', `${gap}px`); setVar(e, '--ovp', `${foot}px`); setVar(e, '--ovl', `${left}px`); setVar(e, '--ovr', `${right}px`); };
   }
   /** Der gewählte Reiter darf nicht außerhalb der Leiste liegen; von Hand verschobene Leisten bleiben, wo sie sind. */
   private reveal(e: HTMLElement) {

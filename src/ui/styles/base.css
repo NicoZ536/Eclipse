@@ -47,7 +47,7 @@
    nach unten oder rechts (--zx: wo er waagerecht sitzt). Linie und Winkel braucht es, weil eine Kante genau zwischen zwei Zeilen sonst vollständig aussieht. */
 :root{--chev-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10'%3E%3Cpath d='M1 1l8 7 8-7' fill='none' stroke='%23d9b36a' stroke-width='2.4'/%3E%3C/svg%3E");--chev-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M1 1l7 8-7 8' fill='none' stroke='%23d9b36a' stroke-width='2.4'/%3E%3C/svg%3E")}.paper{--chev-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10'%3E%3Cpath d='M1 1l8 7 8-7' fill='none' stroke='%233b3630' stroke-width='2.4'/%3E%3C/svg%3E");--chev-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M1 1l7 8-7 8' fill='none' stroke='%233b3630' stroke-width='2.4'/%3E%3C/svg%3E")}
 .ov{--vu:0px;--vus:0px;--vd:0px;--vs:0px;--vl:0px;--vr:0px;--lu:0px;--ld:0px;--ll:0px;--lr:0px;--zs:0 0;--ze:0 0;
-  box-shadow:inset 0 var(--lu) var(--edge-hi),inset 0 calc(-1*var(--ld)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi);
+  box-shadow:inset 0 var(--lus,var(--lu)) var(--edge-hi),inset 0 calc(-1*var(--ld)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi);
   background:var(--chev-d) var(--zx,50%) calc(100% - 4px)/var(--zs) no-repeat,var(--chev-r) calc(100% - 4px) 50%/var(--ze) no-repeat;
   --mx:linear-gradient(90deg,#0000,#000 22%,#000 78%,#0000);--my:linear-gradient(#0000,#000 22%,#000 78%,#0000);
   -webkit-mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0002,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
@@ -57,10 +57,12 @@
   -webkit-mask-composite:source-over,source-over,source-over,source-over,source-over,source-over,source-in,source-over;mask-composite:add,add,add,add,add,add,intersect,add}
 /* Undurchsichtige Kacheln verdeckten Winkel und Linie im Hintergrund: In Listen zeichnet sie stattdessen ein haftendes ::after, ohne Platz zu
    beanspruchen und über den Innenrand hinweg genau auf der Kante (Maße misst edges.ts: --ovg Zeilenabstand, --ovp/--ovl/--ovr Innenränder,
-   --ovk ob `sticky` am Innenrand haltmacht). In Rastern haftet nichts über die eigene Zeile hinaus: Dort bleibt der Winkel im Hintergrund, und die Linien oben und unten sind Rahmen, unter denen weder Text noch Kacheln durchlaufen. Er steht immer, sonst rückte der Inhalt am Ende. */
-.ov-raster{border-block:var(--lw) solid #0000;background-origin:border-box}.ov-u.ov-raster{border-top-color:var(--edge-hi)}.ov-d.ov-raster{border-bottom-color:var(--edge-hi)}
-.ov.ov-raster{box-shadow:inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi)}
-.ov-d:not(.ov-r,.ov-raster){background:none;box-shadow:inset 0 var(--lu) var(--edge-hi),inset var(--ll) 0 var(--edge-hi)}
+   --ovk ob `sticky` am Innenrand haltmacht). In Rastern haftet nichts über die eigene Zeile hinaus: Dort bleibt der Winkel im Hintergrund, und die Linie ist ein Rahmen, unter dem weder Text noch Kacheln durchlaufen.
+   Oben ist sie das überall (`ov-rand`). Der Rahmen steht immer, sonst rückte der Inhalt am Anfang und am Ende. */
+.ov-rand{--lus:0px;border-top:var(--lw) solid #0000}.ov-u.ov-rand{border-top-color:var(--edge-hi)}
+.ov-raster{border-bottom:var(--lw) solid #0000;background-origin:border-box}.ov-d.ov-raster{border-bottom-color:var(--edge-hi)}
+.ov.ov-raster{box-shadow:inset 0 var(--lus,var(--lu)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi)}
+.ov-d:not(.ov-r,.ov-raster){background:none;box-shadow:inset 0 var(--lus,var(--lu)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi)}
 .ov-d:not(.ov-r,.ov-raster)::after{content:'';position:sticky;bottom:calc(-1*var(--ovk,0)*var(--ovp,0px));z-index:2;display:block;flex:none;align-self:stretch;height:1.05rem;margin:calc(-1.05rem - var(--ovg,0px)) calc(-1*var(--ovr,0px)) 0 calc(-1*var(--ovl,0px));pointer-events:none;background:var(--chev-d) var(--zx,50%) calc(100% - 4px)/.95rem .53rem no-repeat;box-shadow:inset 0 -3px var(--edge-hi),0 2px var(--edge-hi)/* Safari setzt es bei gebrochenen Höhen bis zu 1 px zu hoch; darunter sähe man die nächste Zeile */}
 /* Eine Linie von 1,5 px rundet WebKit an einfachen Bildschirmen je nach Lage ganz weg */
 :root{--lw:1.5px}@media(max-resolution:1.4dppx){:root{--lw:2px}}
@@ -131,6 +133,8 @@ textarea.field:placeholder-shown{font-family:var(--text);word-break:normal}
 /* Rand unter dem Zierrahmen, fast durchsichtig: Bei ganz durchsichtigem hält WebKit einen Bogen auf eigener Zeichenebene (Karte) für eine
    reine Farbfläche und lässt das Randbild weg. Zu sehen ist die Farbe nie, das Randbild tritt an ihre Stelle. */
 :root{--edge-frame:28px solid rgb(0 0 0/.01)}
+/* Safari lädt ein Randbild erst, wenn es gebraucht wird, und zeichnet das erste Fenster so lange ohne: unsichtbar vorab holen (UI.ts) */
+.frames,.frames::after{content:'';position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;border:var(--edge-frame);border-image:var(--frame-plate) 28}.frames::after{border-image-source:var(--frame-paper)}
 .veil{grid-template-columns:minmax(0,1fr);background:radial-gradient(120% 90% at 50% 45%,#0b0a10b0,#0b0a10f2);pointer-events:auto!important;display:grid;place-items:center;padding:max(1.2rem,var(--st)) max(1.2rem,var(--sr)) max(1.2rem,var(--sb)) max(1.2rem,var(--sl))}
 .window{position:relative;display:flex;flex-direction:column;width:min(100%,74rem);height:min(100%,46rem);min-height:0;background:var(--night);border:var(--edge-frame);border-image:var(--frame-plate) 28/28px/0 stretch;clip-path:inset(3px);isolation:isolate}
 .window::after{content:'';position:absolute;inset:-12px;z-index:-1;pointer-events:none;background:var(--hatch-paper);-webkit-mask:radial-gradient(130% 120% at 45% 35%,transparent 55%,#000);mask:radial-gradient(130% 120% at 45% 35%,transparent 55%,#000)}
