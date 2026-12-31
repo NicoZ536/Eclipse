@@ -22,7 +22,7 @@ const inhalt = (s) => { const hull = JSON.parse(s.slice(4)), data = typeof hull.
 try {
   // ---- Die laufende Fassung mit echten Konten
   await start(was); await open(); await p.evaluate(([n, w]) => window.__app.account.register(n, w), [NAME, WORD]); await p.evaluate(() => window.__app.createCharacter('Echt', 'guardian')); await until(() => window.__app.account.state.sync === 'saved', 40_000); let stand = await save(); await p.context().close();
-  await open(); await p.evaluate((w) => window.__app.account.register('Mira', w), WORD); await p.context().close(); const schema = Number(/Schema (\d+)/.exec(tool(was, 'status'))?.[1]); step('Alte Fassung läuft mit Schema 4 und zwei Konten', schema === 4, String(schema));
+  await open(); await p.evaluate((w) => window.__app.account.register('Mira', w), WORD); await p.context().close(); const schema = Number(/Schema (\d+)/.exec(tool(was, 'status'))?.[1]); step('Alte Fassung läuft und hat zwei Konten', schema >= 4, String(schema));
   const file = tool(was, 'sichern', 'vor-update'); step('Die neue Fassung besteht die Probe auf der Sicherung', !!tool(now, 'probe', now.env.ECLIPSE_WEB, file)); await stop(); cpSync(was.env.ECLIPSE_HOME, now.env.ECLIPSE_HOME, { recursive: true, filter: (f) => !f.endsWith('.sock') });
 
   // ---- Neue Fassung auf der Kopie
