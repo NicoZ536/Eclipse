@@ -33,7 +33,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
     page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.includes('/api/')) errors.push(m.text()); });
     try {
       if (!process.env.WORLD) await page.addInitScript(() => { for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) WebGL2RenderingContext.prototype[k] = () => {}; });
-      await page.goto(url); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
+      await page.goto(url, { timeout: 120_000 }); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
       const inset = process.env.SAFE === '0' ? null : SAFE[sz]; if (inset) await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${inset[i]}px`).join(';')}}` });
       await page.evaluate(([q, k]) => window.__app.updateSettings((s) => { s.quality = q; if (k) s.uiScale = k; }), [process.env.QUALITY ?? 'low', +(process.env.SCALE ?? 0)]);
       await SCENES[name](page, { width, height, touch: !!touch }); if (process.env.BG) await page.addStyleTag({ content: `#game{opacity:0!important}body{background:url(data:image/png;base64,${readFileSync(process.env.BG).toString('base64')}) center/cover!important}` });

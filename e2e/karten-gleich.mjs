@@ -1,5 +1,6 @@
 /**
  * Baut jede Karte einmal hier (wie der Dienst) und einmal im Browser und vergleicht sie Bit für Bit: node e2e/karten-gleich.mjs [--start 7,11,23] [--nur mistsea] [--schalter --no-opt,…].
+ * KERN=webkit baut im Kern von Safari.
  * Im Zusammenspiel baut jedes Gerät die Karte selbst (tests/world.same.test.ts). Bei einer Abweichung steht dabei, was genau anders ist und ob ein zweiter Bau am selben Ort sie wiederholt.
  */
 import { cpus } from 'node:os';
@@ -22,7 +23,7 @@ const paths = ['/src/sim/world/generator.ts', '/tests/overlap.maps.ts'], [gen, m
 const here = build([gen.generateLevel, maps], [seeds, only]);
 const there = await page.evaluate(async ([code, paths, rest]) => { const [gen, maps] = [await import(/* @vite-ignore */ paths[0]), await import(/* @vite-ignore */ paths[1])]; return (0, eval)(`(${code})`)([gen.generateLevel, maps], rest); }, [build.toString(), paths, [seeds, only]]);
 
-console.log(`${cpus()[0]?.model} · Node ${process.version} · Chromium ${browser.version()}`);
+console.log(`${cpus()[0]?.model} · Node ${process.version} · ${process.env.KERN === 'webkit' ? 'WebKit' : 'Chromium'} ${browser.version()}`);
 /** Was nur in einer der beiden Listen steht */
 const missing = (a, b) => { const left = new Map(); for (const x of b) { const t = JSON.stringify(x); left.set(t, (left.get(t) ?? 0) + 1); } return a.filter((x) => { const t = JSON.stringify(x), n = left.get(t) ?? 0; if (n) left.set(t, n - 1); return !n; }); };
 const show = (l) => l.slice(0, 6).map((x) => `      ${JSON.stringify(x)}`).join('\n') + (l.length > 6 ? `\n      … und ${l.length - 6} weitere` : '');
