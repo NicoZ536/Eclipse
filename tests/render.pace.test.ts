@@ -46,3 +46,34 @@ describe('Erholung nach Überlast', () => {
     const fight = (t: number) => t > 20 && t < 80, hot = play({ hz: (t) => (t > 50 && t < 140 ? 60 : 120), gpu: (t) => (fight(t) ? 12 + t / 10 : t < 140 ? 11 : 5), cpu: () => 5, fight, waits: true, noise: 0.5 }, 280); expect(mean(hot.fps, 90, 138)).toBeGreaterThan(57); expect(mean(hot.fps, 146, 195)).toBeLessThan(66); expect(mean(hot.fps, 215, 278)).toBeGreaterThan(117);
   });
 });
+
+/** Weckrufe wie in Safari auf dem iPhone 15 Pro (docs/befunde/iphone-messung-1.md): Die Grafikeinheit braucht 17 bis 26 ms, geweckt wird, wenn sie fertig ist, gemeldet in ganzen Millisekunden. */
+describe('Weckrufe ohne Raster', () => {
+  const dice = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  /** nächster Weckruf nach dem Zeitpunkt `at`; `base` = gedachter Termin ohne Verspätung */ type Wake = (base: number, at: number, rnd: () => number) => [base: number, at: number];
+  const late = (every: number, by: number): Wake => (base, _at, rnd) => [base + every, base + every + rnd() * by], loose = (from: number, to: number): Wake => (_base, at, rnd) => { const next = at + from + rnd() * (to - from); return [next, next]; };
+  const KINDS: Record<string, Wake> = { 'alle 21,5 ms, bis 8 ms spät': late(21.5, 8), 'alle 21,5 ms, bis 5 ms spät': late(21.5, 5), 'alle 19 ms, bis 8 ms spät': late(19, 8), 'frei 17 bis 26 ms': loose(17, 26), 'frei 19 bis 23 ms': loose(19, 23), 'frei 20 bis 22 ms': loose(20, 22), 'frei 17 bis 20 ms': loose(17, 20) };
+  /** Erst `calm` Sekunden mit `hz` geweckt, dann eine Minute ohne Raster, alle zehn Sekunden Kampf oder Ruhe */
+  function safari(wake: Wake, hz: number, seed: number, settled = false) {
+    const p = new Pacer(), rnd = dice(seed); p.phone = p.steady = true; p.onLevel(true); let at = rnd() * 1000; for (let i = 0; i < hz * 5; i++) p.step(Math.round((at += 1000 / hz)), 3); if (settled) p.settled = true;
+    const from = at, rates = new Set<number>(), known = p.tick; let base = at, skipped = 0, sum = 0, last = Math.round(at); while (at < from + 60000) { [base, at] = wake(base, at, rnd); const dt = p.step(Math.round(at), 3, (at - from) % 20000 > 10000); if (dt <= 0) skipped += +(at > from + 1000) /* eine halbe Sekunde braucht das Urteil */; else last = Math.round(at); sum += dt * 1000; if (p.tick && p.tick !== known) rates.add(Math.round(1000 / p.tick)); }
+    return { skipped, rates: [...rates], drift: Math.abs(sum - (last - Math.round(from))) };
+  }
+  for (const [name, wake] of Object.entries(KINDS)) it(`${name}: keine erfundene Rate, kein ausgelassener Weckruf`, () => {
+    for (const hz of [0, 60, 120]) for (const settled of [false, true]) for (let seed = 1; seed <= 12; seed++) { const r = safari(wake, hz, seed * 7919, settled), what = `Start ${hz} Hz${settled ? ', für diese Karte 60' : ''}, Folge ${seed}`; expect(r.rates.filter((x) => x > 60), what).toEqual([]); expect(r.skipped, what).toBe(0); expect(r.drift, what).toBeLessThan(40); }
+  });
+  it('lässt auf einer 60-Hz-Anzeige auch mit „für diese Karte 60“ nie einen Weckruf aus, gleich wie unruhig sie weckt', () => {
+    for (const jitter of [0, 2, 5, 8]) for (const load of [5, 14, 20, 26]) for (let seed = 1; seed <= 6; seed++) {
+      const p = new Pacer(), rnd = dice(seed * 104729); p.phone = p.steady = true; p.onLevel(true); p.settled = true; let k = 0, free = 0, skipped = 0; while (k < 60 * 60) { const real = (k * 1000) / 60; if (p.step(Math.round(real + rnd() * jitter), 3) <= 0) skipped++; free = Math.max(free, real) + load * (0.9 + rnd() * 0.2); do k++; while ((k * 1000) / 60 < free - 17); }
+      expect(skipped, `${jitter} ms Unruhe, ${load} ms Last, Folge ${seed}`).toBe(0); expect(p.tick).toBeCloseTo(1000 / 60, 5);
+    }
+  });
+  it('erkennt am Rechner 60, 120, 144, 165 und 240 Hz, das Telefon höchstens 120', () => {
+    const tell = (hz: number, phone: boolean, whole: boolean) => { const p = new Pacer(), rnd = dice(hz); p.phone = phone; for (let i = 0; i < hz * 4; i++) { const at = (i * 1000) / hz + rnd() * 0.8; p.step(whole ? Math.round(at) : at, 2); } return p.tick ? Math.round(1000 / p.tick) : 0; };
+    for (const whole of [false, true]) { for (const hz of [60, 120, 144, 165, 240]) expect(tell(hz, false, whole)).toBe(hz); for (const hz of [60, 120]) expect(tell(hz, true, whole)).toBe(hz); for (const hz of [144, 165, 180, 240]) expect(tell(hz, true, whole)).toBeLessThanOrEqual(120); }
+  });
+  it('übernimmt nach der Last sofort wieder den vollen Takt einer Anzeige, die er schon kennt', () => {
+    const p = new Pacer(), rnd = dice(5); p.phone = true; let at = 0; const steady = (hz: number, secs: number) => { let drawn = 0; for (let i = 0; i < hz * secs; i++) if (p.step(Math.round((at += 1000 / hz)), 3) > 0) drawn++; return drawn / secs; };
+    steady(120, 5); for (const end = at + 30000; at < end; ) p.step(Math.round((at += 17 + rnd() * 9)), 3); expect(p.tick).toBeCloseTo(1000 / 120, 5); steady(120, 3); expect(steady(120, 5)).toBeGreaterThan(118);
+  });
+});

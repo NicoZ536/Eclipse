@@ -95,7 +95,7 @@ export class Renderer implements RenderApi {
   /** Handys zeichnen sparsamer, solange das System sie bremst; am Rechner sind 30 Bilder eher die Anzeige selbst */
   private govern(auto: boolean, t: Tier) { const g = new Governor(auto, t, this.top); if (this.phone !== 'none') g.cool = 0.875; return g; }
   applySettings(s: SettingsSave) {
-    this.pacer.saving = s.frameRate === '60'; this.pacer.steady = this.phone !== 'none' && s.frameRate !== 'max';
+    this.pacer.saving = s.frameRate === '60'; this.pacer.phone = this.phone !== 'none'; this.pacer.steady = this.pacer.phone && s.frameRate !== 'max';
     if (s.cameraZoom !== this.setZoom) this.rig.zoom = this.setZoom = s.cameraZoom; // von Hand gewählter Zoom bleibt bei anderen Änderungen; cameraYaw alter Spielstände wird ignoriert
     this.rig.shakeScale = s.shake; this.rig.reduced = s.reducedMotion; this.u.uMotion.value = s.reducedMotion ? CALM : 1;
     if (s.quality !== this.choice) { this.choice = s.quality; const t = s.quality === 'auto' ? this.device : s.quality; this.gov = this.govern(s.quality === 'auto', t); this.gov.enter(this.backSpec ? 'menu' : 'world'); this.setTier(t); this.resize(); }
