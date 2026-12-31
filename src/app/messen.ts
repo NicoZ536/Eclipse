@@ -53,7 +53,7 @@ export class TrialView {
     if (this.stop || trialRuns()) return; const card = el('div', ASK), row = el('div', 'margin-top:10px;display:flex;flex-wrap:wrap'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-label', 'Grafikprobe');
     row.append(button('Starten', BUTTON, () => void this.start()), button('Abbrechen', QUIET, () => this.show(null)));
     card.append(el('strong', 'display:block;font-size:17px;margin-bottom:4px', 'Grafikprobe'), el('div', '', 'Teile des Bildes werden absichtlich ausgeblendet, das Bild ruckelt und wird kurz unscharf. Das ist kein Fehler.'),
-      el('div', 'margin-top:6px', `Dauer: rund ${TRIAL_SECONDS} Sekunden, jederzeit abbrechbar. Danach ist alles wieder da. Das Spiel läuft weiter: Stellt euch vorher an einen ruhigen Ort und lasst die Figur stehen.`), row);
+      el('div', 'margin-top:6px', `Dauer: rund ${Math.round(TRIAL_SECONDS / 5) * 5} Sekunden, jederzeit abbrechbar. Danach ist alles wieder da. Das Spiel läuft weiter: Stellt euch vorher an einen ruhigen Ort und lasst die Figur stehen.`), row);
     this.show(card);
   }
   async start() {
