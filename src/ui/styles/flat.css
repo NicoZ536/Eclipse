@@ -12,6 +12,7 @@
 .shallow.land .st-smithy:not(.at-rework) .st-head{height:41%}.shallow.land .st-smithy:not(.at-rework) .fo-stage{flex-direction:row-reverse}
 .shallow.land .st-smithy:not(.at-rework) .fo-title{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:center;border:0;border-left:1px solid var(--edge)}.shallow.land .st-smithy:not(.at-rework) .fo-title p{white-space:normal}
 .shallow.land .fo-yield small{display:none}
+/* Vier Baustoffe untereinander schoben den Knopf auf die Home-Leiste: ab drei Posten zwei Spalten mit Zeichen und Zahl */.shallow.land .at-craft .bl-cost:has(>:nth-child(3)){display:grid;grid-template-columns:auto auto;gap:.2rem .8rem}.shallow.land .at-craft .bl-cost:has(>:nth-child(3)) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 /* Der Rollbalken von Safari liegt über dem Inhalt */.shallow.land .station .st-read{padding-right:.7rem}
 /* ---- Eigenschaft ersetzen: Kosten und Knopf teilen sich eine Zeile, so stehen zwei Eigenschaften ganz da */
 .shallow.land .st-smithy.at-rework .bl-act{flex-wrap:nowrap}.shallow.land .at-rework .bl-act-info{flex:1 1 0}.shallow.land .at-rework .bl-cost{gap:.7rem}.shallow.land .st-smithy.at-rework .bl-act .btn{width:auto}
