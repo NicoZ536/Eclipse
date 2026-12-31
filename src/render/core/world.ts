@@ -115,9 +115,11 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  */
 export const SIGHT_GLSL = /* glsl */`
 uniform vec4 uWinA[${SIGHT_MAX}],uWinB[${SIGHT_MAX}]; vec4 sightB=vec4(0.);
-vec2 sightAt(vec2 t,vec3 p){ vec2 r=vec2(-9.,0.); float best=-1.;
- for(int i=0;i<${SIGHT_MAX};i++){ vec4 b=uWinB[i]; if(b.w<=0.) break; vec4 a=uWinA[i]; float s=dot(p.xz,b.xy)-b.z+.5*max(0.,p.y-1.),e=min(1.-length((t-a.xy)*a.zw),s*4.),k=smoothstep(-.04,.44,e)*b.w; if(k>best||(k==best&&e>r.x)){ best=k; r=vec2(e,b.w); sightB=b; } }
+/* near: Fenster, die weiter weg sind als ihre halbe Breite vom Rand, zählen nicht (dort ist x unter -.5) */
+vec2 sightAt(vec2 t,vec3 p,bool near){ vec2 r=vec2(-9.,0.); float best=-1.;
+ for(int i=0;i<${SIGHT_MAX};i++){ vec4 b=uWinB[i]; if(b.w<=0.) break; vec4 a=uWinA[i]; vec2 q=(t-a.xy)*a.zw; float l=dot(q,q); if(near&&l>2.25) continue; float s=dot(p.xz,b.xy)-b.z+.5*max(0.,p.y-1.),e=min(1.-sqrt(l),s*4.),k=smoothstep(-.04,.44,e)*b.w; if(k>best||(k==best&&e>r.x)){ best=k; r=vec2(e,b.w); sightB=b; } }
  return r; }
+vec2 sightAt(vec2 t,vec3 p){ return sightAt(t,p,false); }
 `;
 export const SIGHT_INK = 'float sightInk(float c,float m){ return max(engLines(c,1.-m),1.-smoothstep(.06,.2,m)); }';
 /**
@@ -128,7 +130,7 @@ export const SIGHT_INK = 'float sightInk(float c,float m){ return max(engLines(c
  */
 export const sightPattern = (fine: boolean) => /* glsl */`
 ${SIGHT_INK}
-float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p); if(w.x<-.5){ m=0.; return 1.; } /* so weit neben jedem Fenster bleibt die Fläche voll: n verschiebt den Rand höchstens um .33 */
+float sightKeep(vec2 t,vec3 p,vec3 ep,vec3 en,out float m){ vec2 w=sightAt(t,p,true); if(w.x<-.5){ m=0.; return 1.; } /* so weit neben jedem Fenster bleibt die Fläche voll: n verschiebt den Rand höchstens um .33 */
  ep+=.035*sin(ep.yzx*5.3+1.7)+.012*sin(ep.zxy*17.); vec3 a=abs(en.y)>.72?vec3(.8244,.1206,.5529):vec3(.2125,.9659,.1545); float c=dot(ep,a);
  float n=.13*sin(p.x*2.1+1.6*sin(p.z*1.3+p.y*.7))+.1*sin(p.y*2.9-p.z*2.3+1.3*sin(p.x*1.7));
  ${fine ? 'float al=dot(ep,cross(a,en)); n+=.05*sin(c*9.3+1.3*sin(al*.9))+.05*sin(c*23.7+2.1*sin(al*1.7+2.));' : ''}

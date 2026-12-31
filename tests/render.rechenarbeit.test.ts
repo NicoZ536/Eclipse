@@ -32,6 +32,10 @@ describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
     // Schranke mit Ableitungen darin: Sie muss weiter reichen als die Prüfung, die danach entscheidet
     expect(Math.sqrt(num(GROUND, /if\(rr<R\*R\*([\d.]+)\+/))).toBeGreaterThan(num(GROUND, /if\(r<R\*([\d.]+)\)/)); expect(num(GROUND, /if\(wd>(-[\d.]+)\)\{ (?:\/\*[^*]*\*\/ )?float px/)).toBeLessThanOrEqual(num(GROUND, /qg=min[^;]*; if\(wd>(-[\d.]+)\)/) - 0.2);
   });
+  it('Boden: Die erste Bodenart lesen alle Bildpunkte gemeinsam', () => {
+    // In einem Zweig hätten benachbarte Punkte an Artgrenzen keine gültige Verkleinerungsstufe. Chromium zeigt den Fehler nicht, WebKit schon
+    const at = GROUND.indexOf('layer('), before = GROUND.slice(0, at), count = (c: string) => before.split(c).length; expect(GROUND.slice(at - 5, at)).toBe('GS S='); expect(count('{')).toBe(count('}')); expect(GROUND.split('layer(').length - 1).toBe(2);
+  });
   it('Sichtfenster: Neben dem Fenster bleibt die Fläche voll', () => {
     const p = sightPattern(true), wave = [...p.matchAll(/([+=]|n\+=)(\.\d+)\*sin\((?:p|c|al)[.*]/g)].slice(-4).reduce((n, m) => n + +m[2]!, 0), rim = num(p, /m=w\.y\*smoothstep\((-\.\d+),/); expect(wave).toBeGreaterThan(0.3); expect(num(p, /if\(w\.x<(-[\d.]+)\)/)).toBeLessThan(rim - wave - 0.1);
   });
