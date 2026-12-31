@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SIGHT_GLSL, SIGHT_INK, type WorldMatOpts } from '../../core/world';
 import { ENGRAVE_GLSL, engraveUniforms } from '../../style/engraving';
-import { primerGeometry } from '../../geo/primer';
+import { primerGeometry, STAGED } from '../../geo/primer';
 import type { EnvCtx } from '../types';
 
 /**
@@ -84,7 +84,7 @@ export const trackSolid = (ctx: EnvCtx, mesh: THREE.Mesh, m: Solid) => ctx.occlu
 
 export function createMaterials(ctx: EnvCtx): Materials {
   // Three.js übersetzt für Netze mit und ohne Normalen zwei Fassungen, prüft beim Wechsel des Netzes aber nicht darauf. Effektflächen haben deshalb nirgends Normalen: Sonst blieb hier eine Fassung ungenutzt und kam erst im Kampf dran.
-  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = primerGeometry(), flat = primerGeometry(['position', 'uv']), strip = primerGeometry(['position', 'uv', 'aC']); warm.visible = false;
+  const pool = new Map<string, Solid[]>(), fxPool = new Map<FxKind, FxMat[]>(), all: THREE.Material[] = [], keyOf = new Map<Solid | FxMat, string>(), warm = new THREE.Group(), dot = primerGeometry(STAGED), flat = primerGeometry(['position', 'uv']), strip = primerGeometry(['position', 'uv', 'aC']); warm.visible = false;
   const M: Materials = {
     warm,
     solid(o = {}) {
