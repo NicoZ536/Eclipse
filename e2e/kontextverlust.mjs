@@ -1,6 +1,6 @@
 /**
  * Kontextverlust: iOS nimmt der Seite unter Speicherdruck die Grafik weg. Danach muss dasselbe Bild wieder dastehen, gleich ob es im laufenden Spiel geschieht oder mitten im Laden.
- * npm run build && node e2e/kontextverlust.mjs [--dist dist] [--ort woods] [--bilder ordner]
+ * npm run build && node e2e/kontextverlust.mjs [--dist dist] [--ort woods] [--bilder ordner] [--sammeln]
  * Verglichen wird die stehende Umgebung ohne Effekte, Bildpunkt für Bildpunkt; „ruhe“ wartet, bis die Netze gepackt sind (core/rest.ts), und vergleicht auch die Figuren.
  */
 import { chromium } from './browser.mjs';
@@ -18,7 +18,7 @@ const diff = (p, x, y) => p.evaluate(async ([x, y]) => { const read = async (u) 
 await Promise.all(['spiel', 'laden', 'ruhe'].map(async (when) => {
   const p = await (await browser.newContext({ viewport: { width: 640, height: 296 } })).newPage(), bad = []; p.on('pageerror', (e) => bad.push(e.message.slice(0, 200)));
   try {
-    await p.goto(`http://127.0.0.1:${server.address().port}/?debug`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 });
+    await p.goto(`http://127.0.0.1:${server.address().port}/?debug${a.includes('--sammeln') ? '&sammeln' : ''}`); await p.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 90000 });
     const arrived = () => p.waitForFunction(() => window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 90000 });
     await p.evaluate((r) => { const app = window.__app, spec = app.specOf.bind(app); app.specOf = (x, d) => spec(x, d, 5); app.updateSettings((s) => { s.quality = 'medium'; }); app.render.gov.frame = () => 'none'; app.createCharacter('Probe', 'guardian'); app.profile.story.flags.prolog_done = app.profile.story.flags.film_seen = 1; app.startExpedition(r, 'wanderer'); }, region);
     if (when === 'laden') { await p.waitForFunction(() => window.__app.render.env, null, { timeout: 60000, polling: 5 }); if (await lose(p)) throw new Error('Kontext bleibt weg'); }

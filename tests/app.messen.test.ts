@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { graphicsTrial, timer } from '../src/app/messen';
+import { compareWays, type Watch } from '../src/app/wege';
 import { TRIAL, without } from '../src/render/trial';
 import { wanted } from '../src/app/messwunsch';
 import { Laps, Trace } from '../src/render/trace';
@@ -30,6 +31,20 @@ describe('Grafikprobe', () => {
     without('leer', gl, scene, [], () => { seen = [a.visible, off.visible, sun.visible]; }); expect(seen).toEqual([false, false, true]); expect([a.visible, off.visible]).toEqual([true, false]);
     without('figuren', gl, scene, [a], () => { expect(a.visible).toBe(false); }); expect(a.visible).toBe(true); expect(() => without('schatten', gl, scene, [], () => { expect(gl.shadowMap.autoUpdate).toBe(false); throw new Error('x'); })).toThrow('x'); expect(gl.shadowMap.autoUpdate).toBe(true);
   });
+});
+describe('Zwei Wege zur Grafik', () => {
+  /** Gerät, das mit jedem Abschnitt langsamer wird; B kostet halb so viel Zeichnen */
+  const device = (fails = -1) => {
+    const took: boolean[] = [], parts: (string | null)[] = []; let lean = false, feed: ((ms: number) => void) | undefined, seen: Watch | null = null; const render = { trial(p: string | null, done?: (ms: number) => void) { parts.push(p); feed = done; } };
+    const ways = { failed: new Set<string>(), leanOn: () => lean, take: async (on: boolean) => { if (took.length === fails) return false; took.push(on); lean = on; return true; } };
+    return { took, parts, ways, get lean() { return lean; }, set lean(v) { lean = v; }, run: () => compareWays(render, ways, (w) => { seen = w; }, () => {}, async (s) => { feed?.(seen ? 10 + took.length : 99); if (seen) { seen.draw.push(lean ? 1 : 2); seen.frames += s * 60; seen.longest = 17; } }) };
+  };
+  it('misst hin und zurück, damit Erwärmung keinen bevorzugt, und stellt beide nebeneinander', async () => {
+    const d = device(), text = await d.run(), row = (k: string) => text.split('\n').find((l) => l.startsWith(k))!.split('\t'); expect(d.took).toEqual([false, true, true, false]); expect(d.parts.at(-1)).toBeNull(); expect(d.lean).toBe(false); expect(text).not.toContain('99'); // was beim Umstellen gemessen wurde, zählt nicht
+    expect(row('A')).toEqual(['A', '14.00', '2.00', '60.0', '17', '2']); expect(row('B\t')).toEqual(['B', '13.00', '1.00', '60.0', '17', '2']); expect(row('B gegen A')).toEqual(['B gegen A', '-1.00', '-1.00', '0.00']); expect(text).toContain('ursprünglichem Text: keine');
+  });
+  it('kehrt zu dem Weg zurück, mit dem es begann, und nennt zurückgefallene Programme', async () => { const d = device(); d.lean = true; d.ways.failed.add('Nebel'); expect(await d.run()).toContain('ursprünglichem Text: Nebel'); expect(d.took.at(-1)).toBe(true); expect(d.took).toHaveLength(5); });
+  it('sagt es, wenn das Gerät das Bild nicht zurückgibt, und stellt die Probe ab', async () => { const d = device(1); expect(await d.run()).toContain('abgebrochen'); expect(d.parts.at(-1)).toBeNull(); });
 });
 describe('Langzeitverlauf', () => {
   const state = (fight: boolean) => ({ hz: 120, every: 1, scale: 1, px: 2.25, tier: 'medium', held: false, calls: 150, tris: 9e4, fight, place: 'Welt', stock: [90, 40, 69] as const });

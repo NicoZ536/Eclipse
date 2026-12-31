@@ -5,7 +5,7 @@
  * Es geschieht allein an der Grenze zu WebGL, Three.js merkt nichts davon: Beim Verbinden werden die Vereinbarungen im Text durch Namen für Plätze der Liste ersetzt, danach meldet der Kontext dieselben
  * Festwerte wie sonst. Die Zahlen sind bitgleich, gerechnet wird dasselbe. Kein gemeinsamer Puffer (UBO): Fast jedes Netz bringt eigene Werte mit, der eine Aufruf bliebe also auch mit ihm.
  */
-import { ahead, DRAWS, withMultiDraw } from './stateTrim';
+import { ahead, DRAWS, onRestored, withMultiDraw } from './stateTrim';
 
 type Program = WebGLProgram;
 /** Bis 4 KB (256 vec4) legt ANGLE die Festwerte unmittelbar in den Befehl, darüber braucht es einen Puffer (`kInlineConstDataMaxSize`). Der größte Schattierer hier hat 101 */ const MOST = 240;
@@ -39,30 +39,30 @@ const place = (type: string, at: number): string => { const row = at >> 2, k = K
 function decide(line: string, defs: Map<string, string>): boolean | undefined {
   let open = false; const words = line.replace(/\/\/.*|\/\*.*?\*\//g, '').replace(/\bdefined\s*(?:\(\s*(\w+)\s*\)|(\w+))/g, (_, a: string, b: string) => { const n = a ?? b; if (/^(GL_|__)/.test(n)) open = true; return defs.has(n) ? '1' : '0'; }).match(/\d+(?:\.\d+)?|\w+|&&|\|\||[=!<>]=|\S/g) ?? []; let i = 0;
   const atom = (): number => {
-    const w = words[i++] ?? ''; if (w === '!') return atom() ? 0 : 1; if (w === '-') return -atom(); if (w === '(') { const v = or(); if (words[i++] !== ')') open = true; return v; }
+    const w = words[i++] ?? ''; if (w === '!') return atom() ? 0 : 1; if (w === '-') return -atom(); if (w === '(') { const v: number = or(); if (words[i++] !== ')') open = true; return v; }
     let v = w; for (let k = 0; k < 8 && defs.has(v); k++) v = defs.get(v)!; if (/^(GL_|__)/.test(v)) open = true; const n = Number(v); if (/^\d/.test(v) && !Number.isNaN(n)) return n; if (!/^[A-Za-z_]\w*$/.test(v)) open = true; return 0;
-  }, level = (next: () => number, ops: Record<string, (a: number, b: number) => boolean>) => () => { let v = next(); for (let f = ops[words[i]!]; f; f = ops[words[i]!]) { i++; v = +f(v, next()); } return v; };
-  const rank = level(atom, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b }), same = level(rank, { '==': (a, b) => a === b, '!=': (a, b) => a !== b }), and = level(same, { '&&': (a, b) => !!(a && b) }), or: () => number = level(and, { '||': (a, b) => !!(a || b) });
-  const v = or(); return open || i < words.length ? undefined : !!v;
+  }, level = (next: () => number, ops: Record<string, (a: number, b: number) => boolean>) => (): number => { let v = next(); for (let f = ops[words[i]!]; f; f = ops[words[i]!]) { i++; v = +f(v, next()); } return v; };
+  const rank: () => number = level(atom, { '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b }), same = level(rank, { '==': (a, b) => a === b, '!=': (a, b) => a !== b }), and = level(same, { '&&': (a, b) => !!(a && b) }), or: () => number = level(and, { '||': (a, b) => !!(a || b) });
+  const whole = or(); return open || i < words.length ? undefined : !!whole;
 }
-/** Nur was wirklich übersetzt wird. Weichen, die sich hier nicht entscheiden lassen, bleiben mit allen Zweigen stehen: Zu viel zu behalten schadet nicht */
-export function liveText(text: string): string {
-  const defs = new Map<string, string>(), stack: { was: boolean; taken: boolean }[] = []; let on = true, out = '', at = 0;
+/** Nur was wirklich übersetzt wird. Weichen, die sich hier nicht entscheiden lassen, bleiben mit allen Zweigen stehen: Dann taugt das Ergebnis zum Nachsehen, aber nicht zum Übersetzen (`sure` ist false) */
+export function liveText(text: string): { text: string; sure: boolean } {
+  const defs = new Map<string, string>(), stack: { was: boolean; taken: boolean }[] = []; let on = true, out = '', at = 0, sure = true; const ask = (line: string) => { const v = decide(line, defs); if (v === undefined && on) sure = false; return v; };
   for (const m of text.matchAll(/^[ \t]*#[ \t]*(ifdef|ifndef|if|elif|else|endif|define|undef)\b(.*)$/gm)) {
     if (on) out += text.slice(at, m.index); at = m.index + m[0].length; const k = m[1]!, rest = m[2]!.trim(), top = stack[stack.length - 1];
     if (k === 'define') { if (on) { const d = /^(\w+)(\(?)\s*(.*)$/.exec(rest); if (d) defs.set(d[1]!, d[2] ? '(' : d[3]!.trim()); out += m[0]; } }
     else if (k === 'undef') { if (on) defs.delete(rest); }
     else if (k === 'endif') { on = stack.pop()?.was ?? true; }
-    else if (k === 'else' || k === 'elif') { if (!top) continue; const v = k === 'else' ? true : decide(rest, defs); on = top.was && !top.taken && v !== false; if (v === true) top.taken = true; }
-    else { const v = k === 'if' ? decide(rest, defs) : decide(`${k === 'ifdef' ? '' : '!'}defined(${/\w+/.exec(rest)?.[0]})`, defs); stack.push({ was: on, taken: v === true }); on = on && v !== false; }
-  } return on ? out + text.slice(at) : out;
+    else if (k === 'else' || k === 'elif') { if (!top) continue; const v = k === 'else' ? true : top.was && !top.taken ? decide(rest, defs) : false; if (v === undefined) sure = false; on = top.was && !top.taken && v !== false; if (v === true) top.taken = true; }
+    else { const v: boolean | undefined = !on ? false : ask(k === 'if' ? rest : `${k === 'ifdef' ? '' : '!'}defined(${/\w+/.exec(rest)?.[0]})`); stack.push({ was: on, taken: v === true }); on = on && v !== false; }
+  } return { text: on ? out + text.slice(at) : out, sure };
 }
 /** Zwei Bausteine von Three.js nennen einen Eingang ihrer Funktion wie den Festwert */ const TWICE = ['viewMatrix', 'ambientLightColor'];
 const SHADOWS = TWICE.map((n) => [new RegExp(`\\bin (?:mat4|vec3) ${n} ?\\)\\s*\\{[^{}]*\\}`, 'g'), new RegExp(`\\b${n}\\b`, 'g'), n + 'In'] as const), unshadow = (text: string) => SHADOWS.reduce((t, [part, name, to]) => t.replace(part, (f) => f.replace(name, to)), text);
 
 /** Plan für beide Texte; null, wenn es nichts zu sammeln gibt */
 export function planPack(vertexText: string, fragmentText: string): Layout | null {
-  const vs = unshadow(vertexText), fs = unshadow(fragmentText), texts = [liveText(vs), liveText(fs)], found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
+  const cut = [vertexText, fragmentText].map((t) => { const l = liveText(t), text = unshadow(l.text); return { live: text, full: l.sure ? text : unshadow(t) }; }), texts = cut.map((c) => c.live), found = new Map<string, Found>(), structs = new Map<string, { type: string; name: string }[]>(), out = new Set<string>();
   for (const text of texts) {
     for (const m of text.matchAll(STRUCT)) { const l: { type: string; name: string }[] = []; let ok = true; for (const line of m[2]!.replace(/\/\/.*/g, '').split(';')) { const q = /^\s*(\w+)\s+(\w+)\s*$/.exec(line); if (q && KINDS[q[1]!]) l.push({ type: q[1]!, name: q[2]! }); else if (line.trim()) ok = false; } if (ok) structs.set(m[1]!, l); }
     for (const m of text.matchAll(DECLARED)) {
@@ -92,7 +92,7 @@ export function planPack(vertexText: string, fragmentText: string): Layout | nul
     // hinter die Kopfzeilen, die vor allem anderen stehen müssen
     let head = 0; for (const m of t.matchAll(/^[ \t]*#[ \t]*(?:version|extension)\b.*$/gm)) head = m.index + m[0].length; return `${t.slice(0, head)}\nuniform highp vec4 uPack[${rows}];\n${t.slice(head)}`;
   };
-  return { fields, rows, starts, vertex: rewrite(vs), fragment: rewrite(fs) };
+  return { fields, rows, starts, vertex: rewrite(cut[0]!.full), fragment: rewrite(cut[1]!.full) };
 }
 
 /** Werte eines Programms; `from` bis `to` (Zahlen) sind noch nicht oben */
@@ -110,21 +110,27 @@ class Spot { constructor(readonly pack: Pack, readonly at: number, readonly cols
 const touch = (p: Pack, from: number, to: number) => { if (from < p.from) p.from = from; if (to > p.to) p.to = to; };
 
 type Any = (...a: never[]) => unknown;
-/** Einmal je Kontext, bevor das erste Programm entsteht */
-export function packUniforms(ctx: WebGL2RenderingContext) {
-  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null; (ctx.canvas as Partial<HTMLCanvasElement>).addEventListener?.('webglcontextrestored', () => { program = now = null; });
+/** Einmal je Kontext, bevor das erste Programm entsteht. `failed` nennt Programme, die umgeschrieben nicht zu verbinden waren. Gibt zurück, was es wirkungslos macht */
+export function packUniforms(ctx: WebGL2RenderingContext, failed: (name: string) => void = () => {}) {
+  const packs = new WeakMap<Program, Pack>(), text = new WeakMap<WebGLShader, string>(), parts = new WeakMap<Program, WebGLShader[]>(), extra = new WeakMap<Program, { name: string; size: number; type: number }[]>(); let program: Program | null = null, now: Pack | null = null; const reset = () => { program = now = null; }, stop = onRestored(ctx, reset);
   const { shaderSource, compileShader, attachShader, linkProgram, useProgram, getProgramParameter, getActiveUniform, getUniformLocation, uniform4fv } = ctx;
   // Erst beim Verbinden stehen beide Texte fest, so lange warten sie
   ctx.shaderSource = (s, src) => { text.set(s, src); }; ctx.compileShader = () => {}; ctx.attachShader = (p, s) => { const l = parts.get(p); if (l) l.push(s); else parts.set(p, [s]); attachShader.call(ctx, p, s); };
   ctx.linkProgram = (p) => {
     const l = parts.get(p) ?? [], [a, b] = l.length !== 2 ? [] : /\bgl_Position\b/.test(text.get(l[0]!) ?? '') ? l : [l[1], l[0]], plan = a && b ? planPack(text.get(a) ?? '', text.get(b) ?? '') : null;
-    if (plan) { packs.set(p, new Pack(plan)); text.set(a!, plan.vertex); text.set(b!, plan.fragment); } for (const s of l) { const src = text.get(s); if (src === undefined) continue; text.delete(s); shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p);
+    if (plan) { packs.set(p, new Pack(plan)); trust.set(p, [a!, b!].map((s) => [s, text.get(s)!])); text.set(a!, plan.vertex); text.set(b!, plan.fragment); } for (const s of l) { const src = text.get(s); if (src === undefined) continue; text.delete(s); shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p);
+  };
+  /** Ausgangstexte, bis feststeht, dass der umgeschriebene Text taugt */ const trust = new WeakMap<Program, [WebGLShader, string][]>();
+  /** Erste Frage an ein fertiges Programm: Ist es nicht zu verbinden, entsteht es noch einmal aus dem ursprünglichen Text und bleibt ohne Sammelliste. Nur dann wartet das Bild darauf */
+  const settle = (p: Program) => {
+    const old = trust.get(p); if (!old) return; trust.delete(p); if (ctx.isContextLost() || getProgramParameter.call(ctx, p, ctx.LINK_STATUS)) return;
+    packs.delete(p); for (const [s, src] of old) { shaderSource.call(ctx, s, src); compileShader.call(ctx, s); } linkProgram.call(ctx, p); const name = /#define SHADER_NAME (\S+)/.exec(old[1]![1])?.[1] ?? 'ohne Namen'; console.error('Sammelliste: zurück auf den ursprünglichen Text', name); failed(name);
   };
   /** eigene Festwerte des Programms (Texturen, ganze Zahlen, Listen), ohne die Sammelliste */
   const others = (p: Program) => { let l = extra.get(p); if (!l) { l = []; for (let i = 0, n = getProgramParameter.call(ctx, p, ctx.ACTIVE_UNIFORMS) as number; i < n; i++) { const u = getActiveUniform.call(ctx, p, i); if (u && !u.name.startsWith('uPack[')) l.push(u); } extra.set(p, l); } return l; };
-  ctx.getProgramParameter = (p: Program, k: number) => { const q = k === ctx.ACTIVE_UNIFORMS && packs.get(p); return q ? others(p).length + q.plan.fields.length : getProgramParameter.call(ctx, p, k); };
-  ctx.getActiveUniform = (p, i) => { const q = packs.get(p); if (!q) return getActiveUniform.call(ctx, p, i); const l = others(p); if (i < l.length) return l[i] as WebGLActiveInfo; const f = q.plan.fields[i - l.length]; return f ? ({ name: f.name, size: Math.max(1, f.size), type: KINDS[f.type]!.gl } as WebGLActiveInfo) : null; };
-  ctx.getUniformLocation = (p, name) => packs.get(p)?.spots.get(name) ?? getUniformLocation.call(ctx, p, name);
+  ctx.getProgramParameter = (p: Program, k: number) => { if (k === ctx.ACTIVE_UNIFORMS || k === ctx.LINK_STATUS) settle(p); const q = k === ctx.ACTIVE_UNIFORMS && packs.get(p); return q ? others(p).length + q.plan.fields.length : getProgramParameter.call(ctx, p, k); };
+  ctx.getActiveUniform = (p, i) => { settle(p); const q = packs.get(p); if (!q) return getActiveUniform.call(ctx, p, i); const l = others(p); if (i < l.length) return l[i] as WebGLActiveInfo; const f = q.plan.fields[i - l.length]; return f ? ({ name: f.name, size: Math.max(1, f.size), type: KINDS[f.type]!.gl } as WebGLActiveInfo) : null; };
+  ctx.getUniformLocation = (p, name) => { settle(p); return packs.get(p)?.spots.get(name) ?? getUniformLocation.call(ctx, p, name); };
   ctx.useProgram = (p) => { program = p; now = (p && packs.get(p)) ?? null; useProgram.call(ctx, p); };
 
   // Setzen: ins Feld statt zur Grafikkarte
@@ -136,9 +142,10 @@ export function packUniforms(ctx: WebGL2RenderingContext) {
   ctx.uniform4f = (l, x, y, z, w) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data; d[at] = x; d[at + 1] = y; d[at + 2] = z; d[at + 3] = w; touch(p, at, at + 4); } else uniform4f.call(ctx, l, x, y, z, w); };
   const list = (name: 'uniform1fv' | 'uniform2fv' | 'uniform3fv' | 'uniform4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, v: ArrayLike<number>, from?: number, n?: number) => { if (l instanceof Spot) { const { pack: p, at } = l, d = p.data, n = v.length; for (let i = 0; i < n; i++) d[at + i] = v[i]!; touch(p, at, at + n); } else set.call(ctx, l as never, v as never, (from ?? 0) as never, (n ?? 0) as never); }) as never; }; list('uniform1fv'); list('uniform2fv'); list('uniform3fv'); list('uniform4fv');
   /** Matrizen spaltenweise, jede Spalte in einer eigenen Zeile */
-  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length / cols; for (let i = 0, k = 0; i < n; i++) for (let j = 0; j < cols; j++) d[at + i * 4 + j] = v[k++]!; touch(p, at, at + n * 4); } else set.call(ctx, l as never, turned as never, v as never); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
+  const matrix = (name: 'uniformMatrix3fv' | 'uniformMatrix4fv', set = ctx[name] as Any) => { ctx[name] = ((l: unknown, turned: boolean, v: ArrayLike<number>) => { if (l instanceof Spot) { const { pack: p, at, cols } = l, d = p.data, n = v.length; if (cols === 4) for (let i = 0; i < n; i++) d[at + i] = v[i]!; else for (let i = 0, k = at; i < n; i += 3, k += 4) { d[k] = v[i]!; d[k + 1] = v[i + 1]!; d[k + 2] = v[i + 2]!; } touch(p, at, at + (n / cols) * 4); } else set.call(ctx, l as never, turned as never, v as never); }) as never; }; matrix('uniformMatrix3fv'); matrix('uniformMatrix4fv');
 
   // Zeichnen: vorher das Gesammelte hinüber
   const flush = () => { if (now && now.to) now.send(ctx, program!, getUniformLocation, uniform4fv); }, before = (o: object, k: string) => ahead(o as Record<string, Any>, k, flush);
   for (const k of DRAWS) before(ctx, k); withMultiDraw(ctx, before);
+  return () => { stop(); reset(); };
 }
