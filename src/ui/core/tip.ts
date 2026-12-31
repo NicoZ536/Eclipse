@@ -2,6 +2,15 @@ import { viewH } from '../../input/viewport';
 import type { Ui } from './ctx';
 import { h } from './dom';
 
+const PAD = 8, GAP = 10;
+interface Sides { left: number; top: number; right: number; bottom: number }
+/** Rechts neben `at`, sonst links, sonst darunter oder darüber, immer innerhalb von `area`; ist kein Platz für alles, zählen die obere und die linke Kante. */
+export function placeTip(at: Sides, size: { width: number; height: number }, area: Sides): { x: number; y: number } {
+  let x = at.right + GAP, y = at.top; if (x + size.width > area.right) x = at.left - size.width - GAP;
+  if (x < area.left) { x = Math.max(area.left, Math.min(area.right - size.width, (at.left + at.right - size.width) / 2)); y = at.bottom + GAP; if (y + size.height > area.bottom) y = at.top - size.height - GAP; }
+  return { x, y: Math.max(area.top, Math.min(area.bottom - size.height, y)) };
+}
+
 let open: HTMLElement | null = null;
 export const hideTip = () => { open?.remove(); open = null; };
 /** Kurzinfo: Maus schwebt, Touch hält kurz bzw. tippt (`tap`), Tastaturfokus zeigt ebenfalls. */
@@ -9,10 +18,9 @@ export function attachTip(ui: Ui, el: HTMLElement, content: () => Node, tap = tr
   const show = () => {
     hideTip(); const t = h('div.tip', { role: 'tooltip' }, content()); ui.root.append(t); open = t;
     if (t.offsetHeight > viewH() - 16) t.classList.add('tight'); // zu hoch: Der Inhalt lässt weg, was er anderswo auch zeigt
-    const r = el.getBoundingClientRect(), b = t.getBoundingClientRect(), pad = 8; let x = r.right + 10, y = r.top;
-    if (x + b.width > innerWidth - pad) x = r.left - b.width - 10;
-    if (x < pad) { x = Math.max(pad, Math.min(innerWidth - b.width - pad, r.left + r.width / 2 - b.width / 2)); y = r.bottom + 10; if (y + b.height > viewH() - pad) y = r.top - b.height - 10; }
-    t.style.transform = `translate(${Math.round(x)}px,${Math.round(Math.max(pad, Math.min(viewH() - b.height - pad, y)))}px)`;
+    const s = getComputedStyle(t), px = (v: string) => parseFloat(v) || 0; /* Aussparung und Home-Leiste, vom Stylesheet aufgelöst (.tip) */
+    const { x, y } = placeTip(el.getBoundingClientRect(), t.getBoundingClientRect(), { left: PAD + px(s.scrollMarginLeft), top: PAD + px(s.scrollMarginTop), right: innerWidth - PAD - px(s.scrollMarginRight), bottom: viewH() - PAD - px(s.scrollMarginBottom) });
+    t.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
   };
   el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') show(); }); el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hideTip(); });
   el.addEventListener('focus', () => { if (el.matches(':focus-visible')) show(); }); el.addEventListener('blur', hideTip);

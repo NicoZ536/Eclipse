@@ -47,7 +47,7 @@ Das Spiel lief bisher fast nur in Chromium. Hier ist es zum ersten Mal ganz durc
 ## Beobachtet, unverändert
 
 - Rahmen legendärer Stücke (`2.5px double`): WebKit zeichnet zwei feine Linien, Chromium eine volle. So wie in Safari steht es im Stil.
-- Beim ersten Erscheinen einer Rollkante zeichnet WebKit ein einziges Bild ohne Maske.
+- ~~Beim ersten Erscheinen einer Rollkante zeichnet WebKit ein einziges Bild ohne Maske.~~ Falsch gedeutet: Es lag am Spiel und betraf auch Chromium, siehe `fehler-webkit-2.md`, neuer Fund 6.
 - Karte: Das Land erscheint in WebKit erst nach 50 bis 80 Bildern, in Chromium nach etwa 10. Gezeichnet wird in Häppchen, und ohne Grafikchip füllt hier jedes große `drawImage` (rund 20 ms) eines allein. Am Gerät ungemessen, gehört zum Tempo (P6).
 - `e2e/account.mjs` wartet nach dem Erstellen auf das Spiel und kennt den Anfangsfilm nicht. Es scheitert auch in Chromium.
 - `e2e/installieren.mjs`: In WebKit bestehen die ersten Schritte, dann wartet der Lauf auf den Installationsdialog von Chromium.
