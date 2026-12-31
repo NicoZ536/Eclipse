@@ -10,7 +10,7 @@ interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte un
 /** bewegtes Netz: Wuchs und Wechsel auf das Material mit Fenster */
 interface Live extends Shape { mesh: THREE.Mesh; grown: { z: number }; window?: (open: boolean) => void; /** hat gerade das Fenstermaterial */ open: boolean }
 
-const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3();
+const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), /** x, y und z von bis */ SPAN = new Float64Array(6);
 const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
 
 export function gridOf(g: THREE.BufferGeometry): Grid {
@@ -60,16 +60,19 @@ export class Occluders {
   private enter(box: THREE.Box3, o: THREE.Vector3, to: number): number { if (box.containsPoint(o)) return 0; if (!RAY.intersectBox(box, HIT)) return -1; const t = HIT.distanceTo(o); return t <= to ? t : -1; }
   /** Ist der Punkt o in Richtung der Kamera (d, normiert) verdeckt? */
   blocked(o: THREE.Vector3, d: THREE.Vector3): boolean {
-    RAY.origin.copy(o); RAY.direction.copy(d); const to = Math.min(REACH, (TOP - o.y) / Math.max(0.2, d.y));
-    for (const i of this.cand) { const t = this.enter(i.box, o, to); if (t >= 0 && through(i.geo, i.inv, o, d, Math.max(NEAR, t), Math.min(to, t + 14))) { this.hitR = i.r; return true; } }
+    RAY.origin.copy(o); RAY.direction.copy(d); const to = Math.min(REACH, (TOP - o.y) / Math.max(0.2, d.y)); this.span(o, d);
+    for (const i of this.cand) { if (this.beside(i.box, 0)) continue; const t = this.enter(i.box, o, to); if (t >= 0 && through(i.geo, i.inv, o, d, Math.max(NEAR, t), Math.min(to, t + 14))) { this.hitR = i.r; return true; } }
     this.hitR = 0;
     for (const l of this.live) { const box = this.boxOf(l); if (!box) continue; const t = this.enter(box, o, to); if (t >= 0 && through(l.geo, INV.copy(l.matrix).invert(), o, d, Math.max(NEAR, t), Math.min(to, t + 14))) return true; }
     return false;
   }
-  private meets(box: THREE.Box3, o: THREE.Vector3, wide: number) { ROOM.copy(box).expandByScalar(wide); return ROOM.containsPoint(o) || (!!RAY.intersectBox(ROOM, HIT) && HIT.distanceTo(o) < REACH); }
+  /** Hülle des Sehstrahls bis REACH, mit Luft: Was sie nicht berührt, trifft er sicher nicht. Sechs Vergleiche statt eines Schnitts, und fast alles scheidet hier schon aus */
+  private span(o: THREE.Vector3, d: THREE.Vector3) { const s = SPAN, x = o.x + d.x * REACH, y = o.y + d.y * REACH, z = o.z + d.z * REACH; s[0] = Math.min(o.x, x) - 0.01; s[1] = Math.max(o.x, x) + 0.01; s[2] = Math.min(o.y, y) - 0.01; s[3] = Math.max(o.y, y) + 0.01; s[4] = Math.min(o.z, z) - 0.01; s[5] = Math.max(o.z, z) + 0.01; }
+  private beside({ min, max }: THREE.Box3, wide: number) { const s = SPAN; return max.x + wide < s[0]! || min.x - wide > s[1]! || max.z + wide < s[4]! || min.z - wide > s[5]! || max.y + wide < s[2]! || min.y - wide > s[3]!; }
+  private meets(box: THREE.Box3, o: THREE.Vector3, wide: number) { if (this.beside(box, wide)) return false; ROOM.copy(box).expandByScalar(wide); return ROOM.containsPoint(o) || (!!RAY.intersectBox(ROOM, HIT) && HIT.distanceTo(o) < REACH); }
   /** Alles, was in der Nähe des Sehstrahls von o zur Kamera steht (höchstens `max`, in `out` angehängt). Mit `cuts` für den Materialwechsel: bewegte Netze dann reichlich, auch wachsende, damit ihnen nie das Fenster fehlt */
   along(o: THREE.Vector3, d: THREE.Vector3, wide: number, out: Shape[], max: number, cuts = false) {
-    RAY.origin.copy(o); RAY.direction.copy(d);
+    RAY.origin.copy(o); RAY.direction.copy(d); this.span(o, d);
     for (const l of this.live) { if ((out.length >= max && !cuts) || out.includes(l)) continue; const box = this.boxOf(l, cuts); if (box && this.meets(box, o, cuts ? wide * 1.4 + 1 : wide)) out.push(l); }
     for (const i of this.cand) if (out.length < max && !out.includes(i) && this.meets(i.box, o, wide)) { out.push(i); this.shown.add(i.geo); }
   }

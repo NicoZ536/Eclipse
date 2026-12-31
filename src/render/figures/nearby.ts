@@ -23,10 +23,10 @@ export function offerClose(m: FigureModel, make: () => Steps<FigureModel>): void
 /** Ist die Nahstufe da? Auch ja, wenn es keine gibt oder sie nicht zu bauen war: Warten hülfe dann nicht. */
 export const closeReady = (m: FigureModel): boolean => !m.finer || !!m.close || !!orders.get(m)?.failed;
 /** Baut höchstens `ms` Millisekunden an der zuletzt verlangten Nahstufe weiter. `bring` schafft das fertige Netz auf die Grafikkarte und sagt, wann es dort ist; erst dann gilt es. Bis eine Kamera heranfährt, bleibt es im Hauptspeicher: Vorsorglich hochgeladen belegten die Bewohner der Zuflucht 15 MB mehr. */
-export function buildClose(ms: number, bring?: (g: THREE.BufferGeometry) => boolean): void {
+export function buildClose(ms: number, bring?: (g: THREE.BufferGeometry) => boolean, /** Ist dafür in diesem Bild Zeit? Gefragt wird nur, wenn es etwas zu tun gibt */ may: () => boolean = () => true): void {
   let next: Order | null = null;
   for (const o of orders.values()) if (!o.m.close && !o.failed && (!o.full || !bring || seen(o)) && (!next || o.at > next.at)) next = o;
-  if (!next) return;
+  if (!next || !may()) return;
   if (next.full) { if (!bring || bring(next.full)) finish(next, next.full); return; }
   const end = performance.now() + ms;
   try {

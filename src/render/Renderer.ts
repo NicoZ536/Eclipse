@@ -5,6 +5,7 @@ import type { FigureLook, LevelMap, SimEvent } from '../contracts/sim';
 import { listener } from './figures/anim/stir';
 import type { SettingsSave } from '../contracts/meta';
 import { lerp } from '../core/math';
+import { turns } from '../core/turns';
 import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
 import type { Fx, FxCtx } from './fx';
@@ -166,7 +167,7 @@ export class Renderer implements RenderApi {
 
   // ---- Bild
   frame(s: GameSession | null, dt: number) {
-    if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting || this.odd ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
+    turns.next(); if (this.lost) return; const now = performance.now(), ms = now - this.lastNow, change = this.quiet || this.lifting || this.odd ? 'none' : this.gov.frame(ms, Math.max(this.cpu, this.spent)); this.lastNow = now; if (change === 'tier' && !this.back?.film) { if (this.gov.sure) rememberTier(this.gov.tier); this.setTier(this.gov.tier); } else if (change === 'scale') this.resize(false);
     const { gl, rig, back, laps } = this; gl.info.reset(); laps?.start();
     let danger = 0; if (this.covered && !back?.film) { this.behind(s, dt); this.cpu = performance.now() - now; this.measure(ms, false); return; }
     if (back) { this.gov.busy = this.fight = false; this.sight.clear(); back.update(dt, this.w / this.h); if (back.film) { this.post?.theme(back.theme); gl.toneMappingExposure = back.theme.exposure; } else films.idle(3); if (!s) this.ahead(); }
