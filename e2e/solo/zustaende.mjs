@@ -25,7 +25,7 @@ export function zustaende() {
   const keys = [], need = (key) => {
     const had = store.delete(key); if (!had && store.size >= 96) { const n = store.size - 64; let i = 0; for (const k of store.keys()) { if (i++ >= n) break; store.delete(k); } stock.geraeumt.push({ t: Math.round(performance.now()), wo: place(), n }); }
     store.set(key, 1); used.add(key); stock.groesse = store.size; stock.hoechstens = Math.max(stock.hoechstens, store.size); return !had;
-  }, place = () => { const app = window.__app; return `${app?.screen ?? ''} ${app?.curtain?.up ? 'Vorhang' : ''}`.trim(); };
+  }, place = () => { const app = window.__app; /* Filme bauen hinter ihrer eigenen schwarzen Fläche auf */ const dark = [...document.querySelectorAll('.film > .film-veil')].some((e) => +e.style.opacity >= 0.999); return `${app?.screen ?? ''} ${app?.curtain?.up || dark ? 'Vorhang' : ''}`.trim(); };
   /* Eigene Zustände von ANGLE im selben Vorrat: Auflösen der Kantenglättung und Löschen, das nicht am Anfang eines Durchgangs steht (hier: nur mit Ausschnitt) */
   let cut = false; for (const [k, v] of [['enable', true], ['disable', false]]) before(k, (c) => { if (c === 0xc11) cut = v; });
   before('blitFramebuffer', (...x) => { if (x[8] & 0x4000) need('Auflösen Farbe'); if (x[8] & 0x100) need('Auflösen Tiefe'); }); before('clear', (m) => { if (cut) need(`Löschen ${m}|${frame.color}+${frame.depth} x${frame.samples}`); });

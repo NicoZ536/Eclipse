@@ -1,6 +1,6 @@
 # Optimierung, Runde 4, P11: Grafikzeit und Aussetzer beim ersten Zeichnen
 
-@OFFEN@ Umsetzung und Bildabnahme fertig, die volle Testreihe läuft noch.
+@OFFEN@ Umsetzung und Bildabnahme fertig, Bericht und letzter Push stehen noch aus.
 
 Grundlage: `iphone-messung-1.md` (iPhone 15 Pro, Safari). **Auf einem echten iPhone ist nichts geprüft.** Alle Zahlen sind gezählt oder aus den Quelltexten von ANGLE und WebKit gerechnet, keine ist eine gemessene Grafikzeit am Gerät. Was nur dort zu klären ist, steht in Abschnitt 7.
 
@@ -65,7 +65,7 @@ Beim Auflösen liest der Chip die Proben wieder ein: rechnerisch rund 40,7 → 2
 - Nach einem Kontextverlust entstehen zuerst Texturen, Nachbearbeitung und alles Sichtbare, verteilt auf mehrere Bilder. Die Leinwand liegt dabei dunkel und blendet in 0,35 s auf. Der Rest folgt nebenher. Im Einzelspiel ruht das Spiel so lange.
 - Hat sich die Zahl der Programme geändert, etwa nach einem Film, frischt sich der Vorrat in ruhigen Bildern auf: nie im Kampf, höchstens alle 5 s, und nicht während einer Grafikprobe.
 
-**Werkzeug** `e2e/zustaende.mjs`: hält jeden Zustand fest, der nach dem Ladebild erstmals gezeichnet wird, und bildet den Vorrat von ANGLE nach. Danach zeigen alle Gegner des Gebiets, der Boss und alle vier Klassen jeden Angriff (74 bis 83 je Lauf).
+**Werkzeug** `e2e/zustaende.mjs`: hält jeden Zustand fest, der nach dem Ladebild erstmals gezeichnet wird, und bildet den Vorrat von ANGLE nach. Danach zeigen alle Gegner des Gebiets, der Boss und alle vier Klassen jeden Angriff (68 bis 83 je Lauf).
 
 | Weg | neu nach dem Ladebild, vorher | nachher |
 |---|---|---|
@@ -73,9 +73,13 @@ Beim Auflösen liest der Chip die Proben wieder ein: rechnerisch rund 40,7 → 2
 | Anfangsfilm → erste Mission im Wald | 3 | 0 |
 | Film `k_woods`, zurück in den Kampf | 1 im Kampf | 0 (6 in ruhigen Bildern aufgefrischt) |
 | Wald, Unterstadt, Nebelmeer | 0 | 0 |
+| `valtheris`, `sanctum`, `ashlands`, `citadel`, `lightsands`, `skychain`, `morningland` | nicht gemessen | 0 |
+| Zwei Aufträge am Stück (Wald, Valtheris) mit Beute, Segen, allen Fenstern und drei Filmen | nicht gemessen | 0 |
 | Frostkrone, vorher jedes Fenster einmal | 0 | 0 |
 
 Vorrat jetzt: Titel 20, Zuflucht 91, Mission 94 bis 95 von 96. Eine Mission allein braucht 72 bis 73. Es ist also knapp: **Ein oder zwei neue Stoffe lösen das Räumen aus.** Das Auffrischen fängt es ab, `zustaende.mjs` zeigt es an.
+
+Ausnahme `lightsands` (Wüste am Leuchtturm): Dort kommen beim Laden 17 statt 3 oder 4 Zustände hinzu, der Vorrat wird einmal geräumt und 8 Zustände entstehen erneut. Alles davon liegt noch hinter dem Ladebild, es kostet also Ladezeit, keinen Aussetzer.
 
 **Kontextverlust als Bild** (`e2e/kontextverlust.mjs` am fertigen Bau): im Spiel, mitten im Laden und in Ruhe mit Figuren jeweils 0 abweichende Werte. Das Skript hielt den Bildtakt an und stößt die verteilte Arbeit jetzt selbst an; verglichen wird wie zuvor Punkt für Punkt.
 
@@ -112,9 +116,17 @@ Beide Stände mit gleicher Uhr und gleichem Zufall, iPhone quer, Mittel: alle el
 4. Wie lange die Wiederherstellung dunkel bleibt.
 5. Ob `1/gl_FragCoord.w` und die 16-Bit-Schattenkarte dort ebenso saubere Kanten geben.
 
-Nicht einzeln durchgespielt: die Zustände in den sieben übrigen Gebieten (Lauf je Gebiet: `node e2e/zustaende.mjs --ort <gebiet>`) und Hochformat im Bildvergleich.
+Nicht geprüft: Hochformat im Bildvergleich. In den Aufträgen kamen 12 Beutestücke und 5 Segen vor, nicht jede Art davon.
 
-## 8. Quellen
+## 8. Prüfstand
+- **Volle Testreihe** auf dem Stand vor dem letzten Einmischen: 613 Dateien, 14 307 Tests grün, 8 übersprungen, **1 rot**: `figures.durchblick.f`, `npc_lost_soul`, 202 cm² offene Stelle in Bewegung (Grenze 150).
+  - Das liegt am Modell, nicht an P11: Mit 16 Startwerten des Zufalls gemessen, liegt der Ausgangsstand `fd28d23` 11-mal über der Grenze, der Stand mit P11 8-mal. Das zusätzliche Netz der Geister verschiebt nur, welche Bewegung der Test trifft.
+  - Das Modell wird getrennt behoben. Test und Grenze sind unverändert.
+- **Nach dem Einmischen** von `332acc9` (P8 und P11 zusammen): Typprüfung sauber, Bau erfolgreich, 60 Testdateien zu Laden, Grafik, Vorrat und App mit 721 Tests grün. Die volle Reihe lief auf diesem Stand nicht noch einmal.
+- Ebenfalls danach: Kontextverlust im Spiel 0 abweichende Werte; `zustaende.mjs --verlust` und `--weg anfang` 0; dazu die sieben Gebiete und die Aufträge aus Abschnitt 4. Die Bildvergleiche stammen von davor.
+- `umlauf.mjs --shader --laeufe 2 --sek 420` nennt jetzt Beute und Segen je Auftrag. Zustände, die ein Film hinter seiner schwarzen Fläche baut, zählen dort nicht mehr als sichtbar, die eigene Gegenprobe ebenso wenig.
+
+## 9. Quellen
 **Apple**
 - [Tailor your apps for Apple GPUs and tile-based deferred rendering](https://developer.apple.com/documentation/metal/tailor-your-apps-for-apple-gpus-and-tile-based-deferred-rendering): Laden und Speichern vermeiden, Tiefe nicht speichern.
 - [Optimize Metal Performance for Apple silicon Macs, WWDC20](https://developer.apple.com/videos/play/wwdc2020/10632/) und [Optimize Metal apps and games with GPU counters, WWDC20](https://developer.apple.com/videos/play/wwdc2020/10603/)
