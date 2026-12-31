@@ -36,8 +36,8 @@ export function inflate(src: Uint8Array, size: number): Uint8Array<ArrayBuffer> 
     }
     for (const [lit, dist] = pair; ; ) {
       const s = symbol(lit); if (s < 256) { out[n++] = s; continue; } if (s === 256) break;
-      const l = LENGTH[s - 257]! + take(LENGTH_BITS[s - 257]!), d = symbol(dist), back = BACK[d]! + take(BACK_BITS[d]!); if (back > n) throw new Error('Gepacktes Netz beschädigt');
-      for (const end = Math.min(size, n + l); n < end; n++) out[n] = out[n - back]!;
+      const l = LENGTH[s - 257]! + take(LENGTH_BITS[s - 257]!), d = symbol(dist), back = BACK[d]! + take(BACK_BITS[d]!); if (back > n || n + l > size) throw new Error('Gepacktes Netz beschädigt');
+      for (const end = n + l; n < end; n++) out[n] = out[n - back]!;
     }
   }
   if (n !== size) throw new Error('Gepacktes Netz hat die falsche Länge'); return out;
