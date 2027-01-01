@@ -4,17 +4,20 @@
  * Form und Punkte bleiben, nur der Index wird umgestellt.
  */
 import type { BufferGeometry } from 'three';
+import { finishSteps, type Steps } from './tables';
 
-/** So viele Eckpunkte gelten als gemerkt */ const HELD = 16;
+/** So viele Eckpunkte gelten als gemerkt */ const HELD = 16, /** Dreiecke je Schritt */ BITE = 1500;
 
-/** Stellt die Dreiecke `ix[from..to)` um; `n` Punkte hat das Netz. Liefert, welches Dreieck jetzt an welcher Stelle steht */
-export function orderFaces(ix: Uint16Array | Uint32Array | Int32Array, from: number, to: number, n: number): Uint16Array | Uint32Array {
+type Index = Uint16Array | Uint32Array; /** wie `orderSteps`, am Stück */ export const orderFaces = (ix: Index | Int32Array, from: number, to: number, n: number): Index => finishSteps(orderSteps(ix, from, to, n));
+/** Stellt die Dreiecke `ix[from..to)` um; `n` Punkte hat das Netz. Liefert, welches Dreieck jetzt an welcher Stelle steht. Gelesen wird zu Beginn, geschrieben nach und nach: Gezeichnet werden darf das Netz erst danach */
+export function* orderSteps(ix: Index | Int32Array, from: number, to: number, n: number): Steps<Index> {
   const src = ix.slice(from, to), m = src.length, live = new Int32Array(n), moved = m / 3 > 65535 ? new Uint32Array(m / 3) : new Uint16Array(m / 3);
-  for (let i = 0; i < m; i++) live[src[i]!]!++;
+  for (let i = 0; i < m; i++) live[src[i]!]!++; yield;
   const start = new Int32Array(n + 1); for (let v = 0; v < n; v++) start[v + 1] = start[v]! + live[v]!;
-  const at = start.slice(0, n), faces = new Int32Array(m); for (let i = 0; i < m; i++) faces[at[src[i]!]!++] = (i / 3) | 0;
-  const seen = new Int32Array(n), done = new Uint8Array(m / 3), ends: number[] = []; let now = HELD + 1, out = from, next = 0, fan = m ? src[0]! : -1;
+  const at = start.slice(0, n), faces = new Int32Array(m); for (let i = 0; i < m; i++) faces[at[src[i]!]!++] = (i / 3) | 0; yield;
+  const seen = new Int32Array(n), done = new Uint8Array(m / 3), ends: number[] = []; let now = HELD + 1, out = from, due = from + BITE * 3, next = 0, fan = m ? src[0]! : -1;
   while (fan >= 0) {
+    if (out > due) { due = out + BITE * 3; yield; }
     const near: number[] = [];
     for (let k = start[fan]!; k < start[fan + 1]!; k++) {
       const f = faces[k]!; if (done[f]) continue; done[f] = 1; moved[(out - from) / 3] = f;
@@ -28,8 +31,8 @@ export function orderFaces(ix: Uint16Array | Uint32Array | Int32Array, from: num
   return moved;
 }
 /** Ordnet den Körper eines Figurennetzes; die Hülle dahinter wird fast nie gezeichnet und bleibt. Die alte Folge bleibt vermerkt, siehe `madeOrder` */
-export function tidy(g: BufferGeometry) {
-  g.userData.moved = orderFaces(g.index!.array as Uint16Array, 0, (g.userData.body as number | undefined) ?? g.index!.count, g.getAttribute('position').count);
+export function* tidy(g: BufferGeometry): Steps {
+  g.userData.moved = yield* orderSteps(g.index!.array as Uint16Array, 0, (g.userData.body as number | undefined) ?? g.index!.count, g.getAttribute('position').count);
 }
 /** Index in der Reihenfolge, in der das Netz gebaut wurde: Schatten- und Gruppennetz wählen den ersten Punkt je Rasterfeld, sie sollen nicht von der Umstellung abhängen; ebenso Prüfungen, die Flächen in Baufolge abtasten */
 export function madeOrder(g: BufferGeometry): Uint16Array | Uint32Array {

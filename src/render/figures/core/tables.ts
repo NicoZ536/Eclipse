@@ -54,3 +54,14 @@ export function* beside<T>(main: Steps<T>, side: Steps<unknown>): Steps<T> {
 }
 /** Alle Schritte sofort ausführen. */
 export function finishSteps<T>(g: Steps<T>): T { rush++; try { for (;;) { const r = g.next(); if (r.done) return r.value; } } finally { rush--; } }
+
+/** Aufruf in Abschnitten: Haltepunkte bisher, davon schon bekannt, Ende des Abschnitts */ let trial: { gone: number; known: number; stop: number } | null = null; const /** neuer Programmtext je Abschnitt, ms */ BIT = 1, HALT = {};
+/** Haltepunkt in Baukasten und Skelett */
+export function mark(): void { if (!trial || ++trial.gone <= trial.known) return; const now = performance.now(); if (!trial.stop) trial.stop = now + BIT; else if (now > trial.stop) throw HALT; }
+/**
+ * Ruft einen Bauplan, ohne das Bild anzuhalten. Beim ersten Mal übersetzt der Browser dabei seinen Programmtext (in WebKit bis 14 ms am Stück, und nach einigen Sekunden hat er ihn wieder vergessen). Darum bricht der Aufruf nach
+ * jedem Abschnitt ab und beginnt im nächsten Schritt von vorn: Bekanntes läuft schnell, neu ist nur der nächste Abschnitt. Es gilt der Durchgang, der das Ende erreicht. `run` darf außer seinem Ergebnis nichts hinterlassen.
+ */
+export function* inBits<T>(run: () => T): Steps<T> {
+  for (let known = 0; ; ) { yield; if (rush) return run(); const t = (trial = { gone: 0, known, stop: known ? 0 : performance.now() + BIT }); try { return run(); } catch (e) { if (e !== HALT) throw e; } finally { trial = null; } known = t.gone; }
+}

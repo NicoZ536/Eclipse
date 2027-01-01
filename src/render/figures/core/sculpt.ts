@@ -4,7 +4,7 @@ import type { MeshData } from '../../imported/format';
 import type { Rig, V3 } from './rig';
 import { occlusionSteps } from './occlusion';
 import { AIRY, COAT, HAIR, HULL, PELT, STIPPLE } from './material';
-import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
+import { borrowTable, finishSteps, hypot3, mark, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
 
 /** Oberflächenwerte: Metall (harte Glanzbänder), Rauheit (ohne Wirkung im Stich), Leuchten, Anteil der Spielerfarbe. */
 export interface Mat { metal?: number; rough?: number; glow?: number; tint?: number }
@@ -151,7 +151,7 @@ export class Sculpt {
    * `fn` darf nur von Werten abhängen, die sich bis dahin nicht mehr ändern; Umfangreiches darf ein Schrittablauf sein. Alle Zeichenbefehle (loft, plate, cloth …) schieben sich selbst auf; eigene begin/vert/end-Folgen gehören in ein `later`.
    */
   later(fn: () => Draw) {
-    if (this.dropped) return;
+    mark(); if (this.dropped) return;
     if (this.slot) { const r = fn(); if (r) finishSteps(r); return; } const slot: Part[] = [], m = this.m.clone(), { flip, swap } = this; this.slots.push(slot);
     this.plan.push(() => { this.slot = slot; this.m = m; this.flip = flip; this.swap = swap; return fn(); });
   }
