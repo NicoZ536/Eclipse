@@ -41,6 +41,7 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 - 1600 × 900: Nesrin, Arnulf, Runa, Osric, Albrecht.
 - 852 × 283: Runa, Ulf im Jägerhaus, der Torwächter.
 - Ende des ersten Kapitels: Dornensiegel, Vorfilm, Hirsch, Abrechnung mit neuem Gebiet, danach die Gespräche aller Bewohner.
+- Neues Spiel bis zum Portal: Anfangsfilm, erste Mission, Film „Laterne“, Talla und Brannoc, mit dem Schattenläufer bei 852 × 393 (`prolog.mjs`).
 - Neues Spiel, erste Mission (übersprungen), erste Gespräche, die ersten drei Aufträge und Neuladen mit echten Tipps (`kapitellauf.mjs`).
 
 **Mit echten Fenstern am eigenen Dienst**
@@ -65,7 +66,7 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 - Im Zeitraffer bleiben Sprechtexte und Meldungen länger stehen als im Spiel. Ob sie im echten Takt richtig abgelöst werden, sagen diese Bilder nicht.
 - Seelenrufer verlieren mit gestellter Ausrüstung in späten Etappen öfter als die anderen. Mit erspielter Ausrüstung war in der Hauptgeschichte nichts davon zu sehen. Nicht geändert, das ist eine Frage der Balance.
 - Im schmalen hohen Fenster am PC (600 × 800) liegt ein Zustandszeichen auf der Zeile eines Fundes, und bei 800 × 600 verdeckt das Ortsschild der Pause weiter den Kopf des Helden. So belassen.
-- Die erste Mission wurde nicht im Bild durchgespielt, sondern übersprungen; der Anfangsfilm ebenso.
+- Anfangsfilm und erste Mission im Bild nur mit dem Schattenläufer und nur bei 852 × 393 gesehen.
 - Echte Geräte, Safari und Firefox: in diesem Paket nicht geprüft.
 
 ## Werkzeuge
@@ -78,4 +79,8 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 
 ## Abschlussprüfung
 
-ABSCHLUSS
+- `npm run build` (mit Typprüfung): ohne Fehler, auf dem Endstand.
+- `tests/laden.test.ts`: 26 bestanden, auf dem Endstand, Grenzen unverändert.
+- Alle Oberflächentests und die neuen Tests zu Sieg und Sturz: 39 Dateien, 506 Tests bestanden, auf dem Endstand.
+- Größerer Lauf mit 143 Testdateien und 2.987 Tests: bestanden, aber vor dem letzten Umzug der Stilregeln. Die volle Reihe läuft in der CI, ihr Ergebnis habe ich nicht abgewartet.
+- `e2e/groesse.mjs` nach dem Umzug: keine Überlappung mehr gemeldet.
