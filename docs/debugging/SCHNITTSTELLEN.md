@@ -51,6 +51,10 @@ Auf etwas Langes warten: `patiently` aus `core/patience.ts`, bei Szenen `kit.bui
 
 Auch da (Paket E9): `ui/picker.ts` (Auswahl mit Suche), `core/search.ts` (`searchSources` für Strg+P, `linkSources` für „Abhängigkeiten“), `core/prefs.ts` (Vorlieben), `Applier.verify` (Befunde im Prüfbericht) und `view: true` für die zweite Anwendung desselben Abschnitts. Fenster mit eigenen Tasten nennen sie in `data-own-keys`. Näheres: `skripte-projekt.md`.
 
+Mac und Safari (Paket E4): `core/mac.ts` kennt die Zeichen auf den Tasten und die Ersatztasten für F-Tasten (`TWINS`). Texte mit „Strg+S“ schreibt man wie bisher; `h` aus `ui/dom.ts` zeigt am Mac ⌘S. Wer `e.key` selbst prüft, nimmt `isKey(e, 'Delete')` aus `core/keys.ts`, sonst fehlt die Löschtaste des MacBook. Rad und Kneifen laufen über `core/wheel.ts` (`grow`, `slide`, `pinchAsWheel`), Kopieren über `copyText`, Dateiwahl über `chooseFile` (`ui/dom.ts`). `core/rescue.ts` legt Ungespeichertes alle zwei Minuten auf den Server.
+
+Effektschichten `zone` und `shot` (E4) sind reines Bild: `FxKit.seen` ergänzt den Stand, den die Zeichner bekommen, nie den der Simulation.
+
 Bedienung für Neulinge (Abnahme K6): `shell/words.ts` nennt zu jedem Fenster Fachwort und Zweck; ein neues Fenster gehört dort hinein, dann stehen beide im Hinweis und in der Suche. `shell/ways.ts` enthält die Anleitungen der Startseite (Schritte mit Stelle, Text und der Frage „getan?“); `panel` verbindet sie mit dem Fragezeichen am Fenster. Kürzel, die nur im eigenen Werkzeug gelten, bekommen `local: true` neben `when` und gehen dann vor; `ctx.keys.clashes()` muss leer bleiben. `hint(feld, text)` aus `ui/controls.ts` erklärt eine unpassende Eingabe direkt am Feld.
 
 ## `Kit`: das laufende Spiel
