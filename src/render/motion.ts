@@ -69,13 +69,13 @@ export class Motion {
   /** Zusammenfassung für den Kopf des Berichts */
   text(): string[] {
     const list = MODES.map((m) => this.all.get(m)!), on = (b: Bucket) => b.sec >= 1, line = (name: string, f: (b: Bucket) => string) => [name, ...list.map((b) => (on(b) ? f(b) : '-'))].join('\t');
-    const num = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : UNKNOWN), share = (v: number, all: number) => `${num((v / Math.max(1, all)) * 100)} %`, minute = (v: number, b: Bucket) => num((v / b.sec) * 60), frame = (v: number, b: Bucket, d = 1) => num(v / b.frames, d);
+    const num = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : UNKNOWN), upTo = (v: number) => (v >= 250 ? 'über 250' : num(v)) /* weiter reicht die Verteilung nicht */, share = (v: number, all: number) => `${num((v / Math.max(1, all)) * 100)} %`, minute = (v: number, b: Bucket) => num((v / b.sec) * 60), frame = (v: number, b: Bucket, d = 1) => num(v / b.frames, d);
     const parts = [...new Set(list.flatMap((b) => [...b.parts.keys()]))].filter((k) => list.some((b) => on(b) && (b.parts.get(k) ?? 0) / b.closed >= 0.05));
     return [
       'Stehen, Laufen und Kampf (freies Spiel, ohne Laden, Fenster, Hintergrund und Proben)', ['', 'Stehen', 'Laufen ohne Gegner', 'Kampf'].join('\t'),
       ['Sekunden', ...list.map((b) => num(b.sec, 0))].join('\t'), line('Bilder/s', (b) => num(b.frames / b.sec)), line('ausgelassene Bilder', (b) => share(b.lost, b.frames + b.lost)),
-      line('Bildabstand ms: Mitte / 95 % / längster', (b) => `${num(b.gaps.at(0.5))} / ${num(b.gaps.at(0.95))} / ${num(b.longest, 0)}`), line(`Abstände um ${CLASSES.map(([n]) => n).join(' / ')} ms in %`, (b) => b.classes.map((c) => num((c / b.frames) * 100, 0)).join(' / ')),
-      line('Weckrufe/s', (b) => num(b.wakes / b.sec)), line('Rechnen ms je Bild', (b) => frame(b.cpu, b)), ...parts.map((k) => line(`  ${k}`, (b) => num((b.parts.get(k) ?? 0) / b.closed, 2))), line('Grafik ms: Mitte / 95 %', (b) => (b.gpu.n ? `${num(b.gpu.at(0.5))} / ${num(b.gpu.at(0.95))}` : UNKNOWN)),
+      line('Bildabstand ms: Mitte / 95 % / längster', (b) => `${upTo(b.gaps.at(0.5))} / ${upTo(b.gaps.at(0.95))} / ${num(b.longest, 0)}`), line(`Abstände um ${CLASSES.map(([n]) => n).join(' / ')} ms in %`, (b) => b.classes.map((c) => num((c / b.frames) * 100, 0)).join(' / ')),
+      line('Weckrufe/s', (b) => num(b.wakes / b.sec)), line('Rechnen ms je Bild', (b) => frame(b.cpu, b)), ...parts.map((k) => line(`  ${k}`, (b) => num((b.parts.get(k) ?? 0) / b.closed, 2))), line('Grafik ms: Mitte / 95 %', (b) => (b.gpu.n ? `${upTo(b.gpu.at(0.5))} / ${upTo(b.gpu.at(0.95))}` : UNKNOWN)),
       line('Hänger je Minute', (b) => minute(b.hitches, b)), line('  davon Stillstand ohne Rechenzeit', (b) => minute(b.still, b)), line('gelaufene Strecke m', (b) => num(b.metres, 0)),
       line('Puffer hochgeladen je Bild: Anzahl / kB', (b) => `${frame(b.sends, b)} / ${frame(b.sendBytes / 1024, b)}`), line('Texturen aufgefrischt je Bild: Anzahl / kB', (b) => `${frame(b.paints, b)} / ${frame(b.paintBytes / 1024, b)}`),
       line('neu: Netze / Texturen / Programme', (b) => `${b.nets} / ${b.textures} / ${b.programs}`), line('Umbauten der Bildziele', (b) => String(b.targets)), line('Wechsel: Schärfe / Takt', (b) => `${b.sharp} / ${b.beat}`),
