@@ -30,8 +30,10 @@ export function createBackdrop(b: Backdrop, d: Deps, compile: (s: BackdropScene)
   if (b.kind === 'select') { const s = stages.take(d.q.tier, () => finishSteps(stageSteps(d))); return createSelect(b, d, s, () => stages.give(s)); }
   const t = titles.take(d.q.tier, () => createTitle(d)); return { scene: t.scene, camera: t.camera, theme: t.theme, update: t.update, dispose: () => titles.give(t) };
 }
+/** So lange (ms) wartet die Heldenwahl auf die Modelldatei ihres Helden. Danach geht sie mit seinem Bauplan auf wie früher immer, und das Netz wechselt, sobald die Datei da ist. */ const FILE_MS = 500;
 /** Die Bühne der Heldenwahl in Schritten: Modell des Helden, Halle, Szene. Am Stück hielt sie die Seite an. `null`: Ihre Halle ist noch im Bild, der Wechsel kostet dann fast nichts. */
 export function* selectSteps(b: Extract<Backdrop, { kind: 'select' }>, d: Deps): Steps<BackdropScene | null> {
-  const { tier } = d.q; yield* figureModelSteps(b.classId, b.look, 1); yield; if (stages.state(tier) === 'busy') return null;
+  const { tier } = d.q; const model = figureModelSteps(b.classId, b.look, 1);
+  for (let r = model.next(), since = 0; !r.done; r = model.next()) { if (r.value !== 'wait') since = 0; else if (performance.now() - (since ||= performance.now()) > FILE_MS) { finishSteps(model); break; } yield r.value; } yield; if (stages.state(tier) === 'busy') return null;
   if (!stages.state(tier)) { const s = yield* stageSteps(d); if (stages.state(tier)) s.dispose(); else { stages.take(tier, () => s); stages.give(s); } yield; } return createBackdrop(b, d);
 }
