@@ -2,6 +2,10 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 85, date: '2026-12-30', lines: [
+    'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
+    'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
+  ] },
   { nr: 84, date: '2026-12-30', lines: [
     'Große Gegner haben oben mehr Platz im Bild, ihr Kopf steht nicht mehr hinter der Leiste.',
     'Im Hintergrund ist vieles für kommende Inhalte vorbereitet.',

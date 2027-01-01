@@ -22,6 +22,7 @@ const boons = async (p, ids, cls = 'guardian') => { await play(p, 'woods', cls);
 const panel = async (p, name, storage) => { if (name === 'pause') await play(p, 'woods'); else { await char(p); await rich(p); } if (storage) await p.evaluate((x) => { window.__app.storage = () => x; }, storage); await p.evaluate((n) => window.__app.emit('panel', n), name); await p.waitForTimeout(300); };
 /** wirft, damit shots.mjs den Fehler meldet */
 const need = (ok, what) => { if (!ok) throw new Error(what); };
+const count = (p, sel) => p.locator(sel).count();
 const result = async (p, victory, wait = 5200, cut = false, crew = 0, keep = false) => {
   if (crew) { await play(p, 'woods'); await party(p, crew, { states: ['ok', 'ok', 'ok'] }); } else { await char(p); await rich(p); } if (keep) await p.evaluate(() => { window.__app.storage = () => ({ mayExpire: true, persistence: 'granted' }); }); await p.evaluate(([won, cut]) => { const a = window.__app, it = a.character.inventory; a.character.xp = 410; a.summary = { victory: won, regionId: 'valtheris', difficulty: 'veteran', time: 803, kills: 142, damage: 48210, secrets: 2, xpGained: 3120, levelsGained: won ? 1 : 0, kept: { gold: won ? 960 : 402, essence: 84, shards: won ? 14 : 2, valtherite: 31 }, lost: won || cut ? {} : { gold: 558, essence: 60, valtherite: 22 }, itemsKept: it.slice(0, won ? 9 : 2), itemsLost: won || cut ? 0 : 5, disconnected: cut || undefined, autoSalvaged: won ? 2 : 0, goals: won ? ['g_guardian', 'g_kills1'] : [], unlocked: won ? ['Level 7 erreicht', 'Neues Gebiet: Das Versunkene Heiligtum', 'Neue Schwierigkeit: Veteran', 'Gepäck voll: 2 Funde zerlegt', 'Ziel erreicht: Ein Eid endet', 'Ziel erreicht: Klingenprobe'] : [] }; }, [victory, cut]);
   await go(p, 'result'); await p.waitForTimeout(wait);
@@ -98,6 +99,11 @@ const SCENES = {
   resultTip: async (p, s) => { await tipOf(p, s, 'legendary'); }, /** der längste Fall: vier Prägungen, Wirkung, voller Platz */ resultTipMyth: async (p, s) => { await tipOf(p, s, 'mythic'); },
   resultWon: (p) => result(p, true), resultLost: (p) => result(p, false), resultCut: (p) => result(p, false, 5200, true),
   /** Niederlage mit angelegtem Fund, Verlorenem und Zerlegtem, alles beim Namen */
+  /** Abrechnung einer früheren Mission gleich vom Titel aus, während ihr Programmteil (panels/far.ts) noch lädt */
+  resultLate: async (p) => {
+    let hold = true; await p.route(/panels\/far\.ts/, async (r) => { while (hold) await new Promise((ok) => setTimeout(ok, 50)); await r.continue(); }); await char(p); await book(p); await p.evaluate(() => window.__app.go('result')); await p.waitForTimeout(600);
+    need(!(await count(p, '.result')) && /Einen Moment/.test(await p.locator('.layer-toast').innerText()), 'Ohne den Programmteil steht ein Hinweis'); hold = false; await p.waitForSelector('.result', { timeout: 30_000 }); need(!/Einen Moment/.test(await p.locator('.layer-toast').innerText()), 'Der Hinweis geht, sobald die Abrechnung steht'); await p.waitForTimeout(5200);
+  },
   resultLoot: async (p) => { await result(p, false, 5200); await p.evaluate(() => { const a = window.__app, it = a.character.inventory; a.summary = { ...a.summary, itemsKept: it.slice(0, 2), itemsWorn: it.slice(3, 5), itemsLost: 5, itemsGone: it.slice(6, 11), autoSalvaged: 2, salvagedItems: it.slice(12, 14), salvageGain: { essence: 6, shards: 1 } }; a.go('title'); }); await p.waitForTimeout(300); await go(p, 'result'); await p.waitForTimeout(5200); await p.evaluate(() => { for (const e of document.querySelectorAll('.result, .result *')) if (e.scrollHeight > e.clientHeight + 4) e.scrollTop = 9999; }); await p.waitForTimeout(400); },
   resultStaged: async (p) => { await result(p, true, 900); },
   /** Einladungslink: Titel → Charakterwahl oder Erschaffung */

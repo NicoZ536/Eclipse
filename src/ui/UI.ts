@@ -23,7 +23,6 @@ import { warmFonts } from './core/fonts';
 import { titleScreen } from './screens/title';
 import { selectScreen } from './screens/select';
 import { createScreen } from './screens/create';
-import { resultScreen } from './screens/result';
 import { Herald, quickSec, readSec, WAIT } from './hud/herald';
 import { createHud } from './hud/hud';
 import type { Say } from './hud/moments';
@@ -63,7 +62,7 @@ import { installStandin } from './cursor/standin';
 /** Steht nur, bis das nachgeladene Fenster da ist */ const SOON = 'Einen Moment …';
 
 /** So oft (s) prüft die Oberfläche, ob ein Fenster das Bild ganz abdeckt */ const COVER_S = 0.5;
-const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, result: resultScreen };
+const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, /* nachgeladen, siehe showScreen */ result: (ui) => far.now!.resultScreen(ui) };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
 /** … und schließt sich so */ const SHUTS: Partial<Record<PanelName, UiSound>> = { map: 'ui_map_close', inventory: 'ui_bag_close' };
 /** So lange nimmt eine frisch geöffnete Rückfrage keine Antwort an: Der Tastendruck, der sie öffnete, darf sie nicht beantworten. */ const ASK_GUARD_MS = 250;
@@ -127,7 +126,8 @@ class UiShell implements Ui {
     if (this.rebuilt && s === 'game') { this.rebuilt = false; return this.syncInput(); }
     this.rebuilt = false; this.guard.cover(); if (s === 'result') this.endRun();
     this.screen?.dispose?.(); this.screen = null; this.clear();
-    const make = SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
+    if (s === 'result' && !far.fetch()) { /* nur wer noch nicht gespielt hat, wartet hier: Abrechnung einer früheren Mission gleich vom Titel aus */ this.toast(SOON); void far.whole().then(() => { this.unsay(SOON); if (this.app.screen === s && !this.screen) this.showScreen(s); }); }
+    const make = s === 'result' && !far.now ? null : SCREENS[s]; this.screen = make ? make(this) : null; if (this.screen) this.screen.el.dataset.screen = s; this.screenLayer.replaceChildren(...(this.screen ? [this.screen.el] : []));
     this.mountHud(); this.syncInput(); if (this.screen) this.startFocus(this.screen);
   }
   /** Dieselbe Mission, jetzt vom Server gerechnet: Offene Fenster bleiben offen. */
