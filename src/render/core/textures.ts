@@ -112,7 +112,8 @@ function quad(frag: string): Quad {
 }
 /** Arbeitet mit einem anderen Ziel als dem Bild und stellt danach alles zurück */
 function aside(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget, layer: number, work: () => void) { const old = gl.getRenderTarget(), au = gl.autoClear; gl.setRenderTarget(rt, layer); work(); gl.setRenderTarget(old); gl.autoClear = au; }
-function once(gl: THREE.WebGLRenderer, frag: string, rt: THREE.WebGLRenderTarget) { const q = quad(frag); aside(gl, rt, 0, () => gl.render(q.scene, CAM)); q.free(); }
+/** Alle auf einmal: erst jedes in Auftrag geben, dann zeichnen. Nebeneinander übersetzt, wartet das erste Zeichnen nur auf das langsamste */
+function once(gl: THREE.WebGLRenderer, list: [frag: string, rt: THREE.WebGLRenderTarget][]) { const all = list.map(([f, rt]) => [quad(f), rt] as const); for (const [q, rt] of all) aside(gl, rt, 0, () => gl.compile(q.scene, CAM)); for (const [q, rt] of all) { aside(gl, rt, 0, () => gl.render(q.scene, CAM)); q.free(); } }
 function* printed(gl: THREE.WebGLRenderer, frag: string, rt: THREE.WebGLRenderTarget): Steps { const q = quad(frag); try { aside(gl, rt, 0, () => gl.compile(q.scene, CAM)); yield* linked(gl); aside(gl, rt, 0, () => gl.render(q.scene, CAM)); yield; } finally { q.free(); } }
 const opts = { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true } as const;
 /** Böden des Grundspiels und dahinter die der Etappen (GROUND ab `snow`), eine Schicht je Bodenart */ const BASE = GROUND.snow, LAYERS = STAGES_READY ? Object.keys(GROUND).length : BASE;
@@ -134,7 +135,7 @@ export function createTextures(gl: THREE.WebGLRenderer): BakedTextures {
   }
   const t: BakedTextures = { detail, ground, sprites,
     *floors(g, map) { if (!have.has('base')) yield* lay(g, 'base'); if (LAYERS === BASE || have.has('late')) return; for (let i = 0; i < map.length; i++) if (map[i]! >= BASE) { yield* lay(g, 'late'); return; } },
-    bake(g) { once(g, DETAIL, detail); once(g, SPRITE, sprites); for (const k of [...have]) finishSteps(lay(g, k)); },
+    bake(g) { once(g, [[DETAIL, detail], [SPRITE, sprites]]); for (const k of [...have]) finishSteps(lay(g, k)); },
     *rebake(g) { yield* printed(g, DETAIL, detail); yield* printed(g, SPRITE, sprites); for (const k of [...have]) yield* lay(g, k); },
     dispose() { detail.dispose(); ground.dispose(); sprites.dispose(); } };
   t.bake(gl); return t;

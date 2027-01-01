@@ -3,6 +3,7 @@ import { finishSteps, waitFor, type Steps } from '../figures/core/tables';
 import { LINK_MS, settled } from './fence';
 import { bytesOf } from './rest';
 import { rememberLists } from './uniformLists';
+import { shadowOnly } from './shadowOnly';
 
 /**
  * Übersetzte Programme behalten. Three.js wirft ein Programm weg, sobald sein letzter Stoff freigegeben ist: Starb der letzte Geist oder erlosch die letzte
@@ -23,8 +24,8 @@ export class ProgramKeeper {
 
 /** Alle Schatten teilen sich einen Stoff, und Three.js wählt dessen Fassung nur beim Wechsel der Netzart neu: Welche es ist, hinge davon ab, was gerade zuerst Schatten wirft. Beim Vorwärmen wählt darum jedes Netz seine eigene. Was das Netz selbst vorhat, läuft davor: Stapel schreiben dort ihre Zeichenliste, ohne sie zeichneten sie nichts, und ihr Schattenzustand entstünde erst im Spiel. */
 const fresh = (own: THREE.Object3D['onBeforeShadow']): THREE.Object3D['onBeforeShadow'] => function (this: THREE.Object3D, ...a) { own.apply(this, a); a[5].needsUpdate = true; };
-/** Ein- und zweiseitiger Werfer als Vertreter für Türen, Truhen und Boden, die beim Laden noch fehlen können */
-const CASTERS = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, fog: false, toneMapped: false })); m.castShadow = true; m.frustumCulled = false; return m; });
+/** Ein- und zweiseitiger Werfer als Vertreter für Türen, Truhen und Boden, die beim Laden noch fehlen können. Nur im Schattendurchgang: Im Hauptbild kosteten sie zwei Programme und zwei Zeichenzustände, die sonst niemand braucht */
+export const CASTERS = [THREE.FrontSide, THREE.DoubleSide].map((side) => { const g = new THREE.BufferGeometry(); for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, shadowOnly(new THREE.MeshBasicMaterial({ side }))); m.castShadow = true; m.frustumCulled = false; return m; });
 /** Bindet die übersetzten Programme einzeln: Das erste Zeichnen wartete sonst im Stillstand auf alle zugleich. Übersetzt die Grafikkarte nebenher, wird erst auf sie gewartet. */
 export function* linked(gl: THREE.WebGLRenderer): Steps {
   const unbound = ([...(gl.info.programs ?? [])] as unknown as { isReady?(): boolean; getUniforms?(): unknown }[]).filter((p) => !bound.has(p)); if (!unbound.length) return; // im nächsten Gebiet meist: nichts Neues, also auch nichts abzuwarten
