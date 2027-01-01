@@ -6,7 +6,7 @@
 // Mehrere Orte und Vorlagen mit Komma; ohne Angabe oder „alle“ gilt jeder.
 import fs from 'node:fs';
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const [, , teil = 'bedienung', ...rest] = process.argv, ordner = process.env.BILDER ?? '', groß = teil === 'bedienung', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: groß ? { width: +(process.env.W ?? 1440), height: +(process.env.H ?? 820) } : { width: 760, height: 700 } }), pannen = []; let gut = 0;
 p.setDefaultTimeout(9000); p.on('pageerror', (e) => pannen.push('SEITE ' + (e.stack ?? e.message).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) pannen.push('KONSOLE ' + m.text().slice(0, 300)); });
 await p.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, '{"toured":true,"welcome":false}'); });

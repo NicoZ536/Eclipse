@@ -1,8 +1,7 @@
 // Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|bilder|felder|material|start|platz|werte …] (ohne Angabe alle, einzeln lassen sie sich nebeneinander starten; Bilder nach BILDER=, Adresse über URL=)
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', pannen = []; let gut = 0;
 /* Diese Teile brauchen keinen Platz und rechnen ohne Grafikkarte im kleinen Bild viel schneller */ const klein = teile.length > 0 && teile.every((t) => ['felder', 'material'].includes(t));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });

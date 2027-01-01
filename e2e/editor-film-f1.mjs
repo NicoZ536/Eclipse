@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const TEILE = ['start', 'leiste', 'karten', 'bewegen', 'spiel', 'genau'];
 if (process.argv.length < 3) { const rot = TEILE.filter((n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status !== 0); console.log(rot.length ? `\nMit Pannen: ${rot.join(', ')}` : '\nAlle Teile in Ordnung.'); process.exit(rot.length ? 1 : 0); }
 const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: 1180, height: 640 } }), pannen = []; let gut = 0; p.setDefaultTimeout(8000);

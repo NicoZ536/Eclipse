@@ -1,7 +1,7 @@
 // Eigene Spiele im Editor mit echter Maus und Tastatur: node e2e/editor-engine-h5.mjs [Ordner für Bilder] [Teil …]   (vorher: npm run dev; Adresse über URL=)
 // Teile: bauen (Fenster, Taste, Kamera, Regel, Blaupause, Rückgängig), texte, vorlagen (jede im Editor starten und zu Ende spielen; einzeln als vorlagen:lauf), paket (verändern, ausgeben, in einem frischen Browser spielen), eclipse (Fenster, Taste, Kamera, Sprache im laufenden Eclipse), klein
 import { MIT_START, RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { execFileSync } from 'node:child_process'; import { join } from 'node:path'; const { chromium, devices } = createRequire(import.meta.url)('playwright');
+import { createRequire } from 'node:module'; import { mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { execFileSync } from 'node:child_process'; import { join } from 'node:path'; import { chromium } from './browser.mjs'; const { devices } = createRequire(import.meta.url)('playwright');
 const [ordner = `${tmpdir()}/eclipse-engine-h5`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']; let b = await chromium.launch({ args: ARGS }), good = 0, bad = 0; const von = Date.now();
 const ok = (was, x, mehr = '') => { if (x) good++; else bad++; console.log(`${x ? '  ok ' : 'FEHL '} ${was}${x ? '' : ` ${typeof mehr === 'string' ? mehr : JSON.stringify(mehr)}`} (${Math.round((Date.now() - von) / 1000)} s)`); return !!x; };
 

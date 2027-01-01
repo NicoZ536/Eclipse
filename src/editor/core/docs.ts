@@ -2,7 +2,7 @@ import { type DevDoc, type DevDocKind, type DevInfo } from '../../contracts/dev'
 import type { SaveVersion } from '../../contracts/net';
 
 /** Ablage der Editor-Dokumente: sofort im Browser, dazu auf dem Server, sofern erreichbar. Nichts davon berührt Spielstände. */
-export interface LocalDoc { id: string; kind: DevDocKind; name: string; /** ms */ savedAt: number; /** Fassung auf dem Server, auf der dieser Stand beruht; 0 = dort noch nicht */ base: number; /** seit dem letzten Hochladen geändert */ dirty: boolean; body: unknown }
+export interface LocalDoc { id: string; kind: DevDocKind; name: string; /** ms */ savedAt: number; /** Fassung auf dem Server, auf der dieser Stand beruht; 0 = dort noch nicht */ base: number; /** seit dem letzten Hochladen geändert */ dirty: boolean; /** gespeichert, als der Server nicht erreichbar war: wird nachgereicht */ wait?: boolean; body: unknown }
 export type DocHead = Omit<LocalDoc, 'body'> & { /** nur auf dem Server */ remote?: boolean };
 /** Auf dem Server liegt ein neuerer Stand als der, auf dem die Änderung beruht. */
 export class DocConflict extends Error { constructor(readonly id: string) { super('Dieses Dokument wurde in einem anderen Fenster geändert.'); this.name = 'DocConflict'; } }
@@ -56,12 +56,12 @@ export class Docs {
   async save(id: string, kind: DevDocKind, name: string, body: unknown, o: { /** nur örtlich */ local?: boolean; force?: boolean } = {}): Promise<DocHead> {
     const cut = this.watch(id); this.gone.delete(id); /** Inzwischen gelöscht: wegräumen, was diese Sicherung wieder angelegt hat, außer jemand hat es selbst zurückgeholt. */
     const lost = async (far: boolean) => { if (!cut()) return false; if (this.gone.has(id)) { if (far) await this.remote!.drop(id).catch(() => {}); await this.shelf.drop(id); } return true; };
-    const have = await this.shelf.get(id), doc: LocalDoc = { id, kind, name, savedAt: Date.now(), base: have?.base ?? 0, dirty: true, body }; if (await lost(false)) return doc; await this.shelf.put(doc); if (await lost(false) || o.local || !this.remote) return doc;
+    const have = await this.shelf.get(id), doc: LocalDoc = { id, kind, name, savedAt: Date.now(), base: have?.base ?? 0, dirty: true, ...(have?.wait ? { wait: true } : {}), body }; if (await lost(false)) return doc; await this.shelf.put(doc); if (await lost(false) || o.local || !this.remote) return doc;
     if (o.force) { const top = await this.remote.revs(id).catch(() => []); doc.base = top[0]?.rev ?? 0; }
-    try { if (await lost(false)) return doc; const d = await this.remote.put(id, doc.base, kind, name, body); if (await lost(true)) return doc; const now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = false;
+    try { if (await lost(false)) return doc; const d = await this.remote.put(id, doc.base, kind, name, body); if (await lost(true)) return doc; const now = await this.shelf.get(id); doc.base = d.rev; doc.dirty = false; delete doc.wait;
       // Wer inzwischen örtlich gesichert hat (Selbstsicherung), behält seinen Stand; offen ist er nur, wenn er sich wirklich unterscheidet. Der Rückgabewert meint diese Fassung, und die liegt auf dem Server.
-      const later = !!now && now.savedAt !== doc.savedAt && JSON.stringify(now.body) !== JSON.stringify(body); await this.shelf.put(later ? { ...now!, base: d.rev, dirty: true } : doc); return doc; }
-    catch (e) { if (e instanceof RemoteFault && e.status === 409) throw new DocConflict(id); if (e instanceof RemoteFault && e.status === 0) return doc; throw e; }
+      const later = !!now && now.savedAt !== doc.savedAt && JSON.stringify(now.body) !== JSON.stringify(body); await this.shelf.put(later ? { ...now!, base: d.rev, dirty: true, wait: false } : doc); return doc; }
+    catch (e) { if (e instanceof RemoteFault && e.status === 409) throw new DocConflict(id); if (e instanceof RemoteFault && e.status === 0) { const now = await this.shelf.get(id); if (now) await this.shelf.put({ ...now, wait: true }); return doc; } throw e; }
   }
   /** Holt den Serverstand und verwirft den örtlichen. */
   async takeRemote<T>(id: string): Promise<{ head: DocHead; body: T } | null> { const d = await this.shelf.get(id); if (d) await this.shelf.put({ ...d, dirty: false, base: -1 }); return this.read<T>(id); }

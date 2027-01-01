@@ -1,7 +1,7 @@
 // Bild, Kamera und Anfasser mit echter Maus, Rad- und Kneif-Ereignissen: npm run dev, dann node e2e/editor-werkstatt-g3.mjs [Ordner für Bilder] [szene|eingabe|knochen|mass|film|klein …]
 // Jeder Teil startet seine eigene Seite, je zwei laufen nebeneinander. Größe über W= und H=, Adresse über URL=.
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { mkdirSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { mkdirSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { chromium } from './browser.mjs';
 const [ordner = `${tmpdir()}/eclipse-werkstatt-g3`, ...nur] = process.argv.slice(2), W = +(process.env.W ?? 1180), H = +(process.env.H ?? 640); mkdirSync(ordner, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let gut = 0, schlecht = 0;
 

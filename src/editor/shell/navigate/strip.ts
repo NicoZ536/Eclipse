@@ -1,7 +1,7 @@
 import { prefs } from '../../core/prefs';
 import type { GripKind, GripRules, Space } from '../../game/grip';
 import { options, setOptions } from '../../modules/scene/options';
-import { h } from '../../ui/dom';
+import { h, keyed } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { LINE, type MenuItem, openMenu } from '../../ui/menu';
 
@@ -22,6 +22,6 @@ export function gripStrip(seat: () => { kind: GripKind; spaces: readonly Space[]
   const el = h('div.ed-grips', { role: 'toolbar', 'aria-label': 'Anfasser', hidden: true }, h('div.ed-seg.ed-grips-space', { role: 'group', 'aria-label': 'Achsen' }, ...spaces), h('div.ed-seg', snap, steps), label); let was = '';
   return { el, draw() {
     const s = seat(); el.hidden = !s; if (!s) { was = ''; return; } kind = s.kind; const r = rulesOf(kind), n = prefs.now.nav.pull, key = JSON.stringify([kind, r, n, s.spaces]); if (key === was) return; was = key; const shown = s.spaces.includes(r.space) ? r.space : 'world';
-    for (const b of spaces) { const x = b.dataset.space as Space; b.hidden = !s.spaces.includes(x); b.setAttribute('aria-pressed', String(x === shown)); } snap.setAttribute('aria-pressed', String(r.snap)); snap.title = `${r.snap ? 'Einrasten ist an' : 'Einrasten ist aus'}: Raster ${de.format(r.grid)} m, Winkel ${de.format(r.turn)}°. Strg beim Ziehen kehrt es um`; snap.lastElementChild!.textContent = `${de.format(r.grid)} m · ${de.format(r.turn)}°`; if (document.activeElement !== pull || Number(pull.value) !== Math.round(n * 100)) pull.value = String(Math.round(n * 100)); much.textContent = `${Math.round(n * 100)} %`;
+    for (const b of spaces) { const x = b.dataset.space as Space; b.hidden = !s.spaces.includes(x); b.setAttribute('aria-pressed', String(x === shown)); } snap.setAttribute('aria-pressed', String(r.snap)); snap.title = keyed(`${r.snap ? 'Einrasten ist an' : 'Einrasten ist aus'}: Raster ${de.format(r.grid)} m, Winkel ${de.format(r.turn)}°. Strg beim Ziehen kehrt es um`); snap.lastElementChild!.textContent = `${de.format(r.grid)} m · ${de.format(r.turn)}°`; if (document.activeElement !== pull || Number(pull.value) !== Math.round(n * 100)) pull.value = String(Math.round(n * 100)); much.textContent = `${Math.round(n * 100)} %`;
   } };
 }

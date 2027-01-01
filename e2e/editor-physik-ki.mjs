@@ -1,7 +1,7 @@
 // Bedient Physik- und KI-Fenster des Debugging-Modus mit echter Maus und Tastatur und weist jede Wirkung im laufenden Spiel nach.
 // Aufruf: npm run dev, dann node e2e/editor-physik-ki.mjs [physik | ki | arten] [Ordner für Bilder]. Ohne Angabe laufen alle Teile nacheinander.
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { mkdirSync } from 'node:fs'; import { chromium } from './browser.mjs';
 const [teil, ordner] = process.argv.slice(2), alle = ['physik', 'ki', 'arten'], welche = alle.includes(teil) ? [teil] : alle; if (ordner) mkdirSync(ordner, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let schlecht = 0;
 

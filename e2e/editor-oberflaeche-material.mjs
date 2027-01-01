@@ -1,7 +1,7 @@
 // Bedient UI-Editor und Material-Editor mit echter Maus und Tastatur und weist die Wirkung im laufenden Spiel nach.
 // node e2e/editor-oberflaeche-material.mjs [ui | bildschirme | geraete | material | shader | weiteres | alle] (vorher: npm run dev; Adresse über URL=, Bilder nach BILDER=<Ordner>)
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const teil = process.argv[2] ?? 'alle', bilder = process.env.BILDER, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const von = Date.now(); let gut = 0; const schlecht = []; const ok = (was, wahr, mehr = '') => { if (wahr) { gut++; console.log(`  ✓ ${was} (${Math.round((Date.now() - von) / 1000)} s)`); } else { schlecht.push(was); console.log(`  ✗ ${was} ${typeof mehr === 'string' ? mehr : JSON.stringify(mehr)}`); } };
 

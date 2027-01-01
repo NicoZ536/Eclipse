@@ -9,6 +9,7 @@ import { assetStore } from '../assets/store';
 import { checkbox, row, textInput } from './cards';
 import type { Glass } from './glass';
 import { type Desk, freshId } from './model';
+import { isKey } from '../../core/keys';
 
 const NEAR = 0.03, r2 = (v: number) => Math.round(v * 100) / 100, AXES = ['Vor und zurück', 'Drehen', 'Zur Seite'] as const;
 /** Neue Bewegung aus einem Anfang; ergibt ihre Kennung */
@@ -29,7 +30,7 @@ export const motionsPanel = (d: Desk, glass: Glass): PanelDef => ({ id: 'game.mo
   const go = (t: number) => { const m = mo(); if (!m) return; at = Math.min(m.dur, Math.max(0, r2(t))); playing = false; draw(true); pose(); };
   const show = async () => { if (!view.visible || !d.own) return; const shop = await glass.open(); d.shop3 = shop; const { pack } = await d.pack(); shop.dummy(pack, look(), { limb: (l) => { limb = l; stroke++; draw(true); pose(); }, turn: (l, to, done) => { turn(l, to, `ziehen${stroke}`); if (done) stroke++; }, key: (e) => { if (!keys(e) && ctx.keys.handle(e)) e.preventDefault(); } }); pose(); };
   const toggle = () => { const m = mo(); playing = !playing; if (playing && m && at >= m.dur - 0.001) at = 0; draw(true); };
-  const keys = (e: KeyboardEvent): boolean => { if (e.key === ' ') toggle(); else if (e.key === 'Delete') dropKey(); else return false; e.preventDefault(); e.stopPropagation(); return true; }; host.dataset.ownKeys = 'Space Delete'; host.addEventListener('keydown', (e) => { if (!(e.target as HTMLElement).closest('input,select,textarea,button')) keys(e); });
+  const keys = (e: KeyboardEvent): boolean => { if (e.key === ' ') toggle(); else if (isKey(e, 'Delete')) dropKey(); else return false; e.preventDefault(); e.stopPropagation(); return true; }; host.dataset.ownKeys = 'Space Delete'; host.addEventListener('keydown', (e) => { if (!(e.target as HTMLElement).closest('input,select,textarea,button')) keys(e); });
   const dropKey = () => { const m = mo(); if (!m || m.keys.length < 2 || !m.keys.some((k) => Math.abs(k.t - at) <= NEAR)) return; edit('Haltung löschen', (x) => { x.keys = x.keys.filter((k) => Math.abs(k.t - at) > NEAR); }); };
   const start = (e: MouseEvent) => openPicker({ x: e.clientX, y: e.clientY }, MOTION_STARTS.map((s) => ({ value: s.id, label: s.label, help: s.note })), (v) => { d.showMove(addMotion(d, v)); }, { placeholder: 'Womit anfangen?' });
   const menu = (m: Motion): MenuItem[] => [{ label: 'Verdoppeln', icon: 'copy', run: () => { const id = freshId('m'); game.edit(`„${m.name}“ verdoppeln`, (g) => { g.moves.push({ ...structuredClone(m), id, name: `${m.name} (Kopie)`.slice(0, 40) }); }); d.showMove(id); } }, { label: 'Löschen', icon: 'trash', danger: true, run: () => game.edit(`„${m.name}“ löschen`, (g) => { g.moves = g.moves.filter((x) => x.id !== m.id); for (const l of [g.hero.look, ...g.things.map((t) => t.look)]) if (l.moves) { for (const o of Object.keys(l.moves) as Occasion[]) if (l.moves[o] === m.id) delete l.moves[o]; if (!Object.keys(l.moves).length) delete l.moves; } }) }];

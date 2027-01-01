@@ -2,6 +2,8 @@ import type { LevelMap } from '../../../contracts/sim';
 import { drag, h } from '../../ui/dom';
 import { num } from '../../ui/chart';
 import type { Bench, Seat } from './game/bench';
+import { prefs } from '../../core/prefs';
+import { Wheel, slide } from '../../core/wheel';
 
 /** Farbe je Platz: 0 = Host */ export const SEAT_COLORS = ['#e6e1d6', '#338ced', '#e76624', '#00a888'] as const;
 /** Karte von oben: wo der Host die Figuren führt und wo der gewählte Mitspieler sie sieht */
@@ -21,7 +23,7 @@ export function syncMap(o: { bench(): Bench | null; seat(): Seat | null; /** Kli
     hint.textContent = s.client?.ready ? `Ring: beim Host · Punkt: bei ${s.name} · Strich: Unterschied in diesem Augenblick (größte Abweichung zur selben Weltzeit ${num(worst, 2)} m)` : `${s.name} steht noch in keiner Welt.`;
   };
   const draw = () => { if (!asked) asked = requestAnimationFrame(paint); }, press = () => o.hand((held.has('d') || held.has('arrowright') ? 1 : 0) - (held.has('a') || held.has('arrowleft') ? 1 : 0), (held.has('s') || held.has('arrowdown') ? 1 : 0) - (held.has('w') || held.has('arrowup') ? 1 : 0), held.has(' '));
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); scale = Math.max(2, Math.min(60, scale * Math.exp(-e.deltaY * 0.0015))); draw(); }, { passive: false }); canvas.addEventListener('dblclick', () => { shift = { x: 0, z: 0 }; scale = 14; draw(); });
+  const fingers = new Wheel(); canvas.addEventListener('wheel', (e) => { e.preventDefault(); slide(fingers, e, prefs.now.nav.device, (dx, dy) => { shift = { x: shift.x - dx / scale, z: shift.z - dy / scale }; }, (k) => { scale = Math.max(2, Math.min(60, scale * k)); }); draw(); }, { passive: false }); canvas.addEventListener('dblclick', () => { shift = { x: 0, z: 0 }; scale = 14; draw(); });
   canvas.addEventListener('pointerdown', (e) => { if (e.button > 1) return; e.preventDefault(); canvas.focus({ preventScroll: true }); const from = { ...shift }, r = canvas.getBoundingClientRect(), at = { x: e.clientX - r.left, z: e.clientY - r.top }, v = view(); let moved = false; drag(e, (dx, dz) => { if (!moved && Math.hypot(dx, dz) < 4) return; moved = true; shift = { x: from.x - dx / scale, z: from.z - dz / scale }; draw(); }, (canceled) => { if (!moved && !canceled && e.button === 0) o.point(v.x + (at.x - v.w / 2) / scale, v.z + (at.z - v.h / 2) / scale); }); });
   canvas.addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (!/^([wasd ]|arrow\w+)$/.test(k) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); e.stopPropagation(); held.add(k); press(); }); canvas.addEventListener('keyup', (e) => { if (held.delete(e.key.toLowerCase())) press(); }); canvas.addEventListener('blur', () => { if (held.size) { held.clear(); press(); } });
   const sizes = new ResizeObserver(draw); sizes.observe(area); return { el, draw, dispose() { sizes.disconnect(); cancelAnimationFrame(asked); } };

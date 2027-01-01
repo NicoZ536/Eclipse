@@ -4,7 +4,7 @@
  * Ohne Angabe laufen beide Teile nebeneinander, etwa eine Minute. Beendet sich mit 1, sobald etwas fehlschlägt.
  */
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import { mkdirSync, readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { spawn } from 'node:child_process'; import { mkdirSync, readFileSync } from 'node:fs'; import { fileURLToPath } from 'node:url'; import { chromium } from './browser.mjs';
 const a = process.argv.slice(2), part = a.find((x) => x === 'leistung' || x === 'netz'), shots = a.includes('--bilder') ? a[a.indexOf('--bilder') + 1] : ''; if (shots) mkdirSync(shots, { recursive: true });
 if (!part) { const codes = await Promise.all(['leistung', 'netz'].map((p) => new Promise((ok) => spawn(process.execPath, [fileURLToPath(import.meta.url), p, ...a], { stdio: 'inherit' }).on('exit', ok)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 

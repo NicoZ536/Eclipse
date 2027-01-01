@@ -2,7 +2,7 @@
 // ALLE=<Ordner> legt stattdessen jede Einstellung einzeln ab, um eine auszusuchen und unten einzutragen.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 import { RUHIG } from './editor-adresse.mjs';
 /** Einstellung, die einen Film am besten zeigt; ohne Eintrag die längste */ const WAHL = { kette: 1, laterne: 2, k_woods: 2, k_valtheris: 3, k_sanctum: 2, k_ashlands: 2, k_citadel: 1, f_open: 3, f_close: 0, f_sands: 0, u_close: 0, m_close: 1, b_woods: 2, b_valtheris: 1, b_ashlands: 5, b_citadel: 7, c_close: 5, h_kater: 4, j_open: 0, n_close: 1, s_joren: 3 };
 const alle = process.env.ALLE, ordner = alle ?? fileURLToPath(new URL('../src/editor/modules/cutscene/simple/bilder', import.meta.url)); mkdirSync(ordner, { recursive: true });

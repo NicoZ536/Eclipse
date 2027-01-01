@@ -4,6 +4,8 @@ import { FILLS, GROUNDS, ROOMS, propCategory, propName } from '../scene/names';
 import type { Desk } from './desk';
 import { type Draft, type Paint, RIM, addRoom, bucket, close, dab, free, line, open, resize, scatter } from './ground';
 import { type Item, type Options, type Piece, button, clear, form, h, icon, iconButton, outline, pick } from './parts';
+import { prefs } from '../../core/prefs';
+import { Wheel, slide } from '../../core/wheel';
 
 /** Grundriss zum Zeichnen: Boden, Hindernisse, Räume, Wege, Bewuchs, Türen, Startplatz. Was nicht zu erreichen ist, leuchtet rot. Jeder Strich ist ein Schritt im Verlauf. */
 type Tool = 'select' | 'ground' | 'fill' | 'clear' | 'room' | 'way' | 'plants' | 'thing' | 'erase' | 'door' | 'start';
@@ -69,7 +71,7 @@ export function plan(desk: Desk, region: () => (OwnRegion & { hand: HandLand }) 
     n = d.rooms.findIndex((r) => Math.abs(Math.hypot(r.x - p.x, r.z - p.z) - r.r) < near); if (n < 0) n = within(d.rooms, p); return n >= 0 ? { kind: 'room', n } : null;
   };
   const paint = (): Paint => (tool === 'ground' ? { ground: set.ground } : tool === 'fill' ? { fill: set.fill } : 'clear');
-  canvas.addEventListener('contextmenu', (e) => e.preventDefault()); canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault()); const fingers = new Wheel(); canvas.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); slide(fingers, e, prefs.now.nav.device, (dx, dy) => { view.x -= dx / view.k; view.y -= dy / view.k; draw(); }, (k) => zoom(k, e.clientX - r.left, e.clientY - r.top)); }, { passive: false });
   canvas.addEventListener('pointerleave', () => { mouse = null; draw(); });
   canvas.addEventListener('pointerdown', (e) => {
     if (!d) return; e.preventDefault(); canvas.focus({ preventScroll: true }); canvas.setPointerCapture(e.pointerId); const from = spot(e); let moved = false, done = false; let step: (p: { x: number; z: number }, m: PointerEvent) => void = () => {}, end: () => void = () => {};
@@ -114,7 +116,7 @@ export function plan(desk: Desk, region: () => (OwnRegion & { hand: HandLand }) 
       else if (c.kind === 'prop' && x) { const p = () => d!.props[c.n] ?? (x as Draft['props'][number]), t2 = thingPick(() => p()[0], (v) => edit('Ding tauschen', () => { p()[0] = v; })); add(form(desk, [{ t: 'el', label: 'Ding', piece: t2 }, { t: 'num', label: 'Drehung', get: () => Math.round((p()[3] * 180) / Math.PI), set: (v) => edit('Ding drehen', () => { p()[3] = Math.round(((v * Math.PI) / 180) * 1000) / 1000; }), min: -360, max: 360, unit: '°' }, { t: 'num', label: 'Größe', get: () => p()[4], set: (v) => edit('Größe', () => { p()[4] = v; }), min: 0.1, max: 5, step: 0.05 }, { t: 'num', label: 'Spielart', get: () => p()[5], set: (v) => edit('Spielart', () => { p()[5] = v; }), min: 0, max: 7 }], 'prop')); }
       else if (x) { const o = () => d!.doors[c.n] ?? (x as LandDoor), t2 = thingPick(() => o().look, (v) => edit('Aussehen der Tür', () => { o().look = v; })); add(form(desk, [{ t: 'text', label: 'Knopf', get: () => o().name, set: (v) => edit('Tür beschriften', () => { o().name = v; }), max: 40, ph: 'Hineingehen' }, { t: 'el', label: 'Aussehen', piece: t2 }, { t: 'yes', label: 'Führt zurück', get: () => o().back, set: (v) => edit('Tür: Rückweg', () => { o().back = v; }) }], 'door')); }
       kids.push(button('Löschen', drop, { icon: 'trash', danger: true }));
-    } else if (tool === 'select') { const w = { w: d.w, h: d.h }, apply = () => { d = resize(d!, w.w, w.h); commit('Kartengröße'); laid = false; refresh(); }; add(form(desk, [{ t: 'num', label: 'Breite', get: () => d!.w, set: (v) => { w.w = v; apply(); }, min: 24, max: 200, unit: 'm' }, { t: 'num', label: 'Tiefe', get: () => d!.h, set: (v) => { w.h = v; apply(); }, min: 24, max: 200, unit: 'm' }], 'size')); kids.push(h('p.ed-dim', `Rechte Maustaste oder leere Fläche ziehen: verschieben. Mausrad: vergrößern. Der Rand von ${RIM} m bleibt fest.`), h('p.ed-dim', `${d.rooms.length} Räume, ${d.props.length} Dinge, ${d.doors.length} Türen`)); }
+    } else if (tool === 'select') { const w = { w: d.w, h: d.h }, apply = () => { d = resize(d!, w.w, w.h); commit('Kartengröße'); laid = false; refresh(); }; add(form(desk, [{ t: 'num', label: 'Breite', get: () => d!.w, set: (v) => { w.w = v; apply(); }, min: 24, max: 200, unit: 'm' }, { t: 'num', label: 'Tiefe', get: () => d!.h, set: (v) => { w.h = v; apply(); }, min: 24, max: 200, unit: 'm' }], 'size')); kids.push(h('p.ed-dim', `Leere Fläche ziehen oder zwei Finger: verschieben. Mausrad oder Kneifen: vergrößern. Der Rand von ${RIM} m bleibt fest.`), h('p.ed-dim', `${d.rooms.length} Räume, ${d.props.length} Dinge, ${d.doors.length} Türen`)); }
     clear(side, ...kids);
   }
   const thingPick = (get: () => string, put: (v: string) => void): Piece => { const c = pick(desk, () => kinds.map((k) => ({ value: k, label: propName(k), group: propCategory(k) })), get, put, 'Ding'); return { el: c.el, refresh: c.refresh }; }; let kinds: string[] = Object.values(PLANTS).flatMap((p) => p.kinds);

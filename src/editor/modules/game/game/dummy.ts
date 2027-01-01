@@ -4,6 +4,7 @@ import type { Look } from '../../../../pack/shape/game';
 import { type Limb, LIMBS, type Pose, type Turn, restPose } from '../../../../pack/shape/motions';
 import type { OwnPack } from '../../../../pack/view/game/pack';
 import { Stage } from '../../../../pack/view/game/stage';
+import { grow } from '../../../core/wheel';
 
 /** Was die Figur dem Fenster „Bewegungen“ meldet */
 export interface DummyEars { limb(l: Limb): void; /** am Glied gezogen; `done` beim Loslassen */ turn(l: Limb, to: Turn, done: boolean): void; key(e: KeyboardEvent): void }
@@ -39,6 +40,6 @@ export class Dummy {
     let held: { l: Limb | null; x: number; y: number; moved: boolean; last: Turn | null } | null = null; const { canvas } = this;
     canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); canvas.focus(); const l = e.button ? null : this.hit(e); if (l) this.ears.limb(l); held = { l, x: e.clientX, y: e.clientY, moved: false, last: null }; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointermove', (e) => { if (!held) return; const dx = e.clientX - held.x, dy = e.clientY - held.y; if (!held.moved && Math.hypot(dx, dy) < 4) return; held.moved = true; if (!held.l) { this.orbit.yaw -= dx * 0.01; this.orbit.pitch = Math.max(-0.2, Math.min(1.4, this.orbit.pitch + dy * 0.008)); held.x = e.clientX; held.y = e.clientY; return; } const t = this.aim(e, held.l); if (t) { held.last = t; this.ears.turn(held.l, t, false); } });
-    const end = () => { const h = held; held = null; if (h?.l && h.last) this.ears.turn(h.l, h.last, true); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.orbit.far = Math.max(1.5, Math.min(60, this.orbit.far * (1 + Math.max(-0.2, Math.min(0.2, e.deltaY * 0.001))))); }, { passive: false }); canvas.addEventListener('keydown', (e) => this.ears.key(e));
+    const end = () => { const h = held; held = null; if (h?.l && h.last) this.ears.turn(h.l, h.last, true); }; canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.orbit.far = Math.max(1.5, Math.min(60, this.orbit.far / grow(e, 0.001))); }, { passive: false }); canvas.addEventListener('keydown', (e) => this.ears.key(e));
   }
 }

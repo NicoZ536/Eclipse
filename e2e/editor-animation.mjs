@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 /* Ohne Angabe laufen alle Teile, jeder in einem eigenen Browser: Fenstergröße, offener Film und Projekt eines Teils stören so den nächsten nicht. */
 const TEILE = ['animation', 'spiel', 'schmal', 'film', 'dreh', 'teile', 'runde', 'einsatz'];
 if (process.argv.length < 3) { const rot = TEILE.filter((n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status !== 0); console.log(rot.length ? `\nMit Pannen: ${rot.join(', ')}` : '\nAlle Teile in Ordnung.'); process.exit(rot.length ? 1 : 0); }

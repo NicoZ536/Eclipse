@@ -1,7 +1,7 @@
 // Grundstruktur, Einstieg und zwanzig Aufgaben mit echter Maus und Tastatur: node e2e/editor-bedienung.mjs [Ordner für Bilder] [Teil …]
 // Teile: einstieg, fenster, anordnung, tasten, suche, verlauf, staende, bild, lesbar, groessen, aufgaben1, aufgaben2, aufgaben3. Höchstens zwei laufen zugleich (GLEICH=).
 import { MIT_START, RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { mkdirSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { chromium } from './browser.mjs';
 const [ordner = `${tmpdir()}/eclipse-editor-bedienung`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, good = 0; const zaehler = [];
 

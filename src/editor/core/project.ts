@@ -67,6 +67,8 @@ export class Project {
     if (raw?.format !== 1 || typeof raw.sections !== 'object' || !raw.sections) return { body: raw, lost: [] }; const { sections, damaged } = this.sift(raw.sections);
     return { body: damaged.length ? { ...raw, sections, damaged: [...(Array.isArray(raw.damaged) ? raw.damaged : []), ...damaged] } : raw, lost: damaged };
   }
+  /** Setzt ungespeicherte Arbeit an einem Projekt fort; sie bleibt ungespeichert. */
+  resume(id: string, name: string, raw: ProjectBody, savedAt = 0): void { const { body, lost } = this.rescue(raw); this.use(body); this.id = id; this.name = name; this.savedAt = savedAt; this.dirty = true; this.bus.emit('state', undefined); if (lost.length) this.bus.emit('damaged', lost); }
   /** `still` fragt nach dem Lesen, ob es noch passt: Wer inzwischen angefangen hat zu arbeiten, verlöre es sonst. Ergebnis: geöffnet? */
   async open(id: string, still?: () => boolean): Promise<boolean> { const d = await this.docs.read<ProjectBody>(id); if (still && !still()) return false; if (!d) throw new Error('Dieses Projekt gibt es nicht mehr.'); const { body, lost } = this.rescue(d.body); this.use(body); this.id = id; this.name = d.head.name; this.savedAt = d.head.savedAt; this.dirty = false; this.bus.emit('state', undefined); if (lost.length) this.bus.emit('damaged', lost); return true; }
   async save(o: { local?: boolean; force?: boolean } = {}): Promise<DocHead> { const at = JSON.stringify(this.body), h = await this.docs.save(this.id, 'project', this.name, this.toJSON(), o); this.savedAt = h.savedAt; if (!o.local && JSON.stringify(this.body) === at) this.dirty = false; this.bus.emit('state', undefined); return h; }
