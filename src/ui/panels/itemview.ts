@@ -47,7 +47,7 @@ export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButton
 export function itemHead(it: ItemInstance): HTMLElement {
   const d = describeItem(it);
   return h('div.item-head', { style: rarityStyle(it) }, h('span.cell.big.it', { class: 'q-' + it.rarity }, ware(it), rarityMark(it.rarity), it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null),
-    h('div.item-name', h('h3', fold(itemTitle(it))), h('p', h('span.rar', d.rarityName), ` · ${itemKind(it)}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
+    h('div.item-name', h('h3', fold(itemTitle(it))), h('p', h('span.rar', d.rarityName), ` · ${fold(itemKind(it))}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
 }
 
 const lineValue = (l: ItemLine) => l.text.slice(0, l.text.length - affixDef(l.stat).label.length).trim();
@@ -58,7 +58,7 @@ const affixLine = (l: ItemLine, brief?: boolean) => h('li', { class: l.idle ? 'i
 /** Siegel einer Prägung: Zeichen ihrer Art, darunter die Stufe */
 const seal = (t: TraitLine) => h('i.seal', { title: `${groupOf(t.id)?.label ?? 'Prägung'}, Stufe ${t.tier}` }, icon(groupOf(t.id)?.icon ?? 'star'), h('b', t.tier));
 /** Prägungen: eigener Abschnitt vor den Zahlen, jede mit Siegel und in der Farbe der Seltenheit. */
-const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', seal(t), h('div', h('b', t.name, h('em', groupOf(t.id)?.label ?? '')), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
+const traitList = (list: TraitLine[], brief?: boolean) => h('div.item-traits', h('h4', list.length > 1 ? 'Prägungen' : 'Prägung'), h('ul', list.map((t) => h('li', seal(t), h('div', h('b', t.name, ' ', h('em', groupOf(t.id)?.label ?? '')), h('span', nbsp(t.text)), brief ? null : h('small', nbsp(`Möglich: ${t.range}. Von mehreren Stücken höchstens ${t.cap}.`)))))));
 /** Werte, legendäre Wirkung, Prägungen und Set. Mit `compare` folgt der Vergleich zum Getragenen. */
 export function itemBody(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLElement {
   const c = ui.app.character, d = describeItem(it, c), s = d.set;

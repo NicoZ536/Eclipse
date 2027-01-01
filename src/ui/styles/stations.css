@@ -9,7 +9,7 @@
 .st-plate{display:block;pointer-events:none;-webkit-user-select:none;user-select:none}.st-picture>.st-plate{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
 .st-portrait{pointer-events:none;-webkit-user-select:none;user-select:none}.st-who{position:absolute;left:50%;bottom:0;height:min(92%,26rem);width:auto;max-width:none;transform:translateX(-50%)}
 .st-face{position:relative;display:block;width:100%;height:100%;overflow:hidden}.st-face .st-portrait{position:absolute;left:50%;top:50%;height:235%;width:auto;max-width:none;transform:translate(var(--x),var(--y))}
-.st-say h3{font-size:1.35rem}.st-say h3 small{margin-left:.55em;font:400 max(12px,.92rem)/1 var(--text);color:var(--mist)}.st-say p{margin-top:.2rem;font-weight:500;line-height:1.3;text-wrap:balance}
+.st-say h3{font-size:1.35rem}.st-say h3{word-spacing:.3em}.st-say h3 small{word-spacing:0;font:400 max(12px,.92rem)/1 var(--text);color:var(--mist)}.st-say p{margin-top:.2rem;font-weight:500;line-height:1.3;text-wrap:balance}
 /* Blatt */
 .st-head{display:flex;gap:.5rem;align-items:flex-start;flex:none}.st-head>:first-child{flex:1;min-width:0}.st-head .cell.big{width:5rem;height:5rem}.st-close{display:none!important;margin:-.3rem -.4rem 0 0}
 .st-read{flex:1;min-height:0;display:flex;flex-direction:column;gap:.75rem;padding-right:.3rem}.st-read>*{flex:none}

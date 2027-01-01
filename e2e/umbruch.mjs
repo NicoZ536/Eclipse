@@ -1,7 +1,7 @@
 /**
  * Sucht Wörter, die mitten im Wort umbrechen oder aus ihrem Kasten ragen: in allen Menüansichten (panels.mjs) oder Szenen (shots.mjs).
  * Erlaubt ist ein Umbruch nur am weichen Trennstrich aus src/ui/core/fold.ts, an Bindestrich, Schrägstrich und Leerzeichen.
- *   node e2e/umbruch.mjs <bildordner> ['auswahl'] [leiste,quer,flach]            jede Größe in Schrift 1 und 1,3, in je drei Teilen nebeneinander
+ *   node e2e/umbruch.mjs <bildordner> ['auswahl'] [leiste,quer,flach]            jede Größe in Schrift 1 und 1,3, alles in je drei Teilen nebeneinander
  *   SZENEN=1 node e2e/umbruch.mjs <bildordner> 'hud,dTalk,dBoon' ip,leiste      Kampfanzeige, Gespräche, Segenswahl, Abrechnung …
  * Dazu setzt jeder Lauf über die Menüs in jede Art schmaler Kacheln nacheinander alle Namen, die dort stehen können ([Probe]).
  * KERN=webkit wie überall (Einrichtung: Kopf von webkit.mjs), einmal mit und einmal ohne apt-Paket `hyphen-de`: Das Ergebnis muss gleich sein. ZUGLEICH=2 Läufe auf einmal (sonst 4).
@@ -50,7 +50,7 @@ export async function everyName(find, skip = []) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const scenes = !!process.env.SZENEN, [dir, want = 'alle', sizes = scenes ? 'ip,leiste' : 'leiste,quer,flach'] = process.argv.slice(2); if (!dir) { console.error('Aufruf: node e2e/umbruch.mjs <bildordner> [auswahl] [größen]'); process.exit(2); }
-  const jobs = sizes.split(',').flatMap((size) => ['1', '1.3'].flatMap((big) => [1, 2, 3].map((n) => ({ size, big, part: `${n}/3` })))), found = new Map(), broken = []; let views = 0, tried = 0;
+  const jobs = sizes.split(',').flatMap((size) => ['1', '1.3'].flatMap((big) => (want === 'alle' || scenes ? [1, 2, 3] : [1]).map((n, _, all) => ({ size, big, part: `${n}/${all.length}` })))), found = new Map(), broken = []; let views = 0, tried = 0;
   const run = ({ size, big, part }) => new Promise((done) => {
     const own = `${dir}/${size}-${big}`, tool = scenes ? 'src/ui/dev/shots.mjs' : 'src/ui/dev/panels.mjs'; mkdirSync(own, { recursive: true });
     const p = spawn(process.execPath, [tool, own, want, size], { env: { ...process.env, UMBRUCH: '1', TEIL: part, GROSS: big, ...(big !== '1' ? { SCALE: big } : {}) }, stdio: ['ignore', 'pipe', 'inherit'] }); let text = '';
