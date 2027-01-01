@@ -21,7 +21,7 @@ export class Warmup {
     let hero: RiggedFigure | null = null; for (const f of figs) if (f instanceof RiggedFigure && !f.model.ghost) { hero = f; break; } if (!hero) return () => {};
     if (this.q !== q) { const old = this.keep; this.keep = [false, true].map((ghost) => new RiggedFigure({ ...hero.model, ghost }, q)); for (const f of old) f.dispose(); this.q = q; }
     const a = { ...IDLE_ACTOR, hp: 1, shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] } as unknown as Actor, { keep } = this;
-    for (const f of keep) { f.root.position.copy(hero.root.position); f.update(a, 0.05, null); f.root.visible = false; scene.add(f.root); } return () => { for (const f of keep) scene.remove(f.root); };
+    for (const f of keep) { f.root.position.copy(hero.root.position); f.update(a, 0.05, null); f.root.visible = false; f.hangProbe(); scene.add(f.root); } return () => { for (const f of keep) scene.remove(f.root); };
   }
   dispose() { for (const f of this.keep) f.dispose(); this.keep = []; this.q = null; }
 }
@@ -54,11 +54,11 @@ export class Uploads {
     if (this.big) { if (this.piece(this.big, FRAME_BYTES)) { this.carrier?.removeFromParent(); return true; } this.list.unshift(this.big.g); this.big = null; }
     const g = this.list.shift(); if (!g) { this.carrier?.removeFromParent(); return false; } const c = (this.carrier ??= makeCarrier()); c.geometry = g; this.scene.add(c); return true; }
 }
-/** Mit Normalen wie fast jedes Netz, das er trägt: Three.js führt ohne sie ein eigenes Programm, und das wäre umsonst übersetzt */
-const BLANK = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)).setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3));
+const BLANK = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
 function makeCarrier(): THREE.SkinnedMesh {
   const mesh = new THREE.SkinnedMesh(undefined, new THREE.ShaderMaterial({ colorWrite: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' })), skel = new THREE.Skeleton([], []), wide = 256 * 3; // eine Zeile wie bei den Figuren (bonePalette.ts)
   const t = new THREE.DataTexture((skel.boneMatrices = new Float32Array(wide * 4)), wide, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; skel.boneTexture = t; skel.update = () => {}; // lauter Nullen, reicht für jede Knochenzahl
   mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skel, new THREE.Matrix4()); mesh.scale.setScalar(0); mesh.boundingSphere = new THREE.Sphere(); /* sonst rechnet Three.js sie mit Knochen, die es hier nicht gibt */ mesh.frustumCulled = false; mesh.castShadow = false;
-  mesh.onBeforeRender = () => mesh.geometry.setDrawRange(0, 3); mesh.onAfterRender = () => mesh.geometry.setDrawRange(0, Infinity); return mesh;
+  /* Gezeichnet wird das Netz, das er trägt. Sein Programm sucht Three.js aber nach dem aus, was dabei am Träger hängt: immer dasselbe leere, sonst entschieden die Normalen des ersten Netzes, welches von zwei Programmen entsteht */
+  let held: THREE.BufferGeometry = BLANK; mesh.onBeforeRender = () => { held = mesh.geometry; held.setDrawRange(0, 3); mesh.geometry = BLANK; }; mesh.onAfterRender = () => { held.setDrawRange(0, Infinity); mesh.geometry = held; }; return mesh;
 }
