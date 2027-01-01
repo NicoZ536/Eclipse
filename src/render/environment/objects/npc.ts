@@ -7,12 +7,17 @@ import type { Steps } from '../../figures/core/tables';
 
 type NpcFigure = { root: THREE.Object3D; update(a: Actor, dt: number, s: GameSession): void; dispose?(): void; soften?(lamp: number, hatch: number): void; bone?(name: string, out: THREE.Vector3): THREE.Vector3 | null; /** feinstes Netz vorbereiten, siehe figures/nearby.ts */ prepare?(now?: boolean): boolean; face?(dir: number | null): void };
 /** Woher die Gestalten kommen. Der Helfer für Requisiten stellt keine Bewohner auf und braucht darum weder Modelle noch Bewegungen; das Bild trägt sie hier ein (environment/index.ts). */
-export interface NpcSource { has(id: string): boolean; make(npcId: string, q: QualitySettings, detail?: number): NpcFigure; /** baut ihr Modell in Schritten; danach kostet `make` fast nichts */ prepare?(npcId: string, q: QualitySettings, detail?: number): Steps }
+export interface NpcSource { has(id: string): boolean; make(npcId: string, q: QualitySettings, detail?: number): NpcFigure; /** baut ihr Modell in Schritten; danach kostet `make` fast nichts */ prepare?(npcId: string, q: QualitySettings, detail?: number): Steps; /** Liegt ihr Modell bereit? Sonst baute `make` es am Stück. */ ready?(npcId: string, q: QualitySettings): boolean }
 let source: NpcSource | null = null; export const useNpcs = (s: NpcSource) => { source = s; };
 /** Figur eines Ansässigen, sofern das Figurenpaket ein Modell dafür kennt; sonst null → Baukastengestalt. */
 export function npcFigure(npcId: string, q: QualitySettings, /** Feinheit des Netzes statt der üblichen für Bewohner */ detail?: number): NpcFigure | null {
   npcId = figureOf(npcId); if (!source || !(source.has(npcId) || source.has(`npc_${npcId}`))) return null; try { return source.make(npcId, q, detail); } catch (e) { console.info('NPC-Figur nicht verfügbar:', npcId, e); return null; }
 }
+/** Leute ohne eigenen Namen */ const NAMELESS: Partial<Record<string, string>> = { npc: 'villager', merchant: 'merchant', lost_soul: 'lost_soul' };
+/** Wen ein benutzbares Ding zeigt; null = niemanden, für den es ein Modell gibt */
+export function whoIs(i: { kind: string; data?: Record<string, unknown> }): string | null { const id = NAMELESS[i.kind]; if (id === undefined) return null; const who = figureOf(String(i.data?.npc ?? id)); return source?.has(`npc_${who}`) ? who : null; }
+/** Stünde er sofort da, oder müsste sein Modell erst entstehen? */
+export const npcReady = (i: { kind: string; data?: Record<string, unknown> }, q: QualitySettings): boolean => { const who = whoIs(i); return !who || !source?.ready || source.ready(who, q); };
 /** Ihr Modell in Schritten bauen, samt allem, was eine neue Figur daran misst */
 export function* npcSteps(npcId: string, q: QualitySettings, detail?: number): Steps { npcId = figureOf(npcId); if (source?.prepare && source.has(`npc_${npcId}`)) yield* source.prepare(npcId, q, detail); }
 /** Ruhender Akteur, der einer Figur genügt */

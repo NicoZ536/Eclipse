@@ -13,6 +13,7 @@
  * Zufall und Uhr sind fest: Jede Quelldatei zieht ihre eigene Zahlenfolge, ein Aufruf mehr in einer Datei verschiebt also nichts in den anderen. Zwei Läufe desselben Standes sind bildgleich.
  * Gezählt wird über 15 bewegte Bilder (im Lauf 90), deren Zeichnen ausfällt (so schnell wie möglich, die Zahlen bleiben gleich), danach entsteht das eine Bild zum Vergleichen. Zeiten misst es nicht.
  * KERN=webkit nimmt dieselben Szenen im Kern von Safari auf, SCHATTIERER=1 meldet dabei jeden Hinweis des Übersetzers und jeden Fehler der Grafikkarte. `gegen` zwischen zwei Kernen zeigt Rundung an Kanten; echte Unterschiede sind Flächen.
+ * `listeWartet` muss 0 bleiben: So oft je Bild müsste Safari warten, weil eine Dreiecksliste nur zum Teil ersetzt wurde (Erklärung in bildlast/zaehler.js). `wartet` zählt Teilstücke ohne 4-Byte-Raster.
  * Laden und Speichern sind gerechnet, wie ein kachelnder Grafikchip arbeitet: Was zu Beginn eines Durchgangs nicht gelöscht ist, wird geladen, was danach nicht verworfen ist, gespeichert.
  */
 import { chromium } from './browser.mjs';

@@ -46,10 +46,11 @@ function stage(scene) {
 export const processes = (re) => readdirSync('/proc').filter((p) => /^\d+$/.test(p)).filter((p) => { try { return re.test(readFileSync(`/proc/${p}/cmdline`, 'utf8').replaceAll('\0', ' ')); } catch { return false; } }).map(Number), PAGE = { webkit: /WebKitWebProcess/, chromium: /--type=renderer/ };
 let chrome = null; export const closeStage = () => chrome?.close();
 const SIZES = { quer: [852, 393, true], pc: [1280, 720, false] };
-async function page(url, k, { core, profile, device = 'quer', scale = 1, /** Chromium im Takt von 60 Bildern statt so schnell es geht */ steady = false }) {
+export const FINISHED = finished;
+async function page(url, k, { core, profile, device = 'quer', scale = 1, /** Chromium im Takt von 60 Bildern statt so schnell es geht */ steady = false, /** Chromium meldet den Speicher auf das Byte genau */ exact = false }) {
   const known = new Set(processes(PAGE[core])), [width, height, touch] = SIZES[device]; let b;
   if (core === 'webkit') { const env = profile ? { JSC_exposeProfilersOnGlobalObject: '1', JSC_samplingProfilerPath: resolve(profile), JSC_sampleInterval: '500', TMPDIR: resolve(profile) } : {}; Object.assign(process.env, env); b = await webkit({ port: 4480 + Math.floor(Math.random() * 90) * 6 + k, width, height, scale }); await b.go(url); b.picture = async () => Buffer.from(await b.call('GET', '/screenshot'), 'base64'); }
-  else { chrome ??= await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(steady ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] }); const c = await chrome.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale }), p = await c.newPage(); p.setDefaultTimeout(300000); await p.goto(url); b = { run: (code, ...a) => p.evaluate(([code, a]) => new Function('args', `return (async (...args) => { ${code} })(...args)`)(a), [code, a]), end: () => c.close(), picture: () => p.screenshot(), wait: (ms) => new Promise((r) => setTimeout(r, ms)) }; }
+  else { chrome ??= await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(steady ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync']), ...(exact ? ['--enable-precise-memory-info'] : [])] }); const c = await chrome.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, deviceScaleFactor: scale }), p = await c.newPage(); p.setDefaultTimeout(300000); await p.goto(url); b = { page: p, run: (code, ...a) => p.evaluate(([code, a]) => new Function('args', `return (async (...args) => { ${code} })(...args)`)(a), [code, a]), end: () => c.close(), picture: () => p.screenshot(), wait: (ms) => new Promise((r) => setTimeout(r, ms)) }; }
   b.pid = processes(PAGE[core]).filter((p) => !known.has(p)); return b;
 }
 const until = async (b, code, what, sec = 120) => { for (let i = 0; i < sec * 10; i++) { if (await b.run(`return !!(${code})`)) return; await b.wait(100); } throw new Error(`Wartet vergeblich: ${what} ${JSON.stringify(await b.run('return __err'))}`); };
@@ -85,7 +86,7 @@ function spentBy(pids) {
   return o;
 }
 /** Nur bis zum Titel, `sec` Sekunden gewartet: Den Rest spielt der Aufrufer (bosskampf.mjs) */
-export async function openTitle(root, sec, o) { const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; b.until = (code, what, max) => until(b, code, what, max); await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(sec * 1000); return b; }
+export async function openTitle(root, sec, o) { const server = await serve(root, o.extra), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, o.k ?? 0, o); b.server = server; b.until = (code, what, max) => until(b, code, what, max); await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(sec * 1000); return b; }
 /** Titel öffnen, aufbrechen, `sec` Sekunden nach dem Aufgehen messen; `scene` = hub, wald oder lauf */
 export async function arrive(root, scene, sec, o) {
   const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(o.title ?? 1500);
