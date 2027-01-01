@@ -255,7 +255,7 @@ describe('HUD: Werte', () => {
   it('letzter Strahl erst bei voller Ladung', () => { expect(litRays(0, 40)).toBe(0); expect(litRays(99.9, 40)).toBe(39); expect(litRays(100, 40)).toBe(40); });
   it('Abklingzeit: Anteil bezieht sich auf die gemessene Dauer', () => {
     const c = new CooldownTrack(); expect(c.step(8)).toBe(1); expect(c.step(4)).toBeCloseTo(0.5); expect(c.step(0)).toBe(0); expect(c.step(3)).toBe(1);
-    expect(cooldownText(3.2)).toBe('4'); expect(cooldownText(0.43)).toBe('0,4'); expect(cooldownText(0)).toBe('');
+    expect(cooldownText(3.2)).toBe('4'); expect(cooldownText(0.43)).toBe('0,4'); expect(cooldownText(0.02), 'noch nicht bereit').toBe('0,1'); expect(cooldownText(0)).toBe('');
   });
   it('Schadensspur hält kurz und schließt dann auf', () => {
     const t = new DamageTrail(); t.step(1, 0.1); expect(t.step(0.5, 0.1)).toBe(1); for (let i = 0; i < 60; i++) t.step(0.5, 0.05); expect(t.value).toBeCloseTo(0.5); expect(t.step(0.9, 0.1)).toBe(0.9);

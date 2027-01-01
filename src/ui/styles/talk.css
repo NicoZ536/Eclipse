@@ -188,3 +188,5 @@
 
 /* Auf dem Telefon füllen beide Fenster den Schirm */
 .phone .window.folio,.phone .window.rest{width:100%;height:100%}
+/* Kleines Fenster am Rechner: Die rechte Spalte gibt Breite ab, damit „Zum Titel“ und „Weiter“ nebeneinander passen */
+@media (max-width:960px){#ui.land:not(.phone) .rest .window-body{grid-template-columns:minmax(0,1fr) minmax(0,15rem)}#ui.land:not(.phone) .rest-go{width:38%}}

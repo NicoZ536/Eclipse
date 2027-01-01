@@ -21,7 +21,7 @@ export const addScene = (quest: string, d: Moment) => Scenes.add(quest, d);
 const Scenes = new Registry<Moment>('Höhepunkt');
 function updateScene(w: World, d: Moment, dt: number) {
   const m: { /** -1 = wartet */ t: number; look: number } = (w.mem.scene ??= { t: -1, look: 0 });
-  if (m.t < 0) { if ((m.look -= dt) > 0) return; m.look = 0.2; if (!d.when(w)) return; m.t = 0; d.run(w); return; }
+  if (m.t < 0) { if ((m.look -= dt) > 0) return; m.look = 0.2; if (!w.players.some((p) => w.isAlive(p)) /* Liegt der Held gerade am Boden, wartet die Szene, bis ihm jemand aufhilft: Viele brauchen jemanden, um den herum sie spielen */ || !d.when(w)) return; m.t = 0; d.run(w); return; }
   if (d.tick && m.t < (d.for ?? 0)) { m.t += dt; d.tick(w, m.t, dt); }
 }
 /** Läuft jeden Takt, in jedem Lauf und auch nach dem Sieg: Schlussszene und Rastplatz im Land im Morgen. Lädt mit den Höhepunkten, damit der Titel klein bleibt. */

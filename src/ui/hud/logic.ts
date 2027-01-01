@@ -5,6 +5,7 @@ import type { SocialStatus } from '../../contracts/social';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
 import type { Actor, Interactable, LevelMap, MapRoom, RunState, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
+import { BAG_LIMIT } from '../../meta/inventory';
 import { REVIVE_RANGE } from '../../sim/combat/downed';
 import { names, roughly, type Member } from '../core/party';
 
@@ -54,7 +55,7 @@ export const TILT = 0.82;
 // ---------------------------------------------------------------- Werte
 /** Anzahl leuchtender Strahlen; der letzte erscheint erst bei voller Ladung. */
 export const litRays = (ult: number, rays: number) => (ult >= 100 ? rays : Math.min(rays - 1, Math.floor((clamp(ult, 0, 100) / 100) * rays)));
-export const cooldownText = (sec: number) => (sec <= 0 ? '' : sec < 1 ? sec.toFixed(1).replace('.', ',') : String(Math.ceil(sec)));
+export const cooldownText = (sec: number) => (sec <= 0 ? '' : sec < 1 ? Math.max(0.1, sec).toFixed(1) /* nie „0,0“ */.replace('.', ',') : String(Math.ceil(sec)));
 
 /** Merkt sich die Gesamtdauer laufender Abklingzeiten, damit der Zeiger auch bei verkürzten Zeiten stimmt. */
 export class CooldownTrack {
@@ -127,6 +128,8 @@ export interface FeedEntry { key: string; amount: number; t: number }
 /** Gleiche Funde kurz hintereinander zählen auf einer Zeile weiter. */
 /** Welche Zeile weicht, wenn der Platz ausgeht: Vorräte vor Funden, Funde vor besseren Funden, je Rang die älteste. Die neueste bleibt. */
 export const feedDrop = (rows: readonly { rank: number }[]): number => { let at = 0; for (let i = 1; i < rows.length - 1; i++) if (rows[i]!.rank < rows[at]!.rank) at = i; return at; };
+/** Übervolles Gepäck: einmal je Lauf sagen, sobald etwas zerlegt würde. Auch wenn mehrere Funde auf einmal über die Grenze führen. */
+export class BagWatch { private told = ''; due(run: string, items: number) { if (items <= BAG_LIMIT || this.told === run) return false; this.told = run; return true; } }
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung
@@ -180,6 +183,7 @@ export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> 
 }
 
 // ---------------------------------------------------------------- Boss
+/** So lange blendet die Tafel des Bossauftritts aus (s, `.intro` in hud.css). Sie ist fort, bevor Bossleiste und Titel an ihren Platz kommen: Sonst stünde beides kurz übereinander. */ export const INTRO_FADE = 0.24;
 /** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */
 /** Der Mühlboden zählt nicht: Sein Fortschritt ist die Drehzahl. */
 export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && z.look !== 'mill_floor' && z.look !== 'gabion' && !z.tags.includes('light') && !z.tags.includes('mark');

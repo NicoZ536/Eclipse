@@ -1,4 +1,6 @@
 import { toastMs } from './core/format';
+import { onlyUnderway } from './core/party';
+import { remOf } from './core/rem';
 import { findSpot, isFree, readScene, type Shape } from './core/spot';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
@@ -272,7 +274,7 @@ class UiShell implements Ui {
   private unsay(text: string) { this.says.clear((n) => n.text === text); for (const e of this.toastBox.querySelectorAll<HTMLElement>('.toast')) if (e.dataset.t === text) e.remove(); this.tally(); }
   private epics: string[] = [];
   /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
-  private endRun() { this.says.clear((n) => !!n.world); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
+  private endRun() { this.says.clear((n) => !!n.world || (!!n.text && onlyUnderway(n.text))); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
   private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
   /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */
@@ -309,8 +311,8 @@ class UiShell implements Ui {
     const w = this.root.clientWidth || innerWidth, ht = this.root.clientHeight || viewH(), size = `${w}x${ht}`, short = Math.min(w, ht), phone = short < 500, portrait = ht > w, was = `${this.phone}${this.portrait}`;
     if (size !== this.size) { this.size = size; hideTip(); this.reveal(); if (scrollX || scrollY) scrollTo(0, 0); } // Kurzinfos hingen an der alten Stelle; nach dem Drehen lässt iOS die Seite mitunter verschoben stehen
     const base = phone ? Math.max(13.5, Math.min(16, short / 27.5)) : Math.max(13.5, Math.min(20, Math.min(w / (portrait ? 52 : 85), ht / (portrait ? 70 : 48))));
-    this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, base * (this.app.settings.uiScale ?? 1)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
-    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem], /* Safari mit Adressleiste, siehe flat.css */ ['shallow', phone && !portrait && ht <= 312], /* dazu große Schrift */ ['dense', phone && !portrait && ht <= 312 && ht < 18 * rem]] as const) this.root.classList.toggle(c, on);
+    this.phone = phone; this.portrait = portrait; const rem = Math.max(MIN_REM, remOf(base, this.app.settings.uiScale ?? 1, w, ht, phone)); document.documentElement.style.fontSize = `${rem.toFixed(2)}px`;
+    for (const [c, on] of [['phone', phone], ['port', portrait], ['land', !portrait], /* sehr große Schrift auf schmalem Telefon, siehe tight.css */ ['tight', phone && !portrait && w < 40 * rem], /* Safari mit Adressleiste, siehe flat.css */ ['shallow', phone && !portrait && ht <= 312], /* dazu große Schrift */ ['dense', phone && !portrait && ht <= 312 && ht < 18 * rem], /* große Schrift in voller Höhe, am Rechner ein flaches Fenster: Das Schild der Pause verdeckte sonst die eigene Figur */ ['crowded', !portrait && ht > 312 && (phone ? ht < 23 * rem : ht <= 560)]] as const) this.root.classList.toggle(c, on);
     const held = markFocus(this.root); if (this.turn.show(mustTurn({ phone, portrait }), this.root) && this.guard) { if (this.turn.on) this.below.turn = held; this.syncInput(); if (!this.turn.on) { if (this.input.device !== 'touch') restoreFocus(this.root, this.below.turn); this.below.turn = null; } }
     this.ground(); if (was !== `${phone}${portrait}`) this.refresh();
   }

@@ -58,8 +58,11 @@ export function updateDowned(w: World, dt: number) {
     a.revive = Math.max(0, a.revive - dt * 0.5); a.bleedout -= dt;
     if (a.kind === 'player') { if (a.bleedout <= 0) bleedOut(w, a); } else if (a.bleedout < FIGHT.bleedout - COMPANION_RISE) reviveActor(w, a, 0, 0.5);
   }
-  const players = w.players;
-  if (!players.length || w.map.scene === 'prolog') return; // die erste Mission kennt keine Niederlage, siehe world/prolog
+}
+/** Steht niemand mehr? Erst nach der Regie gefragt: Fällt der letzte Held im selben Schritt wie der Boss, richtet der Sieg ihn noch auf. */
+export function updateDefeat(w: World, dt: number) {
+  const players = w.players, heroes = w.heroes;
+  if (w.state.run.phase !== 'active' || !players.length || w.map.scene === 'prolog') return; // die erste Mission kennt keine Niederlage, siehe world/prolog
   if (allWell(players)) { w.mem.forsaken = 0; return; }
   const helper = heroes.some((h) => h.kind === 'companion' && w.isAlive(h));
   if (players.every((p) => p.dead) || (players.every((p) => p.dead || p.downed) && !helper)) return w.endRun(false);

@@ -73,3 +73,5 @@ export function nearestFallen(party: readonly Member[], x: number, z: number, re
 }
 /** „Nyx“, „Nyx und Elowen“, „Nyx, Elowen und Morwen“ */
 export const names = (list: readonly string[]) => (list.length < 2 ? list[0] ?? '' : `${list.slice(0, -1).join(', ')} und ${list[list.length - 1]}`);
+/** Meldungen, die nur unterwegs etwas sagen (`crewText`: gebildet, dazugekommen). Haben sie bis zum Ende der Mission auf einen Platz gewartet, entfallen sie auf der Abrechnung. */
+export const onlyUnderway = (text: string): boolean => /^Du spielst jetzt mit |dazugekommen\.$/.test(text);

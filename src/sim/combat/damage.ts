@@ -68,6 +68,7 @@ function sureStrike(w: World, src: Actor): number {
 /** Zentrale Schadensberechnung. Gibt den tatsächlich verursachten Schaden zurück. */
 export function dealDamage(w: World, src: Actor | null, t: Actor, s: DamageSpec): number {
   if (t.dead || t.downed || t.hp <= 0) return 0;
+  if (w.state.run.phase === 'victory' && t.team === 'heroes') return 0; // wer schon auf dem Heimweg ist, fällt nicht mehr
   if (w.has(t, 'invulnerable')) { if (!s.dot) w.emit({ type: 'miss', dstId: t.id, reason: 'invulnerable' }); return 0; }
   if (rolls(w, t) && t.action!.phase === 'active' && !s.dot && !s.linked) { evade(w, src, t, !!s.ground); return 0; }
   const ox = s.x ?? src?.x ?? t.x, oz = s.z ?? src?.z ?? t.z;

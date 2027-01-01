@@ -11,7 +11,7 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
+import { INTRO_FADE, finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
 import { WAIT, type Notice, type Rank } from './herald';
 import { measureSpace, Space, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
@@ -86,7 +86,7 @@ export class BossIntro implements HudPart {
   get playing() { return this.t > 0; }
   event(e: SimEvent) { const mid = e.type === 'midboss' && e.what === 'intro'; if (e.type !== 'bossIntro' && !mid) return; const d = Enemies.find((e.type === 'bossIntro' ? e.bossId : (e as { midboss: string }).midboss) as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, (d?.boss ?? d?.midboss)?.title ?? ''); this.t = mid ? 2.6 : 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
   frame(f: HudFrame) {
-    if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setFlag(this.el, 'on', false); return; }
+    if (this.t <= 0) return; if ((this.t -= f.dt) <= INTRO_FADE) { setFlag(this.el, 'on', false); return; }
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
     // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
     const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
