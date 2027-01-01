@@ -31,7 +31,7 @@ describe('Tastenkürzel', () => {
     press(keys, 'z', { ctrlKey: true, target: field(false) }); expect(undo.run).not.toHaveBeenCalled(); press(keys, 'z', { ctrlKey: true, target: field(true) }); expect(undo.run).toHaveBeenCalledTimes(1); press(keys, 'c', { ctrlKey: true, target: field(true) }); expect(copy.run).not.toHaveBeenCalled();
   });
   it('in einem unberührten Zahlenfeld und in einer Auswahl gehört Strg+Z der letzten Änderung, mit angefangener Eingabe dem Feld', () => {
-    const c = new Commands(), undo = cmd('a.undo', { key: 'Ctrl+Z' }), keys = new Keys(c, () => {}); c.add(undo); const field = (hit: boolean) => ({ closest: () => ({}), matches: (q: string) => hit && q === 'select, input.num:not([data-dirty])' }) as unknown as EventTarget;
+    const c = new Commands(), undo = cmd('a.undo', { key: 'Ctrl+Z' }), keys = new Keys(c, () => {}); c.add(undo); const field = (hit: boolean) => ({ closest: (q: string) => (q.startsWith('input') ? {} : null), matches: (q: string) => hit && q === 'select, input.num:not([data-dirty])' }) as unknown as EventTarget;
     press(keys, 'z', { ctrlKey: true, target: field(false) }); expect(undo.run).not.toHaveBeenCalled(); press(keys, 'z', { ctrlKey: true, target: field(true) }); expect(undo.run).toHaveBeenCalledTimes(1);
   });
   it('stehen überall so da wie auf einer deutschen Tastatur', () => { expect(['Ctrl+Shift+Z', 'Alt+Enter', 'Delete', 'Shift+ArrowUp', 'End', 'Escape'].map(chordText)).toEqual(['Strg+Umschalt+Z', 'Alt+Eingabe', 'Entf', 'Umschalt+↑', 'Ende', 'Esc']); expect(chordText('Strg+Z')).toBe('Strg+Z'); });
