@@ -30,7 +30,7 @@
 - **Länge und Treffer gibt das Spiel vor.** Bei Angriffen verteilt „Bis zur nächsten“ die Zeit um; nur Clips in Sekunden werden länger.
 - **Haar, Stoff, Lidschlag** rechnet weiter das Spiel, solange niemand sie anfasst. Ein Regler im Gesicht setzt Schlüssel; die übrigen Haltungen behalten ihre berechnete Miene.
 - **Schwebende und lange Bosszustände zählen in Sekunden.** Wer keine Schritte macht, hat keinen Schritttakt; und wo die Clipuhr vor dem Ende abläuft, regt sich der Leib noch weiter.
-- **Der Stand kehrt nie genau wieder.** Gesucht wird die Länge zwischen 2,6 und 7 s, nach der er sich am nächsten kommt, bei langsamen Bossen bis 14 s; der Rest verteilt sich je zur Hälfte auf das erste und das letzte Viertel.
+- **Der Stand kehrt nie genau wieder.** Gesucht wird die Länge zwischen 2,6 und 7 s, nach der er sich am nächsten kommt, bei langsamen Bossen bis 14 s; passt auch das nicht, beginnt die Schleife an der Stelle, die sich am besten wiederholt (`Timing.from`); der Rest verteilt sich je zur Hälfte auf das erste und das letzte Viertel.
 - **Kater:** Alles bisherige bleibt. Mischen und Verdoppeln weisen Bewegungen ab, bei denen ihnen etwas zustößt.
 
 ## Abweichung gegen die Rechnung
@@ -45,7 +45,7 @@ Gemessen an Rumpf, Kopf, Händen, Füßen und Waffen im Raum, an allen Bewegunge
 | Bosse (6) | 335 | 8, von 4 bis 12 (7) | 8,5 | 12 mm | 22 mm | 134 mm |
 | Bewohner, Kater (4) | 136 | 7, von 4 bis 8 (3) | 7,1 | 6 mm | 13 mm | 9 mm |
 
-Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch, dessen Kopf nie genau zum Anfang zurückkehrt. Die Spalte „Stand“ ist der Messstand von G1; seit E2 ist es die Hälfte oder weniger (Hirsch 67 mm, Gefallener Wächter 30 statt 89, Aschetyrann 28 statt 96, Wächter 5 statt 9).
+Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch, dessen Kopf nie genau zum Anfang zurückkehrt. Die Spalte „Stand“ ist der Messstand von G1; seit E3 sind es 21 mm beim Hirsch, 18 beim Gefallenen Wächter, 17 beim Aschetyrannen und 5 beim Wächter.
 
 ## Nebenbei behoben
 

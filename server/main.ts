@@ -27,7 +27,7 @@ async function main() {
     await threads.close(); await helper.close().catch(() => {}); throw e.code === 'EADDRINUSE' ? busy() : e;
   });
   const admin = await startAdmin(at.socket, service); let ending = false;
-  const end = (code: number) => { if (ending) return; ending = true; admin.close(); setTimeout(() => { log('ende erzwungen'); process.exit(code || 1); }, 45_000).unref(); service.stop().then(() => process.exit(code), (e) => { log.error('ende', e); process.exit(1); }); }; die = end;
+  const end = (code: number) => { if (ending) return; ending = true; admin.close(); setTimeout(() => { log('ende erzwungen'); process.exit(code || 1); }, 45_000).unref(); service.stop(code === 0).then(() => process.exit(code), (e) => { log.error('ende', e); process.exit(1); }); }; die = end;
   for (const s of ['SIGTERM', 'SIGINT'] as const) process.on(s, () => end(0));
   // Ein unerwarteter Fehler reißt nicht alle Räume mit; er steht im Protokoll. Einen zerstörten Zustand erkennt der Raumteil selbst.
   process.on('unhandledRejection', (e) => log.error('unbehandelt', e)); process.on('uncaughtException', (e) => { log.error('absturz', e); end(1); });

@@ -1,3 +1,5 @@
+import { spoken } from '../audio/choices';
+import { hubOf } from '../audio/hub';
 import { type CampaignData, shape as campaign } from '../../../pack/shape/campaign';
 import { type DialogueData, shape as dialogue } from '../../../pack/shape/dialogue';
 import { type QuestsData, shape as quests } from '../../../pack/shape/quests';
@@ -17,14 +19,14 @@ export class Desk {
   /** Meldet jede Änderung an Inhalt oder Spiel */ readonly ears = new Set<() => void>();
   constructor(readonly ctx: Ctx) {
     this.regions = ctx.project.section(regions); this.quests = ctx.project.section(quests); this.dialogue = ctx.project.section(dialogue); this.campaign = ctx.project.section(campaign); let due = false;
-    const told = () => { if (due) return; due = true; queueMicrotask(() => { due = false; for (const f of [...this.ears]) f(); }); }; for (const s of [this.regions, this.quests, this.dialogue, this.campaign] as Section<object>[]) s.watch(told); ctx.game.bus.on('ready', told); ctx.game.bus.on('gone', told);
+    const told = () => { if (due) return; due = true; queueMicrotask(() => { due = false; for (const f of [...this.ears]) f(); }); }; /* Auch fremde Abschnitte: Ein in der Werkbank umbenannter Gegner oder ein neuer Film steht hier sofort richtig */ ctx.project.bus.on('section', told); hubOf(ctx).bus.on('rows', told); ctx.game.bus.on('ready', told); ctx.game.bus.on('gone', told);
   }
   get ready() { return !!this.ctx.game.kit; }
   get part(): StoryPart { return this.ctx.game.need().part<StoryPart>('story'); }
   /** Alles, worauf die Geschichte verweist: Fehlt hier ein Abschnitt, hält die Prüfung dessen Einträge für gelöscht. */
   get facts(): Record<string, unknown> { const more = ['entities', 'cutscenes', 'creatures', 'classes', 'gear'].map((id) => [id, this.ctx.project.raw(id)]); return { regions: this.regions.data, quests: this.quests.data, dialogue: this.dialogue.data, campaign: this.campaign.data, ...Object.fromEntries(more) }; }
   get scene(): ScenePart { return this.ctx.game.need().part<ScenePart>('scene'); }
-  private listOf(id: string): PickItem[] { return this.ctx.game.need().part<Scripting>('scripting').list(id).map((c) => ({ ...c })); }
+  private listOf(id: string): PickItem[] { return spoken(this.ctx, id, this.ctx.game.need().part<Scripting>('scripting').list(id)); }
 
   // ---- Auswahl
   private plus(own: Record<string, { name?: string; title?: string }>, rest: PickItem[], group = 'Aus dem Spiel'): PickItem[] { const mine = Object.entries(own).map(([value, d]) => ({ value, label: d.name ?? d.title ?? value, group: 'Eigene' })), ids = new Set(mine.map((m) => m.value)); return [...mine, ...rest.filter((r) => !ids.has(r.value)).map((r) => ({ ...r, group: r.group ?? group }))]; }
@@ -42,6 +44,11 @@ export class Desk {
       case 'elites': return [none('Ohne'), ...this.listOf('elites')]; case 'sounds': return this.listOf('sounds'); case 'music': return [none('Wie im Gebiet'), ...this.listOf('music')];
     }
   }
+  /** Legt jemanden oder ein Gespräch nur mit Namen an, für „Neu …“ in einer Auswahl. Alles Weitere steht im Reiter dazu. */
+  quick(what: Fresh, name: string): string {
+    if (what === 'folk') { const id = this.fresh(name, this.dialogue.data.people), figure = this.items('figures')[0]?.value ?? 'talla'; this.dialogue.edit(`Bewohner „${name}“ anlegen`, (d) => { d.people[id] = { name: name.slice(0, 40), role: 'Neu hier', bye: 'Bis bald.', figure, voice: '', spots: [], talks: [], idle: [{ text: 'Schön, euch zu sehen!' }], shop: '', needs: [] }; }); return id; }
+    const id = this.fresh(name, this.dialogue.data.talks); this.dialogue.edit(`Gespräch „${name}“ anlegen`, (d) => { d.talks[id] = { title: name.slice(0, 60), start: 'anfang', steps: { anfang: { text: 'Gut, dass ihr da seid.', options: [{ label: 'Weiter', to: '' }] } } }; }); return id;
+  }
   nameOf(what: List, id: string): string { return this.items(what).find((i) => i.value === id)?.label ?? id; }
   /** Freie Kennung zu einem Namen */
   fresh(name: string, taken: object): string {
@@ -54,5 +61,6 @@ export class Desk {
   async play(start: () => Promise<unknown> | unknown): Promise<void> { this.ctx.dock.open('viewport'); await start(); this.ctx.game.mode = 'play'; }
   async inScene(): Promise<void> { this.ctx.dock.open('viewport'); const kit = await this.ctx.game.ready(); if (!kit.world) await this.ctx.game.start({ place: 'hub' }); }
 }
+export type Fresh = 'folk' | 'talks';
 export type List = 'places' | 'lands' | 'ownLands' | 'foes' | 'anyFoe' | 'bosses' | 'maybeBoss' | 'quests' | 'ownQuests' | 'talks' | 'ownTalks' | 'folk' | 'maybeFolk' | 'figures' | 'shops' | 'maybeShop' | 'films' | 'maybeFilm' | 'classes' | 'grades' | 'rarities' | 'resources' | 'goods' | 'bases' | 'elites' | 'sounds' | 'music';
 export const shortly = (t: string, n = 44) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s; };

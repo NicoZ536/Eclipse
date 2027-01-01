@@ -49,7 +49,7 @@ export class Desk {
   }
   /** Karte zu einer eigenen Kennung, gleich welcher Art */ private any(id: string): Card | null { for (const k of Object.keys(HOME) as KindId[]) if (k !== 'rule') { const c = this.own(k).find(([x]) => x === id); if (c) return c[1]; } return null; }
   /** Wer verweist auf diesen Eintrag? */
-  users(id: string): { kind: KindId; id: string; name: string }[] { const out: { kind: KindId; id: string; name: string }[] = []; for (const k of Object.keys(HOME) as KindId[]) if (k !== 'boss' && k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && mentions(c, id)) out.push({ kind: c.boss ? 'boss' : k, id: x, name: nameOfCard(c) }); return out; }
+  users(id: string): { kind: KindId; id: string; name: string }[] { const out: { kind: KindId; id: string; name: string }[] = []; for (const k of Object.keys(HOME) as KindId[]) if (k !== 'rule') for (const [x, c] of this.own(k)) if (x !== id && mentions(c, id)) out.push({ kind: c.boss ? 'boss' : k, id: x, name: nameOfCard(c) }); return out; }
   /** Wer diese Fähigkeit benutzt, gibt der neuen Bewegung ihr Skelett: der Gegner oder die Klasse der Waffe, sonst der Wächter */
   figureFor(ability: string): string { for (const u of this.users(ability)) { const c = this.any(u.id); if (u.kind === 'creature' || u.kind === 'boss') return u.id; if (u.kind === 'weapon' && typeof c?.classId === 'string' && !c.classId.startsWith('x_')) return c.classId; } return 'guardian'; }
   /** Was nur dieser Eintrag braucht und ohne ihn herumläge: Fundstück und Schläge einer Waffenart, Angriffe eines Gegners. Was sonst noch jemand nennt, gehört nicht dazu. */

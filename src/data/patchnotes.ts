@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 97, date: '2027-01-01', lines: [
+    'Schadenszahlen liegen im Kampf nicht mehr übereinander, Zustandszeichen sind gut zu erkennen.',
+    'Seelenrufer heilen sich jetzt mit jedem eigenen Treffer ein wenig.',
+    'Der Wanderhändler zeigt euch seine Ware gleich nach dem Gespräch.',
+    'In der Zuflucht stockt es nach dem Laden und nach einem Boss deutlich weniger.',
+    '„Alle Gegner besiegt“ erscheint nicht mehr mitten im Kampf.',
+  ] },
   { nr: 96, date: '2027-01-01', lines: [
     'Fällt der letzte Held im selben Moment wie der Boss, zählt das jetzt als Sieg.',
     'Nach dem Sieg kann euch auf dem Heimweg nichts mehr verletzen.',
@@ -51,11 +58,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Zu zweit am Handy liegt die Sprechtaste nicht mehr auf Trank und Spezialgegenstand.',
     'Safari: Legendäre Rahmen und Fenster sehen jetzt so aus wie in anderen Browsern.',
     'Der Leistungstest erklärt vorher, was passiert, und lässt sich jederzeit abbrechen.',
-  ] },
-  { nr: 89, date: '2026-12-31', lines: [
-    'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
-    'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
-    'Beute am Boden wird neben dem Spiel vorbereitet und bremst die ersten Sekunden nicht mehr.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

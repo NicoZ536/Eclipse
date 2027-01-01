@@ -53,9 +53,9 @@ async function page(url, k, { core, profile, device = 'quer', scale = 1, /** Chr
   b.pid = processes(PAGE[core]).filter((p) => !known.has(p)); return b;
 }
 const until = async (b, code, what, sec = 120) => { for (let i = 0; i < sec * 10; i++) { if (await b.run(`return !!(${code})`)) return; await b.wait(100); } throw new Error(`Wartet vergeblich: ${what} ${JSON.stringify(await b.run('return __err'))}`); };
-/** `core`: webkit oder chromium, `mute`: 'alles' lässt auch Werte und Bindungen weg, `device`: quer (iPhone) oder pc, `scale`: Bildpunkte je Punkt */
+/** `core`: webkit oder chromium, `mute`: 'alles' lässt auch Werte und Bindungen weg, `paint`: wirklich zeichnen (zuflucht-gegen.mjs), `device`: quer (iPhone) oder pc, `scale`: Bildpunkte je Punkt */
 export async function openStage(root, scene, k, o) {
-  const home = HUBS[scene], server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug${scene === 'film' ? '&film=laterne' : ''}${o.device === 'pc' ? '&ohne-touch' : ''}`, k, o); b.server = server;
+  const home = HUBS[scene], server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug${scene === 'film' ? '&film=laterne' : ''}${o.device === 'pc' ? '&ohne-touch' : ''}${o.paint ? '&zeichnet' : ''}`, k, o); b.server = server;
   await until(b, `window.__app?.screen === 'title'`, 'Titel');
   if (scene === 'film') { await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; }); [...document.querySelectorAll('button')].find((x) => x.textContent === 'Film starten').click();`); await until(b, `window.__deckNow?.()?.rolling`, 'Film'); }
   else {

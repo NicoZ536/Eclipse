@@ -5,7 +5,7 @@ import { sceneThing } from '../../scripting/refs';
 export interface At { x: number; z: number; room: number }
 const seen = new WeakMap<object, MapRoom[]>();
 /** Räume in der Reihenfolge des Wegs, ohne Start, Geheimes und Boss */
-export function wayRooms(w: World): MapRoom[] { let l = seen.get(w.map); if (!l) seen.set(w.map, (l = w.map.rooms.filter((r) => !['start', 'secret', 'boss'].includes(r.type)).sort((a, b) => a.depth - b.depth || a.id - b.id))); return l; }
+export function wayRooms(w: Pick<World, 'map'>): MapRoom[] { let l = seen.get(w.map); if (!l) seen.set(w.map, (l = w.map.rooms.filter((r) => !['start', 'secret', 'boss'].includes(r.type)).sort((a, b) => a.depth - b.depth || a.id - b.id))); return l; }
 /** Letzter Raum: der des Bosses, sonst der tiefste */
 export function lastRoom(w: World): MapRoom | undefined { return w.map.rooms.find((r) => r.type === 'boss') ?? w.map.rooms.reduce<MapRoom | undefined>((m, r) => (r.type !== 'secret' && (!m || r.depth > m.depth) ? r : m), undefined); }
 /** Ort auf dieser Karte (siehe `place` in shape/kit/story); null = hier gibt es ihn nicht */

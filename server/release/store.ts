@@ -114,6 +114,7 @@ export class Releases {
    */
   starting(): boolean { return this.db.tx(() => { const s = this.db.get<{ active: number | null; starts: number; off: number }>('SELECT active, starts, off FROM release_state WHERE slot=1')!; if (s.active === null || s.off) return true; if (s.starts >= TRIES) { this.set('off=1, starts=0'); this.note('Server', 'abgeschaltet', s.active, `Der Dienst startete ${TRIES}-mal hintereinander nicht richtig.`); return false; } this.set('starts=starts+1'); return true; }); }
   steady() { this.set('starts=0'); }
+  /** Der Betreiber hält den Dienst an, ehe die Minute um ist: Dieser Start war keiner, der misslang. Frühere Fehlstarts zählen weiter. */ leaving() { this.set('starts=MAX(0, starts-1)'); }
   remove(id: number) { this.db.tx(() => { const s = this.stand(); if ([s.active, s.probe, s.plan?.id].includes(id)) throw FAULT.request(); this.row(id); this.db.run('DELETE FROM releases WHERE id=?', id); this.db.run('DELETE FROM release_path WHERE release=?', id); }); }
 
   // ------------------------------------------------------------ Testspieler

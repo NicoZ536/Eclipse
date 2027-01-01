@@ -1,5 +1,6 @@
 import type { Command } from '../../core/commands';
 import type { EditorModule } from '../../core/module';
+import { searchSources } from '../../core/search';
 import { Editor } from './editor';
 import { cutscenePanel } from './panel';
 import { cardsPanel } from './simple/view';
@@ -12,5 +13,6 @@ export default { id: 'cutscene', title: 'Film', setup(ctx) {
     cmd('toggle', 'Film abspielen oder anhalten', () => ed.play(), { key: 'Space', local: true, when: shows }), cmd('stop', 'Film anhalten und an den Anfang', () => ed.stop(), { when: shows }), cmd('seek', 'Zu einer Zeit des Films springen', (t: number) => ed.seek(t), { when: shows, args: [{ name: 'Sekunden', type: 'number', min: 0, max: 3600 }] }), cmd('key', 'Ansicht als Kamerapunkt oder Lage des Darstellers festhalten', () => ed.view?.key(), { key: 'K', local: true, when: shows }), cmd('split', 'Film am Abspielkopf schneiden', () => ed.split(), { key: 'S', local: true, when: shows }), cmd('addCut', 'Einstellung einfügen …', () => ed.view?.addCut(), { when: shows }),
     cmd('move', 'Darsteller verschieben', () => ed.view?.tool('pos'), { key: 'V', local: true, when: shows }), cmd('pose', 'Gewählte Figur animieren: Arme, Kopf, Rumpf und Beine im Bild anfassen', () => ed.desk.start(), { key: 'B', local: true, when: () => shows() && ed.desk.poses(ed.part?.who) }), cmd('poseKey', 'Haltung der Figur am Abspielkopf festhalten', () => ed.desk.key(), { when: () => ed.desk.on }), cmd('poseEnd', 'Figur fertig animiert', () => ed.desk.stop(), { when: () => ed.desk.on }), cmd('rotate', 'Darsteller drehen', () => ed.view?.tool('rot'), { key: 'R', local: true, when: shows }), cmd('look', 'Kamerafahrt oder Darsteller ins Bild rücken', () => ed.view?.look(), { when: shows }), cmd('format', 'Quer- oder Hochformat bearbeiten', (f: 'wide' | 'tall') => ed.view?.format(f), { when: shows, args: [{ name: 'Format', type: 'string', options: ['wide', 'tall'], strict: true }] }), cmd('duplicate', 'Film verdoppeln', () => ed.duplicate(), { when: shows }), cmd('remove', 'Eigenen Film löschen oder Film zurücksetzen', () => ed.remove(), { when: () => !!ed.doc }), cmd('close', 'Filmvorschau schließen', () => ed.close(), { when: shows }),
   ];
+  searchSources.set('cutscene', () => Object.entries(ed.section.data.films).filter(([id]) => id.startsWith('x_')).map(([id, f]) => ({ label: f.name ?? id, note: 'Film · dein Projekt', icon: 'film', words: 'cutscene zwischensequenz', lead: 2, run: () => void ctx.commands.run('cutscene.open', id).catch((e: Error) => ctx.log('error', e.message)) })));
   return { panels: [cutscenePanel(ed), cardsPanel()], commands };
 } } satisfies EditorModule;

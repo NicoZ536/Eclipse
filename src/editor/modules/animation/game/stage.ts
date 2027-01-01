@@ -7,6 +7,7 @@ import { engravedMaterial } from '../../../../render/style/engraving';
 
 interface Host { back: BackdropScene | null; rig: { update(s: null, dt: number): void; cam: THREE.PerspectiveCamera }; post?: { theme(t: unknown): void }; resize(): void; gl: THREE.WebGLRenderer; env: { theme: { exposure: number } } | null }
 export class Stage {
+  /** zuletzt betretene Bühne je Spiel */ private static readonly now = new WeakMap<Kit, Stage>();
   private scene = new THREE.Scene(); /** Boden, Wand und Licht; wächst mit der Figur */ private set = new THREE.Group(); private sun: THREE.DirectionalLight; private grid: THREE.InstancedMesh; private held: { back: BackdropScene | null; paused: boolean; free: boolean; pose: Kit['view']['pose']; near: number; hidden: string } | null = null; private drop: (() => void)[] = []; private last = 0; /** Größe des Gezeigten (m) */ size = 1.9; readonly centre = new THREE.Vector3(0, 0.95, 0);
   /** wird in jedem Bild vor dem Zeichnen gerufen */ tick: (dt: number) => void = () => {}; /** Das Spiel hat ein anderes Bild verlangt */ closed: () => void = () => {};
   constructor(private kit: Kit) {
@@ -24,7 +25,7 @@ export class Stage {
   /** Steht noch ein Film im Bild, räumt er zuerst auf. Sonst merkte sich die Bühne ihn als Hintergrund und gäbe beim Schließen ein Bild ohne Schauplatz zurück. */
   endFilm() { const film = this.kit.part<{ readonly id: string | null; close(): void } | null>('cutscene'); if (film?.id) film.close(); }
   enter() {
-    if (this.held) return; this.endFilm(); const { kit, host } = this, v = kit.view, ui = kit.ui.style; this.held = { back: host.back, paused: kit.clock.paused, free: v.free, pose: { ...v.pose }, near: v.camera.near, hidden: ui.opacity }; kit.clock.paused = true; /* Deckkraft statt `visibility`: Hinweise und Vorstellungen des Spiels setzen selbst `visible` und schienen sonst durch */ ui.opacity = '0'; host.back = this.picture; host.post?.theme(THEMES.hub); host.gl.toneMappingExposure = 1; v.camera.near = 0.05; v.camera.updateProjectionMatrix(); v.free = true; this.frame(); this.last = performance.now();
+    if (this.held) return; /* Die Bühne eines anderen Fensters räumt zuerst auf, sonst stünden dessen Figur und Griffe weiter im Bild */ const other = Stage.now.get(this.kit); if (other?.held) { other.leave(); other.closed(); } Stage.now.set(this.kit, this); this.endFilm(); const { kit, host } = this, v = kit.view, ui = kit.ui.style; this.held = { back: host.back, paused: kit.clock.paused, free: v.free, pose: { ...v.pose }, near: v.camera.near, hidden: ui.opacity }; kit.clock.paused = true; /* Deckkraft statt `visibility`: Hinweise und Vorstellungen des Spiels setzen selbst `visible` und schienen sonst durch */ ui.opacity = '0'; host.back = this.picture; host.post?.theme(THEMES.hub); host.gl.toneMappingExposure = 1; v.camera.near = 0.05; v.camera.updateProjectionMatrix(); v.free = true; this.frame(); this.last = performance.now();
   }
   /** Kleines Bild der Figur für die Haltungsbibliothek, von schräg vorn */
   shoot(root: THREE.Object3D, points: readonly THREE.Vector3[], height: number): string {
