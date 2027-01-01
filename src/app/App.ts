@@ -154,7 +154,7 @@ export class App implements AppApi {
   private scout() {
     if (this.screen === 'film' && this.prolog?.going) return; /* Hinter dem Film entsteht die nächste Welt schon und bestellt selbst (`furnished`). Was sie übernommen hat, baute der Helfer hier sonst ein zweites Mal, mitten im Film. */
     outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character && !this.loader.busy /* dann gehört die Leitung dem Ort, der gerade entsteht; am Feuer kommen sie sofort nach */ ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); if (this.loader.busy && !first) return; /* Die Zuflucht entsteht schon: Fertiges bleibt für sie liegen, neu begonnen würde es nur abgebrochen */ return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
-    const on = s.state.run.phase === 'victory' && s instanceof LocalSession && s.state.run.onward; if (on) { const spec = this.onwardSpec(s, on); charts.plan([spec]); return this.furnish([on], spec); } // noch steht „Sieg“ im Bild
+    const on = s.state.run.phase === 'victory' && s instanceof LocalSession && s.state.run.onward; if (on) { const spec = this.onwardSpec(s, on); charts.plan([spec]); return this.furnish([on], spec, true); } // noch steht „Sieg“ im Bild
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
@@ -171,10 +171,10 @@ export class App implements AppApi {
   private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
   /** Den Requisiten fehlt noch ihre Karte */ private lacking = false;
   /** Güte, in der die Requisiten entstehen */ private get finish() { const { tier, detail } = this.render.perf; return { tier, shadows: tier !== 'low', detail: detail ?? 0.55 }; }
-  private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null) {
+  private furnish(regions: RegionId[], /** Karte des ersten Gebiets, falls es keine gewöhnliche ist */ own?: MapSpec | null, /** Gleich wird geladen: aus dem Vorrat nehmen, aber nichts Neues hineinlegen, das kostete gerade jetzt Speicher */ light = false) {
     this.props.focus(regions); const left = regions.filter((r) => !this.props.has(r)); if (!left.length || this.props.off) return; const r = left[0]!;
     if (this.props.busy || (this.props.storing && !own && r !== this.goal) /* zwei Helfer zugleich nur, wenn das Ziel schon feststeht */) return; const spec = own ?? this.nextOf(r), map = charts.packOf(spec); this.lacking = !map; if (!map) { if (!charts.off) this.props.wake(areaOf(spec, this.finish)); return; } // Die Karte entsteht noch: Sobald sie da ist, meldet sich `charts.landed`
-    const plain = this.untouched; this.props.build({ spec, map, q: this.finish, files: plain, keep: plain }, () => { this.scoutIn ||= 0.1; });
+    const plain = this.untouched; this.props.build({ spec, map, q: this.finish, files: plain, keep: plain && (!light || this.props.knows(areaOf(spec, this.finish))) }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
   private setSession(s: null) { this.bound = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
