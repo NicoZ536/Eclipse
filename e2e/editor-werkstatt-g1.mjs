@@ -1,9 +1,9 @@
-// Paket G1, Schlüsselbilder: jede neue Bedienung mit echter Maus. npm run dev, dann node e2e/editor-werkstatt-g1.mjs [haltungen|umfang|gesicht|dauer|platz|vergleich …] (Bilder nach BILDER=, Adresse über URL=; `vergleich` nimmt FIGUREN=a,b und ALLE=1)
+// Paket G1, Schlüsselbilder: jede neue Bedienung mit echter Maus. npm run dev, dann node e2e/editor-werkstatt-g1.mjs [haltungen|umfang|gesicht|dauer|platz|stufe|vergleich …] (Bilder nach BILDER=, Adresse über URL=; `vergleich` nimmt FIGUREN=a,b und ALLE=1)
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { RUHIG } from './editor-adresse.mjs';
 import { chromium } from './browser.mjs';
-const TEILE = ['haltungen', 'umfang', 'gesicht', 'dauer', 'platz', 'vergleich'];
+const TEILE = ['haltungen', 'umfang', 'gesicht', 'dauer', 'platz', 'stufe', 'vergleich'];
 if (process.argv.length < 3) { const rot = TEILE.filter((n) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), n], { stdio: 'inherit' }).status !== 0); console.log(rot.length ? `\nMit Pannen: ${rot.join(', ')}` : '\nAlle Teile in Ordnung.'); process.exit(rot.length ? 1 : 0); }
 const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), p = await b.newPage({ viewport: { width: +(process.env.W ?? 1440), height: +(process.env.H ?? 820) } }), pannen = []; let gut = 0;
 p.on('pageerror', (e) => pannen.push('PAGE ' + (e.stack ?? e.message).slice(0, 400))); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) pannen.push('KONSOLE ' + m.text().slice(0, 300)); }); p.setDefaultTimeout(8000);
@@ -75,6 +75,13 @@ await lauf('dauer', async () => {
   // Öffnen und Rechnen dürfen die Oberfläche nicht anhalten: gemessen wird die längste Pause des äußeren Fensters
   await befehl('window.open', 'animation'); await oeffne('guardian', 'idle'); const messe = (figur, zug) => js(async ([figur, zug]) => { const e = window.__editor, q = e.game.kit.part('animation'); await e.commands.run('animation.open', figur, 'idle'); await q.original('idle', 0); await new Promise((r) => setTimeout(r, 300)); let far = 0, was = performance.now(), on = true; const tick = () => { const n = performance.now(); far = Math.max(far, n - was); was = n; if (on) setTimeout(tick); }; tick(); const t0 = performance.now(); const w = q.original(zug, 0); await w; const dt = performance.now() - t0; on = false; return { pause: far, dauer: dt }; }, [figur, zug]);
   for (const [f, z] of [['guardian', 'act:judgement_leap'], ['hollow_stag', 'act:phase'], ['npc_maera', 'walk']]) { const m = await messe(f, z); console.log('   ', f, z, `fertig nach ${Math.round(m.dauer)} ms, längste Pause ${Math.round(m.pause)} ms`); ok(`${f}: die Oberfläche läuft weiter`, m.pause < 400 && m.dauer < 6000, m); }
+});
+
+/** Auf langsamen Rechnern senkt das Spiel von selbst die Stufe und baut sein Titelbild neu: Das darf niemanden aus der offenen Bewegung werfen */
+await lauf('stufe', async () => {
+  await befehl('app.title').catch(() => {}); await befehl('animation.open', 'guardian', 'clip:heavy'); await warte(400); const lage = () => js(() => { const k = window.__editor.game.kit, r = k.render; return { offen: !!k.part('animation').showing, welt: !!k.world, stufe: r.q.tier, titel: !!r.back && r.back.scene !== undefined }; }), vorher = await lage();
+  for (const t of ['low', 'medium', vorher.stufe]) { await js((t) => window.__editor.game.kit.render.setTier(t), t); await warte(500); const n = await lage(); ok(`Stufe ${t}: die Bewegung bleibt offen`, n.offen && n.stufe === t, n); } await bild('s1-stufe');
+  await befehl('scene.hub'); await bis(() => !!window.__editor.game.kit.world, null, 40000); ok('Eine neue Szene schließt sie wie bisher', !(await lage()).offen || (await lage()).welt, await lage());
 });
 
 await lauf('platz', async () => {

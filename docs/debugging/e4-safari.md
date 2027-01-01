@@ -18,6 +18,7 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | ctrl+Klick öffnete kein Kontextmenü im Bild | Safari meldet ihn als linke Taste | Kommt als rechte Taste an |
 | Ungespeicherte Arbeit ging mit dem Reiter verloren, Safari löscht Örtliches nach 7 Tagen ohne Besuch | Sicherung lag nur im Browser | Alle zwei Minuten und beim Verlassen zusätzlich auf dem Server, beim Öffnen mit Rückfrage „Ungespeicherte Arbeit gefunden“. Ohne Server steht in der Fußzeile „Ablage: nur dieser Rechner“ |
 | „In einem anderen Fenster geändert“, obwohl nur eines offen war | Selbstsicherung und Speichern liefen durcheinander und schrieben eine alte Fassungsnummer zurück; Safaris langsamere Ablage macht das wahrscheinlicher, möglich war es überall | Zugriffe je Dokument laufen nacheinander (`core/docs.ts`), mit Test |
+| Animation, Effekte und Werkstatt schlossen sich von selbst, das Titelbild stand wieder da | Bei niedriger Bildrate senkt das Spiel die Qualitätsstufe und baut sein Titelbild neu; die Bühne hielt das für einen Wechsel des Schirms | Die Bühne räumt nur noch auf, wenn wirklich der Schirm wechselt (`animation/game/stage.ts`, Lauf `editor-werkstatt-g1 stufe`) |
 | Dateiauswahl kam manchmal nie zurück | Safari räumt ein Eingabefeld weg, das nicht im Dokument steht | `chooseFile` hängt es ein |
 | Kopieren der Einladung schlug fehl | Zwischenablage nur während des Klicks, der Link kam erst danach | `copyText` nimmt ein Versprechen entgegen |
 | Esc schloss die Suche nicht | Safari verbraucht es im leeren Suchfeld | Ein Esc genügt |
