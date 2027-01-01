@@ -20,8 +20,11 @@ it('sechs Treffer zugleich überdecken einander nicht', () => {
   const n = new Numbers(ui, 24); [['physical', 1714], ['shadow', 616], ['fire', 1273], ['ice', 184], ['arcane', 1262], ['nature', 200]].forEach(([e, v]) => n.event(hit(v as number, e as string), frame));
   const l = pool(n); expect(l).toHaveLength(6); for (const a of l) for (const b of l) if (a !== b) expect(Math.abs(a.dx - b.dx) >= (a.w + b.w) / 2 - 1 || Math.abs(a.dy - b.dy) >= (a.h + b.h) / 2 - 1).toBe(true);
 });
-it('ist alles belegt, weicht die älteste Zahl', () => {
-  const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice', 'arcane', 'nature', 'lightning'].forEach((e) => { n.event(hit(100, e), frame); n.frame(frame); }); const l = pool(n); expect([l[6]!.dx, l[6]!.dy]).toEqual([l[0]!.dx, l[0]!.dy]);
+it('auch im dichtesten Kampf liegt nie eine Zahl auf einer anderen: Ist alles belegt, weicht die älteste', () => {
+  const n = new Numbers(ui, 40), kinds = ['physical', 'shadow', 'fire', 'ice', 'arcane', 'nature', 'lightning', 'spirit', 'holy']; for (let i = 0; i < 90; i++) {
+    n.event(hit(100 + i * 37, kinds[i % 9]!, i % 5 === 0), frame); n.frame(frame); const l = pool(n).filter((p: any) => p.t > 1e-3) as any[], rise = (p: any) => (1 - (1 - p.t / p.life) ** 3) * 24;
+    for (const a of l) for (const b of l) if (a !== b) expect(Math.abs(a.dx - b.dx) >= (a.w + b.w) / 2 - 1 || Math.abs(a.dy - rise(a) - b.dy + rise(b)) >= (a.h + b.h) / 2 - 1).toBe(true);
+  }
 });
 it('auch neben einer wandernden Figur', () => {
   const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice'].forEach((e, i) => { foe.x = i * 0.8; n.event(hit(1500, e), frame); n.frame(frame); }); const l = pool(n) as any[]; foe.x = 0;

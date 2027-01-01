@@ -12,21 +12,21 @@ import type { Point } from './project';
 import type { Spot } from './space';
 
 /** Plätze neben der Figur in rem (seitlich, tiefer): Zahlen steigen neben ihr auf, der Name darüber bleibt lesbar. Die Reihen liegen so weit auseinander, dass gleichzeitige Treffer einander nicht überdecken. */
-const SLOT: readonly (readonly [number, number])[] = [[2.5, 0], [-2.5, 0], [2.8, 1.35], [-2.8, 1.35], [2.5, 2.7], [-2.5, 2.7]];
+const SLOT: readonly (readonly [number, number])[] = [[2.5, 0], [-2.5, 0], [2.8, 1.35], [-2.8, 1.35], [2.5, 2.7], [-2.5, 2.7], [5.6, 0.7], [-5.6, 0.7], [5.6, 2.05], [-5.6, 2.05]];
 interface Num { el: HTMLElement; x: number; y: number; z: number; /** Platz in SLOT, -1 = frei über der Figur */ slot: number; dx: number; dy: number; t: number; life: number; key: string; sum: number; dot: boolean; size: number; big: boolean; w: number; h: number; /** Vergrößerung in Hundertsteln und die zugehörige Ausrichtung */ zoom: number; tail: string }
 const mix = (e: Element) => (e === 'physical' ? '' : `color-mix(in srgb,${ELEMENT_COLOR[e]} 62%,#efe6cf)`);
 export class Numbers implements HudPart {
   readonly el = h('div.floaters', { 'aria-hidden': 'true' }); private pool: Num[] = []; private at = 0; private rem = 16; private o: Spot = { x: 0, y: 0 }; private q: Point = { x: 0, y: 0, visible: false }; private p: Point = { x: 0, y: 0, visible: false }; /** gemessene Breite je Ruf */ private wide = new Map<string, number>();
   constructor(private ui: Ui, private cap: number) { this.refresh(); }
   refresh() { this.wide.clear(); this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
-  /** Erster Platz neben dieser Stelle, an dem auch beim Aufsteigen keine andere Zahl liegt (die Figur kann seit dem letzten Treffer gewandert sein); ist alles belegt, der mit der ältesten Zahl */
+  /** Erster Platz neben dieser Stelle, an dem auch beim Aufsteigen keine andere Zahl liegt (die Figur kann seit dem letzten Treffer gewandert sein); ist alles belegt, weicht die älteste */
   private slot(cam: HudFrame['cam'], x: number, y: number, z: number, w: number, hi: number, side: number): number {
-    const at = cam.at(x, y, z, this.q), px = at.x, py = at.y; let best = 0, age = -1;
+    const at = cam.at(x, y, z, this.q), px = at.x, py = at.y; let best = 0, age = -1, gone: Num[] = [];
     for (let k = 0; k < SLOT.length; k++) {
-      const [sx, sy] = SLOT[k]!; if (side && Math.sign(sx) !== side) continue; let old = 9;
-      for (const n of this.pool) { if (!n || n.slot < 0 || n.t >= n.life * 0.85) continue; const o = cam.at(n.x, n.y, n.z, this.q), gap = py + sy * this.rem - o.y - n.dy, tall = (hi + n.h) / 2; if (Math.abs(px + sx * this.rem - o.x - n.dx) < (w + n.w) / 2 && gap < tall && gap + this.rem * 1.5 * (1 - (1 - n.t / n.life) ** 3) > -tall) old = Math.min(old, n.t); }
-      if (old > age) { age = old; best = k; }
-    } return best;
+      const [sx, sy] = SLOT[k]!; if (side && Math.sign(sx) !== side) continue; let old = 9; const under: Num[] = [];
+      for (const n of this.pool) { if (!n || n.slot < 0 || n.t >= n.life) continue; const o = cam.at(n.x, n.y, n.z, this.q), gap = py + sy * this.rem - o.y - n.dy, tall = (hi + n.h) / 2; if (Math.abs(px + sx * this.rem - o.x - n.dx) < (w + n.w) / 2 && gap < tall && gap + this.rem * 1.5 * (1 - (1 - n.t / n.life) ** 3) > -tall) { old = Math.min(old, n.t); under.push(n); } }
+      if (old > age) { age = old; best = k; gone = under; } if (old === 9) break;
+    } for (const n of gone) n.t = n.life - 1e-4; /* verschwindet mit dem nächsten Bild */ return best;
   }
   private spawn(cam: HudFrame['cam'], cls: string, text: string, x: number, y: number, z: number, size: number, life: number, color = '', side = 0): Num {
     let n = this.pool[this.at]; if (!n) { const el = h('span'); this.el.append(el); n = this.pool[this.at] = { el, x: 0, y: 0, z: 0, slot: -1, dx: 0, dy: 0, t: 9, life: 1, key: '', sum: 0, dot: false, size: 1, big: false, w: 0, h: 0, zoom: 0, tail: '' }; }
