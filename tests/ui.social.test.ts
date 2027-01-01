@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import type { Actor } from '../src/contracts/sim';
 import { questText } from '../src/data/chapters';
 import { badgeOf } from '../src/render/fx/rings';
-import { mateColor, readParty } from '../src/ui/core/party';
+import { mateColor, onlyUnderway, readParty } from '../src/ui/core/party';
 import { deedsOf } from '../src/ui/screens/result';
 import { GLYPHS } from '../src/ui/icons/glyphs';
 import { repairProfile } from '../src/meta/saving/repair';
@@ -59,6 +59,9 @@ describe('Einladung und Aufbruch', () => {
   });
   it('erklärt beiden Seiten das Warten auf eine Kampfpause', () => { expect(waitText({ kind: 'you', names: ['Mira', 'Nyx'] })).toBe('Du kommst zu Mira und Nyx, sobald dort keine Gegner mehr in Sicht sind.'); expect(waitText({ kind: 'others', names: ['Mira'] })).toBe('Mira kommt dazu, sobald keine Gegner mehr in Sicht sind.'); expect(waitText({ kind: 'others', names: ['Mira', 'Nyx'] })).toMatch(/^Mira und Nyx kommen/); expect(waitText({ kind: 'you', names: [] })).toMatch(/^Du kommst zu deiner Gruppe,/); });
   const crew = (members: PartyMember[], o: Partial<PartyState> = {}) => partyOf(members, o), told = (a: PartyState | null, b: PartyState | null) => crewEvents(a, b).map(crewText);
+  it('nimmt Begrüßungen nicht mit auf die Abrechnung, Abschiede schon', () => {
+    for (const names of [['Mira'], ['Mira', 'Nyx']]) { for (const kind of ['formed', 'entered'] as const) expect(onlyUnderway(crewText({ kind, names })), kind).toBe(true); for (const kind of ['left', 'lost', 'back', 'joined'] as const) expect(onlyUnderway(crewText({ kind, names })), kind).toBe(false); }
+  });
   it('meldet jede Veränderung einmal und beim Namen', () => {
     const one = crew([me(), member(0, 1)]), two = crew([me(), member(0, 1), member(3, 2)]); expect(told(null, crew([me()])), 'nur eingeladen').toEqual([]); expect(told(null, two)).toEqual(['Du spielst jetzt mit Mira und Nyx.']); expect(told(one, two)).toEqual(['Nyx gehört jetzt zur Gruppe.']); expect(told(two, one)).toEqual(['Nyx hat die Gruppe verlassen.']); expect(told(one, null)).toEqual(['Die Gruppe hat sich aufgelöst.']); expect(told(one, one)).toEqual([]); expect(told(null, null)).toEqual([]);
     const gone = crew([me(), member(0, 1, { online: false })]); expect(told(one, gone)).toEqual(['Mira ist getrennt. Der Platz bleibt frei.']); expect(told(gone, one)).toEqual(['Mira ist wieder da.']); expect(told(one, crew([me(), member(3, 1)], { id: 'g2' })), 'neue Gruppe').toEqual(['Du spielst jetzt mit Nyx.']);

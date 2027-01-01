@@ -1,4 +1,5 @@
 import { toastMs } from './core/format';
+import { onlyUnderway } from './core/party';
 import { findSpot, isFree, readScene, type Shape } from './core/spot';
 import { baseSteps } from './hud/minimap';
 import { viewH } from '../input/viewport';
@@ -272,7 +273,7 @@ class UiShell implements Ui {
   private unsay(text: string) { this.says.clear((n) => n.text === text); for (const e of this.toastBox.querySelectorAll<HTMLElement>('.toast')) if (e.dataset.t === text) e.remove(); this.tally(); }
   private epics: string[] = [];
   /** Das Ergebnis löst die Meldungen des Laufs ab; was die App selbst meldet, etwa zum Speichern, bleibt stehen. */
-  private endRun() { this.says.clear((n) => !!n.world); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
+  private endRun() { this.says.clear((n) => !!n.world || (!!n.text && onlyUnderway(n.text))); this.epics = []; for (const e of this.toastBox.querySelectorAll('[data-world]')) e.remove(); this.tally(); }
   /** Titel und Hinweise weichen Meldungen; das Stylesheet liest ihre Zahl an der Wurzel ab. */
   private tally() { const n = this.toastBox.childElementCount; this.root.classList.toggle('toasts-1', n > 0); this.root.classList.toggle('toasts-2', n > 1); }
   /** Rückfrage. Bei Endgültigem liegt der Fokus auf „Abbrechen“; der letzte Knopf bestätigt. */
