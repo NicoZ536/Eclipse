@@ -3,12 +3,14 @@ import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { INTRO_FADE } from '../src/ui/hud/logic';
 import { Space } from '../src/ui/hud/space';
+import '../src/sim/content';
+import { Boons } from '../src/sim/registry';
 import { Herald } from '../src/ui/hud/herald';
 import type { HudFrame } from '../src/ui/hud/frame';
 import type { BossIntro as Intro } from '../src/ui/hud/moments';
 
 class Node { }
-const node = (): any => { const on = new Set<string>(); return Object.assign(new Node(), { on, style: {}, textContent: '', animate() {}, classList: { contains: (k: string) => on.has(k), toggle: (k: string, v: boolean) => (v ? on.add(k) : on.delete(k)), add: (k: string) => on.add(k), remove: (k: string) => on.delete(k) }, setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, offsetWidth: 200, offsetHeight: 70, appendChild() {}, set className(_: string) {} }); };
+const node = (): any => { const on = new Set<string>(); return Object.assign(new Node(), { on, style: {}, textContent: '', animate() {}, classList: { contains: (k: string) => on.has(k), toggle: (k: string, v: boolean) => (v ? on.add(k) : on.delete(k)), add: (k: string) => on.add(k), remove: (k: string) => on.delete(k) }, setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, cloneNode: () => node(), offsetWidth: 200, offsetHeight: 70, appendChild() {}, set className(_: string) {} }); };
 let BossIntro: typeof Intro, Titles: any, Feed: any, Barks: any, pill: { left: number; top: number; width: number; height: number; bottom: number } | null = null;
 beforeAll(async () => { vi.stubGlobal('Node', Node); vi.stubGlobal('Element', Node); vi.stubGlobal('document', { createElement: node, createTextNode: (t: string) => t, documentElement: {}, querySelector: () => (pill ? { getBoundingClientRect: () => pill } : null) }); vi.stubGlobal('addEventListener', () => {}); ({ BossIntro, Titles } = await import('../src/ui/hud/moments')); ({ Feed } = await import('../src/ui/hud/feed')); ({ Barks } = await import('../src/ui/hud/barks')); });
 afterAll(() => { vi.unstubAllGlobals(); });
@@ -39,4 +41,7 @@ it('letzte Worte machen dem Nachruf sofort Platz und blenden daneben neu ein', (
   barks.event({ type: 'bark', actorId: 7, text: 'Vielleicht verbrennt sie uns ja gar nicht.' }, f); const c = barks.list[0]; c.w = 200; c.h = 70; for (let i = 0; i < 20; i++) { space.begin(); barks.frame(f); } expect(c.at.seen).toBe(1);
   const title = { x0: c.x - 140, x1: c.x + 140, y0: c.y - 50, y1: c.y + 10, text: true }, over = () => title.x0 < c.x + c.w / 2 && title.x1 > c.x - c.w / 2 && title.y0 < c.y && title.y1 > c.y - c.h; expect(over()).toBe(true);
   space.rects.push(title); f.stage = true; for (let i = 0; i < 3; i++) { space.begin(); barks.frame(f); expect(over() && c.at.seen > 0.3).toBe(false); } for (let i = 0; i < 20; i++) { space.begin(); barks.frame(f); } expect(over()).toBe(false); expect(c.at.seen).toBe(1);
+});
+it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
+  const feed = new Feed({}, 3) as any, f = { me: { id: 1 }, now: 1, space: {} }; for (const rank of [1, 2]) feed.event({ type: 'boon', playerId: 1, boon: { id: Boons.all()[0]!.id, rank } }, f); expect(feed.rows).toHaveLength(1);
 });

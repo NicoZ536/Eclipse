@@ -27,7 +27,7 @@ const PATTER: { text: string; tone: Tone }[] = [
 ];
 const wares = (c: Ctx): Deal[] => {
   const p = purse(c);
-  return p.stock.map((id) => { const g = GOODS.find((o) => o.id === id)!; return { id, label: g.label, desc: `Preis: ${g.cost(c)}. Dafür: ${g.gift(c)}.`, tone: g.tone, block: (x) => (p.sold.includes(id) ? 'schon verkauft' : g.lack?.(x) ?? null), run: (x) => { p.sold.push(id); g.trade(x); fx(x.w, x.i, 'trade', 'shadow', 1.5); story(x.w, x.a.id, 'event_faceless_merchant'); x.w.toast(x.a.id, `Getauscht: ${g.gift(x)}.`, 'good'); } }; });
+  return p.stock.map((id) => { const g = GOODS.find((o) => o.id === id)!; return { id, label: g.label, desc: `Preis: ${g.cost(c)}. Dafür: ${g.gift(c)}.`, tone: g.tone, block: (x) => (p.sold.includes(id) ? 'schon verkauft' : g.lack?.(x) ?? null), run: (x) => { p.sold.push(id); g.trade(x); fx(x.w, x.i, 'trade', 'shadow', 1.5); story(x.w, x.a.id, 'event_faceless_merchant'); if (!BOON_GOODS.includes(id)) /* dort steht gleich die Wahl im Bild */ x.w.toast(x.a.id, `Getauscht: ${g.gift(x)}.`, 'good'); } }; });
 };
 const showWares = (c: Ctx) => offer(c, { kind: 'merchant', speaker: 'Wanderhändler', who: 'merchant', ...PATTER[Math.min(PATTER.length - 1, purse(c).sold.length)]!, deals: wares(c), decline: 'Den Handel beenden' });
 

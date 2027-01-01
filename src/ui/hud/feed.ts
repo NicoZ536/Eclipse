@@ -46,7 +46,7 @@ export class Feed implements HudPart {
   private drop(i: number) { const r = this.rows.splice(i, 1)[0]; if (!r) return; r.el.classList.add('out'); setTimeout(() => r.el.remove(), 300); }
   event(e: SimEvent, f: HudFrame) {
     if (e.type === 'reward' && e.playerId === f.me.id && e.xp > 0) this.push(f.space, 'xp', e.xp, f.now, 'star', 'var(--mist)', 'Erfahrung', (n) => `+${num(n)}`, 2.6);
-    else if (e.type === 'boon' && e.playerId === f.me.id) { const b = Boons.find(e.boon.id); if (b) this.push(f.space, '', 1, f.now, b.icon, ELEMENT_COLOR[b.element], '', () => b.name, 5, 'item', 1); }
+    else if (e.type === 'boon' && e.playerId === f.me.id) { const b = Boons.find(e.boon.id); if (b) this.push(f.space, `boon ${b.id}` /* ein Segen mit zwei Rängen kommt als zwei Ereignisse */, 1, f.now, b.icon, ELEMENT_COLOR[b.element], '', () => b.name, 5, 'item', 1); }
     else if (e.type === 'pickup' && e.playerId === f.me.id) {
       if (e.kind === 'item' && e.item) { this.find(e.item, f); }
       else if (e.kind === 'resource' && e.resource) this.push(f.space, e.resource, e.amount, f.now, e.resource, e.resource === 'gold' ? 'var(--gold)' : 'var(--mist)', RESOURCE_NAME[e.resource], (n) => `+${num(n)}`, 3);

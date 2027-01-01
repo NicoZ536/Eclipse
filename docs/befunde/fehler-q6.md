@@ -21,6 +21,8 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 11 | Zwischengegner | **„Alle Gegner besiegt“ mitten im Kampf** (Rabenjäger, Mauerhauptfrau) | Die Ansage galt den Gegnern davor und fragte nicht nach ihm | Sie entfällt, solange er steht oder gerade antritt (`moments.ts`) | `tests/ui.intro.test.ts` |
 | 12 | Tod eines Zwischengegners | Sein Name lag kurz auf seinen letzten Worten | Beides kommt im selben Augenblick, der Titel wich nur festen Tafeln aus | Er weicht auch dem Ruf aus; ist dafür kein Platz, blendet der Ruf sofort daneben neu ein (`moments.ts`, `barks.ts`) | `tests/ui.intro.test.ts` |
 | 13 | Funde bei 283 Punkten Höhe | Eine Fundkarte lag halb unter der Meldung | Sie rückte neben den Joystick, der Abstand zur Meldung galt aber noch dem alten Platz | gerechnet wird mit dem neuen Platz (`feed.ts`) | `tests/ui.intro.test.ts` |
+| 14 | Segen mit einem Rang mehr | stand doppelt bei den Funden | Jeder Rang kommt als eigenes Ereignis | Gleicher Segen zählt auf derselben Zeile weiter | `tests/ui.intro.test.ts` |
+| 15 | Wanderhändler, Segen gekauft | „Getauscht: wähle einen Segen.“ über der Wahl, bei Schrift 1,3 dicht am Titel | Die Meldung galt allen Waren | Sie entfällt bei Segen, denn die Wahl steht schon da | `tests/world.events.test.ts` |
 
 ## Seelenrufer
 

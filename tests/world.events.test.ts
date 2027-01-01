@@ -157,6 +157,9 @@ describe('Reisende', () => {
   it('„Zeig uns deine Ware.“ öffnet die Ware sofort', () => {
     const s = scene('faceless_merchant', 1, { story: [] }), hello = use(s, s.p)!; pick(s, s.p, hello, hello.options.find((o) => o.label === 'Zeig uns deine Ware.')!.id); expect(lastDialog(s, s.p)!.kind).toBe('merchant');
   });
+  it('Händler: Vor der Segenswahl steht kein „Getauscht: wähle einen Segen.“', () => {
+    for (let n = 0, hit = 0; n < 12 && !hit; n++) { const s = scene('faceless_merchant'); for (let k = 0; k < n; k++) s.w.rng.next(); if (!use(s, s.p)!.options.some((o) => o.id === 'years')) continue; hit++; s.log.length = 0; choose(s, s.p, 'years'); s.log.push(...s.w.drain()); expect(s.log.filter((e) => e.type === 'toast')).toEqual([]); expect(lastDialog(s, s.p)!.kind).toBe('boon'); }
+  });
   it('erzählen Gelesenes nicht noch einmal', () => {
     const s = scene('faceless_merchant', 1, { story: [] }); let d = use(s, s.p)!; for (let k = 0; k < 9 && d.kind === 'talk'; k++) { const id = d.id; pick(s, s.p, d, d.options[0]!.id); d = lastDialog(s, s.p)!; if (d.id === id) break; }
     expect(s.log.some((e) => e.type === 'story' && e.flag === 'talk_merchant_hello')).toBe(true); s.w.mem.events = {}; expect(use(s, s.p)!.kind).toBe('merchant');
