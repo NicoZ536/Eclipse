@@ -13,8 +13,9 @@ const ascii: Plugin = {
 /**
  * Baut den Spielserver nach dist-server/: .mjs-Dateien ohne node_modules. In Stücken, nicht am Stück: Node zerlegt jede Datei als Ganzes, und der Syntaxbaum einer einzigen mit sieben Megabyte ließ in jedem Faden rund 50 MiB
  * zerstückelt zurück (docs/befunde/server-s1.md). `strictExecutionOrder` hält die Reihenfolge des Quelltexts ein, auch wo sich Module über Stücke hinweg gegenseitig brauchen.
+ * `entriesAware` mischt nichts in ein Stück, was ein Faden nicht braucht, der es lädt.
  */
 export default defineConfig({
   publicDir: false, ssr: { noExternal: true, target: 'node' }, plugins: [ascii],
-  build: { ssr: true, target: 'node22', outDir: 'dist-server', emptyOutDir: true, minify: false, rollupOptions: { input: { main: 'server/main.ts', worker: 'server/worker/main.ts', meister: 'server/meister.ts', pruefer: 'server/release/pruefer.ts', halle: 'server/rooms/halle.ts', steuerung: 'server/steuerung.ts' }, output: { entryFileNames: '[name].mjs', chunkFileNames: 'teil-[name]-[hash].mjs', comments: false, strictExecutionOrder: true, codeSplitting: { groups: [{ name: 'spiel', test: /[\\/]src[\\/]/, maxSize: 400_000 }] } } } },
+  build: { ssr: true, target: 'node22', outDir: 'dist-server', emptyOutDir: true, minify: false, rollupOptions: { input: { main: 'server/main.ts', worker: 'server/worker/main.ts', meister: 'server/meister.ts', pruefer: 'server/release/pruefer.ts', halle: 'server/rooms/halle.ts', steuerung: 'server/steuerung.ts' }, output: { entryFileNames: '[name].mjs', chunkFileNames: (c) => `teil-${c.name.split('~')[0]}-[hash].mjs`, comments: false, strictExecutionOrder: true, codeSplitting: { groups: [{ name: 'spiel', test: /[\\/]src[\\/]/, entriesAware: true, maxSize: 400_000 }] } } } },
 });

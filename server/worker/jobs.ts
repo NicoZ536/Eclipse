@@ -74,4 +74,4 @@ export function createJobs(o: JobOptions) {
 export type Jobs = ReturnType<typeof createJobs>;
 /** Dieselben Aufträge von außerhalb des Fadens: immer als Versprechen */
 export type Helper = { [K in keyof Jobs]: (...a: Parameters<Jobs[K]>) => Promise<Awaited<ReturnType<Jobs[K]>>> };
-export const paths = (home: string) => ({ db: join(home, 'daten', 'spiel.db'), backups: join(home, 'sicherungen'), log: join(home, 'logs', 'dienst.log'), socket: join(home, 'lauf', 'steuerung.sock'), /** Dateien veröffentlichter Fassungen */ files: join(home, 'daten', 'inhalt'), /** Ergebnis der Selbstprüfung vor einem Programm-Update (steuerung.ts, `probe`) */ checked: join(home, 'lauf', 'inhalt-geprueft.json') });
+export { paths } from './paths';

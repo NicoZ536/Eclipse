@@ -18,7 +18,8 @@ import { ReleaseService } from './release/service';
 import { Site } from './static';
 import type { Threads } from './threads';
 import { freeBytes } from './worker/backup';
-import { type Helper, paths } from './worker/jobs';
+import type { Helper } from './worker/jobs';
+import { paths } from './worker/paths';
 
 export interface Service { port: number; build: string; rooms: RoomPort; helper: Helper; drain(v: boolean): void; draining(): boolean; info(): ServerInfo; stats(): Promise<Record<string, unknown>>; recoveryCode(name: string): Promise<string>; /** Schreibverbot für so viele Stunden, 0 hebt es auf */ mute(name: string, hours: number): Promise<{ until: number }>; backup(kind: 'taeglich' | 'vor-update' | 'vor-inhalt'): Promise<{ file: string; bytes: number }>; /** veröffentlichter Inhalt */ releases: ReleaseService; stop(): Promise<void> }
 export interface ServiceDeps { config: Config; helper: Helper; log: Log; createRooms: CreateRooms; now?: Clock; perMinute?: number; /** weitere Fäden; ohne sie (Tests) prüft der Dienst Fassungen selbst und kennt keine Hallen */ threads?: Threads; /** Schritte je Gebiet in der Prüfung einer Fassung, nur für Tests */ play?: number }

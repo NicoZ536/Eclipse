@@ -7,8 +7,8 @@ import { createRooms } from './rooms';
 import { startService } from './service';
 import { hasBackups } from './worker/backup';
 import { masterThreads } from './threads';
-import { threadHelper } from './worker/helper';
-import { paths } from './worker/jobs';
+import { threadHelper } from './worker/thread';
+import { paths } from './worker/paths';
 
 /** Vor dem Öffnen der Datenbank: Ein zweiter Start darf an ihr nichts verändern. */
 const portFree = (port: number) => new Promise<boolean>((ok) => { const s = createServer(); s.once('error', () => ok(false)); s.listen({ port, host: '127.0.0.1', exclusive: true }, () => s.close(() => ok(true))); });

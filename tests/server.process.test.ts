@@ -21,8 +21,11 @@ const tool = (home: string, ...a: string[]) => new Promise<{ code: number; out: 
 const url = () => `http://127.0.0.1:${port}/Eclipse/`;
 
 describe('Dienst als Prozess', () => {
-  it('lädt nur kleine Stücke aus reinem ASCII', () => { // sonst belegt der Quelltext in jedem Faden ein Mehrfaches: docs/befunde/server-s1.md
-    for (const f of readdirSync(dist)) { const b = readFileSync(join(dist, f)); expect(b.length, f).toBeLessThan(1_000_000); expect(b.every((x) => x < 128), f).toBe(true); }
+  // Beides kostet sonst in jedem Faden zweistellige MiB: docs/befunde/server-s1.md
+  it('besteht aus kleinen Stücken in reinem ASCII', () => { for (const f of readdirSync(dist)) { const b = readFileSync(join(dist, f)); expect(b.length, f).toBeLessThan(1_000_000); expect(b.every((x) => x < 128), f).toBe(true); } });
+  it('lädt den Kartenbau nur, wo Karten entstehen', () => {
+    /** alles, was ein Faden beim Start lädt */ const load = (f: string, all = new Map<string, string>()) => { if (all.has(f)) return all; const t = readFileSync(join(dist, f), 'utf8'); all.set(f, t); for (const m of t.matchAll(/^(?:import|export)\b[^;]*?["']\.\/([^"']+\.mjs)["']/gm)) load(m[1]!, all); return all; }, builds = (f: string) => [...load(f).values()].some((t) => /\brawLevel\b/.test(t));
+    expect(['worker.mjs', 'pruefer.mjs'].map(builds)).toEqual([true, true]); expect(['main.mjs', 'halle.mjs', 'meister.mjs'].map(builds)).toEqual([false, false, false]); expect(load('halle.mjs').size).toBeGreaterThan(10);
   });
   it('verliert bei SIGKILL mitten im Schreiben keinen bestätigten Stand', async () => {
     const home = join(top, 'a'); let known = 0, gold = 0; const b = browser(url());
