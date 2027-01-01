@@ -89,4 +89,10 @@ Vorgabe: `docs/debugging/pakete/H-ENGINE.md`.
 | A1 | Neuer Inhalt für Eclipse nur mit dem Editor: Waffe, Boss, Gebiet, Auftrag, Film, veröffentlicht und von einem zweiten Konto gespielt (`abnahme/a1.md`) | Urteil „Ja“ nach den behobenen Fehlern, übernommen |
 | A2 | Zwei kleine andere Spiele nur mit dem Editor (`abnahme/a2.md`) | Urteil „Ja“, übernommen |
 
-Offen für Fassung 87: eigenes Gebiet als Drehort, gemeinsame Filme an einer Stelle und nach dem Sieg, „Neue Bewegung …“ an der Fähigkeit, Vorschlag des eigenen Bosses im Bossfilm, ein einziges Heimportal, ungeklärter Stillstand beim Gastgeber.
+Die danach für Fassung 87 offenen Punkte (eigenes Gebiet als Drehort, gemeinsame Filme, „Neue Bewegung …“, eigener Boss im Bossfilm, ein Heimportal, Stillstand beim Gastgeber) sind erledigt, siehe `abnahme/a1.md`.
+
+## Grenzen schließen
+
+| Paket | Aufgabe | Stand |
+|---|---|---|
+| E2 | Umzug der Blaupausen, Raumbilder und Kartenwahl, Mimik, Fassungen, Ersetzen in vielen Texten (`e2-grenzen.md`) | fertig auf `claude/editor-e2`, Browserläufe und Bilder geprüft |

@@ -32,6 +32,10 @@
 - Dinge, die nur als Figur gebaut sind, und Figuren, die ohne Stuhl säßen, stehen nicht im Assistenten.
 - Vorschläge für Musik heißen wie im Spiel, ohne erdachte Stimmungsworte.
 
+## Eigene Gebiete als Ort
+
+Die Ortswahl zeigt jeden Raum eigener Gebiete mit Bild; die Bilder entstehen im Leerlauf. Gewürfelte Gebiete haben daneben das Feld „Karte“: Jede Zahl ergibt eine andere Karte, dieselbe immer dieselbe. In „Genau“ steht es an der Einstellung als „Karte des Gebiets“.
+
 ## Grenzen
 - Gesichter ohne beweglichen Mund (Helme, viele Gegner) bleiben beim Sprechen, wie sie sind.
 - `simple/places.ts` und `sizes.ts` enthalten gemessene Werte. Ändert sich eine Kulisse, zeigt `bogen` die Mängel; `boden` und `orte` liefern neue Werte und Bilder.

@@ -123,7 +123,7 @@ Zugang 16 von 16, Trennung 13 von 13; Editor, Inhaltspaket und Server 646 Tests 
 
 ## Generalprobe: Tag der Freischaltung
 
-Lauf `e2e/editor-freischaltung.mjs`, 18 von 18 Schritten. Ausgangspunkt war Fassung 82 (`d47bddfc`), selbst gebaut und gestartet, mit zwei Konten und einem Spielstand; ihre Datenbank hat Schema 4. Die neue Fassung lief auf einer Kopie davon.
+Lauf `e2e/editor-freischaltung.mjs`, 19 von 19 Schritten (zuletzt am 1.1. gegen den heutigen Stand; seit H2 ergänzt die neue Fassung die Datenbank dabei auf Schema 5). Die Angaben unten stammen vom ersten Lauf. Ausgangspunkt war Fassung 82 (`d47bddfc`), selbst gebaut und gestartet, mit zwei Konten und einem Spielstand; ihre Datenbank hat Schema 4. Die neue Fassung lief auf einer Kopie davon.
 
 Auf dem Server, in dieser Reihenfolge:
 

@@ -74,11 +74,11 @@ Ihnen stößt nichts zu. `forbidden` und `forbiddenRole` weisen Treffer, Fallen,
 
 ## Grenzen
 
-- Filme spielen in den Kulissen des Filmsystems oder auf den leeren Bühnen, nicht in der laufenden Karte.
-- Das feine Spiel vorhandener Darsteller (Hände, Mienen) steht im Programm. Es lässt sich verschieben, zeitlich versetzen und mit Clips überlagern, aber nicht in Schlüsselbilder zerlegen.
+- Filme spielen in den Kulissen des Filmsystems, auf leeren Bühnen oder in Räumen eigener Gebiete, nicht in der laufenden Karte.
+- Haltung und Mimik vorhandener Darsteller werden im Film abgelesen und stehen dann als Schlüssel da („Bewegen“, Zeile „Mimik“, siehe `werkstatt-g2.md`).
 - Manche Schauplätze stellen Getragenes für sich hin, etwa Reesas Laterne. Es ist dann ein eigenes Kulissenteil und wird einzeln verschoben.
 - Je Farbe gibt es eine Blende, insgesamt drei: So viele zeigt das Filmsystem.
-- Eigene Auslöser ruhen in gemeinsamen Missionen, denn dort hält kein Film die Welt an.
+- In gemeinsamen Missionen lösen die Regeln eigene Filme aus (an einer Stelle, nach dem Sieg, nach einem Film); die Welt ruht dabei für alle. „Beim Betreten“ läuft vor der Ankunft auf jedem Gerät für sich.
 - Ton läuft nur bei Tempo 1.
 - Kamerafahrten im Film sind immer weich, wie im Filmsystem; hart wird es mit einem Schnitt.
 

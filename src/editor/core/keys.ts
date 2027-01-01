@@ -30,7 +30,7 @@ export class Keys {
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').includes(k)) return false;
     // In Textfeldern behalten die gewohnten Kürzel (Kopieren, Rückgängig) ihre übliche Bedeutung.
-    /* Nach Enter gilt Strg+Z der Änderung, nicht mehr dem Text im Feld */ if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k) && !(done && /[ZY]$/.test(k))) return false;
+    /* Nach Enter, in einem unberührten Zahlenfeld und in einer Auswahl gilt Strg+Z der Änderung, nicht dem Text im Feld */ const calm = done || !!(e.target as HTMLElement | null)?.matches?.('select, input.num:not([data-dirty])'); if (typing(e.target) && /^Ctrl\+(Shift\+)?[ACVXZY]$/.test(k) && !(calm && /[ZY]$/.test(k))) return false;
     const find = (key: string) => this.commands.listed.filter((x) => this.of(x) === key && (x.always || !this.playing()) && (!x.when || x.when())); /* Strg+Y ist unter Windows das gewohnte Wiederholen */ let fits = find(k); if (!fits.length && k === 'Ctrl+Y') fits = find('Ctrl+Shift+Z'); const c = fits.find((x) => x.local) ?? fits[0]; if (!c) return false; e.preventDefault(); e.stopPropagation(); this.commands.run(c.id).catch(this.failed); return true;
   };
   attach(w: Window): () => void { w.addEventListener('keydown', this.handle, true); return () => w.removeEventListener('keydown', this.handle, true); }

@@ -39,7 +39,6 @@ Vorgabe: [`pakete/F-FILM-EINFACH.md`](pakete/F-FILM-EINFACH.md). Die ausführlic
 - `shell/ways.ts`: Die Anleitung „Szene filmen“ führt durch „Einfach“.
 
 ## Grenzen
-- Ohne F2 und F3 fehlen die fünf Karten. Text, Klang und Kamera lassen sich bis dahin in „Genau“ ändern, und Schritt 5 der Anleitung beschreibt eine noch leere Stelle.
 - Ein eigener Film, der auf diesem Rechner noch nie offen war, zeigt in der Startansicht ein Zeichen statt eines Bildes.
 - Solange Vorschaubilder entstehen, zeigt das Bild ein Standbild. Bei langen Filmen dauert das ohne Grafikkarte bis zu einer halben Minute.
 
