@@ -4,6 +4,7 @@ import { expect, it, vi } from 'vitest';
 import { larder, PropsAhead, type PropsJob, type PropsWorker } from '../src/app/props';
 import { make } from './app.kit';
 import { charts } from '../src/app/charts';
+import type { MapSpec } from '../src/contracts/sim';
 
 it('der Requisitenhelfer lädt schon, während die Karte entsteht, und bekommt sie, sobald sie da ist', () => {
   const a = make(), jobs: PropsJob[] = [], done: (() => void)[] = [], pack = new ArrayBuffer(8); let woken = 0; a.profile.story.flags.prolog_done = 1; a.profile.story.flags.film_seen = 1;
@@ -23,6 +24,19 @@ it('in der Zuflucht arbeitet immer nur ein Helfer, und ihre eigenen Requisiten h
   a.scout(); expect(jobs, 'der vorige legt noch ab').toEqual([]); a.goal = 'woods'; a.scout(); expect(jobs, 'das gewählte Ziel wartet nicht').toEqual(['woods']); a.goal = null; a.props.storing = false; has.add('woods');
   now += 5000; a.scoutIn = 0; a.scout(); expect(jobs.length, 'gleich nach der Ankunft nicht').toBe(1); expect(a.scoutIn).toBeCloseTo(15);
   now += 15000; a.scoutIn = 0; a.scout(); expect(jobs).toEqual(['woods', 'hub']); a.scout(); expect(jobs.length, 'nur einmal').toBe(2); vi.restoreAllMocks();
+});
+it('führt ein Gang ins nächste Gebiet, entstehen Karte und Requisiten schon, während der Sieg im Bild steht, und für genau die Karte, die dann kommt', () => {
+  const a = make(); a.profile.story.flags.prolog_done = 1; a.render.perf = { tier: 'low' }; a.startExpedition('woods', 'wanderer'); const s = a.session, jobs: PropsJob[] = [], specs: MapSpec[][] = [];
+  a.props = { busy: false, storing: false, off: false, has: () => false, rich: () => false, knows: () => false, focus() {}, stop() {}, wake() {}, *settling() {}, build(j: PropsJob) { jobs.push(j); } }; vi.spyOn(charts, 'packOf').mockReturnValue(new ArrayBuffer(8)); vi.spyOn(charts, 'plan').mockImplementation((l) => { specs.push(l); }); vi.spyOn(charts, 'seed').mockReturnValue(77);
+  a.scoutIn = 0; for (let i = 0; i < 30; i++) a.frame(1 / 60); a.scout(); expect([jobs.length, specs.length], 'im Lauf ruhen die Helfer').toEqual([0, 0]);
+  s.state.run.onward = 'valtheris'; for (let i = 0; i < 30; i++) a.frame(1 / 60); expect(jobs.length, 'auch mit Ziel nicht, solange gespielt wird').toBe(0);
+  s.state.run.phase = 'victory'; for (let i = 0; i < 12; i++) a.frame(1 / 60); expect(jobs.length).toBe(1); expect(specs.at(-1)).toEqual([jobs[0]!.spec]); expect(jobs[0]!.spec).toMatchObject({ regionId: 'valtheris', seed: 77, tunnel: { from: 'woods' } });
+  const entered: MapSpec[] = [], enter = a.enterWorld.bind(a); a.enterWorld = (v: unknown, m: unknown, r: unknown, spec: MapSpec) => { entered.push(spec); return enter(v, m, r, spec); }; a.profile.story.unlockedRegions = ['woods', 'valtheris']; a.pushOn(s, 'valtheris'); expect(entered).toEqual([jobs[0]!.spec]); vi.restoreAllMocks();
+});
+it('hinter dem Anfangsfilm baut kein Helfer Karte und Requisiten noch einmal, die die entstehende Welt schon übernommen hat', () => {
+  const a = make(); const jobs: PropsJob[] = []; a.render.perf = { tier: 'low' }; a.props = { busy: false, storing: false, off: false, has: () => false, knows: () => false, focus() {}, stop() {}, wake() {}, build(j: PropsJob) { jobs.push(j); } }; vi.spyOn(charts, 'packOf').mockReturnValue(new ArrayBuffer(8)); const plan = vi.spyOn(charts, 'plan').mockReturnValue(undefined), first = { ...a.specOf('woods', 'wanderer', 11), scene: 'prolog' };
+  a.prolog = { going: false, filming: true, first, stop() {} }; a.screen = 'film'; a.scout(); expect([jobs.length, plan.mock.calls.length], 'nur ein Film ohne Ziel dahinter').toEqual([1, 1]);
+  a.prolog.going = true; a.scout(); expect([jobs.length, plan.mock.calls.length]).toEqual([1, 1]); a.prolog.going = false; a.screen = 'title'; a.scout(); expect(jobs.length, 'am Titel wie immer').toBe(2); vi.restoreAllMocks();
 });
 it('ist der Vorrat zu, wie im Editor und in der Testfassung, fragt ihn der Helfer nicht und legt nichts hinein', () => {
   const said: (PropsJob | { soon: string })[] = [], ahead = new PropsAhead(() => ({ postMessage: (m) => said.push(m), terminate() {}, onmessage: null, onerror: null }) satisfies PropsWorker), job = { spec: { regionId: 'woods' }, map: new ArrayBuffer(8), q: { tier: 'low', shadows: false, detail: 0.5 }, files: true, keep: true } as unknown as PropsJob;

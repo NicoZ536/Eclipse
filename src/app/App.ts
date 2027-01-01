@@ -152,7 +152,9 @@ export class App implements AppApi {
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
+    if (this.screen === 'film' && this.prolog?.going) return; /* Hinter dem Film entsteht die nächste Welt schon und bestellt selbst (`furnished`). Was sie übernommen hat, baute der Helfer hier sonst ein zweites Mal, mitten im Film. */
     outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character && !this.loader.busy /* dann gehört die Leitung dem Ort, der gerade entsteht; am Feuer kommen sie sofort nach */ ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); if (this.loader.busy && !first) return; /* Die Zuflucht entsteht schon: Fertiges bleibt für sie liegen, neu begonnen würde es nur abgebrochen */ return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
+    const on = s.state.run.phase === 'victory' && s instanceof LocalSession && s.state.run.onward; if (on) { const spec = this.onwardSpec(s, on); charts.plan([spec]); return this.furnish([on], spec); } // noch steht „Sieg“ im Bild
     if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
@@ -661,7 +663,7 @@ export class App implements AppApi {
       if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone)) { if (this.arrives(s) || (this.alone && this.loader.veiled)) this.waking = true; else { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(this.waking ? Math.min(dt, TICK) : dt, this.input.sample(s, this.render)); this.waking = false; } }
       for (const e of s.drain()) this.onSim(e, s);
       if (this.tale && !this.talking) { const f = this.tale; this.tale = null; this.prolog?.interlude(f.id, f.cast); }
-      const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
+      const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { if (!this.endT && r.onward) this.scoutIn = 0.05; /* durch den Gang: Der Kampf ist vorbei, das Ziel steht fest */ this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
     this.audio.lend?.(this.loader.busy); this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
@@ -695,11 +697,12 @@ export class App implements AppApi {
     this.settled.add(s); this.profile.lastRun = s.runId; const r = s.state.run; if (r.phase === 'active' && isWin(r)) sweep(s.world, s.localId); this.summary = applyRunResult(this.profile, this.character, r, this.lootOf(s), isWin(r)); this.touch(); this.save(); return true;
   }
   private finishRun(s: GameSession) { const on = s.state.run.onward; if (this.settle(s)) { this.announceFilm(s); if (!on || !(s instanceof LocalSession) || !this.pushOn(s, on)) this.go('result'); } else if (!this.awaiting) this.settleUp(true, this.doubt ? 8 : 15); /* der Server hat den Lauf und verbucht ihn, oder das muss sich erst zeigen */ }
+  /** Karte hinter dem Gang; der Startwert bleibt, sobald ein Helfer damit begonnen hat */ private onwardSpec(s: LocalSession, region: RegionId): MapSpec { const from = s.state.spec; return { ...this.specOf(region, from.difficulty, charts.seed(region)), tunnel: { from: from.regionId } }; }
   /** Durch den Gang ins zweite Gebiet: Der erste Lauf ist verbucht, der zweite beginnt sofort mit Segen, Tränken und Leben von eben. */
   private pushOn(s: LocalSession, region: RegionId): boolean {
     const c = this.character, from = s.state.spec, me = s.world.actor(s.localId); if (!c || !me || !canEnter(this.profile, region, from.difficulty)) return false; const own = takeCarry(s.world, me);
     if (c.inventory.length >= BAG_FULL) { this.emit('toast', { text: 'Dein Gepäck ist randvoll. Ihr kehrt erst einmal heim.', tone: 'info' }); return false; }
-    const spec: MapSpec = { ...this.specOf(region, from.difficulty, charts.seed(region)), tunnel: { from: from.regionId } }, sum = this.summary; this.audio.prepare?.(region);
+    const spec = this.onwardSpec(s, region), sum = this.summary; this.audio.prepare?.(region);
     this.enterWorld({ place: region }, () => { const n = new LocalSession(spec, buildSetup(this.profile, c), this.settings.companion); giveCarry(n.world, n.world.actor(n.localId)!, own); return n; }, null, spec);
     if (sum) this.emit('toast', { text: `Der erste Teil ist verbucht: ${sum.itemsKept.length} ${sum.itemsKept.length === 1 ? 'Fund' : 'Funde'} und ${sum.xpGained} Erfahrung.`, tone: 'good' }); return true;
   }
