@@ -32,6 +32,8 @@ export default {
   soc_tafel: async (p) => { await hub(p, 'tafel'); },
   soc_hinweis: async (p) => { await run(p, 'einladung'); },
   soc_hinweis_zug: async (p) => { await hub(p, 'einladung'); },
+  /** „Kommst du mit?“ mit dem längsten Auftrag: Auftrag und Gebiet stehen ganz da */
+  soc_frage: async (p) => { await hub(p, 'aufbruchLang'); await wait(p, 500); need(await p.evaluate(() => { const e = document.querySelector('.soc-card small'); return !!e && e.scrollHeight <= e.clientHeight + 1; }), 'Das Ziel ist ganz zu lesen'); },
   soc_rueckfrage: async (p) => { await run(p, 'einladung'); await wait(p, 600); await press(p, '.soc-card .btn'); },
   soc_warten: async (p) => { await run(p); await p.evaluate(() => window.__social.set({ waiting: { kind: 'others', names: ['Mira'] } })); },
   soc_besuch: async (p) => { await hub(p, 'besuch'); await wait(p, 4000); },

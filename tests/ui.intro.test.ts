@@ -32,8 +32,12 @@ it('meldet „Alle Gegner besiegt“ nicht, solange ein Zwischengegner steht ode
 });
 it('Funde, die neben den Joystick rücken, gehen auch dort unter die Meldung', () => {
   const feed = new Feed({}, 3) as any, box = { left: 10, right: 210, top: 110, bottom: 140 }; feed.el = { style: {}, getBoundingClientRect: () => box }; feed.rows = [{ el: { style: {}, offsetHeight: 30, getBoundingClientRect: () => box } }];
-  feed.trim({ rects: [{ x0: 240, y0: 90, x1: 560, y1: 130, text: true }], discs: [{ x: 60, y: 170, r: 52 }], thumbs: [{ x0: 0, x1: 130, y0: 118, y1: 283 }], talk: null, w: 852, h: 283 });
+  feed.trim({ rects: [{ x0: 240, y0: 90, x1: 560, y1: 130, text: true }], discs: [{ x: 60, y: 170, r: 52 }], thumbs: [{ x0: 0, x1: 130, y0: 118, y1: 283 }], talk: null, w: 852, h: 283, safe: { l: 0, r: 0, t: 0, b: 0 } });
   expect(feed.dx).toBeGreaterThan(40); expect(box.top + feed.dy).toBeGreaterThanOrEqual(130);
+});
+it('neben dem Joystick endet die Spalte der Funde vor dem unteren Bildrand', () => {
+  const feed = new Feed({}, 3) as any, box = { left: 210, right: 360, top: 100, bottom: 260 }, row = () => ({ rank: 1, t: 0, el: { style: {}, offsetHeight: 60, classList: { add() {} }, remove() {}, getBoundingClientRect: () => ({ ...box, bottom: 160 }) } }); feed.el = { style: {}, getBoundingClientRect: () => box }; feed.rows = [row(), row(), row()];
+  feed.trim({ rects: [], discs: [], thumbs: [{ x0: 0, x1: 130, y0: 150, y1: 283 }], talk: null, w: 852, h: 283, safe: { l: 0, r: 0, t: 0, b: 21 } }); expect(feed.rows).toHaveLength(2);
 });
 it('letzte Worte machen dem Nachruf sofort Platz und blenden daneben neu ein', () => {
   const barks = new Barks({ phone: true }) as any, space = new Space(); space.w = 852; space.h = 393; const at = (x: number, y: number) => ({ id: 7, name: 'Der Kettenmeister', team: 'foes', x, y: 0, z: y, px: x, pz: y, scale: 1, midboss: { phase: 2 }, hp: 0, dead: true, radius: 0.5, stats: { maxHp: 1 }, state: {} }), a = at(400, 200);

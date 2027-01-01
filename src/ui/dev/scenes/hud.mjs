@@ -156,6 +156,12 @@ const pings = (p, ids) => sim(p, (w, me, l) => { l.forEach((id, i) => w.command(
 Object.assign(scenes, {
   /** Zu viert: verwundet, gefallen in der Nähe, getrennt; dazu Funde und Rufe */
   hudParty: async (p) => { await crowd(p, 4); await p.waitForTimeout(5200); await burst(p); await sim(p, (w) => { const l = w.state.actors.filter((a) => a.kind === 'player'); w.emit({ type: 'bark', actorId: l[1].id, text: 'Du blutest! Hinter mich, und trink einen Trank!' }); }); await still(p, 4); },
+  /** Zu viert mit drei langen Fundnamen: Jede Karte umschließt ihre Schrift, keine liegt auf der nächsten */
+  hudPartyFinds: async (p) => {
+    await crowd(p, 4); await p.waitForTimeout(5200); const items = await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), l = []; for (let i = 1; l.length < 3; i++) { const it = generateItem(new Rng(i), { itemLevel: 30, classId: window.__app.character.classId, rarity: l.length === 1 ? 'rare' : 'uncommon' }); if (it.name.length > 21) l.push(it); } return l; });
+    await sim(p, (w, me, l) => { for (const item of l) w.emit({ type: 'pickup', playerId: me.id, kind: 'item', amount: 1, item }); }, items); await p.waitForTimeout(900);
+    const bad = await p.evaluate(() => { const l = [...document.querySelectorAll('.feed .fd:not(.out)')].map((e) => ({ box: e.getBoundingClientRect(), in: [...e.children].map((c) => c.getBoundingClientRect()) })); return l.length < 2 ? ['zu wenige Zeilen'] : l.flatMap((r, i) => [...(r.in.some((c) => c.top < r.box.top - 1 || c.bottom > r.box.bottom + 1) ? [`Zeile ${i + 1} läuft über`] : []), ...(l[i + 1] && l[i + 1].box.top < r.box.bottom - 1 ? [`Zeile ${i + 1} liegt auf der nächsten`] : [])]); }); need(!bad.length, bad.join(', ') || 'Funde');
+  },
   hudParty3: async (p) => { await crowd(p, 3, { states: ['ok', 'wounded'] }, 'arcanist'); await p.waitForTimeout(5200); await burst(p); await still(p, 4); },
   /** alle außerhalb des Bildes, einer davon gefallen; jeder hat eine Stelle markiert */
   hudPartyFar: async (p) => { const m = await crowd(p, 4, { states: ['ok', 'fallen', 'lost'] }); await sim(p, (w, me, ids) => { const at = [[-26, -6], [-22, 14], [8, 30]]; ids.forEach((id, i) => { const a = w.actor(id); a.x = a.px = me.x + at[i][0]; a.z = a.pz = me.z + at[i][1]; }); }, m.map((x) => x.id)); await p.waitForTimeout(4600); await pings(p, m.map((x) => x.id)); await sim(p, (w, me) => w.command(me.id, { cmd: 'ping', x: me.x + 2, z: me.z + 4 })); await p.waitForTimeout(900); },
