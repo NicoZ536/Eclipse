@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createWorldUniforms, sightPattern, worldMaterial, WORLD_GLSL } from '../src/render/core/world';
-import { FRAG as GROUND } from '../src/render/environment/ground';
+import { FRAG as GROUND, PAINT } from '../src/render/environment/ground';
+import { PRINTED_GLSL } from '../src/render/environment/groundPrint';
 import { FINAL } from '../src/render/post';
 
 /** Zahl aus dem Shadertext: So prüft der Test die Schwelle, die wirklich dasteht */
@@ -34,7 +35,9 @@ describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
   });
   it('Boden: Die erste Bodenart lesen alle Bildpunkte gemeinsam', () => {
     // In einem Zweig hätten benachbarte Punkte an Artgrenzen keine gültige Verkleinerungsstufe. Chromium zeigt den Fehler nicht, WebKit schon
-    const at = GROUND.indexOf('layer('), before = GROUND.slice(0, at), count = (c: string) => before.split(c).length; expect(GROUND.slice(at - 5, at)).toBe('GS S='); expect(count('{')).toBe(count('}')); expect(GROUND.split('layer(').length - 1).toBe(2);
+    const at = PAINT.indexOf('layer('), before = PAINT.slice(0, at), count = (c: string) => before.split(c).length; expect(PAINT.slice(at - 5, at)).toBe('GS S='); expect(count('{')).toBe(count('}')); expect(PAINT.split('layer(').length - 1).toBe(2);
+    // Ob ein Punkt malt oder den Vorabdruck liest, entscheidet die ganze Gruppe; jeder Zugriff darin nennt Stufe oder Ableitungen
+    expect(GROUND.split(PAINT).length).toBe(2); expect(GROUND.split(PAINT).join('')).not.toContain('layer('); expect(PAINT).not.toMatch(/texture2D\((?!uDetail,suv)|\btexture\(|fwidth|dFd[xy]/); expect(PRINTED_GLSL).toContain('F.ready=off+fwidth(off)<=0.');
   });
   it('Sichtfenster: Neben dem Fenster bleibt die Fläche voll', () => {
     const p = sightPattern(true), wave = [...p.matchAll(/([+=]|n\+=)(\.\d+)\*sin\((?:p|c|al)[.*]/g)].slice(-4).reduce((n, m) => n + +m[2]!, 0), rim = num(p, /m=w\.y\*smoothstep\((-\.\d+),/); expect(wave).toBeGreaterThan(0.3); expect(num(p, /if\(w\.x<(-[\d.]+)\)/)).toBeLessThan(rim - wave - 0.1);

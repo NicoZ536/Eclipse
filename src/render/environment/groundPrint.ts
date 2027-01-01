@@ -12,8 +12,9 @@ import type { Steps } from '../figures/core/tables';
  *
  * Wo der Druck nicht reicht (weiter Zoom, Filme, Hänge, Wasser, glühende Böden, Siegel der Arena), malt der Bildpunkt wie zuvor.
  */
-interface Level { /** Texel quer und längs */ nu: number; nv: number; /** Texel je Meter */ du: number; dv: number; /** Mitte über dem Blickpunkt, m */ up: number; /** so weit wandert es auf einmal, Texel */ su: number; sv: number }
-const NEAR: Level = { nu: 2688, nv: 768, du: 85, dv: 72, up: -2.25, su: 64, sv: 64 }, FAR: Level = { nu: 2496, nv: 480, du: 64, dv: 44, up: 7.7, su: 64, sv: 32 };
+interface Level { /** Texel quer und längs */ nu: number; nv: number; /** Texel je Meter */ du: number; dv: number; /** Mitte über dem Blickpunkt, m */ up: number; }
+const NEAR: Level = { nu: 2688, nv: 768, du: 85, dv: 72, up: -2.4 }, FAR: Level = { nu: 2496, nv: 480, du: 64, dv: 44, up: 7.05 };
+/** So weit darf der Blickpunkt wandern, bevor nachgedruckt wird (m): seltener, dafür breitere Streifen, denn jeder Durchgang lädt und speichert die ganze Lage */ const DRIFT = 0.9;
 /** Größtwerte der gespeicherten Kanäle */ const LIGHTEST = 1.3, TONE = 1.8, BUMP = 3;
 
 /** Im Bodenshader: liest den Druck. Ganze Bildpunktgruppen entscheiden gleich, sonst hätten an der Grenze benachbarte Punkte keine gültigen Ableitungen */
@@ -23,7 +24,7 @@ bool printedFloor(vec2 P,out Floor F){ vec2 g=vec2(P.x-P.y,-P.x-P.y)*.70710678; 
  if(all(lessThan(abs(g-uNear.xy),uNear.zw))){ g*=vec2(${(NEAR.du / NEAR.nu).toFixed(8)},${(NEAR.dv / NEAR.nv).toFixed(8)}); a=textureLod(uNearA,g,0.); b=textureLod(uNearB,g,0.); }
  else if(all(lessThan(abs(g-uFar.xy),uFar.zw))){ g*=vec2(${(FAR.du / FAR.nu).toFixed(8)},${(FAR.dv / FAR.nv).toFixed(8)}); a=textureLod(uFarA,g,0.); b=textureLod(uFarB,g,0.); }
  float off=b.a>.2&&vWNor.y>.87*length(vWNor)?0.:1.; F.ready=off+fwidth(off)<=0.; if(!F.ready) return false;
- F.col=a.rgb*a.rgb*${LIGHTEST.toFixed(1)}; F.tone=a.a*${TONE.toFixed(1)}; F.nd=b.xy*${(BUMP * 2).toFixed(1)}-${BUMP.toFixed(1)}; F.ink=b.z; inkDots=1.; sickle=max(b.a*2.5-1.5,0.); F.gloss=clamp(b.a*2.857143-.714286,0.,1.);
+ F.col=a.rgb*a.rgb*${LIGHTEST.toFixed(1)}; F.tone=a.a*${TONE.toFixed(1)}; F.nd=b.xy*${(BUMP * 2).toFixed(1)}-${BUMP.toFixed(1)}; F.ink=b.z; inkDots=1.; float last=max(b.a*1.3333333-.3333333,0.); if(uFogP.w>0.) F.gloss=last; else sickle=last;
  F.S.g=vec3(0.); F.S.t=0.; F.nA=F.nB=F.nC=vec4(.5); F.edge=-9.; F.wd=-9.; F.crisp=0.; return true; }
 `;
 const own = (head: string, paint: string) => /* glsl */`precision highp float; precision highp int; precision highp sampler2DArray;
@@ -33,7 +34,7 @@ float toneK=1.,inkK=0.,inkDots=0.,hatchK=0.,rimR=-1.;
 ${head}
 void main(){ vec2 g=(uAt+mod(floor(gl_FragCoord.xy)-uAt,uSize)+.5)/uFine*.70710678,P=vec2(g.x-g.y,-g.x-g.y),dx=vec2(.70710678,-.70710678)/uFine.x,dy=vec2(-.70710678)/uFine.y; vec3 wNor=vec3(0.,1.,0.),vWPos=vec3(P.x,0.,P.y); Floor F; F.gloss=0.; { ${paint} }
  /* ungültig, wo etwas Bewegliches oder am Bildpunkt Geglättetes dazukommt */ bool ok=F.wd<-1.5&&F.S.g.r+F.S.g.g+F.S.g.b<=0.&&distance(P,uArena.xy)>uArena.z*.69+.9;
- o0=vec4(sqrt(F.col/${LIGHTEST.toFixed(1)}),toneK/${TONE.toFixed(1)}); o1=vec4(F.nd/${(BUMP * 2).toFixed(1)}+.5,inkK,!ok?0.:sickle>.004?.6+.4*sickle:.25+.35*F.gloss); }`;
+ o0=vec4(sqrt(F.col/${LIGHTEST.toFixed(1)}),toneK/${TONE.toFixed(1)}); o1=vec4(F.nd/${(BUMP * 2).toFixed(1)}+.5,inkK,!ok?0.:.25+.75*(uFogP.w>0.?F.gloss:sickle)); }`;
 
 const CAM = new THREE.Camera(), H = Math.SQRT1_2;
 type Values = Record<string, THREE.IUniform>;
@@ -41,17 +42,18 @@ type Values = Record<string, THREE.IUniform>;
 class Sheet {
   readonly rt: THREE.WebGLRenderTarget; private at: [number, number] | null = null; private want: [number, number] = [0, 0]; readonly area = { value: new THREE.Vector4(0, 0, -1, -1) };
   constructor(private readonly l: Level) { this.rt = new THREE.WebGLRenderTarget(l.nu, l.nv, { count: 2, depthBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
+  get full() { return !!this.at; }
   forget() { this.at = null; this.area.value.z = -1; }
-  aim(u: number, v: number) { const { l } = this; this.want[0] = Math.round((u * l.du - l.nu / 2) / l.su) * l.su; this.want[1] = Math.round(((v + l.up) * l.dv - l.nv / 2) / l.sv) * l.sv; }
-  /** druckt, was seit dem letzten Mal neu ins Fenster kam; `all` = von vorn */
-  print(gl: THREE.WebGLRenderer, o: Values, draw: () => void) {
-    const { at, want, l, rt } = this; if (at && at[0] === want[0] && at[1] === want[1]) return; o.uAt!.value.set(want[0], want[1]); o.uSize!.value.set(l.nu, l.nv); o.uFine!.value.set(l.du, l.dv); const du = at ? want[0] - at[0] : l.nu, dv = at ? want[1] - at[1] : l.nv;
+  aim(u: number, v: number) { const { l } = this; const x = Math.round(u * l.du - l.nu / 2), y = Math.round((v + l.up) * l.dv - l.nv / 2), { at } = this; if (at && Math.abs(x - at[0]) < DRIFT * l.du && Math.abs(y - at[1]) < DRIFT * l.dv) return; this.want[0] = x; this.want[1] = y; }
+  /** Druckt, was seit dem letzten Mal neu ins Fenster kam; wahr, wenn etwas zu tun war */
+  print(gl: THREE.WebGLRenderer, o: Values, draw: () => void): boolean {
+    const { at, want, l, rt } = this; if (at && at[0] === want[0] && at[1] === want[1]) return false; o.uAt!.value.set(want[0], want[1]); o.uSize!.value.set(l.nu, l.nv); o.uFine!.value.set(l.du, l.dv); const du = at ? want[0] - at[0] : l.nu, dv = at ? want[1] - at[1] : l.nv;
     if (Math.abs(du) >= l.nu || Math.abs(dv) >= l.nv) { rt.scissorTest = false; gl.setRenderTarget(rt); gl.clear(true, false, false); draw(); }
     else {
       rt.scissorTest = true; const strip = (from: number, n: number, N: number, place: (s: number, k: number) => void) => { const a = ((from % N) + N) % N, first = Math.min(n, N - a); for (const [s, k] of [[a, first], [0, n - first]] as const) if (k > 0) { place(s, k); gl.setRenderTarget(rt); draw(); } };
       if (du) strip(du > 0 ? want[0] + l.nu - du : want[0], Math.abs(du), l.nu, (s, k) => rt.scissor.set(s, 0, k, l.nv)); if (dv) strip(dv > 0 ? want[1] + l.nv - dv : want[1], Math.abs(dv), l.nv, (s, k) => rt.scissor.set(0, s, l.nu, k)); rt.scissorTest = false;
     }
-    this.at = [want[0], want[1]]; this.area.value.set((want[0] + l.nu / 2) / l.du, (want[1] + l.nv / 2) / l.dv, (l.nu / 2 - 1) / l.du, (l.nv / 2 - 1) / l.dv);
+    this.at = [want[0], want[1]]; this.area.value.set((want[0] + l.nu / 2) / l.du, (want[1] + l.nv / 2) / l.dv, (l.nu / 2 - 1) / l.du, (l.nv / 2 - 1) / l.dv); return true;
   }
 }
 export class GroundPrint {
@@ -71,7 +73,7 @@ export class GroundPrint {
   *ready(gl: THREE.WebGLRenderer): Steps { if (!this.mat) return; const old = gl.getRenderTarget(); gl.setRenderTarget(this.near.rt); gl.compile(this.scene, CAM); gl.setRenderTarget(old); yield* linked(gl); this.print(gl); yield; }
   /** vor jedem Bild der Spielwelt */
   print(gl: THREE.WebGLRenderer) {
-    if (!this.kind || this.off) return; const old = gl.getRenderTarget(), was = gl.autoClear, draw = () => gl.render(this.scene, CAM); gl.autoClear = false; for (const s of [this.near, this.far]) s.print(gl, this.mat!.uniforms, draw); gl.autoClear = was; if (gl.getRenderTarget() !== old) gl.setRenderTarget(old);
+    if (!this.kind || this.off) return; const old = gl.getRenderTarget(), was = gl.autoClear, draw = () => gl.render(this.scene, CAM); gl.autoClear = false; const { near, far } = this, all = !near.full || !far.full; if (near.print(gl, this.mat!.uniforms, draw) && !all) { /* die andere Lage ein Bild später, so verteilt es sich */ } else far.print(gl, this.mat!.uniforms, draw); gl.autoClear = was; if (gl.getRenderTarget() !== old) gl.setRenderTarget(old);
   }
 }
 /** Einer für alle Karten, er ist immer gleich groß */ export const groundPrint = new GroundPrint();

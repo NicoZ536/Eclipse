@@ -17,8 +17,10 @@ import * as THREE from 'three';
  */
 export const DISTANCE_ONLY = { transparent: true, depthWrite: true, colorWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor } satisfies THREE.MaterialParameters;
 
+/** Stoff, der überall deckt und keine Kennung trägt (Boden): Die Abfragen entfallen */ export const ALL_SOLID = { ALL_SOLID: '' } as const;
+
 /** 1/gl_FragCoord.w ist die Entfernung entlang der Blickachse. Unter 1 kommt nur, wer seine Projektion verkleinert (still.ts): Dort bleibt Alpha gewöhnliche Deckung */
-const TAIL = `\nvoid main(){ ownMain();\n#if defined(OPAQUE)||defined(ALPHA_TO_COVERAGE)||defined(WRITES_DEPTH)\n if(pc_fragColor.a>8.) pc_fragColor.a=${TAGGED}.; else if(pc_fragColor.a>.98) pc_fragColor.a=max(1.,1./gl_FragCoord.w);\n#endif\n}\n`;
+const TAIL = `\nvoid main(){ ownMain();\n#if defined(ALL_SOLID)\n pc_fragColor.a=max(1.,1./gl_FragCoord.w);\n#elif defined(OPAQUE)||defined(ALPHA_TO_COVERAGE)||defined(WRITES_DEPTH)\n if(pc_fragColor.a>8.) pc_fragColor.a=${TAGGED}.; else if(pc_fragColor.a>.98) pc_fragColor.a=max(1.,1./gl_FragCoord.w);\n#endif\n}\n`;
 /** Hängt die Entfernung an einen Fragmentshader von Three.js; alles andere bleibt, wie es ist */
 export function withViewDepth(text: string): string {
   if (!/#define (OPAQUE|ALPHA_TO_COVERAGE|WRITES_DEPTH)\b/.test(text) || !/out highp vec4 pc_fragColor/.test(text)) return text;
