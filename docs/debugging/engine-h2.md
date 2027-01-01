@@ -47,7 +47,9 @@ Neue Abschnitte anderer Pakete gehen ohne Anmeldung mit: Prüfung, Spiel und Ser
 
 Abschnitte zusammen 8 MB (gepackt 3 MB), Regeln 400 kB, Datei 24 MB, je Fassung 80 MB in 400 Dateien, alle Fassungen 240 MB, 40 Fassungen. Bilder höchstens 8192 Punkte je Seite. Prüfung höchstens 150 s.
 
-**Speicher**, gemessen am gebauten Dienst (weich 448, hart 576 MiB): Ruhe rund 218 MiB (vorher 196), Prüfung 315 bis 353, Mission zu zweit mit Inhalt 330 bis 367, Prüfung während dieser Mission 401 bis 432 (davon eigener Speicher bis 380, die Welt hielt 60 Schritte je Sekunde). Bis zur weichen Grenze ist damit wenig Luft: Wächst das Regelwerk weiter, wächst jeder Faden mit. Eine zweite Halle kostet einzeln gemessen 50 bis 100 MiB; dann ruht jede Prüfung. Zwei Hallen im laufenden Dienst sind nicht gemessen.
+**Speicher**, Spitzen am gebauten Dienst (weich 448, hart 576 MiB), je zehn Läufe mit Node 22 und dem ausgelieferten Node 26: Ruhe rund 152 / 170 MiB, Prüfung 271 / 318, Mission zu zweit mit Inhalt 228 / 279, Prüfung während dieser Mission 331 / 354, zweite Halle mitten in einer Prüfung 350 / 376, zwei Hallen 288 / 321. Die Welt hielt überall 60 Schritte je Sekunde. Stehen zwei Hallen, ruht jede Prüfung. Große Fassungen (gut 5 MB Bilder) kosten mit Node 26 rund 40 MiB mehr, höchstens 402. Ursachen, Messstand (`node e2e/speicher-dienst.mjs`) und Verworfenes: [befunde/server-s1.md](../befunde/server-s1.md).
+
+Damit es so bleibt: Hauptfaden und Hallen laden den Kartenbau (`src/sim/world/generator`) nicht, auch nicht über `server/worker/jobs.ts`; wer nur Pfade oder den Helferfaden braucht, nimmt `worker/paths.ts` und `worker/thread.ts`. `tests/server.process.test.ts` wacht darüber.
 
 ## Geprüft
 

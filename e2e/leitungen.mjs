@@ -15,7 +15,7 @@ export async function player(g, k, n, edit) {
   const name = `Gast${n}`, cls = CLASSES[n % 4], p = k.newProfile(), c = k.newCharacter(name, cls); p.characters.push(c); p.activeCharacter = c.id; edit?.(p, c);
   const head = { origin: g.origin, 'x-forwarded-for': `10.9.${Math.floor(n / 200)}.${(n % 200) + 1}` }, r = await fetch(`${g.url}api/register`, { method: 'POST', headers: { ...head, 'content-type': 'application/json' }, body: JSON.stringify({ name, password: PASSWORD }) }); assert.equal(r.status, 201, await r.clone().text());
   head.cookie = r.headers.get('set-cookie').split(';')[0]; const put = await fetch(`${g.url}api/save`, { method: 'PUT', headers: { ...head, 'content-type': 'text/plain', 'if-match': '"0"' }, body: k.seal(p, 1, 'gast', Date.now()) }); assert.equal(put.status, 200, await put.text());
-  const me = { name, n, cls, head, characterId: c.id, id: null, hub: 0, party: null, embark: null, run: null, boot: 0, booked: [], refused: [], got: 0, bytes: 0, seq: 0, seen: 0, ws: null,
+  const me = { name, n, cls, head, characterId: c.id, id: null, hub: 0, party: null, embark: null, run: null, boot: 0, booked: [], refused: [], got: 0, bytes: 0, seq: 0, seen: 0, ws: null, /** Kennung der veröffentlichten Fassung, mit der diese Leitung spielt */ pack: g.pack ?? '',
     say(m) { if (me.ws?.readyState === 1) me.ws.send(typeof m === 'string' ? m : JSON.stringify(m)); }, get open() { return me.ws?.readyState === 1 && !!me.id; },
     async connect() {
       const { build } = await (await fetch(`${g.url}api/status`)).json(), ws = new WebSocket(`${g.url.replace('http', 'ws')}api/raum`, { headers: head }); me.ws = ws; me.id = null; me.hub = 0;
@@ -24,7 +24,7 @@ export async function player(g, k, n, edit) {
         me.got++; me.bytes += x.length; if (me.ws !== ws) return; if (bin) { if (x[0] === 2) me.seen = x.readUInt32BE(2); return; } const m = JSON.parse(String(x));
         if (m.t === 'welcome') me.id = m.accountId; else if (m.t === 'hub') me.hub = m.instance; else if (m.t === 'party') me.party = m.party; else if (m.t === 'embark') me.embark = m;  else if (m.t === 'start') { me.run = m; me.seq = 0; me.say({ t: 'entered', session: m.session }); } else if (m.t === 'booked') { me.booked.push(m.receipt); me.run = null; } else if (m.t === 'left') me.run = null; else if (m.t === 'refuse') me.refused.push(m.code); me.on?.(m);
       });
-      me.say({ t: 'hello', v: k.ROOM_PROTOCOL, build }); return me;
+      me.say({ t: 'hello', v: k.ROOM_PROTOCOL, build, ...(me.pack ? { pack: me.pack } : {}) }); return me;
     },
     home() { me.say({ t: 'presence', where: 'hub', characterId: c.id, companion: 'c_healer' }); },
     cut() { const { ws } = me; me.ws = null; me.id = null; me.hub = 0; ws?.terminate(); },

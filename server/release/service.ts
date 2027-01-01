@@ -14,7 +14,8 @@ import type { Log } from '../log';
 import { type Site, known, sendFile } from '../static';
 import type { Thread, Threads } from '../threads';
 import type { Login } from '../worker/accounts';
-import { type Helper, paths } from '../worker/jobs';
+import type { Helper } from '../worker/jobs';
+import { paths } from '../worker/paths';
 import type { CheckReply } from './pruefer';
 import type { Served, Verdict } from './store';
 
