@@ -71,8 +71,9 @@ const LABEL: Record<Metric, string> = { bild: 'ms Bildabstand', grafik: 'ms Graf
 /** Kosten je Teil, teuerster zuerst, nur Belegtes. Der Finger kommt dazu, alles andere fällt weg: Darum zählt dort das andere Vorzeichen */
 function costs(of: ReadonlyMap<Part, Effect>) {
   const list = [...of].filter(([p]) => p !== 'stehen').map(([part, e]) => ({ part, cost: part === 'finger' ? e.diff : -e.diff, err: e.err })).filter((c) => c.cost > c.err && c.cost >= MATTERS).sort((a, b) => b.cost - a.cost);
-  // Ruht die Oberfläche, malt auch die kleine Karte nicht: Erklärt sie allein schon alles, ist sie gemeint
-  const map = list.find((c) => c.part === 'karte'), all = list.find((c) => c.part === 'anzeige'); return map && all && all.cost - map.cost <= all.err ? list.filter((c) => c !== all) : list;
+  // Ruht die Oberfläche, malt auch die kleine Karte nicht, und bei halber Bildpunktzahl ruhen auch die Regler: Erklärt das Enthaltene allein schon alles, ist es gemeint
+  for (const [part, whole] of [['karte', 'anzeige'], ['regler', 'punkte']] as const) { const inner = list.find((c) => c.part === part), outer = list.find((c) => c.part === whole); if (inner && outer && outer.cost - inner.cost <= outer.err) list.splice(list.indexOf(outer), 1); }
+  return list;
 }
 
 /** Was kostet am meisten? Genannt wird es nur, wenn der Unterschied größer als die Streuung ist */
