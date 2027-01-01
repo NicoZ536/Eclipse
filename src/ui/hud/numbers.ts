@@ -16,18 +16,23 @@ const SLOT: readonly (readonly [number, number])[] = [[2.5, 0], [-2.5, 0], [2.8,
 interface Num { el: HTMLElement; x: number; y: number; z: number; /** Platz in SLOT, -1 = frei über der Figur */ slot: number; dx: number; dy: number; t: number; life: number; key: string; sum: number; dot: boolean; size: number; big: boolean; w: number; h: number; /** Vergrößerung in Hundertsteln und die zugehörige Ausrichtung */ zoom: number; tail: string }
 const mix = (e: Element) => (e === 'physical' ? '' : `color-mix(in srgb,${ELEMENT_COLOR[e]} 62%,#efe6cf)`);
 export class Numbers implements HudPart {
-  readonly el = h('div.floaters', { 'aria-hidden': 'true' }); private pool: Num[] = []; private at = 0; private rem = 16; private o: Spot = { x: 0, y: 0 }; private p: Point = { x: 0, y: 0, visible: false }; /** gemessene Breite je Ruf */ private wide = new Map<string, number>();
+  readonly el = h('div.floaters', { 'aria-hidden': 'true' }); private pool: Num[] = []; private at = 0; private rem = 16; private o: Spot = { x: 0, y: 0 }; private q: Point = { x: 0, y: 0, visible: false }; private p: Point = { x: 0, y: 0, visible: false }; /** gemessene Breite je Ruf */ private wide = new Map<string, number>();
   constructor(private ui: Ui, private cap: number) { this.refresh(); }
   refresh() { this.wide.clear(); this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
-  /** Freier Platz neben dieser Stelle; sind alle besetzt, der am längsten belegte */
-  private slot(x: number, z: number, side: number): number {
-    let best = 0, age = -1; for (let k = 0; k < SLOT.length; k++) { if (side && Math.sign(SLOT[k]![0]) !== side) continue; let old = 9; for (const n of this.pool) if (n && n.slot === k && n.t < n.life * 0.85 && Math.abs(n.x - x) < 2 && Math.abs(n.z - z) < 2) old = Math.min(old, n.t); if (old > age) { age = old; best = k; } } return best;
+  /** Erster Platz neben dieser Stelle, an dem auch beim Aufsteigen keine andere Zahl liegt (die Figur kann seit dem letzten Treffer gewandert sein); ist alles belegt, der mit der ältesten Zahl */
+  private slot(cam: HudFrame['cam'], x: number, y: number, z: number, w: number, hi: number, side: number): number {
+    const at = cam.at(x, y, z, this.q), px = at.x, py = at.y; let best = 0, age = -1;
+    for (let k = 0; k < SLOT.length; k++) {
+      const [sx, sy] = SLOT[k]!; if (side && Math.sign(sx) !== side) continue; let old = 9;
+      for (const n of this.pool) { if (!n || n.slot < 0 || n.t >= n.life * 0.85) continue; const o = cam.at(n.x, n.y, n.z, this.q), gap = py + sy * this.rem - o.y - n.dy, tall = (hi + n.h) / 2; if (Math.abs(px + sx * this.rem - o.x - n.dx) < (w + n.w) / 2 && gap < tall && gap + this.rem * 1.5 * (1 - (1 - n.t / n.life) ** 3) > -tall) old = Math.min(old, n.t); }
+      if (old > age) { age = old; best = k; }
+    } return best;
   }
-  private spawn(cls: string, text: string, x: number, y: number, z: number, size: number, life: number, color = '', side = 0): Num {
+  private spawn(cam: HudFrame['cam'], cls: string, text: string, x: number, y: number, z: number, size: number, life: number, color = '', side = 0): Num {
     let n = this.pool[this.at]; if (!n) { const el = h('span'); this.el.append(el); n = this.pool[this.at] = { el, x: 0, y: 0, z: 0, slot: -1, dx: 0, dy: 0, t: 9, life: 1, key: '', sum: 0, dot: false, size: 1, big: false, w: 0, h: 0, zoom: 0, tail: '' }; }
-    this.at = (this.at + 1) % this.cap; n.t = 9; n.big = cls.includes('syn'); n.slot = n.big ? -1 : this.slot(x, z, side); const at = SLOT[n.slot];
+    this.at = (this.at + 1) % this.cap; n.t = 9; n.big = cls.includes('syn'); n.h = this.rem * 1.2 * size; if (!n.big) n.w = text.length * this.rem * 0.68 * size + 4; n.slot = n.big ? -1 : this.slot(cam, x, y, z, n.w, n.h, side); const at = SLOT[n.slot];
     n.x = x; n.y = y; n.z = z; n.dx = (at?.[0] ?? 0) * this.rem; n.dy = (at?.[1] ?? 0) * this.rem; n.t = 0; n.life = life; n.key = ''; n.sum = 0; n.dot = false; n.size = size; n.el.className = `dmg ${cls}`; setStyle(n.el, 'color', color); setText(n.el, text); setStyle(n.el, 'display', '');
-    n.h = this.rem * 1.2 * size; n.w = n.big ? this.measure(text, n.el) * size : text.length * this.rem * 0.68 * size + 4; return n;
+    if (n.big) n.w = this.measure(text, n.el) * size; return n;
   }
   /** Rufe wiederholen sich: Nur beim ersten Mal muss der Browser dafür umbrechen. */
   private measure(text: string, el: HTMLElement) { let w = this.wide.get(text); if (!w) { w = el.offsetWidth; if (document.fonts?.status !== 'loading') this.wide.set(text, w); } return w; }
@@ -37,20 +42,20 @@ export class Numbers implements HudPart {
     if (prev && amount > 0) { prev.sum += amount; prev.t = Math.min(prev.t, 0.12); setText(prev.el, label(prev.sum)); return; } const n = make(amount); n.key = key; n.sum = amount; n.dot = dot;
   }
   /** Prallt alles ab (Bosswandlung, Schild, Pelz): ein Wort je Figur, kein Schauer */
-  private once(id: number, cls: string, text: string, x: number, y: number, z: number, size: number) { const key = `0${id}${text}`; if (!this.pool.some((p) => p && p.key === key && p.t < 0.6)) this.spawn(cls, text, x, y, z, size, 0.9).key = key; }
+  private once(cam: HudFrame['cam'], id: number, cls: string, text: string, x: number, y: number, z: number, size: number) { const key = `0${id}${text}`; if (!this.pool.some((p) => p && p.key === key && p.t < 0.6)) this.spawn(cam, cls, text, x, y, z, size, 0.9).key = key; }
   event(e: SimEvent, f: HudFrame) {
     if (f.busy) return;
-    if (e.type === 'synergy') { const d = Synergies.find(e.id); this.spawn('syn', e.name, e.x, 2.9, e.z, 1, 1.7, ELEMENT_COLOR[d?.element ?? 'arcane']); return; }
-    if (e.type === 'parry') { this.spawn('word parry', 'Pariert', e.x, 1.2, e.z, 1.15, 1); return; }
+    if (e.type === 'synergy') { const d = Synergies.find(e.id); this.spawn(f.cam, 'syn', e.name, e.x, 2.9, e.z, 1, 1.7, ELEMENT_COLOR[d?.element ?? 'arcane']); return; }
+    if (e.type === 'parry') { this.spawn(f.cam, 'word parry', 'Pariert', e.x, 1.2, e.z, 1.15, 1); return; }
     if (!this.ui.app.settings.damageNumbers) return; const a = 'dstId' in e ? f.byId.get(e.dstId) : undefined; if (!a) return;
     const mine = a.id === f.me.id, top = a.y + 1.15 * a.scale;
-    if (e.type === 'miss') { if (mine || a.team === 'foes') this.once(a.id, 'word', e.reason === 'dodge' ? 'Ausgewichen' : 'Immun', a.x, top, a.z, 0.9); }
-    else if (e.type === 'heal') { if (e.amount < 1) return; this.add(`h${a.id}`, true, e.amount, (v) => this.spawn('heal', `+${short(v)}`, a.x, top, a.z, mine ? 1 : 0.85, 1, '', mine ? 1 : 0), (v) => `+${short(v)}`); }
+    if (e.type === 'miss') { if (mine || a.team === 'foes') this.once(f.cam, a.id, 'word', e.reason === 'dodge' ? 'Ausgewichen' : 'Immun', a.x, top, a.z, 0.9); }
+    else if (e.type === 'heal') { if (e.amount < 1) return; this.add(`h${a.id}`, true, e.amount, (v) => this.spawn(f.cam, 'heal', `+${short(v)}`, a.x, top, a.z, mine ? 1 : 0.85, 1, '', mine ? 1 : 0), (v) => `+${short(v)}`); }
     else if (e.type === 'hit' && !scripted(e, a.stats.maxHp)) {
       const src = f.byId.get(e.srcId); if (!mine && a.team === 'heroes') return; if (!mine && !e.dot && src && src.team === 'foes') return;
       const own = mine || !src || src.id === f.me.id || src.ownerId === f.me.id, s = hitLabel(e, mine, short), cls = s.cls + (own ? '' : ' far'), color = mine || e.crit || s.cls.startsWith('word') ? '' : mix(e.element);
-      if (e.amount < 0.5) { if (!e.dot) this.once(a.id, cls, s.text, a.x, top, a.z, s.size); return; }
-      this.add(`${a.id}${e.element}${e.crit}${own}`, e.dot, e.amount, () => this.spawn(cls, s.text, a.x, top, a.z, s.size, e.crit ? 1.1 : 0.85, color, mine ? -1 : 0), (v) => hitLabel({ ...e, amount: v }, mine, short).text);
+      if (e.amount < 0.5) { if (!e.dot) this.once(f.cam, a.id, cls, s.text, a.x, top, a.z, s.size); return; }
+      this.add(`${a.id}${e.element}${e.crit}${own}`, e.dot, e.amount, () => this.spawn(f.cam, cls, s.text, a.x, top, a.z, s.size, e.crit ? 1.1 : 0.85, color, mine ? -1 : 0), (v) => hitLabel({ ...e, amount: v }, mine, short).text);
     }
   }
   frame(f: HudFrame) {

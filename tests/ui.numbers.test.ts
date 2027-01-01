@@ -8,7 +8,7 @@ const node = (): any => ({ style: { setProperty() {}, removeProperty() {} }, cla
 beforeAll(() => { vi.stubGlobal('Node', class {}); vi.stubGlobal('document', { createElement: node, createTextNode: (t: string) => t, documentElement: {} }); vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' })); });
 afterAll(() => { vi.unstubAllGlobals(); });
 const ui = { app: { settings: { damageNumbers: true, reducedMotion: false } } } as any, me = { id: 1, team: 'heroes', x: 4, y: 0, z: 0, scale: 1, stats: { maxHp: 500 } }, foe = { id: 2, team: 'foes', x: 0, y: 0, z: 0, scale: 2, stats: { maxHp: 9000 } };
-const frame = { busy: false, dt: 1 / 60, me, byId: new Map<number, any>([[1, me], [2, foe]]), cam: { at: (_x: number, _y: number, _z: number, p: any) => Object.assign(p, { x: 400, y: 200, visible: true }) }, space: { fit: () => true, claim() {} } } as unknown as HudFrame;
+const frame = { busy: false, dt: 1 / 60, me, byId: new Map<number, any>([[1, me], [2, foe]]), cam: { at: (x: number, _y: number, z: number, p: any) => Object.assign(p, { x: 400 + x * 30, y: 200 + z * 25, visible: true }) }, space: { fit: () => true, claim() {} } } as unknown as HudFrame;
 const hit = (amount: number, element: string, crit = false) => ({ type: 'hit', srcId: 1, dstId: 2, x: 0, z: 0, amount, crit, element, heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }) as SimEvent;
 const pool = (n: Numbers) => (n as any).pool.filter((p: any) => p.t < p.life) as { dx: number; dy: number; w: number; h: number; el: any }[];
 
@@ -22,4 +22,8 @@ it('sechs Treffer zugleich überdecken einander nicht', () => {
 });
 it('ist alles belegt, weicht die älteste Zahl', () => {
   const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice', 'arcane', 'nature', 'lightning'].forEach((e) => { n.event(hit(100, e), frame); n.frame(frame); }); const l = pool(n); expect([l[6]!.dx, l[6]!.dy]).toEqual([l[0]!.dx, l[0]!.dy]);
+});
+it('auch neben einer wandernden Figur', () => {
+  const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice'].forEach((e, i) => { foe.x = i * 0.8; n.event(hit(1500, e), frame); n.frame(frame); }); const l = pool(n) as any[]; foe.x = 0;
+  for (const a of l) for (const b of l) if (a !== b) expect(Math.abs(a.x * 30 + a.dx - b.x * 30 - b.dx) >= (a.w + b.w) / 2 - 1 || Math.abs(a.dy - b.dy) >= (a.h + b.h) / 2 - 1).toBe(true);
 });
