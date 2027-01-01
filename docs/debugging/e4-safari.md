@@ -22,6 +22,8 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | Esc schloss die Suche nicht | Safari verbraucht es im leeren Suchfeld | Ein Esc genügt |
 | Auswahlfelder in Mac-Gestalt ohne Bezug zum Rest | eigene Form von Safari | Gestalt des Editors |
 | „Spielen“ blieb stumm, bis man ins Bild klickte | Ein Klick im äußeren Fenster gibt in Safari den Ton im Rahmen nicht frei | Umschalten auf „Spielen“ gibt ihn frei |
+| Mitten im Tippen sprang die Eingabe auf „Weiter“ der Anleitung, die Leertaste blätterte sie um | Der nächste Schritt holte sich den Fokus, sobald sein Fenster offen war; auf langsamen Rechnern erst, wenn man schon schrieb | Wer tippt oder auswählt, behält den Fokus, und die Anleitung wartet mit dem Weiterblättern |
+| Das Kärtchen der Anleitung lag über dem Fenster, in dem man arbeitet | Es kannte nur sein Ziel | Es weicht auf eine freie Seite des Ziels aus |
 | „Sammle alle Texte …“ verschwand zu früh | Zustand ging beim Laden verloren | Bleibt stehen, bis die Texte da sind |
 
 ## 2. Geschlossene Grenzen
