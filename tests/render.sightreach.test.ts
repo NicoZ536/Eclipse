@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { SIGHT_MAX, sightPattern, SIGHT_GLSL, WIND_GLSL } from '../src/render/core/world';
-import { reaches } from '../src/render/environment/sightReach';
+import { Reach } from '../src/render/environment/sightReach';
 import { SightCut } from '../src/render/sightCut';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -19,13 +19,13 @@ function blown(p: THREE.Vector3, at: THREE.Vector3, soft: number, t: number, sto
 
 describe('Wahl der Dinge, die sich in einem Sichtfenster ausdünnen', () => {
   it('übersieht keines und lässt die meisten weg, die nichts ausblenden', () => {
-    const rng = new Rng(11), cam = new THREE.PerspectiveCamera(35, 2.17, 1, 160), g = new THREE.CylinderGeometry(0.9, 0.5, 6, 9, 12).translate(0, 3, 0); let open = 0, shut = 0, loose = 0;
+    const rng = new Rng(11), cam = new THREE.PerspectiveCamera(35, 2.17, 1, 160), g = new THREE.CylinderGeometry(0.9, 0.5, 6, 9, 12).translate(0, 3, 0); const reach = new Reach(); let open = 0, shut = 0, loose = 0;
     const soft = new Float32Array(g.attributes.position!.count * 4); for (let i = 0; i < soft.length / 4; i++) soft[i * 4 + 1] = Math.max(0, g.attributes.position!.getY(i) - 1) * 0.06; g.setAttribute('aMat', new THREE.BufferAttribute(soft, 4));
     for (let round = 0; round < 260; round++) {
       cam.position.set(rng.range(9, 13), rng.range(15, 20), rng.range(9, 13)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
       const wins = 1 + (round % 3), A: THREE.Vector4[] = [], B: THREE.Vector4[] = []; for (let i = 0; i < SIGHT_MAX; i++) { const t = rng.range(0, 6.28), x = rng.range(-5, 5), z = rng.range(-5, 5); A.push(new THREE.Vector4(rng.range(-0.3, 0.3), rng.range(-0.15, 0.15), rng.range(9, 14), rng.range(8, 12))); B.push(new THREE.Vector4(Math.sin(t), Math.cos(t), Math.sin(t) * x + Math.cos(t) * z, i < wins ? rng.range(0.2, 1) : 0)); }
       const at = new THREE.Vector3(rng.range(-5, 5), 0, rng.range(-5, 5)), m = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.range(0, 6)), new THREE.Vector3(1, 1, 1).multiplyScalar(rng.range(0.8, 1.2)));
-      const u = { uWinA: { value: A }, uWinB: { value: B }, uMood: { value: new THREE.Vector4(0, 0, 0, rng.range(0.6, 1.6)) }, uTime: { value: rng.range(0, 500) }, uMotion: { value: 1 } }, cut = new SightCut(u as never), touches = (was = false) => cut.touches(g, m, cam, was, (...a) => reaches(u as never, cam, g, m, false, ...a));
+      const u = { uWinA: { value: A }, uWinB: { value: B }, uMood: { value: new THREE.Vector4(0, 0, 0, rng.range(0.6, 1.6)) }, uTime: { value: rng.range(0, 500) }, uMotion: { value: 1 } }, cut = new SightCut(u as never), shape = { geo: g, matrix: m }, touches = (was = false) => cut.touches(g, m, cam, was, reach.aim(u as never, cam, shape, false));
       // Punkte auf allen Dreiecken: Wird irgendwo sichtbar ausgedünnt? Unter 0,06 sind alle Striche noch zu
       const ix = g.index!, P = [0, 1, 2].map(() => new THREE.Vector3()); let most = 0; for (let i = 0; i < ix.count; i += 3) { P.forEach((q, k) => { const v = ix.getX(i + k); q.fromBufferAttribute(g.attributes.position as THREE.BufferAttribute, v).applyMatrix4(m); q.copy(blown(q, at, soft[v * 4 + 1]!, u.uTime.value, u.uMood.value.w, 1)); }); for (let a = 0; a <= 3; a++) for (let b = 0; b <= 3 - a; b++) most = Math.max(most, thins(new THREE.Vector3().addScaledVector(P[0]!, a / 3).addScaledVector(P[1]!, b / 3).addScaledVector(P[2]!, 1 - (a + b) / 3), cam, A, B)); }
       const says = touches(); if (most > 0.06) { expect(says, `Runde ${round}, Ausdünnung ${most}`).toBe(true); open++; } else if (!says) shut++; else loose++; if (says) expect(touches(true)).toBe(true);

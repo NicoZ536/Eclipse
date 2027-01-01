@@ -57,7 +57,7 @@ export class SightWindows {
     // Alles, was in den Bildbereich eines Fensters ragen kann, bekommt das Material mit Ausdünnung
     cuts.length = 0; for (const w of list) { const wide = (w.r + 1.65) * w.big + 0.4; this.sightLine(w, cam, occ, wide); occ.along(this.o, this.d, wide, cuts, 40, true); }
     // Davon bleibt übrig, was wirklich hineinragt: Alles andere sähe gleich aus und zeichnete sich nur unnötig einzeln
-    let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), (...a) => occ.reaches(this.u, cam, c.geo, c.matrix, 'mesh' in c, ...a))) cuts[m++] = c; } cuts.length = m; occ.cut(cuts, cam);
+    let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), occ.fine(this.u, cam, c))) cuts[m++] = c; } cuts.length = m; occ.cut(cuts, cam);
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
   private write(cam: THREE.PerspectiveCamera) {
