@@ -4,8 +4,8 @@ export const merchant: NpcDef = {
   id: 'merchant', name: 'Wanderhändler', role: 'Verkauft Seltenes', bye: 'Ein andermal.',
   talks: [
     talk('talk_merchant_hello', {}, {
-      a: { tone: 'neutral', text: 'Guten Abend! Ich ziehe mit meinem Wagen durch die Gebiete und verkaufe Segen, Tränke und Seltenes. Bei mir zahlt ihr mit Gold, aber auch mit Erfahrung oder etwas Leben.', options: [['Warum versteckst du dein Gesicht?', 'mask'], ['Zeig uns deine Ware.']] },
-      mask: { tone: 'laugh', text: 'Wegen der Verlorenen. So halten sie mich für einen von ihnen und lassen mich in Ruhe. Leider kommen seitdem auch weniger Kunden.', options: [['Zeig uns deine Ware.']] },
+      a: { tone: 'neutral', text: 'Guten Abend! Ich ziehe mit meinem Wagen durch die Gebiete und verkaufe Segen, Tränke und Seltenes. Bei mir zahlt ihr mit Gold, aber auch mit Erfahrung oder etwas Leben.', options: [['Ist der Rucksack nicht viel zu schwer?', 'pack'], ['Zeig uns deine Ware.']] },
+      pack: { tone: 'laugh', text: 'Und wie! Aber so krumm und klappernd halten mich die Verlorenen für einen von ihnen und lassen mich in Ruhe. Leider kommen seitdem auch weniger Kunden.', options: [['Zeig uns deine Ware.']] },
     }),
     talk('talk_merchant_sunrise', { needs: [B.heart] }, {
       a: { tone: 'happy', text: 'Ihr habt die Sonne befreit! Gestern stand ich auf der Straße, und plötzlich wurde es hell. So etwas Schönes habe ich noch nie gesehen.', options: [['Gibt es dafür einen Rabatt?', 'price']] },
