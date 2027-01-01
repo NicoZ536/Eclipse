@@ -51,7 +51,7 @@ const backups = (s) => (existsSync(join(s.home, 'sicherungen/vor-inhalt')) ? tid
 // ================================================================ Editor: mit der Maus von der Vorlage bis zum Zurücknehmen
 async function desk() {
   const g = await stage('editor'), { s, watch, visit, GAME, code, html, page, pic, save } = g; await g.run(async () => {
-    const P = await g.player(DEV, 'Echt'), before = await save(P); await away(P); ok('Rolle vergeben', /vergeben/.test(s.tool('entwickler', 'an')));
+    const P = await g.player(DEV, 'Echt'); await away(P); await wait(1000); /* beim Verlassen sichert die echte Seite selbst noch einmal; ab hier darf sich nichts mehr ändern */ const before = await save(P); ok('Rolle vergeben', /vergeben/.test(s.tool('entwickler', 'an')));
     const E = await P.context().newPage(); await E.setViewportSize({ width: 1440, height: 820 }); watch(E, 'Editor'); await E.addInitScript(() => { const k = 'eclipse-editor-vorlieben'; if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ welcome: false, toured: true })); }); await E.goto(`${s.url}editor.html?ruhig`); E.setDefaultTimeout(20_000);
     // Bedient wird der Editor nur mit Maus und Tastatur: Nach außen steht nichts von ihm im Fenster.
     const search = async (t) => { await E.keyboard.press('Control+p'); await E.locator(':focus').fill(t); await wait(250); await E.keyboard.press('Enter'); await wait(250); }, command = async (l) => { await E.keyboard.press('F4'); const i = E.locator('[data-panel=console] textarea, [data-panel=console] input[type=text]').last(); await i.fill(l); await i.press('Enter'); await wait(300); }, R = E.locator('[data-panel=release]'), but = (n) => R.getByRole('button', { name: n });
