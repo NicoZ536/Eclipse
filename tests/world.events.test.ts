@@ -154,6 +154,9 @@ describe('Reisende', () => {
     // Auch ein weggedrücktes Gespräch steht dem Angebot nur einmal im Weg.
     pick(s, s.p, first, 'close'); expect(use(s, s.p)!.id).toContain(id); expect(use(s, s.q)!.kind).toBe('talk'); expect(use(s, s.q)!.id).toContain(id);
   });
+  it('„Zeig uns deine Ware.“ öffnet die Ware sofort', () => {
+    const s = scene('faceless_merchant', 1, { story: [] }), hello = use(s, s.p)!; pick(s, s.p, hello, hello.options.find((o) => o.label === 'Zeig uns deine Ware.')!.id); expect(lastDialog(s, s.p)!.kind).toBe('merchant');
+  });
   it('erzählen Gelesenes nicht noch einmal', () => {
     const s = scene('faceless_merchant', 1, { story: [] }); let d = use(s, s.p)!; for (let k = 0; k < 9 && d.kind === 'talk'; k++) { const id = d.id; pick(s, s.p, d, d.options[0]!.id); d = lastDialog(s, s.p)!; if (d.id === id) break; }
     expect(s.log.some((e) => e.type === 'story' && e.flag === 'talk_merchant_hello')).toBe(true); s.w.mem.events = {}; expect(use(s, s.p)!.kind).toBe('merchant');
@@ -254,7 +257,8 @@ describe('Rast, Wache, Irrlicht', () => {
   it('Karawane: genau eine Sache je Spieler', () => {
     let s = scene('caravan_rest'); choose(s, s.p, 'eat'); expect([fxOf(s.p, 'w_vigor'), res(s, s.p, 'gold')]).toEqual([0.1, 970]); s.log.length = 0; expect(use(s, s.p)).toBeNull(); choose(s, s.q, 'whet'); expect(fxOf(s.q, 'w_focus')).toBeCloseTo(0.05); expect(s.i.state).toBe(2);
     s = scene('caravan_rest'); choose(s, s.p, 'read'); expect(s.w.lootOf(s.p.id).xp).toBe(1080); runEffect(s.w, s.q, 'w_weary', 0.2); s.q.hp = 3; choose(s, s.q, 'sleep'); expect(s.q.hp).toBe(s.q.stats.maxHp); expect(fxOf(s.q, 'w_weary')).toBeCloseTo(0.1);
-    let raids = 0; for (let n = 0; n < 40; n++) { const t = scene('caravan_rest', 1); for (let k = 0; k < n; k++) t.w.rng.next(); choose(t, t.p, 'sleep'); if (!calm(t.w, t.i.roomId)) raids++; } expect(raids).toBeGreaterThan(4); expect(raids).toBeLessThan(22);
+    // Ein Satz für Schlaf und Überfall: Zwei Meldungen standen in verkehrter Reihenfolge da
+    let raids = 0; for (let n = 0; n < 40; n++) { const t = scene('caravan_rest', 1); for (let k = 0; k < n; k++) t.w.rng.next(); t.w.drain(); t.log.length = 0; choose(t, t.p, 'sleep'); const raid = !calm(t.w, t.i.roomId); if (raid) raids++; t.log.push(...t.w.drain()); const said = t.log.filter((e) => e.type === 'toast' && e.playerId === t.p.id) as { text: string }[]; expect(said).toHaveLength(1); expect(said[0]!.text.includes('Schattenjäger')).toBe(raid); } expect(raids).toBeGreaterThan(4); expect(raids).toBeLessThan(22);
   }, 180000);
   const near = (s: Scene) => { put(s.w, s.p, s.i.x + 1.8, s.i.z); put(s.w, s.q, s.i.x + 1.8, s.i.z); };
   const shades = (w: World) => w.state.actors.filter((a) => a.defId === 'shadeling' && !a.dead).length;

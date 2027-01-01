@@ -38,7 +38,7 @@ addEvent({
     s.paint(2.8, GROUND.stone, 0.8); s.thing('merchant', 0, 0, { prompt: 'Mit dem Händler sprechen', radius: 0.9, data: { event: 'faceless_merchant' } });
     s.put('cart', -2.1, -1.5, 0.5); s.put('table', 1.7, -0.9, -0.2); s.put('lantern', -1.5, 0.5); s.put('candles', 1.3, 0.4); s.put('crate', 2.9, -1.7, 0.4); s.put('urn', 0.5, -1.8);
   },
-  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'merchant')) showWares(c); },
+  use(w, i, a) { const c = { w, a, i }; if (!greet(c, 'merchant', true)) showWares(c); },
   // Nach einem Kauf bleibt der Laden offen – außer eine Segenauswahl steht an.
   choose(w, pid, option, i) { if (settle(w, pid, option, i, wares) && !BOON_GOODS.includes(option)) showWares({ w, a: w.actor(pid)!, i }); },
 });
