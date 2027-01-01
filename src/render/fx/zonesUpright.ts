@@ -91,7 +91,7 @@ export const DOME_FRAG = /* glsl */`
 varying vec3 vN,vV; flat varying vec4 vSt; flat varying float vR;
 void main(){ vec3 n=normalize(vN),v=normalize(vV); float ndv=abs(dot(n,v)),fr=pow(1.-ndv,2.2); vec3 cK=pal(vSt.x,0),cM=pal(vSt.x,1),cD=pal(vSt.x,2);
  // wenige geschwungene Schleierlinien steigen am unteren Rand auf und reißen über Kniehöhe ab; darüber bleibt alles frei
- float h=n.y*vR*.86,sd=vR; vec2 e=normalize(n.xz+1e-4),p=vec2((n.x-n.z)*vR,h); metric(p); float a=atan(e.x,e.y),q1=1.-.7*vSt.z,top=.5+.55*nz(e*1.4+vec2(0.,uFxT*.03))+.28*sin(a*3.+uFxT*.5),veil=1.-smoothstep(top*.55,top,h); if(h>max(top,.08)+3.*gPx) discard; /* über dem Schleier steht nichts mehr */
+ float h=n.y*vR*.86,sd=vR; vec2 e=normalize(n.xz+1e-4),p=vec2((n.x-n.z)*vR,h); metric(p); float a=atan(e.x,e.y),q1=1.-.7*vSt.z,top=.5+.55*nz(e*1.4+vec2(0.,uFxT*.03))+.28*sin(a*3.+uFxT*.5),veil=1.-smoothstep(top*.55,top,h); float end=max(top,.08)+3.*gPx; if(h>end) discard; if(h>end) return; /* über dem Schleier steht nichts mehr; beides, weil der Shader unter Metal nach dem Verwerfen weiterläuft (docs/befunde/opt6-p14.md) */
  for(int k=0;k<3;k++){ float fk=float(k),y=h-(.18+.3*fk)-.16*sin(a*(2.+fk)+uFxT*(.5+.2*fk)+fk*2.)-.05*sin(a*7.-uFxT+fk); if(abs(y-.0175)>.0475+3.*gPx) continue; float br=step(.34,nz(e*(1.8+.4*fk)+fk*3.7)); lay(uInk,ln(y-.035,.02)*br*veil*.7*q1); lay(mix(cM,cK,.4)*1.1,ln(y,.028)*br*veil*.95*q1); }
  lay(cM*.9,engLines(p.y*1.4+.16*sin(a*4.+uFxT*.6),.3)*veil*.5*q1); lay(uInk,smoothstep(.13,.06,ndv)*.4*q1*veil); lay(cK*1.3,ln(h-.05,.03)*.9); L*=vSt.y; outFx(); }`;
 export function domeGeometry(): THREE.BufferGeometry {

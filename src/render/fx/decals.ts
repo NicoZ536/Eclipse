@@ -44,8 +44,8 @@ void rift(float S,float sd,float u,float grain){ float W=S*vM.z,y=(vP.y+1.)*S,x=
  float ls=abs(fract((x*.7-y*.7)*6.)-.5)*2.,aa=fwidth(ls)+.02; float edge=(1.-smoothstep(.1,.42,d)); float plate=pt>.5?.75:pt>=0.?-smoothstep(-aa,aa,.36-ls)*.7:-smoothstep(-aa,aa,.3*edge-ls)*.6*step(m,0.); broken(d,m>0.?abs(m-hr-.024):9.,hair,plate,step(.02,tp),u,grain); }
 /** Liegt die Stelle im Wasser? Dieselbe Uferlinie, die der Boden zeichnet (ground.ts, wq), in Metern */
 float inWater(vec2 p){ vec4 E=texture2D(uEdgeMap,p*uMapInv); float crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); /* gemauertes Ufer: fast ohne Verwerfung */ return (E.g-.5)*8.+.08+((texture2D(uDetail,p*.087+.3).a-.5)*.9+(texture2D(uDetail,p*.31).r-.5)*.2)*(1.-.9*crisp); }
-void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.5; int id=int(vL.y+.5); if(r>1.&&id!=16) discard;
- float a=0.,hot=0.,ink=0.,dim=1.; float px=fwidth(r)+1e-4; float grain=texture2D(uDetail,vP*S*.23+sd).a*.6+texture2D(uDetail,vP*S*.8+sd).r*.4;
+void main(){ float u=vL.x,sd=vL.w,S=vL.z,r=length(vP),A=atan(vP.y,vP.x)/6.2832+.5; int id=int(vL.y+.5); float px=fwidth(r)+1e-4; if(r>1.&&id!=16) discard; if(r>1.+2.*px&&id!=16) return;
+ float a=0.,hot=0.,ink=0.,dim=1.; float grain=texture2D(uDetail,vP*S*.23+sd).a*.6+texture2D(uDetail,vP*S*.8+sd).r*.4;
  if(id==15){ crater(r,A,S,sd,u,grain); return; } if(id==16){ rift(S,sd,u,grain); return; }
  float out_=smoothstep(.55,1.,u);
  if(id==4){ /* Doppelring: zwei dünne Züge in Metern, dazwischen vereinzelte kurze Teilstriche; der Boden bleibt frei */ float m=1./S,w=.034*m*mix(1.,.55,u),n=clamp(floor(S*9.),10.,90.),j=A*n; float f=ln(r-.965,w),b=ln(r-.965+.17*m,w*.38); float k=step(.55,fh(floor(j)+sd*57.))*step(.1,vM.z)*step(r,.965-.17*m)*step(.965-(.24+.22*fh(floor(j)*1.7+sd))*m,r)*(1.-smoothstep(.10,.16,abs(fract(j)-.5))); a=max(f,max(b,k*(1.-u))); hot=f*.6; ink=ln(r-.965-w-.018*m,.016*m); a=max(a,ink*.8); if(vM.z<0.) a*=smoothstep(.02,.12,inWater(vG)); /* Welle: endet am Ufer */ }

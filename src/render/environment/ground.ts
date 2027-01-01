@@ -26,9 +26,9 @@ GS layer(int k,vec2 p,vec2 dx,vec2 dy,float mac,float edge){ vec4 lo=uLo[k],hi=u
 /* Nachbarn ohne Gewicht werden im Shader nicht gelesen: Im Kern einer Zelle liegt nur ihre eigene Art */
 export const FRAG = /* glsl */`
  vec2 P=vWPos.xz, dx=dFdx(P), dy=dFdy(P); vec4 nA=textureLod(uDetail,P*.021,0.), /* so weit gestreckt, dass nie eine Verkleinerungsstufe zählt */ nB=texture2D(uDetail,P*.087+.3), nC=texture2D(uDetail,P*.31);
- vec4 E=textureLod(uEdge,P*uMapInv,0.); float edge=(E.r-.5)*16., wd=(E.g-.5)*8., crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); ivec2 top=ivec2(1./uMapInv+.5)-1; int k0,k1,k2,k3; vec4 w; bool several=false;
+ vec4 E=textureLod(uEdge,P*uMapInv,0.); rimR=E.r; float edge=(E.r-.5)*16., wd=(E.g-.5)*8., crisp=E.a>.999?0.:smoothstep(.02,.14,E.a); ivec2 top=ivec2(1./uMapInv+.5)-1; int k0,k1,k2,k3; vec4 w; bool several=false;
  if(E.a>.999) k0=int(texelFetch(uKind,clamp(ivec2(floor(P)),ivec2(0),top)+1,0).r*255.+.5); /* ringsum nur eine Bodenart: kein Rand zu verwerfen, nichts zu mischen */
- else { vec2 q=P+((vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5)*(1.-crisp)-.5; ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1;
+ else { vec2 q=P-.5; if(crisp<1.) q+=((vec2(nB.a,textureGrad(uDetail,P*.087+.77,dx*.087,dy*.087).a)-.5)*2.6+(vec2(nC.r,nC.b)-.5)*.5)*(1.-crisp); /* gebaute Kanten verlaufen gerade */ ivec2 b=clamp(ivec2(floor(q)),ivec2(-1),top)+1;
   ivec4 kk=ivec4(texelFetch(uKind,b,0)*255.+.5); /* die vier Bodenarten um diese Stelle liegen fertig beisammen */
   k0=kk.x; if(kk.x!=kk.y||kk.z!=kk.w||kk.x!=kk.z){ vec2 f=smoothstep(.12,.88,fract(q)); w=vec4((1.-f.x)*(1.-f.y),f.x*(1.-f.y),(1.-f.x)*f.y,f.x*f.y); if(crisp>.5){ vec4 on=vec4(equal(kk,ivec4(${GROUND.wood}))); if(E.a<.4706) on=1.-on; vec4 v=(w+.004)*on; float sum=dot(v,vec4(1.)); if(sum>0.) w=v/sum; } w*=step(.001,w); k0=w.x>0.?kk.x:w.y>0.?kk.y:w.z>0.?kk.z:kk.w; k1=w.y>0.?kk.y:k0; k2=w.z>0.?kk.z:k0; k3=w.w>0.?kk.w:k0; several=k0!=k1||k0!=k2||k0!=k3; } }
  /* Die erste Art lesen alle Punkte gemeinsam: Stünde das in den Zweigen darüber, hätten benachbarte Punkte an der Grenze keine gültige Verkleinerungsstufe (in WebKit einzelne falsche Punkte) */
