@@ -40,6 +40,7 @@ class Bucket {
 }
 
 export class Motion {
+  /** Verspätung kurzer Zeitgeber in ms, siehe `timersHeld` */ private late = new Spread();
   /** Gerade gilt, null = zählt nicht (Menü, Fenster, Laden, Probe) */ mode: Mode | null = null; private all = new Map<Mode, Bucket>(MODES.map((m) => [m, new Bucket()]));
   private moving = false; private since = 0; private x = NaN; private z = NaN; private scale = NaN; private pace = 0; private woke = NaN;
   constructor(private causes: Pick<Causes, 'counts' | 'kind'>) {}
@@ -61,6 +62,7 @@ export class Motion {
   }
   /** Rechenzeit eines Bildes nach Teilen */ parts(parts: ReadonlyMap<string, number>) { const b = this.now; if (!b) return; b.closed++; for (const [k, v] of parts) b.parts.set(k, (b.parts.get(k) ?? 0) + v); }
   /** Gemessene Grafikzeit in ms */ gpu(ms: number) { this.now?.gpu.add(ms); }
+  /** Ein sofort fälliger Zeitgeber kam um so viele ms später */ timer(ms: number) { if (this.now && ms < 250) this.late.add(ms); }
   touch(pointer: boolean) { const b = this.now; if (b) { if (pointer) b.pointers++; else b.touches++; } }
   /** Die kleine Karte hat sich neu gemalt */ painted() { const b = this.now; if (b) b.map++; }
 
@@ -83,8 +85,16 @@ export class Motion {
   }
   /** Was sich an den Weckrufen erkennen lässt */
   private hints(): string[] {
-    const out: string[] = [], calm = this.all.get('Stehen')!, run = this.all.get('Laufen')!; for (const [name, b] of [['Im Stehen', calm], ['Beim Laufen', run]] as const) { const why = throttle(b.raw, b.cpu / Math.max(1, b.frames), b.gpu.at(0.5)); if (why) out.push(`${name}: ${why}`); } return out;
+    const out: string[] = [], held = timersHeld(this.late, this.all.get('Stehen')!.raw.n > 60 ? this.all.get('Stehen')!.raw : this.all.get('Laufen')!.raw); if (held) out.push(held); const calm = this.all.get('Stehen')!, run = this.all.get('Laufen')!; for (const [name, b] of [['Im Stehen', calm], ['Beim Laufen', run]] as const) { const why = throttle(b.raw, b.cpu / Math.max(1, b.frames), b.gpu.at(0.5)); if (why) out.push(`${name}: ${why}`); } return out;
   }
+}
+/**
+ * Safari legt Zeitgeber auf ein Raster von 30 ms, sobald der Stromsparmodus an oder das Gerät zu warm ist (WebKit: DOMTimer.h, Page::updateDOMTimerAlignmentInterval). Ein sofort fälliger kommt dann im Mittel 15 ms zu spät.
+ * Nur der Stromsparmodus senkt auch die Weckrufe auf 30. Die Grafikzeit wird mit Zeitgebern erfragt: Sie ist dann auf bis zu 30 ms ungenau.
+ */
+export function timersHeld(late: Spread, raw: Spread): string {
+  if (late.n < 20 || late.at(0.5) < 10 || late.at(0.9) > 45) return ''; const slow = raw.at(0.5) > 29;
+  return `Zeitgeber kommen in der Mitte ${late.at(0.5).toFixed(0)} ms zu spät. So verhält sich Safari ${slow ? 'im Stromsparmodus (dazu passen die 30 Weckrufe je Sekunde)' : 'bei zu warmem Gerät (im Stromsparmodus kämen auch die Weckrufe nur 30-mal je Sekunde)'}. Die Grafikzeiten sind dann bis zu 30 ms zu hoch.`;
 }
 /** Weckt der Browser gleichmäßig mit 30 je Sekunde, obwohl kaum gerechnet und gezeichnet wird, bremst das System */
 export function throttle(raw: Spread, cpu: number, gpu: number): string {

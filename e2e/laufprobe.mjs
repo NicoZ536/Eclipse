@@ -3,14 +3,14 @@
  *   npx vite build && node e2e/laufprobe.mjs [--bilder ordner]
  * Mit --last name[,name]: nennt der Bericht die richtige Ursache? Eine künstliche Last steckt dann in genau diesem Teil (karte, anzeige, uploads, schatten, punkte, regler, finger), `keine` steht für den Lauf ohne Last.
  * Gezeichnet wird dabei nicht (ohne Grafikkarte bestimmte sonst das Zeichnen allein die Bildrate), nur gerechnet, hochgeladen und gewartet. Die Last ist Warten auf dem Hauptfaden an genau der Stelle, die der Teil sonst braucht.
- *   KERN=webkit nimmt den Kern von Safari · LAUT=1 zeigt ganze Berichte · MS=14 Last je Bild
+ *   KERN=webkit nimmt den Kern von Safari · LAUT=1 zeigt ganze Berichte · MS=24 Last je Bild
  */
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { preview } from 'vite';
 import { chromium, draussen } from './browser.mjs';
 
-const args = process.argv.slice(2), value = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : ''), loads = value('--last').split(',').filter(Boolean), dir = value('--bilder'), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), cost = Number(process.env.MS ?? 14);
+const args = process.argv.slice(2), value = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : ''), loads = value('--last').split(',').filter(Boolean), dir = value('--bilder'), wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), cost = Number(process.env.MS ?? 24);
 if (dir) { assert.ok(draussen(dir), 'Prüfbilder gehören nicht in den Arbeitsbaum'); mkdirSync(dir, { recursive: true }); }
 const server = await preview({ preview: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }), url = server.resolvedUrls.local[0], errors = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -57,12 +57,12 @@ if (!loads.length) {
 if (loads.length) {
   const SAYS = { karte: 'das Neumalen der kleinen Karte', anzeige: 'die Oberfläche', uploads: 'das Hochladen', schatten: 'der Neubau der Schattenkarte', punkte: 'die Zahl der Bildpunkte', regler: 'die Regler', finger: 'der Finger', laufen: 'Laufen ist langsamer als Stehen', keine: 'ist nicht belegt: Kein Unterschied' }, rows = [];
   await page.evaluate(() => {
-    const a = window.__app, r = a.render, load = window.__load, gov = Object.getPrototypeOf(r.gov), own = gov.frame, shadow = r.gl.shadowMap, cast = shadow.render, post = r.post, paint = post.render, full = () => r.gl.domElement.width * r.gl.domElement.height; window.__mute = true;
+    const a = window.__app, r = a.render, load = window.__load, gov = Object.getPrototypeOf(r.gov), own = gov.frame, shadow = r.gl.shadowMap, cast = shadow.render,  full = () => r.gl.domElement.width * r.gl.domElement.height; window.__mute = true; a.updateSettings((s) => { s.quality = 'medium'; }); // auf der niedrigen Stufe ließen sich die Bildpunkte nicht halbieren
     a.on('frame', () => load.hit('anzeige')); gov.frame = function (...x) { load.hit('regler'); return own.apply(this, x); }; shadow.render = function (...x) { if (this.autoUpdate || this.needsUpdate) load.hit('schatten'); return cast.apply(this, x); };
-    post.render = function (...x) { const { ms } = load; if (load.part === 'punkte') { load.ms = (ms * 1.6 * this.target.width * this.target.height) / full(); load.busy(); load.ms = ms; } return paint.apply(this, x); };
+    const post = r.post, paint = post.render; post.render = function (...x) { const { ms } = load; if (load.part === 'punkte') { load.ms = (ms * 1.6 * this.target.width * this.target.height) / full(); load.busy(); load.ms = ms; } return paint.apply(this, x); };
     /* nur die Bewegung selbst */ a.on('frame', () => { const m = a.session?.state.actors.find((q) => q.id === a.session.localId); if (m && Math.hypot(m.x - m.px, m.z - m.pz) > 0.01) load.hit('laufen'); });
     // Ein Daumen, der tut, was dasteht: 60 Meldungen je Sekunde, solange er gebeten wird
-    let moved = 0; addEventListener('touchmove', () => { const now = performance.now(); if (now - moved > 12) { moved = now; load.hit('finger'); } }, { passive: true }); setInterval(() => { if (/Jetzt den Daumen/.test(document.body.textContent)) document.getElementById('game').dispatchEvent(new Event('touchmove', { bubbles: true })); }, 16);
+    let moved = 0; addEventListener('touchmove', () => { const now = performance.now(); if (now - moved > 12) { moved = now; load.hit('finger'); } }, { passive: true }); setInterval(() => { if (/Jetzt den Daumen/.test(document.body.textContent)) document.getElementById('game').dispatchEvent(Object.assign(new Event('touchmove', { bubbles: true }), { touches: [{ clientX: 80, clientY: 200 }], changedTouches: [{ clientX: 80, clientY: 200 }], targetTouches: [] })); }, 16);
   });
   for (const part of loads) {
     await page.evaluate(([p, ms]) => { window.__load.part = p; window.__load.ms = ms; }, [part, cost]); await wait(1500); await ask(); await start(); await page.getByText('Probe fertig').first().waitFor({ timeout: 110000 }); const text = await report(); await press('Schließen'); await page.evaluate(() => { window.__load.part = ''; });

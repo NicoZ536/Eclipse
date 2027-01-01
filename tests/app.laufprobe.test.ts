@@ -3,7 +3,7 @@ import type { GameSession } from '../src/contracts/app';
 import type { Actor } from '../src/contracts/sim';
 import { MapTap, UploadHold, restore, same, snapshot } from '../src/app/holds';
 import { Pace, findPath, refusal } from '../src/app/walker';
-import { Motion, Spread, blame, skipped, throttle } from '../src/render/motion';
+import { Motion, Spread, blame, skipped, throttle, timersHeld } from '../src/render/motion';
 import { Pacer } from '../src/render/pacing';
 import { Governor } from '../src/render/quality';
 import { Course, PARTS, effects, legs, verdict, walkSeconds, walkText, type Part, type Tally } from '../src/render/walk';
@@ -83,5 +83,6 @@ describe('Stehen, Laufen und Kampf', () => {
   });
   it('zählt nichts im Menü und während einer Probe', () => { const m = new Motion({ counts, kind: () => '' } as never); m.place(0, false, false, undefined); m.frame({ ms: 500, cpu: 1, goal: 16, why: '', scale: 1 }); m.touch(true); expect(m.text().find((l) => l.startsWith('Sekunden'))).toBe('Sekunden\t0\t0\t0'); });
   it('erkennt gleichmäßige 30 Weckrufe bei wenig Last als Bremse des Systems, schwere Last nicht', () => { const s = (ms: number) => { const q = new Spread(); for (let i = 0; i < 100; i++) q.add(ms + (i % 3)); return q; }; expect(throttle(s(33), 4, 9)).toContain('Stromsparmodus an oder Gerät zu warm'); expect(throttle(s(33), 4, 31)).toContain('aber auch die Last selbst'); expect(throttle(s(16), 4, 9)).toBe(''); expect(throttle(s(24), 4, 9)).toBe(''); });
+  it('erkennt Wärme am 30-ms-Raster der Zeitgeber und trennt sie vom Stromsparmodus', () => { const late = (f: (i: number) => number) => { const q = new Spread(); for (let i = 0; i < 60; i++) q.add(f(i)); return q; }, grid = late((i) => i % 31), sixty = late(() => 16.7), thirty = late(() => 33.3); expect(timersHeld(grid, sixty)).toContain('zu warmem Gerät'); expect(timersHeld(grid, thirty)).toContain('im Stromsparmodus (dazu'); expect(timersHeld(late((i) => i % 6), sixty)).toBe(''); expect(timersHeld(new Spread(), sixty)).toBe(''); });
   it('rechnet Auslassungen und Ursachen', () => { expect(skipped(33, 16.7)).toBe(1); expect(skipped(17, 16.7)).toBe(0); expect(skipped(50, 8.3)).toBe(5); expect(blame(80, 3, '', '')).toMatch(/^Stillstand/); expect(blame(80, 3, '', 'neue Programme')).toBe('neue Programme, ohne Rechenzeit'); expect(blame(80, 70, 'Zeichnen 60, Ton 2', '')).toBe('Rechnen in Zeichnen'); });
 });

@@ -131,6 +131,9 @@ export function mountMessen(app: App, render: RenderApi, audio: AudioApi, input:
   const fold = (away: boolean) => { if (!away) { view.dismiss(); tour.dismiss(); } tools.hidden = live.hidden = away; folder.textContent = away ? 'Messen' : '–'; folder.style.cssText = away ? SMALL : QUIET; }; folder.setAttribute('aria-label', 'Messblatt ein- oder ausklappen'); test.hidden = !render.trial;
   stroll.hidden = !render.bench; tools.append(copy, stroll, test); const bar = el('div', 'display:flex;align-items:flex-start;gap:6px'); bar.append(folder, tools); box.append(bar, live); document.body.append(box); fold(true);
 
+  // Ein Zeitgeber alle 0,7 s, gleich nach einem Bild: Dann hält ihn die eigene Rechenzeit nicht auf
+  let asked = 0; const askTimer = (now: number) => { if (now - asked < 700) return; asked = now; setTimeout(() => motion.timer(performance.now() - now), 0); };
+
   // ---- Je Sekunde
   let last = performance.now(), before = last, frames = 0, longest = 0, wasTrial = false;
   const show = (now: number) => {
@@ -141,6 +144,6 @@ export function mountMessen(app: App, render: RenderApi, audio: AudioApi, input:
   };
   return (frame) => (dt) => {
     const s = app.session; if (s && !seen.has(s)) { seen.add(s); time(s, 'update', 'Simulation'); } if (walk && windowed) tour.cancel('Fenster offen'); walk?.before(); map.look(); motion.place(performance.now(), free(), fighting, s?.state.actors.find((a) => a.id === s.localId));
-    const t = performance.now(); longest = Math.max(longest, t - before); before = t; frames++; frame(dt); map.frame(); const end = performance.now(); laps.close(end - t); if (end - last >= 1000) show(end);
+    const t = performance.now(); longest = Math.max(longest, t - before); before = t; frames++; frame(dt); map.frame(); const end = performance.now(); laps.close(end - t); askTimer(end); if (end - last >= 1000) show(end);
   };
 }
