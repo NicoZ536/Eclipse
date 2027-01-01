@@ -15,7 +15,7 @@ export const quickSec = (text: string): number => Math.min(9, Math.max(2.2, 0.8 
 
 interface Waiting<T> { note: T; age: number }
 export class Herald<T extends Notice> {
-  current: T | null = null; /** Sekunden, die die jetzige Ansage schon zu sehen ist */ shown = 0; private queue: Waiting<T>[] = [];
+  current: T | null = null; /** kommt nach einer Unterbrechung nicht noch einmal */ private past: T | null = null; /** Sekunden, die die jetzige Ansage schon zu sehen ist */ shown = 0; private queue: Waiting<T>[] = [];
   get waiting(): readonly T[] { return this.queue.map((q) => q.note); }
   push(note: T) {
     if (this.current?.key === note.key || this.queue.some((q) => q.note.key === note.key)) return;
@@ -28,11 +28,13 @@ export class Herald<T extends Notice> {
     for (const q of this.queue) q.age += dt; this.queue = this.queue.filter((q) => q.age <= q.note.wait); const c = this.current, next = this.queue[0]?.note; if (c) this.shown += dt; if (!c && !next) return false;
     if (c && this.left > 0 && !(next && this.barges(c, next))) return false;
     // Wer für Dringenderes weichen muss, bevor man fertig lesen konnte, kommt danach noch einmal ganz
-    if (c && c.rank > 0 && this.shown < c.least * 0.8) { this.current = null; this.queue.shift(); this.push(c); this.current = next!; this.shown = 0; return true; }
+    if (c && c !== this.past && c.rank > 0 && this.shown < c.least * 0.8) { this.current = null; this.queue.shift(); this.push(c); this.current = next!; this.shown = 0; return true; }
     this.current = this.queue.shift()?.note ?? null; this.shown = 0; return true;
   }
   /** Großes unterbricht Kleines, Wichtiges unterbricht Beiwerk und gut zu Wissendes. */
   private barges(c: T, next: T) { return next.rank > c.rank && (next.rank >= 3 || c.rank < 2); }
+  /** Ein Schritt ist geschafft: Was vorher kam und `old` trifft, ist damit überholt. Es wartet nicht länger, und eine unterbrochene Ansage kehrt nicht zurück. Was im selben Augenblick kam, gehört schon zum nächsten Schritt. */
+  outdate(old: (n: T) => boolean) { this.queue = this.queue.filter((q) => q.age < 1 || !old(q.note)); if (this.current && this.shown >= 1 && old(this.current)) this.past = this.current; }
   /** Beendet die jetzige Ansage sofort */ drop() { this.current = null; this.shown = 0; }
   /** Entfernt, was `gone` trifft, auch die laufende */
   clear(gone: (n: T) => boolean = () => true): T[] { const out = this.queue.filter((q) => gone(q.note)).map((q) => q.note); this.queue = this.queue.filter((q) => !gone(q.note)); if (this.current && gone(this.current)) { out.unshift(this.current); this.drop(); } return out; }

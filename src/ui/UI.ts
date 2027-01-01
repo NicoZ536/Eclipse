@@ -268,6 +268,7 @@ class UiShell implements Ui {
   /** Alles, was im Spiel kurz angesagt wird, in einer Schlange (hud/herald.ts); sie überdauert den Umbau der Anzeige. */ readonly says = new Herald<Say>();
   private announce(text: string, tone: Tone, world: boolean) {
     const fight = (this.app.session?.state.mood.danger ?? 0) > 0.3, rank = tone === 'bad' || tone === 'epic' ? 2 : 1;
+    if (tone === 'epic' && world) this.says.outdate((n) => !!n.world && n.tone === 'info'); // „6 Glieder gelöst“: Die Anleitung dazu braucht niemand mehr
     this.says.push({ key: `say ${text}`, rank, hold: readSec(text, fight), least: quickSec(text), wait: WAIT[rank], text, tone, world, make: () => h('div.zone.toast', { class: tone, 'data-t': text }, h('p', text)), cue: tone === 'epic' && text.startsWith('Ziel erreicht') ? () => this.audio.ui('ui_goal') : undefined });
   }
   /** Eine Meldung hat sich erledigt, bevor ihre Zeit um ist. */
