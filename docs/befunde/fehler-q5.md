@@ -1,4 +1,3 @@
-@OFFEN@
 # Fehlersuche: das ganze Spiel noch einmal durchgespielt (Paket Q5)
 
 Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts geprüft.
@@ -20,7 +19,7 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 | 11 | Pause am Telefon, Schrift 1,3 | Das Ortsschild verdeckte den eigenen Helden ganz | Schild liegt auf dem Bild | Streifen über dem Bild wie schon bei 283 Punkten (`crowded`) | `e2e/groesse.mjs --finger`, Bild |
 | 12 | Segenswahl bei 283 Punkten mit Tastatur | Die Tastenziffer lag auf dem Zeichen | beides links oben | Ziffer rechts | Bild |
 | 13 | **Kleines Fenster am PC (800 × 600, 1024 × 500), Schrift 1,3** | Pause und Gepäck fielen übereinander: Knöpfe auf Knöpfen, Werte und Lagerbild nicht zu sehen | Die Schrift wuchs ohne Rücksicht auf die Fenstergröße | Sie wächst nur, soweit das Fenster sie trägt (`core/rem.ts`). Tablets, Telefone und Fenster ab etwa 1130 × 740 bleiben, wie sie waren | `tests/ui.rem.test.ts`, `e2e/groesse.mjs` |
-| 14 | Dasselbe auch bei normaler Schrift | „Filter“ auf „Schmuck“, „Weiter“ auf „Zum Titel“, Ortsschild auf den Zahlen; im schmalen hohen Fenster Bossname auf dem Gefährten | Spalten zu breit | eigene Regeln für Fenster unter 960 Punkten (`flat.css`) | `e2e/groesse.mjs` |
+| 14 | Dasselbe auch bei normaler Schrift | „Filter“ auf „Schmuck“, „Weiter“ auf „Zum Titel“, Ortsschild auf den Zahlen; im schmalen hohen Fenster Bossname auf dem Gefährten | Spalten zu breit | eigene Regeln für Fenster unter 960 Punkten (`bag.css`, `talk.css`, `hud.css`) | `e2e/groesse.mjs` |
 
 **Änderungen an der Simulation (`src/sim`):** Nr. 1 (`World.ts`, `combat/downed.ts`), Nr. 2 (`world/quests/moments.ts`), Nr. 3 (`combat/damage.ts`). Alle drei rechnen ohne DOM, Zufall und Uhr und gelten im Browser und im Dienst gleich. Nr. 1 verschiebt nur, wann im Schritt nach der Niederlage gefragt wird.
 
@@ -41,6 +40,7 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 - 852 × 393: Hirsch, Wächter, Orakel, Karhaz, Herz der Eclipse, Edda.
 - 1600 × 900: Nesrin, Arnulf, Runa, Osric, Albrecht.
 - 852 × 283: Runa, Ulf im Jägerhaus, der Torwächter.
+- Ende des ersten Kapitels: Dornensiegel, Vorfilm, Hirsch, Abrechnung mit neuem Gebiet, danach die Gespräche aller Bewohner.
 - Neues Spiel, erste Mission (übersprungen), erste Gespräche, die ersten drei Aufträge und Neuladen mit echten Tipps (`kapitellauf.mjs`).
 
 **Mit echten Fenstern am eigenen Dienst**
@@ -64,6 +64,8 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 - Kein Boss wurde in allen drei Bildschirmgrößen angesehen.
 - Im Zeitraffer bleiben Sprechtexte und Meldungen länger stehen als im Spiel. Ob sie im echten Takt richtig abgelöst werden, sagen diese Bilder nicht.
 - Seelenrufer verlieren mit gestellter Ausrüstung in späten Etappen öfter als die anderen. Mit erspielter Ausrüstung war in der Hauptgeschichte nichts davon zu sehen. Nicht geändert, das ist eine Frage der Balance.
+- Im schmalen hohen Fenster am PC (600 × 800) liegt ein Zustandszeichen auf der Zeile eines Fundes, und bei 800 × 600 verdeckt das Ortsschild der Pause weiter den Kopf des Helden. So belassen.
+- Die erste Mission wurde nicht im Bild durchgespielt, sondern übersprungen; der Anfangsfilm ebenso.
 - Echte Geräte, Safari und Firefox: in diesem Paket nicht geprüft.
 
 ## Werkzeuge
@@ -73,3 +75,7 @@ Zweig `claude/fehler-q5`, Grundlage Fassung 95. Auf echten Geräten ist nichts g
 | `e2e/augen.mjs <ordner> <aufträge>` | ein Auftrag von der Ankunft bis zur Abrechnung in rund 30 Bildern, etwa anderthalb Minuten |
 | `e2e/groesse.mjs <ordner> [--finger]` | Fenstergröße mitten im Spiel, mit allen Hilfen zugleich |
 | `tests/quests.stoerung.ts` | Störlauf; `PARTY`, `SEEDS`, `PART`, `FREI=1`, `JAGD=1` |
+
+## Abschlussprüfung
+
+ABSCHLUSS

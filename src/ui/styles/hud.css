@@ -429,3 +429,5 @@
 .has-boss :is(.st-fires,.st-boat){display:none!important}.hud.titled .sea-strip{opacity:0}.phone .sea-strip{gap:.5rem;padding:.08rem .5rem .1rem .25rem}.phone .st-dial{width:1.6rem;height:1.6rem}.phone .st-arrow{inset:.36rem}.phone .st-t{font-size:max(12px,.92rem)}.phone .st-bar{width:3.4rem}.calm-motion .sea-strip.soon .st-dial{animation:none}
 /* An Bord wird gerudert, nicht gekämpft: Fähigkeiten treten zurück */
 #ui.aboard :is(.medals,.disc){opacity:.35}#ui.aboard .t-btn{opacity:.3}#ui.aboard :is(.disc,.t-btn){transition:opacity .3s}
+/* Hohes, schmales Fenster am Rechner: Die Bossleiste steht zwischen Gefährten und Karte wie auf dem Tablet */
+@media (max-width:760px){#ui.port:not(.phone) .hud-tc{left:calc(var(--left) + 14.4rem);right:calc(var(--right) + 12.3rem);width:auto;transform:none}}
