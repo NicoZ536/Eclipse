@@ -55,7 +55,7 @@ export class Titles implements HudPart {
   private settle(el: HTMLElement, f: HudFrame): boolean {
     const { space } = f; this.read(space); const body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
     const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => edges(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12), say = (k: string) => parseFloat(this.el.style.getPropertyValue(k)) || 0;
-    for (const [avoid, far, dx] of [...(boss ? [[[hero, boss], reach, 0]] : []), [[hero], reach, 0], [[], space.h * 0.4, 0], [[], space.h * 0.4, null /* in den Platz der Ansagen, notfalls zweizeilig */]] as [Rect[], number, 0 | null][]) for (const size of [1, 0.9, 0.8, 0.7]) {
+    for (const [avoid, far, dx] of [...(boss ? [[[hero, boss], reach, 0]] : []), [[hero], reach, 0], [[], space.h * 0.4, 0], [[], space.h * 0.4, null /* in den Platz der Ansagen, notfalls zweizeilig */]] as [Rect[], number, 0 | null][]) for (const size of avoid.length ? [1, 0.9, 0.8, 0.7] : [0.8, 0.7]) {
       el.style.cssText = `font-size:${size}rem;${dx === null ? `translate:${Math.round(say('--say-x') - space.w / 2)}px;max-width:${say('--say-w')}px;margin-inline:auto` : ''}`; const dy = titleFits(space, linesOf(el), [...avoid, ...toasts], far); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
     el.style.top = `${Math.max(0, say('--say-y') - el.getBoundingClientRect().top)}px`; return false; // nirgends frei: wenigstens unter die Leiste, mitten zwischen die Nachbarn

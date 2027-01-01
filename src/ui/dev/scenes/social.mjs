@@ -21,6 +21,11 @@ export default {
   soc_viele: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); },
   soc_viele_unten: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); await wait(p, 300); await p.locator('.soc-scroll').evaluate((e) => { e.scrollTop = 1e5; }); },
   soc_viele_mitte: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); await wait(p, 300); await p.locator('.soc-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight * 0.3; }); },
+  /** Doppeltipp auf „Annehmen“ und „Zurückziehen“: Rückt die nächste Zeile unter den Finger, gilt der zweite Tipp nicht ihr */
+  soc_doppelt: async (p) => {
+    await hub(p, 'viele'); await press(p, friendsBtn); await wait(p, 500); await p.evaluate(() => { const s = window.__app.social; window.__calls = []; for (const k of ['answerFriend', 'cancelRequest', 'invite']) { const f = s[k].bind(s); s[k] = (...a) => { window.__calls.push(`${k} ${a.join()}`); return f(...a); }; } });
+    for (const [label, sel] of [['annehmen', '.soc-row:has(.soc-act) .btn.soc-act'], ['ablehnen', '.soc-row [aria-label*="blehnen"]']]) { const l = p.locator(sel).first(); if (!(await l.count())) continue; await p.evaluate(() => { window.__calls.length = 0; }); const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2, tap = () => p.touchscreen.tap(x, y).catch(() => p.mouse.click(x, y)); await tap(); await p.waitForTimeout(90); await tap(); await p.waitForTimeout(700); const calls = await p.evaluate(() => window.__calls); console.log('   ', label, JSON.stringify(calls)); if (calls.length !== 1) throw new Error(`Prüfung: ${label} doppelt: ${calls.join(' | ')}`); }
+  },
   soc_gruppe: async (p) => { await hub(p, 'gruppe'); await press(p, friendsBtn); },
   soc_mission: async (p) => { await hub(p, 'mission'); await press(p, friendsBtn); },
   soc_aufbruch: async (p) => { await hub(p, 'aufbruch'); },

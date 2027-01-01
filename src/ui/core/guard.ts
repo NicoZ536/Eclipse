@@ -7,6 +7,7 @@
  *    Dasselbe gilt, wenn ein Tipp Bildschirm, Fenster oder Blatt wechselt (`cover`): Unter dem Kreuz liegt im Spiel die Karte.
  * 3. Wechselt die Ansicht, während ein Finger aufliegt (die Gruppe bricht auf, ein Hinweis kommt), gilt das Abheben nicht der neuen: Chrome löst
  *    den Klick dort aus, wo der Finger abhebt; Safari verwirft ihn von selbst.
+ *    Ebenso in Listen: Verschwindet die angetippte Zeile, rückt die nächste unter den Finger. Der zweite Tipp eines Doppeltipps gilt nie einem anderen Knopf als der erste (`slipped`).
  * 4. Gehaltenes Enter oder Leertaste löst einen Knopf nur einmal aus.
  */
 const SLOP = 14, QUIET_MS = 380, SEEN_MS = 220, HOLD_MS = 900, NEAR = 56, ECHO_MS = 350;
@@ -25,11 +26,17 @@ export class Calm {
   blocks(t: number, s: Spot) { const a = this.at; return !!a && t < Math.max(this.until, this.hold) && a.key === s.key && (a.key || Math.hypot(a.x - s.x, a.y - s.y) < NEAR); }
 }
 
+/** Ein Tipp auf einen Knopf; `id` = woran man ihn nach dem Neuzeichnen wiedererkennt */
+export interface Press { x: number; y: number; t: number; id: string }
+/** Liegt an derselben Stelle gleich darauf ein anderer Knopf? */
+export const slipped = (a: Press | null, b: Press): boolean => !!a && b.t - a.t < QUIET_MS && Math.hypot(a.x - b.x, a.y - b.y) < SLOP && a.id !== b.id;
+
 interface Finger { el: HTMLElement | null; x: number; y: number; moved: boolean; many: boolean }
 
 export class PressGuard {
   private calm = new Calm(); private last: (Spot & { t: number }) | null = null; private fingers = new Map<number, Finger>();
   /** gerade selbst ausgelöst: Schickt der Browser doch noch ein eigenes `click`, zählt es nicht doppelt */ private echo: { el: HTMLElement; until: number } | null = null; private own = 0;
+  private press: (Press & { el: Element }) | null = null;
   /** Ansicht unter dem zuletzt aufgelegten Finger */ private home: Element | null = null;
 
   constructor(private root: HTMLElement) {
@@ -65,7 +72,9 @@ export class PressGuard {
     const t = e.target as Element, now = performance.now(), at = this.own || e.timeStamp || now, spot: Spot = { x: e.clientX, y: e.clientY, key: e.detail === 0 };
     const twice = e.isTrusted && e.detail > 0 && !!this.echo && now < this.echo.until && this.echo.el.contains(t);
     const left = e.isTrusted && !spot.key && !!this.home && (!this.home.isConnected || !!this.home.closest('[inert]'));
-    if (twice || left || (!t.closest('[data-rapid]') && this.calm.blocks(at, spot))) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    const el = t.closest<HTMLElement>(PRESSABLE), press = el && !spot.key ? { x: spot.x, y: spot.y, t: at, el, id: el.dataset.fk ?? el.textContent! } : null, slip = !!press && press.el !== this.press?.el && slipped(this.press, press);
+    if (twice || left || slip || (!t.closest('[data-rapid]') && this.calm.blocks(at, spot))) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+    if (press) this.press = press;
     // Ein Klick auf ein Etikett erzeugt gleich darauf einen zweiten ohne Ort für das Eingabefeld; er gehört dazu.
     if (!(spot.key && this.last && now - this.last.t < 4)) this.last = { ...spot, t: now };
   };

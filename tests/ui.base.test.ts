@@ -5,7 +5,7 @@ import { cutAbove, cutBelow, hiddenSides, rim, ScrollEdges } from '../src/ui/cor
 import { Renderer } from '../src/render/Renderer';
 import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
-import { Calm } from '../src/ui/core/guard';
+import { Calm, slipped } from '../src/ui/core/guard';
 import { nbsp as tie } from '../src/ui/core/format';
 
 const N = '\u00a0', tap = (x: number, y: number) => ({ x, y, key: false }), key = { x: 0, y: 0, key: true };
@@ -21,6 +21,12 @@ describe('Ruhe nach einer Aktion', () => {
   it('hält nur dieselbe Stelle zurück', () => { const c = new Calm(); c.start(1000, tap(700, 340)); c.seen(1030); expect(c.blocks(1250, tap(706, 332))).toBe(true); expect(c.blocks(1250, tap(780, 20))).toBe(false); expect(c.blocks(1390, tap(706, 332))).toBe(false); });
   it('wartet auf das Bild, aber nicht ewig', () => { const c = new Calm(); c.start(0, tap(10, 10)); expect(c.blocks(700, tap(10, 10))).toBe(true); expect(c.blocks(950, tap(10, 10))).toBe(false); c.seen(600); expect(c.blocks(800, tap(10, 10))).toBe(true); expect(c.blocks(830, tap(10, 10))).toBe(false); });
   it('trennt Tasten von Fingern und ruht ohne Auslöser nicht', () => { const c = new Calm(); c.start(0, key); expect(c.blocks(100, key)).toBe(true); expect(c.blocks(100, tap(0, 0))).toBe(false); c.start(0, null); expect(c.blocks(100, key)).toBe(false); });
+});
+
+describe('Doppeltipp in Listen', () => {
+  const tip = (x: number, y: number, t: number, id: string) => ({ x, y, t, id });
+  it('gilt nie der Zeile, die nachrückt', () => { expect(slipped(tip(600, 100, 1000, 'ask-p41'), tip(604, 103, 1090, 'ask-p42'))).toBe(true); expect(slipped(tip(600, 100, 1000, 'ask-p41'), tip(604, 103, 1330, 'ask-p42'))).toBe(true); });
+  it('lässt denselben Knopf, spätere und entfernte Tipps durch', () => { const a = tip(600, 100, 1000, 'ask-p41'); expect(slipped(a, tip(600, 100, 1090, 'ask-p41'))).toBe(false); expect(slipped(a, tip(600, 100, 1500, 'ask-p42'))).toBe(false); expect(slipped(a, tip(600, 150, 1090, 'ask-p42'))).toBe(false); expect(slipped(null, a)).toBe(false); });
 });
 
 describe('Rollkanten', () => {
