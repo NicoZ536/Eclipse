@@ -93,7 +93,7 @@ export class Motion {
  * Nur der Stromsparmodus senkt auch die Weckrufe auf 30. Die Grafikzeit wird mit Zeitgebern erfragt: Sie ist dann auf bis zu 30 ms ungenau.
  */
 export function timersHeld(late: Spread, raw: Spread): string {
-  if (late.n < 20 || late.at(0.5) < 10 || late.at(0.9) > 45) return ''; const slow = raw.at(0.5) > 29;
+  /* Das Raster verteilt die Verspätung gleichmäßig über 0 bis 30 ms. Hält dagegen das Zeichnen auf, kommen alle ähnlich spät */ if (late.n < 20 || late.at(0.5) < 10 || late.at(0.9) < 20 || late.at(0.9) > 45 || late.at(0.1) > 8) return ''; const slow = raw.at(0.5) > 29;
   return `Zeitgeber kommen in der Mitte ${late.at(0.5).toFixed(0)} ms zu spät. So verhält sich Safari ${slow ? 'im Stromsparmodus (dazu passen die 30 Weckrufe je Sekunde)' : 'bei zu warmem Gerät (im Stromsparmodus kämen auch die Weckrufe nur 30-mal je Sekunde)'}. Die Grafikzeiten sind dann bis zu 30 ms zu hoch.`;
 }
 /** Weckt der Browser gleichmäßig mit 30 je Sekunde, obwohl kaum gerechnet und gezeichnet wird, bremst das System */
