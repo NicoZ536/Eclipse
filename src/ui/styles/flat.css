@@ -93,3 +93,11 @@
 /* Herstellen: Plätze und Waffenarten zusammen im Bild */.shallow.land .fo-forms{margin-bottom:.35rem}.shallow.land .fo-forms button{min-height:46px;padding-block:.1rem}.shallow.land .fo-forms:not(.wide) button{gap:.05rem}.shallow.land .fo-forms .icon{width:1.45rem;height:1.45rem}
 /* Aufträge und andere Reihen: vier ganz */.shallow.land .st-entries{gap:3px}.shallow.land .st-entry{min-height:44px;padding-block:.05rem!important}
 /* Freunde: eine Reihe mehr */.shallow.land .soc-row{min-height:46px;padding:0}.shallow.land .soc-part{margin-top:.5rem}
+
+/* ==== Kleine Fenster am Rechner (unter 960 Punkten breit): Spalten rücken zusammen, nichts liegt aufeinander ==== */
+@media (max-width:960px){
+#ui.land:not(.phone) .bag-tool{min-width:0;padding-inline:.3rem!important}
+#ui.land:not(.phone) .rest .window-body{grid-template-columns:minmax(0,1fr) minmax(0,15rem)}#ui.land:not(.phone) .rest-go{width:38%}
+}
+/* Hohes, schmales Fenster: Die Bossleiste steht zwischen Gefährten und Karte wie auf dem Tablet */
+@media (max-width:760px){#ui.port:not(.phone) .hud-tc{left:calc(var(--left) + 14.4rem);right:calc(var(--right) + 12.3rem);width:auto;transform:none}}
