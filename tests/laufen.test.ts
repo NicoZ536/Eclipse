@@ -24,11 +24,12 @@ describe('Leute, denen man entgegenläuft', () => {
   const setup = (region: 'woods' | 'hub') => {
     made.length = 0; ready = false; useNpcs(source); const w = new World(spec(region, 4)), ctx = { root: new THREE.Group(), map: { ...w.map, interactables: [] }, field: buildField(w.map), theme: THEMES[region], q: { tier: 'medium', shadows: true, detail: 1 }, u: createWorldUniforms(), occluders: new Occluders(), place() {}, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
     const soul = { id: 900, kind: 'lost_soul', x: 50, z: 50, rot: 0, radius: 1, state: 0, prompt: 'x', hold: 0, roomId: 0, progress: 0, data: {} } as unknown as Interactable; w.state.interactables = [soul];
-    const mod = createInteractables(ctx, region !== 'hub'), s = { role: 'solo', state: w.state, map: w.map, localId: 1, alpha: 1 } as unknown as GameSession, cam = new THREE.PerspectiveCamera(); return { at: (d: number) => { mod.update!(0.02, new THREE.Vector3(50 + d, 0, 50), s, cam); return made.length; }, end: () => mod.dispose() };
+    const mod = createInteractables(ctx, region !== 'hub'), s = { role: 'solo', state: w.state, map: w.map, localId: 1, alpha: 1 } as unknown as GameSession, cam = new THREE.PerspectiveCamera(); return { look: (z: number) => { cam.position.set(50, 12, z); cam.lookAt(50, 1, 50); cam.updateMatrixWorld(); }, at: (d: number) => { mod.update!(0.02, new THREE.Vector3(50 + d, 0, 50), s, cam); return made.length; }, end: () => mod.dispose() };
   };
   it('entstehen weit weg erst, wenn ihr Modell bereitliegt, und spätestens, bevor sie ins Bild kommen', () => {
     const a = setup('woods'); expect(a.at(45)).toBe(0); expect(a.at(36), 'außer Sicht und noch nicht gebaut: warten').toBe(0); expect(a.at(27), 'gleich im Bild').toBe(1); a.end();
     const b = setup('woods'); expect(b.at(36)).toBe(0); ready = true; expect(b.at(36), 'inzwischen fertig').toBe(1); expect(b.at(36)).toBe(1); b.end();
+    const far = setup('woods'); expect(far.at(36)).toBe(0); far.look(80); expect(far.at(36), 'weit weg, aber im geöffneten Ausschnitt').toBe(1); far.end();
     const c = setup('hub'); expect(c.at(36), 'in der Zuflucht liegt alles bereit, dort bleibt die Reihenfolge').toBe(1); c.end();
   });
   it('heißen wie die Gestalt, die dann wirklich entsteht', () => {
