@@ -41,7 +41,7 @@ import { fetchPack } from './figures/packs';
 import { seeFrom } from './figures/core/stages';
 import { beside, bits, finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
-import { GpuMeter } from './meter';
+import { GpuMeter, rough } from './meter';
 import { Trace } from './trace';
 
 /** So lange (ms) entstehen auf dem Titel je Bild Effekte */ const SIMMER = 3;
@@ -62,7 +62,7 @@ export class Renderer implements RenderApi {
     // Schatten entstehen in jedem Bild: Mit halber Rate ziehen sie Laufenden sichtbar nach, gespart wären nur 3 bis 10 Aufrufe
     const gl = (this.gl = new THREE.WebGLRenderer({ canvas, context: solidContext(canvas), antialias: false, powerPreference: 'high-performance', depth: false, stencil: false })); gl.info.autoReset = false; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; tuneContext(gl); gl.setOpaqueSort(byTurn as never); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); this.scene.matrixAutoUpdate = false; gl.toneMapping = THREE.NeutralToneMapping;
     gl.debug.checkShaderErrors = !!import.meta.env?.DEV; // die Fehlerabfrage wartet auf jede Übersetzung einzeln
-    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms) => { if (this.odd) return; this.trace.measured(ms); if (this.tour?.still) return; if (!this.quiet) this.gov.drawn(ms); if (!this.backSpec && !this.quiet) this.pacer.drawn(ms, this.fight, this.perf.drawCalls); }); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
+    const d = deviceInfo(gl.getContext()); this.phone = guessPhone(d); this.top = topTier(d); this.guess = guessTier(d); this.device = recallTier(this.guess); this.gov = this.govern(true, this.device); this.meter = new GpuMeter(gl.getContext() as WebGL2RenderingContext, (ms, least) => { if (this.odd) return; if (!rough(ms, least)) this.trace.measured(ms); if (this.tour?.still) return; if (!this.quiet) this.gov.drawn(ms, least); if (!this.backSpec && !this.quiet) this.pacer.drawn(ms, this.fight, this.perf.drawCalls, least, this.meter.coarse); }); this.q = qualityFor(this.device, this.phone); this.programs = new ProgramKeeper(gl);
     // Kontextverlust (iOS bei Speicherdruck): Three.js lädt Puffer selbst neu, die GPU-gebackenen Texturen müssen wir neu erzeugen
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.halt(); canvas.style.transition = ''; canvas.style.opacity = '0'; this.stills.drop(); this.tellLost(true); });
     canvas.addEventListener('webglcontextrestored', () => { tuneContext(gl); installShadowPass(gl); installShadowOnly(gl); installDrawRuns(gl); /* der Schattendurchgang ist ein neuer */ this.programs.forget(); this.stage.resend(); this.sized = this.face = ''; this.resize(); this.mend = this.reviving(); if (this.lifting) finishSteps(this.mend); /* mitten im Laden zeichnet niemand, der es Bild für Bild erledigte */ });
@@ -260,7 +260,7 @@ export class Renderer implements RenderApi {
   cover(on: boolean) { if (this.covered === on) return; this.covered = on; this.stage.hold(on); this.stood = -1; if (!on) { this.gov.rest(1); this.pacer.rest(1); } }
   /** Weckruf der Anzeige: Schrittweite des nächsten Bildes in Sekunden, 0 = auslassen, siehe pacing.ts */
   pace(now: number) {
-    const gap = now - this.woke; this.woke = now; if (this.odd) return Math.min(0.1, Math.max(1, gap) / 1000); /* Die Probe zeichnet absichtlich schwer: Der Taktgeber soll daraus nichts lernen */
+    const gap = now - this.woke; this.woke = now; this.meter.wake(); if (this.odd) return Math.min(0.1, Math.max(1, gap) / 1000); /* Die Probe zeichnet absichtlich schwer: Der Taktgeber soll daraus nichts lernen */
     if (this.tour?.still) this.pacer.rest(0.1); return this.pacer.step(now, this.spent, this.fight, this.quiet);
   }
   /** letzter Weckruf */ private woke = 0;
@@ -284,7 +284,7 @@ export class Renderer implements RenderApi {
     // Der Abstand vor diesem Bild enthält die Arbeit des vorigen: Dazu gehören `spent` und dessen Teile, nicht die eigene Rechenzeit
     const log = this.trace, place = this.odd || this.tour ? 'Probe' : this.backSpec ? 'Menü' : this.quiet ? 'Fenster' : this.fight ? 'Kampf' : 'Welt';
     if (log.frame(ms, this.spent || this.cpu, this.pacer.tick * this.pacer.every, this.laps?.last ?? '', place, this.gov.scale)) log.close({ stock: [m.geometries, m.textures, programs?.length ?? 0], hz: this.pacer.tick ? 1000 / this.pacer.tick : 0, every: this.pacer.every, scale: this.gov.scale, px: p.pixelRatio, tier: p.tier, held: this.gov.held, calls: r.calls, tris: r.triangles, fight: this.fight, place: place === 'Kampf' ? 'Welt' : place });
-    if (drawn && !this.odd && (p.frameMs > 21 || this.pacer.asks || this.gov.scale < 1 /* erst belegte Luft holt die Schärfe früher zurück */ || this.laps /* Messblatt: auch im flüssigen Bild, dort zeigt sich die Reserve */)) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
+    if (drawn && !this.odd && (p.frameMs > 21 || this.pacer.asks || this.gov.asks /* Ohne Beleg wird die Schärfe nicht gesenkt, und erst belegte Luft holt sie früher zurück */ || this.laps /* Messblatt: auch im flüssigen Bild, dort zeigt sich die Reserve */)) this.meter.after(performance.now()); if (this.seen++ % 60 === 0) p.memoryMb = Math.round(((performance as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? 0) / 1048576); (window as { __renderPerf?: PerfInfo }).__renderPerf = p;
   }
   screenToGround(px: number, py: number) { this.ray.setFromCamera(this.ndc.set((px / this.w) * 2 - 1, -(py / this.h) * 2 + 1), this.rig.cam); const o = this.ray.ray, t = -(o.origin.y - 0.9) / o.direction.y; return { x: o.origin.x + o.direction.x * t, z: o.origin.z + o.direction.z * t }; }
   worldToScreen(x: number, y: number, z: number) { const v = this.v.set(x, y, z).project(this.rig.cam); return { x: ((v.x + 1) / 2) * this.w, y: ((1 - v.y) / 2) * this.h, visible: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 }; }
