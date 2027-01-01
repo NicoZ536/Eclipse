@@ -37,3 +37,5 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 - **`editor-werkstatt-g3 knochen`** (1,0506°): Die erste Änderung macht aus einer berechneten Bewegung Haltungen, und dazwischen treffen die sie nur auf Bruchteile eines Grads. Der Oberkörper rückte um 0,05°, und der Arm hing daran. Das gezogene Glied gleicht das jetzt aus und dreht genau so weit, wie man will; die Spuren aller anderen Gelenke bleiben unberührt. Die Grenze im Lauf ist unverändert.
 - **`editor-e2 mimik`**: Der Lauf klickte auf die Brust des Händlers; je nach Zeitpunkt stand der Kater davor. Er sucht jetzt ein unverdecktes Gelenk. Am Editor lag es nicht.
 
+## OFFEN-NOTIZEN
+- Filmkachel ohne Bild, wenn man vor dem ersten Vorschaubild speichert und neu lädt; kommt beim nächsten Öffnen.
