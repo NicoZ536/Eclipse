@@ -3,7 +3,7 @@
 .fo-shelf{flex:1;min-height:0;padding:0 .3rem .5rem 0}.st-smithy h4{margin:.1rem 0 .45rem;font-size:1rem;color:var(--line)}.fo-shelf>:not(:first-child):is(h4){margin-top:1rem}/* Auf dem Telefon liegt der Rollbalken über der Liste, sonst auf dem Rand der letzten Spalte */.phone .fo-shelf{padding-right:.55rem;container-type:inline-size}
 /* ---- Bühne: Blatt 480 × 240; --u ist ein Punkt darauf */
 .fo-stage{position:relative;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#14101c;border:1px solid var(--edge)}
-.fo-title{flex:none;padding:.5rem .8rem .45rem;border-bottom:1px solid var(--edge);background:var(--night)}.fo-title h3{color:var(--r);font-size:1.25rem;line-height:1.12;text-wrap:balance;hyphens:auto;overflow-wrap:anywhere}.fo-title p{color:var(--mist);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fo-title .rar{color:var(--r)}
+.fo-title{flex:none;padding:.5rem .8rem .45rem;border-bottom:1px solid var(--edge);background:var(--night)}.fo-title h3{color:var(--r);font-size:1.25rem;line-height:1.12;text-wrap:balance;overflow-wrap:break-word}.fo-title p{color:var(--mist);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fo-title .rar{color:var(--r)}
 .fo-view{position:relative;flex:1;min-height:0;container-type:size;overflow:hidden}
 .fo-in{--u:calc(100cqh/240);position:absolute;left:calc(50% - 240*var(--u));top:0;width:calc(480*var(--u));height:100%}.fo-in>*{position:absolute}
 .fo-wall,.fo-lip{inset:0}:is(.fo-wall,.fo-lip) .st-plate{width:100%;height:100%}.fo-wall{-webkit-mask:linear-gradient(90deg,transparent,#000 12% 88%,transparent);mask:linear-gradient(90deg,transparent,#000 12% 88%,transparent)}.fo-lip,.fo-nest{display:none}.fo-pot :is(.fo-lip,.fo-nest){display:block}
@@ -24,7 +24,7 @@
 .st-smithy.at-scrap .fo-cells .cell.locked{opacity:.4}.st-smithy.at-scrap .fo-cells button.cell.it.sel{border-color:var(--gold)}.st-smithy.at-scrap .fo-cells .cell.sel::before{content:'';position:absolute;right:0;top:0;z-index:2;width:24px;height:24px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%)}
 .fo-grades{display:flex;flex-wrap:wrap;gap:.4rem}.fo-quick{flex:none}
 .fo-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.2rem,1fr));gap:.45rem;margin-bottom:.8rem}.fo-forms.wide{grid-template-columns:repeat(3,minmax(0,1fr))}
-.fo-forms button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-width:0;min-height:4.4rem;padding:.45rem .2rem;border:1px solid var(--edge);color:var(--mist);line-height:1.08;text-align:center;hyphens:auto;overflow-wrap:anywhere}.fo-forms .icon{width:2.1rem;height:2.1rem}
+.fo-forms button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-width:0;min-height:4.4rem;padding:.45rem .2rem;border:1px solid var(--edge);color:var(--mist);line-height:1.08;text-align:center;overflow-wrap:break-word}.fo-forms .icon{width:2.1rem;height:2.1rem}
 .fo-forms [aria-checked=true]{color:var(--moon);border-color:var(--pick-line);background:var(--hatch-paper),var(--slate-2);box-shadow:inset 0 0 0 1px var(--night),inset 0 0 0 2px var(--pick-line)}.fo-forms [aria-checked=true] .icon{color:var(--ember)}
 @media(hover:hover){.fo-forms button:hover,.fo-line:hover{background:var(--slate-2)}}
 /* ---- Blatt: Werte und Eigenschaften */
@@ -34,7 +34,7 @@
 .fo-line.fresh b{color:var(--good)}.fo-line.fresh{animation:fo-fresh .6s ease-out}@keyframes fo-fresh{from{background-color:#e8691c}}
 .fo-odds ul{display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.55rem}.fo-odds li{padding:.2rem .5rem;border:1px solid var(--edge);line-height:1.15;font-size:max(12px,.92rem)}.fo-odds li small{margin-left:.4em;color:var(--mist);white-space:nowrap}
 .fo-names{columns:2;column-gap:1.4rem}.fo-names li{color:var(--r);line-height:1.35;break-inside:avoid}
-.fo-could ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:.6rem .4rem}.fo-could li{display:flex;flex-direction:column;align-items:center;gap:.2rem;text-align:center;line-height:1.1;font-size:max(12px,.9rem);color:var(--mist);hyphens:auto;overflow-wrap:anywhere;min-width:0}.fo-could span{position:relative;display:block;width:3.6rem;height:3.6rem}.fo-could .ware{inset:0}
+.fo-could ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));gap:.6rem .4rem}.fo-could li{display:flex;flex-direction:column;align-items:center;gap:.2rem;text-align:center;line-height:1.1;font-size:max(12px,.9rem);color:var(--mist);overflow-wrap:break-word;min-width:0}.fo-could span{position:relative;display:block;width:3.6rem;height:3.6rem}.fo-could .ware{inset:0}
 /* ---- Ergebnis */
 .fo-gain{display:flex;align-items:center;gap:.9rem;line-height:1.3;font-size:1.06rem}.fo-gain>span{flex:1;min-width:0}.fo-gain .good{white-space:nowrap}
 .fo-step{flex:none;display:inline-flex;align-items:center;gap:.35rem;font:500 1.5rem/1 var(--display);color:var(--ember)}.fo-step .icon{width:.95rem;height:.95rem;transform:rotate(90deg);opacity:.8}
@@ -47,7 +47,7 @@
 .phone .fo-shelf>h4{margin:.1rem 0 .25rem;font-size:.92rem}.phone .fo-shelf>h4:not(:first-child){margin-top:.55rem}.phone .fo-grades{gap:.35rem}.phone .fo-grades .bl-chip{min-height:44px;padding:.1rem .6rem!important}
 /* Der Griff liegt halb auf dem Bild; beim Herstellen passt so auch die Seltenheit ohne Rollen darüber */
 /* Umschmieden: Die Stücke liegen in einer Reihe, der Platz gehört den Eigenschaften */
-.phone.land .st-smithy .st-head{flex:none;min-height:0;height:44%}.phone.land .st-smithy:is(.at-rework,.at-scrap) .st-head{height:36%}.phone.land .st-smithy .st-read{flex:1 1 0}.phone.land .fo-line{min-height:44px;gap:.5rem;padding-block:.25rem!important}.phone.land .fo-line .roll{width:2rem}.phone.land .fo-title h3{font-size:1rem;line-height:1.08;hyphens:manual}.phone.land .fo-title{padding:.2rem .6rem .25rem}.phone.land .st-smithy .st-close{display:none!important}
+.phone.land .st-smithy .st-head{flex:none;min-height:0;height:44%}.phone.land .st-smithy:is(.at-rework,.at-scrap) .st-head{height:36%}.phone.land .st-smithy .st-read{flex:1 1 0}.phone.land .fo-line{min-height:44px;gap:.5rem;padding-block:.25rem!important}.phone.land .fo-line .roll{width:2rem}.phone.land .fo-title h3{font-size:1rem;line-height:1.08}.phone.land .fo-title{padding:.2rem .6rem .25rem}.phone.land .st-smithy .st-close{display:none!important}
 /* Tablet hochkant: Die Liste braucht weniger Höhe als Schmied und Amboss */
 @media (max-width:1040px) and (min-height:760px){#ui:not(.phone) .station.st-smithy .window-body{grid-template-rows:minmax(0,54fr) minmax(0,46fr)}}
 .phone.land .st-smithy .bl-act{gap:.4rem}.phone.land .st-smithy .bl-act .btn{padding-inline:.8rem;font-size:.95rem;gap:.35rem;min-width:0}

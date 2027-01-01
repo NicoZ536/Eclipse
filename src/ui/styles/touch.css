@@ -104,7 +104,7 @@
 .t-pill>*{pointer-events:none}
 .t-pill-icon{width:32px;height:32px;flex:none;color:var(--gold)}
 .t-pill span{min-width:0;display:grid;gap:.12rem}
-.t-pill b{font:700 1.14rem/1.08 var(--text);overflow-wrap:break-word;hyphens:auto}
+.t-pill b{font:700 1.14rem/1.08 var(--text);overflow-wrap:break-word}
 .t-pill small{font-size:max(12px,.84rem);line-height:1.1;color:var(--mist)}
 .t-pill-fill{position:absolute;inset:1.6px;z-index:-2;clip-path:var(--hex);background:linear-gradient(90deg,var(--f,color-mix(in srgb,var(--line) 34%,var(--night))) var(--p,0%),var(--night) 0)}
 .t-pill.down::before{background:var(--gold)}.t-pill.down small{color:var(--moon)}

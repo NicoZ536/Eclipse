@@ -10,6 +10,7 @@ import { nbsp, num } from '../core/format';
 import { worldRests } from '../core/room';
 import { btn, iconBtn } from '../core/widgets';
 import { ELEMENT_COLOR, ELEMENT_NAME, engraved, icon } from '../icons/icon';
+import { fold } from '../core/fold';
 
 /**
  * Eingaben beim Öffnen gelten noch dem Kampf: Die Segenswahl erscheint mit dem letzten Gegner genau unter der Angriffstaste.
@@ -120,7 +121,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
     const n = choices.length + 1, def = boonOf(o), e = elementOf(o.tone) ?? def?.element, rarity = def?.rarity ?? 'common', { name, rank } = boonRank(o.label), cls = def?.classId ? Classes.find(def.classId)?.name.replace(/^(Der|Die|Das) /, '') : null;
     const b: HTMLElement = h('button.gift', { type: 'button', 'data-option': o.id, class: `${rarity} ${o.disabled ? 'off' : ''}`, style: `--c:${e ? ELEMENT_COLOR[e] : 'var(--gold)'};--r:${RARITY_COLOR[rarity]}`, 'aria-disabled': o.disabled ? 'true' : undefined, onclick: onPick(o, () => b) },
       h('kbd', n), h('span.gift-art', h('i.gift-rays'), engraved(o.icon ?? def?.icon ?? 'eclipse', e)),
-      h('b', name), h('small.gift-marks', h('em', RARITY_NAME[rarity]), e ? h('i', ELEMENT_NAME[e]) : null, cls ? h('span', cls) : null, rank > 1 ? h('strong', `Rang ${rank}`) : null), h('span.gift-desc', nbsp(o.desc ?? def?.desc(rank) ?? '')));
+      h('b', fold(name)), h('small.gift-marks', h('em', RARITY_NAME[rarity]), e ? h('i', ELEMENT_NAME[e]) : null, cls ? h('span', cls) : null, rank > 1 ? h('strong', `Rang ${rank}`) : null), h('span.gift-desc', nbsp(o.desc ?? def?.desc(rank) ?? '')));
     choices.push({ option: o, el: b }); return b;
   };
 
@@ -142,7 +143,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
     switch (spec.kind) {
       case 'boon': { const { cards, rest } = splitBoonOptions(spec.options);
         return h('section.dlg-gifts', h('header', h('h2', spec.title), spec.text ? h('p', text) : null), h('div.gift-row.scroll', { 'data-keep': 'boons', style: `--n:${cards.length}` }, cards.map(card)), lost, rest.length ? h('footer', rest.map((o) => plain(o))) : null); }
-      case 'lore': return h('section.dlg-found.dlg-slab', h('header', seal(), h('h2', spec.title), spec.speaker ? h('p.dim', spec.speaker) : null), h('div.dlg-sheet.sheet.paper', paper()), h('footer', only('Einstecken').map((o) => plain(o)), lost));
+      case 'lore': return h('section.dlg-found.dlg-slab', h('header', seal(), h('h2', fold(spec.title)), spec.speaker ? h('p.dim', spec.speaker) : null), h('div.dlg-sheet.sheet.paper', paper()), h('footer', only('Einstecken').map((o) => plain(o)), lost));
       case 'talk': return h('section.dlg-talk.dlg-slab', closeBtn(), seal(), h('div.talk-body', h('h2', spec.speaker ?? spec.title), spec.speaker && spec.speaker !== spec.title ? h('p.talk-title', spec.title) : null, paper(), lost), list(only('Weiter')));
       default: { const all = only('Weitergehen'), leave = all.filter((o) => o.id === 'close'), deals = all.filter((o) => o.id !== 'close');
         return h('section.dlg-fate.dlg-slab', closeBtn(), h('header', seal(), h('div', h('h2', spec.title), twice ? null : h('p.dim', spec.speaker))), paper(), deals.length ? list(deals) : null, h('footer', leave.map((o) => plain(o)), lost)); }

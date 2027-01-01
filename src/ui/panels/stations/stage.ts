@@ -19,6 +19,7 @@ import { purse, works } from '../buildings/shared';
 import { markTip, tipSeen, type TipId } from '../settings/keep';
 import { arrange, type Choice } from './home';
 import { portrait } from './portrait';
+import { fold } from '../../core/fold';
 
 export interface Sheet {
   /** hält den Rollstand auseinander */ key: string; head: Child; /** das Wichtigste, immer zu sehen */ brief?: Child; /** Einzelheiten; hochkant erst auf Wunsch */ more?: Child; foot?: Child;
@@ -42,7 +43,7 @@ export function whenSeen(box: HTMLElement, els: readonly HTMLElement[], fill: (e
   const io = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { io.unobserve(x.target); fill(x.target as HTMLElement); } }, { root: box, rootMargin: `${near}px 0px` }); els.forEach((e) => io.observe(e)); return () => io.disconnect();
 }
 /** Kopf eines Blatts: Bild, Name, Zeile darunter */
-export const sheetHead = (art: Child, title: string, sub?: Child, more?: Child): Child => h('div.st-title', art, h('div', h('h3', title), sub ? h('p', sub) : null, more));
+export const sheetHead = (art: Child, title: string, sub?: Child, more?: Child): Child => h('div.st-title', art, h('div', h('h3', fold(title)), sub ? h('p', sub) : null, more));
 /** Zeile einer Liste: Zeichen, Name, ein Satz, rechts ein Vermerk */
 export const listRow = (ui: Ui, o: { id: string; icon: string; title: string; sub: string; cls?: string; mark?: Child; pick(id: string): void }): HTMLElement =>
   h('button.st-entry', { type: 'button', 'aria-pressed': 'false', 'data-pick': o.id, 'data-fk': o.id, class: o.cls ?? '', onclick: () => { ui.click(); o.pick(o.id); } }, h('span.rune', icon(o.icon)), h('span.st-words', h('b', o.title), h('small', nbsp(o.sub))), o.mark ?? null);

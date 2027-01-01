@@ -8,7 +8,7 @@
 .pl-hall>i{position:relative;display:block;width:var(--w);flex:none;overflow:hidden}.pl-hall .st-plate{position:absolute;left:0;bottom:0;width:100%;height:auto;max-width:none;display:block}
 .pl-top{width:var(--w);flex:none;display:flex;flex-direction:column;align-items:center;margin:-5.4rem 0 -1px;height:5.4rem;justify-content:flex-end;position:relative;z-index:1}.pl-top .icon{width:2.5rem;height:2.5rem;color:var(--mist);margin-bottom:.2rem}.pl-head{position:relative;display:block;width:100%;aspect-ratio:120/44;flex:none}
 .pl-foot{flex:none;align-self:center;width:min(100%,6.9rem);display:block;padding:.3rem 0 .25rem;background:var(--hatch-paper),var(--slate);border:1px solid var(--edge-hi);border-top-width:3px;margin-top:-1px}.pl-foot b{font:500 1.9rem/1 var(--display);color:var(--moon)}
-.pl-word{flex:none;display:grid;place-items:center;min-height:2.5em;margin-top:.35rem;line-height:1.1;color:var(--mist);font-size:max(12px,1rem);hyphens:manual;overflow-wrap:anywhere}
+.pl-word{flex:none;display:grid;place-items:center;min-height:2.5em;margin-top:.35rem;line-height:1.1;color:var(--mist);font-size:max(12px,1rem);overflow-wrap:break-word}
 .lead .pl-foot{border-color:var(--gold)}.lead .pl-top .icon{color:var(--ember)}
 .pl-col.sel .pl-pillar{background:var(--hatch-paper),color-mix(in srgb,var(--ember) 7%,transparent);border-color:var(--edge-hi)!important}.pl-col.sel .pl-word{color:var(--moon);font-weight:700}.pl-col.sel .pl-foot{border-color:var(--ember)}
 .pl-tag{position:absolute;top:1.2rem;left:0;right:0;font:700 1.35rem/1 var(--display);color:var(--good);text-shadow:0 0 .3rem var(--void);z-index:2;pointer-events:none}

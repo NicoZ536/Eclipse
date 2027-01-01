@@ -14,6 +14,7 @@ import { TRAIT_GROUPS } from './hero/bag';
 import { NIL, gauge, type Gauge } from './hero/better';
 import { rarityMark } from './hero/raritymark';
 import { ware } from './wares';
+import { fold } from '../core/fold';
 
 export interface CellOpts { selected?: boolean; equipped?: boolean; onclick?: (e: MouseEvent) => void; fk?: string; /** Fußstreifen mit der Veränderung gegenüber dem Getragenen und die Arten der Prägungen */ gauged?: boolean; /** nur die leere Zelle; den Inhalt setzt `fillCell`, sobald sie in Sicht kommt */ later?: boolean }
 export interface BodyOpts { /** Vergleich mit dem Getragenen anhängen */ compare?: boolean; /** Vergleichsplatz, z. B. ring2 */ slot?: EquipSlot; /** gekürzt für Kurzinfos */ brief?: boolean; /** nur die Gegenüberstellung, ohne Kurzurteil */ table?: boolean }
@@ -46,7 +47,7 @@ export function itemCell(ui: Ui, it: ItemInstance, o: CellOpts = {}): HTMLButton
 export function itemHead(it: ItemInstance): HTMLElement {
   const d = describeItem(it);
   return h('div.item-head', { style: rarityStyle(it) }, h('span.cell.big.it', { class: 'q-' + it.rarity }, ware(it), rarityMark(it.rarity), it.upgrade ? h('b.c-up', `+${it.upgrade}`) : null),
-    h('div.item-name', h('h3', itemTitle(it)), h('p', h('span.rar', d.rarityName), ` · ${itemKind(it)}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
+    h('div.item-name', h('h3', fold(itemTitle(it))), h('p', h('span.rar', d.rarityName), ` · ${itemKind(it)}`), h('p.dim', `Gegenstandslevel ${it.itemLevel}${d.className ? ' · ' + d.className.replace(/^(Der|Die) /, '') : ''}`)));
 }
 
 const lineValue = (l: ItemLine) => l.text.slice(0, l.text.length - affixDef(l.stat).label.length).trim();
@@ -88,8 +89,8 @@ export function itemCompare(ui: Ui, it: ItemInstance, o: BodyOpts = {}): HTMLEle
   const c = ui.app.character, cmp = c && compareItem(ui.app.profile, c, it, o.slot); if (!cmp || cmp.current?.uid === it.uid) return null;
   const cur = cmp.current, all = cmp.rows.filter((r) => Math.abs(r.diff) > 1e-6), kept = o.brief && all.length > 7 ? all.slice(0, 6) : all, rows = kept.filter((r) => !BESIDE.has(r.stat)), beside = kept.filter((r) => BESIDE.has(r.stat)), lost = cur?.legendary && cur.legendary.id !== it.legendary?.id ? legendaryText(cur.legendary) : '';
   const row = (r: ItemCompare['rows'][number]): Child => h('li', { class: r.diff > 0 ? 'good' : 'bad' }, h('span', r.label), o.brief ? null : h('small', `${r.from ? formatValue(r.stat, r.from) : '–'}  →  ${r.to ? formatValue(r.stat, r.to) : '–'}`), h('b', `${r.diff > 0 ? '+' : '−'}${formatValue(r.stat, Math.abs(r.diff))}`));
-  const side = (x: ItemInstance | null, cap: string) => h('div', { style: x ? rarityStyle(x) : '' }, h('span.cell.it', { class: x ? 'q-' + x.rarity : 'vacant' }, x ? ware(x) : engraved(cmp.slot)), h('span', h('small', cap), h('b', x ? itemTitle(x) : 'Leerer Platz')));
-  return h('div.item-cmp', o.brief ? h('p.cmp-cap', cur ? h('span', 'Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))) : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`) : h('div.cmp-heads', side(cur, `${SLOT_NAME[cmp.slot]}, angelegt`), side(it, 'Ausgewählt')),
+  const side = (x: ItemInstance | null, cap: string) => h('div', { style: x ? rarityStyle(x) : '' }, h('span.cell.it', { class: x ? 'q-' + x.rarity : 'vacant' }, x ? ware(x) : engraved(cmp.slot)), h('span', h('small', cap), h('b', x ? fold(itemTitle(x)) : 'Leerer Platz')));
+  return h('div.item-cmp', o.brief ? h('p.cmp-cap', cur ? h('span', 'Statt ', h('b', { style: rarityStyle(cur) }, fold(itemTitle(cur)))) : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`) : h('div.cmp-heads', side(cur, `${SLOT_NAME[cmp.slot]}, angelegt`), side(it, 'Ausgewählt')),
     o.table ? null : compareVerdict(cmp),
     kept.length ? null : h('p.dim', cmp.traits.length ? 'Gleiche Zahlenwerte.' : 'Gleiche Werte.'), rows.length ? h('ul.cmp-rows', rows.map(row)) : null,
     beside.length ? [h('p.cmp-cap.dim', 'Hilft zusätzlich, zählt oben nicht mit'), h('ul.cmp-rows', beside.map(row))] : null,

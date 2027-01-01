@@ -11,6 +11,7 @@ import { actBar, knownResources, pips, toWorks } from './buildings/shared';
 import { chapelBack, chapelFront, offering, rose, type Pane } from './stations/art/chapel';
 import { plateImg } from './stations/art/etch';
 import { beforeAfter, sheetHead, stationView, type Sheet, type StageView } from './stations/stage';
+import { fold } from '../core/fold';
 
 /** Zeichen und Glasfarbe; Verbesserungen ohne Eintrag bekommen das Zeichen aus den Daten und die nächste freie Farbe. */
 const GLASS: Record<string, [sign: string, color: string]> = { sa_blood: ['heart', '#c4607c'], sa_might: ['empower', '#e09a45'], sa_stone: ['fortify', '#7f96c4'], sa_flow: ['essence', '#3fb8a6'], sa_breath: ['dodge', '#8cbf66'], sa_flask: ['potion', '#5b9fdc'], sa_coin: ['gold', '#e3bf58'], sa_memory: ['book', '#a487dc'], sa_omen: ['star', '#d583bd'], sa_return: ['campfire', '#e07f4c'], vow_blood: ['bleed', '#b06be0'], vow_stone: ['unyielding', '#8f7bea'], vow_silence: ['silence', '#6f86ea'] };
@@ -44,12 +45,12 @@ export function sanctuaryPanel(ui: Ui, arg?: string): View {
   let from: ResourceId = 'gold', to: ResourceId = 'essence', share = 0.25; const again = () => view.redraw();
   const stock = () => {
     const p = app.profile, known = knownResources(p); if (!p.resources[from]) from = known.find((r) => p.resources[r]) ?? from; if (from === to) to = known.find((r) => r !== from)!;
-    const side = (cap: string, value: ResourceId, off: (r: ResourceId) => boolean, set: (r: ResourceId) => void) => h('section', h('h4', cap), h('div.alms-row', { role: 'radiogroup', 'aria-label': cap }, known.map((r) => h('button.alms-good', { type: 'button', role: 'radio', class: 'res-' + r, 'aria-checked': String(r === value), disabled: off(r), 'data-fk': cap + r, onclick: () => { ui.click(); set(r); again(); } }, engraved(r), h('span', RESOURCE_NAME[r]), h('b', short(p.resources[r]))))));
+    const side = (cap: string, value: ResourceId, off: (r: ResourceId) => boolean, set: (r: ResourceId) => void) => h('section', h('h4', cap), h('div.alms-row', { role: 'radiogroup', 'aria-label': cap }, known.map((r) => h('button.alms-good', { type: 'button', role: 'radio', class: 'res-' + r, 'aria-checked': String(r === value), disabled: off(r), 'data-fk': cap + r, onclick: () => { ui.click(); set(r); again(); } }, engraved(r), h('span', fold(RESOURCE_NAME[r])), h('b', short(p.resources[r]))))));
     return { cls: 'barter', list: h('div.alms-list.scroll', { 'data-keep': 'barter' }, side('Du gibst', from, (r) => !p.resources[r], (r) => { if (r === to) to = from; from = r; }), side('Du erhältst', to, (r) => r === from || !exchangeable(p, r), (r) => { to = r; })) };
   };
   const altar = (): Sheet => {
     const p = app.profile, have = p.resources[from], amount = Math.max(have ? 1 : 0, Math.round(have * share)), give = h('b'), get = h('b'), note = h('p.bl-note'); let lean = 0;
-    const picture = h('div.alms-altar', plateImg('offering', offering), h('span.alms-side.from', { class: 'res-' + from }, engraved(from)), h('span.alms-side.to', { class: 'res-' + to }, engraved(to))), sums = h('div.alms-sums', h('div', h('small', RESOURCE_NAME[from]), give), icon('next'), h('div', h('small', RESOURCE_NAME[to]), get));
+    const picture = h('div.alms-altar', plateImg('offering', offering), h('span.alms-side.from', { class: 'res-' + from }, engraved(from)), h('span.alms-side.to', { class: 'res-' + to }, engraved(to))), sums = h('div.alms-sums', h('div', h('small', fold(RESOURCE_NAME[from])), give), icon('next'), h('div', h('small', fold(RESOURCE_NAME[to])), get));
     if (!have) return { key: 'ex', fixed: true, head: picture, brief: h('p.lib-hint', icon('lock'), 'Du hast noch keine Vorräte zum Tauschen. Bring zuerst welche von einer Expedition mit.') };
     const act = btn(ui, 'Tauschen', () => { ui.act(exchange(from, to, lean), undefined, 'ui_coin_pay'); }, { tone: 'primary', icon: 'swap', fk: 'act', sound: false });
     const show = (v: number) => { const out = exchangeYield(p, from, to, v); lean = out ? leanAmount(p, from, to, v) : v; give.textContent = `−${num(lean)}`; get.textContent = `+${num(out)}`; act.disabled = out < 1; picture.style.setProperty('--n', String(Math.min(1, 0.45 + (v / have) * 0.55))); note.textContent = out < 1 ? `Für ${RESOURCE_NAME[to]} ist das zu wenig.` : lean < v ? `${num(v - lean)} behältst du, weil sie nichts mehr einbringen.` : 'Ein Teil verbrennt im Altarfeuer. Ein ausgebautes Heiligtum tauscht besser.'; };

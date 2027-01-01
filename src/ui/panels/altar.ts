@@ -16,6 +16,7 @@ import { actBar, purse } from './buildings/shared';
 import { heroStill } from './hero/still';
 import { portrait } from './stations/portrait';
 import { stationView, type Sheet, type StageView } from './stations/stage';
+import { fold } from '../core/fold';
 
 /** Zwei kurze Sätze je Weg: wie man kämpft und was man davon hat */
 const WAYS: Record<ClassId, string> = {
@@ -51,7 +52,7 @@ export function altarPanel(ui: Ui): View {
   const card = (id: ClassId): HTMLElement => {
     const own = id === me().classId, cls = Classes.get(id), was = !own && !!me().paths?.[id];
     return h('button.pa-card', { type: 'button', class: own ? 'own' : '', style: `--c:${cls.color}`, 'aria-pressed': 'false', 'data-pick': id, 'data-fk': 'path-' + id, onclick: () => { ui.click(); view.pick(id); } },
-      h('span.pa-face', portrait('hero_' + id) ?? engraved(id)), h('span.pa-words', h('b', pathName(id)), h('small', nbsp(WAYS[id] ?? Classes.get(id).desc))), own ? h('em', 'Dein Weg') : was ? h('em.was', 'Schon gespielt') : null);
+      h('span.pa-face', portrait('hero_' + id) ?? engraved(id)), h('span.pa-words', h('b', fold(pathName(id))), h('small', nbsp(WAYS[id] ?? Classes.get(id).desc))), own ? h('em', 'Dein Weg') : was ? h('em.was', 'Schon gespielt') : null);
   };
   const list = (): Child => h('div.pa-ways.scroll', { 'data-keep': 'ways' }, h('p.pa-purpose', nbsp(`Hier kannst du für ${num(PATH_PRICE)} Gold deine Klasse wechseln. Dein Spielstand und deine Gegenstände bleiben.`)), h('div.pa-cards', CLASS_IDS.map(card)));
   async function change(id: ClassId) {
@@ -61,7 +62,7 @@ export function altarPanel(ui: Ui): View {
     const [own = '', ...goals] = (r.message ?? '').split(/(?: · |^)Ziel erreicht: /), free = v.attributePoints + v.talentPoints; ui.toast(`${own}.${free ? ` Unter „Charakter“ kannst du ${free === 1 ? 'einen freien Punkt' : `${free} freie Punkte`} verteilen.` : ''}`, 'good'); goals.forEach((g) => ui.toast(`Ziel erreicht: ${g}`, 'epic'));
   }
   const sheet = (pick: string | null): Sheet | null => {
-    const id = isClass(pick) ? pick : null; pose(id ?? me().classId); if (!id) return null; const own = id === me().classId, cls = Classes.get(id), head = h('div.st-title', h('span.crest.pa-crest', { style: `--c:${cls.color}` }, engraved(id)), h('div', h('h3', pathName(id)), h('p', cls.role)));
+    const id = isClass(pick) ? pick : null; pose(id ?? me().classId); if (!id) return null; const own = id === me().classId, cls = Classes.get(id), head = h('div.st-title', h('span.crest.pa-crest', { style: `--c:${cls.color}` }, engraved(id)), h('div', h('h3', fold(pathName(id))), h('p', cls.role)));
     if (own) return { key: id, head, brief: [h('p', nbsp(WAYS[id] ?? Classes.get(id).desc)), h('p.bl-note', `So kämpfst du gerade. Wähle einen der anderen drei Wege, um zu sehen, was sich ändert.`)] };
     const v = look(id), mate = Companions.find(app.settings.companion), twin = app.settings.companion === `c_${id}` ? mate?.name : null;
     return { key: id, head, brief: h('ul.pa-list', overview(v, { from: me().classId, to: id, level: me().level, twin }).map(([sign, title, text]) => h('li', icon(sign), h('div', h('h4', title), h('p', nbsp(text)))))),

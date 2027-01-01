@@ -15,6 +15,7 @@ import type { HeroPage } from '../character';
 import { draggable } from './dragdrop';
 import { costRow } from './parts';
 import { castCost, comboOf, effectSums, hitPercent, tagWords } from './tree';
+import { fold } from '../../core/fold';
 
 type Slot = '0' | '1' | '2' | '3' | 'ultimate' | 'special';
 interface Entry extends Learnable { icon: string; element: Element; desc: string; learned: boolean }
@@ -39,13 +40,13 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
     const e = list.find((x) => x.id === inSlot(s)), rune = h('span.rune', { class: s === 'ultimate' ? 'ult' : e ? '' : 'vacant' }, engraved(e?.icon ?? (s === 'special' ? 'sp_firebomb' : 'diamond'), e?.element));
     if (e) draggable(ui, rune, (t) => fits(t as Slot, e) && t !== s, (t) => assign(t as Slot, e));
     return h('button.load-slot', { type: 'button', style: e ? tint(e.element) : '', class: active === s ? 'active' : '', 'data-drop': s, 'data-fk': 'slot-' + s, 'aria-pressed': String(active === s), 'aria-label': `${slotTitle(s)}: ${e?.name ?? 'leer'}`, onclick: () => tapSlot(s) }, rune, +s >= 0 ? h('i.slot-no', +s + 1) : null,
-      h('span.load-text', h('b', e?.name ?? 'Leer'), h('small', slotTitle(s))), h('kbd', keyLabel(app.settings.keys[SLOT_KEY[s]])));
+      h('span.load-text', h('b', fold(e?.name ?? 'Leer')), h('small', slotTitle(s))), h('kbd', keyLabel(app.settings.keys[SLOT_KEY[s]])));
   };
   const entryCard = (e: Entry): Child => {
     const at = SLOTS.find((s) => inSlot(s) === e.id), block = e.learned ? null : learnBlock(app.profile, hero(), e.id), rune = h('span.rune', { class: e.kind === 'ultimate' ? 'ult' : '' }, engraved(e.icon, e.element), e.learned ? null : h('i.rune-lock', icon('lock')));
     if (e.learned) draggable(ui, rune, (t) => fits(t as Slot, e), (t) => assign(t as Slot, e));
     return h('button.ab-card', { type: 'button', style: tint(e.element), class: [at ? 'placed' : '', sel === e.id ? 'sel' : '', e.learned ? '' : 'sealed', active && !fits(active, e) ? 'mute' : active && e.learned ? 'offer' : ''].join(' '), 'data-fk': 'ab-' + e.id, onclick: () => tapEntry(e) }, rune,
-      h('span.ab-text', h('b', e.name), h('small', e.learned ? brief(e) : block ?? 'Im Archiv erlernbar')), at ? h('i.ab-at', at === 'ultimate' || at === 'special' ? icon('check') : `${+at + 1}`) : null);
+      h('span.ab-text', h('b', fold(e.name)), h('small', e.learned ? brief(e) : block ?? 'Im Archiv erlernbar')), at ? h('i.ab-at', at === 'ultimate' || at === 'special' ? icon('check') : `${+at + 1}`) : null);
   };
   /** Noch nicht Gelerntes erst auf Wunsch */ let ahead = false;
   let cdr = 0, sums: ReadonlyMap<string, number> = new Map();
@@ -61,14 +62,14 @@ export function abilitiesTab(ui: Ui, again: () => void): HeroPage {
     const c = hero(), cls = Classes.get(c.classId), type = c.equipment.weapon?.weapon ?? cls.weapons[0]!.type, w = cls.weapons.find((x) => x.type === type); if (!w) return null;
     const chain = comboOf(w.light, (id) => Abilities.find(id)), heavy = Abilities.find(w.heavy), most = Math.max(1, ...chain.map(hitPercent), heavy ? hitPercent(heavy) : 0);
     const known = chain.some(hitPercent), blow = (d: AbilityDef, label: string, cls_ = '') => { const p = hitPercent(d); return h('li', { class: cls_, style: `--p:${p ? (p / most).toFixed(2) : '.6'};${tint(d.element)}` }, h('i'), p ? h('b', `${p} %`) : null, h('small', label)); };
-    return [h('header.ab-head', h('span.rune.big', engraved(type)), h('div', h('h3', w.name), h('p.dim', c.equipment.weapon?.name ?? 'Keine Waffe angelegt')), sheetClose()), h('div.detail-scroll.scroll', h('p', nbsp(w.desc)),
+    return [h('header.ab-head', h('span.rune.big', engraved(type)), h('div', h('h3', fold(w.name)), h('p.dim', c.equipment.weapon?.name ?? 'Keine Waffe angelegt')), sheetClose()), h('div.detail-scroll.scroll', h('p', nbsp(w.desc)),
       h('h4.sub', 'Leichte Kette'), h('ol.chain', chain.map((d, i) => blow(d, `${i + 1}. Schlag`))), known ? h('p.dim.small', 'Schaden je Schlag in Prozent deiner Kraft.') : null,
       heavy ? [h('h4.sub', 'Schwerer Angriff'), h('ol.chain', blow(heavy, heavy.stamina ? `${heavy.stamina} Ausdauer` : 'Wucht', 'heavy')), h('p', nbsp(heavy.desc))] : null)];
   };
   const sheetClose = () => iconBtn(ui, 'close', 'Schließen', () => { sel = active = null; again(); }, 'sheet-close');
   const detail = (e: Entry): Child => {
     const words = [...new Set([ELEMENT_NAME[e.element], ...tagWords(e.def?.tags ?? [])])], block = learnBlock(app.profile, hero(), e.id), cost = abilityCost(app.profile, hero(), e.id), used = inSlot(e.kind === 'special' ? 'special' : 'ultimate') === e.id;
-    return [h('header.ab-head', { style: tint(e.element) }, h('span.rune.big', { class: e.kind === 'ultimate' ? 'ult' : '' }, engraved(e.icon, e.element)), h('div', h('h3', e.name), h('p.words', words.map((w, i) => h('span', { class: i ? '' : 'el' }, w)))), sheetClose()),
+    return [h('header.ab-head', { style: tint(e.element) }, h('span.rune.big', { class: e.kind === 'ultimate' ? 'ult' : '' }, engraved(e.icon, e.element)), h('div', h('h3', fold(e.name)), h('p.words', words.map((w, i) => h('span', { class: i ? '' : 'el' }, w)))), sheetClose()),
       h('div.detail-scroll.scroll', { 'data-keep': 'ab-' + e.id }, h('p.ab-desc', nbsp(e.desc)), h('dl.mini-stats', facts(e.def).map(([k, v]) => [h('dt', k), h('dd', v)]))),
       h('footer.detail-foot', !e.learned ? h('div.sealed-note', icon('lock'), h('span', block ?? 'Im Archiv erlernbar', cost && !block ? costRow(cost) : null, block && !block.startsWith('Ab Level') ? null : h('small.dim', `Freigabe ab Level ${e.level}`)))
         : e.kind === 'ability' ? [h('small.dim', 'Auf Platz legen'), h('div.place-row', (['0', '1', '2', '3'] as const).map((s) => { const on = inSlot(s) === e.id; return h('button.place', { type: 'button', class: on ? 'on' : '', 'aria-pressed': String(on), 'aria-label': `${e.name} auf Platz ${+s + 1} legen`, 'data-fk': 'place-' + s, onclick: () => { if (!on) assign(s, e); } }, `${+s + 1}`); }))]

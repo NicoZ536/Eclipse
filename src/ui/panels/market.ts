@@ -18,6 +18,7 @@ import { plateImg } from './stations/art/etch';
 import { stationView, whenSeen, type Sheet, type StageView } from './stations/stage';
 import { ware } from './wares';
 import { wearSound } from '../core/gearSound';
+import { fold } from '../core/fold';
 
 export function marketPanel(ui: Ui, arg?: string): View {
   const { app } = ui, offers = () => marketOffers(app.profile, app.character!), at = (pick: string | null): MarketOffer | undefined => (pick === null ? undefined : offers()[+pick]);
@@ -29,7 +30,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
     const it = o.item, g = gauge(app.profile, app.character!, it), poor = app.profile.resources.gold < o.price, delta = (glyph: string, v: number, name: string) => { const n = Math.abs(v) < NIL ? 0 : v; return h('b', { class: n > 0 ? 'good' : n < 0 ? 'bad' : '', title: name }, icon(glyph), n ? `${n > 0 ? '+' : '−'}${Math.abs(n) < 9.5 ? num1(Math.abs(n)) : num(Math.round(Math.abs(n)))}\u00a0%` : '±0'); };
     return h('button.stall-good', { type: 'button', 'data-pick': i, 'data-fk': 'ware' + i, class: `q-${it.rarity}${o.sold ? ' sold' : ''}`, style: rarityStyle(it), 'aria-pressed': 'false', 'aria-label': `${itemTitle(it)}, ${RARITY_NAME[it.rarity]}, ${o.sold ? 'verkauft' : `${num(o.price)} Gold`}`, onclick: () => { ui.click(); view.pick(String(i)); } },
       h('span.stall-hook', ware(it), rarityMark(it.rarity), g?.verdict === 'up' && !o.sold ? h('i.stall-up', icon('arrow')) : null, h('span.stall-tag', { class: poor && !o.sold ? 'lack' : '' }, o.sold ? 'Verkauft' : [icon('gold'), num(o.price)])),
-      h('span.stall-name', h('b', itemTitle(it)), h('small', it.slot === 'weapon' || it.slot === 'offhand' ? itemKind(it) : SLOT_NAME[it.slot])), h('span.stall-gain', g ? [delta('physical', g.damage, 'Schaden'), delta('guardian', g.toughness, 'Schutz')] : h('b', worn(it.uid) ? 'angelegt' : 'nicht für dich')));
+      h('span.stall-name', h('b', fold(itemTitle(it))), h('small', it.slot === 'weapon' || it.slot === 'offhand' ? itemKind(it) : SLOT_NAME[it.slot])), h('span.stall-gain', g ? [delta('physical', g.damage, 'Schaden'), delta('guardian', g.toughness, 'Schutz')] : h('b', worn(it.uid) ? 'angelegt' : 'nicht für dich')));
   };
   const stall = () => {
     const p = app.profile, refresh = marketRefreshCost(p), l = offers();
@@ -41,7 +42,7 @@ export function marketPanel(ui: Ui, arg?: string): View {
   const offer = (pick: string | null): Sheet | null => {
     const o = at(pick), c = app.character!; if (!o) return null; const it = o.item, cmp = o.sold ? null : compareItem(app.profile, c, it), cur = cmp?.current, notes = cmp ? verdictNotes(it, cmp) : [];
     const buy = () => { const cell = view.el.querySelector(`[data-fk="ware${pick}"] .stall-hook`), fly = flight(ui, cell); if (ui.act(buyMarketItem(+pick!), undefined, 'ui_coin_pay').ok) fly(view.el.querySelector('.bl-purse')); };
-    return { key: it.uid, head: itemHead(it), brief: [cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null],
+    return { key: it.uid, head: itemHead(it), brief: [cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, fold(itemTitle(cur)))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null, notes.length ? h('p.quick-note', notes.join(' ')) : null],
       more: [itemBody(ui, it), cmp ? itemCompare(ui, it, { table: true }) : null],
       foot: o.sold && inBag(it.uid) ? h('footer.bl-act', h('p.bl-note', 'Liegt jetzt in deinem Gepäck.'), btn(ui, 'Anlegen', () => { if (ui.act(equip(it.uid), undefined, wearSound(it)).ok) view.redraw(); }, { tone: 'primary', icon: 'bag', fk: 'wear', sound: false }))
         : actBar(ui, { label: o.sold ? 'Verkauft' : 'Kaufen', icon: 'gold', cost: o.sold ? null : { gold: o.price }, block: o.sold ? (worn(it.uid) ? 'Du trägst ihn schon.' : 'Das ist schon verkauft.') : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll.' : null, run: buy }) };

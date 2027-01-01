@@ -12,6 +12,7 @@ import type { HeroPage } from '../character';
 import { confirmReset, points } from './parts';
 import { figure } from './figures';
 import { canLearn, detour, pathTo, placeOf, specTrees, spentIn, toNextRow, treeLinks, type SpecTree } from './tree';
+import { fold } from '../../core/fold';
 
 export const KIND_NAME: Record<TalentDef['kind'], string> = { passive: 'Passiv', upgrade: 'Verbesserung', alternate: 'Wandlung', keystone: 'Schlüsseltalent', synergy: 'Synergie' };
 const KIND_HINT: Record<TalentDef['kind'], string> = { passive: 'wirkt immer', upgrade: 'stärkt eine Fähigkeit', alternate: 'verändert eine Fähigkeit', keystone: 'prägt deinen Stil', synergy: 'belohnt Zusammenspiel' };
@@ -36,7 +37,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
     const c = hero(), s = talentStatus(c, t.id), p = placeOf(t, tree.rows, flat), can = canLearn(c, t.id);
     const n = h('button.talent', { type: 'button', class: `k-${t.kind} s-${s.state}${can ? ' can' : ''}${sel === t.id ? ' sel' : ''}`, style: `left:${(p.x * 100).toFixed(2)}%;top:${(p.y * 100).toFixed(2)}%`, 'data-fk': 't-' + t.id, 'aria-label': `${t.name}, ${KIND_NAME[t.kind]}, Rang ${s.rank} von ${t.maxRank}${s.reason ? ', ' + s.reason : ''}`, 'aria-pressed': String(sel === t.id), onclick: () => { ui.click(); sel = t.id; again(); reveal(t.id); } },
       shape(t.kind), engraved(t.icon || t.id), h('b.t-rank', t.maxRank > 1 || s.rank ? `${s.rank}/${t.maxRank}` : icon(s.state === 'locked' ? 'lock' : 'plus')));
-    attachTip(ui, n, () => h('div.t-tip', h('h4', t.name), h('small', `${KIND_NAME[t.kind]}, Rang ${s.rank}/${t.maxRank}`), h('p', nbsp(t.desc(Math.max(1, s.rank)))), s.reason ? h('p.bad', s.reason) : null), false); return n;
+    attachTip(ui, n, () => h('div.t-tip', h('h4', fold(t.name)), h('small', `${KIND_NAME[t.kind]}, Rang ${s.rank}/${t.maxRank}`), h('p', nbsp(t.desc(Math.max(1, s.rank)))), s.reason ? h('p.bad', s.reason) : null), false); return n;
   };
   const chart = (tree: SpecTree, flat: boolean): HTMLElement => {
     const c = hero(), way = sel ? pathTo(tree, sel) : null, at = (t: TalentDef) => { const p = placeOf(t, tree.rows, flat); return [p.x * 300, p.y * 300] as const; };
@@ -65,7 +66,7 @@ export function talentsTab(ui: Ui, again: () => void): HeroPage {
     const c = hero(), s = talentStatus(c, t.id), can = canLearn(c, t.id), why = s.state === 'maxed' ? 'Höchster Rang erreicht' : s.reason ?? (c.talentPoints < 1 ? 'Keine Talentpunkte frei' : null);
     // Mehrere Ränge desselben Talents werden zügig hintereinander gelernt.
     const learn = btn(ui, s.state === 'maxed' ? 'Vollendet' : s.rank ? 'Weiter lernen' : 'Lernen', () => { if (ui.act(learnTalent(t.id), '', 'levelup').ok) flare(t.id); }, { tone: 'primary', disabled: !can, fk: 'learn', sound: false }); learn.dataset.rapid = '';
-    return [h('header.ab-head', h('span.talent.still', { class: `k-${t.kind} s-${s.state}` }, shape(t.kind), engraved(t.icon || t.id)), h('div', h('h3', t.name), h('p.dim', `${KIND_NAME[t.kind]}, ${KIND_HINT[t.kind]}`)), iconBtn(ui, 'close', 'Schließen', () => { sel = null; again(); }, 'sheet-close')),
+    return [h('header.ab-head', h('span.talent.still', { class: `k-${t.kind} s-${s.state}` }, shape(t.kind), engraved(t.icon || t.id)), h('div', h('h3', fold(t.name)), h('p.dim', `${KIND_NAME[t.kind]}, ${KIND_HINT[t.kind]}`)), iconBtn(ui, 'close', 'Schließen', () => { sel = null; again(); }, 'sheet-close')),
       h('div.detail-scroll.scroll', { 'data-keep': 't-' + t.id },
         t.maxRank > 1 ? h('p.ranks', Array.from({ length: t.maxRank }, (_, i) => h('i', { class: i < s.rank ? 'on' : '' })), h('span', `Rang ${s.rank} von ${t.maxRank}`)) : null,
         h('div.rank-pair', s.rank ? h('div.rank-text', h('small', t.maxRank > 1 ? 'Jetzt' : 'Erlernt'), h('p', nbsp(t.desc(s.rank)))) : null, s.rank < t.maxRank ? h('div.rank-text.next', h('small', s.rank ? 'Nächster Rang' : 'Mit dem ersten Punkt'), h('p', nbsp(t.desc(s.rank + 1)))) : null),

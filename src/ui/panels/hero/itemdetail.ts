@@ -17,6 +17,7 @@ import { TRAIT_GROUPS, yieldOf } from './bag';
 import { blessed } from './doll';
 import { costRow, rarityGem } from './parts';
 import { rarityMark } from './raritymark';
+import { fold } from '../../core/fold';
 
 export interface DetailHooks {
   equip(it: ItemInstance, slot?: EquipSlot): void; unequip(slot: EquipSlot): void; lock(it: ItemInstance): void; salvage(items: ItemInstance[]): void; sell(items: ItemInstance[]): void;
@@ -40,7 +41,7 @@ export function itemDetail(ui: Ui, it: ItemInstance, o: DetailOpts, on: DetailHo
   const hands = it.slot === 'ring' && to ? segmented(ui, (['ring1', 'ring2'] as const).map((s) => ({ id: s, label: `${SLOT_NAME[s]}: ${c.equipment[s] ? itemTitle(c.equipment[s]!) : 'frei'}` })), to as 'ring1' | 'ring2', (s) => on.ring(s), 'Vergleichen mit') : null;
   const notes = cmp ? verdictNotes(it, cmp) : [], cur = cmp?.current ?? null,
     // Die Antwort auf „Lohnt es sich?“ in einer Zeile: was es ersetzt und was sich dadurch ändert
-    versus = cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, itemTitle(cur))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null,
+    versus = cmp ? h('div.versus', h('p', cur ? ['Statt ', h('b', { style: rarityStyle(cur) }, fold(itemTitle(cur)))] : `Platz „${SLOT_NAME[cmp.slot]}“ ist noch frei`), compareVerdict(cmp)) : null,
     quick = [hands, versus, notes.length ? h('p.quick-note', notes.join(' ')) : null];
   return [
     h('header.detail-head', itemHead(it), h('div.detail-tools', o.run ? null : iconBtn(ui, it.locked ? 'lock' : 'unlock', it.locked ? 'Entsperren' : 'Vor Zerlegen und Verkauf schützen', () => on.lock(it), it.locked ? 'on' : ''), iconBtn(ui, 'close', 'Auswahl schließen', on.close, 'sheet-close'))),
