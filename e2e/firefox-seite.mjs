@@ -70,11 +70,12 @@ function dress(context, browser) {
 }
 
 export const firefoxKern = {
-  async launch({ args: _nurChromium, ...options } = {}) {
+  async launch({ args = [], ...options } = {}) {
+    /* Echte Skalierung des Bildschirms wie in Windows (nur mit `viewport: null`); eine nachgestellte `deviceScaleFactor` rundet Rahmen auf ganze Punkte statt auf Bildpunkte */ const zoom = args.find((a) => a.startsWith('--force-device-scale-factor='))?.split('=')[1];
     const file = process.env.FIREFOX; if (!file || !existsSync(file)) throw new Error('FIREFOX=/pfad/firefox-bin fehlt (siehe Kopf von e2e/firefox-seite.mjs)');
     const env = { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', ...(existsSync(TON) ? { PULSE_SERVER: 'unix:' + TON } : {}) }; for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'WAYLAND_DISPLAY']) delete env[k];
     /* Der grobe Zeiger gilt für den ganzen Prozess, und ein verdecktes Fenster meldet `hidden`, das Spiel hielte an. Jedes gleichzeitig offene Gerät bekommt darum einen eigenen Prozess auf eigenem Bildschirm; ein freier wird weiterbenutzt. */
-    const pool = [], of = async (touch) => { let e = pool.find((x) => x.touch === touch && !x.busy); if (!e) { e = { touch, busy: true }; pool.push(e); e.screen = await screen(); e.real = await firefox.launch({ ...options, channel: 'moz-firefox', headless: false, executablePath: file, env: { ...env, DISPLAY: e.screen.name }, firefoxUserPrefs: { ...PREFS, ...(touch ? TOUCH : {}), ...options.firefoxUserPrefs } }); } e.busy = true; return e; };
+    const pool = [], of = async (touch) => { let e = pool.find((x) => x.touch === touch && !x.busy); if (!e) { e = { touch, busy: true }; pool.push(e); e.screen = await screen(); e.real = await firefox.launch({ ...options, channel: 'moz-firefox', headless: false, executablePath: file, env: { ...env, DISPLAY: e.screen.name }, firefoxUserPrefs: { ...PREFS, ...(touch ? TOUCH : {}), ...(zoom && { 'layout.css.devPixelsPerPx': zoom }), ...options.firefoxUserPrefs } }); } e.busy = true; return e; };
     const version = /^Version=(.+)$/m.exec(readFileSync(dirname(file) + '/application.ini', 'utf8'))?.[1] ?? '?';
     const b = {
       version: () => `Firefox ${version}`, isConnected: () => true, on() {}, contexts: () => [],

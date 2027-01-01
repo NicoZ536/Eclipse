@@ -47,7 +47,8 @@
    nach unten oder rechts (--zx: wo er waagerecht sitzt). Linie und Winkel braucht es, weil eine Kante genau zwischen zwei Zeilen sonst vollständig aussieht. */
 :root{--chev-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10'%3E%3Cpath d='M1 1l8 7 8-7' fill='none' stroke='%23d9b36a' stroke-width='2.4'/%3E%3C/svg%3E");--chev-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M1 1l7 8-7 8' fill='none' stroke='%23d9b36a' stroke-width='2.4'/%3E%3C/svg%3E")}.paper{--chev-d:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10'%3E%3Cpath d='M1 1l8 7 8-7' fill='none' stroke='%233b3630' stroke-width='2.4'/%3E%3C/svg%3E");--chev-r:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 18'%3E%3Cpath d='M1 1l7 8-7 8' fill='none' stroke='%233b3630' stroke-width='2.4'/%3E%3C/svg%3E")}
 .ov{--lus:0px;--lds:0px;--zd:var(--lw)/* das haftende Zeichen steht über dem Rahmen, die Maske rechnet ab seiner Unterkante */;--vu:0px;--vus:0px;--vd:0px;--vs:0px;--vl:0px;--vr:0px;--lu:0px;--ld:0px;--ll:0px;--lr:0px;--zs:0 0;--ze:0 0;
-  box-shadow:inset 0 var(--lus) var(--edge-hi),inset 0 calc(-1*var(--lds)) var(--edge-hi),inset var(--ll) 0 var(--edge-hi),inset calc(-1*var(--lr)) 0 var(--edge-hi);
+  /* Die Aussparung ragt 1 px über die Kanten hinaus (-1px), sonst bleibt dort in Firefox bei gebrochenen Lagen ein Haarstrich */
+  box-shadow:inset 0 min(9*var(--lus),var(--lus) + 1px) 0 -1px var(--edge-hi),inset 0 max(-9*var(--lds),-1px - var(--lds)) 0 -1px var(--edge-hi),inset min(9*var(--ll),var(--ll) + 1px) 0 0 -1px var(--edge-hi),inset max(-9*var(--lr),-1px - var(--lr)) 0 0 -1px var(--edge-hi);
   background:var(--chev-d) var(--zx,50%) calc(100% - 4px)/var(--zs) no-repeat,var(--chev-r) calc(100% - 4px) 50%/var(--ze) no-repeat;
   --mx:linear-gradient(90deg,#0000,#000 22%,#000 78%,#0000);--my:linear-gradient(#0000,#000 22%,#000 78%,#0000);
   -webkit-mask-image:var(--chev-d),var(--chev-r),var(--mx),var(--mx),var(--my),var(--my),linear-gradient(#0000,#0000 var(--vu),#000 calc(var(--vu) + var(--vus)),#000 calc(100% - var(--vd) - var(--vs)),#0000 calc(100% - var(--vd))),linear-gradient(90deg,#0002,#000 var(--vl),#000 calc(100% - var(--vr)),#0002);
@@ -62,7 +63,7 @@
 /* Undurchsichtige Kacheln verdeckten auch den Winkel: In Listen zeichnet ihn stattdessen ein haftendes ::after, ohne Platz zu
    beanspruchen und über den Innenrand hinweg genau auf der Kante (Maße misst edges.ts: --ovg Zeilenabstand, --ovp/--ovl/--ovr Innenränder,
    --ovk ob `sticky` am Innenrand haltmacht). In Rastern haftet nichts über die eigene Zeile hinaus, dort bleibt er im Hintergrund. */
-.ov-d:not(.ov-r,.ov-raster){background:none;box-shadow:inset 0 var(--lus) var(--edge-hi),inset var(--ll) 0 var(--edge-hi)}
+.ov-d:not(.ov-r,.ov-raster){background:none;box-shadow:inset 0 min(9*var(--lus),var(--lus) + 1px) 0 -1px var(--edge-hi),inset min(9*var(--ll),var(--ll) + 1px) 0 0 -1px var(--edge-hi)}
 .ov-d:not(.ov-r,.ov-raster)::after{content:'';position:sticky;bottom:calc(-2px - var(--ovk,0)*var(--ovp,0px));z-index:2;display:block;flex:none;align-self:stretch;height:calc(1.05rem + 2px);margin:calc(-1.05rem - 2px - var(--ovg,0px)) calc(-1*var(--ovr,0px)) 0 calc(-1*var(--ovl,0px));pointer-events:none;background:var(--chev-d) var(--zx,50%) calc(100% - 6px + var(--zd))/.95rem .53rem no-repeat;box-shadow:inset 0 -5px var(--edge-hi)/* Es ragt 2 px unter die Kante: Safari und Firefox setzen es bei gebrochenen Höhen zu hoch, darunter sähe man die nächste Zeile */}
 /* Eine Linie von 1,5 px rundet WebKit an einfachen Bildschirmen je nach Lage ganz weg */
 :root{--lw:1.5px}@media(max-resolution:1.4dppx){:root{--lw:2px}}

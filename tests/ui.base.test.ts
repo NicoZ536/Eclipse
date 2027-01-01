@@ -52,8 +52,8 @@ describe('Rollkanten', () => {
   it('an der Goldlinie schimmert nichts durch: Rahmen und Maske nehmen dasselbe gerundete Maß, in Rastern ist die Maske nie dicker', () => {
     const set: [string, string][] = [], node = () => ({ style: { cssText: '', setProperty: (k: string, v: string) => void set.push([k, v]) }, append() {}, remove() {}, getBoundingClientRect: () => ({ bottom: 0 }), addEventListener() {} });
     vi.stubGlobal('document', { createElement: node }); vi.stubGlobal('MutationObserver', class { observe() {} }); vi.stubGlobal('ResizeObserver', class { observe() {} }); vi.stubGlobal('getComputedStyle', () => ({ borderTopWidth: '1.333px' }));
-    try { new ScrollEdges(node() as never); expect(set.filter(([k]) => k === '--lw')).toEqual([['--lw', ''], ['--lw', '1.333px']]); } finally { vi.unstubAllGlobals(); }
-    const base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(base).toContain('.ov-d.ov-raster{--ld:max(1px,var(--lw) - .5px)}'); expect(base).toContain('.ov-u.ov-rand:not(.ov-raster){--lu:3px}.ov-d.ov-rand:not(.ov-raster){--ld:3px}');
+    try { new ScrollEdges(node() as never); expect(set.filter(([k]) => k === '--lw')).toEqual([['--lw', ''], ['--lw', '1.343px']] /* unverändert zurückgeschrieben, rundeten Browser bei 150 % noch einmal ab, auf einen Bildpunkt */); } finally { vi.unstubAllGlobals(); }
+    const base = readFileSync('src/ui/styles/base.css', 'utf8'); /* ohne -1px bleibt in Firefox an den Kanten ein Haarstrich */ const shadows = [...base.matchAll(/inset [^;{}]*?var\(--(?:lus|lds|ll|lr)\)[^;{}]*?var\(--edge-hi\)/g)].map((m) => m[0]); expect(shadows.length).toBe(6); for (const x of shadows) expect(x).toContain(' -1px var(--edge-hi)'); expect(base).toContain('.ov-d.ov-raster{--ld:max(1px,var(--lw) - .5px)}'); expect(base).toContain('.ov-u.ov-rand:not(.ov-raster){--lu:3px}.ov-d.ov-rand:not(.ov-raster){--ld:3px}');
   });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });

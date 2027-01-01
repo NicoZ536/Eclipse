@@ -55,7 +55,7 @@ export class ScrollEdges {
 
   constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); this.line(); globalThis.addEventListener?.('resize', () => this.line()); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
   /** Browser runden den Rahmen auf ganze Bildpunkte ab, die Maske nicht: Wäre sie dicker als er, schimmerte über der Linie ein Streifen der nächsten Zeile durch. Beide nehmen darum das gerundete Maß; es ändert sich mit dem Zoom. */
-  private line() { this.root.style.setProperty('--lw', ''); const probe = document.createElement('i'); probe.className = 'ov-rand'; this.root.append(probe); this.rim = getComputedStyle(probe).borderTopWidth; probe.remove(); this.root.style.setProperty('--lw', this.rim); }
+  private line() { this.root.style.setProperty('--lw', ''); const probe = document.createElement('i'); probe.className = 'ov-rand'; this.root.append(probe); this.rim = getComputedStyle(probe).borderTopWidth; probe.remove(); /* Die Zugabe, weil 1,3333 px sonst noch einmal abgerundet würden */ this.root.style.setProperty('--lw', `${parseFloat(this.rim) + 0.01}px`); }
   /** Nur Ebenen mit Fenstern; die Kampfanzeige ändert sich je Bild und rollt nie. */
   watch(layer: Element) { this.tree.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-selected'] }); this.scan(); }
 
