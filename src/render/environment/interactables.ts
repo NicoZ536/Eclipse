@@ -8,14 +8,14 @@ import { huntSamples } from './objects/huntKinds';
 import { seaSamples } from './objects/seaKinds';
 import { morningSamples } from './objects/morningKinds';
 import { underSamples } from './objects/underKinds';
-import { fetchPlans, plansOf } from '../props/plans';
+import { fetchPlans, planSteps, plansOf } from '../props/plans';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { Stock } from './objects/stock';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
-const RANGE = 40, HINT = 7, RINGS = 8;
+const RANGE = 40, HINT = 7, RINGS = 8, /** so viele Schritte wartet ein vorab Gebautes darauf, dass die Welt es hinstellt */ EARLY = 30;
 /** Wärmekreis um ein Feuer: Koronagold ins Bernstein, nie gefüllt und ohne Pulsschlag */ const HEAT = new THREE.Color('#ffc873');
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
 const RING = new THREE.Color('#ffd58a');
@@ -49,10 +49,11 @@ void main(){ float r=length(vQ)*vR,a=atan(vQ.y,vQ.x),e=vR-.06; float fw=fwidth(r
   };
   const hint = make(g), warm = make(heat); return { hint, warm, begin() { hint.begin(); warm.begin(); }, end() { hint.end(); warm.end(); }, dispose() { hint.free(); warm.free(); m.dispose(); } };
 }
+interface Entry { v: View | null; kind: string; stamp: number; /** steht schon, ehe die Welt es kennt (`GameSession.soon`), höchstens bis zu diesem Schritt */ early?: number; /** Licht, das dem Zustand folgt */ fire?: LiveLight }
 /** Zeichnet alle Interaktionsobjekte des Zustands; Liste darf sich jederzeit ändern (Zuordnung über id). */
 export const createInteractables = (ctx: EnvCtx, ahead?: boolean): EnvModule => finishSteps(interactableSteps(ctx, ahead));
 export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hub'): Steps<EnvModule> {
-  const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, { v: View | null; kind: string; stamp: number; /** Licht, das dem Zustand folgt */ fire?: LiveLight }>(), fires: LiveLight[] = [], group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
+  const M = createMaterials(ctx), rings = hintRings(ctx), views = new Map<number, Entry>(), fires: LiveLight[] = [], group = new THREE.Group(); let t = 0, stamp = 0; ctx.root.add(group, M.warm);
   // Ohne Vorlauf (Zuflucht) sind die Modelle beim Laden noch unbekannt, dort zeichnet jedes Objekt sich selbst
   const stock = ahead ? new Stock(ctx, group) : null, leave = (v: View) => { stock?.remove(v.parts); group.remove(v.root); v.dispose(); };
   for (const i of ctx.map.interactables) { const l = LIGHT[i.kind], res = i.kind === 'resource' ? RES_LIGHT[resourceOf(i, ctx.theme.id)] : undefined, p: LightPlacement | null = l ? { x: i.x, z: i.z, y: l[0], color: l[1] === 'warm' ? ctx.theme.warm : l[1], intensity: l[2], range: l[3], flicker: l[4] } : res ? { x: i.x, z: i.z, y: 0.8, color: res, intensity: 4, range: 6, flicker: 0.06 } : null;
@@ -70,21 +71,22 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
   const settle = () => THREE.Group.prototype.updateMatrixWorld.call(group); if (stock) { settle(); group.updateMatrixWorld = () => {}; }
   stock?.open(); yield; const clear = () => { for (const v of samples) leave(v); samples = []; };
   /** Ding, das neu in Sicht kommt; null, solange sein Bauplan fehlt */
-  const bring = (i: Interactable) => { if (!fetchPlans(plansOf([i])) /* erst im Lauf hingestellt: gleich */) return null; const e = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: LIVE.has(i.kind) ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) { group.add(e.v.root); stock?.add(e.v.parts); } return e; };
+  const bring = (i: Interactable) => { if (!fetchPlans(plansOf([i])) /* erst im Lauf hingestellt: gleich */) return null; const e: Entry = { v: createView(ctx, M, i), kind: i.kind, stamp, fire: LIVE.has(i.kind) ? fires.find((l) => Math.abs(l.x - i.x) + Math.abs(l.z - i.z) < 0.5) : undefined }; views.set(i.id, e); if (e.v) { group.add(e.v.root); stock?.add(e.v.parts); } return e; };
   const reach = (i: Interactable, f: THREE.Vector3) => Math.sqrt((i.x - f.x) ** 2 + (i.z - f.z) ** 2);
   return {
-    *arrive(f, s) { clear(); for (const i of s.state.interactables) if (!views.has(i.id) && reach(i, f) <= RANGE) { bring(i); yield; } },
+    *arrive(f, s) { clear(); for (const i of s.state.interactables) if (!views.has(i.id) && reach(i, f) <= RANGE) { bring(i); yield; }
+      if (s.soon?.length) { yield* planSteps(plansOf(s.soon)); for (const i of s.soon) if (!views.has(i.id) && reach(i, f) <= RANGE) { const e = bring(i); if (e) e.early = s.state.tick + EARLY; yield; } } },
     update(dt, f, s, cam) {
       if (!s) return; if (samples.length) clear(); t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) leave(e.v); views.delete(i.id); e = undefined; }
         const d = reach(i, f); if (!e) { if (d > RANGE) continue; e = bring(i) ?? undefined; if (!e) continue; }
-        e.stamp = stamp; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
+        e.stamp = stamp; e.early = undefined; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
         const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = i.data?.call ? 1 /* hierher mit der Last: von Weitem zu sehen */ : v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; const by = i.data?.by && i.state === 1 ? s.state.actors.find((o) => o.id === i.data.by) : undefined; if (by) carry(v.root, by, s.alpha); else { v.root.position.x = i.x; v.root.position.z = i.z; } if (by || v.up) { const g = (v.up = Math.min(1, Math.max(0, (v.up ?? 0) + (by ? dt : -dt) / HOLD.time))), e = g * g * (3 - 2 * g); v.root.position.y = ctx.field.heightAt(v.root.position.x, v.root.position.z) - 0.02 + e * HOLD.up; v.root.scale.setScalar(1 - (1 - HOLD.size) * e); } v.draw(i, dt, t, s, cam);
         if (v.heat) { if (e.fire) e.fire.intensity = e.fire.full * v.heat.k; if (v.heat.ring > 0.01) rings.warm.add(i.x, v.root.position.y + 0.08, i.z, v.heat.r * (0.7 + 0.3 * v.heat.ring), HEAT, 1 + v.heat.ring); }
         if (v.ring && v.near > 0) rings.hint.add(i.x, v.root.position.y + 0.075, i.z, v.ring * (0.86 + 0.14 * v.near), v.hue ?? RING, v.near);
       }
-      rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !s.state.interactables.some((i) => i.id === id)) { if (e.v) leave(e.v); views.delete(id); }
+      rings.end(); if (live < views.size) for (const [id, e] of views) if (e.stamp !== stamp && !(e.early! > s.state.tick) && !s.state.interactables.some((i) => i.id === id)) { if (e.v) leave(e.v); views.delete(id); }
       if (stock) { settle(); stock.pull(cam); }
     },
     dispose() { stock?.dispose(); clear(); for (const e of views.values()) e.v?.dispose(); views.clear(); M.dispose(); rings.dispose(); ctx.root.remove(group, M.warm); },

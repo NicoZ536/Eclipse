@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { hypot } from '../../core/math';
 import { finishSteps, type Steps } from '../figures/core/tables';
-import { idleActor, npcFigure } from './objects/npc';
+import { idleActor, npcFigure, npcSteps } from './objects/npc';
 import type { EnvCtx, EnvModule } from './types';
 
 /** Ab hier wird niemand mehr gezeichnet oder bewegt; das Bild reicht rund 17 m weit */ const RANGE = 21;
@@ -13,6 +13,7 @@ export function* folkSteps(c: EnvCtx): Steps<EnvModule> {
   /* Direkte Gruppen der Umgebung setzt propField fest, darum eine eigene dazwischen */ const group = new THREE.Group(); c.root.add(group);
   const all: { fig: NonNullable<ReturnType<typeof npcFigure>>; act: ReturnType<typeof idleActor>; path?: { x: number; z: number }[]; seg: number; along: number }[] = [];
   for (const f of c.map.folk ?? []) {
+    yield* npcSteps(f.model, c.q, FINE[c.q.tier]); // sonst entstünden alle zusammen im ersten Bild
     const fig = npcFigure(f.model, c.q, FINE[c.q.tier]); if (!fig) continue; const act = idleActor(f.model); act.anim.t = all.length * 0.83; act.x = act.px = f.x; act.z = act.pz = f.z; act.facing = act.pf = f.rot;
     const at = f.path ? (f.path.length - (f.lag ?? 0) + f.path.length) % f.path.length : 0; fig.root.visible = false; group.add(fig.root); all.push({ fig, act, path: f.path, seg: Math.floor(at), along: 0 }); yield;
   }

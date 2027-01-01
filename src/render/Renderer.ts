@@ -36,6 +36,7 @@ import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
 import { fetchPack } from './figures/packs';
+import { seeFrom } from './figures/core/stages';
 import { beside, bits, finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter } from './meter';
@@ -146,7 +147,7 @@ export class Renderer implements RenderApi {
       this.env.update(0.016, this.rig.focus, null, cam);
       yield* this.newest(nr, s ? beside(meanwhile(this.arraying(cam, done), crew), stage.trying(s)) : meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } clear = this.probes(figs); for (const o of [...figs.map((f) => f.root), ...this.warmup.roots]) { this.translate(this.scene, cam, o); yield; if (nr !== this.building) return; }
-      if (s && !this.back?.film) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
+      /* auch hinter einem Film: Er hat eigene Uniforms, und ohne Probe stünde die Zuflucht danach über eine halbe Sekunde still */ if (s) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
       yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
       this.warmed = this.gl.info.programs?.length ?? 0; yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
     } finally { clear(); crew.return(); for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
@@ -154,7 +155,7 @@ export class Renderer implements RenderApi {
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
   private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { yield* this.ordering(this.scene, cam); /* einzeln: In WebKit hält jeder Auftrag an, alle zusammen bis 0,8 s, auch mitten im Anfangsfilm */ this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
-  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
+  private *dressing(s: GameSession): Steps { const { rig } = this; rig.update(s, 0.016); seeFrom(rig.cam); /* sonst gälte noch die nahe Kamera aus Film oder Titel, und alle trügen ihr feinstes Netz */ this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); seeFrom(rig.cam); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
   private halt() { const m = this.mend; this.mend = null; m?.return(); }
   /** Ein Stück davon, höchstens `ms` lang, mindestens einen Schritt */
@@ -190,7 +191,7 @@ export class Renderer implements RenderApi {
   private *warming(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { const { gl } = this; yield* linked(gl); yield* warmSteps(gl, scene, cam, this.post?.target ?? null, plan); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
-    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { if (this.env) this.post?.theme(this.env.theme); return; }
+    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { seeFrom(this.rig.cam); if (this.env) this.post?.theme(this.env.theme); return; }
     this.back = createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film) this.compile(this.back.scene, this.back.camera);
   }
   /** Film im Hintergrund vorbauen; jedes Bild erledigt ein kleines Stück davon */

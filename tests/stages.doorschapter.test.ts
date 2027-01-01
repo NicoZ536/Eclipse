@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import './helpers';
 import type { CharacterSave, ProfileSave } from '../src/contracts/meta';
 import type { QuestSpec, RunState } from '../src/contracts/sim';
-import type { DoorId } from '../src/contracts/ids';
+import { EXPEDITION_REGIONS, type DoorId } from '../src/contracts/ids';
 import { Rng } from '../src/core/rng';
 import { CHAPTERS, doneFlag, questsOf } from '../src/data/chapters';
 import { DOORS } from '../src/data/doors';
 import { doors as talks, doorsArrival, doorsIdle as idle } from '../src/data/story/chapters/doors';
 import { gateOpen } from '../src/data/story/types';
-import { chapterRuns, chapterView, questFlags, questFor, questsIn, syncDoors } from '../src/meta/chapters';
+import { atOnce, chapterRuns, chapterView, questFlags, questFor, questsIn, syncDoors } from '../src/meta/chapters';
 import { doorFor } from '../src/meta/doors';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { applyRunResult } from '../src/meta/run';
@@ -81,6 +81,9 @@ describe('Kapitel der vereisten Türen', () => {
   });
   it('jeder Auftrag beginnt mit einem eigenen Satz statt mit dem alten Boss des Gebiets', () => {
     expect(Object.keys(doorsArrival).sort()).toEqual(all.map((q) => q.id).sort()); for (const t of all) { const site = `q_${t.id}`, w = new World({ ...spec(siteOf(site)!.region, 7), quest: { id: t.id, kind: t.kind, step: 'free', stage: 0, level: 28, site, chapter: 'doors' } }); w.addPlayer({ ...setupFor(), story: OLD.map((r) => `boss_${Regions.get(r).boss}`) }); expect(arrivalLine(w, 'c_guardian')).toBe(doorsArrival[t.id]); }
+  });
+  it('für mehrere Gebiete in einem Zug gefragt kommt dasselbe heraus, und danach gilt wieder der neue Stand', () => {
+    const { p, c } = hero(), regions = EXPEDITION_REGIONS, ask = () => regions.map((r) => questFor(p, r, 'wanderer')), one = ask(); expect(atOnce(ask)).toEqual(one); book(p, c, view(p).offers[0]!.spec); expect(atOnce(ask)).toEqual(ask());
   });
   it('erscheint erst mit Linns Laterne, verdrängt keine freie Expedition und gibt am Ende besondere Beute', () => {
     const { p, c } = hero(); delete p.story.bosses.frost_nurse; delete p.story.flags.boss_frost_nurse; expect(chapterView(p, 'doors')).toBeNull(); expect(questsIn(p, 'woods')).toEqual([]); p.story.bosses.frost_nurse = 'wanderer'; p.story.flags.boss_frost_nurse = 1;

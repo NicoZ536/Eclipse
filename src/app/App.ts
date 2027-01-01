@@ -9,7 +9,7 @@ import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { FREE, questFor } from '../meta/chapters';
+import { FREE, atOnce, questFor } from '../meta/chapters';
 import { doorFor } from '../meta/doors';
 import { EARLY, earlyOpen } from '../meta/early';
 import { giveCarry, takeCarry } from '../sim/world/tunnel';
@@ -150,6 +150,8 @@ export class App implements AppApi {
   /** Am Portal steht die Wahl auf „Kette des Tages“ */ private daily(r: RegionId) { return r === 'skychain' && this.wanted[r] === DAILY; }
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
+  /** Dieselben, wohin es am ehesten geht zuerst: das am Portal gewählte, das neueste, das zuletzt besuchte */
+  private get likely() { const l = this.open, was = this.lastRegion; return [...new Set([...(this.goal ? [this.goal] : []), ...l.slice(0, 1), ...(was && l.includes(was) ? [was] : []), ...l])]; }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
     if (this.screen === 'film' && this.prolog?.going) return; /* Hinter dem Film entsteht die nächste Welt schon und bestellt selbst (`furnished`). Was sie übernommen hat, baute der Helfer hier sonst ein zweites Mal, mitten im Film. */
@@ -198,7 +200,9 @@ export class App implements AppApi {
   private *raise(s: GameSession): LoadSteps {
     if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; const world = theWorld.now; if (world && this.props.rich(r)) world.delivery.now = () => this.props.delivering(r, STOCK_MS); else { if (world) world.delivery.now = null; yield* this.props.settling(r); } if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (!this.loader.covered) yield* waitFor(() => this.loader.covered, COVER_MS); // ab hier verschwindet die bisherige Welt
-    if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
+    if (this.loader.covered) this.audio.surround?.(s.map);
+    if (this.loader.curtain && s instanceof LocalSession) try { yield* s.foresee(); } catch (e) { console.error('Vorschau der Zuflucht', e); } // ohne sie entsteht alles im ersten Bild
+    if (s.state.run.phase === 'hub') s.reach = this.likely; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
   }
@@ -667,7 +671,7 @@ export class App implements AppApi {
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
     this.audio.lend?.(this.loader.busy); this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
-    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ this.scout(); }
+    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ atOnce(() => this.scout()); }
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }
   }
   /** Zeigt das Bild schon alles? In einer Welt gehört die eigene Figur dazu, allein auch der Klang des ersten Kampfs: Vorher nähme die Welt nichts an. */

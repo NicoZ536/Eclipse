@@ -20,7 +20,7 @@ import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, inBits, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
-import { RiggedFigure, unlearn } from './figure';
+import { survey, RiggedFigure, unlearn } from './figure';
 import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
 import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
@@ -88,8 +88,9 @@ function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid)
 /** Dasselbe Modell für Nahaufnahmen: alles, was der Bauplan kennt, und der feine Körper, wenn es einen gibt */
 function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
   const body = bodyFile(id, look); if (!body) return yield* shape(id, look, 1);
-  const like = frameOf(id), plan = HERO_MODELS[like] ?? MODELS[like]!, kind = kindOf(like), fine = yield* awaitClose(body.name);
-  return (yield* buildImported(fine ?? body, () => plan(look, 1), 1, NEAR[kind], FAR[kind])) ?? (yield* shape(id, look, 1));
+  const like = frameOf(id), plan = HERO_MODELS[like] ?? MODELS[like]!, kind = kindOf(like), file = (yield* awaitClose(body.name)) ?? body;
+  /* Zwischen zwei Bauschritten kann sie längst wieder gepackt sein; am Stück ausgepackt hielte sie das Bild bis 60 ms an */ if (file.open) yield* file.open();
+  return (yield* buildImported(file, () => plan(look, 1), 1, NEAR[kind], FAR[kind])) ?? (yield* shape(id, look, 1));
 }
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
@@ -148,7 +149,9 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
-export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !here(npcId, q) ? new Awaited(npcId, q) : npcNow(npcId, q, detail); }
+export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !here(npcId, q) ? new Awaited(npcId, q, detail) : npcNow(npcId, q, detail); }
+/** Modell eines Bewohners in Schritten, samt allem, was seine Figur daran misst */
+export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = 'npc_' + npcId; if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* survey(m); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
 export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */
@@ -158,8 +161,8 @@ const here = (npcId: string, q: QualitySettings): boolean => hasNpc(npcId, q) ||
 /** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
 class Awaited implements Figure {
   readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
-  constructor(private id: string, private q: QualitySettings) {}
-  private come(): Figure { const f = (this.f = npcNow(this.id, this.q)); this.root.add(f.root); return f; }
+  constructor(private id: string, private q: QualitySettings, private detail: number) {}
+  private come(): Figure { const f = (this.f = npcNow(this.id, this.q, this.detail)); this.root.add(f.root); return f; }
   update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) || (!isGuest(this.id) && here(this.id, this.q)) ? this.come() : null); f?.update(a, dt, s); }
   tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
