@@ -23,4 +23,8 @@ describe('Letzter Schlag', () => {
     const { w, p, boss } = atBoss(more); together(w, boss); w.step(); expect(w.state.run.phase).toBe('active'); expect(w.state.run.bossDown).toBe(true); expect(p.downed).toBe(false);
   });
   it('fallen alle vor dem Boss, ist der Lauf verloren', () => { const { w } = atBoss(1); for (const p of w.players) knockDown(w, p); w.step(); expect(w.state.run.phase).toBe('failed'); });
+  it('auf dem Heimweg trifft niemanden mehr etwas', () => {
+    const { w, p } = world({ seed: 5, empty: true }); run(w, 1); w.clearStatus(p, 'invulnerable'); const foe = w.spawnEnemy('cursed_knight', p.x + 2, p.z, { level: 30 }); foe.mem.alert = true; w.endRun(true); p.hp = 5; run(w, 3);
+    expect(p.downed).toBe(false); expect(p.hp).toBeGreaterThanOrEqual(5); expect(w.lootOf(p.id).downs).toBe(0);
+  });
 });
