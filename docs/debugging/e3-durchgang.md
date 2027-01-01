@@ -1,7 +1,5 @@
 # E3: Ein Durchgang vom leeren Projekt bis zu den Spielern
 
-@OFFEN@
-
 Der ganze Weg am Stück, nur mit Maus und Tastatur, im fertigen Bau hinter einem eigenen örtlichen Dienst. Teil 1 taugt als Anleitung: Alle Namen stehen so auf den Knöpfen.
 
 ## 1. Der Weg
@@ -52,6 +50,7 @@ Behoben ist jeweils die Ursache.
 | **Getipptes verschwand** in *Kampf und Figuren* | das Fenster baute sich eine Sekunde nach jeder Änderung neu auf, sobald die Klangnamen neu gelesen waren | wartet, bis niemand mehr in einem Feld schreibt |
 | **Eigene Filme in eigenen Gebieten spielten nie** im ausgelieferten Spiel, ohne Meldung | der Drehort baut seine Karte im Fenster, der Kartenbau liegt dort aber nicht bereit (nur im Helfer) | der Film holt ihn nach und wartet so lange |
 | **Kartenhelfer fiel aus**, sobald ein Projekt eigene Aufträge oder Gespräche hatte, auch bei den Spielern | im Helfer fehlen die Gespräche mit Absicht, die Erneuerung rief sie trotzdem auf | im Helfer ohne Wirkung; mit Test im fertigen Bau |
+| **Der Dienst schaltete den Inhalt ab**, wenn er dreimal kurz hintereinander neu gestartet wurde | auch ein gewolltes Anhalten in der ersten Minute galt als Fehlstart | nur noch ein Start, der abstürzt |
 | Lange Wörter blieben unübersetzt | das Spiel setzt unsichtbare Trennstellen | der Übersetzer übersieht sie |
 
 ### Nicht gefunden oder nicht verstanden
@@ -59,7 +58,7 @@ Behoben ist jeweils die Ursache.
 | Fund | Jetzt |
 |---|---|
 | Boss, Gegner, Person und Gespräch waren im Gebiet und im Auftrag nur wählbar | dort gleich anlegbar |
-| Strg+P: „Neuer Gegenstand“ fand keine Vorlage, Eigenes öffnete nur *Abhängigkeiten* | findet die Vorlagen und öffnet das Ding selbst |
+| Strg+P: „Neuer Gegenstand“ fand keine Vorlage, Eigenes öffnete nur *Abhängigkeiten*, Menüpunkte fehlten | findet Vorlagen und Menüpunkte und öffnet das Ding selbst |
 | Klänge und Musik hießen nach ihrer Kennung, „Glocke“ fand nichts | Namen, Suche und *Anhören* überall |
 | Eigene Texte waren nicht übersetzbar | stehen oben in *Texte und Sprachen*; ein Satz erklärt halb fertige Sprachen |
 | *Wo* nannte nur Raumnummern | Namen der gezeichneten Räume |
@@ -87,3 +86,19 @@ Behoben ist jeweils die Ursache.
 
 - **Eigene Achsen im Film:** *Eigene* steht beim Verschieben einer Figur zur Wahl. Mit der Maus geprüft: Der blaue Pfeil führt dorthin, wohin sie blickt.
 - **Lange Schleifen:** Ein Stand, der nicht an seinen Anfang zurückkehrt, beginnt jetzt an der Stelle, die sich am besten wiederholt. Größte Abweichung: Hirsch 67 → 21 mm (es war der Kopf, nicht der Fuß), Gefallener Wächter 30 → 18, Aschetyrann 28 → 17. Andere Figuren sind unverändert.
+
+## 3. Geprüft
+
+- **Dauerlauf** `node e2e/editor-e3.mjs` im fertigen Bau (vorher `npm run build && npm run server:build`), fünf Teile, die aufeinander aufbauen: `bauen` (Abschnitt 1 mit der Maus), `proben` (übersetzen, schließen, öffnen, *Ab hier spielen*, Film, Boss, Beute), `ausliefern`, `zuzweit`, `zurueck`. Alle bestanden, zusammen rund zehn Minuten. `HEIM=<Ordner>` behält den Dienst, dann lässt sich ein Teil allein wiederholen; `BILDER=<Ordner>` legt Bilder ab. `e2e/tasten.mjs` ist der Lotse: Er liest, wo die Figur steht, und drückt dann Tasten und Maus.
+- **Zu zweit mit zwei Browserfenstern und zwei Konten**, eines ohne Entwicklerrolle: allein beginnen; Umzug auf den Spielserver, während die Blaupause 40 Sekunden wartet (Takt läuft weiter, Tor bleibt offen, die Meldung kommt bei beiden zur richtigen Zeit); Fassung 2 erscheint mitten in der Mission; Abriss und Rückkehr nach wenigen Sekunden; Film in beiden Fenstern gleichzeitig, die Welt ruht; Boss; eine geht und bekommt ihre Abrechnung, der andere spielt mit Begleiter weiter und kehrt heim. Auch eine Niederlage wurde so gespielt.
+- **Zurücknehmen** bis zum Spiel ohne eigenen Inhalt und erneut veröffentlichen: Der Spielstand bleibt heil, der eigene Ring ruht und kehrt zurück.
+- `npm run typecheck`, `npm run build`, `npm run server:build` ohne Fehler. Tests: `editor`, `handover`, `laden`, `release`, `abnahme` 723; `pack`, `film`, `game`, `forge`, `server.release` 691; `pack.parts.alle` 195. Neu: `release.helfer`, `editor.projekttexte`, `film.drehort.spaet`, dazu Ergänzungen in `editor.bedienung`, `editor.animation.werk`, `game.dateien`, `server.release`.
+- Ältere Browserläufe: `editor-bedienung` (`einstieg fenster tasten suche verlauf`, 82 Prüfungen), `editor-wege` (`film logic effect map`), `editor-film-f3`, `editor-werkstatt-g1` (`haltungen dauer`), `editor-trennung`. Bilder der geänderten Stellen vergrößert angesehen.
+
+## 4. Nicht geprüft, offen
+
+- Nur Chromium und Softwaregrafik. Im Zweierlauf zeichnen die Fenster nur für Bilder; Bildrate auf echten Karten ist damit nicht gemessen.
+- Die Wanderer der beiden Konten legt der Lauf fertig an (Level 34), statt sie durch den Prolog zu spielen.
+- `editor-e2 mimik` fällt auf diesem langsamen Rechner je nach Zeitpunkt an zwei Stellen aus, am Stand vor E3 genauso. Ebenso `editor-werkstatt-g3 knochen` mit „Pfeiltaste dreht um ein Grad“ (1,0506 statt höchstens 1,05).
+- `editor-freischaltung` lief nicht: Er braucht den Bau einer alten Fassung.
+- Eine halb fertige Sprache gilt weiter sofort für Geräte in dieser Sprache. Der Editor sagt es jetzt, entscheiden muss man selbst (*Beginnt in: Deutsch*).
