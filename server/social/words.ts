@@ -23,7 +23,7 @@ const PART = `hurensohn hurensoehn hurenkind arschloch arschgesicht arschgeige f
   schwanzlutscher kanake kanacke fuck bitch faggot nigger nigga asshole arsehole dickhead dumbass jackass cocksucker siegheil heilhitler killyourself`.split(/\s+/);
 const WORD = `hure nutte spast spasti spacko mongo krueppel penner pisser neger huso cunt whore slut twat wanker fag retard retarded tranny kike paki rape rapist kys`.split(/\s+/);
 /** Harmlose Wörter, in denen ein `part` steckt */ const FINE = /fickle|snigger|zwickau/;
-/** nur zusammengeschrieben oder buchstabiert, nie über Wortgrenzen: „who re-rolled“ ist kein Schimpfwort */ const TIGHT = new Set('cunt whore slut twat fag kike paki rape kys huso hure mongo neger'.split(' '));
+/** nur zusammengeschrieben oder buchstabiert, nie über Wortgrenzen: „who re-rolled“ und „’s passt“ sind keine Schimpfwörter */ const TIGHT = new Set('spast cunt whore slut twat fag kike paki rape kys huso hure mongo neger'.split(' '));
 const ENDING = '(?:s|n|e|en|er|es|in|innen|r)?';
 
 /** Ziffern, Zeichen und fremde Buchstaben, die für einen lateinischen stehen können */

@@ -231,12 +231,25 @@ describe('Seelenrufer: Fähigkeiten', () => {
     near(coef(ev, p, e), 4.4);
     expect(dealt(out)).toBe(0);
   });
+  it('Eigene Treffer heilen 3 % des Schadens, und nur ihn selbst', () => {
+    const { w, p } = caller(),
+      b = buddy(w),
+      e = foe(w, p, 4);
+    p.stats.hpRegen = b.stats.hpRegen = 0;
+    e.stats.power = 0;
+    p.hp = b.hp = 20;
+    w.drain();
+    flat(w, p, e, 1000);
+    expect(p.hp - 20).toBeCloseTo(dealt(e) * 0.03, 4);
+    expect(p.hp).toBeGreaterThan(20);
+    expect(b.hp).toBe(20);
+  });
   it('Seelentausch: 15 % Leben, 480 %, Heilung bis 30 %', () => {
     const { w, p } = caller(),
       b = buddy(w),
       e = foe(w, p, 4),
       out = foe(w, p, 7);
-    p.stats.hpRegen = b.stats.hpRegen = 0;
+    p.stats.hpRegen = b.stats.hpRegen = p.stats.lifesteal = 0;
     e.stats.power = out.stats.power = 0;
     p.hp = 100;
     b.hp = 20;
@@ -279,7 +292,7 @@ describe('Seelenrufer: Fähigkeiten', () => {
       b = buddy(w),
       e = foe(w, p, 10),
       out = foe(w, p, 14);
-    p.stats.hpRegen = 0;
+    p.stats.hpRegen = p.stats.lifesteal = 0;
     p.hp = p.stats.maxHp * 0.2;
     fall(w, b);
     const ev = cast(w, p, 'requiem', p, 1);
