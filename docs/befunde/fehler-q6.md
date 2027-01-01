@@ -30,7 +30,7 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 20 | Katerfilm, ab 29 s | Corvins linke Hand versank im Wams | Ihr Ziel lag unter dem vorgebeugten Oberkörper | Sie liegt vorn auf dem Oberschenkel (`sets/h_kater.ts`) | Bild |
 | 21 | Ende der Kette, Hand in Hand | In der Großaufnahme stachen Arnulfs Finger durch Fraukes Handschuh | Beide Hände schlossen sich fast zur Faust | Die Finger liegen locker umeinander (`sets/c_close.ts`) | Bild |
 | 22 | Aufträge mit einem Dieb | „Der Schlüsseldieb hat es gestohlen!“, gemeint war der Schlüssel | fester Satz für jede Beute | „… rennt mit der Beute davon!“ (`data/quests/beats/runner.ts`) | – |
-| 23 | Meldungen im Lauf, gesehen auf der Kette | **Überholte Anleitungen kamen zurück**: „Zerschlagt die Öfen, sonst kommen immer mehr!“ und „Das war Nummer 1 von 2!“ nach dem gelösten Glied | Eine unterbrochene Meldung wurde immer noch einmal ganz gezeigt | Ein geschaffter Schritt erledigt ältere Hinweise; Warnungen und Neues bleiben (`herald.ts`, `UI.ts`) | `tests/ui.herald.test.ts` |
+| 23 | Meldungen im Lauf, gesehen auf der Kette | **Überholte Anleitungen kamen zurück**: „Zerschlagt die Öfen, sonst kommen immer mehr!“ und „Das war Nummer 1 von 2!“ nach dem gelösten Glied | Eine unterbrochene Meldung wurde immer noch einmal ganz gezeigt | Ein geschaffter Schritt erledigt ältere Hinweise; Warnungen und Neues bleiben , ein besiegter Boss die Hinweise zu seinem Kampf (`herald.ts`, `UI.ts`, `moments.ts`) | `tests/ui.herald.test.ts`, `tests/ui.intro.test.ts` |
 | 24 | Wechsel zweier Titel | „Kein Weg zurück“ lag kurz auf „Der untere Windstand“ | Der alte verblasste, während der neue schon erschien | Der alte geht zuerst (`hud.css`, `moments.ts`) | `tests/ui.herald.test.ts` |
 
 ## Seelenrufer
@@ -73,4 +73,5 @@ Alles andere ist Darstellung oder Text. Keine neue Zufallsquelle, keine neue Rec
 | Alle Filme, dicht von Anfang bis Ende | 852 × 393; Linns Tür auch 1600 × 900 | Funde 17 bis 21 |
 | Anfang samt erster Mission, Übergänge Film und Spiel | `prolog.mjs` ganz gespielt, `uebergang.mjs` | ohne Fund |
 | Freier Aufstieg | neun Glieder, Frauke und Arnulf; 73 von 230 Bildern angesehen | Funde 23, 24 |
-| Safari-Kern, Boss in zehn Gebieten | `WORLD=1 KERN=webkit node e2e/bossanzeige.mjs` | ohne Fund |
+| Freie Seefahrt | `augen.mjs frei_mistsea`, alle 78 Bilder bis zum Sieg über Runa | Nachtrag zu Fund 23 |
+| Safari-Kern | Boss in zehn Gebieten (`WORLD=1 KERN=webkit node e2e/bossanzeige.mjs`), Ankunft auf der Kette | ohne Fund |

@@ -71,6 +71,7 @@ export class Titles implements HudPart {
     if (titleFits(this.probe, linesOf(this.node), [], 0) === null) { this.settle(this.node, f); f.space.stale = true; }
   }
   event(e: SimEvent, f: HudFrame) {
+    if ((e.type === 'death' && e.boss) || (e.type === 'midboss' && e.what === 'down')) this.says.outdate((n) => !!n.world && n.tone === 'info'); // Kampfhinweise zu ihm haben sich erledigt
     if (f.busy && e.type !== 'bossDown') return; // hinter einem Fenster sähe es niemand
     if (e.type === 'room') {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';

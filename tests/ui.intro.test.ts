@@ -48,3 +48,8 @@ it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
 it('der Hinweis steht über der Aktionstaste, auch wenn sie bei großer Schrift zweizeilig ist', () => {
   const css = readFileSync('src/ui/styles/hud.css', 'utf8'); expect(css).toContain('.pilled .hint{bottom:calc(var(--sb)*.6 + 20px + var(--pill-h,50px))}'); expect(readFileSync('src/ui/hud/hud.ts', 'utf8')).toMatch(/setVar\(el, '--pill-h', `\$\{tall\}px`\)/);
 });
+it('ist ein Boss besiegt, entfallen die Hinweise zu seinem Kampf; Warnungen und Neues bleiben', () => {
+  const says = new Herald<any>(), t = new Titles({ says } as never), f = { busy: false, s: { map: { rooms: [] } } } as never, say = (key: string, tone: string, rank: 1 | 2) => says.push({ key, rank, hold: 5, least: 3, wait: 40, world: true, tone, make: () => null });
+  say('Vorsicht!', 'bad', 2); say('Seine Axt steckt fest', 'info', 1); for (let i = 0; i < 20; i++) says.step(0.1); say('Runa hört euch zu', 'info', 1);
+  t.event({ type: 'death', actorId: 2, killerId: 1, kind: 'enemy', defId: 'wreck_bosun', x: 0, z: 0, elite: false, boss: true }, f); expect(says.current?.key).toBe('Vorsicht!'); expect(says.waiting.map((n) => n.key)).toEqual(['Runa hört euch zu']);
+});
