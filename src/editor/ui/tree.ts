@@ -1,6 +1,7 @@
 import { clear, h } from './dom';
 import { icon } from './icons';
 import { pressing, whenFree } from './press';
+import { isKey } from '../core/keys';
 
 /** Eine Zeile; `kids` nur bei Knoten, die sich aufklappen lassen */
 export interface TreeRow { id: string; label: string; icon?: string; note?: string; kids?: TreeRow[]; cls?: string; draggable?: boolean; /** Knöpfe rechts in der Zeile */ tail?(): HTMLElement[] }
@@ -26,7 +27,7 @@ export function tree(o: TreeOptions): Tree {
   el.addEventListener('contextmenu', (e) => { const id = at(e); if (!o.menu) return; e.preventDefault(); if (id && !chosen.has(id)) choose(id, false, false); o.menu(id ?? '', e); });
   el.addEventListener('keydown', (e) => {
     if (editing || o.key?.(e, main)) return; const i = flat.findIndex((f) => f.r.id === main), f = flat[i]; const go = (n: number) => { const t = flat[Math.max(0, Math.min(flat.length - 1, n))]; if (t) { choose(t.r.id, false, e.shiftKey); reveal(t.r.id); } };
-    if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i - 1); else if (e.key === 'Home') go(0); else if (e.key === 'End') go(flat.length - 1); else if (e.key === 'ArrowRight' && f?.r.kids) { if (expanded.has(f.r.id)) go(i + 1); else flip(f.r.id); } else if (e.key === 'ArrowLeft' && f) { if (f.r.kids && expanded.has(f.r.id)) flip(f.r.id); else if (f.up) { choose(f.up, false, false); reveal(f.up); } } else if (e.key === 'Enter' && main) o.open?.(main); else if (e.key === 'F2' && main) rename(main); else return; e.preventDefault(); e.stopPropagation();
+    if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i - 1); else if (e.key === 'Home') go(0); else if (e.key === 'End') go(flat.length - 1); else if (e.key === 'ArrowRight' && f?.r.kids) { if (expanded.has(f.r.id)) go(i + 1); else flip(f.r.id); } else if (e.key === 'ArrowLeft' && f) { if (f.r.kids && expanded.has(f.r.id)) flip(f.r.id); else if (f.up) { choose(f.up, false, false); reveal(f.up); } } else if (e.key === 'Enter' && main) o.open?.(main); else if (isKey(e, 'F2') && main) rename(main); else return; e.preventDefault(); e.stopPropagation();
   });
   el.addEventListener('dragstart', (e) => { const id = at(e); if (!id) return; carried = chosen.has(id) ? [...chosen] : [id]; e.dataTransfer!.setData(o.mime ?? 'text/eclipse-ref', carried.join('\n')); e.dataTransfer!.effectAllowed = 'all'; });
   const where = (e: DragEvent, n: HTMLElement) => { const r = n.getBoundingClientRect(), v = (e.clientY - r.top) / r.height; return v < 0.25 ? 'before' : v > 0.75 ? 'after' : 'into'; }, unmark = () => pane.querySelectorAll('.before,.after,.into').forEach((x) => x.classList.remove('before', 'after', 'into'));

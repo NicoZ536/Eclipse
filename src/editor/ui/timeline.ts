@@ -10,6 +10,7 @@ import { clear, drag, h, iconButton } from './dom';
 import { icon } from './icons';
 import { LINE, type MenuItem, openMenu } from './menu';
 import * as M from './timemath';
+import { grow } from '../core/wheel';
 
 export type { Ref, Placed } from './timemath';
 export type Phase = 'live' | 'end';
@@ -185,7 +186,7 @@ export function timeline(o: TimelineOptions): Timeline {
   }
 
   // ---- Rad: über der Achse und mit Strg zoomt es zur Maus, sonst rollt es; ohne Rollweg zoomt es überall
-  el.addEventListener('wheel', (e) => { const over_ = (e.target as Element) === ruler, r = area.getBoundingClientRect(); e.preventDefault(); if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return setView(M.pan(view, -(e.deltaX || e.deltaY) * 0.6)); if (e.ctrlKey || e.metaKey || over_ || body.scrollHeight <= body.clientHeight + 1) return setView(M.zoomAt(view, Math.max(0, e.clientX - r.left), Math.exp(-e.deltaY * 0.0016))); body.scrollTop += e.deltaY; }, { passive: false });
+  el.addEventListener('wheel', (e) => { const over_ = (e.target as Element) === ruler, r = area.getBoundingClientRect(); e.preventDefault(); if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return setView(M.pan(view, -(e.deltaX || e.deltaY) * 0.6)); if (e.ctrlKey || e.metaKey || over_ || body.scrollHeight <= body.clientHeight + 1) return setView(M.zoomAt(view, Math.max(0, e.clientX - r.left), grow(e, 0.0016))); body.scrollTop += e.deltaY; }, { passive: false });
   over.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); const r = over.getBoundingClientRect(), all = Math.max(dur * 1.04, view.to), k = all / r.width, a = Math.max(0, view.from) / k, b = view.to / k, x = e.clientX - r.left, from = view, side = e.target === thumb ? (x < a + 8 ? 'l' : x > b - 8 ? 'r' : 'm') : 'c'; if (side === 'c') { const s = view.to - view.from, t = x * k; return setView({ from: t - s / 2, to: t + s / 2, w: view.w }); } drag(e, (dx) => { const d = dx * k; setView(side === 'm' ? { from: from.from + d, to: from.to + d, w: from.w } : side === 'l' ? { ...from, from: Math.min(from.from + d, from.to - M.SPAN_MIN) } : { ...from, to: Math.max(from.to + d, from.from + M.SPAN_MIN) }); }); });
   grip.addEventListener('pointerdown', (e) => { e.preventDefault(); const from = names.parentElement!.offsetWidth; drag(e, (dx) => { el.style.setProperty('--tl-side', `${Math.max(70, Math.min(el.clientWidth * 0.7, from + dx))}px`); resize(); }); });
   body.addEventListener('scroll', paint, { passive: true });

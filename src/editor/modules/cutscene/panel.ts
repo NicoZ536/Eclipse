@@ -22,6 +22,7 @@ import { askWhen, regionsOf } from './simple/when';
 import { poseSeat } from './simple/cards';
 import type { TimeRow } from './simple/contract';
 import { shell } from './simple/view';
+import { isKey } from '../../core/keys';
 
 const hex = (v: readonly number[]) => `#${v.slice(0, 3).map((x) => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, '0')).join('')}`, rgb = (s: string) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255), DEG = 180 / Math.PI, toV = (v: readonly number[]) => ({ x: v[0] ?? 0, y: v[1] ?? 0, z: v[2] ?? 0 }), ofV = (v: { x: number; y: number; z: number }): [number, number, number] => [M.round(v.x), M.round(v.y), M.round(v.z)];
 /** Abschnitt der technischen Zeiten, zugeklappt */ const TECH = 'Übergang ins Spiel';
@@ -200,6 +201,6 @@ function build(ed: Editor, host: HTMLElement, view: PanelView) {
   mountDesk(ed, host, view); void ed.hub.start(); view.tidy.add(ed.bus.on('change', draw)); view.tidy.add(ed.bus.on('time', () => { frame.time(); if (frame.look === 'einfach') return; tl.time = ed.t; if (ed.playing) tl.follow(); fields.refresh(); techFields.refresh(); })); view.tidy.add(ed.bus.on('pick', () => { frame.pick(); if (frame.look === 'einfach') return; tl.select(ed.keys); const row = ed.keys[0]?.row; if (row) tl.row = row; drawBar(); drawSide(); })); view.tidy.add(ctx.game.bus.on('ready', () => draw()));
   let was = ''; view.tidy.add(ctx.game.on('frame', () => { frame.frame(); if (frame.look === 'einfach') return; const p = ed.part, k = p ? `${p.free}|${p.busy}|${p.playing}` : ''; if (k !== was) { was = k; drawBar(); } }));
   view.onResize((w) => requestAnimationFrame(() => { column.fit(w); root.style.setProperty('--cs-list', w > 1500 ? '270px' : '222px'); if (!pulled) { tl.el.style.setProperty('--tl-side', w < 860 ? '116px' : '190px'); names(); } }));
-  view.tidy.add(keyScope(listBox, (e) => (e.key === 'F2' || e.key === 'Enter' || e.key.startsWith('Arrow') ? false : hot(e)))); view.tidy.add(() => { frame.dispose(); tl.dispose(); ed.close(); sized(false); }); draw();
+  view.tidy.add(keyScope(listBox, (e) => (isKey(e, 'F2') || e.key === 'Enter' || e.key.startsWith('Arrow') ? false : hot(e)))); view.tidy.add(() => { frame.dispose(); tl.dispose(); ed.close(); sized(false); }); draw();
   ed.view = { tool, look: () => go(() => ed.part!.look()), key: () => go(() => (ed.part?.picked.role ? keyAll() : ed.key())), newFilm: () => go(newFilm), addCut: () => go(addCut), format: setFormat, run: (id) => go(() => run(id)) };
 }

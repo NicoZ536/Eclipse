@@ -13,8 +13,11 @@ export interface Slash { x: number; y: number; z: number; dir: number; r: number
 export interface Pillar { x: number; z: number; h: number; r: number; color: string; life: number; hdr?: number }
 export interface Light { x: number; y: number; z: number; color: string; power: number; range: number; life: number }
 export interface Sound { name: string; db: number; rate: number; x: number; z: number }
+/** Fläche und Geschoss wie aus der Simulation, aber nur fürs Bild */
+export interface Ground { look: string; form: string; x: number; z: number; dir: number; r: number; hole: number; arc: number; w: number; life: number }
+export interface Shot { look: string; x: number; y: number; z: number; dir: number; len: number; speed: number; r: number; lift: number }
 /** Ein Aufruf je Art, mit benannten Angaben */
-export interface Calls { burst: Burst; debris: Debris; rise: Rise; decal: Decal; pillar: Pillar; beam: Beam; lance: Lance; slash: Slash; form: Form; solid: Solid; light: Light; shake: { x: number; z: number; power: number }; kick: { dir: number; amount: number }; flash: { color: string; power: number; life: number }; shock: { x: number; z: number; power: number }; sound: Sound }
+export interface Calls { burst: Burst; debris: Debris; rise: Rise; decal: Decal; pillar: Pillar; beam: Beam; lance: Lance; slash: Slash; form: Form; solid: Solid; light: Light; shake: { x: number; z: number; power: number }; kick: { dir: number; amount: number }; flash: { color: string; power: number; life: number }; shock: { x: number; z: number; power: number }; sound: Sound; zone: Ground; shot: Shot }
 export type Call = { [K in LayerKind]: { kind: K; c: Calls[K] } }[LayerKind];
 
 /** Weltrichtung als Winkel im Bild, wie `onScreen` in recipes/util.ts */
@@ -52,6 +55,8 @@ export function toLayer({ kind, c }: Call, t: number, at: At): Layer {
     case 'shake': case 'shock': return make({ power: c.power }, kind === 'shock' ? local(c.x, at.y ?? 0, c.z) : undefined);
     case 'kick': return make({ amount: c.amount, turn: turn(c.dir) });
     case 'flash': return make({ c1: c.color, power: c.power, life: c.life });
+    case 'zone': return make({ look: c.look, form: c.form, r: c.r, hole: c.hole, arc: c.arc * DEG, w: c.w, turn: turn(c.dir), life: c.life }, local(c.x, at.y ?? 0, c.z));
+    case 'shot': return make({ look: c.look, len: c.len, speed: c.speed, turn: turn(c.dir), size: c.r, lift: c.lift }, local(c.x, c.y, c.z));
     case 'sound': return make({ name: c.name, db: c.db, rate: c.rate });
   }
 }
@@ -81,6 +86,8 @@ export function toCall(l: Layer, at: At, all: Whole, fit: Fit = { k: 1, far: 1 }
     case 'shock': return { kind: 'shock', c: { x: pos.x, z: pos.z, power: n('power') } };
     case 'kick': return { kind: 'kick', c: { dir: th + rad('turn'), amount: n('amount') } };
     case 'flash': return { kind: 'flash', c: { color: s('c1'), power: Math.min(0.3, n('power')), life: n('life') } };
+    case 'zone': return { kind: 'zone', c: { look: s('look'), form: s('form'), x: pos.x, z: pos.z, dir: th + rad('turn'), r: n('r') * (p.form === 'rect' ? far : k), hole: n('hole'), arc: rad('arc'), w: n('w') * k, life: n('life') } };
+    case 'shot': return { kind: 'shot', c: { look: s('look'), ...pos, dir: th + rad('turn'), len: n('len') * far, speed: n('speed') * far * big, r: n('size') * grain, lift: n('lift') * grain } };
     case 'sound': return { kind: 'sound', c: { name: s('name'), db: n('db'), rate: n('rate'), x: at.x, z: at.z } };
   }
 }

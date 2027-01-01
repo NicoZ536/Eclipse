@@ -2,7 +2,7 @@
 // Teile: laden (Knopf im offenen Fenster, kurze Taste, Zähler, Wert aus der Auswahl), bewegung (am Arm ziehen, zuweisen, Verlauf), rahmen (Suche, Strg+Y, Zu zweit, falsches Exemplar, zurück zu Eclipse, Ruhe im Hintergrund),
 //        zusammen (je Person, Namen, Wettlauf bis zum Sieg-Fenster, auch als ZIP und auf dem Telefon), musik (je Spielfeld), telefon (eigener Wortlaut), verlauf (deutsche Namen), modell (animiertes GLB einführen, laufen lassen)
 import { RUHIG } from './editor-adresse.mjs'; import { maennchen } from './glb.mjs';
-import { createRequire } from 'node:module'; import { mkdirSync, rmSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { join } from 'node:path'; import { tmpdir } from 'node:os'; const { chromium, devices } = createRequire(import.meta.url)('playwright');
+import { createRequire } from 'node:module'; import { mkdirSync, rmSync } from 'node:fs'; import { execFileSync } from 'node:child_process'; import { join } from 'node:path'; import { tmpdir } from 'node:os'; import { chromium } from './browser.mjs'; const { devices } = createRequire(import.meta.url)('playwright');
 const [ordner = `${tmpdir()}/eclipse-abnahme-a2`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let good = 0, bad = 0;
 const ok = (was, x, mehr = '') => { if (x) good++; else bad++; console.log(`${x ? '  ok ' : 'FEHL '} ${was}${x ? '' : ` ${JSON.stringify(mehr)}`}`); };
 async function editor() {

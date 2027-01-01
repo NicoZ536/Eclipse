@@ -1,6 +1,6 @@
 // Gemeinsames für die Browserläufe des Editors: Browser, nachgestellter Spielserver, kurze Helfer.
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { gunzipSync } from 'node:zlib'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { gunzipSync } from 'node:zlib'; import { chromium } from './browser.mjs';
 export const ADDRESS = RUHIG;
 export const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 

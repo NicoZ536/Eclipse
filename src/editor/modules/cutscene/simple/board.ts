@@ -5,6 +5,7 @@ import { LINE, type MenuItem, openMenu } from '../../../ui/menu';
 import type { Editor } from '../editor';
 import { cutIndex } from '../model';
 import * as F from './frame';
+import { isKey } from '../../../core/keys';
 
 /** Bilder der Filme für die Startansicht: von den Filmen des Spiels mitgeliefert, von eigenen und veränderten das letzte gesehene. */
 const STILLS = import.meta.glob<string>('./bilder/*.webp', { eager: true, query: '?url', import: 'default' }), KEY = 'eclipse-editor-filmbilder', MOST = 40;
@@ -53,7 +54,7 @@ export function board(ed: Editor, o: { go(f: () => unknown): void; /** Auswahl e
       h('div.fi-pic', pic ? h('img', { src: pic, alt: '', draggable: 'false' }) : h('span', 'Bild entsteht …'), h('b.fi-nr', String(i + 1)), h('span.fi-dur', F.length(c.dur)), h('u')), h('div.fi-say', { class: say ? '' : 'none' }, say || 'Noch kein Text'), edge);
     el.addEventListener('pointerdown', (e) => { if (e.button || e.target === edge) return; carry(e, c.id, el); }); edge.addEventListener('pointerdown', (e) => { if (!e.button) stretch(e, c.id); });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); go(() => { jump(c.id); openMenu(menu(c.id), e.clientX, e.clientY); }); });
-    el.addEventListener('keydown', (e) => { const l = r.cuts, way = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (way && e.altKey) { if (l[i + way]) go(() => { move(c.id, i + way); focus(c.id); }); } else if (way) { const n = l[i + way]; if (n) go(() => { jump(n.id); focus(n.id); }); } else if (e.key === 'Enter') go(() => jump(c.id)); else if (e.key === 'Delete') go(() => remove(c.id)); else return; e.preventDefault(); e.stopPropagation(); }); return el;
+    el.addEventListener('keydown', (e) => { const l = r.cuts, way = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (way && e.altKey) { if (l[i + way]) go(() => { move(c.id, i + way); focus(c.id); }); } else if (way) { const n = l[i + way]; if (n) go(() => { jump(n.id); focus(n.id); }); } else if (e.key === 'Enter') go(() => jump(c.id)); else if (isKey(e, 'Delete')) go(() => remove(c.id)); else return; e.preventDefault(); e.stopPropagation(); }); return el;
   };
   const focus = (id: string) => strip.querySelector<HTMLElement>(`[data-cut="${CSS.escape(id)}"]`)?.focus();
   const passed = (r: Reel, i: number) => { const k = F.passage(r, i); return h('button.fi-pass', { type: 'button', 'data-pass': r.cuts[i]!.id, title: 'Übergang zwischen diesen Einstellungen', 'aria-label': `Übergang zu Einstellung ${i + 1}: ${F.PASSAGES[k]}`, onclick: (e: MouseEvent) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); go(() => openMenu(passMenu(i), b.left, b.bottom + 2)); } }, h(`i.fi-mark.${k}`), h('span', F.PASSAGES[k])); };

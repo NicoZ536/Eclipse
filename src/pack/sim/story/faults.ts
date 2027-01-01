@@ -1,7 +1,7 @@
 import type * as registry from '../../../sim/registry';
 import { DEPTH_START, reachOf } from './reach';
 import { CHAPTERS, questText } from '../../../data/chapters';
-import { handLevel } from '../../../sim/world/gen/lands';
+import { eventsOf, handLevel } from '../../../sim/world/gen/lands';
 import type { Land } from '../../../data/lands';
 import { plainNpc } from '../../../data/npcs/book';
 import type { Finding } from '../../section';
@@ -16,7 +16,8 @@ import type { OwnRegion, RegionsData } from '../../shape/regions';
 
 /** Mängel der Geschichte über alle Abschnitte hinweg. Ein Abschnitt allein kennt die Gegner, Filme und Gebiete der anderen nicht. */
 export function landFaults(r: OwnRegion): Finding[] {
-  if (!r.hand) return []; const out: Finding[] = [], m = handLevel({ id: 'x_probe', base: r.base, boss: !!r.boss, safe: !!r.safe } as unknown as Land, r.hand, 1), q = reachOf(m); if (q.stuck) out.push({ level: 'error', text: 'Der Startplatz steht im Fels. Setze ihn auf begehbaren Boden.' });
+  if (!r.hand) return []; const out: Finding[] = [], m = handLevel({ id: 'x_probe', base: r.base, boss: !!r.boss, safe: !!r.safe } as unknown as Land, r.hand, 1), q = reachOf(m); for (const x of r.hand.rooms) { if ((x.type === 'merchant' || x.type === 'event') && x.event && !eventsOf(r.base, x.type === 'merchant').some((e) => e.id === x.event)) out.push({ level: 'error', text: `Raum „${x.name || 'ohne Namen'}“: Dieses Ereignis gibt es in diesem Vorbild nicht. Wähle ein anderes.` }); const least = x.type === 'puzzle' ? 7 : x.type === 'event' || x.type === 'merchant' ? 5 : 0; if (x.r < least) out.push({ level: 'warn', text: `Raum „${x.name || 'ohne Namen'}“ ist klein für ${x.type === 'puzzle' ? 'ein Rätsel' : x.type === 'merchant' ? 'einen Händler' : 'ein Ereignis'}: ${least} m Halbmesser geben Platz.` }); }
+  if (q.stuck) out.push({ level: 'error', text: 'Der Startplatz steht im Fels. Setze ihn auf begehbaren Boden.' });
   for (const p of q.lost) out.push({ level: 'warn', text: `„${p.name}“ ist vom Start aus nicht zu erreichen (Stelle ${Math.round(p.x)}, ${Math.round(p.z)}).` }); const boss = r.hand.rooms.some((x) => x.type === 'boss'); if (r.boss && !boss) out.push({ level: 'error', text: 'Für den Boss fehlt der Platz: Gib einem Raum der Karte die Art „Bossarena“.' }); if (!r.boss && boss) out.push({ level: 'warn', text: 'Die Bossarena ist leer. Wähle im Gebiet einen Boss oder lege mit „Neuer Boss …“ einen an.' }); if (r.safe && r.boss) out.push({ level: 'error', text: 'Ein Ort zum Ausruhen hat keinen Boss.' });
   return out;
 }

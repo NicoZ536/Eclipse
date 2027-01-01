@@ -8,7 +8,7 @@ export class GameLink {
   readonly bus = new Bus<GameEvents>(); kit: Kit | null = null; private wired = new Map<keyof KitEvents, Set<(e: never) => void>>(); private offs: (() => void)[] = []; private mode_: 'play' | 'edit' = 'edit'; private nr = 0;
   constructor(readonly frame: HTMLIFrameElement, private url: string) {}
   /** play: Maus und Tasten gehen ans Spiel · edit: an die Werkzeuge des Editors */
-  get mode() { return this.mode_; } set mode(m) { /* auch wenn es schon läuft: Nach „Ausprobieren“ sollen die Tasten sofort dem Spiel gehören */ if (m === 'play') this.frame.contentWindow?.focus(); if (m === this.mode_) return; this.mode_ = m; this.dress(); this.bus.emit('mode', m); if (m === 'play') this.frame.contentWindow?.focus(); }
+  get mode() { return this.mode_; } set mode(m) { /* auch wenn es schon läuft: Nach „Ausprobieren“ sollen die Tasten sofort dem Spiel gehören */ if (m === 'play') { this.frame.contentWindow?.focus(); /* Ein Klick hier draußen gibt in Safari den Ton im Spielrahmen nicht frei */ if (navigator.userActivation?.isActive) this.kit?.audio.unlock(); } if (m === this.mode_) return; this.mode_ = m; this.dress(); this.bus.emit('mode', m); if (m === 'play') this.frame.contentWindow?.focus(); }
   private dress() { this.frame.contentDocument?.documentElement.classList.toggle('editing', this.mode_ === 'edit'); }
   /** Lädt den Rahmen neu; `again` stellt danach dieselbe Szene wieder her. */
   async load(again = false): Promise<Kit> {

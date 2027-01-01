@@ -7,7 +7,7 @@ import type { RegionId } from '../contracts/ids';
 import type { RoomType } from '../contracts/sim';
 
 /** Requisite: Art, Lage, Drehung (rad), Größe, Spielart */ export type LandProp = [kind: string, x: number, z: number, rot: number, scale: number, variant: number];
-export interface LandRoom { id: number; type: RoomType; x: number; z: number; r: number; name: string }
+export interface LandRoom { id: number; type: RoomType; x: number; z: number; r: number; name: string; /** Händler- und Ereignisraum: dieses Ereignis; fehlt es, würfelt jeder Lauf */ event?: string }
 /** Durchgang in einen Innenraum: Wer ihn benutzt, steht danach an `tx, tz`; mit `back` führt dort eine Tür zurück */
 export interface LandDoor { x: number; z: number; rot: number; tx: number; tz: number; name: string; look: string; back: boolean }
 export interface HandLand { w: number; h: number; /** Boden + 16 × Füllung je Zelle, zeilenweise, als Läufe gleicher Zellen (`packCells`) */ cells: string; start: { x: number; z: number; facing: number }; rooms: LandRoom[]; props: LandProp[]; doors: LandDoor[] }

@@ -1,7 +1,7 @@
 // Objektwerkstatt mit echter Maus und Tastatur: node e2e/editor-werkstatt-g4.mjs [Ordner für Bilder] [Teil …]
 // Teile: wege, truhe, baum, haus, fels, laterne, tor, schwert, stab, helm, station, modell, neu, figur, einspielen. Jeder startet seine eigene Seite; drei laufen nebeneinander (NEBEN=).
 import { RUHIG, MIT_START } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; import { execFileSync } from 'node:child_process'; import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; const { chromium } = createRequire(import.meta.url)('playwright'); import { glb } from './editor-hand.mjs';
+import { execFileSync } from 'node:child_process'; import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { chromium } from './browser.mjs'; import { glb } from './editor-hand.mjs';
 const [ordner = `${tmpdir()}/eclipse-werkstatt-g4`, ...nur] = process.argv.slice(2); mkdirSync(ordner, { recursive: true }); const W = +(process.env.W ?? 1440), H = +(process.env.H ?? 820), NEBEN = +(process.env.NEBEN ?? 3);
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0, good = 0;
 const nah = (a, c, d = 0.02) => Math.abs(a - c) <= d;

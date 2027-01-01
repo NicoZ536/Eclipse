@@ -1,7 +1,7 @@
 // Bedient Konsole, Aufzeichnung und Prüfungen des Editors mit echter Maus und Tastatur und weist die Wirkung im laufenden Spiel nach.
 // npm run dev, dann: node e2e/editor-konsole-pruefen.mjs [konsole|aufzeichnung|waechter|pruefungen …] · Adresse über URL=, Bilder nach BILDER=<ordner>
 import { RUHIG } from './editor-adresse.mjs';
-import { availableParallelism } from 'node:os'; import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { availableParallelism } from 'node:os'; import { chromium } from './browser.mjs';
 const wanted = process.argv.slice(2), shots = process.env.BILDER, failed = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 

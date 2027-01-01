@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import './grip.css';
+import { onMac } from '../core/mac';
 import type { Kit } from './kit';
 import { STUB, type View, type ViewPointer } from './view';
 
@@ -35,7 +36,6 @@ export const snapped = (v: number, step: number) => (step > 0 ? tidy(Math.round(
 function toLine(x: number, y: number, a: { x: number; y: number }, b: { x: number; y: number }) { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l)) : 0; return Math.hypot(x - a.x - dx * t, y - a.y - dy * t); }
 /** Liegt die Maus in einem Vieleck? */
 function inside(x: number, y: number, c: { x: number; y: number }[]) { let on = false; for (let i = 0, j = c.length - 1; i < c.length; j = i++) { const u = c[i]!, v = c[j]!; if (u.y > y !== v.y > y && x < ((v.x - u.x) * (y - u.y)) / (v.y - u.y) + u.x) on = !on; } return on; }
-const onMac = (w: Window | undefined) => /Mac|iPhone|iPad/.test(w?.navigator?.platform ?? '');
 
 /** Winkel aus dem Mausweg an einem Ring. Von der Seite gesehen zählt der Weg längs des Rings, sonst folgt der Winkel der Maus um die Mitte. Ein Bildpunkt zählt nie viel mehr als ein Bildpunkt auf dem Ring: Auch quer durch die Mitte dreht nichts ruckartig weg, und derselbe Weg zurück führt zum selben Winkel. */
 export class RingPull {

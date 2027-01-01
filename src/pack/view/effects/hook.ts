@@ -4,13 +4,13 @@
  */
 import type * as T from 'three';
 import type { GameSession } from '../../../contracts/app';
-import type { SimEvent } from '../../../contracts/sim';
+import type { Projectile, Shape, SimEvent, Zone } from '../../../contracts/sim';
 import { FORM } from '../../../render/fx/zonesUpright';
 import { ZONE_SOLID } from '../../../render/fx/zonesModels';
 import { Stage } from '../../../render/fx/recipes/util';
 import type { FxKit } from '../../../render/fx/types';
-import { type Layer, type Whole, LIMITS, NORMAL, countOf, isNormal } from '../../shape/effects';
-import { type At, type Call, type Sound, distance, fitOf, toCall, turned } from './calls';
+import { type Layer, type Whole, LIMITS, NORMAL, countOf, flightOf, isNormal } from '../../shape/effects';
+import { type At, type Call, type Ground, type Shot, type Sound, distance, fitOf, toCall, turned } from './calls';
 
 /** Eine Auslösung: was mit ihren Aufrufen geschieht */
 export interface Run { at: At; all: Whole; /** nichts davon zeichnen */ mute?: boolean; /** Mitschnitt; `t` = Zeit seit Beginn */ tape?(call: Call, t: number): void; born: number }
@@ -20,9 +20,24 @@ let now: Run | null = null, users = 0, undo: (() => void) | null = null; const w
 /** Führt etwas im Namen einer Auslösung aus. */
 export function within<R>(run: Run | null, work: () => R): R { const was = now; now = run; try { return work(); } finally { now = was; } }
 
+/** So viele Flächen und so viele Geschosse eigener Effekte zugleich; das Spiel selbst hat Platz für 72 */ const GHOSTS = 16;
+const shapeOf = (g: Ground): Shape => (g.form === 'rect' ? { k: 'rect', l: g.r, w: g.w } : g.form === 'cone' ? { k: 'cone', r: g.r, arc: g.arc } : g.form === 'ring' ? { k: 'ring', r: g.r, inner: g.r * g.hole } : { k: 'circle', r: g.r });
+/** Flächen und Geschosse, die nur das Bild kennt. Sie stehen nie im Zustand der Simulation: Die Zeichner bekommen eine Sicht darauf, in der sie dazugehören. */
+class Ghosts {
+  private zones: { z: Zone; born: number }[] = []; private shots: { p: Projectile; c: Shot; born: number }[] = []; private next = -1e6;
+  ground(c: Ground, now: number) { if (this.zones.length < GHOSTS) this.zones.push({ born: now, z: { id: this.next--, look: c.look, element: 'physical', team: 'heroes', ownerId: 0, x: c.x, z: c.z, rot: c.dir, shape: shapeOf(c), t: 0, arm: 0, life: c.life, followId: 0, tags: [], mem: {} } }); }
+  shot(c: Shot, now: number) { if (this.shots.length < GHOSTS) this.shots.push({ born: now, c, p: { id: this.next--, look: c.look, element: 'physical', team: 'heroes', ownerId: 0, x: c.x, z: c.z, px: c.x, pz: c.z, y: c.y, dir: c.dir, speed: c.speed, radius: c.r, life: flightOf(c.len, c.speed), pierce: 0, homing: 0, targetId: 0, mem: {} } }); }
+  clear() { this.zones.length = this.shots.length = 0; }
+  view(s: GameSession, now: number): GameSession {
+    if (!this.zones.length && !this.shots.length) return s; this.zones = this.zones.filter((g) => now - g.born < g.z.life); this.shots = this.shots.filter((g) => now - g.born < g.p.life);
+    for (const { z, born } of this.zones) z.t = now - born; for (const { p, c, born } of this.shots) { const t = now - born, k = t / p.life, far = Math.min(c.len, t * c.speed); p.x = p.px = c.x + Math.sin(c.dir) * far; p.z = p.pz = c.z + Math.cos(c.dir) * far; p.y = Math.max(0.05, c.y + 4 * c.lift * k * (1 - k)); }
+    const state = Object.create(s.state, { zones: { value: [...s.state.zones, ...this.zones.map((g) => g.z)] }, projectiles: { value: [...s.state.projectiles, ...this.shots.map((g) => g.p)] } }) as GameSession['state']; return Object.create(s, { state: { value: state } }) as GameSession;
+  }
+}
+
 /** Ein Zeichenkasten des Spiels samt eigener Uhr für Schichten, die später beginnen */
 export class Watch {
-  time = 0; private raw: Raw; private queue: { t: number; fn(): void }[] = []; private live: { until: number; n: number }[] = []; private restore: (() => void)[] = []; /** spielt einen Klang; ohne Ton bleibt er aus */ sound: (s: Sound) => void = () => {};
+  time = 0; private ghosts = new Ghosts(); private raw: Raw; private queue: { t: number; fn(): void }[] = []; private live: { until: number; n: number }[] = []; private restore: (() => void)[] = []; /** spielt einen Klang; ohne Ton bleibt er aus */ sound: (s: Sound) => void = () => {};
   constructor(readonly kit: FxKit) {
     const k = kit as unknown as Raw & Record<string, unknown>, ctx = kit.ctx as unknown as Record<string, (...a: never[]) => void> & { lights: { flash(...a: unknown[]): void } }; this.raw = { emit: k.emit, debris: k.debris, rise: k.rise, decal: k.decal, pillar: k.pillar, beam: k.beam, lance: k.lance, slash: k.slash };
     const swap = (o: Record<string, unknown>, key: string, fn: unknown) => { const was = o[key], own = Object.hasOwn(o, key); o[key] = fn; this.restore.push(() => { if (o[key] === fn) { if (own) o[key] = was; else delete o[key]; } }); };
@@ -31,6 +46,7 @@ export class Watch {
     swap(k, 'pillar', ((x, z, h, r, color, life, hdr) => { if (pass({ kind: 'pillar', c: { x, z, h, r, color, life, hdr } })) raw.pillar(x, z, h, r, color, life, hdr); }) as Raw['pillar']); swap(k, 'beam', ((x1, y1, z1, x2, y2, z2, color, width, life, jag) => { if (pass({ kind: 'beam', c: { x1, y1, z1, x2, y2, z2, color, width, life, jag } })) raw.beam(x1, y1, z1, x2, y2, z2, color, width, life, jag); }) as Raw['beam']);
     swap(k, 'lance', ((x, y, z, dir, len, width, color, life, hdr) => { if (pass({ kind: 'lance', c: { x, y, z, dir, len, width, color, life, hdr } })) raw.lance(x, y, z, dir, len, width, color, life, hdr); }) as Raw['lance']); swap(k, 'slash', ((x, y, z, dir, r, arc, color, life, o) => { if (pass({ kind: 'slash', c: { x, y, z, dir, r, arc, color, life, ...o } })) raw.slash(x, y, z, dir, r, arc, color, life, o); }) as Raw['slash']);
     const { forms } = kit, add = forms.add.bind(forms), solid = forms.solid.bind(forms); this.form = add; this.solid = solid; swap(forms as unknown as Record<string, unknown>, 'add', (f: Parameters<typeof add>[0]) => { if (pass({ kind: 'form', c: f })) add(f); }); swap(forms as unknown as Record<string, unknown>, 'solid', (f: Parameters<typeof solid>[0]) => { if (pass({ kind: 'solid', c: f })) solid(f); });
+    swap(k, 'seen', (s: GameSession) => this.ghosts.view(s, this.time));
     // Licht, Beben und Bildeffekte: Das Licht teilt sich das Effektsystem mit der Umgebung, deshalb bekommt es hier nur eine eigene Hülle
     const c = kit.ctx, lights = c.lights, shine = lights.flash.bind(lights), shake = c.shake, kick = c.kick, flash = c.flash, shock = c.shock; this.scene = { shine, shake, kick, flash, shock };
     swap(ctx as unknown as Record<string, unknown>, 'lights', Object.create(lights, { flash: { value: (x: number, y: number, z: number, color: string | T.Color, power: number, range = 9, life = 0.3) => { if (typeof color !== 'string' || pass({ kind: 'light', c: { x, y, z, color, power, range, life } })) shine(x, y, z, color, power, range, life); } } }));
@@ -44,7 +60,7 @@ export class Watch {
     switch (kind) {
       case 'burst': return raw.emit(c); case 'debris': return raw.debris(c); case 'rise': return raw.rise(c); case 'decal': return raw.decal(c); case 'pillar': return raw.pillar(c.x, c.z, c.h, c.r, c.color, c.life, c.hdr); case 'beam': return raw.beam(c.x1, c.y1, c.z1, c.x2, c.y2, c.z2, c.color, c.width, c.life, c.jag);
       case 'lance': return raw.lance(c.x, c.y, c.z, c.dir, c.len, c.width, c.color, c.life, c.hdr); case 'slash': return raw.slash(c.x, c.y, c.z, c.dir, c.r, c.arc, c.color, c.life, c); case 'form': if (c.kind in FORM) this.form(c); return; case 'solid': if (c.kind in ZONE_SOLID) this.solid(c); return;
-      case 'light': scene.shine(c.x, c.y, c.z, c.color, c.power, c.range, c.life); return; case 'shake': return scene.shake(c.x, c.z, c.power); case 'kick': return scene.kick(c.dir, c.amount); case 'flash': return scene.flash(c.color, c.power, c.life); case 'shock': return scene.shock(c.x, c.z, c.power); case 'sound': if (c.name) this.sound(c); return;
+      case 'light': scene.shine(c.x, c.y, c.z, c.color, c.power, c.range, c.life); return; case 'shake': return scene.shake(c.x, c.z, c.power); case 'kick': return scene.kick(c.dir, c.amount); case 'flash': return scene.flash(c.color, c.power, c.life); case 'shock': return scene.shock(c.x, c.z, c.power); case 'sound': if (c.name) this.sound(c); return; case 'zone': return this.ghosts.ground(c, this.time); case 'shot': return this.ghosts.shot(c, this.time);
     }
   }
   /** Teilchen eigener Effekte, die gerade leben */ get alive(): number { return this.live.reduce((s, l) => s + (l.until > this.time ? l.n : 0), 0); }
@@ -55,7 +71,7 @@ export class Watch {
   }
   private later(t: number, fn: () => void) { if (t <= 0.004) fn(); else if (this.queue.length < 400) this.queue.push({ t: this.time + t, fn }); }
   update(dt: number) { this.time += dt; const { queue: q } = this; for (let i = 0; i < q.length; ) { const e = q[i]!; if (e.t > this.time) { i++; continue; } q[i] = q[q.length - 1]!; q.pop(); e.fn(); } if (this.live.length > 40) this.live = this.live.filter((l) => l.until > this.time); }
-  stop() { this.queue.length = 0; this.live.length = 0; }
+  stop() { this.ghosts.clear(); this.queue.length = 0; this.live.length = 0; }
   free() { this.stop(); for (const f of this.restore.reverse()) f(); this.restore.length = 0; }
 }
 const most2 = (r: number | [number, number] | undefined) => (r === undefined ? 0 : typeof r === 'number' ? r : Math.max(r[0], r[1]));

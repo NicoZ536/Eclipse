@@ -1,6 +1,6 @@
 import type { Applied, Applier, ViewHost } from '../section';
 import { frame } from '../scripting/rules';
-import { BASE, type TextsData, shape, translator } from '../shape/texts';
+import { BASE, type TextsData, released, shape, translator } from '../shape/texts';
 
 const ATTRS = ['placeholder', 'aria-label', 'title'] as const, KEY = 'eclipse.sprache';
 interface Changed { was: string; put: string }
@@ -21,6 +21,6 @@ export default {
     const saw = (l: MutationRecord[]) => { for (const r of l) if (r.type === 'characterData') node(r.target as Text); else if (r.type === 'attributes') element(r.target as Element); else for (const n of r.addedNodes) walk(n); chooser(); if (nodes.size > 1500) forget(); spy!.takeRecords(); };
     const go = () => { undo(); const lang = chosen(); say = translator(data, lang); doc.documentElement.lang = lang; walk(host.ui); for (const p of host.ui.querySelectorAll('[data-pack-lang]')) (p.querySelector('select') as HTMLSelectElement).value = lang; spy?.takeRecords(); };
     const apply = () => { const on = frame.data.kind !== 'own' && (data.langs.length > 0 || Object.keys(data.rows).length > 0), key = on ? JSON.stringify(data) : ''; if (key === before) return; before = key; if (!on) { spy?.disconnect(); spy = null; undo(); say = () => null; doc.documentElement.lang = BASE; for (const p of host.ui.querySelectorAll('[data-pack-lang]')) p.remove(); return; } spy ??= new MutationObserver(saw); go(); chooser(); spy.disconnect(); spy.observe(roots[0]!, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: [...ATTRS] }); };
-    frame.heard.add(apply); return { set(d) { data = d; apply(); } };
+    frame.heard.add(apply); return { set(d) { data = released(d); apply(); } };
   },
 } satisfies Applier<TextsData>;

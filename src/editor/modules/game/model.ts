@@ -5,7 +5,7 @@ import { BUILT_IN, type Card, GAME_LIMITS, type GameData, type Level, type Thing
 import { compileCard } from '../../../pack/shape/game/cards';
 import { ALONE, type Block, type Menu, type MenusData, block, blocksOf, counter, personCounter, personId, playerButtons, shape as menusShape, winnerLine } from '../../../pack/shape/menus';
 import { type Script, type ScriptsData, checkScript } from '../../../pack/shape/scripts';
-import { type TextsData, shape as textsShape } from '../../../pack/shape/texts';
+import { type TextsData, released, shape as textsShape } from '../../../pack/shape/texts';
 import { Bus } from '../../core/bus';
 import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
@@ -88,10 +88,10 @@ export class Desk {
 
   // ---- Paket
   /** Alles, was das Spiel zum Laufen braucht, samt eingeführten Dateien. `missing` nennt, was fehlt. */
-  async pack(): Promise<{ pack: OwnPack; missing: string[] }> {
+  async pack(/** für die Ausgabe: nur freigegebene Sprachen */ out = false): Promise<{ pack: OwnPack; missing: string[] }> {
     const s = this.sections(), { game, menus, controls, texts } = this, assets = s.assets as AssetsData | undefined, files: OwnPack['files'] = {}, missing: string[] = [], used = { game: s.game, menus: s.menus, scripts: s.scripts }, need = neededFiles({ ...used, ...(assets ? { assets: { files: assets.files, swaps: {} } } : {}) }); for (const m of need.missing) missing.push(m.id);
     for (const f of need.files) { const had = this.bytes.get(f.id); if (had) { files[f.id] = had; continue; } try { const b = await assetStore(this.ctx).bytes(f.id); let t = ''; for (let i = 0; i < b.length; i += 0x8000) t += String.fromCharCode(...b.subarray(i, i + 0x8000)); const o = { name: f.entry.name, mime: f.entry.mime, data: btoa(t) }; this.bytes.set(f.id, o); files[f.id] = o; } catch { missing.push(f.entry.name); } }
-    return { missing, pack: { game: structuredClone(game.data) as GameData, menus: structuredClone(menus.data) as MenusData, controls: structuredClone(controls.data) as ControlsData, texts: structuredClone(texts.data) as TextsData, scripts: (s.scripts as ScriptsData | undefined) ?? { scripts: [] }, files } };
+    return { missing, pack: { game: structuredClone(game.data) as GameData, menus: structuredClone(menus.data) as MenusData, controls: structuredClone(controls.data) as ControlsData, texts: structuredClone(out ? released(texts.data) : { ...texts.data, langs: texts.data.langs.map(({ id, name }) => ({ id, name })) }) as TextsData, scripts: (s.scripts as ScriptsData | undefined) ?? { scripts: [] }, files } };
   }
   private bytes = new Map<string, OwnPack['files'][string]>();
 }

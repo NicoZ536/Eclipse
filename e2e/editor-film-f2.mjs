@@ -2,7 +2,7 @@
 // Geprüft wird im echten Rahmen (F1) mit allen Karten.
 import { RUHIG } from './editor-adresse.mjs';
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const TEILE = ['karte', 'figur', 'dazu', 'teil', 'sicht', 'merken', 'schmal', 'zugleich'], teile = process.argv.length > 2 ? process.argv.slice(2) : TEILE, ordner = process.env.BILDER ?? '', W = +(process.env.W ?? 1440), H = +(process.env.H ?? 820); if (ordner) mkdirSync(ordner, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: W, height: H } }), pannen = []; let gut = 0; p.setDefaultTimeout(15000);
 p.on('pageerror', (e) => pannen.push('PAGE ' + (e.stack ?? e.message).slice(0, 500))); p.on('console', (m) => { if (m.type() === 'error' && !/502|404|Failed to load/.test(m.text())) pannen.push('KONSOLE ' + m.text().slice(0, 300)); });
