@@ -6,7 +6,7 @@ import { PropsAhead, type PropsJob, type PropsWorker } from '../src/app/props';
 import { buildPropsOf } from '../src/render/environment/propsOf';
 import { THEMES } from '../src/render/environment/theme';
 import { geoTables } from '../src/render/geo/tables';
-import { gridOf } from '../src/render/environment/occluders';
+import { gridOf } from '../src/render/environment/grid';
 import { planOf } from '../src/render/environment/cover';
 import { createBorders } from '../src/render/environment/borders';
 import { buildField } from '../src/render/environment/field';

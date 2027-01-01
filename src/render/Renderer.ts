@@ -152,7 +152,7 @@ export class Renderer implements RenderApi {
     } finally { clear(); crew.return(); for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
-  private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
+  private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { yield* this.ordering(this.scene, cam); /* einzeln: In WebKit hält jeder Auftrag an, alle zusammen bis 0,8 s, auch mitten im Anfangsfilm */ this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
   private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;

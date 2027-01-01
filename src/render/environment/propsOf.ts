@@ -12,18 +12,20 @@ import { buildField } from './field';
 import { createGates } from './gates';
 import { createInteractables } from './interactables';
 import { planOf } from './cover';
-import { gridOf, Occluders } from './occluders';
+import { gridOf } from './grid';
 import { themeOf } from './theme';
 import type { EnvCtx, Placed } from './types';
 
 /** Was die Auswahl der Modelle bestimmt; `detail` entscheidet über Bewuchs und Geröll am Rand */
 export type PropsQuality = Pick<QualitySettings, 'tier' | 'shadows' | 'detail'>;
 type Thing = Pick<Placed, 'kind' | 'variant'>;
+/** Statt der Verdeckung (./occluders): Hier fragt keine Kamera, aber die Raumgitter beweglicher Dinge entstehen mit */
+const aside = { add() {}, track: (m: THREE.Mesh) => { gridOf(m.geometry); }, untrack() {} };
 /** Baustelle: `add` baut ein Ding samt seinen Fassungen, `late` Tore und Benutzbares */
 function siteOf(map: LevelMap, q: PropsQuality, built: () => void) {
   const theme = themeOf(map), high = q.tier === 'high', done = new Set<THREE.BufferGeometry>();
   const add = (p: Thing) => { const d = findDef(p.kind); if (!d) return; const g = propGeometry(p.kind, p.variant, theme); if (done.has(g)) return; done.add(g); const l = propStages(g, q.tier); if (d.tall) gridOf(l); planOf(g); /* auch Weiches: Der Kartenrand misst daran, ob er Platz hat */ if (q.shadows) propShadow(g, high ? 1 : 2); built(); };
-  const ctx = { root: new THREE.Group(), map, field: buildField(map), theme, q, u: createWorldUniforms(), occluders: new Occluders(), place: add, probe: add, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
+  const ctx = { root: new THREE.Group(), map, field: buildField(map), theme, q, u: createWorldUniforms(), occluders: aside, place: add, probe: add, light() {}, material: () => new THREE.MeshLambertMaterial() } as unknown as EnvCtx;
   // Nur Zugabe: Diese Bauteile rechnen sonst beim Betreten
   const late = () => { try { createGates(ctx); createInteractables({ ...ctx, map: { ...map, interactables: map.interactables.map((i) => (i.kind === 'npc' ? { ...i, kind: 'building' } : i)) } }, true); } /* Bewohner sind Figuren, die baut die Bühne */ catch { /* dann eben dort */ } };
   const lens = () => { if (map.tower) { propGeometry('i_tower_lens', 0, theme); built(); } };

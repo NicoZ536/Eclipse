@@ -7,7 +7,7 @@ import { findDef, propGeometry, propShadow, propStages } from '../props';
 import { worldView } from '../core/size';
 import { addGrades, stageInfo, stageOnDraw, stagePlan } from '../geo/stages';
 import { Sieve } from './sieve';
-import { gridOf } from './occluders';
+import { gridOf } from './grid';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
 const TILE = 8;

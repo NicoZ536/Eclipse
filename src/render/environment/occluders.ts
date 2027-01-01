@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { stageInfo } from '../geo/stages';
-import { tablesOf, type Grid } from '../geo/tables';
+import { gridOf } from './grid';
 import type { WorldUniforms } from '../core/world';
 import { Fronts } from './frontFirst';
 import { Reach } from './sightReach';
@@ -13,21 +12,9 @@ interface Item extends Shape { inv: THREE.Matrix4; box: THREE.Box3; /** Mitte un
 /** bewegtes Netz: Wuchs und Wechsel auf das Material mit Fenster */
 interface Live extends Shape { mesh: THREE.Mesh; grown: { z: number }; window?: (open: boolean) => void; /** hat gerade das Fenstermaterial */ open: boolean }
 
-const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), /** x, y und z von bis */ SPAN = new Float64Array(6);
+const O = new THREE.Vector3(), D = new THREE.Vector3(), HIT = new THREE.Vector3(), RAY = new THREE.Ray(), ROOM = new THREE.Box3(), INV = new THREE.Matrix4(), BOX = new THREE.Box3(), /** x, y und z von bis */ SPAN = new Float64Array(6);
 const STEP = 0.2, /** ab hier zählt etwas als vor der Figur */ NEAR = 0.45, /** höchster Punkt, der noch geprüft wird */ TOP = 15, REACH = 18;
 
-export function gridOf(g: THREE.BufferGeometry): Grid {
-  const own = tablesOf(g); if (own.grid) return own.grid; if (!g.boundingBox) g.computeBoundingBox();
-  const b = g.boundingBox!, sx = b.max.x - b.min.x, sy = b.max.y - b.min.y, sz = b.max.z - b.min.z, cell = Math.max(0.22, Math.max(sx, sy, sz) / 48), n = (s: number) => Math.max(1, Math.ceil(s / cell + 1e-6));
-  const q: Grid = { x: b.min.x, y: b.min.y, z: b.min.z, nx: n(sx), ny: n(sy), nz: n(sz), cell, full: new Uint8Array(n(sx) * n(sy) * n(sz)) }; own.grid = q;
-  const p = g.attributes.position!, ix = g.index, count = stageInfo(g)?.count[0] /* bei Detailstufen die feinste Liste */ ?? (ix ? ix.count : p.count), at = (v: number, lo: number, m: number) => Math.min(m - 1, Math.max(0, Math.floor((v - lo) / cell)));
-  for (let i = 0; i + 2 < count; i += 3) {
-    A.fromBufferAttribute(p, ix ? ix.getX(i) : i); B.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1); C.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
-    const m = Math.max(1, Math.ceil(Math.sqrt(Math.max(A.distanceToSquared(B), B.distanceToSquared(C), C.distanceToSquared(A))) / (cell * 0.7)));
-    for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const a = u / m, c = v / m, w = 1 - a - c; q.full[at(A.x * w + B.x * a + C.x * c, q.x, q.nx) + q.nx * (at(A.y * w + B.y * a + C.y * c, q.y, q.ny) + q.ny * at(A.z * w + B.z * a + C.z * c, q.z, q.nz))] = 1; }
-  }
-  return q;
-}
 /** Strahl ab `from` (Weltmaß) durch das Gitter eines Modells */
 function through(geo: THREE.BufferGeometry, inv: THREE.Matrix4, o: THREE.Vector3, d: THREE.Vector3, from: number, to: number): boolean {
   const g = gridOf(geo), e = inv.elements; O.copy(o).applyMatrix4(inv); D.copy(d).transformDirection(inv); const kx = e[0]! * d.x + e[4]! * d.y + e[8]! * d.z, ky = e[1]! * d.x + e[5]! * d.y + e[9]! * d.z, kz = e[2]! * d.x + e[6]! * d.y + e[10]! * d.z, k = Math.sqrt(kx * kx + ky * ky + kz * kz); D.multiplyScalar(k);
