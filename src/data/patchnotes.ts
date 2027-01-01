@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 96, date: '2027-01-01', lines: [
+    'Fällt der letzte Held im selben Moment wie der Boss, zählt das jetzt als Sieg.',
+    'Nach dem Sieg kann euch auf dem Heimweg nichts mehr verletzen.',
+    'Ist euer Gepäck übervoll, sagt euch das Spiel jetzt zuverlässig Bescheid.',
+    'In kleinen Fenstern am PC überlappen Pause und Gepäck nicht mehr.',
+  ] },
   { nr: 95, date: '2027-01-01', lines: [
     'Durch den Gang hinter einem Boss seid ihr schneller im nächsten Gebiet.',
     'Der Anfangsfilm läuft flüssiger.',
@@ -50,13 +56,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
     'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
     'Beute am Boden wird neben dem Spiel vorbereitet und bremst die ersten Sekunden nicht mehr.',
-  ] },
-  { nr: 88, date: '2026-12-31', lines: [
-    'Safari: Karten entstehen jetzt neben dem Spiel, Laden und Loslaufen ruckeln weniger.',
-    'Das Spiel braucht noch einmal spürbar weniger Arbeitsspeicher, vor allem in der Zuflucht.',
-    'Safari: Beim Rollen in Menüs schauen keine Zeilenreste mehr über den Rand.',
-    'Der Einladungslink lässt sich auch in Safari am Mac kopieren.',
-    'Der Hohle Hirsch hat keine schwarzen Flecken mehr auf den Schultern.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

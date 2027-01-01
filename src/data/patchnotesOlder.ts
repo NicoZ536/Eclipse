@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 88, date: '2026-12-31', lines: [
+    'Safari: Karten entstehen jetzt neben dem Spiel, Laden und Loslaufen ruckeln weniger.',
+    'Das Spiel braucht noch einmal spürbar weniger Arbeitsspeicher, vor allem in der Zuflucht.',
+    'Safari: Beim Rollen in Menüs schauen keine Zeilenreste mehr über den Rand.',
+    'Der Einladungslink lässt sich auch in Safari am Mac kopieren.',
+    'Der Hohle Hirsch hat keine schwarzen Flecken mehr auf den Schultern.',
+  ] },
   { nr: 87, date: '2026-12-31', lines: [
     'Langes Spielen: Das Spiel braucht deutlich weniger Speicher, auch nach vielen Gebietswechseln.',
     'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
