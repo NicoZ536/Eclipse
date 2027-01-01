@@ -22,8 +22,14 @@ Zweig `claude/fehler-q7`, Grundlage Stand nach Q6. Auf echten Geräten ist nicht
 | 12 | „Kommst du mit?“ am Telefon | **Das Ziel war abgeschnitten**: „Ein Portal am Marktplatz“, Die… | Höchstens drei Zeilen, der Knopf nahm den Platz | Mehr Breite, schmalerer Knopf, so viele Zeilen wie nötig (`social.css`, `flat.css`) | Ansicht `soc_frage` mit dem längsten Auftrag, Bild vorher und nachher |
 | 13 | Abrechnung zu dritt und zu viert, 852 × 283 | Wer auf Platz drei oder vier stand, sah unter „Eure Taten“ nur die anderen, seine eigene Zeile erst nach dem Blättern | Reihenfolge nach Platz, sichtbar sind zwei Zeilen | Die eigene Zeile steht oben (`screens/result.ts`) | `tests/ui.social.test.ts`, Bild vorher |
 | 14 | Ende der Unterstadt, 8 bis 15 s | In der dunklen Türöffnung hingen Steine mit einer Ranke frei in der Luft | Der Fuß des Torbogens von der Straße darüber ragte hinein | Der Bogen steht hinter der Tür (`sets/cellar.ts`) | `tests/film.scenes.test.ts`, scheiterte vorher; Bild vorher und nachher |
+| 15 | Freier Aufstieg, „Der Weg teilt sich“ am Rastplatz | **Ein Schließkreuz lag auf der ersten Strecke und wählte sie stillschweigend** | Die Wahl ist Pflicht, das Fenster wusste das nicht | Kein Kreuz; wer es mit Escape versucht, liest „Wähle eine Strecke.“ (`panels/dialog.ts`) | `tests/world.climb.test.ts`, Bild vorher |
 
-Änderungen an der Simulation (`src/sim`) und an Verträgen: keine.
+## Änderungen an Simulation und Verträgen
+
+| Datei | Was | Wirkung |
+|---|---|---|
+| `src/contracts/sim.ts` | `DialogSpec.must`, neu und freiwillig | nur ergänzt |
+| `src/sim/world/climb/index.ts` | Das Fenster zur Streckenwahl trägt diesen Satz | reiner Text, keine Rechnung, kein Zufall |
 
 ## Im Bild geprüft
 

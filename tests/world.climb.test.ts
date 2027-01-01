@@ -2,7 +2,8 @@
 import { bars } from '../src/sim/world/shared';
 import { describe, expect, it } from 'vitest';
 import type { ClassId } from '../src/contracts/ids';
-import type { Actor, LevelMap } from '../src/contracts/sim';
+import type { Actor, DialogSpec, LevelMap } from '../src/contracts/sim';
+import { mustPick } from '../src/ui/panels/dialog';
 import { BURDENS, dayBurdens, daySeed, isDay, kindAt, RING, smithAt } from '../src/data/chain';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
@@ -91,6 +92,10 @@ describe('Aufstieg', () => {
   it('Wer wählt, kann gehen: Dann wird der Nächste gefragt', () => {
     const { w, hs, m } = at(6, 2, { height: 5 }); run(w, 0.2); expect(m.asked).toBe(hs[0]!.id); hs[0]!.mem.absent = true; run(w, 0.2); expect(m.asked).toBe(hs[1]!.id); const l = m.offers; w.command(hs[1]!.id, { cmd: 'dialog', dialogId: 'burden_1', option: 'way_2' }); run(w, 0.1);
     expect(w.state.run.climb!.route).toBe(l[2].route.id); expect(w.state.run.climb!.burdens).toEqual([l[2].burden]); run(w, 1); expect(m.phase).toBe('walk');
+  });
+  it('die Strecke muss gewählt werden: Schließen wählte sonst stillschweigend die erste', () => {
+    const { w } = at(6, 2, { height: 5 }); let spec: DialogSpec | undefined; for (let i = 0; i < 12 && !spec; i++) { w.step(); for (const e of w.drain()) if (e.type === 'dialog' && e.dialog.id.startsWith('burden')) spec = e.dialog; }
+    expect(mustPick(spec!)).toBe('Wähle eine Strecke.'); expect(mustPick({ kind: 'choice', options: [] })).toBe('');
   });
   it('eine Last macht den Lohn größer und jede gibt es nur einmal', () => {
     const { w, hs } = at(6, 2, { height: 5 }), base = w.mem.rewardBase as number, [h] = hs as [Actor]; run(w, 0.1); expect(w.mem.climb.asking).toBe(true); w.command(h.id, { cmd: 'dialog', dialogId: 'burden_1', option: 'way_0' });
