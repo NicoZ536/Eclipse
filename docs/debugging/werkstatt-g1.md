@@ -30,7 +30,7 @@
 - **Länge und Treffer gibt das Spiel vor.** Bei Angriffen verteilt „Bis zur nächsten“ die Zeit um; nur Clips in Sekunden werden länger.
 - **Haar, Stoff, Lidschlag** rechnet weiter das Spiel, solange niemand sie anfasst. Ein Regler im Gesicht setzt Schlüssel; die übrigen Haltungen behalten ihre berechnete Miene.
 - **Schwebende und lange Bosszustände zählen in Sekunden.** Wer keine Schritte macht, hat keinen Schritttakt; und wo die Clipuhr vor dem Ende abläuft, regt sich der Leib noch weiter.
-- **Der Stand kehrt nie genau wieder.** Gesucht wird die Länge zwischen 2,6 und 7 s, nach der er sich am nächsten kommt; der Rest verteilt sich auf das letzte Viertel.
+- **Der Stand kehrt nie genau wieder.** Gesucht wird die Länge zwischen 2,6 und 7 s, nach der er sich am nächsten kommt, bei langsamen Bossen bis 14 s; der Rest verteilt sich je zur Hälfte auf das erste und das letzte Viertel.
 - **Kater:** Alles bisherige bleibt. Mischen und Verdoppeln weisen Bewegungen ab, bei denen ihnen etwas zustößt.
 
 ## Abweichung gegen die Rechnung
@@ -45,7 +45,7 @@ Gemessen an Rumpf, Kopf, Händen, Füßen und Waffen im Raum, an allen Bewegunge
 | Bosse (6) | 335 | 8, von 4 bis 12 (7) | 8,5 | 12 mm | 22 mm | 134 mm |
 | Bewohner, Kater (4) | 136 | 7, von 4 bis 8 (3) | 7,1 | 6 mm | 13 mm | 9 mm |
 
-Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch: Sein Kopf wiegt länger als sieben Sekunden, im letzten Viertel der Schleife kehrt er sichtbar weich zum Anfang zurück, statt zu springen.
+Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch, dessen Kopf nie genau zum Anfang zurückkehrt. Die Spalte „Stand“ ist der Messstand von G1; seit E2 ist es die Hälfte oder weniger (Hirsch 67 mm, Gefallener Wächter 30 statt 89, Aschetyrann 28 statt 96, Wächter 5 statt 9).
 
 ## Nebenbei behoben
 
@@ -63,7 +63,7 @@ Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch: 
 ## Grenzen
 
 - Geisterbilder zeigen Haar und Stoff starr, Farben dienen nur der Unterscheidung.
-- Ein Clip ohne Angabe der Fassung gilt für alle Fassungen einer Bewegung.
+- Ein Clip für alle Fassungen einer Bewegung sagt das oben im Seitenfeld; „Nur Fassung 2 ändern“ trennt die gezeigte ab. Der Clip einer bestimmten Fassung geht dem gemeinsamen vor.
 - Mischen legt die Haltungen neu an; Namen bleiben, wo sie auf dieselbe Stelle fallen.
 - Lange Bosszustände haben bis zu zwölf Haltungen (eine Fähigkeit von 14 s sechzehn) und mehr Zwischenschlüssel, weil jedes Bein für sich stampft.
 - Clips für lange Bosszustände zählen in Sekunden und dehnen sich nicht, wenn das Spiel den Zustand kürzer oder länger hält.
@@ -75,4 +75,4 @@ Kein Knochen dreht sich mehr als 1,2° daneben. Die 134 mm gehören dem Hirsch: 
 - **Bildvergleich:** `FIGUREN=guardian ALLE=1 BILDER=<Ordner> node e2e/editor-werkstatt-g1.mjs vergleich`, sieben Stellen je Bewegung, berechnet gegen Schlüsselposen. Alle Bewegungen der vier Helden, zwölf Gegner (davon drei weitere Vierbeiner), sechs Bosse samt Hirsch, eine Bewohnerin und beide Kater: Helden höchstens 20 mm, Gegner 27 mm, Bosse 34 bis 69 mm bei zwei- bis dreifacher Größe. Siebzehn Paare vergrößert angesehen, kein Unterschied zu erkennen; die Differenzbilder zeigen nur Ränder, Haar und Stoff.
 - Zwei Einschränkungen des Vergleichs: Springt eine Waffe von Bild zu Bild weit, zählt der Abstand zur Rechnung bis ein halbes Bild davor und danach. Bei Schleifen in Sekunden bleibt das letzte Viertel außen vor; seine Abweichung steht oben unter „Stand“.
 - **Oberfläche:** Eine Bewegung ist in Software-Darstellung nach 0,7 bis 3,3 s zerlegt, die längste Pause dabei war 124 ms.
-- **Bestehende Läufe:** `editor-animation.mjs` und `editor-abnahme-gestalten.mjs` waren auf diesem Zweig in allen Teilen grün. Nach dem Einmischen des gemeinsamen Stands (F1–F3, G2–G4, H1) sind drei Filmschritte nicht mehr verlässlich. Teil „film“ scheiterte beim Feld „Text“ des Untertitels, Teil „runde“ beim Verschieben der Kamera; beides trat im direkten Wechsel genauso am gemeinsamen Stand (`1fe36a10`) auf, mal ja, mal nein. Teil „probe“ scheitert immer: Er kommt jetzt über den Bézier-Knopf der Animation hinaus und findet dann den Suchdialog eines Klangs im Film nicht. Die Ursachen sind nicht untersucht. „spiel“ scheiterte zuvor gelegentlich, weil die Zufallskarte ein Ereignis ohne Modell als nächstes Objekt anbot; solche Ereignisse stehen nicht mehr in der Liste.
+- **Bestehende Läufe:** `editor-animation.mjs` und `editor-abnahme-gestalten.mjs` waren auf diesem Zweig in allen Teilen grün. Nach dem Einmischen von F1–F3, G2–G4 und H1 scheiterten zeitweise drei Filmschritte; am 1.1. bestehen `film` (12), `runde` (16) und `probe` (17 Prüfungen). `probe` fand dabei einen Fehler im Seitenfeld des Films, behoben (`e2-grenzen.md`). „spiel“ scheiterte zuvor gelegentlich, weil die Zufallskarte ein Ereignis ohne Modell als nächstes Objekt anbot; solche Ereignisse stehen nicht mehr in der Liste.

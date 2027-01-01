@@ -68,7 +68,7 @@ Ohne `linkSources` durchsucht das Fenster einen Abschnitt selbst nach bekannten 
 - Texte von Talenten und Segen nennen weiter die ursprüngliche Zahl, auch wenn ihre Effektstärke geändert ist. Das Fenster sagt es dazu.
 - Was Fähigkeiten und Bosse unmittelbar im Programm tun (beschwören, Phasen, eigene Klänge), steht nicht in den Daten. „Unbenutzt“ heißt deshalb nur: in den Daten nirgends genannt.
 - In der Gruppe läuft ein Film aus einem Skript gemeinsam, und die Welt auf dem Spielserver ruht, bis alle fertig sind: höchstens 10 s auf Nachzügler, insgesamt höchstens 4 Minuten, danach 1,5 s Schutz. Abklingzeiten der Gegner und Bosse laufen dabei weiter. Meldet kein Gerät den Film (Prüfstand, letzter Verbliebener einer Gruppe), ruht die Welt nur 3 s.
-- Zieht eine Gruppe mitten im Lauf auf den Server um, laufen Blaupausen dort weiter; nur Verweise auf Gegner gehen verloren (siehe `engine-h1.md`).
+- Zieht eine Gruppe mitten im Lauf auf den Server um, laufen Blaupausen dort weiter, auch mit ihren Verweisen auf Gegner und Dinge (siehe `engine-h1.md`).
 - Kampfrechnungen spielt ein Bot. Vergleiche sind verlässlich, einzelne Zahlen sind kein Ersatz für einen Menschen. Skripte, Szene und Gelände bleiben dabei außen vor.
 - Ältere Fassungen eines Projekts gibt es nur mit Spielserver; ohne ihn helfen Stände.
 

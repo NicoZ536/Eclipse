@@ -55,6 +55,7 @@ In jedem Reiter gilt dasselbe: links wählen, rechts ändern. **Ausprobieren** s
 - Händler-, Ereignis- und Rätselräume wirken nur in gewürfelten Karten; auf gezeichneten baust du sie mit Bewohner, Laden oder Blaupause.
 - Geschenke und „Gegenstand geben“ wirken in der Zuflucht nicht, weil dort kein Lauf besteht: Nimm einen Laden mit Preis 0. Tränke, Heilung und Segen gibt es nur unterwegs zu kaufen.
 - Eigene freie Aufträge stehen am Portal nur auf der Stufe Wanderer. Das Mindestlevel eines Auftrags ist eine Empfehlung.
+- Zieht eine Gruppe mitten im Lauf auf den Spielserver um, kommen Fortschritt eigener Aufträge, Ladenbestand, Auslöser, Schlösser und Tore mit.
 - „Belohnung in Worten“ einer Etappe ist nur Text; den Lohn gibt der Auftrag.
 - Die Spieldauer ist eine Schätzung aus der Zahl der Expeditionen, ohne Niederlagen und Umwege.
 - Höchstens 24 Gebiete, 200 × 200 m je Karte, 120 Aufträge mit 40 Schritten, 200 Gespräche mit 80 Sätzen, 60 Bewohner, 40 Läden, 8 Etappen je Kapitel.

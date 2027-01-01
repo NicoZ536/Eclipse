@@ -19,6 +19,8 @@ import { type OwnQuest, type QuestStep, after } from '../../shape/quests';
 import { wonFlag } from '../../shape/kit/story';
 import { all, bring, desk, run } from './act';
 import { ears } from './people';
+import type { Carry } from '../../../sim/world/carry';
+import { addKnower, arrivalOf, rosterOf } from '../scene/folk';
 import { type At, placeAt, wayRooms } from './place';
 import { stock } from './stock';
 
@@ -26,7 +28,7 @@ import { stock } from './stock';
  * Eigene Aufträge: eine Kette von Schritten. Immer ist genau einer dran; er stellt auf, was er braucht, und räumt es am Ende wieder ab.
  * Stand in `w.mem.packQuest`, reine Daten. Anzeige, Wegweiser, Abschluss und Heimkehr übernimmt der gewohnte Rahmen (sim/world/quests).
  */
-interface Memory { /** laufender Schritt; '' = noch keiner */ at: string; done: string[]; /** Zeit in diesem Schritt */ t: number; /** aufgestellt? */ set: boolean; goal: At | null; /** Dinge und Gegner dieses Schritts */ things: number[]; foes: number[]; count: number; ward: Ward | null; wave: number; asked: boolean; /** Fortschritt beim Halten */ held: number }
+interface Memory { /** laufender Schritt; '' = noch keiner */ at: string; done: string[]; /** Zeit in diesem Schritt */ t: number; /** aufgestellt? */ set: boolean; goal: At | null; /** Dinge und Gegner dieses Schritts */ things: number[]; foes: number[]; count: number; ward: Ward | null; wave: number; asked: boolean; /** Fortschritt beim Halten */ held: number; /** beim Sammeln schon vor dem Umzug Aufgehobenes */ got?: number[] }
 const EVENT = 'x_quest', NEAR = 18, /** So oft greift beim Beschützen ein Trupp an, s */ WAVE = 12;
 const fresh = (at = ''): Omit<Memory, 'done'> => ({ at, t: 0, set: false, goal: null, things: [], foes: [], count: 0, ward: null, wave: 0, asked: false, held: 0 });
 const memory = (w: World): Memory => (w.mem.packQuest ??= { ...fresh(), done: [] });
@@ -42,9 +44,9 @@ function tidyUp(w: World, m: Memory): void {
   if (m.ward) { const a = wardOf(w, m.ward); w.state.interactables = w.state.interactables.filter((i) => i.id !== m.ward!.help); if (a) { w.addInteractable({ kind: 'npc', x: a.x, z: a.z, rot: a.facing, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc: a.npc ?? 'woodcutter', n: 0 } }); w.removeActor(a.id); } delete questOf(w).guard; }
 }
 /** Beginnt den Schritt; übersprungen wird, was seine Bedingungen nicht erfüllt. null = der Auftrag ist geschafft. */
-function enter(w: World, s: QuestStep | null): void {
+function enter(w: World, s: QuestStep | null, /** läuft nur weiter: kein zweites Mal ansagen und melden */ silent = false): void {
   const q = defOf(w)!, m = memory(w), lead = w.players[0]; let guard = 0; while (s && lead && !all(w, lead, s.if) && guard++ < q.steps.length) s = after(q, s, '');
-  Object.assign(m, fresh(s?.id ?? '')); const run0 = questOf(w); run0.need = Math.max(1, q.steps.length); run0.done = Math.min(run0.need - 1, m.done.length); run0.marks = []; if (!s) return finish(w, q); if (s.say) tell(w, s.say, 'info'); if (s.signal) stateOf(w).raised.push({ name: s.signal, by: lead ? `a:${lead.id}` : '' });
+  Object.assign(m, fresh(s?.id ?? '')); const run0 = questOf(w); run0.need = Math.max(1, q.steps.length); run0.done = Math.min(run0.need - 1, m.done.length); run0.marks = []; delete m.got; if (!s) return finish(w, q); if (silent) return; if (s.say) tell(w, s.say, 'info'); if (s.signal) stateOf(w).raised.push({ name: s.signal, by: lead ? `a:${lead.id}` : '' });
 }
 function finish(w: World, q: OwnQuest): void {
   const id = w.state.spec.quest!.id, p = up(w)[0] ?? w.players[0], at = p ? { x: p.x, z: p.z } : w.map.spawn; storyAll(w, wonFlag(id)); const { step, chapter } = w.state.spec.quest!; if (step === 'boss') storyAll(w, landFlag(chapter ?? w.state.spec.regionId));
@@ -68,7 +70,7 @@ function spread(w: World, g: At, s: QuestStep): { x: number; z: number; room: nu
 }
 function setUp(w: World, m: Memory, s: QuestStep): void {
   m.set = true; m.goal = s.place === 'hero' ? null : placeAt(w, s.place) ?? placeAt(w, 'mid'); const g = m.goal ?? placeAt(w, 'hero'); if (!g) return;
-  if (s.kind === 'collect' || s.kind === 'use') for (const [k, p] of spread(w, g, s.kind === 'use' ? { ...s, n: 1 } : s).entries()) m.things.push(w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: k * 1.3 + Math.PI / 4, radius: 1, state: 0, prompt: s.prompt || (s.kind === 'use' ? 'Benutzen' : 'Aufheben'), hold: s.hold, roomId: p.room, data: { n: k, look: s.look as PropKind, step: s.id } }).id);
+  if (s.kind === 'collect' || s.kind === 'use') for (const [k, p] of spread(w, g, s.kind === 'use' ? { ...s, n: 1 } : s).entries()) if (!m.got?.includes(k)) m.things.push(w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: k * 1.3 + Math.PI / 4, radius: 1, state: 0, prompt: s.prompt || (s.kind === 'use' ? 'Benutzen' : 'Aufheben'), hold: s.hold, roomId: p.room, data: { n: k, look: s.look as PropKind, step: s.id } }).id);
   if (s.kind === 'talk') { let i = w.state.interactables.find((q) => q.kind === 'npc' && q.data.npc === s.npc && !q.data.caged); if (!i) { const p = w.freeSpot(g.x, g.z, 0.7); i = w.addInteractable({ kind: 'npc', x: p.x, z: p.z, rot: Math.PI / 4, radius: 0.7, state: 0, prompt: `Mit ${npcById(s.npc)?.name ?? 'ihm'} sprechen`, hold: 0, roomId: g.room, data: { npc: s.npc } }); } i.data.event = EVENT; m.goal = { x: i.x, z: i.z, room: i.roomId }; }
   questOf(w).marks = s.mark ? (m.things.length ? m.things.map((id) => w.state.interactables.find((i) => i.id === id)!) : m.goal ? [m.goal] : []).map((p) => ({ x: p.x, z: p.z, done: false })) : [];
 }
@@ -110,9 +112,13 @@ addQuest('own', {
     /* Aufgestelltes: das nächste noch offene; Gegner: der nächste lebende */ const p = up(w)[0], pick = <T extends { x: number; z: number }>(l: T[]) => (p ? l.sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0] : l[0]), thing = pick(m.things.flatMap((id) => w.state.interactables.find((i) => i.id === id && i.state === 0) ?? [])), foe = pick(m.foes.flatMap((id) => { const a = w.actor(id); return a && !a.dead ? [a] : []; }));
     const to = thing ? { x: thing.x, z: thing.z, room: thing.roomId } : foe && s.kind === 'defeat' ? { x: foe.x, z: foe.z, room: -1 } : m.goal; if (!to) return { text, at: null }; return to.room < 0 || w.mem.here === to.room ? { text, at: { x: to.x, z: to.z } } : { text, rooms: [to.room] };
   },
-  // Umzug auf den Spielserver: Nummer des laufenden Schritts. Er beginnt dort von vorn.
+  // Umzug auf den Spielserver: Nummer des laufenden Schritts; wie weit er ist, bringt `storyCarry` mit. Wer beschützt wird, beginnt dort von vorn.
   note: (w) => Math.max(0, defOf(w)?.steps.findIndex((s) => s.id === memory(w).at) ?? 0),
-  resume(w, _hero, note) { const q = defOf(w), n = Math.max(0, Math.min((q?.steps.length ?? 1) - 1, Math.floor(note))); if (!q || !n) return; memory(w).done = q.steps.slice(0, n).map((s) => s.id); enter(w, q.steps[n]!); },
+  resume(w, _hero, note) {
+    const q = defOf(w), n = Math.max(0, Math.min((q?.steps.length ?? 1) - 1, Math.floor(note))), kept = w.mem.packKept as Kept | undefined, s = q?.steps[n], same = !!kept && kept.at === s?.id; delete w.mem.packKept; if (!q || !s || (!n && !same)) return;
+    const m = memory(w); m.done = q.steps.slice(0, n).map((x) => x.id); enter(w, s, same); if (!same || m.at !== s.id) return; m.t = kept.t;
+    if (s.kind === 'collect') { m.got = kept.got.filter((k) => k < s.n).slice(0, s.n - 1); m.count = m.got.length; } else if (s.kind === 'defeat' && !s.bring) m.count = Math.min(kept.count, s.n - 1); else if (s.kind === 'defeat' && kept.foes.length) { m.foes = kept.foes; m.wave = 1; } else if (s.kind === 'wait') m.held = Math.min(kept.held, s.seconds);
+  },
 });
 if (!QuestKinds.find('own')) throw new Error('Auftragsart „eigen“ fehlt.');
 QUEST_USE.own = {
@@ -138,3 +144,22 @@ if (!DialogHandlers.find(EVENT)) DialogHandlers.add(EVENT, (w, playerId, option,
 });
 /** Stand für den Editor */ export const questNow = (w: World): { step: string; done: string[]; t: number } | null => (w.state.spec.quest?.kind === 'own' ? { step: memory(w).at, done: [...memory(w).done], t: memory(w).t } : null);
 /** Springt zu einem Schritt (Editor) */ export const jumpTo = (w: World, step: string): void => { const q = defOf(w), m = memory(w), s = q?.steps.find((x) => x.id === step); if (!q || !s) throw new Error('Dieser Schritt läuft hier nicht.'); tidyUp(w, m); questOf(w).complete = false; m.done = q.steps.slice(0, q.steps.indexOf(s)).map((x) => x.id); enter(w, s); };
+
+// ---------------------------------------------------------------- Umzug
+/** Stand des laufenden Schritts auf dem Weg hinüber */ interface Kept { at: string; t: number; count: number; held: number; got: number[]; foes: number[] }
+addKnower('auftrag', { ids: (w) => (w.mem.packQuest as Memory | undefined)?.foes ?? [], top: (w) => (w.state.spec.quest?.kind === 'own' && defOf(w)?.steps.some((s) => s.foe) ? (w.mem.level as number) || 1 : 0) });
+const whole = (v: unknown, max: number): number => (typeof v === 'number' && v >= 0 && v <= max ? v : 0), nums = (v: unknown, max: number): number[] => (Array.isArray(v) ? v.slice(0, max).filter((n): n is number => Number.isInteger(n)) : []);
+/** Eigener Auftrag: wie weit der laufende Schritt ist. Läden: was schon verkauft ist. */
+export const storyCarry: Carry = {
+  id: 'geschichte', mem: ['packQuest', 'packKept', 'packSold'],
+  give(w, hero) {
+    const m = w.mem.packQuest as Memory | undefined, s = m && w.state.spec.quest?.kind === 'own' ? stepOf(w) : undefined, out: Record<string, unknown> = {}, sold = Object.entries((w.mem.packSold ?? {}) as Record<string, number>).flatMap(([k, n]) => (k.startsWith(`${hero.id}:`) ? [[k.slice(k.indexOf(':') + 1), n]] : [])); if (sold.length) out.sold = Object.fromEntries(sold);
+    if (m && s) { const at = new Map(rosterOf(w).map((a, n) => [a.id, n])), left = new Set(m.things.map((id) => w.state.interactables.find((i) => i.id === id)?.data.n)); out.step = { at: m.at, t: m.t, count: m.count, held: m.held, got: s.kind === 'collect' && m.set ? Array.from({ length: s.n }, (_, k) => k).filter((k) => !left.has(k)) : m.got ?? [], foes: m.foes.map((id) => at.get(id) ?? -1) }; }
+    return Object.keys(out).length ? out : null;
+  },
+  take(w, hero, raw, time) {
+    for (const [k, n] of Object.entries((raw.sold ?? {}) as Record<string, unknown>).slice(0, 400)) if (/^[\w.-]{1,60}:\d{1,3}$/.test(k) && whole(n, 1e4)) (w.mem.packSold ??= {})[`${hero.id}:${k}`] = Math.floor(whole(n, 1e4));
+    const s = (raw.step && typeof raw.step === 'object' ? raw.step : {}) as Record<string, unknown>; if (w.state.spec.quest?.kind !== 'own' || typeof s.at !== 'string') return;
+    w.mem.packKept = { at: s.at, t: whole(s.t, time), count: Math.floor(whole(s.count, 1e4)), held: whole(s.held, 1e5), got: nums(s.got, 100), foes: nums(s.foes, 60).map((n) => arrivalOf(w, n) ?? w.id()) } satisfies Kept;
+  },
+};

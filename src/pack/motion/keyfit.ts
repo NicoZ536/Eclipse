@@ -82,12 +82,12 @@ export function* fitting(s: Sampled, o: FitOptions): Generator<void, Fit> {
 export function keyPoses(s: Sampled, o: FitOptions): Fit { const g = fitting(s, o); for (;;) { const r = g.next(); if (r.done) return r.value; } }
 
 const nearest = (T: Float64Array, t: number) => { let at = 0; for (let j = 1; j < T.length; j++) if (Math.abs(T[j]! - t) < Math.abs(T[at]! - t)) at = j; return at; };
-/** Schließt die Schleife: ergänzt die Ränder und verteilt den Rest, um den das Ende vom Anfang abweicht, auf das letzte Viertel. */
+/** Schließt die Schleife: ergänzt die Ränder und verteilt den Rest, um den das Ende vom Anfang abweicht, je zur Hälfte auf das erste und das letzte Viertel. */
 function close(v: Float64Array, n: number, N: number, turn: boolean, a: number, b: number, lead: number, gap: number, T: Float64Array) {
   for (let c = 0; c < n; c++) {
     /* ganze Umdrehungen bleiben: Ein Wirbel endet 360 Grad weiter */ const whole = turn ? 360 * Math.round((v[b * n + c]! - v[a * n + c]!) / 360) : 0, first = v[a * n + c]!, last = v[b * n + c]! - whole, k = gap > 1e-6 ? lead / gap : 0, seam = first + (last - first) * k;
     if (a > 0) v[c] = seam; if (b < N - 1) { v[(N - 1) * n + c] = seam + whole; continue; }
-    const rest = v[c]! + whole - v[(N - 1) * n + c]!, t0 = T[N - 1]! - (T[N - 1]! - T[0]!) * 0.25; for (let j = 0; j < N; j++) { const x = Math.max(0, (T[j]! - t0) / (T[N - 1]! - t0)); v[j * n + c]! += rest * x * x * (3 - 2 * x); }
+    const rest = v[c]! + whole - v[(N - 1) * n + c]!, span = (T[N - 1]! - T[0]!) * 0.25, ease = (x: number) => { const k = Math.max(0, x); return k * k * (3 - 2 * k); }; for (let j = 0; j < N; j++) v[j * n + c]! += (rest / 2) * (ease(1 - (T[N - 1]! - T[j]!) / span) - ease(1 - (T[j]! - T[0]!) / span));
   }
 }
 /** Teilt lange Bewegungen an Pflichtstellen oder gleichmäßig. */

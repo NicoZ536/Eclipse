@@ -7,7 +7,7 @@ import type { FilmCast, FilmId } from '../../../../contracts/film';
 import { makeDeck } from '../../../../film/deck';
 import type { Script } from '../../../../film/script';
 import { readAir } from '../../../../pack/motion/air';
-import { faceOf } from '../../../../pack/motion/limbs';
+import { faceOf, readMien } from '../../../../pack/motion/limbs';
 import { fitting } from '../../../../pack/motion/keyfit';
 import type { Reels } from '../../../../pack/motion/reels';
 import { Local } from '../../../../pack/motion/skeleton';
@@ -26,7 +26,7 @@ import type { AirScan, FigScan, FilmScan } from '../pose/model';
 const STEP = 1 / 30, /** jedes zweite Bild genügt */ FPS = 15, r3 = (x: number) => Math.round(x * 1000) / 1000, r2 = (x: number) => Math.round(x * 100) / 100, v = new THREE.Vector3();
 /** Körper ohne Kleinteile, Tuch und Haar */ export const bodyBones = (f: RiggedFigure): number => (f.S.rig.kind === 'quad' ? 19 : 23);
 /** woran zu erkennen ist, dass ein abgelesener Stand noch gilt */ export const cutSig = (c: CutDoc) => JSON.stringify([c.film, c.cut, c.set, c.skip ?? 0, c.speed ?? 1, c.dur, !!c.bare]);
-interface Raw { nr: number; fig: RiggedFigure; L: Local; pos: Key[]; yaw: Key[]; rot: Key[][]; hip: Key[]; seen: number; far: number }
+interface Raw { nr: number; fig: RiggedFigure; L: Local; pos: Key[]; yaw: Key[]; rot: Key[][]; hip: Key[]; mien: Key[]; seen: number; far: number }
 
 /** Weniger Schlüssel, je kürzer die Einstellung ist */ const most = (dur: number) => Math.max(3, Math.min(14, Math.round(2 + dur * 1.3)));
 function* fit(tracks: Track[], dur: number, deg: number, m: number, max = most(dur)): Generator<void, Track[]> { return (yield* fitting({ dur, tracks }, { fps: FPS, deg, m, max })).tracks; }
@@ -36,12 +36,12 @@ const flat = (k: Key[], by: number) => k.every((x) => x.v.every((y, c) => Math.a
 export function* scanFilm(reels: Reels, id: string, script: Script, reel: Reel, cast: FilmCast, deps: Deps, have: FilmScan, done: (cut: string) => void): Steps {
   const need = new Set(reel.cuts.filter((c) => have.cuts[c.id]?.sig !== cutSig(c)).map((c) => c.id)); if (!need.size) return; const s = new FilmScene(id as FilmId, cast, deps), st = s.st, deck = makeDeck(id as FilmId, cast); deck.script = script; let raw: Raw[] = [], air: Key[] = [], tick = 0, now = -1, frustum: THREE.Frustum | null = null;
   reels.watch.set(st, (c, _key, set, t) => {
-    if (!need.has(c.id) || tick % 2 || t <= now) return; now = t; if (!air.length) raw = partsOf(set).figures.map((p, nr) => ({ nr, fig: p.fig!, L: new Local(p.fig!.S), pos: [], yaw: [], rot: Array.from({ length: bodyBones(p.fig!) }, () => []), hip: [], seen: 0, far: 0 }));
+    if (!need.has(c.id) || tick % 2 || t <= now) return; now = t; if (!air.length) raw = partsOf(set).figures.map((p, nr) => ({ nr, fig: p.fig!, L: new Local(p.fig!.S), pos: [], yaw: [], rot: Array.from({ length: bodyBones(p.fig!) }, () => []), hip: [], mien: [], seen: 0, far: 0 }));
     air.push({ t: r3(t), v: readAir(st).map((x) => Math.round(x * 1e4) / 1e4) }); frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(st.camera.projectionMatrix, st.camera.matrixWorldInverse));
     for (const f of raw) {
       /* In einer leeren Kulisse stehen nur die Kater */ if (c.bare && !isCat(f.fig.model.key)) continue;
       const { root } = f.fig, on = shown(root, st.scene); root.updateWorldMatrix(true, false); const tall = f.fig.model.height * root.scale.y; if (on && frustum.intersectsSphere(new THREE.Sphere(v.setFromMatrixPosition(root.matrixWorld).add(new THREE.Vector3(0, tall * 0.6, 0)).clone(), tall * 0.4))) f.seen++;
-      f.pos.push({ t: r3(t), v: root.position.toArray().map(r3) }); f.yaw.push({ t: r3(t), v: angles(root.quaternion, f.yaw[f.yaw.length - 1]?.v).map(r2) }); if (f.L.S !== f.fig.S) f.L = new Local(f.fig.S); f.L.read(); f.rot.forEach((l, i) => l.push({ t: r3(t), v: angles(f.L.q[i]!, l[l.length - 1]?.v).map(r2) })); f.hip.push({ t: r3(t), v: f.L.p[0]!.clone().sub(f.L.rel[0]!).toArray().map(r3) });
+      f.pos.push({ t: r3(t), v: root.position.toArray().map(r3) }); f.yaw.push({ t: r3(t), v: angles(root.quaternion, f.yaw[f.yaw.length - 1]?.v).map(r2) }); if (f.L.S !== f.fig.S) f.L = new Local(f.fig.S); f.L.read(); f.rot.forEach((l, i) => l.push({ t: r3(t), v: angles(f.L.q[i]!, l[l.length - 1]?.v).map(r2) })); { const m = readMien(f.fig); if (m) f.mien.push({ t: r3(t), v: m.map(r3) }); } f.hip.push({ t: r3(t), v: f.L.p[0]!.clone().sub(f.L.rel[0]!).toArray().map(r3) });
     }
   });
   try {
@@ -60,7 +60,14 @@ function* reduce(f: Raw, c: CutDoc): Generator<void, FigScan> {
   /* Wer geht, schwingt Beine und Arme im Takt: Das gehört zum Weg und gibt keine eigenen Haltungen. */ const swings = (n: string) => walks && /^(leg|shin|foot|toe|front|back|arm|fore|hand|sh)/.test(n), still = (l: Key[]) => l.map((k, i, a) => { const w = a.slice(Math.max(0, i - 3), i + 4); return { t: k.t, v: k.v.map((_, n) => w.reduce((s, x) => s + x.v[n]!, 0) / w.length) }; });
   const rot = f.rot.flatMap((l, i): Track[] => (swings(names[i]!) ? [] : [{ bone: names[i]!, prop: 'rot', keys: walks ? still(l) : l }])), hip: Track[] = flat(f.hip, 0.02) || walks ? [] : [{ bone: 'hips', prop: 'pos', keys: f.hip }];
   const tracks = yield* poses([...rot, ...hip], dur), way = flat(f.pos, 0.01) ? [{ bone: '', prop: 'pos' as const, keys: [f.pos[0]!] }] : yield* fit([{ bone: '', prop: 'pos', keys: f.pos }], dur, 5, 0.04, Math.max(3, Math.round(2 + dur * 0.7))), turn = flat(f.yaw, 1.5) ? [{ bone: '', prop: 'rot' as const, keys: [f.yaw[0]!] }] : yield* fit([{ bone: '', prop: 'rot', keys: f.yaw }], dur, 4, 0.05, Math.max(3, Math.round(2 + dur * 0.7)));
-  return { nr: f.nr, figure: f.fig.model.key.split('|')[0]!, name: '', quad: rig.kind === 'quad', walks, face: faceOf(f.fig), pos: way[0]!.keys, rot: turn[0]!.keys, tracks };
+  return { nr: f.nr, figure: f.fig.model.key.split('|')[0]!, name: '', quad: rig.kind === 'quad', walks, face: faceOf(f.fig), mien: reduceMien(f.mien, dur), pos: way[0]!.keys, rot: turn[0]!.keys, tracks };
+}
+/** Ab dieser Abweichung sieht man einem Gesicht den Unterschied an */ const MIEN = 0.14;
+/** Mienenspiel als wenige Schlüssel. Ein Lidschlag ist keiner: Er läuft von selbst weiter. */
+export function reduceMien(l: Key[], dur: number): Key[] {
+  if (!l.length) return []; const w = 3, n = l.length, lid = l.map((k) => k.v[0]!), low = lid.map((_, i) => Math.min(...lid.slice(Math.max(0, i - w), i + w + 1))), open = low.map((_, i) => Math.max(...low.slice(Math.max(0, i - w), i + w + 1))), all = l.map((k, i): Key => ({ t: k.t, v: [open[i]!, ...k.v.slice(1)] }));
+  const pick = new Set([0]); if (!flat(all, MIEN / 2)) { pick.add(n - 1); while (pick.size < most(dur)) { const keys = [...pick].sort((a, b) => a - b).map((i) => all[i]!); let far = MIEN, at = -1; for (let i = 0; i < n; i++) { if (pick.has(i)) continue; const x = valuesAt(keys, all[i]!.t); for (let c = 0; c < x.length; c++) { const d = Math.abs(x[c]! - all[i]!.v[c]!); if (d > far) { far = d; at = i; } } } if (at < 0) break; pick.add(at); } }
+  return [...pick].sort((a, b) => a - b).map((i) => ({ t: all[i]!.t, v: all[i]!.v.map(r3) }));
 }
 /** Wenige gemeinsame Haltungen: erst zählen, an wie vielen Stellen sich wirklich etwas tut, dann wählt `keyfit` die Zeiten. Was dazwischen anders läuft, steckt weiter im Verlauf des Schauplatzes. */
 export function* poses(l: Track[], dur: number): Generator<void, Track[]> {

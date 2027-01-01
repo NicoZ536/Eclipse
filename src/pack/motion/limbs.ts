@@ -5,7 +5,7 @@ import { type Mien, setMien } from '../../render/figures/parts/fineface';
 import type { ExtraCtx } from '../../render/figures/model';
 import type { Track } from '../shape/clips';
 import { valuesAt } from '../shape/keys';
-import { type FaceKey, FACE, type PoseDoc, faceAt, shareAt, wayOf } from '../shape/poses';
+import { type FaceKey, FACE, type MienDoc, type PoseDoc, faceAt, mienShift, shareAt, wayOf } from '../shape/poses';
 import { type Local, reach, turnOf } from './skeleton';
 
 const ONE = new THREE.Quaternion(), q = new THREE.Quaternion(), qa = new THREE.Quaternion(), v = new THREE.Vector3(), w3 = new THREE.Vector3(), e = new THREE.Euler();
@@ -43,6 +43,20 @@ export function aimAt(L: Local, root: THREE.Object3D, target: THREE.Vector3): [n
 const LIMIT = [62, 34] as const, clamp = (x: number, m: number) => Math.min(m, Math.max(-m, x));
 /** So weit dreht das Auge selbst (Grad), bis der Blick am Rand steht */ const EYE = 26;
 const lidsWere: { p: THREE.Vector3; q: THREE.Quaternion }[] = FACE_BONES.map(() => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() }));
+const mienOf = (m: readonly number[]): Mien => ({ lids: m[0]!, smile: m[1]!, smirk: m[2]!, talk: m[3]!, look: [m[4]!, m[5]!], brows: m[6]!, tilt: m[7]!, arch: m[8]! });
+/** Weg des Lids je Kopfhöhe, Drehung der Brauen und des Blicks je Wert, wie in `setMien` (render/figures/parts/fineface) */ const LID = 0.11, BROW = 0.12, GAZE = [0.0267, 0.02] as const, lift = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+/** Liest den Ausdruck, den ein Gesicht gerade hat, aus seinen Knochen zurück: `setMien` andersherum. Was die Figur nicht bewegen kann, ist 0. null = kein Gesicht */
+export function readMien(f: RiggedFigure): number[] | null {
+  if (!faceOf(f)) return null; const { S } = f, { rig } = S, head = rig.index.get('head'); if (head === undefined) return null; const H = rig.body.head, back = qa.copy(S.q[head]!).invert(), got: Record<string, { p: THREE.Vector3; q: THREE.Quaternion }> = {};
+  for (const n of FACE_BONES) { const i = rig.index.get(n); if (i === undefined) continue; const p = S.p[i]!.clone(), r = S.q[i]!.clone(); S.follow(i); got[n] = { p: p.clone().sub(S.p[i]!).applyQuaternion(back).divideScalar(H), q: S.q[i]!.clone().invert().multiply(r) }; S.p[i]!.copy(p); S.q[i]!.copy(r); }
+  const { x_lid: lid, x_squint: squint, x_gaze: gaze, x_mouthL: l, x_mouthR: r, x_browL: bl, x_browR: br } = got; let smile = 0, smirk = 0, talk = 0;
+  if (l && r) { smirk = (l.p.y - r.p.y) / 0.018; const wide = (r.p.y + 0.004 * smirk) / 0.04; talk = (0.042 * wide - l.p.x) / 0.012; smile = wide / Math.max(0.2, 1 - 0.35 * talk); } else if (squint) smile = squint.p.z / 0.003;
+  const gx = gaze ? gaze.q.y / gaze.q.w / GAZE[0] : 0, gy = gaze ? -gaze.q.x / gaze.q.w / GAZE[1] : 0, k = lid ? (-lid.p.y / LID + 0.1 * gy) / (1 + 0.1 * gy) : 0, rest = 1 - k * k, lids = lid ? k - 0.15 * lift(smile) : 0;
+  return [lids, smile, smirk, talk, rest > 0.1 ? gx / rest : 0, rest > 0.1 ? gy / rest : 0, br ? (br.p.y - 0.004 * smile) / 0.016 : 0, br ? Math.atan2(br.q.z, br.q.w) / BROW : 0, bl && br ? (bl.p.y - br.p.y) / 0.022 : 0].map((x) => (Number.isFinite(x) ? x : 0));
+}
+/** Setzt ein Gesicht ganz auf diesen Ausdruck */ const wear = (f: RiggedFigure, m: readonly number[]) => { const { S } = f, { rig } = S; for (const n of FACE_BONES) { const i = rig.index.get(n); if (i !== undefined) S.follow(i); } setMien({ S, rig } as unknown as ExtraCtx, mienOf(m)); };
+/** Das verschobene eigene Mienenspiel: Es wirkt nur der Unterschied zum Verlauf des Schauplatzes, Lidschlag und kleine Regungen bleiben */
+export function layMien(f: RiggedFigure, docs: readonly MienDoc[] | undefined, t: number): void { const by = mienShift(docs, t), now = by && readMien(f); if (by && now) wear(f, now.map((x, i) => x + by[i]!)); }
 /** Gesicht und Blick zur Filmzeit `t`. `place` liefert den Ort eines Blickziels in der Welt. */
 export function layFace(L: Local, f: RiggedFigure, keys: readonly FaceKey[], t: number, place: (id: string) => THREE.Vector3 | null, /** spricht gerade: so weit steht der Mund mindestens offen */ talk = 0): void {
   const now = faceAt(keys, t); if (!now) return; const S = L.S, rig = S.rig, head = rig.index.get('head'); if (head === undefined) return; const m = now.v.slice(); m[3] = Math.max(m[3]!, talk);
@@ -52,7 +66,7 @@ export function layFace(L: Local, f: RiggedFigure, keys: readonly FaceKey[], t: 
     if (turn > 0) { const yaw = clamp(want[0], LIMIT[0]) * turn * now.w, pitch = clamp(want[1], LIMIT[1]) * turn * now.w; L.read(); for (const [bone, k] of rig.has('neck') ? [['neck', 0.4], ['head', 0.6]] as const : [['head', 1]] as const) { const i = rig.id(bone); L.q[i]!.multiply(q.setFromEuler(e.set((-pitch * k * Math.PI) / 180, (yaw * k * Math.PI) / 180, 0, 'YXZ'))); L.hot[i] = 1; } L.write(); left = [want[0] - yaw, want[1] - pitch]; }
     m[4] = clamp(left[0] / EYE, 1); m[5] = clamp(left[1] / EYE, 1);
   }
-  if (!faceOf(f)) return; const mien: Mien = { lids: m[0]!, smile: m[1]!, smirk: m[2]!, talk: m[3]!, look: [m[4]!, m[5]!], brows: m[6]!, tilt: m[7]!, arch: m[8]! };
+  if (!faceOf(f)) return; const mien = mienOf(m);
   /* Das eigene Gesicht steht schon: merken, zurück auf die Ruhelage, den Ausdruck auflegen, mit dem eigenen mischen */ FACE_BONES.forEach((n, c) => { const i = rig.index.get(n); if (i === undefined) return; lidsWere[c]!.p.copy(S.p[i]!); lidsWere[c]!.q.copy(S.q[i]!); S.follow(i); }); setMien({ S, rig } as unknown as ExtraCtx, mien);
   if (now.w < 1) FACE_BONES.forEach((n, c) => { const i = rig.index.get(n); if (i === undefined) return; S.p[i]!.lerpVectors(lidsWere[c]!.p, S.p[i]!, now.w); S.q[i]!.copy(q.copy(lidsWere[c]!.q).slerp(S.q[i]!, now.w)); });
 }

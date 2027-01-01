@@ -35,7 +35,7 @@ Bei Bewohnern der Karte führt „Teile bewegen …“ in die Werkstatt.
 - Aus einer berechneten Bewegung werden mit der ersten Änderung Haltungen (G1). Sie treffen das Original auf wenige Millimeter; am Wechsel selbst wird die gemessene Haltung genau festgehalten.
 - Wer im Film eine Figur bearbeitet, sieht sie bis zum Abspielen ohne zufällige kleine Gesten. Nur so zeigt dieselbe Filmzeit immer dieselbe Haltung.
 - Gibt eine Figur ein Teil an eine andere, wandert es in einer Viertelsekunde hinüber. Die Hände bringt man selbst zueinander.
-- „Hand folgt“ gibt es bei Zweibeinern mit Händen.
+- „Hand folgt“ gibt es nur bei Zweibeinern mit Händen; bei Vierbeinern erscheint es gar nicht. Geprüft und so belassen: Es lässt eine zweite Hand einem gehaltenen Teil nachgreifen, ein Lauf würde dabei vom Boden gezogen. Ein Teil an Maul, Kopf oder Pfote hängt „Geben an → Körperteil“ an.
 
 ## Aufbau
 
@@ -59,11 +59,6 @@ Bei Bewohnern der Karte führt „Teile bewegen …“ in die Werkstatt.
 - `editor:einspielen` übernimmt Teile und Schlüssel.
 - Prüfläufe von G1 bis G4 und Animation bestehen bis auf die Punkte unten. G3, G4 und Animation liefen vor der letzten Änderung am Nachrechnen der Filme.
 
-**Offen, nicht aus G6** (auf `claude/kind-ptolemy-tos089` nachgestellt, dort dieselben Meldungen):
-
-- `werkstatt-g2 kette`: Ohne Grafikkarte ist der Film nach 90 s noch nicht abgelesen.
-- `werkstatt-g1 umfang`: sucht „Weich“ in der Werkzeugzeile, die das inzwischen ins Menü klappt.
-- `film-f1 leiste`: erwartet nach dem Teilen 6 statt 5 Sekunden.
-- `bedienung`: Zahl der Wege auf der Startseite, Suche nach „wetter“.
+**Früher offen, nicht aus G6, inzwischen erledigt** (am 1.1. einzeln gelaufen, alle ohne Fehler): `werkstatt-g2 kette` 8, `werkstatt-g1 umfang` 16, `film-f1 leiste` 30 Prüfungen, `bedienung` alle Teile. `kette` braucht ohne Grafikkarte gut drei Minuten.
 
 Einmal unter Last gescheitert, einzeln wiederholt in Ordnung: `werkstatt-g2 haende`, `werkstatt-g4 neu` und `figur`.

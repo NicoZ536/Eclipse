@@ -41,6 +41,10 @@ describe('Clips im Spiel', () => {
       m.set(shape.empty()); s.seek(0.3, true); expect([...f.S.s]).toEqual(plain); expect(at(f, 'head').distanceTo(head)).toBeLessThan(1e-6); m.hook(false, 'vorschau'); expect([...f.S.s]).toEqual(plain);
     }
   });
+  it('ein Clip für alle Fassungen weicht dem einer bestimmten Fassung, nicht aber den übrigen', () => {
+    const m = use(motion()), f = fig('guardian'), s = new Subject(f, { defId: 'guardian' }, m), name = 'clip:hit', hand = (take: number) => { s.show(name, take); s.seek(0.15, true); return [...f.S.s][f.S.rig.id('head')]!; }, big = (k: number, take?: number) => bend({ target: { kind: 'figure', figure: 'guardian', move: name, ...(take === undefined ? {} : { take }) }, tracks: [{ bone: 'head', prop: 'scale', keys: [{ t: 0, v: [k] }] }] }); m.hook(true, 'vorschau'); m.eager.add(f);
+    for (const clips of [{ a: big(2), b: big(3, 1) }, { b: big(3, 1), a: big(2) }]) { m.set({ clips, names: {} }); expect(hand(0)).toBeCloseTo(2, 3); expect(hand(1)).toBeCloseTo(3, 3); expect(hand(2)).toBeCloseTo(2, 3); } m.set({ clips: { a: big(2) }, names: {} }); expect(hand(1)).toBeCloseTo(2, 3); m.set(shape.empty()); m.hook(false, 'vorschau');
+  });
   it('kennt die Bewegungen von Held und Gegner samt Fassungen', () => { const l = movesOf(fig('guardian').model); expect(l.map((x) => x.key)).toEqual(expect.arrayContaining(['idle', 'run', 'clip:attack1', 'clip:death', 'clip:guard', 'stir:calm'])); expect(l.find((x) => x.key === 'clip:hit')!.takes.length).toBeGreaterThan(2); });
   it('gedrehte Winkel und Matrizen bleiben gleich gemeint', () => { const q = turnOf(20, -130, 45, new Quaternion()), v = new Vector3(0, 0, 1).applyQuaternion(q); expect(v.length()).toBeCloseTo(1); });
 });

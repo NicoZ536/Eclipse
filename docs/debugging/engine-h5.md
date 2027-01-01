@@ -14,7 +14,7 @@ Der Editor baut jetzt auch ganz andere Spiele: Name, Figur, Dinge, Spielfelder, 
 | **Menüs bauen** | Bausteine in die Vorschau ziehen; Computer, Telefon quer und Tablet stehen nebeneinander. Werte mit `{punkte}`, Bedingungen, eigenes Aussehen für das Telefon, Übergänge, Klänge. Titel, Ladebild, Pause, Einstellungen, Gewonnen und Verloren sind solche Fenster. |
 | **Bewegungen** | Eigene Bewegungen für Figur und Dinge: im Bild am Arm, Bein, Kopf oder Körper ziehen, Haltungen auf der Zeitleiste ordnen, sechs Anfänge. „Wann … das tut“ legt sie auf Stehen, Laufen, Luft, Schlag, Schuss oder Treffer; der Baustein „Bewegung abspielen“ zeigt sie auf Zuruf. |
 | **Steuerung** | Tasten, Maus, Gamepad, Fingertasten; eigene Aktionen; fünf Kameraarten mit allen Werten |
-| **Texte und Sprachen** | Jede Zeile suchen und ändern, Sprachen anlegen, Lücken zeigen, Tabelle ausgeben und einlesen |
+| **Texte und Sprachen** | Jede Zeile suchen und ändern, ein Wort in vielen Zeilen auf einmal ersetzen (mit Vorschau), Sprachen anlegen, „Fehlt noch“ zeigen, Tabelle ausgeben und einlesen |
 | **Ausgeben** | Prüft das Spiel und packt ein ZIP, das auf jeder einfachen Webseite und per Doppelklick läuft |
 
 Jede Karte zeigt unter „Was passiert genau?“ ihren Ablauf. **„Als Blaupause anpassen“** macht daraus eine eigene Blaupause, „Karte wiederherstellen“ geht zurück. Es laufen nur Blaupausen, auch hinter den Karten.

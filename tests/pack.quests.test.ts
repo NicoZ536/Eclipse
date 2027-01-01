@@ -13,6 +13,7 @@ import { jumpTo, questNow } from '../src/pack/sim/story/quest';
 import { questOf } from '../src/sim/world/quests';
 import * as registry from '../src/sim/registry';
 import { use } from '../src/sim/world/interactables';
+import { giveHandover, readHandover, takeHandover } from '../src/sim/world/handover';
 import type { World } from '../src/sim/World';
 import { payOf } from '../src/pack/sim/story/book';
 import { SHAPES, clear, enter, pack, put, quest, run, spec, step, strip, to } from './pack.story.kit';
@@ -44,6 +45,12 @@ describe('Eigene Aufträge', () => {
     expect(at(w)).toBe('rede'); const uli = w.state.interactables.find((i) => i.data.npc === 'x_uli')!; expect(uli).toBeTruthy(); to(w, uli.x, uli.z + 1); use(w, uli, w.players[0]!); go(0.1); const d = log.dialogs.at(-1)!; expect(d.dialog).toMatchObject({ speaker: 'Uli', text: 'Hallo' }); answer(w, d, 0); go(0.1); expect(at(w)).toBe('eile'); go(1.2); expect(at(w)).toBe('ruhe'); go(1.3); expect(questOf(w).complete).toBe(true);
   });
   it('Beschützen: Gegner kommen, nach der Zeit ist es geschafft', () => { const { w, go } = begin([step('hut', 'protect', { place: 'near', foe: 'lost', n: 1, seconds: 14, name: 'Mia' })]); to(w, mark(w).x, mark(w).z); go(0.3); expect(w.state.actors.some((a) => a.name === 'Mia')).toBe(true); let foes = 0; for (let i = 0; i < 40 && !questOf(w).complete; i++) { go(0.5); foes = Math.max(foes, w.state.actors.filter((a) => a.mem.visitor).length); for (const a of w.state.actors) if (a.team === 'foes') a.dead = true; const m = w.state.actors.find((a) => a.name === 'Mia'); if (m) { m.hp = m.stats.maxHp; to(w, m.x, m.z); } } expect(foes).toBeGreaterThan(0); expect(questOf(w).complete).toBe(true); });
+  it('Umzug auf den Spielserver: Der laufende Schritt geht weiter, statt von vorn zu beginnen', () => {
+    const over = (w: World) => { const raw = JSON.parse(JSON.stringify({ v: 1, ticket: 't', characterId: 'c', rev: 0, openRun: 'r', ...giveHandover(w, w.players[0]!.id) })), n = enter(p, w.state.spec as never); takeHandover(n, n.players[0]!, readHandover(raw)!, { repair: () => null, known: new Set() }); run(n, 0.2); return n; };
+    const one = begin([step('pilze', 'collect', { place: 'near', n: 3, say: 'Such!', signal: 'los' }), step('jagd', 'defeat', { foe: 'lost', n: 4, bring: false })]), things = one.w.state.interactables.filter((i) => i.data.step === 'pilze'); use(one.w, things[1]!, one.w.players[0]!); one.go(0.1);
+    const n = over(one.w), left = n.state.interactables.filter((i) => i.data.step === 'pilze'); expect(at(n)).toBe('pilze'); expect(left.map((i) => i.data.n)).toEqual([0, 2]); expect(n.drain().some((e) => e.type === 'toast' && e.text === 'Such!')).toBe(false); expect(stateOf(n).raised).toEqual([]); for (const t of left) use(n, t, n.players[0]!); expect(at(n)).toBe('jagd');
+    for (let i = 0; i < 3; i++) n.emit({ type: 'death', actorId: 900 + i, killerId: 0, kind: 'enemy', defId: 'lost', x: 0, z: 0 } as never); run(n, 0.05); expect(at(n)).toBe('jagd'); const m = over(n); expect(at(m)).toBe('jagd'); m.emit({ type: 'death', actorId: 999, killerId: 0, kind: 'enemy', defId: 'lost', x: 0, z: 0 } as never); run(m, 0.05); expect(questOf(m).complete).toBe(true);
+  });
   it('Blaupause übernimmt einen Schritt', () => {
     scripts.scripts = [checkScript({ id: 's1', name: 'Helfer', on: true, scope: {}, nodes: [{ id: 'a', type: 'story_step', x: 0, y: 0, values: { step: 'frei' } }, { id: 'b', type: 'story_mark', x: 0, y: 0, values: { flag: 'x_frei', who: 'players' } }, { id: 'c', type: 'story_done', x: 0, y: 0 }], wires: [{ a: 'a', ap: 'out', b: 'b', bp: 'in' }, { a: 'b', ap: 'out', b: 'c', bp: 'in' }], frames: [], vars: [], places: [] } as never)];
     put(p, 'quests', { own: { x_bote: quest([step('frei', 'script', { signal: 'los' })]) } }); const w = enter(p, spec('woods', 7, qs('x_bote'))), flags: string[] = []; for (let i = 0; i < 60; i++) { w.step(1 / 60); runScripts(w, scripts.scripts, 1 / 60); for (const e of w.drain()) if (e.type === 'story') flags.push(e.flag); } expect(flags).toEqual(expect.arrayContaining(['x_frei', 'won_x_bote'])); expect(Object.keys(stateOf(w).faults ?? {})).toEqual([]);

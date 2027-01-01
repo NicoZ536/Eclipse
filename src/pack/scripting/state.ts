@@ -29,11 +29,13 @@ export interface ScriptState {
 export interface ScriptWorld {
   /** nur, wenn ein Baustein der Spielregeln lief */ rules?: RuleState;
   state: Record<string, ScriptState>; made: Made; /** eigene Ereignisse, die noch zuzustellen sind */ raised: Raised[]; /** Film, während dem die gemeinsame Welt ruht */ rest?: Rest;
-  /** letzte vergebene Nummer */ nr?: number; /** Exemplare, die sich von selbst ergeben: `skript|besitzer` → Schlüssel */ auto?: Record<string, string>;
+  /** letzte vergebene Nummer */ nr?: number; /** Dinge und Tore, die ein Baustein hinstellte, und solche der Karte, die einer veränderte (Kennungen): Sie ziehen mit um */ built?: number[]; touched?: number[]; /** Exemplare, die sich von selbst ergeben: `skript|besitzer` → Schlüssel */ auto?: Record<string, string>;
   /** Blaupausen, die hier nicht mehr anlaufen, samt Grund */ faults?: Record<string, string>;
   /** Werte, die sich alle Blaupausen teilen */ shared?: Record<string, Data>;
   /** Dauerhaftes Bild (Licht, Wetter, Anzeigen): Wer dazukommt, bekommt es nachgereicht */ stage?: Record<string, { what: string; name: string; data?: Outs; x?: number; z?: number; v?: number; playerId?: number }>; /** wie viele Spieler es schon haben */ shownTo?: number[];
 }
+/** Merkt sich Hingestelltes und Verändertes für den Umzug */
+export function mark(w: World, what: 'built' | 'touched', id: number): void { const l = (stateOf(w)[what] ??= []); if (!l.includes(id) && l.length < 1000) l.push(id); }
 export const stateOf = (w: World): ScriptWorld => (w.mem.skripte ??= { state: {}, made: {}, raised: [] } satisfies ScriptWorld) as ScriptWorld;
 
 /** Grenzen des Laufs. Wird eine erreicht, hält nur diese Blaupause an und sagt, warum. */

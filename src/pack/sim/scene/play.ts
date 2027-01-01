@@ -8,8 +8,10 @@ import { EliteMods, Enemies } from '../../../sim/registry';
 import type { Vec } from '../../shape/scene';
 import type { LevelMap } from '../../../contracts/sim';
 import { type Stage, type Thing, stageOf } from './place';
+import type { Carry } from '../../../sim/world/carry';
+import { addKnower, arrivalOf, rosterOf } from './folk';
 import { claimRooms, playFights, syncRooms } from './fights';
-import { type Lock, freshId, promptOf, sealUse, syncUses, useOf } from './things';
+import { type Lock, OWN, freshId, promptOf, sealUse, syncUses, useOf } from './things';
 import { dress, sameWorth, worthOf } from './worth';
 import { roomNamed } from './yard';
 
@@ -129,3 +131,38 @@ function patrol(w: World, t: Thing, ids: readonly number[]) {
     const to = way[walk.leg % way.length]!; m.homeX = m.strollX = to.x; m.homeZ = m.strollZ = to.z; m.strolling = walk.until < 0; m.strollAt = w.state.time + 5;
   }
 }
+
+// ---- Umzug auf den Spielserver
+type Raw = Record<string, unknown>;
+const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {}), count = (v: unknown, max = 1e6): number => (typeof v === 'number' && v >= 0 && v <= max ? Math.floor(v) : 0), when = (v: unknown, or: number): number => (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) < 1e7 ? v : or);
+addKnower('szene', {
+  ids: (w) => Object.values((w.mem.packScene as Memory | undefined)?.spawns ?? {}).flatMap((s) => s.ids),
+  top: (w) => Math.max(0, ...stageOf(w.map).things.filter((t) => t.kind === 'spawn').map((t) => Math.max(Number(t.p.level) || 0, (w.mem.level as number) || 1))),
+});
+/** Dinge eigener Karten, deren Zustand der Kern nicht kennt: eigene Schalter, Schlüssel und Personen, dazu alles Verschlossene */
+const carried = (w: World): string[] => { const s = stageOf(w.map); return s.things.filter((t) => t.kind === 'thing').map((t) => t.ref); };
+/** Spawnpunkte, Auslöser, Schlösser, Schlüssel und begonnene Kämpfe einer eigenen Karte. Ohne sie stünden drüben alle Besiegten wieder da, und jeder Auslöser wäre frisch. */
+export const sceneCarry: Carry = {
+  id: 'szene', mem: ['packScene', 'packKeys', 'packFights'],
+  give(w, hero) {
+    const stage = stageOf(w.map), m = w.mem.packScene as Memory | undefined; if (!m || !lively(stage)) return null; const at = new Map(rosterOf(w).map((a, n) => [a.id, n]));
+    return {
+      spawns: Object.fromEntries(Object.entries(m.spawns).map(([id, s]) => [id, { ...s, ids: s.ids.flatMap((n) => at.get(n) ?? []) }])), locks: m.locks, used: m.used, keys: w.mem.packKeys ?? {},
+      triggers: Object.fromEntries(Object.entries(m.triggers).map(([id, t]) => [id, { fired: t.fired, last: t.last, in: t.inside.includes(hero.id), due: t.due.filter((d) => d.who.includes(hero.id)).map((d) => d.at) }])),
+      gates: Object.fromEntries([...stage.gates].flatMap(([ref, n]) => { const g = w.state.gates[n]; return g ? [[ref, g.closed]] : []; })),
+      things: Object.fromEntries(carried(w).map((ref) => { const i = useOf(w, ref); return [ref, i ? { s: i.state, p: i.prompt, sealed: !!i.data.sealed, told: i.data.told ?? 0 } : null]; })),
+    };
+  },
+  take(w, hero, raw, time) {
+    /* Geräumtes beginnt nicht von vorn, auch ohne weitere Angaben */ const { fights } = stageOf(w.map), begun = w.state.run.cleared.filter((id) => fights.has(id)); if (begun.length) w.mem.packFights = Object.fromEntries(begun.map((id) => [id, true])); if (!raw.spawns) return;
+    const stage = stageOf(w.map), m = memory(w), of = (kind: string) => stage.things.filter((t) => t.kind === kind), locks = obj(raw.locks), used = obj(raw.used), keys = obj(raw.keys), gates = obj(raw.gates), things = obj(raw.things);
+    for (const t of of('spawn')) { const s = obj(obj(raw.spawns)[t.id]); if (typeof s.on !== 'boolean') continue; m.spawns[t.id] = { on: s.on, wave: count(s.wave, 1e4), next: Math.min(when(s.next, 0), time + 3600), done: s.done === true, ids: (Array.isArray(s.ids) ? s.ids : []).slice(0, CROWD).flatMap((n) => (Number.isInteger(n) ? arrivalOf(w, n as number) ?? [] : [])) }; }
+    for (const t of of('trigger')) { const s = obj(obj(raw.triggers)[t.id]); if (typeof s.fired !== 'number') continue; m.triggers[t.id] = { inside: s.in === true ? [hero.id] : [], fired: count(s.fired), last: Math.min(when(s.last, -1e9), time), due: (Array.isArray(s.due) ? s.due : []).slice(0, 50).map((at) => ({ at: Math.min(when(at, time), time + 3600), who: [hero.id] })) }; }
+    for (const t of of('thing')) {
+      if (t.p.what === 'key' && keys[t.ref] === true) { (w.mem.packKeys ??= {})[t.ref] = true; const i = useOf(w, t.ref); if (i) w.state.interactables = w.state.interactables.filter((o) => o !== i); }
+      const q = obj(things[t.ref]), i = useOf(w, t.ref); if (!i || typeof q.s !== 'number') continue; if (q.sealed === false) sealUse(i, false, promptOf(t)); else if (q.sealed === true) sealUse(i, true, ''); if (i.data.event === OWN) { i.state = count(q.s, 2); if (i.state && i.data.flip !== 'both') i.prompt = ''; if (q.told) i.data.told = count(q.told); }
+    }
+    for (const l of stage.locks) if (typeof locks[l.ref] === 'boolean') m.locks[l.ref] = locks[l.ref] as boolean; for (const ref of stage.then.keys()) if (used[ref]) m.used[ref] = count(used[ref]);
+    /* Tore der Karte selbst nur, wenn hier etwas sie bewegen kann */ const moved = new Set([...stage.locks.map((l) => l.ref), ...of('trigger').map((t) => String(t.p.gate ?? ''))]); for (const [ref, n] of stage.gates) { const g = w.state.gates[n]; if (g && (ref.startsWith('made:') || moved.has(ref)) && typeof gates[ref] === 'boolean') g.closed = gates[ref] as boolean; }
+  },
+};

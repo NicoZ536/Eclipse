@@ -1,5 +1,5 @@
 import type { ClipData } from '../../../pack/shape/clips';
-import { type CutDoc, type CutsceneData, type FilmDoc, type Reel, type RoleDoc, type UseDoc, OWN, checkFilm, diff, forbiddenRole, isOwn, merge, shape, starts } from '../../../pack/shape/cutscenes';
+import { readLandCut, type CutDoc, type CutsceneData, type FilmDoc, type Reel, type RoleDoc, type UseDoc, OWN, checkFilm, diff, forbiddenRole, isOwn, merge, shape, starts } from '../../../pack/shape/cutscenes';
 import type { Prop } from '../../../pack/shape/clips';
 import type { Ctx } from '../../core/module';
 import { Bus } from '../../core/bus';
@@ -40,7 +40,7 @@ export class Editor {
   get t() { return this.part?.t ?? 0; } get playing() { return !!this.part?.playing; }
   name(id = this.id): string { if (!id) return ''; return this.section.data.films[id]?.name ?? this.part?.films().find((f) => f.id === id)?.name ?? id; }
   info(id: string): FilmInfo | undefined { return this.part?.films().find((f) => f.id === id); }
-  get names(): M.Names { const p = this.part; return { set: (x) => p?.setName(x) ?? x, mood: (x) => p?.moods().find((m) => m.id === x)?.name ?? x, drift: (x) => p?.drifts().find((d) => d.id === x)?.name ?? x, sound: (use, x) => soundLabel(this.hub, use, x), move: (r, a) => [a.move ? this.moveName(r, a.move) : '', a.clip ? this.clips[a.clip]?.name ?? 'Clip fehlt' : ''].filter(Boolean).join(' + ') || 'Stehen' }; }
+  get names(): M.Names { const p = this.part; return { set: (x) => { const land = readLandCut(x); return land ? p?.regions().find((q) => q.id === land.region)?.name ?? 'Gebiet fehlt' : p?.setName(x) ?? x; }, mood: (x) => p?.moods().find((m) => m.id === x)?.name ?? x, drift: (x) => p?.drifts().find((d) => d.id === x)?.name ?? x, sound: (use, x) => soundLabel(this.hub, use, x), move: (r, a) => [a.move ? this.moveName(r, a.move) : '', a.clip ? this.clips[a.clip]?.name ?? 'Clip fehlt' : ''].filter(Boolean).join(' + ') || 'Stehen' }; }
   /** Deutscher Name eines Kulissenteils */ propName(id: string): string { return propLabel(id) ?? plain(id); }
   /** Figur hinter einer Rolle */ figure(r: RoleDoc): string { if (r.kind === 'part') return this.part?.parts().find((p) => p.ref === r.ref)?.figure ?? ''; return r.ref === 'hero' ? 'guardian' : r.ref === 'mate' ? 'c_arcanist' : r.ref; }
   moves(r: RoleDoc): { value: string; label: string }[] { try { return (this.anim.moves(this.figure(r)) ?? []).filter((m) => !['walk', 'run', 'sprint'].includes(m.key)).map((m) => ({ value: m.key, label: m.name })); } catch { return []; } } /** Name einer Bewegung ohne Figur dazu */ moveLabel(m: string): string { const n = m.slice(m.indexOf(':') + 1); return GESTURES[m] ?? CLIPS[n as never] ?? n.replace(/^(at|hs|npc)_/, '').replace(/_/g, ' '); } private moveName(r: RoleDoc, m: string) { return this.moves(r).find((x) => x.value === m)?.label ?? m; }
