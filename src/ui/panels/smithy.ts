@@ -29,6 +29,8 @@ import { stationView, whenSeen, type Sheet, type StageView } from './stations/st
 const rank = (r: Rarity) => RARITIES.indexOf(r);
 
 /** Je seltener das neue Stück, desto festlicher */ const forgedSound = (r: Rarity): UiSound => (rank(r) >= rank('legendary') ? 'ui_forge_legend' : r === 'epic' ? 'ui_forge_epic' : r === 'rare' ? 'ui_forge_rare' : 'ui_craft');
+/** Lange Wörter brechen auf schmalen Kacheln an der Fuge statt irgendwo */
+const folded = (name: string) => name.replace(/(?<=\p{L}{4})(hammer|klingen|fokus|schuhe|schwert|panzer|haube)(?!\p{L})/gu, '\u00ad$1');
 /** Was der Hammer bewirkt, zeigt das Blatt selbst; ein Hinweis darüber (leerer Text) entfällt. */
 export function smithyPanel(ui: Ui, arg?: string): View {
   const { app } = ui, stage = forgeStage(ui), hero = () => app.character!, find = (uid: string | null) => (uid ? findItem(hero(), uid) : null), better = (i: ItemInstance) => isBetter(app.profile, hero(), i);
@@ -88,7 +90,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   /** Was der Schmied auf Bestellung fertigt, je Set eine Reihe */ const orders = () => commissions(app.profile, hero()), wanted = (all = orders()) => all.find((o) => o.set.id === ordered?.set && o.slot === ordered.slot) ?? null;
   const moulds = (): Child => {
     const { c, kinds, best, w, r } = plan(), all = orders(), on = wanted(all), sets = [...new Set(all.map((o) => o.set))], set = (fn: () => void) => () => { ui.click(); fn(); made = null; view.redraw(); };
-    const kind = (id: string, is: boolean, glyph: string, label: string, fn: () => void, off = false) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(is && !off), 'data-fk': id, onclick: set(fn) }, engraved(glyph), h('span', label));
+    const kind = (id: string, is: boolean, glyph: string, label: string, fn: () => void, off = false) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(is && !off), 'data-fk': id, onclick: set(fn) }, engraved(glyph), h('span', folded(label)));
     return h('div.fo-shelf.scroll', { 'data-keep': 'craft' }, h('h4', 'Was soll es werden?'), h('div.fo-forms', { role: 'radiogroup', 'aria-label': 'Platz' }, ITEM_SLOT_TYPES.map((s) => kind('slot-' + s, s === slot, s === 'weapon' ? w : s, SLOT_NAME[s], () => { slot = s; ordered = null; }, !!on))),
       on ? null : slot === 'weapon' ? [h('h4', 'Waffenart'), h('div.fo-forms.wide', { role: 'radiogroup', 'aria-label': 'Waffenart' }, kinds.map((k) => kind('wp-' + k, k === w, k, weaponName(c.classId, k), () => { weapon = k; })))] : null,
       on ? null : [h('h4', 'Seltenheit'), h('div.fo-grades', { role: 'radiogroup', 'aria-label': 'Seltenheit' }, RARITIES.filter((x) => rank(x) <= rank(best)).map((x) => h('button.bl-chip.bl-rar', { type: 'button', role: 'radio', 'aria-checked': String(x === r), 'data-fk': 'rar-' + x, style: `--r:${RARITY_COLOR[x]}`, onclick: set(() => { rarity = x; }) }, h('span', RARITY_NAME[x])))), rank(best) < rank('legendary') ? h('p.st-later', icon('lock'), h('span', 'Seltenere Stücke gelingen, wenn du die Schmiede ausbaust.')) : null],

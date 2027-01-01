@@ -1,6 +1,6 @@
 /* ==== Schmiede (panels/smithy.ts, panels/forge) auf der Bühne der Stationen: Im Blatt steht der Amboss ==== */
 .st-smithy .st-head{flex:1.25 1 0;min-height:9rem;align-items:stretch}.st-smithy .st-read{flex:1 1 0}.st-smithy.at-scrap .st-read,.st-smithy.at-craft .st-read{flex:0 1 auto}.st-smithy .st-front{object-position:50% 100%}
-.fo-shelf{flex:1;min-height:0;padding:0 .3rem .5rem 0}.st-smithy h4{margin:.1rem 0 .45rem;font-size:1rem;color:var(--line)}.fo-shelf>:not(:first-child):is(h4){margin-top:1rem}
+.fo-shelf{flex:1;min-height:0;padding:0 .3rem .5rem 0}.st-smithy h4{margin:.1rem 0 .45rem;font-size:1rem;color:var(--line)}.fo-shelf>:not(:first-child):is(h4){margin-top:1rem}/* Auf dem Telefon liegt der Rollbalken über der Liste, sonst auf dem Rand der letzten Spalte */.phone .fo-shelf{padding-right:.55rem;container-type:inline-size}
 /* ---- Bühne: Blatt 480 × 240; --u ist ein Punkt darauf */
 .fo-stage{position:relative;min-width:0;min-height:0;height:100%;display:flex;flex-direction:column;overflow:hidden;background:#14101c;border:1px solid var(--edge)}
 .fo-title{flex:none;padding:.5rem .8rem .45rem;border-bottom:1px solid var(--edge);background:var(--night)}.fo-title h3{color:var(--r);font-size:1.25rem;line-height:1.12;text-wrap:balance;hyphens:auto;overflow-wrap:anywhere}.fo-title p{color:var(--mist);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fo-title .rar{color:var(--r)}
@@ -43,7 +43,7 @@
 .fo-yield{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 1rem}.fo-yield small{color:var(--mist)}.fo-yield ul{display:flex;flex-wrap:wrap;gap:.1rem 1.1rem}.fo-yield li{gap:.35rem}.fo-yield li b{min-width:0}
 /* ---- Telefon */
 .phone .fo-cells{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:.45rem}.phone .fo-title h3{font-size:1.1rem}.phone .fo-title p{font-size:max(12px,.92rem)}.phone .fo-names{columns:1}
-.phone .fo-forms{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}.phone .fo-forms.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.phone .fo-forms button{min-height:54px;padding:.25rem .1rem;font-size:max(12px,.82rem);gap:.15rem}.phone .fo-forms .icon{width:1.7rem;height:1.7rem}.phone .fo-forms.wide button{flex-direction:row;gap:.4rem;min-height:46px}
+.phone .fo-forms{grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}.phone .fo-forms.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.phone .fo-forms button{min-height:54px;padding:.25rem .1rem;font-size:max(12px,.82rem);gap:.15rem}.phone .fo-forms .icon{width:1.7rem;height:1.7rem}/* Fünf je Reihe: so groß, dass „Handschuhe“ noch in eine Zeile passt */.phone .fo-forms:not(.wide) button{font-size:clamp(12px,3.35cqi,max(12px,.82rem))}.phone .fo-forms.wide button{flex-direction:row;gap:.4rem;min-height:46px}
 .phone .fo-shelf>h4{margin:.1rem 0 .25rem;font-size:.92rem}.phone .fo-shelf>h4:not(:first-child){margin-top:.55rem}.phone .fo-grades{gap:.35rem}.phone .fo-grades .bl-chip{min-height:44px;padding:.1rem .6rem!important}
 /* Der Griff liegt halb auf dem Bild; beim Herstellen passt so auch die Seltenheit ohne Rollen darüber */
 /* Umschmieden: Die Stücke liegen in einer Reihe, der Platz gehört den Eigenschaften */
