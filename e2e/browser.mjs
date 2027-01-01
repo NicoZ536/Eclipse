@@ -4,6 +4,7 @@
 import { chromium as playwright } from '@playwright/test';
 /** KERN=webkit: dieselben Läufe im Kern von Safari (webkit-seite.mjs). KERN=firefox: in Firefox (firefox-seite.mjs). KERN=gemischt oder gemischt-firefox: jedes zweite Gerät dort, die übrigen in Chromium; so spielen beide Kerne zusammen. */
 const KERN = process.env.KERN, other = !KERN ? null : /firefox$/.test(KERN) ? (await import('./firefox-seite.mjs')).firefoxKern : (await import('./webkit-seite.mjs')).webkitKern;
+/** Gibt sich die Seite als Mac aus? Dann stehen dort dessen Zeichen auf den Tasten: `taste('Strg+S', '⌘S')` nennt die richtigen. */ export const MAC = KERN === 'webkit' && process.env.MAC !== '0', taste = (pc, mac) => (MAC ? mac : pc);
 const mixed = { launch: async (o) => { const [a, b] = [await playwright.launch(o), await other.launch()]; let n = 0; return { newContext: (x) => (n++ % 2 ? b : a).newContext(x), version: () => a.version(), isConnected: () => true, on() {}, close: async () => { await a.close(); await b.close(); } }; }, executablePath: () => playwright.executablePath() };
 const real = KERN === 'webkit' || KERN === 'firefox' ? other : KERN?.startsWith('gemischt') ? mixed : playwright;
 const quiet = () => { try { localStorage.setItem('rd-install-hide', '1'); } catch { /* leere Seite oder gesperrt */ } };
