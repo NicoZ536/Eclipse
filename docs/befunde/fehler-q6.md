@@ -25,6 +25,10 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 15 | Wanderhändler, Segen gekauft | „Getauscht: wähle einen Segen.“ über der Wahl, bei Schrift 1,3 dicht am Titel | Die Meldung galt allen Waren | Sie entfällt bei Segen, denn die Wahl steht schon da | `tests/world.events.test.ts` |
 | 16 | Einsteigerhinweise am Telefon, Schrift 1,3 | **Der Hinweis „Halte unten …“ steckte halb unter der Aktionstaste** | Er stand fest 70 Punkte hoch, die Taste ist bei zweizeiliger Aufschrift höher | Er richtet sich nach ihrer Höhe (`hud.ts`, `hud.css`) | `tests/ui.intro.test.ts`, Bild vorher |
 | 17 | Anfangsfilm, 28,5 bis 31,3 s | **Die Kette um die Hüter war ein Klumpen**: Glieder und Windungen steckten ineinander | Rund 100 Glieder lagen auf 43 m Bahn, alle 0,4 statt 1,15 m eins | Die Bahn zählt jetzt nach Metern, die Windungen liegen nebeneinander (`film/sets/heaven.ts`, `film/sun.ts`) | `tests/film.chain.test.ts`, Bild |
+| 18 | Anfangsfilm, 30 bis 31,3 s | **Den beiden Hütern fehlten Köpfe und Kronen** | Beim Zuziehen der Kette warf es sie nach hinten, die Köpfe steckten in der Sonnenkugel | Der Ruck reißt sie samt Kette nach vorn (`sets/heaven.ts`) | `tests/film.scenes.test.ts` |
+| 19 | Film vor dem Aschetyrannen, Linns Zimmer | **Im Türrahmen stand ein Stück Wandtäfelung**, das Türblatt flimmerte und verschwand schräg in der Wand, Karhaz steckte anfangs in der geschlossenen Tür | Der Flur war eine flache Platte auf durchgehender Wand, gleichauf mit dem Türblatt | Echte Öffnung mit dunklem Flur, die Tür schwingt ins Zimmer, Karhaz wartet dahinter (`sets/b_ashlands.ts`) | Bild |
+| 20 | Katerfilm, ab 29 s | Corvins linke Hand versank im Wams | Ihr Ziel lag unter dem vorgebeugten Oberkörper | Sie liegt vorn auf dem Oberschenkel (`sets/h_kater.ts`) | Bild |
+| 21 | Ende der Kette, Hand in Hand | In der Großaufnahme stachen Arnulfs Finger durch Fraukes Handschuh | Beide Hände schlossen sich fast zur Faust | Die Finger liegen locker umeinander (`sets/c_close.ts`) | Bild |
 
 ## Seelenrufer
 

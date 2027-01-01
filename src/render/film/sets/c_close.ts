@@ -190,7 +190,7 @@ class NailSet extends SetBase implements FilmSet {
     const { cut } = this, idle: Hold = { ...EASY, spread: 0.1 }; let fR = idle, gR = idle, gL = idle;
     if (cut === 'c_close_link') { const grab = mixHold(OPEN, AROUND_LINK, ease(0.15, 0.45, t)), free = ease(LET_GO - 0.12, LET_GO + 0.1, t), k = ease(LET_GO + 0.5, LET_GO + 1.1, t); gR = gL = mixHold(mixHold(grab, { ...OPEN, spread: 0.9 }, free), idle, k); }
     else if (cut === 'c_close_hammer') { fR = mixHold(mixHold({ curl: 0.62, thumb: 0.5 }, { curl: 0.16, spread: 0.45, out: 0.5 }, ease(2.75, 3.7, t)), idle, ease(5.2, 6, t)); gR = mixHold(GRIP, idle, ease(2.75, 3.3, t)); }
-    else if (HOLDING.has(cut)) { const c = cut === 'c_close_hand' ? ease(0.75, 1.3, t) : 1, q = this.squeeze(t), hold: Hold = { curl: 0.86 + 0.08 * q, joints: [1.35, 1.0, 0.35], thumb: 0.5, out: 0 }; fR = mixHold({ curl: [0.16, 0.18, 0.2, 0.24], spread: 0.35, out: 0.5 }, hold, c); gL = mixHold({ curl: [0.14, 0.16, 0.18, 0.2], spread: 0.35, out: 0.5 }, { ...hold, thumb: 0.85 }, c); }
+    else if (HOLDING.has(cut)) { const c = cut === 'c_close_hand' ? ease(0.75, 1.3, t) : 1, q = this.squeeze(t), /* weiter gekrümmt stäche seine Fingerspitze durch ihren Handschuh */ hold: Hold = { curl: 0.34 + 0.06 * q, joints: [1.0, 1.0, 0.5], thumb: 0.4, out: 0 }; fR = mixHold({ curl: [0.16, 0.18, 0.2, 0.24], spread: 0.35, out: 0.5 }, hold, c); gL = mixHold({ curl: [0.14, 0.16, 0.18, 0.2], spread: 0.35, out: 0.5 }, { ...hold, curl: 0.44 + 0.1 * q, thumb: 0.6 }, c); }
     this.fatherFingers.set('R', fR); this.girlFingers.set('R', gR); this.girlFingers.set('L', gL);
   }
   private smallHammer(t: number) { const p = SMALL(t), flat = ease(0.9, 2.5, t); return { at: p, grip: [p[0], p[1], p[2]] as V3, roll: 0.5 * (1 - flat) }; }
