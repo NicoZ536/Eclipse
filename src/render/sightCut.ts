@@ -3,6 +3,7 @@
  * rechneten aber bis zu fünfmal das ganze Modell. Die Dreiecke liegen dafür in räumlichen Häufchen, geprüft wird je Häufchen eine Kugel. Das Bild bleibt gleich.
  */
 import * as THREE from 'three';
+import { turns } from '../core/turns';
 import { even } from './core/context';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
 import { finishSteps, type Steps } from './figures/core/tables';
@@ -20,7 +21,7 @@ const MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
 const reachOf = (mv: Attr, uv: Attr | undefined, v: number) => { const k = Math.round(mv.getX(v) * 255), a = mv.getY(v) ** 2; return k < 1 || k > 7 ? 0 : 4 * a + (k > 5 && uv ? 64 * Math.hypot(uv.getX(v), uv.getY(v)) : 0); };
 /** Genaue Prüfung (environment/sightReach.ts). `wind`: so viele Meter schiebt er gerade je Einheit Nachgiebigkeit; `last`: Häufchen, das zuletzt traf, -1 = keines; `test`: Häufchen und seine Nummer, Rand um die Fenster, offene Fenster (siehe `windows`) und ihre Zahl */
 export interface Fine { wind: number; last: number; test(p: Piles, i: number, rim: number, win: Float64Array, wins: number): boolean }
-type Near = readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]; /** Vorausbauen: so lange je Bild, ms */ const AHEAD = 0.5; /** Ab dieser Höhe (m) verdeckt etwas oft und wechselt dabei die Detailstufe */ const TALL = 2, ALL: readonly Stage[] = [0, 1, 2];
+type Near = readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]; /** Vorausbauen: so lange je Bild, ms */ const AHEAD = 1.5; /** Ab dieser Höhe (m) verdeckt etwas oft und wechselt dabei die Detailstufe */ const TALL = 2, ALL: readonly Stage[] = [0, 1, 2];
 type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /** `stage`: aus welcher Dreiecksliste. Die Form zieht der Shader zurecht (geo/stages.ts), hier zählen nur die Ecken */
@@ -57,7 +58,7 @@ export class SightCut {
   constructor(private u: Pick<WorldUniforms, 'uWinA' | 'uWinB' | 'uMood'>) {}
   /** Häufchen der Dinge ringsum voraus bauen: Sonst entstünden sie alle in dem Augenblick, in dem das erste Fenster aufgeht */
   *readying(near: Near): Steps { for (const { geo, matrix } of near) if (geo.index) for (const s of stageInfo(geo) && geo.boundingBox!.max.y > TALL ? ALL : new Set<Stage>([0, stageNow(geo, matrix)])) { if (this.piles.get(geo)?.[s]) continue; const p = yield* pileSteps(geo, s); let l = this.piles.get(geo); if (!l) this.piles.set(geo, (l = [])); l[s] ??= p; yield; } }
-  /** … im Spiel nebenher, sobald sich die Umgebung ändert */ ahead(near: Near) { if (near !== this.met) { this.met = near; this.job = this.readying(near); } if (this.job) for (const end = performance.now() + AHEAD; performance.now() < end; ) if (this.job.next().done) { this.job = null; return; } }
+  /** … im Spiel nebenher, sobald sich die Umgebung ändert; eine Stelle je Bild (core/turns.ts) */ ahead(near: Near) { if (near !== this.met) { this.met = near; this.job = this.readying(near); } if (this.job && turns.ask('sicht')) for (const end = performance.now() + AHEAD; performance.now() < end; ) if (this.job.next().done) { this.job = null; return; } }
   private met: Near | null = null; private job: Steps | null = null;
   /** Vor den Dingen eines Bildes */ begin() { this.used.clear(); }
   private make(g: THREE.BufferGeometry): Cut {

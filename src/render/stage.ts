@@ -123,10 +123,11 @@ export class FigureStage {
   /** Es wird gerade etwas gebaut oder wartet darauf */ get building() { return !!this.urgent || !!this.queue || this.wanted.size > 0; }
   /** Bauschritte für `ms` Millisekunden; worauf schon jemand wartet, zuerst */
   private run(ms: number) {
-    const t = performance.now(); do {
+    const t = performance.now(); let at = t, took = 0; do {
       if (!this.urgent && this.wanted.size) for (const [m, hero] of this.wanted) { this.wanted.delete(m); this.urgent = this.group(m, hero); break; }
       const g = this.urgent ?? this.queue; if (!g) return; const r = g.next(); if (!r.done && r.value === 'wait') return; if (r.done) { if (g === this.urgent) { this.urgent = null; this.easy = false; } else { this.queue = null; dropTables(); } }
-    } while (performance.now() - t < ms);
+      const now = performance.now(); took = now - at; at = now;
+    } while (at - t + took < ms); // noch ein Schritt wie der letzte muss hineinpassen
   }
   /** Netze der Gruppe: über das gemeinsame Kontingent hinaus das grobe Netz (Rang mit Vorsprung für den, der das feine schon trägt); ganz Zerfallenes zeichnet nichts mehr */
   private thin(s: GameSession, view: Actor | undefined) {
