@@ -32,6 +32,9 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 22 | Aufträge mit einem Dieb | „Der Schlüsseldieb hat es gestohlen!“, gemeint war der Schlüssel | fester Satz für jede Beute | „… rennt mit der Beute davon!“ (`data/quests/beats/runner.ts`) | – |
 | 23 | Meldungen im Lauf, gesehen auf der Kette | **Überholte Anleitungen kamen zurück**: „Zerschlagt die Öfen, sonst kommen immer mehr!“ und „Das war Nummer 1 von 2!“ nach dem gelösten Glied | Eine unterbrochene Meldung wurde immer noch einmal ganz gezeigt | Ein geschaffter Schritt erledigt ältere Hinweise; Warnungen und Neues bleiben , ein besiegter Boss die Hinweise zu seinem Kampf (`herald.ts`, `UI.ts`, `moments.ts`) | `tests/ui.herald.test.ts`, `tests/ui.intro.test.ts` |
 | 24 | Wechsel zweier Titel | „Kein Weg zurück“ lag kurz auf „Der untere Windstand“ | Der alte verblasste, während der neue schon erschien | Der alte geht zuerst (`hud.css`, `moments.ts`) | `tests/ui.herald.test.ts` |
+| 25 | Meldung, die vor einem Fenster begann | Zurück im Spiel lief ihr dunkler Grund an den Rändern aus, die äußeren Wörter standen blank auf der Landschaft | Der Verlauf ist für breite Kästen gedacht, am Telefon ist die Meldung so breit wie ihr Platz | Gleichmäßig dunkel wie jede Ansage (`hud.css`) | `tests/ui.herald.test.ts` |
+| 26 | Auftrag „Der alte Sauerteig“ | Bertil hieß über dem Kopf und im Ziel „Euer Schützling“ | Sein Name fehlte in der Liste | ergänzt (`data/quests/escort.ts`) | `tests/quests.escort.stop.test.ts` |
+| 27 | Bergungsaufträge | „Haltet sie von dem Karren fern!“ | zusammengesetzter Satz | „vom Karren“, „vom Boot“, „vom Schlitten“ (`data/quests/salvage.ts`) | – |
 
 ## Seelenrufer
 

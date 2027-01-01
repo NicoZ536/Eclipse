@@ -356,6 +356,7 @@
 .hint kbd{font-size:.9rem;margin:0 .12rem;vertical-align:middle;background:var(--paper);color:var(--ink)}.busy :is(.hint,.prompt,.barks){visibility:hidden}
 .fps{position:absolute;left:var(--left);bottom:.5rem;margin-left:6rem;font-size:.86rem;color:var(--mist)}/* schmal reichen die Plätze bis an den Rand */@media (max-width:1040px){#ui:not(.phone,.touch) .fps{bottom:auto;top:calc(var(--top) + 9rem);margin-left:0}}
 .touch .hud.dead .fps{left:var(--left);transform:none}.touch .fps{margin:0;left:50%;bottom:max(.3rem,var(--sb));transform:translateX(-50%)}
+.in-game .toast{background:#0b0a10e6} /* aus einem Fenster zurück: gleichmäßig dunkel wie jede Ansage, sonst stehen die äußeren Wörter blank auf der Landschaft */
 .in-game .toasts{left:var(--say-x,50%);top:var(--say-y,calc(var(--st) + 6.4rem));width:min(var(--say-w,34rem),34rem)}
 
 /* quer steht rechts unter den Tasten der Chat-Knopf */.phone.land .hud-ping{right:auto;left:4px}@media(max-height:370px){.phone.land .hud-ping{transform:translateX(-26px)}}

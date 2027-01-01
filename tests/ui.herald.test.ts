@@ -44,5 +44,6 @@ describe('Platz der Ansagen', () => {
 describe('Feste Plätze', () => {
   const hud = readFileSync('src/ui/styles/hud.css', 'utf8'), soc = readFileSync('src/ui/social/social.css', 'utf8'), talk = readFileSync('src/ui/styles/talk.css', 'utf8');
   it('Ansagen und Fenstermeldungen hängen am gemessenen Platz', () => { expect(hud).toMatch(/\.titles\{[^}]*top:var\(--say-y/); expect(hud).toMatch(/\.in-game \.toasts\{[^}]*top:var\(--say-y/); });
+  it('eine Meldung aus einem Fenster steht auch im Spiel auf gleichmäßig dunklem Grund', () => { expect(hud).toMatch(/\.in-game \.toast\{background:#0b0a10e6\}/); expect(hud).toMatch(/\.titles \.zone\.toast\{[^}]*background:#0b0a10e6/); });
   it('der Chat-Knopf liegt quer nicht mehr in der Spalte der Funde, Nachrichten stehen zwischen den Daumen', () => { expect(soc).toMatch(/\.phone\.land \.soc-key\{left:auto;right:/); expect(soc).toMatch(/\.phone\.touch\.land \.soc-lines\{left:calc\(var\(--sl\) \+ var\(--stick-w/); });
 });

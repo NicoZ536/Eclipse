@@ -107,7 +107,7 @@ function raid(w: World, m: Salvage, l: Lane, cart: Interactable) {
 }
 /** Der letzte Raum: Der Wagen steht, und sie kommen in drei Wellen. Jeder dritte hat es auf ihn abgesehen. */
 function begin(w: World, m: Salvage, cart: Interactable) {
-  const end = endRoom(w); m.last = true; hold(w, raiseWard(w, m, look(w), cart.x, cart.z), cart); w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); tell(w, `Haltet sie von ${cartOf(w).dem} fern!`, 'bad');
+  const end = endRoom(w); m.last = true; hold(w, raiseWard(w, m, look(w), cart.x, cart.z), cart); w.emit({ type: 'shake', x: cart.x, z: cart.z, power: 0.5 }); tell(w, `Haltet sie ${`von ${cartOf(w).dem}`.replace('von dem ', 'vom ')} fern!`, 'bad');
   /** Ein benannter Gegner aus dem Auftrag kommt zuletzt, mit kleinem Gefolge davor */ const foe = Enemies.find(questOf(w).foe as EnemyId)?.id, waves: Spawn[][] = foe ? [crew(w, 0.6, 0.8), [{ id: foe as EnemyId }]] : [crew(w, 0.6, 0.8), crew(w, 0.65, 0.8), crew(w, 0.75, 0.85, 1)];
   startFight(w, end.id, { kind: 'ambush', waves, onSpawn: (_w, a, k) => lure(a, m, k, 3), onWave: () => breather(w, end), onDone: () => { if (w.state.run.phase !== 'active') return; w.removeActor(m.id); w.state.interactables = w.state.interactables.filter((i) => i.id !== m.help); questOf(w).guard = undefined; everyone(w, (p) => giveXp(w, p.id, 80)); finishQuest(w, end, end.id); } });
 }
