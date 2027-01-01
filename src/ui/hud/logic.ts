@@ -55,7 +55,7 @@ export const TILT = 0.82;
 // ---------------------------------------------------------------- Werte
 /** Anzahl leuchtender Strahlen; der letzte erscheint erst bei voller Ladung. */
 export const litRays = (ult: number, rays: number) => (ult >= 100 ? rays : Math.min(rays - 1, Math.floor((clamp(ult, 0, 100) / 100) * rays)));
-export const cooldownText = (sec: number) => (sec <= 0 ? '' : sec < 1 ? sec.toFixed(1).replace('.', ',') : String(Math.ceil(sec)));
+export const cooldownText = (sec: number) => (sec <= 0 ? '' : sec < 1 ? Math.max(0.1, sec).toFixed(1) /* nie „0,0“ */.replace('.', ',') : String(Math.ceil(sec)));
 
 /** Merkt sich die Gesamtdauer laufender Abklingzeiten, damit der Zeiger auch bei verkürzten Zeiten stimmt. */
 export class CooldownTrack {
