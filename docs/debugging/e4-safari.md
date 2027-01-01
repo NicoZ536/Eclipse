@@ -13,6 +13,7 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | Cmd+1–9 wechselt Safaris Reiter statt der Schnellplätze | Vom Browser belegt | ⌥⇧1–9 |
 | Cmd+Q, W, M, H wurden abgefangen | Editor nahm jede Cmd-Taste | Bleiben beim Mac |
 | Wahltaste löste beim Schreiben Kürzel aus | Am Mac schreibt sie Zeichen (@, €, \|) | In Textfeldern gehört sie dem Text |
+| Nach dem Tippen in ein Zahlenfeld gingen ⌥-Kürzel nicht mehr | Im Textfeld gehört die Wahltaste dem Text, und das galt auch für Zahlen | In Zahlenfeldern gelten die Kürzel |
 | Kneifen auf dem Trackpad vergrößerte die Seite statt Zeitleiste, Blaupause, Kurven, Karten | Safari schickt `gesturechange` statt Rad mit Strg | Eine Stelle (`core/wheel.ts`) für alle Flächen; Wischen mit zwei Fingern verschiebt, Zurückwischen verlässt die Seite nicht mehr |
 | Eine Maus ohne Beschleunigung verschob das Bild, statt heranzuholen | Safari meldet ihre Rasten in demselben Verhältnis wie Finger | Ganze Rasten gleich zu Beginn gelten als Maus |
 | ctrl+Klick öffnete kein Kontextmenü im Bild | Safari meldet ihn als linke Taste | Kommt als rechte Taste an |

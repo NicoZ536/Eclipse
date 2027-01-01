@@ -30,7 +30,7 @@ export class Keys {
   handle = (e: KeyboardEvent): boolean => {
     /* Ein offener Dialog hat das Wort: Dahinter soll keine Taste etwas auswählen oder löschen, das man gar nicht sieht. */ if (typeof document !== 'undefined' && document.querySelector?.('dialog:modal')) return false;
     const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug, statt im Feld zu landen. */ const done = !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'), settled = done && /^(Shift\+)?[A-Z]$/.test(k); if (plain && typing(e.target) && !settled) return false;
-    /* Am Mac schreibt Option Zeichen: ⌥L ist das @, ⌥5 die eckige Klammer. Im Textfeld gehört sie dem Text. */ if (this.mac && typing(e.target) && /^Alt\+/.test(k) && (e.key.length === 1 || e.key === 'Dead')) return false;
+    /* Am Mac schreibt Option Zeichen: ⌥L ist das @, ⌥5 die eckige Klammer. Im Textfeld gehört sie dem Text; ein Zahlenfeld kann damit nichts anfangen, dort gilt das Kürzel. */ if (this.mac && typing(e.target) && !(e.target as HTMLElement).matches?.('input[inputmode=decimal], input[type=number]') && /^Alt\+/.test(k) && (e.key.length === 1 || e.key === 'Dead')) return false;
     const stand = twinOf(k);
     // Fenster mit eigenen Tasten (Knotenfläche, Tabelle) nennen sie selbst, `*` heißt alle: Dort meint „Entf“ ihren Inhalt, nicht das Objekt in der Szene.
     const own = (e.target as Element | null)?.closest?.('[data-own-keys]')?.getAttribute('data-own-keys'); if (own === '*' || own?.split(' ').some((x) => x === k || x === stand)) return false;
