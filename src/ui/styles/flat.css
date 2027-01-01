@@ -20,7 +20,7 @@
 /* ---- Vorräte tauschen: Der Regler steht ohne Rollen da */
 .shallow.land .alms-altar{max-width:6.4rem}.shallow.land .alms-sums{padding:.1rem 0}.shallow.land .alms-sums b{font-size:1.2rem}.shallow.land .at-barter .st-sheet,.shallow.land .at-barter .st-read{gap:.3rem}
 /* ---- Pause: Name und Zusatz stehen ganz in der Kachel */
-.shallow.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.shallow.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.shallow.land .rest-list .rest-entry small{display:block;line-height:1.05}
+.shallow.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.shallow.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.shallow.land .rest-list .rest-entry small{line-height:1.05;max-height:2.15em}
 /* ---- Gepäck: kleineres Bild im Blatt; „Mehrere“ zeigt Schwächere und Seltenheiten ohne Rollen */
 .shallow.land .detail-head .cell.big{width:46px;height:46px}.shallow.land .hv .inv-detail .detail-head{padding-bottom:.25rem}
 .shallow.land .hv .multi-sum{gap:.25rem}.shallow.land .hv .multi-head{flex-wrap:nowrap;margin-top:.35rem;min-height:0;height:34px;align-items:flex-end}.shallow.land .hv .multi-sum h3{align-self:flex-start;font-size:1.1rem;white-space:nowrap}.shallow.land .hv .multi-sum .quick{flex-flow:row;align-items:center;justify-content:space-between;gap:2px}.shallow.land .multi-sum .quick>span{min-width:0;font-size:12px;line-height:1.1}.shallow.land .hv .multi-sum .weaker{width:100%;min-width:0}.shallow.land .multi-sum .rar-count{display:none}
@@ -61,7 +61,7 @@
 /* ---- Portal, wenn die Gruppe schon unterwegs ist: beide Knöpfe nebeneinander, sonst sähe man vom Gebiet nur die Überschrift */
 .shallow.land .rm-foot:has(>.rm-band){display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:.3rem .5rem}.shallow.land .rm-foot:has(>.rm-band)>:not(.rm-band,.rm-band~.btn){grid-column:1/-1}.shallow.land .rm-foot .rm-band{display:grid;gap:.15rem;padding:0;border:0;font-size:12px;line-height:1.12}.shallow.land .rm-foot .rm-band>.icon{display:none}.shallow.land .rm-foot:has(>.rm-band) .btn{padding-inline:.5rem;font-size:max(12px,.88rem);letter-spacing:0}
 /* ---- Pause zu mehreren: Der Satz „Die Welt läuft weiter“ nimmt Höhe, die Kacheln zeigen trotzdem Zeichen und Namen */
-.shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{-webkit-line-clamp:1;max-height:1.1em}
 /* ---- Gepäck, Filter: Sie füllen die Spalte und rollen; vorher lag die letzte Zeile unerreichbar unter der Kante */
 .shallow.land .hv .bag-filter.open{flex:1 1 0;min-height:0;gap:.25rem;padding:.2rem .7rem 1rem 0;overflow-y:auto}.shallow.land .bag-filter>*{flex:none}.shallow.land .bag-filter.open~.bag-scroll{display:none}
 /* Archiv und Heiligtum: kleiner Kopf, Kosten und Knopf in einer Zeile; vorher war von der Wirkung nichts zu sehen */

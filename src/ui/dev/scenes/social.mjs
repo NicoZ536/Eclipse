@@ -20,6 +20,7 @@ export default {
   soc_gast: async (p) => { await play(p, 'hub'); await account(p, 'guest'); await stage(p, 'gast'); await press(p, friendsBtn); },
   soc_viele: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); },
   soc_viele_unten: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); await wait(p, 300); await p.locator('.soc-scroll').evaluate((e) => { e.scrollTop = 1e5; }); },
+  soc_viele_mitte: async (p) => { await hub(p, 'viele'); await press(p, friendsBtn); await wait(p, 300); await p.locator('.soc-scroll').evaluate((e) => { e.scrollTop = e.scrollHeight * 0.3; }); },
   soc_gruppe: async (p) => { await hub(p, 'gruppe'); await press(p, friendsBtn); },
   soc_mission: async (p) => { await hub(p, 'mission'); await press(p, friendsBtn); },
   soc_aufbruch: async (p) => { await hub(p, 'aufbruch'); },

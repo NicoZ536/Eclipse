@@ -43,6 +43,12 @@ describe('Rollkanten', () => {
     expect(global.has('--cut')).toBe(true); const dead = css.filter(([f]) => !f.endsWith('film.css') /* läuft auch ohne die Oberfläche */).flatMap(([f, c]) => [...c.matchAll(/var\((--[\w-]+)\s*,/g)].filter((m) => global.has(m[1]!)).map((m) => `${f}: ${m[1]}`)); expect(dead).toEqual([]);
     const own = /const CUTS = \[([^\]]*)\]/.exec(readFileSync('src/ui/core/edges.ts', 'utf8'))![1]!.match(/--[\w-]+/g)!, base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(own.length).toBe(4); for (const v of own) expect(base).toContain(`var(${v},`);
   });
+  it('an der Goldlinie schimmert nichts durch: Rahmen und Maske nehmen dasselbe gerundete Maß, in Rastern ist die Maske nie dicker', () => {
+    const set: [string, string][] = [], node = () => ({ style: { cssText: '', setProperty: (k: string, v: string) => void set.push([k, v]) }, append() {}, remove() {}, getBoundingClientRect: () => ({ bottom: 0 }), addEventListener() {} });
+    vi.stubGlobal('document', { createElement: node }); vi.stubGlobal('MutationObserver', class { observe() {} }); vi.stubGlobal('ResizeObserver', class { observe() {} }); vi.stubGlobal('getComputedStyle', () => ({ borderTopWidth: '1.333px' }));
+    try { new ScrollEdges(node() as never); expect(set.filter(([k]) => k === '--lw')).toEqual([['--lw', ''], ['--lw', '1.333px']]); } finally { vi.unstubAllGlobals(); }
+    const base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(base).toContain('.ov-d.ov-raster{--ld:max(1px,var(--lw) - .5px)}'); expect(base).toContain('.ov-u.ov-rand:not(.ov-raster){--lu:3px}.ov-d.ov-rand:not(.ov-raster){--ld:3px}');
+  });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
 
