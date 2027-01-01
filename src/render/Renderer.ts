@@ -150,7 +150,7 @@ export class Renderer implements RenderApi {
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } clear = this.probes(figs); for (const o of [...figs.map((f) => f.root), ...this.warmup.roots, ...this.stage.late]) { this.translate(this.scene, cam, o); yield; if (nr !== this.building) return; }
       /* auch hinter einem Film: Er hat eigene Uniforms, und ohne Probe stünde die Zuflucht danach über eine halbe Sekunde still */ if (s) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
       yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
-      const body = map.regionId === 'hub' ? this.warmup.model : null; if (body) yield* this.newest(nr, this.stills.ahead(body)); if (nr !== this.building) return; // in der Zuflucht entsteht gleich das Standbild des Helden
+      const body = map.regionId === 'hub' ? this.warmup.model : null; if (body) { yield* this.newest(nr, this.stills.ahead(body)); seeFrom(cam); /* sonst wählten die Figuren ihr Netz nach der Kamera des Standbilds */ } if (nr !== this.building) return; // in der Zuflucht entsteht gleich das Standbild des Helden
       this.warmed = this.gl.info.programs?.length ?? 0; yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
     } finally { clear(); crew.return(); for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
