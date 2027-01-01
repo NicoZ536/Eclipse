@@ -1,7 +1,5 @@
 # Optimierung, Runde 8, P16: Vorrat über Fassungen hinweg, erster Besuch
 
-@OFFEN@
-
 Zweig `claude/leistung-p16`, verglichen mit dem Ausgangswert `55853350` (Fassung 94). Gemessen in WebKitGTK 2.52 und Chromium auf demselben Prüfrechner (vier Kerne, keine Grafikkarte, Zeichenaufrufe stumm). **Auf einem iPhone ist nichts gemessen.**
 
 ## Kurzfassung
@@ -54,7 +52,7 @@ Im Vorrat stehen nur Netze und ihre Schlüssel, nichts über die Person.
 - **Jede Quelle einmal geändert** (`tests/vorrat.stand.test.ts`): Alle Quellen und alle 65 Modelldateien zusammen in einem Bau, jede mit eigener Marke; jede muss in einer Datei stehen, die die Startdatei samt Prüfsumme nennt. Dazu jeder einzelne Teil und neun gezielte Änderungen mit eigenem Bau. `VORRAT_EINZELN=1` baut für jede Quelle und jede Modelldatei einzeln (zwei Minuten, in der gewöhnlichen Reihe ausgelassen). Einmal gelaufen, bestanden: Jede Änderung verwirft den Vorrat, außer in den sieben Zeichenmodulen.
 - **Gleiche Netze mit und ohne Zeichencode** (`tests/vorrat.helfer.test.ts`): Der kleinere Helfer liefert Byte für Byte dasselbe wie der vollständige. Einmalig über 39 Fälle (13 Karten in drei Stufen), in der Testreihe über 14. Der Vergleich fand beim Bauen einen echten Fehler: Toren fehlte zuerst das Raumgitter.
 - **Unabhängig von Rechner, Pfad und Uhr:** Der ganze Bau des Spiels (1069 Dateien) war in einem Ordner mit Leerzeichen und in der Zeitzone Tokio bitgleich. Der Test legt die Dateien zusätzlich in umgekehrter Reihenfolge an. **Auf macOS selbst ist nicht gebaut worden.** Es gibt keinen Hinweis auf eine Abhängigkeit, aber auch keinen Nachweis.
-- **Im Browser** (`e2e/vorrat-gleich.mjs --danach <bau>`): @GLEICH@
+- **Im Browser** (`e2e/vorrat-gleich.mjs --danach <bau>`): Fassung A füllt den Vorrat, danach liefert dieselbe Adresse Fassung B mit geändertem Schattierer, geänderter Figurendatei und neuem Programm aus. Der Helfer meldet „aus dem Vorrat“, und das Bild ist punktgleich mit dem ohne Helfer. Wald mittel und niedrig, Zuflucht bei Nacht und am Morgen, in WebKit und Chromium.
 
 ## Aufgabe 2: erster Besuch
 
@@ -117,7 +115,14 @@ In WebKit ist kein Anstieg zu sehen. In Chromium sind es rund 70 bis 120 MB mehr
 - **Die Zuflucht ganz hinter dem Titel aufbauen:** nicht versucht. Einzelne Schritte halten 0,2 s und länger an, das sähe man am Titel.
 
 ## Geprüft
-@GEPRUEFT@
+- Typprüfung, Bau von Spiel, Editor und Server: ohne Fehler.
+- **Volle Testreihe, in acht Teilen:** 14 405 bestanden, 0 fehlgeschlagen, 9 ausgelassen (acht wie bisher, dazu `VORRAT_EINZELN`, das einzeln lief). Ein erster Lauf am Stück wurde nach 30 Minuten vom Zeitlimit beendet und zählt nicht.
+- **Helfer** (`e2e/helfer.mjs`): in WebKit und Chromium arbeiten alle drei, keine Ausfälle.
+- **`e2e/vorrat-gleich.mjs`:** alle vier Fälle in beiden Kernen gleich, auch über zwei Fassungen, ebenso gesperrte, stumme und volle Datenbank.
+- **Alt gegen neu** (`e2e/bildlast.mjs`, quer, mittel): acht Szenen in Chromium und vier in WebKit bildpunktgleich, alle Zeichenzahlen gleich.
+- `src/sim`, `src/contracts` und `server` sind unverändert, ebenso alle Grenzen in `tests/laden.test.ts`.
+
+**Ein Hänger im Prüfwerkzeug, behoben:** `vorrat-gleich.mjs` blieb in WebKit dreimal stehen. Ursache war sein eigenes `indexedDB.deleteDatabase`: Darauf antwortet WebKit manchmal nie, wenn der eben beendete Helfer die Datenbank noch offen hatte. Das Spiel löscht sie nie. Das Werkzeug leert jetzt nur das Fach, danach vier Läufe ohne Hänger.
 
 ## Offen
 - **iPhone:** Ladezeiten, Bildtakt und Speicher sind dort ungemessen. Wie lange Schattierer dort anhalten, ist unbekannt.
