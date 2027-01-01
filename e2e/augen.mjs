@@ -48,7 +48,7 @@ for (const id of a[1].split(',')) {
       const s = await page.evaluate(() => window.__weiter(20)); if (s === 'aus' || s === 'zeit') { console.log(`${id}: ${s}, ${await page.evaluate(() => { const w = window.__app.session.world, r = w.state.run; return `${r.phase}, ${Math.round(w.state.time)} s, „${r.objective}“, ${w.state.actors.filter((a) => a.boss).map((a) => `${a.defId} ${Math.round(a.hp)} tot=${a.dead} Phase ${a.boss.phase}`)}`; })}`); if (s === 'zeit') errors.push(`${id}: nach 25 Minuten nicht zu Ende`); break; } if (!s) continue;
       if (s.startsWith('ende')) { for (const [i, c] of [8, 18, 30, 50].entries()) { await pass(c); await shot(`${s}${i + 1}`); } } else if (s === 'boss-auftritt') { await pass(40); await shot(s); await pass(40); await shot(s + '2'); } else if (s.startsWith('boss')) { /* Ausholen, Treffer, Nachklang samt verzögerter Flächen */ for (const [i, c] of [9, 15, 18].entries()) { await pass(c); await shot(i ? `${s}-${i + 1}` : s); } } else { await pass(s === 'kampf' ? 12 : 30); await shot(s); }
     }
-    await page.evaluate(() => window.__frei()); await page.waitForFunction(() => window.__app.screen === 'result', null, { timeout: 90000 }); await page.waitForTimeout(3500); await shot('ergebnis');
+    await page.evaluate(() => window.__frei()); await page.waitForFunction(() => window.__app.screen === 'result', null, { timeout: 90000 }); await page.waitForTimeout(phone ? 3500 : 12000); await shot('ergebnis');
   } catch (e) { errors.push(`${id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); console.log(errors.at(-1)); await shot('abbruch').catch(() => {}); }
   console.log(`${id} (${cls}): ${n} Bilder, ${Math.round((Date.now() - begin) / 1000)} s`); await page.close();
 }
