@@ -40,7 +40,7 @@ Neue Abschnitte anderer Pakete gehen ohne Anmeldung mit: Prüfung, Spiel und Ser
 - **Abgelöste Fassungen bleiben 6 Stunden abrufbar**, weil offene Seiten Bilder und Klänge erst bei Bedarf laden.
 - **Ruheplatz.** Was die Regeln nicht kennen (`x_…`), wandert in `resting` und kehrt an seinen Platz zurück, sobald es die Fassung wieder gibt.
 - **Nach einem Programm-Update** prüft der Server den Inhalt neu, die Probe vor dem Umschalten auch. Passt er nicht mehr, läuft das Spiel ohne ihn und das Fenster sagt es.
-- **Dreimal mit Inhalt nicht hochgekommen:** Der Dienst schaltet ihn selbst ab.
+- **Dreimal mit Inhalt nicht hochgekommen:** Der Dienst schaltet ihn selbst ab. Ein geordnetes Anhalten zählt nicht als Fehlstart, auch nicht kurz nach dem Start.
 - **Kuschel, Gizmo und das Holzschild:** Skripte und Objektbewegungen konnten sie bisher treffen („nächstes Ding entfernen“). Das ist jetzt gesperrt.
 
 ## Grenzen

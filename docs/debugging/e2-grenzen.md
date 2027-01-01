@@ -35,8 +35,7 @@ Veraltete Aussagen in `docs/debugging` sind an diese Ergebnisse angepasst.
 
 ## Offen oder ungeprüft
 
-- Der Umzug ist in Tests mit echter Übergabe geprüft, nicht mit zwei Browsern an einem Spielserver.
-- Lange Schleifen schließen sich nicht ganz; beim Hirsch bleiben bis zu 67 mm.
+Umzug mit zwei Browsern, lange Schleifen und eigene Achsen im Film hat E3 erledigt (`e3-durchgang.md`).
+
 - „Ersetzen …“ ändert in Übersetzungen nur vorhandene Texte. Es übersetzt nichts.
-- Der Film nennt beim Verschieben einer Figur weiter keine eigenen Achsen (`werkstatt-g3.md`).
 - Alles ohne echte Grafikkarte und nur in Chromium. Die volle Testreihe läuft in der CI.

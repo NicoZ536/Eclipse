@@ -40,6 +40,7 @@ export class ReleaseService {
     const { helper, log } = this.d; if (!(await helper.relStarting())) log.error('inhalt', new Error('Der veröffentlichte Inhalt ist abgeschaltet: Der Dienst startete damit mehrmals nicht richtig. Wieder an: eclipse inhalt an')); await this.load(); if ((await helper.relStand()).probe === null) await helper.probeEnd(); // Reste eines Tests, den ein Neustart unterbrach
     for (const id of await helper.relUnfinished()) this.enqueue(id); const look = setInterval(() => void this.look().catch((e) => log.error('zeitplan', e)), LOOK_MS), steady = setTimeout(() => void helper.relSteady().catch(() => {}), STEADY_MS); look.unref(); steady.unref(); this.timers.push(look, steady);
   }
+  /** Geordnet beendet; nach einem Absturz ruft das niemand */ leaving(): Promise<void> { return this.d.helper.relLeaving(); }
   stop() { this.stopped = true; for (const t of this.timers) clearInterval(t); this.running?.stop(); }
   /** Liest den Stand neu ein und setzt ihn überall durch. Passt eine Fassung nicht zu diesem Programm, läuft das Spiel ohne sie. */
   private async load(): Promise<void> {

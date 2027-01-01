@@ -77,7 +77,7 @@ Jeder Ring dreht bei 1 / 5 / 20 Bildpunkten um höchstens 0,9° / 4,7° / 18,8°
 ## Grenzen
 
 - Trackpad und Safari sind mit nachgestellten Ereignissen geprüft, nicht an einem echten MacBook.
-- Der Film nennt beim Verschieben einer Figur noch keine eigenen Achsen; *Eigene* fehlt dort, bis `Frame.own` gesetzt wird.
+- Der Film nennt beim Verschieben einer Figur auch ihre eigenen Achsen (seit E3).
 - Mehrere gewählte Objekte haben keine gemeinsamen eigenen Achsen und drehen nur um die Hochachse.
 - Unter 1000 × 600 Bildpunkten öffnet der Editor wie bisher nicht; das betrifft auch starken Browserzoom.
 
