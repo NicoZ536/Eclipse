@@ -1,7 +1,5 @@
 # Fehlersuche: Firefox, Bosse, flache Listen, Randfälle (Paket Q4)
 
-@OFFEN@
-
 Grundlage: `fehler-q3.md`. Firefox ist zum ersten Mal ganz durch das Spiel gegangen (Firefox 162.0.2 aus conda-forge, Linux, Grafik auf dem Prozessor), dazu Chromium und WebKit wie bisher. **Auf echten Geräten ist nichts geprüft.**
 
 ## Behoben
