@@ -25,16 +25,16 @@ joch juwel jäger kaftan kai kammer kampf kanne kanonen kante kapelle kapitel ka
 kessel kette kiel kind kiste klammern klaue kleid klinge klippe klopf kloster klumpen knauf knecht knochen knopf knoten kobold kodex kohle kommando
 kompass kontroll kontrolle kopf koralle korb korn krabbe kraft kralle kranz kreis kreuz krieger kristall kritisch krone krug kräut kufe kugel kunst
 kuppel kuss kutsche käfer käfig käse könig körb kübel küche küste labium laden laderampe ladung lager lampe land lanze laterne lauf lawine leder
-lehrling leib leiche leine leinen leiter lender lesen leser leuchte leute licher lichkeit licht lichtung lied ligenz linge linse loch lot luft lunte
-läden läufer löffel löscher lösung macher machung magie mahl mal mann mantel maske mauer maul medaillon meer meister messer messing milch mischer mitra
-mittel mond moor mosaik motte mulde mus muschel musik mutter mäuschen mäuse möwe mühle müller münze mütze nacht nadel nagel napf natter nebel nest netz
-niete nova näg oberteil ofen ohr opfer orakel orden ordnung ort paar pakt palast panzer partner pass peitsche perle perücke pfad pfahl pfeife pfeil
-pfennig pflug pflüg pforte pfütze phiole pilz planken platscher platte platz plätz plündern portal post pracht prediger preis priester prinz probe
-prüfung pulver punkt puppe quartier quell quelle rad rahmen ramme rand ranke rapier rast ration raub rauch raum raupe raureif rausch reaktion regal
-regen regene register reifen reigen reihe reiher reiter reißen rend richter riegel riemen riese riff rind rinde ring ringe riss ritt ritter ritual
-ritus robe rock rohr rolle rose rost rotte ruf rufer ruhe ruhm ruine rumpf rune rute rutschen räder rätsel räuber räum räumer röck rücken rückgabe
-rümpf rüstung saal sack sagen salat salve salz samkeit sammler sammlung sand sandale satz schacht schachtel schaden schaft schafter schakal schal
-schale schamane schar schatten schatulle schatz schau schauer scheibe schein schelle scherbe schere scheuche schicht schicksal schieben schiene
+lehrling leib leiche leine leinen leiter lender lesen leser leuchte leute licher lichkeit licht lichtung lied ligenz linge linse loch loren lot luft
+lunte läden läufer löffel löscher lösung macher machung magie mahl mal mann mantel maske mauer maul medaillon meer meister messer messing milch mischer
+mitra mittel mond moor mosaik motte mulde mus muschel musik mutter mäuschen mäuse möwe mühle müller münze mütze nacht nadel nagel napf natter nebel
+nest netz niete nova näg oberteil ofen ohr opfer orakel orden ordnung ort paar pakt palast panzer partner pass peitsche perle perücke pfad pfahl pfeife
+pfeil pfennig pflug pflüg pforte pfütze phiole pilz planken platscher platte platz plätz plündern portal post pracht prediger preis priester prinz
+probe prüfung pulver punkt puppe quartier quell quelle rad rahmen ramme rand ranke rapier rast ration raub rauch raum raupe raureif rausch reaktion
+regal regen regene register reifen reigen reihe reiher reiter reißen rend richter riegel riemen riese riff rind rinde ring ringe riss ritt ritter
+ritual ritus robe rock rohr rolle rose rost rotte ruf rufer ruhe ruhm ruine rumpf rune rute rutschen räder rätsel räuber räum räumer röck rücken
+rückgabe rümpf rüstung saal sack sagen salat salve salz samkeit sammler sammlung sand sandale satz schacht schachtel schaden schaft schafter schakal
+schal schale schamane schar schatten schatulle schatz schau schauer scheibe schein schelle scherbe schere scheuche schicht schicksal schieben schiene
 schießen schiff schiffchen schild schirm schlacke schlaf schlag schlagen schlamm schlange schlauch schleier schleife schleppe schlepper schleuse
 schlicht schließer schlitten schloss schlot schlucht schluss schläfer schläg schlöss schlüssel schmelzer schmettern schmied schmiede schmuck schmuggler
 schnalle schnappen schnecke schnee schneid schneider schneise schnell schnitt schnitter schnitzer schnur schorn schramme schrank schrauben schreck
@@ -58,4 +58,4 @@ const SHY = '\u00ad', any = (words: string) => `(?:${words.trim().split(/\s+/).s
 /* Von links gelesen und verbraucht: In „Schattenklinge“ zählt „klinge“, das „linge“ darin nicht mehr. */
 const SEAM = new RegExp(`(?<=^|^..+)${part}(?:e[mnrs]?|ern|n|s|innen|in)??(?=$|${part})`, 'giu'), LEAD = new RegExp(`^(${any(LEADS)})(\\p{L}+)`, 'iu');
 export const fold = (text: string): string => text.replace(/[\p{L}\u00ad]{9,}/gu, (word) => word.includes(SHY) ? word
-  : word.replace(SEAM, (m, at: number) => (at ? SHY : '') + m).replace(LEAD, (piece, lead: string, rest: string) => (piece.length > 9 ? lead + SHY + rest : piece)));
+  : word.replace(SEAM, (m, at: number) => (at ? SHY : '') + m).replace(LEAD, (piece, lead: string, rest: string) => (piece.length > 10 ? lead + SHY + rest : piece)));
