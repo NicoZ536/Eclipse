@@ -33,6 +33,6 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 - **Halb fertige Sprachen**: Häkchen „Für Spieler freigegeben“. Neue Sprachen beginnen zurückgehalten, „Im Spiel ansehen“ zeigt sie nur dir, „Veröffentlichen“ nennt sie. Alte Projekte bleiben, wie sie waren.
 - **Händler, Ereignisse und Rätsel auf gezeichneten Karten**: Raum wählen, Art einstellen, bei Bedarf ein bestimmtes Ereignis. Die Prüfung meldet zu kleine Räume und unpassende Ereignisse.
 - **Bodenflächen und Geschosse als Effektschichten**: 28 Flächen in vier Formen, 26 Geschosse, neue Vorlage „Feuerkugel“. Nur Bild: Die Simulation bekommt sie nie zu sehen. Die Bühne rückt weite Effekte ganz ins Bild.
-- **`editor-werkstatt-g3 knochen`** (1,0506°): Die erste Änderung an einer berechneten Bewegung ließ alle übrigen Gelenke ein Stück springen, weil die Haltung nur angenähert in Schlüssel überging. Jetzt wird sie am Abspielkopf genau festgehalten; gemessen 0,9999°. Die Grenze im Lauf ist unverändert.
+- **`editor-werkstatt-g3 knochen`** (1,0506°): Die erste Änderung macht aus einer berechneten Bewegung Haltungen, und dazwischen treffen die sie nur auf Bruchteile eines Grads. Der Oberkörper rückte um 0,05°, und der Arm hing daran. Das gezogene Glied gleicht das jetzt aus und dreht genau so weit, wie man will; die Spuren aller anderen Gelenke bleiben unberührt. Die Grenze im Lauf ist unverändert.
 - **`editor-e2 mimik`**: Der Lauf klickte auf die Brust des Händlers; je nach Zeitpunkt stand der Kater davor. Er sucht jetzt ein unverdecktes Gelenk. Am Editor lag es nicht.
 
