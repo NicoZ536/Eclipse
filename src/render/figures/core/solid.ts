@@ -16,5 +16,5 @@ export function dropSolid(m: FigureModel): void {
 /** Wieder bauen, falls es fehlt */
 export function* regainSolid(m: FigureModel): Steps {
   if (m.solid || !m.again) return; const g = yield* m.again(); if (m.solid) return void g.dispose(); // ein anderer war schneller
-  yield; tidy(g); g.userData.unseen = true; handShadow(m.geometry, g); layDown([g]); m.solid = g;
+  yield; yield* tidy(g); g.userData.unseen = true; handShadow(m.geometry, g); layDown([g]); m.solid = g;
 }

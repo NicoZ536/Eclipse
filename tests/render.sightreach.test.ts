@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../src/core/rng';
 import { SIGHT_MAX, sightPattern, SIGHT_GLSL, WIND_GLSL } from '../src/render/core/world';
 import { Reach } from '../src/render/environment/sightReach';
-import { SightCut } from '../src/render/sightCut';
+import { pilesOf, SightCut } from '../src/render/sightCut';
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Ausdünnung eines Punkts wie im Shader (sightAt, sightKeep), die Zacken mit ihrem größten Ausschlag */
@@ -31,6 +31,19 @@ describe('Wahl der Dinge, die sich in einem Sichtfenster ausdünnen', () => {
       const says = touches(); if (most > 0.06) { expect(says, `Runde ${round}, Ausdünnung ${most}`).toBe(true); open++; } else if (!says) shut++; else loose++; if (says) expect(touches(true)).toBe(true);
     }
     expect(open).toBeGreaterThan(40); expect(shut).toBeGreaterThan(40); expect(loose).toBeLessThan(shut);
+  });
+  it('die Vorprüfung mit Quadern nimmt nie etwas aus, das ein Dreieck für sich erreicht', () => {
+    const rng = new Rng(29), cam = new THREE.PerspectiveCamera(35, 2.17, 1, 160), P: number[] = [], M: number[] = []; // loses Laub: je Blatt zwei Dreiecke mit eigenen Ecken
+    for (let i = 0; i < 900; i++) { const t = rng.range(0, 6.28), y = rng.range(1, 7), r = rng.range(0, 2.2), c = new THREE.Vector3(Math.sin(t) * r, y, Math.cos(t) * r), a = new THREE.Vector3(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)).setLength(0.25), b = new THREE.Vector3(rng.range(-1, 1), rng.range(-1, 1), rng.range(-1, 1)).setLength(0.2), soft = rng.range(0, 0.06 * y); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) { P.push(...c.clone().addScaledVector(a, u).addScaledVector(b, v).toArray()); M.push(0, Math.round(Math.min(1, soft) * 255), 0, 0); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(new Uint8Array(M), 4, true)); g.setIndex(P.slice(0, P.length / 3).map((_, i) => i)); const piles = pilesOf(g), reach = new Reach(), seen = { ja: 0, nein: 0 };
+    for (let round = 0; round < 60; round++) {
+      cam.position.set(rng.range(9, 13), rng.range(15, 20), rng.range(9, 13)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); const wins = 1 + (round % 3), win = new Float64Array(wins * 8);
+      for (let k = 0; k < wins; k++) { const t = rng.range(0, 6.28), x = rng.range(9, 14), y = rng.range(8, 12); win.set([rng.range(-0.3, 0.3), rng.range(-0.15, 0.15), x, y, Math.max(x, y), Math.sin(t), Math.cos(t), rng.range(-4, 4)], k * 8); }
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(rng.range(-5, 5), 0, rng.range(-5, 5)), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng.range(0, 6)), new THREE.Vector3(1, 1, 1).multiplyScalar(rng.range(0.7, 1.6))), scale = m.getMaxScaleOnAxis(), rim = round % 2 ? 0.31 : 0.41;
+      reach.aim({ uMood: { value: new THREE.Vector4(0, 0, 0, rng.range(0.3, 2)) }, uTime: { value: rng.range(0, 500) }, uMotion: { value: round % 4 ? 1 : 0 } } as never, cam, { geo: g, matrix: m }, false);
+      const plain = reach as unknown as { hit(index: Uint32Array, from: number, to: number, loose: number, rim: number, win: Float64Array, wins: number): boolean };
+      for (let i = 0; i < piles.n; i++) { let any = false; for (let f = i * 36; f < Math.min(piles.index.length, i * 36 + 36) && !any; f += 3) any = plain.hit(piles.index, f, f + 3, 0.16 * Math.max(1, scale), rim, win, wins); expect(reach.test(piles, i, rim, win, wins), `Runde ${round}, Häufchen ${i}`).toBe(any); seen[any ? 'ja' : 'nein']++; }
+    } expect(seen.ja).toBeGreaterThan(500); expect(seen.nein).toBeGreaterThan(500);
   });
   it('rechnet mit denselben Zahlen wie die Shader', () => {
     expect(SIGHT_GLSL).toContain('e=min(1.-sqrt(l),s*4.),k=smoothstep(-.04,.44,e)*b.w'); expect(sightPattern(true)).toContain("smoothstep(.4,.75,p.y+n*.5)"); expect(sightPattern(true)).toContain('sightInk(c*.5,m)');

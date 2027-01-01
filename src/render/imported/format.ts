@@ -267,19 +267,19 @@ export function* decodeSteps(buffer: ArrayBuffer): Steps<MeshData> {
   const { head, fields } = openModel(buffer), { n, places } = head;
   head.looks = head.looks.map((l) => (l.as === undefined ? l : { ...head.looks[l.as]!, lining: true }));
   const fresh = { n: 0 }, far = yield* readTriangles(fields.far, fresh), mid = yield* readTriangles(fields.mid, fresh); yield; const near = yield* readTriangles(fields.near, fresh); yield;
-  for (const list of [far, mid, near]) for (const v of list) if (v >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
-  yield; const place = readPlaces(fields.place, n, places), bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
-  yield; const position = spread(readDeltas(fields.position, places, 3, head.step, head.origin), 3, place), looks = new VarReader(fields.look), look = Uint16Array.from({ length: n }, () => looks.unsigned()), hatch = new Float32Array(n * 2);
+  for (const list of [far, mid, near]) for (let i = 0; i < list.length; i++) if (list[i]! >= n) throw new Error('Modelldatei: Dreieck ohne Punkt');
+  yield; const place = readPlaces(fields.place, n, places); yield; const bound = head.bones ? readBones(fields.bones, places, head.bones.length) : null;
+  yield; const points = readDeltas(fields.position, places, 3, head.step, head.origin); yield; const position = spread(points, 3, place), looks = new VarReader(fields.look), look = new Uint16Array(n), hatch = new Float32Array(n * 2); for (let i = 0; i < n; i++) look[i] = looks.unsigned();
   for (let i = 0; i < n; i++) {
+    if (i % (SPAN / 2) === 0) yield;
     const l = head.looks[look[i]!], chart = l && head.charts[l.chart];
     if (!chart) throw new Error('Modelldatei: Punkt ohne Farbfläche');
-    hatch.set(onChart(chart, !!l.back, position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!), i * 2);
+    // wie `onChart`, ohne ein Zwischenobjekt je Punkt
+    const px = position[i * 3]!, py = position[i * 3 + 1]!, pz = position[i * 3 + 2]!, { o, x: across, y: along } = chart, x = px - o[0], y = py - o[1], z = pz - o[2]; hatch[i * 2 + 1] = x * along[0] + y * along[1] + z * along[2];
+    if (chart.r) { const a = aroundChart(chart, px, py, pz); hatch[i * 2] = (l.back && a < 0 ? a + Math.PI * 2 : a) * chart.r; } else hatch[i * 2] = x * across[0] + y * across[1] + z * across[2];
   }
   yield; const home = head.cuts ? sharedPlaces(position, place) : place; yield; const normal = yield* normalSteps(position, home, places, [near, mid, far], head.crease, head.cuts && ((v) => !!head.looks[look[v]!]!.cap)); yield;
   const lists = parted([near, mid, far], look, head.looks); yield;
-  return {
-    ...head, place, look, shade: spread(fields.shade, 1, place), thick: spread(fields.thick, 1, place), normal,
-    position, hatch,
-    skinIndex: bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0), skinWeight: bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0), ...lists,
-  };
+  const shade = spread(fields.shade, 1, place), thick = spread(fields.thick, 1, place); yield; const skinIndex = bound ? spread(bound.skinIndex, 4, place) : new Uint8Array(0); yield; const skinWeight = bound ? spread(bound.skinWeight, 4, place) : new Float32Array(0);
+  return { ...head, place, look, shade, thick, normal, position, hatch, skinIndex, skinWeight, ...lists };
 }

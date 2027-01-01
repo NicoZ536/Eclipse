@@ -12,6 +12,7 @@ const pillar = () => new THREE.BoxGeometry(1, 5, 1).translate(0, 2.5, 0);
 function arch() { const parts = [new THREE.BoxGeometry(0.6, 4, 0.6).translate(-2, 2, 0), new THREE.BoxGeometry(0.6, 4, 0.6).translate(2, 2, 0), new THREE.BoxGeometry(4.6, 0.6, 0.6).translate(0, 4.3, 0)], pos: number[] = []; for (const p of parts) pos.push(...p.toNonIndexed().attributes.position!.array); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g; }
 
 describe('Verdeckung', () => {
+  it('ohne Sichtfenster ist keines offen: Im Titel und in Filmen vor der ersten Karte gibt es sie noch nicht, und offen nähmen sie dem Bild die Konturen', () => { for (const b of createWorldUniforms().uWinB.value) expect(b.toArray()).toEqual([0, 0, 0, 0]); });
   it('erkennt Säulen vor, aber nicht hinter der Figur', () => {
     const o = new Occluders(); o.add(pillar(), at(10, 0, 10)); o.focus(10, 10);
     expect(o.blocked(new THREE.Vector3(10, 0.9, 8.5), toCam)).toBe(true); expect(o.blocked(new THREE.Vector3(10, 0.9, 11.2), toCam)).toBe(false); expect(o.blocked(new THREE.Vector3(12, 0.9, 8.5), toCam)).toBe(false);

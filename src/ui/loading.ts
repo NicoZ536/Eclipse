@@ -12,6 +12,7 @@ import './styles/loading.css';
 /** Aufblenden (loading.css); erst danach darf die Seite stehen bleiben */ const FADE_IN = 100;
 /** Kürzer steht das Ladebild nie, sonst blitzt es nur auf */ export const MIN_SHOWN = 500;
 /** Ausblenden (loading.css) */ const FADE_OUT = 320;
+/** Das Spiel dahinter läuft schon, das Ladebild deckt noch: Die ersten Bilder ruckeln, weil alles zum ersten Mal rechnet. Es geht auf, sobald zwei Bilder nacheinander in `EVEN` ms kamen, spätestens `SETTLE` ms nach dem ersten Bild, auch in einem verdeckten Fenster, das gar nicht zeichnet */ const SETTLE = 110, EVEN = 21;
 /** In einem verdeckten Fenster zeichnet der Browser nicht: spätestens dann geht es ohne Bild weiter */ const UNSEEN = 400;
 
 /** Name und Zeile zum Ziel */
@@ -42,7 +43,12 @@ export class LoadScreen implements Curtain {
   lower() {
     if (!this.up || this.timer !== undefined) return;
     this.timer = setTimeout(() => {
-      this.up = false; this.veil.classList.add('load-out'); this.say.textContent = ''; this.changed(false); this.timer = setTimeout(() => { this.timer = undefined; this.veil.hidden = true; }, FADE_OUT + 60);
+      this.up = false; this.say.textContent = ''; this.changed(false); let was = 0, even = 0;
+      const open = () => { clearTimeout(late); this.veil.classList.add('load-out'); this.timer = setTimeout(() => { this.timer = undefined; this.veil.hidden = true; }, FADE_OUT + 60); }; let late = (this.timer = setTimeout(open, SETTLE));
+      const look = () => {
+        if (this.timer !== late) return; const now = performance.now(); if (!was) { clearTimeout(late); late = this.timer = setTimeout(open, SETTLE); /* erst ab hier wird gezeichnet */ } else even = now - was < EVEN ? even + 1 : 0;
+        was = now; if (even > 1) open(); else requestAnimationFrame(look);
+      }; requestAnimationFrame(look);
     }, Math.max(0, MIN_SHOWN - (performance.now() - this.shown)));
   }
 }

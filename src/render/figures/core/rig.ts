@@ -1,4 +1,6 @@
 /** Skelettbeschreibung. Alle Knochen haben in der Ruhepose keine Drehung; Ruhelage und Geometrie teilen den Modellraum (Blick +Z, links = +X). */
+import { mark } from './tables';
+
 export type V3 = [number, number, number];
 
 /** Proportionen in Metern bei Maßstab 1. */
@@ -40,7 +42,7 @@ export class Rig {
   readonly index = new Map<string, number>();
   constructor(public body: Body, readonly kind: 'biped' | 'quad' = 'biped') {}
   bone(name: string, parent: string | null, p: V3): number {
-    const i = this.names.length; this.names.push(name); this.parent.push(parent === null ? -1 : this.id(parent)); this.pos.push(...p); this.index.set(name, i); return i;
+    mark(); const i = this.names.length; this.names.push(name); this.parent.push(parent === null ? -1 : this.id(parent)); this.pos.push(...p); this.index.set(name, i); return i;
   }
   id(name: string): number { const i = this.index.get(name); if (i === undefined) throw new Error('Knochen fehlt: ' + name); return i; }
   has(name: string) { return this.index.has(name); }

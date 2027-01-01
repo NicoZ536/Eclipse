@@ -5,6 +5,7 @@ import { damp, smoothstep } from '../core/math';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
 import type { Occluders, Shape } from './environment/occluders';
 import type { Figure } from './figures';
+import type { Steps } from './figures/core/tables';
 import { SightContour } from './sightContour';
 import { viewActor } from './stage';
 
@@ -41,7 +42,7 @@ export class SightWindows {
   /** Mitte eines Fensters nach o, Richtung von dort zur Kamera nach d; wählt die Dinge dazwischen vor */
   private sightLine(w: Win, cam: THREE.Camera, occ: Occluders, wide: number) { this.d.copy(cam.position).sub(this.o.set(w.x, w.y + w.h * 0.5, w.z)).normalize(); occ.aim(w.x, w.z, this.d, wide); }
   update(s: GameSession, figs: ReadonlyMap<number, Figure>, cam: THREE.PerspectiveCamera, dt: number, occ: Occluders) {
-    const t = ++this.tick, me = viewActor(s), { wins, list, shapes, cuts } = this; this.turn = 0;
+    const t = ++this.tick, me = viewActor(s), { wins, list } = this; this.turn = 0;
     if (me) for (const a of s.state.actors) {
       if (a.dead) continue; if (a.id === me.id) this.take(a, 0, figs, cam, dt, occ); else if (a.kind === 'player') { if (this.inView(a, cam)) this.take(a, 1, figs, cam, dt, occ); }
       else if (a.team === 'foes') { const x = a.x - me.x, z = a.z - me.z, d = Math.sqrt(x * x + z * z) - (a.boss ? 8 : 0); if (d < RANGE) this.take(a, a.boss ? 2 : 3 + d, figs, cam, dt, occ); }
@@ -51,13 +52,22 @@ export class SightWindows {
     if (list.length > 1) list.sort(byRank); let want = 0, busy = 0, n = 0; for (const w of list) if (w.open > 0) busy++;
     for (const w of list) { const on = w.want && want < SIGHT_MAX && (w.open > 0 || busy < SIGHT_MAX); if (w.want) want++; if (on && w.open <= 0) busy++; if (w.open <= 0) w.big = w.bigTo; else w.big = damp(w.big, w.bigTo, 5, dt); w.open = Math.min(1, Math.max(0, w.open + dt * (on ? RISE : -FALL))); }
     for (const w of wins.values()) if (w.open <= 0 && w.seen !== t) wins.delete(w.id);
-    for (const w of list) if (w.open > 0) list[n++] = w; list.length = n; this.write(cam);
+    for (const w of list) if (w.open > 0) list[n++] = w; list.length = n; this.write(cam); this.choose(cam, occ); this.contour.cut.ahead(occ.around);
+  }
+  /** Welche Dinge bekommen eine Kontur, welche das Material mit Ausdünnung? */
+  private choose(cam: THREE.PerspectiveCamera, occ: Occluders) {
+    const { list, shapes, cuts } = this, n = list.length;
     // Konturen gerecht verteilt: erst jedem Fenster sein Anteil, dann der Rest der Reihe nach
     shapes.length = 0; for (let round = n > 1 ? 0 : 1; round < 2; round++) { const share = round ? SHAPES : Math.ceil(SHAPES / n); for (const w of list) { if (shapes.length >= SHAPES) break; this.sightLine(w, cam, occ, w.r + 0.5); occ.along(this.o, this.d, w.r + 0.5, shapes, Math.min(SHAPES, shapes.length + share)); } } this.contour.show(shapes, cam);
     // Alles, was in den Bildbereich eines Fensters ragen kann, bekommt das Material mit Ausdünnung
     cuts.length = 0; for (const w of list) { const wide = (w.r + 1.65) * w.big + 0.4; this.sightLine(w, cam, occ, wide); occ.along(this.o, this.d, wide, cuts, 40, true); }
     // Davon bleibt übrig, was wirklich hineinragt: Alles andere sähe gleich aus und zeichnete sich nur unnötig einzeln
     let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), occ.fine(this.u, cam, c))) cuts[m++] = c; } cuts.length = m; occ.cut(cuts, cam);
+  }
+  /** Generalprobe hinter dem Ladebild: Einmal geht ein Fenster hinter dem nächsten hohen Ding auf. Sonst übersetzte der Browser all das erst beim ersten verdeckten Gegner, 10 bis 30 ms mitten im Kampf. Was ringsum steht, vermessen danach die ersten Bilder (`ahead`) */
+  *rehearse(cam: THREE.PerspectiveCamera, occ: Occluders): Steps {
+    yield* this.contour.cut.readying(occ.moving); const i = occ.around.find((o) => o.geo.index && o.geo.boundingBox!.max.y > 2); if (!i || this.list.length) return; yield* this.contour.cut.readying([i]); const e = i.matrix.elements, dx = cam.position.x - e[12]!, dz = cam.position.z - e[14]!, l = Math.hypot(dx, dz) || 1;
+    const w: Win = { id: -1, hid: 1, want: true, hold: 0, open: 1, x: e[12]! - (dx / l) * 1.5, y: e[13]!, z: e[14]! - (dz / l) * 1.5, h: 1.8, r: 0.45, seen: 0, rank: 0, big: 1, bigTo: 1 }; this.probe(w, cam, occ); w.big = w.bigTo = 1; yield; this.list.push(w); this.write(cam); this.choose(cam, occ); this.list.length = 0; occ.cut([], cam); this.clear();
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
   private write(cam: THREE.PerspectiveCamera) {

@@ -39,6 +39,10 @@ describe('Ladebild', () => {
     const { s, veil, seen } = await open(); void s.raise({ place: 'woods' }); await vi.advanceTimersByTimeAsync(480); s.lower(); const done = await after(s.raise({ place: 'title' })); expect(await done()).toBe(true); await vi.advanceTimersByTimeAsync(3000); expect([s.up, veil.hidden, seen]).toEqual([true, false, [true]]);
     s.lower(); await vi.advanceTimersByTimeAsync(20); void s.raise({ place: 'hub' }); await vi.advanceTimersByTimeAsync(3000); expect([s.up, veil.hidden, veil.classList.contains('load-out')]).toEqual([true, false, false]);
   });
+  it('deckt noch, solange die ersten Bilder des Spiels ruckeln, aber nie lange', async () => {
+    const run = async (gaps: number[]) => { const { s, veil } = await open(); frames = []; void s.raise({ place: 'hub' }); frame(); frame(); await vi.advanceTimersByTimeAsync(600); s.lower(); await vi.advanceTimersByTimeAsync(0); expect(s.up).toBe(false); let n = 0; for (const g of gaps) { if (veil.classList.contains('load-out')) break; frame(); await vi.advanceTimersByTimeAsync(g); n++; } return n; };
+    expect(await run([45, 16, 16, 16, 16, 16]), 'nach zwei schnellen Bildern').toBe(4); expect(await run([16, 16, 16, 16])).toBe(3); expect(await run(Array(20).fill(50)), 'höchstens 110 ms').toBe(3);
+  });
   it('nennt jedes Ziel beim Namen', async () => { const { loadText } = await import('../src/ui/loading'); for (const place of ['hub', ...EXPEDITION_REGIONS, 'title', 'select', 'create'] as const) { const t = loadText({ place }); expect(t.name.length, place).toBeGreaterThan(3); expect(t.line).toMatch(/ …$/); } expect(loadText({ place: 'hub', why: 'build' }).name).toBe(''); });
 });
 

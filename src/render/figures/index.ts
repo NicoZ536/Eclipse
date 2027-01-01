@@ -18,7 +18,7 @@ import { tidy } from './core/order';
 import { bodyFile, buildImported, filesOfFigure } from './imported';
 import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
-import { finishSteps, waitFor, type Steps } from './core/tables';
+import { finishSteps, inBits, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
 import { RiggedFigure, unlearn } from './figure';
 import { twinImage } from './twin';
@@ -81,10 +81,10 @@ const stored = (m: FigureModel) => [m.geometry, m.far, knownShadow(m.solid ?? m.
 function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   const like = frameOf(id), plan = [HERO_MODELS[like], MODELS[like], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, build = () => plan(look, detail), body = bodyFile(id, look);
   if (body) { const kind = kindOf(like), m = yield* buildImported(body, build, detail, NEAR[kind], FAR[kind]); if (m) return yield* ordered(m); }
-  const m = build(); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, like, detail, !!look.gear); return yield* ordered(m);
+  const m = yield* inBits(build); yield; yield* bakeSteps(m.geometry); if (detail < 1 && !m.ghost) yield* slim(m, like, detail, !!look.gear); return yield* ordered(m);
 }
 /** Netze fürs Spiel so ordnen, dass die Grafikkarte jeden Eckpunkt möglichst einmal rechnet. Geister bleiben, bei Durchscheinendem zählt die Reihenfolge. */
-function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid) return m; for (const g of new Set([m.geometry, m.far!, m.solid])) { yield; tidy(g); } return m; }
+function* ordered(m: FigureModel): Steps<FigureModel> { if (m.ghost || !m.solid) return m; for (const g of new Set([m.geometry, m.far!, m.solid])) { yield; yield* tidy(g); } return m; }
 /** Dasselbe Modell für Nahaufnahmen: alles, was der Bauplan kennt, und der feine Körper, wenn es einen gibt */
 function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
   const body = bodyFile(id, look); if (!body) return yield* shape(id, look, 1);
@@ -173,13 +173,12 @@ function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId)), true); };
 /** schon probeweise gezeichnet */ const tried = new Set<string>();
 /**
- * Probelauf der Baupläne, je Schritt eine Figur: Beim ersten Aufruf übersetzt der Browser den Programmtext, das dauert 3 bis 14 ms am Stück, jeder weitere unter 1,5 ms. Ohne Probe fiel das beim Vorbauen
- * ins laufende Spiel. Das Ergebnis wird weggeworfen; wessen Paket noch fehlt, der kommt nicht vor.
+ * Probelauf der Baupläne in Wartezeiten: Beim ersten Aufruf übersetzt der Browser den Programmtext (siehe `inBits`), das fiele sonst beim Vorbauen ins laufende Spiel. Das Ergebnis wird weggeworfen; wessen Paket noch fehlt, der kommt nicht vor.
  */
 export function* tryPlans(ids: Iterable<string>, q: QualitySettings): Steps {
   for (const id of ids) {
     const like = frameOf(classKin(id)), plan = MODELS[like]; if (!plan || tried.has(like)) continue; tried.add(like);
-    try { withoutBody(new Set(), null, () => plan(DEFAULT_LOOK, detailFor(q, id in BOSS))); } catch { /* der echte Bau meldet sich */ } yield;
+    try { yield* inBits(() => withoutBody(new Set(), null, () => plan(DEFAULT_LOOK, detailFor(q, id in BOSS)))); } catch { /* der echte Bau meldet sich */ } yield;
   }
 }
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */

@@ -31,12 +31,12 @@ import { settled } from './core/fence';
 import { rest } from './core/rest';
 import { FRAME_BYTES, primeShip, shipSteps } from './core/ship';
 import { ProgramKeeper, kindsIn, linked, warmSteps, type WarmPlan } from './core/warm';
-import { SightWindows } from './sight';
+import type { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
 import { fetchPack } from './figures/packs';
-import { beside, finishSteps, meanwhile, type Steps } from './figures/core/tables';
+import { beside, bits, finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter } from './meter';
 import { Trace } from './trace';
@@ -47,7 +47,7 @@ import { Trace } from './trace';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 export class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); /** kommt mit der Welt */ private sight = { it: null as SightWindows | null, clear() { this.it?.clear(); }, update(...a: Parameters<SightWindows['update']>) { this.it?.update(...a); } }; private warmup = new Warmup();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private thin?: boolean; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; /** geschätzte Stufe ohne gemerkte Senkung: Sie bestimmt die Schärfe der Menübühne */ private guess: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
@@ -131,11 +131,11 @@ export class Renderer implements RenderApi {
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
-  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps { rest.hush = !!map; const nr = this.building + 1; try { yield* this.raising(map, s); } finally { if (nr === this.building) rest.hush = false; } }
+  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps { rest.hush = bits.covered = !!map; const nr = this.building + 1; try { yield* this.raising(map, s); } finally { if (nr === this.building) rest.hush = bits.covered = false; } }
   private *raising(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam; if (!this.lost) this.halt();
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
-    const world = yield* this.newest(nr, worldSteps()); if (!world) return; yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
+    const world = yield* this.newest(nr, worldSteps()); if (!world) return; this.sight.it ??= new world.SightWindows(this.scene, this.u); yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     // Die Figuren entstehen, während die Umgebung auf den Helfer oder später auf die Grafikkarte wartet.
     let figs: Figure[] = [], clear = () => {}; const done = new WeakSet<THREE.Object3D>(), { stage } = this, crew = (function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); })();
@@ -154,7 +154,7 @@ export class Renderer implements RenderApi {
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
   private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
-  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; this.fx.update(0.016, s, rig.cam); yield; }
+  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
   private halt() { const m = this.mend; this.mend = null; m?.return(); }
   /** Ein Stück davon, höchstens `ms` lang, mindestens einen Schritt */

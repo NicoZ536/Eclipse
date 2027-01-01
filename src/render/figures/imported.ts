@@ -6,7 +6,7 @@ import { heroTiers, importedName } from '../imported/table';
 import { thinSteps, type ThinOpts } from './core/lod';
 import { bakeSteps, withoutBody } from './core/sculpt';
 import { limitsFor } from './core/stages';
-import type { Steps } from './core/tables';
+import { inBits, type Steps } from './core/tables';
 import { gearFiles } from './gear/wear';
 import type { FigureModel } from './model';
 import { HERO_MODELS } from './models';
@@ -42,7 +42,7 @@ function dyed(data: ImportedModel['data'], dye: Record<string, string> | undefin
 /** Das volle Netz einer Figur noch einmal, Feld für Feld wie in `buildImported` */
 function* solidSteps(file: ImportedModel, build: () => FigureModel): Steps<BufferGeometry> {
   if (file.open) yield* file.open(); // am Stück kostete das Auspacken mitten im Spiel ein halbes Bild
-  const { data, make } = file, m = withoutBody(broughtBy(data), data, build), gear = m.geometry; yield;
+  const { data, make } = file, m = yield* inBits(() => withoutBody(broughtBy(data), data, build)), gear = m.geometry; yield;
   if (data.fit) { yield* bakeSteps(gear); make.shiftMesh(gear, make.fitModel(m, data.fit)); }
   const body = yield* make.figureNear(dyed(data, m.dye), m.rig); yield; yield* bakeSteps(gear);
   return make.joinMeshes(body, gear);
@@ -52,7 +52,7 @@ const broughtBy = (data: ImportedModel['data']) => new Set((['R', 'L'] as const)
 
 /** Baut die Figur um den Körper aus der Datei; null, wenn er nicht passt (fehlender Knochen). Dann gilt das bisherige Modell. */
 export function* buildImported(file: ImportedModel, build: () => FigureModel, detail: number, near: Omit<ThinOpts, 'hull'>, far: Omit<ThinOpts, 'hull'>): Steps<FigureModel | null> {
-  const { data, make } = file, m = withoutBody(broughtBy(data), data, build), gear = m.geometry;
+  const { data, make } = file, m = yield* inBits(() => withoutBody(broughtBy(data), data, build)), gear = m.geometry;
   yield;
   try {
     // Die Ausrüstung zeichnet sich am Bauplan, erst danach nimmt das Skelett die Maße des Modells an
