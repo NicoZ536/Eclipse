@@ -3,7 +3,7 @@
  *   FIREFOX=/pfad/FirefoxApp/firefox-bin KERN=firefox node src/ui/dev/shots.mjs <ordner> <szene> quer
  *
  * Einrichten: Paket `firefox` aus conda-forge (conda.anaconda.org) in einen Ordner außerhalb des Repos entpacken, dazu `apt-get install xvfb libegl1`. Ton braucht das stumme Gerät aus webkit.mjs.
- * Ohne Fenster bekommt Firefox hier keine 3D-Grafik, darum läuft es auf einem eigenen Bildschirm (Xvfb).
+ * Ohne Fenster bekommt Firefox hier keine 3D-Grafik, darum läuft es auf eigenen Bildschirmen (Xvfb).
  * Ein Gerät mit `hasTouch` gibt sich als Firefox für Android aus: eigener Prozess mit grobem Zeiger und fünf Fingern. Finger sind echte Eingaben, aus denen Firefox selbst Zeigerereignisse und Klicks macht.
  */
 import { spawn } from 'node:child_process';
@@ -72,15 +72,15 @@ function dress(context, browser) {
 export const firefoxKern = {
   async launch({ args: _nurChromium, ...options } = {}) {
     const file = process.env.FIREFOX; if (!file || !existsSync(file)) throw new Error('FIREFOX=/pfad/firefox-bin fehlt (siehe Kopf von e2e/firefox-seite.mjs)');
-    const x = await screen(), env = { ...process.env, DISPLAY: x.name, LIBGL_ALWAYS_SOFTWARE: '1', ...(existsSync(TON) ? { PULSE_SERVER: 'unix:' + TON } : {}) }; for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'WAYLAND_DISPLAY']) delete env[k];
-    /* Der grobe Zeiger gilt für den ganzen Prozess: Telefon und PC bekommen je einen eigenen, erst bei Bedarf */
-    const kinds = {}, of = (touch) => (kinds[touch] ??= firefox.launch({ ...options, channel: 'moz-firefox', headless: false, executablePath: file, env, firefoxUserPrefs: { ...PREFS, ...(touch ? TOUCH : {}), ...options.firefoxUserPrefs } }));
-    const version = /^Version=(.+)$/m.exec(readFileSync(dirname(file) + '/application.ini', 'utf8'))?.[1] ?? '?', all = async () => Promise.all(Object.values(kinds));
+    const env = { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1', ...(existsSync(TON) ? { PULSE_SERVER: 'unix:' + TON } : {}) }; for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'WAYLAND_DISPLAY']) delete env[k];
+    /* Der grobe Zeiger gilt für den ganzen Prozess, und ein verdecktes Fenster meldet `hidden`, das Spiel hielte an. Jedes gleichzeitig offene Gerät bekommt darum einen eigenen Prozess auf eigenem Bildschirm; ein freier wird weiterbenutzt. */
+    const pool = [], of = async (touch) => { let e = pool.find((x) => x.touch === touch && !x.busy); if (!e) { e = { touch, busy: true }; pool.push(e); e.screen = await screen(); e.real = await firefox.launch({ ...options, channel: 'moz-firefox', headless: false, executablePath: file, env: { ...env, DISPLAY: e.screen.name }, firefoxUserPrefs: { ...PREFS, ...(touch ? TOUCH : {}), ...options.firefoxUserPrefs } }); } e.busy = true; return e; };
+    const version = /^Version=(.+)$/m.exec(readFileSync(dirname(file) + '/application.ini', 'utf8'))?.[1] ?? '?';
     const b = {
       version: () => `Firefox ${version}`, isConnected: () => true, on() {}, contexts: () => [],
-      newContext: async ({ isMobile, ...o } = {}) => { const touch = !!(o.hasTouch || isMobile), real = await of(touch); await network(real, loud.get(real) ?? false); return dress(await real.newContext({ ...o, ...(touch && !o.userAgent ? { userAgent: PHONE(version.split('.')[0] + '.0') } : {}) }), real); },
+      newContext: async ({ isMobile, ...o } = {}) => { const touch = !!(o.hasTouch || isMobile), e = await of(touch), { real } = e; await network(real, loud.get(real) ?? false); const c = await real.newContext({ ...o, ...(touch && !o.userAgent ? { userAgent: PHONE(version.split('.')[0] + '.0') } : {}) }); c.on('close', () => { e.busy = false; }); return dress(c, real); },
       newPage: async (o) => { const c = await b.newContext(o), p = await c.newPage(); p.once('close', () => void c.close().catch(() => {})); return p; },
-      close: async () => { for (const r of await all()) await r.close().catch(() => {}); x.end(); },
+      close: async () => { for (const e of pool) { await e.real?.close().catch(() => {}); e.screen?.end(); } },
     }; return b;
   },
   async launchPersistentContext() { throw new Error('Firefox: fester Ordner fehlt'); }, executablePath: () => process.env.FIREFOX,
