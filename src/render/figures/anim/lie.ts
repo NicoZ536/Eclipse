@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { FigureModel } from '../model';
 import { B } from '../core/rig';
+import { finishSteps, type Steps } from '../core/tables';
 import type { Bulk } from './bulk';
 import type { BoneState } from './biped';
 
@@ -15,10 +16,22 @@ const /** so viel jeder Haut zählt je Richtung als Zacke, Horn oder Zipfel und 
 const WAYS = [-0.7, 0, 0.7].flatMap((y) => Array.from({ length: 8 }, (_, i) => { const c = Math.sqrt(1 - y * y), a = (i * Math.PI) / 4; return [Math.cos(a) * c, y, Math.sin(a) * c] as const; })).concat([[0, 1, 0], [0, -1, 0]]);
 const skins = new WeakMap<object, Skin>(), trees = new WeakMap<object, number[][]>();
 
-export function skinOf(m: FigureModel): Skin {
+export const skinOf = (m: FigureModel): Skin => skins.get(m.geometry) ?? finishSteps(skinSteps(m));
+/** Vermisst die Haut vorab, in Schritten: Am Stück fiel es mitten in den Kampf, wenn der Erste seiner Art stirbt (30 ms und mehr) */
+export function* skinSteps(m: FigureModel): Steps<Skin> {
   const g = m.geometry, old = skins.get(g); if (old) return old; const P = g.getAttribute('position').array, J = g.getAttribute('skinIndex').array, w = g.getAttribute('skinIndex').itemSize, rest = m.rig.pos, by: number[][] = Array.from({ length: B.COUNT }, () => []);
-  for (let i = 0, n = P.length / 3; i < n; i++) { const b = J[i * w]!; if (b < B.COUNT) by[b]!.push(i); }
-  const out = by.map((l, b) => { const at = (i: number, k: number) => P[i * 3 + k]! - rest[b * 3 + k]!, far = new Set<number>(); if (l.length > 3) for (const v of WAYS) { const d = l.map((i) => [at(i, 0) * v[0] + at(i, 1) * v[1] + at(i, 2) * v[2], i] as const).sort((x, y) => y[0] - x[0]); far.add(d[Math.floor(l.length * SPIKES)]![1]); } return Float64Array.from([...far].flatMap((i) => [at(i, 0), at(i, 1), at(i, 2)])); });
+  for (let i = 0, n = P.length / 3; i < n; i++) { const b = J[i * w]!; if (b < B.COUNT) by[b]!.push(i); } yield;
+  const way = new Float64Array(by.reduce((n, l) => Math.max(n, l.length), 0)), order = new Float64Array(way.length), out: Float64Array[] = []; let work = 0;
+  for (const [b, l] of by.entries()) {
+    const n = l.length, x = rest[b * 3]!, y = rest[b * 3 + 1]!, z = rest[b * 3 + 2]!, far = new Set<number>(), at = Math.floor(n * SPIKES);
+    if (n > 3) for (const v of WAYS) {
+      if ((work += n) > 4000) { work = 0; yield; }
+      for (let k = 0; k < n; k++) { const i = l[k]! * 3; order[k] = way[k] = (P[i]! - x) * v[0] + (P[i + 1]! - y) * v[1] + (P[i + 2]! - z) * v[2]; }
+      // der `at`-weiteste Punkt; unter gleich weiten zählt die Reihenfolge im Netz
+      const sorted = order.subarray(0, n).sort(), edge = sorted[n - 1 - at]!; let skip = at; for (let k = n - 1; k >= 0 && sorted[k]! > edge; k--) skip--; let k = 0; for (; way[k] !== edge || skip-- > 0; k++); far.add(l[k]!);
+    }
+    out.push(Float64Array.from([...far].flatMap((i) => [P[i * 3]! - x, P[i * 3 + 1]! - y, P[i * 3 + 2]! - z])));
+  }
   skins.set(g, out); return out;
 }
 /** Alles, was an einem Knochen hängt, ihn eingeschlossen */
@@ -34,19 +47,19 @@ function rotate(S: BoneState, bones: readonly number[], at: THREE.Vector3, by: T
 interface Held { bone: number; ends: Float64Array; long: number }
 /** Hindernis: Kapsel zwischen zwei Gelenken */
 interface Block { from: number; to: number; r: number }
-/** Höhe eines Punkts bei Drehung um `axis` durch das Gelenk: A cos + B sin + C */
-const T: number[] = [];
+/** Höhe eines Punkts bei Drehung um `axis` durch das Gelenk: A cos + B sin + C; davon gelten die ersten `many` Zahlen. Und Punkte, die nirgends anstoßen sollen. Beides bleibt liegen: Bei jedem Gefallenen neu angelegt, war es der größte Posten Müll im Kampf */
+let T = new Float64Array(3 * 256), many = 0; const touch = Array.from({ length: 4 }, () => new THREE.Vector3()); let touches = 0;
 /**
  * Dreht ein Glied um `axis` durch sein erstes Gelenk: aus dem Boden heraus, sonst in Richtung `way` hinab, bis es aufliegt oder an etwas anstößt. `reach` = weitester Winkel.
  */
 function sink(S: BoneState, skin: Skin, limb: readonly number[], blocks: readonly Block[], way: number, reach: number, k: number, r: number, /** Gegenstand in der Hand statt eines Glieds */ held?: Held, /** liegt schon: nicht anheben, höchstens so viel tiefer als jetzt */ rests = -1) {
-  const o = S.p[limb[0]!]!, joints = limb.slice(1, 3), touch: THREE.Vector3[] = []; T.length = 0;
-  const add = (E: Float64Array, b: number) => { const p = S.p[b]!, s = S.s[b]!; for (let i = 0; i < E.length; i += 3) { v.set(E[i]! * s, E[i + 1]! * s, E[i + 2]! * s).applyQuaternion(S.q[b]!).add(p).sub(o); const along = axis.dot(v) * axis.y; T.push(v.y - along, axis.z * v.x - axis.x * v.z, along + o.y); } };
-  if (held) { add(held.ends, held.bone); for (const f of [0.35, 0.7, 1]) touch.push(new THREE.Vector3(0, 0, held.long * f).applyQuaternion(S.q[held.bone]!).add(S.p[held.bone]!).sub(o)); }
-  else { for (const b of limb) add(skin[b]!, b); for (const [i, j] of joints.entries()) for (const f of [1, 0.5]) touch.push(S.p[j]!.clone().lerp(i ? S.p[joints[0]!]! : o, 1 - f).sub(o)); }
-  if (!T.length) return;
-  const clear = (t: number) => { let c = Infinity; q.setFromAxisAngle(axis, t); for (const b of blocks) { line.set(S.p[b.from]!, S.p[b.to]!); for (const at of touch) { d.copy(at).applyQuaternion(q).add(o); c = Math.min(c, line.closestPointToPoint(d, true, near).distanceTo(d) - b.r - r); } } return c; };
-  const free = blocks.length ? Math.min(0, clear(0)) : 0, height = (t: number) => { const c = Math.cos(t), s = Math.sin(t); let y = Infinity; for (let i = 0; i < T.length; i += 3) y = Math.min(y, T[i]! * c + T[i + 1]! * s + T[i + 2]!); return y; }, floor = held ? 0.02 : rests < 0 ? 0 : Math.min(0, height(0)) - rests, fits = (t: number) => height(t) >= floor && (!blocks.length || clear(t) >= free - 1e-4);
+  const o = S.p[limb[0]!]!, joints = Math.min(2, limb.length - 1); touches = many = 0;
+  const add = (E: Float64Array, b: number) => { const p = S.p[b]!, s = S.s[b]!; if (many + E.length > T.length) { const more = new Float64Array((many + E.length) * 2); more.set(T); T = more; } for (let i = 0; i < E.length; i += 3) { v.set(E[i]! * s, E[i + 1]! * s, E[i + 2]! * s).applyQuaternion(S.q[b]!).add(p).sub(o); const along = axis.dot(v) * axis.y; T[many] = v.y - along; T[many + 1] = axis.z * v.x - axis.x * v.z; T[many + 2] = along + o.y; many += 3; } };
+  if (held) { add(held.ends, held.bone); for (let i = 0; i < 3; i++) touch[touches++]!.set(0, 0, held.long * (i === 0 ? 0.35 : i === 1 ? 0.7 : 1)).applyQuaternion(S.q[held.bone]!).add(S.p[held.bone]!).sub(o); }
+  else { for (const b of limb) add(skin[b]!, b); for (let i = 0; i < joints; i++) for (let f = 1; f > 0; f -= 0.5) touch[touches++]!.copy(S.p[limb[i + 1]!]!).lerp(i ? S.p[limb[1]!]! : o, 1 - f).sub(o); }
+  if (!many) return;
+  const clear = (t: number) => { let c = Infinity; q.setFromAxisAngle(axis, t); for (const b of blocks) { line.set(S.p[b.from]!, S.p[b.to]!); for (let i = 0; i < touches; i++) { d.copy(touch[i]!).applyQuaternion(q).add(o); c = Math.min(c, line.closestPointToPoint(d, true, near).distanceTo(d) - b.r - r); } } return c; };
+  const free = blocks.length ? Math.min(0, clear(0)) : 0, height = (t: number) => { const c = Math.cos(t), s = Math.sin(t); let y = Infinity; for (let i = 0; i < many; i += 3) y = Math.min(y, T[i]! * c + T[i + 1]! * s + T[i + 2]!); return y; }, floor = held ? 0.02 : rests < 0 ? 0 : Math.min(0, height(0)) - rests, fits = (t: number) => height(t) >= floor && (!blocks.length || clear(t) >= free - 1e-4);
   let t = 0; const halve = (good: number, bad: number) => { for (let i = 0; i < 8; i++) { const m = (good + bad) / 2; if (fits(m)) good = m; else bad = m; } return good; };
   if (held && height(0) < floor) return; // aus dem Boden hebt sie `layHands`
   if (height(0) < floor) { // steckt im Boden: der kleinste Winkel, der es heraushebt, sonst der beste

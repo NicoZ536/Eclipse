@@ -82,7 +82,7 @@ export class SightCut {
   of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera): THREE.BufferGeometry | null {
     if (!g.index) return g; const stage = stageNow(g, matrix); let l = this.cuts.get(g); if (!l) this.cuts.set(g, (l = [])); const k = this.used.get(g) ?? 0; this.used.set(g, k + 1); const cut = (l[k] ??= this.make(g)); let changed = cut.stage !== stage, any = false; cut.stage = stage; if (changed) cut.on.fill(0);
     this.scan(g, matrix, cam, MASK, stage, (i, hit) => { const on = hit ? 1 : 0; if (on) any = true; if (cut.on[i] !== on) { cut.on[i] = on; changed = true; } });
-    if (changed) { const { index: from, n: piles } = this.pile(g, stage), to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) { const part = from.subarray(i * PILE * 3, Math.min(from.length, (i + 1) * PILE * 3)); to.set(part, n); n += part.length; } cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true; }
+    if (changed) { const { index: from, n: piles } = this.pile(g, stage), to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) for (let k = i * PILE * 3, end = Math.min(from.length, k + PILE * 3); k < end; k++) to[n++] = from[k]!; cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true; }
     return any ? cut.geo : null;
   }
   /** Karte zu Ende */ clear() { for (const l of [...this.cuts.values()]) for (const c of [...l]) c.end(); this.used.clear(); }

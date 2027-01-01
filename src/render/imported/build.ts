@@ -63,7 +63,7 @@ const homeOf = (d: MeshData): Uint32Array => { let h = homes.get(d); if (!h) hom
 function* outward(list: Uint32Array, d: MeshData, a: Dressed): Steps<Float32Array> {
   const out = new Float32Array(d.places * 3), P = a.position, cap = (v: number) => !!d.looks[d.look[v]!]!.cap, home = d.cuts ? homeOf(d) : d.place;
   // Am Rand einer Kappe zählt nur die Haut: Der Umriss läuft dann über den Schnitt hinweg
-  let rim: Uint8Array | null = null; if (d.cuts) { const skin = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (!cap(v)) skin[home[v]!] = 1; rim = Uint8Array.from({ length: d.n }, (_, v) => skin[home[v]!]!); }
+  let rim: Uint8Array | null = null; if (d.cuts) { const skin = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (!cap(v)) skin[home[v]!] = 1; rim = new Uint8Array(d.n); for (let v = 0; v < d.n; v++) rim[v] = skin[home[v]!]!; }
   yield; for (let t = 0; t < list.length; t += 3) {
     if (t % (PIECE * 6) === PIECE * 6 - 3) yield; const own = cap(list[t]!) ? 1 : 0;
     const i = list[t]! * 3, j = list[t + 1]! * 3, k = list[t + 2]! * 3;
@@ -79,7 +79,7 @@ function* outward(list: Uint32Array, d: MeshData, a: Dressed): Steps<Float32Arra
 /** Zerlegte Figuren: Punkte am Schnitt und auf den Kappen */
 function atCut(d: MeshData): Uint8Array {
   const home = homeOf(d), both = new Uint8Array(d.places); for (let v = 0; v < d.n; v++) if (home[v] !== d.place[v]) both[home[v]!] = 1;
-  return Uint8Array.from({ length: d.n }, (_, v) => (both[home[v]!] || d.looks[d.look[v]!]!.cap ? 1 : 0));
+  const out = new Uint8Array(d.n); for (let v = 0; v < d.n; v++) if (both[home[v]!] || d.looks[d.look[v]!]!.cap) out[v] = 1; return out;
 }
 
 /** Wie stark dünne Stellen aufgetragen werden (ThinOpts.swell): dieselbe Kurve wie in core/lod.ts */
@@ -89,19 +89,19 @@ const swelling = (radius: number) => Math.min(1.5, Math.max(0.35, 1.7 - radius /
 function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: Pick<ThinOpts, 'swell' | 'bare'>): Steps<THREE.BufferGeometry> {
   const body = d.lists[level], inner = d.lining?.[level] ?? [], hull = d.lists[hullLevel], radius = (v: number) => d.thick[v]! * THICK_STEP;
   // Körperpunkte in der Reihenfolge ihres Auftretens, danach je Ort ein Hüllpunkt. Innenseiten zählen zum Körper, aber weder für die Richtung nach außen noch für die Hülle.
-  const place = new Int32Array(d.n).fill(-1), source: number[] = [], index: number[] = [];
-  for (const list of [body, inner]) for (let i = 0; i < list.length; i++) { if (i % (PIECE * 6) === PIECE * 6 - 1) yield; const v = list[i]!; if (place[v]! < 0) { place[v] = source.length; source.push(v); } index.push(place[v]!); }
+  const place = new Int32Array(d.n).fill(-1), source = new Int32Array(d.n + d.places), index = new Uint32Array(body.length + inner.length + hull.length); let points = 0, corners = 0;
+  for (const list of [body, inner]) for (let i = 0; i < list.length; i++) { if (i % (PIECE * 6) === PIECE * 6 - 1) yield; const v = list[i]!; if (place[v]! < 0) { place[v] = points; source[points++] = v; } index[corners++] = place[v]!; }
   yield;
   // Zerlegte Figuren: Hüllendreiecke einer gröberen Stufe, die an den Schnitt grenzen, ragten beim Beugen schwarz über die feine Haut hinaus
   const cut = d.cuts && hullLevel !== level ? atCut(d) : null;
-  const bodyPoints = source.length, shell = new Int32Array(d.places).fill(-1);
+  const bodyPoints = points, shell = new Int32Array(d.places).fill(-1);
   const glows = (v: number) => (d.looks[d.look[v]!]!.glow ?? 0) > 0;
   for (let t = 0; t < hull.length; t += 3) {
-    if (t % (PIECE * 3) === PIECE * 3 - 3) yield; const tri = [hull[t]!, hull[t + 2]!, hull[t + 1]!]; // Hülle ist umgestülpt
-    if (tri.every(glows) || (o.bare && tri.every((v) => radius(v) < o.bare!)) || (cut && tri.some((v) => cut[v]))) continue;
-    for (const v of tri) { const s = d.place[v]!; if (shell[s]! < 0) { shell[s] = source.length; source.push(v); } index.push(shell[s]!); }
+    if (t % (PIECE * 3) === PIECE * 3 - 3) yield; const x = hull[t]!, y = hull[t + 1]!, z = hull[t + 2]!;
+    if ((glows(x) && glows(y) && glows(z)) || (o.bare && radius(x) < o.bare && radius(y) < o.bare && radius(z) < o.bare) || (cut && (cut[x] || cut[y] || cut[z]))) continue;
+    for (let e = 0; e < 3; e++) { const v = e === 0 ? x : e === 1 ? z : y /* Hülle ist umgestülpt */, s = d.place[v]!; if (shell[s]! < 0) { shell[s] = points; source[points++] = v; } index[corners++] = shell[s]!; }
   }
-  const n = source.length, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
+  const n = points, position = new Float32Array(n * 3), normal = new Float32Array(n * 3), color = new Float32Array(n * 3), hatch = new Float32Array(n * 3), mat = new Uint8Array(n * 4), skinIndex = new Uint8Array(n * 4), skinWeight = new Float32Array(n * 4);
   yield; const out = yield* outward(body, d, a); yield; const hullOut = hullLevel === level ? out : yield* outward(hull, d, a); yield;
   for (let i = 0; i < n; i++) {
     if (i % PIECE === PIECE - 1) yield; const v = source[i]!, s = d.place[v]! * 3, isHull = i >= bodyPoints, dir = isHull ? hullOut : out, push = o.swell ? o.swell * swelling(radius(v)) : 0;
@@ -116,7 +116,7 @@ function* stageMesh(d: MeshData, a: Dressed, level: Level, hullLevel: Level, o: 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(normal, 3)); g.setAttribute('color', new THREE.BufferAttribute(color, 3));
   g.setAttribute('hatchDir', new THREE.BufferAttribute(hatch, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mat, 4, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(skinIndex, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(skinWeight, 4));
-  g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(index) : new Uint16Array(index), 1)); g.userData.body = body.length + inner.length;
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? index.slice(0, corners) : new Uint16Array(index.subarray(0, corners)), 1)); g.userData.body = body.length + inner.length;
   return g;
 }
 
