@@ -128,7 +128,7 @@ In WebKit ist kein Anstieg zu sehen. In Chromium sind es rund 70 bis 120 MB mehr
 - **Häufigkeit:** 3 von 10 auswertbaren WebKit-Läufen am Endstand. Zwei weitere Läufe habe ich nicht bis zum Ende aufgezeichnet, sie zählen nicht mit.
 - **Ursache:** Der dritte Hänger ist mit Schrittausgabe aufgezeichnet: Es war `indexedDB.deleteDatabase` des Werkzeugs, mit dem es den Vorrat vor „frisch gebaut“ löscht. Vermutlich hielt der eben beendete Helfer die Datenbank noch offen. Die ersten beiden Hänger sahen gleich aus, ihr Schritt ist aber nicht aufgezeichnet.
 - **Gegenprobe auf `55853350`:** ein Lauf derselben Fälle, kein Hänger, allerdings ohne `--danach`. Das genügt nicht, um ihn dort auszuschließen. Die fehlerhafte Zeile steht dort unverändert im Werkzeug.
-- **Im Spiel:** `src` ruft `deleteDatabase` nirgends auf. Beim Öffnen und Lesen des Vorrats wartet der Helfer höchstens je 2,5 s und baut dann selbst; das Ablegen läuft im Helfer nach der Lieferung und hält kein Bild auf.
+- **Im Spiel:** Den Vorrat (`rd-requisiten`) löscht das Spiel nie. `deleteDatabase` kommt nur an zwei anderen Stellen vor: beim Entfernen eines Kontostands vom Gerät (`backends.ts`, wartet höchstens 3 s) und beim Aufräumen alter Testfassungen (`apart.ts`, niemand wartet darauf). Beim Öffnen und Lesen des Vorrats wartet der Helfer höchstens je 2,5 s und baut dann selbst; das Ablegen läuft im Helfer nach der Lieferung und hält kein Bild auf.
 - **Behebung:** Das Werkzeug leert nur noch das Fach. Danach 4 von 4 Läufen ohne Hänger, alle Bilder gleich. Am Spiel war nichts zu ändern.
 
 ## Offen
