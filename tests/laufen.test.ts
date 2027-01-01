@@ -8,7 +8,7 @@ import type { Interactable } from '../src/contracts/sim';
 import { World } from '../src/sim/World';
 import { buildField } from '../src/render/environment/field';
 import { createInteractables } from '../src/render/environment/interactables';
-import { npcFigure, useNpcs, whoIs } from '../src/render/environment/objects/npc';
+import { modelIdOf, npcFigure, useNpcs, whoIs } from '../src/render/environment/objects/npc';
 import { Occluders } from '../src/render/environment/occluders';
 import { THEMES } from '../src/render/environment/theme';
 import type { EnvCtx } from '../src/render/environment/types';
@@ -32,7 +32,10 @@ describe('Leute, denen man entgegenläuft', () => {
     const c = setup('hub'); expect(c.at(36), 'in der Zuflucht liegt alles bereit, dort bleibt die Reihenfolge').toBe(1); c.end();
   });
   it('heißen wie die Gestalt, die dann wirklich entsteht', () => {
-    useNpcs(source); made.length = 0; for (const [kind, data, id] of [['lost_soul', {}, 'lost_soul'], ['merchant', {}, 'merchant'], ['npc', { npc: 'swantje' }, 'swantje']] as const) { const who = whoIs({ kind, data }); expect(who).toBe(id); npcFigure(who!, { tier: 'medium' } as never); } expect(made).toEqual(['lost_soul', 'merchant', 'swantje']); expect(whoIs({ kind: 'chest' })).toBeNull();
+    useNpcs(source); made.length = 0; for (const [kind, data, id] of [['lost_soul', {}, 'lost_soul'], ['merchant', {}, 'merchant'], ['npc', { npc: 'swantje' }, 'swantje']] as const) { const who = whoIs({ kind, data }, []); expect(who).toBe(id); npcFigure(who!, { tier: 'medium' } as never); } expect(made).toEqual(['lost_soul', 'merchant', 'swantje']); expect(whoIs({ kind: 'chest' }, [])).toBeNull();
+    // Gefangene tragen die Kleidung ihres Gewerbes, das am Käfig steht
+    const cage = [{ kind: 'quest', data: { folk: 'miner' } }], all = new Set(['npc_woodcutter', 'npc_woodcutter1', 'npc_woodcutter_miner', 'npc_woodcutter_miner2']); useNpcs({ ...source, has: (id) => all.has(id) }); const caged = (n: number, others = cage) => whoIs({ kind: 'npc', data: { npc: 'woodcutter', n } }, others);
+    expect([caged(0), caged(2), caged(1)]).toEqual(['woodcutter_miner', 'woodcutter_miner2', 'woodcutter1']); expect([caged(1, []), caged(2, [])]).toEqual(['woodcutter1', 'woodcutter']); expect(modelIdOf({ kind: 'npc', data: { npc: 'woodcutter', n: 2 } }, cage)).toBe('npc_woodcutter_miner2');
   });
 });
 
