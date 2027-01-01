@@ -15,8 +15,11 @@ import { asActor, blink, press, wake } from '../cast/kit';
 import { COURT } from '../moods';
 import { acting, type Hands, type Puppet, type Role } from '../puppet';
 import type { FilmStage } from '../stage';
+import { wake as wakeNets } from '../../core/rest';
 import { kit, mix, named, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
 import type { Make } from './index';
+
+/** volles Netz, an dem die Decke misst */ const bodyOf = (c: FilmCat) => (c.fig as unknown as { model: { geometry: THREE.BufferGeometry; solid?: THREE.BufferGeometry } }).model.solid ?? (c.fig as unknown as { model: { geometry: THREE.BufferGeometry } }).model.geometry;
 
 const T = THEMES.hub, floor = (x: number, z: number) => { const d = Math.hypot(x, z); return (noise3(x * 0.3, 1, z * 0.3, 3) - 0.5) * 0.5 * smooth(8, 15, d) + (noise3(x * 1.3, 2, z * 1.3, 4) - 0.5) * 0.04; };
 /** Corvins Theke: Mitte, Höhe der Platte, halbe Länge und Tiefe; Fußschale mit der Wurst; wo er steht */
@@ -116,6 +119,7 @@ export class CatNightSet extends SetBase {
     return o.set(x, h + 0.018 + 0.008 * Math.sin(u * 23 + v * 5) * Math.sin(v * 7) + slack * 0.2 * (0.5 + 0.5 * Math.sin(v * 34 + 0.8 * Math.sin(u * 7))) * smooth(0.02, 0.2, v) * smooth(1, 0.9, v) + up * smooth(0.7, 1, v) * (0.35 + 0.65 * Math.min(1, grip)), z);
   }
   update({ cut, t, dt, live }: Shot) {
+    if (cut === 'h_kater_4' && !this.drape) wakeNets([bodyOf(this.kuschel), bodyOf(this.gizmo)]); // gleich wird die Decke über sie gelegt: Ruhten ihre Netze noch gepackt, stünde der Schnitt rund 80 ms
     const { st, kuschel } = this, puls = 0.92 + 0.08 * Math.sin(live * 7.3) * Math.sin(live * 3.1); st.mood(COURT); this.air = live; this.flame.scale.set(1.05, 1.05 * (0.97 + 0.03 * puls), 1.05); for (const p of this.cast) if (p.root.visible) p.tick(t, dt);
     st.lampA.color.set('#ffae58'); st.lampB.color.set('#ffc46a'); st.lights.set(12, 0, 1.3, 0, 2, '#ff9a3c', 0.28 * puls); const fire = () => { st.lampA.position.set(0, 1.4, 0); st.lampA.distance = 13; st.lampA.intensity = 30 * puls; };
     if (cut === 'h_kater_1' || cut === 'h_kater_2') { fire(); st.lampB.position.set(STALL.x + 0.95, 2, STALL.z + 0.6); st.lampB.distance = 7; st.lampB.intensity = 9; st.lights.set(1, STALL.x + 0.95, 2.02, STALL.z + 0.36, 0.55, '#ffc860', 0.7); if (cut === 'h_kater_2') { st.lampA.position.set(4.2, 1.9, -1); st.lampA.distance = 6; st.lampA.intensity = 6; } }

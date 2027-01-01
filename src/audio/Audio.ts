@@ -95,7 +95,7 @@ class AudioEngine implements AudioApi {
   /** Das Ziel steht fest, vielleicht noch bevor es losgeht: Sein erster Kampf lädt ab jetzt vor allem anderen. */
   prepare(region: RegionId) { this.aim = region === 'hub' ? null : region; }
   /** Diese Karte entsteht hinter dem Ladebild: Ihr Hall kann jetzt schon eingesetzt werden, danach hielte das ein Bild an. */
-  surround(map: LevelMap) { if (!this.ctx || this.ctx.state !== 'running' || !map.rooms?.length || this.rooms?.map === map) return; this.beyond = new RoomMap(map); this.reverb.ahead(this.beyond); }
+  surround(map: LevelMap) { if (!this.ctx || !map.rooms?.length || this.rooms?.map === map) return; this.beyond = new RoomMap(map); this.reverb.ahead(this.beyond); }
   /** Räume der Karte, die gerade entsteht */ private beyond: RoomMap | null = null;
   /** Fehlen dieser Welt noch Klänge für den ersten Kampf, und kommen sie voran? Ohne Ton, bei Fehlern und in der Basis: nein. */
   settling(g: GameSession): boolean { if (!this.ctx || this.ctx.state !== 'running' || g.state.spec.regionId === 'hub' || this.silent) return false; return g !== this.seen || !this.lot ? true : this.preload.missing > 0; }
