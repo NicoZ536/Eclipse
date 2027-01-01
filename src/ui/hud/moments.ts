@@ -11,7 +11,7 @@ import { h, setAlpha, setFlag, setStyle, setText, type Child } from '../core/dom
 import { icon } from '../icons/icon';
 import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
-import { finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
+import { INTRO_FADE, finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
 import { WAIT, type Notice, type Rank } from './herald';
 import { measureSpace, Space, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
@@ -79,7 +79,6 @@ export class Titles implements HudPart {
   }
 }
 
-/** So lange blendet die Tafel aus (s, `.intro` in hud.css). Sie ist fort, bevor Bossleiste und Titel an ihren Platz kommen: Sonst stünde beides kurz übereinander. */ export const INTRO_FADE = 0.24;
 /** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
   readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;

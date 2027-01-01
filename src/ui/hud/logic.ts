@@ -180,6 +180,7 @@ export function stateNote(s: MemberState, a: Pick<Actor, 'revive' | 'bleedout'> 
 }
 
 // ---------------------------------------------------------------- Boss
+/** So lange blendet die Tafel des Bossauftritts aus (s, `.intro` in hud.css). Sie ist fort, bevor Bossleiste und Titel an ihren Platz kommen: Sonst stünde beides kurz übereinander. */ export const INTRO_FADE = 0.24;
 /** Siegel wollen gehalten werden. Lichter (Kennung `light`) tragen ebenfalls `progress`, meinen damit aber ihre Helligkeit. */
 /** Der Mühlboden zählt nicht: Sein Fortschritt ist die Drehzahl. */
 export const isSeal = (z: Zone) => z.progress !== undefined && z.team === 'heroes' && z.look !== 'mill_floor' && z.look !== 'gabion' && !z.tags.includes('light') && !z.tags.includes('mark');
