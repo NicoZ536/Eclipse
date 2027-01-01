@@ -28,7 +28,7 @@ import { dealDamage, healActor, type DamageSpec } from './combat/damage';
 import { applyStatus, removeStatus, updateStatuses } from './combat/status';
 import { updateProjectiles } from './combat/projectiles';
 import { updateZones } from './combat/zones';
-import { updateDowned } from './combat/downed';
+import { updateDefeat, updateDowned } from './combat/downed';
 import { updateEffects, recomputeStats } from './combat/effects';
 import { updatePickups } from './loot';
 import { takeSetup } from './intake';
@@ -105,7 +105,7 @@ export class World {
     updateDowned(this, dt);
     lap?.('Weltobjekte'); updateInteractables(this, dt);
     updatePickups(this, dt);
-    lap?.('Regie'); updateDirector(this, dt);
+    lap?.('Regie'); updateDirector(this, dt); updateDefeat(this, dt);
     this.cleanup(dt); lap?.(null);
   }
 
