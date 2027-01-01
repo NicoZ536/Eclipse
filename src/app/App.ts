@@ -1,6 +1,6 @@
 import { DAILY, dayOf, daySeed } from '../data/chain';
 import type { AccountApi, AppApi, LobbyPlayer, AppEvents, AudioApi, Curtain, GameSession, InputApi, LoadView, RenderApi, ScreenId, SystemState } from '../contracts/app';
-import { EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
+import { CLASS_IDS, EXPEDITION_REGIONS, type ClassId, type CompanionId, type DifficultyId, type EquipSlot, type RegionId } from '../contracts/ids';
 import type { MetaAction, OpenRun, ProfileSave, RunSummary, SettingsSave, ActionResult } from '../contracts/meta';
 import { TICK, type GameCommand, type LevelMap, type MapSpec, type QuestSpec, type RunPlayerLoot, type RunState, type SimEvent } from '../contracts/sim';
 import type { LeaveReason, RunReceipt } from '../contracts/net';
@@ -101,9 +101,10 @@ export class App implements AppApi {
 
   go(s: ScreenId) {
     this.prolog?.stop(); this.unload(); if (!this.loader.curtain || !this.builds(s)) return this.turn(s);
-    this.load({ place: s as Exclude<ScreenId, 'film' | 'loading' | 'game' | 'result'> }, function* (this: App) { this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
+    this.load({ place: s as Exclude<ScreenId, 'film' | 'loading' | 'game' | 'result'> }, function* (this: App): LoadSteps { yield* this.staged(s); this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
   }
   /** Bühnen der Menüs, deren Aufbau auf diesem Gerät spürbar dauert. Die Erschaffung baut beim ersten Mal ihre erste Figur. */ private heavy = new Set<ScreenId>(['create']); private shown = new Set<ScreenId>();
+  /** Ihr Held steht schon fertig da, wenn die Seite aufgeht */ private *staged(s: ScreenId): LoadSteps { const c = s === 'create' ? newCharacter('', CLASS_IDS[0]!) : s === 'select' ? this.character : null; if (c) yield* this.render.raiseBackdrop?.({ kind: 'select', classId: c.classId, look: buildSetup(this.profile, c).look }) ?? []; }
   private builds(s: ScreenId) { return s !== 'game' && s !== 'result' && s !== this.screen && ((s === 'title' && (this.screen === 'game' || this.screen === 'result')) || this.heavy.has(s)); }
   private turn(s: ScreenId) {
     const from = performance.now(), again = this.shown.has(s); this.shown.add(s); this.screen = s;

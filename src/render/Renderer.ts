@@ -10,7 +10,7 @@ import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
 import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps, type WorldParts } from './world';
-import { createBackdrop, type BackdropScene } from './backdrop';
+import { createBackdrop, selectSteps, type BackdropScene } from './backdrop';
 import { films } from './film/film';
 import { theDeck } from '../film/deck';
 import type { FilmCast, FilmId } from '../contracts/film';
@@ -194,10 +194,18 @@ export class Renderer implements RenderApi {
   private translate(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D = scene) { this.paints(scene, cam, part); orderShadows(this.gl, scene, cam, part, part === scene ? CASTERS : []); }
   /** nur die des Hauptbilds */ private paints(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D) { if (this.post) this.post.warm(this.gl, scene, cam, part); else this.gl.compile(part, cam, part === scene ? null : scene); }
   private *warming(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { const { gl } = this; yield* linked(gl); yield* warmSteps(gl, scene, cam, this.post?.target ?? null, plan); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1.5); }
+  /** Menühintergrund, der hinter dem Ladebild schon fertig dasteht; `setBackdrop` mit derselben Bestellung übernimmt ihn */ private standing: { key: string; scene: BackdropScene } | null = null;
+  private strike() { const s = this.standing; this.standing = null; s?.scene.dispose(); }
+  /** Die Heldenwahl in Schritten vorbauen, übersetzen und vorwärmen. Am Stück stand die Seite dafür beim ersten Besuch rund eine Sekunde. */
+  *raiseBackdrop(b: Backdrop): Steps {
+    if (b.kind !== 'select' || this.lost) return; this.strike(); const { q } = this, scene = yield* selectSteps(b, this.deps); if (!scene) return; const mine = (this.standing = { key: JSON.stringify(b), scene }); let done = false;
+    try { yield* this.ordering(scene.scene, scene.camera); yield; yield* this.compiling(scene.scene, scene.camera); done = this.q === q; } finally { if (!done && this.standing === mine) this.strike(); }
+  }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
-    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { seeFrom(this.rig.cam); if (this.env) this.post?.theme(this.env.theme); return; }
-    this.back = createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film) this.compile(this.back.scene, this.back.camera);
+    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { this.strike(); seeFrom(this.rig.cam); if (this.env) this.post?.theme(this.env.theme); return; }
+    const ready = this.standing?.key === JSON.stringify(b) ? this.standing.scene : null; if (ready) this.standing = null; else this.strike();
+    this.back = ready ?? createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film && !ready) this.compile(this.back.scene, this.back.camera);
   }
   /** Film im Hintergrund vorbauen; jedes Bild erledigt ein kleines Stück davon */
   prepareFilm(id: FilmId, cast: FilmCast) { films.prepare(id, cast, this.deps, this.filmSteps); }
