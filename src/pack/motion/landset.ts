@@ -1,5 +1,6 @@
 /** Ein Raum eines eigenen Gebiets als Kulisse: Boden, Ränder und Requisiten der echten Karte, im Licht des Films. Der Platz der Figuren liegt im Ursprung, die freie Seite des Raums zeigt nach +z zur Kamera. */
 import * as THREE from 'three';
+import { MAKER_MS, mapMaker } from '../../app/charts';
 import type { LevelMap } from '../../contracts/sim';
 import { GROUND } from '../../contracts/ids';
 import type { EnvDeps } from '../../render/environment';
@@ -11,14 +12,14 @@ import type { EnvCtx, Placed } from '../../render/environment/types';
 import * as MOODS from '../../render/film/moods';
 import type { FilmSet } from '../../render/film/sets/common';
 import type { FilmStage, Mood } from '../../render/film/stage';
-import type { Steps } from '../../render/figures/core/tables';
+import { type Steps, waitFor } from '../../render/figures/core/tables';
 import { Geo, SURF } from '../../render/geo/Geo';
 import { Part } from '../../render/geo/Part';
 import { findDef, propGeometry } from '../../render/props';
 import { propFiles } from '../../render/props/imported';
 import { plansFor, planSteps } from '../../render/props/plans';
 import type { Land } from '../../data/lands';
-import { landMap, landSpot } from './landspot';
+import { landMap, landReady, landSpot } from './landspot';
 
 /** So weit reicht die Kulisse vom Platz der Figuren (m), Raster des Bodens (m) */ const REACH = 30, FINE = 0.75;
 /** Stimmung des Films je Vorbild */ const MOOD: Record<string, Mood> = { woods: MOODS.FIELD, valtheris: MOODS.COURT, sanctum: MOODS.DEEP, ashlands: MOODS.THRONE, citadel: MOODS.TOWER, frostcrown: { ...MOODS.WINTER, drift: null }, lightsands: MOODS.SANDS_DAWN, skychain: MOODS.HEAVEN, mistsea: MOODS.ROAD, undercity: MOODS.GLADE, morningland: MOODS.MORNING };
@@ -35,7 +36,7 @@ function ground(f: Field, t: Theme, cx: number, cz: number, y0: number): Geo {
   for (const [kind, { p }] of parts) { const [lo, c] = t.ground[kind] ?? t.ground[0]!; g.add(p, { c, lo, smooth: true, noAo: true, vary: 0.12, surf: STONY.has(kind) ? SURF.stone : SURF.leaf }); } return g;
 }
 export function* landSet(st: FilmStage, land: Land, room: number, seed?: number): Steps<FilmSet> {
-  const group = new THREE.Group(); group.visible = false; st.scene.add(group); const map: LevelMap = landMap(land, seed), s = landSpot(map, room) ?? landSpot(map, map.rooms[0]!.id)!; group.rotation.y = (-s.turn / 180) * Math.PI; yield;
+  const group = new THREE.Group(); group.visible = false; st.scene.add(group); yield* waitFor(() => landReady(land, seed, (spec) => { mapMaker.fetch()?.fetchParts(spec); }), MAKER_MS); const map: LevelMap = landMap(land, seed), s = landSpot(map, room) ?? landSpot(map, map.rooms[0]!.id)!; group.rotation.y = (-s.turn / 180) * Math.PI; yield;
   const theme = themeOf(map), field = yield* fieldSteps(map), y0 = field.heightAt(s.x, s.z), placed: Placed[] = []; yield* planSteps(plansFor(map));
   for (const p of map.props) if (!p.hidden) placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) });
   const { d } = st, ctx = { root: group, map, field, theme, q: d.q, u: st.u, tex: (d as EnvDeps).tex, occluders: new Occluders(), place: (p: Placed) => { placed.push(p); }, probe() { /* nur zum Vergleichen gebaut */ }, light() { /* Licht macht der Film */ }, material: () => st.mat } as EnvCtx;

@@ -4,14 +4,17 @@
  */
 import type { LevelMap, MapRoom, MapSpec } from '../../contracts/sim';
 import { LANDS, type Land } from '../../data/lands';
-import { makeLevel } from '../../sim/world/maker';
+import { canMake, makeLevel } from '../../sim/world/maker';
 import { LAND_MAP, readLandCut } from '../shape/cutscenes';
 
 /** Je Gebiet die zuletzt gebrauchten Karten. Ein gezeichnetes hat nur eine. */
 const maps = new WeakMap<Land, Map<number, LevelMap>>(), KEEP = 4;
 export function landOf(cut: string): { land: Land; room: number; map: number } | null { const m = readLandCut(cut), land = m && LANDS.get(m.region); return land ? { land, room: m.room, map: m.map } : null; }
+const specOf = (land: Land, map: number): MapSpec => ({ regionId: land.id, seed: land.hand ? LAND_MAP : map, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } });
+/** Kann die Karte jetzt entstehen? Im ausgelieferten Spiel baut sonst der Helfer alle Karten, die Seite hat den Kartenbau nicht dabei: `fetch` holt ihn. */
+export const landReady = (land: Land, map: number | undefined, fetch: (spec: MapSpec) => void): boolean => { const seed = land.hand ? LAND_MAP : map ?? LAND_MAP, s = specOf(land, seed); if (maps.get(land)?.has(seed) || canMake(s)) return true; fetch(s); return false; };
 export function landMap(land: Land, map = LAND_MAP): LevelMap {
-  const seed = land.hand ? LAND_MAP : map, had = maps.get(land) ?? new Map<number, LevelMap>(); maps.set(land, had); let m = had.get(seed); if (!m) { if (had.size >= KEEP) had.delete(had.keys().next().value!); had.set(seed, (m = makeLevel({ regionId: land.id, seed, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } } satisfies MapSpec))); } return m;
+  const seed = land.hand ? LAND_MAP : map, had = maps.get(land) ?? new Map<number, LevelMap>(); maps.set(land, had); let m = had.get(seed); if (!m) { if (had.size >= KEEP) had.delete(had.keys().next().value!); had.set(seed, (m = makeLevel(specOf(land, seed)))); } return m;
 }
 /** Platz im Raum: Mitte auf der Karte, Richtung zur Kamera dort (Grad, 0 = +z; im Film wird sie zu +z gedreht), freie Fläche nach den Seiten und nach hinten, freier Weg der Kamera (m) */
 export interface LandSpot { room: MapRoom; x: number; z: number; turn: number; wide: number; deep: number; cam: number }
