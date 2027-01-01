@@ -98,7 +98,7 @@ describe('Grenzen', { timeout: 180_000 }, () => {
     for (const b of [off, on]) { const has = (f: string) => b.out.get(f)!.mods.filter((m) => /\/data\/quests\/moments\/(?!index)\w+\.ts$/.test(m)).length; expect(b.start.map(has).reduce((a, n) => a + n, 0)).toBe(0); expect([...b.out.keys()].filter((f) => has(f) > 5)).toHaveLength(1); }
   });
   it('vom Messblatt lädt der Titel nichts, nur wer es verlangt', () => {
-    const own = /\/(app\/messen|render\/(trial|causes|beats))\.ts$/; for (const b of [off, on]) { for (const f of b.start) expect(b.out.get(f)!.mods.filter((m) => own.test(m)), f).toEqual([]); const files = [...b.out.keys()].filter((f) => b.out.get(f)!.mods.some((m) => own.test(m))); expect(files, 'eine eigene Datei').toHaveLength(1); expect(b.out.get(files[0]!)!.mods.filter((m) => own.test(m))).toHaveLength(4); }
+    const own = /\/(app\/(messen|walker|holds)|render\/(trial|causes|beats|motion|walk))\.ts$/; for (const b of [off, on]) { for (const f of b.start) expect(b.out.get(f)!.mods.filter((m) => own.test(m)), f).toEqual([]); const files = [...b.out.keys()].filter((f) => b.out.get(f)!.mods.some((m) => own.test(m))); expect(files, 'eine eigene Datei').toHaveLength(1); expect(b.out.get(files[0]!)!.mods.filter((m) => own.test(m))).toHaveLength(8); }
   });
   it('die Gespräche der Bewohner lädt nicht der Titel, sondern die erste Karte', () => {
     for (const b of [off, on]) { const files = [...b.out.keys()].filter((f) => b.out.get(f)!.mods.some((m) => m.endsWith('/data/npcs/index.ts'))); expect(files).toHaveLength(1); expect(b.start).not.toContain(files[0]); expect(b.start.flatMap((f) => b.out.get(f)!.dynamic)).toContain(files[0]); }
