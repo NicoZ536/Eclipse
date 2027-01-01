@@ -1,5 +1,5 @@
 // Der Editor, wie ihn Safari am Mac zeigt: Kürzel, Trackpad, Dateien, Zwischenablage und jedes Fenster einmal.
-// KERN=webkit node e2e/editor-mac.mjs [Ordner für Bilder] [fenster | tasten | hand | dateien | speicher]   (npm run dev läuft; W= und H= ändern die Größe)
+// KERN=webkit node e2e/editor-mac.mjs [Ordner für Bilder] [fenster | tasten | fokus | hand | dateien | speicher]   (npm run dev läuft; W= und H= ändern die Größe)
 // Ohne KERN=webkit läuft derselbe Ablauf in Chromium; die Prüfungen zu Zeichen des Mac entfallen dort.
 import { mkdirSync, writeFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
 import { chromium } from './browser.mjs'; import { launch as _l, openEditor, serve } from './editor-dienst.mjs';
@@ -38,6 +38,12 @@ const TEILE = {
     /* Speichern */ await blur(); await k.press('Control+s'); const d = p.locator('dialog input').first(); await d.waitFor(); await k.type('Mac Probe'); await k.press('Enter'); ok('Cmd+S speichert', await t.toast('Projekt gespeichert')); ok('auf dem Server', srv.of('project')[0]?.name === 'Mac Probe'); await k.press('Control+p'); await p.locator('.ed-palette input, dialog[open] input').first().waitFor(); await k.type('Tastenk'); await p.waitForTimeout(400); await p.screenshot({ path: join(ordner, `suche-${size.width}.png`) }); await k.press('Escape');
     await p.locator('.ed-menubar button', { hasText: 'Hilfe' }).click(); await p.getByRole('menuitem', { name: 'Tastenkürzel' }).click(); await p.locator('dialog input').waitFor(); await p.screenshot({ path: join(ordner, `kuerzel-${size.width}.png`) }); const l = await p.locator('dialog kbd').allInnerTexts(); ok('Liste der Kürzel ohne Strg, Entf und fn', l.length > 60 && (!(await ask(() => /Mac/.test(navigator.platform))) || !l.some((x) => /Strg|Entf|fn F\d/.test(x))), l.filter((x) => /Strg|Entf|fn F/.test(x)).slice(0, 8)); await k.press('Escape'); await p.waitForTimeout(200); ok('Esc im leeren Suchfeld schließt den Dialog', !(await p.locator('dialog[open]').count()));
     await p.locator('.ed-menubar button', { hasText: 'Bearbeiten' }).click(); await p.waitForTimeout(200); await p.screenshot({ path: join(ordner, `menue-${size.width}.png`) }); await k.press('Escape'); await t.done(); await c.close();
+  },
+  /** Safari lässt dem Spielbild nach einem Klick auf einen Knopf den Fokus: Die nächste Taste muss trotzdem das Fenster erreichen */
+  async fokus() {
+    const c = await browser.newContext({ viewport: size }), t = (await serve(c), await openEditor(c, 'fokus', failed, size)), { p, ask, ok, until } = t, k = p.keyboard, imBild = () => ask(({ k: kit, e }) => { kit.window.focus(); return document.activeElement === e.game.frame; }); await t.scene();
+    await t.open('game.controls'); const plus = p.locator('[data-panel="game.controls"] [data-key-of=potion]'), zahl = () => ask(({ e }) => JSON.stringify(e.project.raw('controls') ?? null)); await plus.waitFor(); const vor = await zahl(); ok('Spielbild hat den Fokus', await imBild()); await plus.click(); await p.waitForTimeout(200); await k.press('j'); await p.waitForTimeout(400); ok('Steuerung nimmt die gedrückte Taste', (await zahl()) !== vor && /KeyJ/.test(await zahl()), await zahl());
+    ok('Spielbild hat den Fokus wieder', await imBild()); await t.run('help.what'); await p.locator('.wi-box').waitFor(); await k.press('Escape'); await until('Esc beendet „Was ist das?“', () => !document.querySelector('.wi-box')?.checkVisibility()); await t.done(); await c.close();
   },
   /** Trackpad und ctrl-Klick auf allen Flächen */
   async hand() {
