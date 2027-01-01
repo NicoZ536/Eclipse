@@ -8,6 +8,7 @@ import { Boons } from '../src/sim/registry';
 import { Herald } from '../src/ui/hud/herald';
 import type { HudFrame } from '../src/ui/hud/frame';
 import type { BossIntro as Intro } from '../src/ui/hud/moments';
+import { Prompt } from '../src/ui/hud/prompt';
 
 class Node { }
 const node = (): any => { const on = new Set<string>(); return Object.assign(new Node(), { on, style: {}, textContent: '', animate() {}, classList: { contains: (k: string) => on.has(k), toggle: (k: string, v: boolean) => (v ? on.add(k) : on.delete(k)), add: (k: string) => on.add(k), remove: (k: string) => on.delete(k) }, setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, cloneNode: () => node(), offsetWidth: 200, offsetHeight: 70, appendChild() {}, set className(_: string) {} }); };
@@ -51,6 +52,11 @@ it('kehren die Worte eines Bosses von der Leiste zu ihm zurück, tragen sie wied
   const f = { dt: 1 / 30, now: 1, busy: false, stage: false, veiled: false, boss: a, eye: a, me: { id: 1 }, party: [], byId: new Map([[7, a]]), space, s: { alpha: 1, state: { actors: [a], run: {} } }, cam: { at: (x: number, y: number, z: number, p: any) => Object.assign(p ?? {}, { x, y: z - y * 20, visible: true }) } } as any;
   barks.event({ type: 'bark', actorId: 7, text: 'Ich bin Imke, die Flößerin. Eins gehört mir, und das ist jetzt mein Anker!' }, f); const c = barks.list[0], box = () => { c.w = 200; c.h = 70; }, run = (n: number) => { for (let i = 0; i < n; i++) { space.begin(); box(); barks.frame(f); } };
   barks.dock(c, true); expect(c.docked).toBe(true); c.bar = null; run(3); expect(c.at.seen).toBeGreaterThan(0); expect(c.docked).toBe(false);
+});
+it('kein Ruf bleibt unter dem Tastenschild liegen', () => {
+  const space = new Space(), sign = new Prompt({ app: { settings: { keys: { interact: 'KeyG' } } }, input: { device: 'mouse' } } as any) as any; space.w = 1280; space.h = 720; sign.w = 180; sign.ht = 36; sign.said = 'Arzneiregal umstoßen'; for (const e of [sign.el, sign.ring]) e.style.setProperty = () => {}; sign.thing = { x: 600, z: 400, state: 0, hold: 1, prompt: 'Arzneiregal umstoßen', progress: 0 };
+  const cam = { at: (x: number, y: number, z: number, p: any) => Object.assign(p ?? {}, { x, y: z - y * 20, visible: true }) }; space.begin(); sign.frame({ touch: false, party: [], me: { x: 600, z: 410, id: 1 }, space, cam, s: { state: { run: { phase: 'active' }, actors: [] } } });
+  expect(space.clash(660, 380, 220, 70, [])).toBe(2); expect(space.clash(900, 200, 220, 70, [])).toBe(0);
 });
 it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
   const feed = new Feed({}, 3) as any, f = { me: { id: 1 }, now: 1, space: {} }; for (const rank of [1, 2]) feed.event({ type: 'boon', playerId: 1, boon: { id: Boons.all()[0]!.id, rank } }, f); expect(feed.rows).toHaveLength(1);

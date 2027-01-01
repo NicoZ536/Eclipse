@@ -24,6 +24,7 @@ Zweig `claude/fehler-q7`, Grundlage Stand nach Q6. Auf echten Geräten ist nicht
 | 14 | Ende der Unterstadt, 8 bis 15 s | In der dunklen Türöffnung hingen Steine mit einer Ranke frei in der Luft | Der Fuß des Torbogens von der Straße darüber ragte hinein | Der Bogen steht hinter der Tür (`sets/cellar.ts`) | `tests/film.scenes.test.ts`, scheiterte vorher; Bild vorher und nachher |
 | 15 | Freier Aufstieg, „Der Weg teilt sich“ am Rastplatz | **Ein Schließkreuz lag auf der ersten Strecke und wählte sie stillschweigend** | Die Wahl ist Pflicht, das Fenster wusste das nicht | Kein Kreuz; wer es mit Escape versucht, liest „Wähle eine Strecke.“ (`panels/dialog.ts`) | `tests/world.climb.test.ts`, Bild vorher |
 | 16 | Kampf gegen einen Hauptmann (Imke), 852 × 283 | **Ihre Worte standen ohne Tafel und ohne Namen blank auf dem Bild** | Unter der Bossleiste stehen sie mit Absicht ohne Tafel. Wurde es dort eng und sie kehrten zur Figur zurück, blieb diese Darstellung | Bei der Figur bekommen sie Tafel und Namen zurück (`barks.ts`) | `tests/ui.intro.test.ts`, Bild vorher |
+| 17 | Kampf am PC neben etwas Ansprechbarem | **Das Tastenschild („Arzneiregal umstoßen“) lag auf den Worten des Gefährten** | Es meldete seinen Platz nur wie eine Figur an, und die darf notfalls verdeckt werden | Es gilt als feste Schrift, Rufe und Namen weichen aus (`prompt.ts`) | `tests/ui.intro.test.ts`, Bild vorher |
 
 ## Änderungen an Simulation und Verträgen
 
