@@ -1,6 +1,6 @@
 /**
  * Umzug einer allein begonnenen Mission auf den Spielserver: Die Blaupausen nehmen Variablen, Merker, wartende Abläufe, Zustände und Exemplare mit.
- * Wesen, Dinge und Tore tragen drüben neue Kennungen. Übersetzt wird der Held, Dinge und Tore der Karte, alles, was die Blaupausen aufgestellt haben, und die Figuren, von denen sie wissen (../sim/folk).
+ * Wesen, Dinge und Tore tragen drüben neue Kennungen. Übersetzt wird der Held, Dinge und Tore der Karte, alles, was die Blaupausen aufgestellt haben, und die Figuren, von denen sie wissen (../sim/scene/folk).
  * Wer schon gefallen oder verschwunden ist, bleibt ein Verweis, hinter dem niemand mehr steht: So behält eine Liste ihre Länge, und „lebt noch?“ sagt weiter nein.
  * Der Stand kommt vom Browser und wird deshalb ganz geprüft: nur bekannte Blaupausen, Bausteine und Variablen, begrenzte Mengen.
  */
@@ -10,7 +10,7 @@ import type { Carry, Raw } from '../../sim/world/carry';
 import { ownName } from '../../meta/own';
 import { isKept } from '../shape/kept';
 import { checkData, type Data, ownerOf, type ScriptValue, usedNodes } from '../shape/scripts';
-import { addKnower, arrivalOf, rosterOf } from '../sim/folk';
+import { addKnower, arrivalOf, rosterOf } from '../sim/scene/folk';
 import { furnish, GATE_LOOKS } from './furnish';
 import { SWITCH } from './run';
 import { applies } from './owners';

@@ -3,7 +3,7 @@ import { LANDS } from '../../../data/lands';
 import { story, storyOf } from '../../../sim/world/api';
 import { resting } from '../../scripting/rest';
 import { live as scripts, stateOf } from '../../scripting/state';
-import { adoptFights } from '../folk';
+import { adoptFights } from '../scene/folk';
 import { playFilm } from './act';
 import { hasCues, stepCues, watchFilm } from './cues';
 import { liveLand, openLand } from './lands';

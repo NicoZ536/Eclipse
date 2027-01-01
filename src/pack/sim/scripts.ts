@@ -8,7 +8,7 @@ import { scriptCarry } from '../scripting/carry';
 import { resting } from '../scripting/rest';
 import { act, calm, tickRules } from '../scripting/rules';
 import { live } from '../scripting/state';
-import { adoptFights, folkCarry } from './folk';
+import { adoptFights, folkCarry } from './scene/folk';
 import { type Script, type ScriptsData, shape } from '../shape/scripts';
 
 export { checkLinks, listIds, type NodeFinding } from '../scripting/check';

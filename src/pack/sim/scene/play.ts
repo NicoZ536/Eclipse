@@ -9,7 +9,7 @@ import type { Vec } from '../../shape/scene';
 import type { LevelMap } from '../../../contracts/sim';
 import { type Stage, type Thing, stageOf } from './place';
 import type { Carry } from '../../../sim/world/carry';
-import { addKnower, arrivalOf, rosterOf } from '../folk';
+import { addKnower, arrivalOf, rosterOf } from './folk';
 import { claimRooms, playFights, syncRooms } from './fights';
 import { type Lock, OWN, freshId, promptOf, sealUse, syncUses, useOf } from './things';
 import { dress, sameWorth, worthOf } from './worth';

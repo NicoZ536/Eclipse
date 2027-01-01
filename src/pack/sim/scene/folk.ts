@@ -4,13 +4,13 @@
  * Gehört so jemand zum Kampf eines Raums, geht der ganze Trupp mit: Beginnt der Server dort seinen Kampf, übernimmt dieser die Figuren, statt neue zu stellen (`adoptFights`).
  * Der Stand kommt vom Browser und ist deshalb begrenzt: keine Bosse, keine höhere Stufe, als hier vorkommen kann, kein Trupp in schon geräumten Räumen über die übliche Zahl Verirrter hinaus.
  */
-import type { CompanionId, EliteModId, EnemyId, SummonId } from '../../contracts/ids';
-import type { Actor } from '../../contracts/sim';
-import { isFree } from '../../sim/movement';
-import { Companions, EliteMods, Enemies, Summons } from '../../sim/registry';
-import type { World } from '../../sim/World';
-import type { Carry, Raw } from '../../sim/world/carry';
-import { type Fight, fightsOf, roomById } from '../../sim/world/encounters';
+import type { CompanionId, EliteModId, EnemyId, SummonId } from '../../../contracts/ids';
+import type { Actor } from '../../../contracts/sim';
+import { isFree } from '../../../sim/movement';
+import { Companions, EliteMods, Enemies, Summons } from '../../../sim/registry';
+import type { World } from '../../../sim/World';
+import type { Carry, Raw } from '../../../sim/world/carry';
+import { type Fight, fightsOf, roomById } from '../../../sim/world/encounters';
 
 /** Merker an der Figur: von einer Blaupause gerufen */ export const CALLED = 'called';
 /** So viele ziehen höchstens um, so viele Wellen eines Kampfs, so viele Verirrte bleiben je geräumtem Raum */ const MOST = 60, WAVE = 40, STRAYS = 3;

@@ -12,7 +12,7 @@ import { clearRunEffects, runEffect, type RunEffectId } from '../../../sim/world
 import { flow, gives, IN, num, type NodeDef, type NodePack, OUT, pick, type Port, refOf, type Run, seconds, text, where, who, yes } from '../kit';
 import { RUN_LIMITS } from '../state';
 import { spotOfRef } from '../refs';
-import { CALLED } from '../../sim/folk';
+import { CALLED } from '../../sim/scene/folk';
 
 /** Hirn für Wesen, die gerade einer Blaupause folgen. Ihr Auftrag steht in `mem.order`, reines JSON. */ export const BRAIN = 'blaupause';
 interface Order { x?: number; z?: number; speed: number }

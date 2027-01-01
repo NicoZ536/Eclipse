@@ -5,7 +5,7 @@ import { placeScene, stageOf } from './scene/place';
 import { claimRooms } from './scene/fights';
 import { lively, playScene, sceneCarry, syncWorld } from './scene/play';
 import { addCarry } from '../../sim/world/carry';
-import { adoptFights, folkCarry } from './folk';
+import { adoptFights, folkCarry } from './scene/folk';
 import { blankOrigin } from './scene/blank';
 import { bindUses } from './scene/things';
 import { hook, onRelay, onStep, relay, rework, setFloor, setStep } from './scene/work';

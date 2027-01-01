@@ -7,7 +7,7 @@ import type { ScriptValue } from '../../shape/scripts';
 import { flow, type Follow, IN, type NodeDef, type NodePack, num, OUT, pick, type Ref, refOf, type Run, seconds, type Spot, text, where, who, yes } from '../kit';
 import { finish } from '../owners';
 import { instanceOf, mark } from '../state';
-import { CALLED } from '../../sim/folk';
+import { CALLED } from '../../sim/scene/folk';
 import { actorOf, gateOf, spotOfRef, thingOf } from '../refs';
 
 const free = (w: World, s: Spot, r = 0.5, spread = 0) => { const a = spread ? w.rng.range(0, Math.PI * 2) : 0, d = spread ? w.rng.range(0, spread) : 0; return w.freeSpot(s.x + Math.sin(a) * d, s.z + Math.cos(a) * d, r); };

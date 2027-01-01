@@ -20,7 +20,7 @@ import { wonFlag } from '../../shape/kit/story';
 import { all, bring, desk, run } from './act';
 import { ears } from './people';
 import type { Carry } from '../../../sim/world/carry';
-import { addKnower, arrivalOf, rosterOf } from '../folk';
+import { addKnower, arrivalOf, rosterOf } from '../scene/folk';
 import { type At, placeAt, wayRooms } from './place';
 import { stock } from './stock';
 
