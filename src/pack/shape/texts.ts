@@ -34,14 +34,15 @@ export const templateOf = (s: string): string => { let n = 0; return s.trim().re
  */
 export function translator(d: Readonly<TextsData>, lang: string): (text: string) => string | null {
   const exact = new Map<string, string>(), index = new Map<string, { fixed: readonly string[]; to: string }[]>();
-  for (const [from, row] of Object.entries(d.rows)) {
-    const to = row[lang] ?? (lang === BASE ? undefined : row[BASE]); if (to === undefined || to === from) continue; if (!from.includes('{1}')) { exact.set(from.trim(), to); continue; }
+  for (const [key, row] of Object.entries(d.rows)) {
+    const from = key.replaceAll('\u00ad', ''), to = row[lang] ?? (lang === BASE ? undefined : row[BASE]); if (to === undefined || to === from) continue; if (!from.includes('{1}')) { exact.set(from.trim(), to); continue; }
     const order: number[] = [], fixed: string[] = []; from.trim().split(HOLE).forEach((p, i) => { if (i % 2) order.push(Number(p)); else fixed.push(p); }); if (order.length > 9) continue; const word = longest(from.replace(HOLE, ' ')); if (!word) continue;
     const l = index.get(word) ?? []; l.push({ fixed, to: to.replace(HOLE, (_, n: string) => { const at = order.indexOf(Number(n)); return at < 0 ? '' : `\u0001${at}\u0002`; }) }); index.set(word, l);
   }
   if (!exact.size && !index.size) return () => null;
   return (text) => {
-    const t = text.trim(); if (!t || t.length > TEXT_LIMITS.text) return null; const hit = exact.get(t); if (hit !== undefined) return text.replace(t, () => hit); if (!index.size || t.length > 1200) return null; let tries = 0;
+    /* Lange Wörter tragen im Spiel unsichtbare Trennstellen; im Katalog stehen sie ohne */ const raw = text.trim(); if (!raw || raw.length > TEXT_LIMITS.text) return null; const t = raw.includes('\u00ad') ? raw.replaceAll('\u00ad', '') : raw; if (t !== raw) text = text.replace(raw, () => t);
+    const hit = exact.get(t); if (hit !== undefined) return text.replace(t, () => hit); if (!index.size || t.length > 1200) return null; let tries = 0;
     for (const w of new Set(t.split(/[^\p{L}]+/u))) for (const v of index.get(w) ?? []) { if (++tries > 60) return null; const m = partsOf(v.fixed, t); if (m) return text.replace(t, () => v.to.replace(/\u0001(\d)\u0002/g, (_, i: string) => { const got = m[Number(i)] ?? ''; return exact.get(got) ?? got; })); }
     return null;
   };

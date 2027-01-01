@@ -68,6 +68,11 @@ describe('Ablage', () => {
 });
 describe('Wenn etwas schiefgeht', () => {
   it('dreimal mit Inhalt nicht hochgekommen: Der Dienst schaltet ihn selbst ab', async () => { const { s, submit, publish } = await studio(); await publish(await submit(hp(90))); await s.stop(); const db = new DatabaseSync(s.at.db); db.exec('UPDATE release_state SET starts=3'); db.close(); const n = await serve({ home: s.home, web: join(s.home, 'web') }); expect(markOf(await (await fetch(n.url)).text())).toBe(''); await n.releases.power(true); expect(markOf(await (await fetch(n.url)).text())).not.toBe(''); });
+  it('oft und schnell, aber geordnet neu gestartet: Der Inhalt bleibt; frühere Fehlstarts zählen trotzdem weiter', async () => {
+    const { s, submit, publish } = await studio(); await publish(await submit(hp(90))); await s.stop(); const count = () => { const db = new DatabaseSync(s.at.db), n = (db.prepare('SELECT starts FROM release_state').get() as { starts: number }).starts; db.close(); return n; }, before = count();
+    for (let i = 0; i < 5; i++) { const n = await serve({ home: s.home, web: join(s.home, 'web') }); expect(markOf(await (await fetch(n.url)).text())).not.toBe(''); await n.stop(true); expect(count()).toBe(before); }
+    const broken = await serve({ home: s.home, web: join(s.home, 'web') }); await broken.stop(); expect(count()).toBe(before + 1);
+  });
   it('anderer Bau des Programms: erst prüfen, dann gilt die Fassung wieder; passt sie nicht mehr, läuft das Spiel ohne sie', async () => {
     const { s, submit, publish } = await studio(), id = await submit(hp(90)); await publish(id); await s.stop(); const db = new DatabaseSync(s.at.db); const next = await serve({ home: s.home, web: site(folder(), 'bbbbbbbb') }), sum = async (x: Served) => markOf(await (await fetch(x.url)).text()); await expect.poll(() => sum(next), { timeout: 20_000 }).not.toBe(''); await next.stop();
     const { gunzipSync } = await import('node:zlib'), body = JSON.parse(gunzipSync((db.prepare('SELECT body FROM releases WHERE id=?').get(id) as { body: Uint8Array }).body).toString()); body.sections.balance.values = { 'Enemies/fort/hp': 5 }; db.prepare('UPDATE releases SET body=? WHERE id=?').run(gzipSync(JSON.stringify(body)), id); db.close(); const third = await serve({ home: s.home, web: site(folder(), 'cccccccc') });

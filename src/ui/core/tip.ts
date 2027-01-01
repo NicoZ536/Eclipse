@@ -28,4 +28,4 @@ export function attachTip(ui: Ui, el: HTMLElement, content: () => Node, tap = tr
   if (tap) el.addEventListener('click', () => { if (ui.input.device === 'touch' || ui.input.touch) show(); });
 }
 /** Eine lange Liste rollt unter dem Finger, erst ein Tipp darauf schließt sie */
-addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !(e.target as Element).closest?.('.boon-list')) hideTip(); }, true); addEventListener('click', (e) => { if (open?.contains(e.target as Node)) hideTip(); });
+globalThis.addEventListener?.('pointerdown', (e) => { if (e.pointerType !== 'mouse' && !(e.target as Element).closest?.('.boon-list')) hideTip(); }, true); globalThis.addEventListener?.('click', (e) => { if (open?.contains(e.target as Node)) hideTip(); });

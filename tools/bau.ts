@@ -62,6 +62,7 @@ export function makerAtHand(): Plugin {
  */
 export function withoutTalks(): Plugin {
   /** Gespräche, Ankunftssätze und Schlussworte selbst */ const TALK = /\/src\/sim\/world\/talk\.ts$/;
+  /** Veröffentlichte Gespräche melden sich hier an (pack/sim/story/book). Es gibt keine zu erneuern, und daran darf der Helfer nicht ausfallen. */ const QUIET = new Set(['renewTalks']);
   /** Was ein Auftrag nur erzählt (data/chapters): Karten kennen davon weder Anlass noch Ansagen. Der Test vergleicht jede Karte mit der des Servers. */
   return {
     name: 'helfer-ohne-gespraeche', apply: 'build', enforce: 'pre',
@@ -69,7 +70,7 @@ export function withoutTalks(): Plugin {
     load(id) { if (/\/src\/data\/hunts\/flights\.ts$/.test(id)) return 'export const FLIGHTS = {};'; if (/\/objects\/catKinds\.ts$/.test(id)) return 'export const CAT_KINDS = {};'; return /\/src\/data\/npcs\/index\.ts$/.test(id) ? "const none = () => { throw new Error('Im Helfer gibt es keine Bewohner (tools/bau.ts, withoutTalks)'); };\nexport const npcById = none, NPCS = [], HUB_NPCS = [];" : null; },
     /** Auch was Bewohner zu einem Auftrag sagen, liest der Kartenbau nie: Grund, Ziel, Auftragszeilen, Meldungen, Zurufe. Knopfbeschriftungen bleiben, sie stehen auf der Karte. */
     transform(code, id) {
-      if (TALK.test(id)) { const names = [...code.matchAll(/^(?:\/\*\*.*\*\/ )?export (?:const|function) (\w+)/gm)].map((m) => m[1]), rest = code.match(/^export (?!const |function |interface |type ).*/m); if (rest) throw new Error(`${id}: unbekannte Form von export: ${rest[0]}`); return { code: `const none = () => { throw new Error('Im Helfer spricht niemand (tools/bau.ts, withoutTalks)'); };\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null }; }
+      if (TALK.test(id)) { const names = [...code.matchAll(/^(?:\/\*\*.*\*\/ )?export (?:const|function) (\w+)/gm)].map((m) => m[1]), rest = code.match(/^export (?!const |function |interface |type ).*/m); if (rest) throw new Error(`${id}: unbekannte Form von export: ${rest[0]}`); return { code: `const none = () => { throw new Error('Im Helfer spricht niemand (tools/bau.ts, withoutTalks)'); }, still = () => {};\nexport { ${names.map((n) => `${QUIET.has(n) ? 'still' : 'none'} as ${n}`).join(', ')} };`, map: null }; }
       return /\/src\/data\/chapters\/\w+\.ts$/.test(id) ? { code: code.replace(SAID, "$1''").replace(SAID_LISTS, '$1[]'), map: null } : null;
     },
   };

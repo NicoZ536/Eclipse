@@ -4,8 +4,8 @@ import type { Guide, Step } from './coach';
 /** Fertiger Weg der Startseite: richtet die Fenster ein, öffnet das Werkzeug und führt durch die ersten Schritte. */
 export interface Way extends Guide { icon: string; note: string; /** groß auf der Startseite */ main?: boolean; /** Anordnung der Fenster (shell/layouts.ts) */ layout: string; /** Fenster, zu dem der Weg gehört */ panel: string; /** weitere Suchwörter */ words?: string }
 
-/** Ohne Szene gäbe es nichts zu sehen: Läuft keine, beginnt die erste. */
-export async function needScene(ctx: Ctx): Promise<void> { ctx.dock.open('viewport'); ctx.game.mode = 'edit'; const kit = await ctx.game.ready(); if (!kit.world) await ctx.game.start({ place: 'run', region: 'woods', difficulty: 'wanderer' }); }
+/** Ohne Szene gäbe es nichts zu sehen: Läuft keine, beginnt die erste, in einem Projekt mit eigenen Gebieten das zuletzt angelegte. */
+export async function needScene(ctx: Ctx): Promise<void> { ctx.dock.open('viewport'); ctx.game.mode = 'edit'; const kit = await ctx.game.ready(); if (kit.world) return; const own = Object.keys(ctx.project.raw<{ own?: object }>('regions').own ?? {}).at(-1); await ctx.game.start({ place: 'run', region: (own ?? 'woods') as 'woods', difficulty: 'wanderer' }); }
 const foes = (ctx: Ctx) => ctx.scene.list().filter((n) => n.branch === 'enemies').length, project = (ctx: Ctx, id: string) => JSON.stringify(ctx.project.raw(id)), changed = (id: string) => (ctx: Ctx) => { const was = project(ctx, id); return () => project(ctx, id) !== was; };
 const play: Step = { title: 'Ausprobieren', text: 'F5 wechselt ins Spiel: Dann steuern Maus und Tasten den Helden. Noch einmal F5, und du bearbeitest weiter.', at: '.ed-mode', keys: 'F5', watch: (ctx) => () => ctx.game.mode === 'play' };
 const save: Step = { title: 'Speichern', text: 'Strg+S speichert alle Änderungen als Projekt. Das Spiel der anderen bleibt unberührt, bis du es veröffentlichst.', at: '.ed-status-project', keys: 'Strg+S', enter: (ctx) => { ctx.game.mode = 'edit'; }, watch: (ctx) => { const was = ctx.project.savedAt; return () => ctx.project.savedAt !== was && !ctx.project.dirty; } };

@@ -110,13 +110,15 @@ async function boot(): Promise<Kit> {
   const parts = new Map<string, unknown>(); for (const [path, m] of Object.entries(PARTS)) { const id = /modules\/([^/]+)\//.exec(path)![1]!; try { parts.set(id, m.default(kit)); } catch (e) { fault(e, `Spielteil „${id}“: `); } }
 
   installed.told = true; /* Die Einladung, das Spiel als App einzurichten, stünde im Editor nur im Weg */ document.getElementById('boot')?.remove(); app.go('title');
+  /* Hinter einem anderen Reiter sieht das Bild niemand: Dort genügen vier Bilder je Sekunde, damit Aufbau und Vorschau weiterlaufen. Die Welt rechnet unverändert. */
+  const stage = frameElement?.parentElement, IDLE = 250; let drawnAt = 0; const due = (now: number) => { if (stage?.classList.contains('away') && now - drawnAt < IDLE) return false; drawnAt = now; return true; };
   const loop = (now: number) => {
     requestAnimationFrame(loop); const dt = render.pace(now); if (dt <= 0) return; const t = performance.now();
     // Unter einem eigenen Spiel ruht Eclipse: Es rechnet und zeichnet nichts. Der Takt läuft weiter, weil Vorschaubilder daran hängen.
     if (kit.asleep) { kit.emit('frame', { dt, ms: 0 }); return; }
     // Hinter einem Ladebild und in Menüs läuft die Zeit normal: Angehalten wird nur die Welt.
-    const live = app.screen === 'game' || app.screen === 'film', going = live && !clock.paused, plan = live ? clock.plan(dt) : [dt];
-    try { plan.forEach((d, i) => { drawing = i === plan.length - 1; app.frame(going && clock.paused ? 0 : d); }); drawing = true; view.drawOverlay(); } catch (e) { drawing = true; fault(e); }
+    const live = app.screen === 'game' || app.screen === 'film', going = live && !clock.paused, plan = live ? clock.plan(dt) : [dt], show = due(now);
+    try { plan.forEach((d, i) => { drawing = show && i === plan.length - 1; app.frame(going && clock.paused ? 0 : d); }); drawing = true; if (show) view.drawOverlay(); } catch (e) { drawing = true; fault(e); }
     const ms = performance.now() - t; render.load(ms); kit.emit('frame', { dt, ms });
   };
   requestAnimationFrame(loop); return kit;

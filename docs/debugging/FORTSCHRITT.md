@@ -96,3 +96,4 @@ Die danach für Fassung 87 offenen Punkte (eigenes Gebiet als Drehort, gemeinsam
 | Paket | Aufgabe | Stand |
 |---|---|---|
 | E2 | Umzug der Blaupausen, Raumbilder und Kartenwahl, Mimik, Fassungen, Ersetzen in vielen Texten (`e2-grenzen.md`) | fertig auf `claude/editor-e2`, Browserläufe und Bilder geprüft |
+| E3 | Ein Durchgang am Stück: vom leeren Projekt bis zum gemeinsamen Spiel mit zwei Browsern, Funde an der Ursache behoben, Reste aus E2 (`e3-durchgang.md`) | fertig auf `claude/editor-e3`, Dauerlauf `editor-e3` bestanden |

@@ -21,7 +21,7 @@ import { freeBytes } from './worker/backup';
 import type { Helper } from './worker/jobs';
 import { paths } from './worker/paths';
 
-export interface Service { port: number; build: string; rooms: RoomPort; helper: Helper; drain(v: boolean): void; draining(): boolean; info(): ServerInfo; stats(): Promise<Record<string, unknown>>; recoveryCode(name: string): Promise<string>; /** Schreibverbot für so viele Stunden, 0 hebt es auf */ mute(name: string, hours: number): Promise<{ until: number }>; backup(kind: 'taeglich' | 'vor-update' | 'vor-inhalt'): Promise<{ file: string; bytes: number }>; /** veröffentlichter Inhalt */ releases: ReleaseService; stop(): Promise<void> }
+export interface Service { port: number; build: string; rooms: RoomPort; helper: Helper; drain(v: boolean): void; draining(): boolean; info(): ServerInfo; stats(): Promise<Record<string, unknown>>; recoveryCode(name: string): Promise<string>; /** Schreibverbot für so viele Stunden, 0 hebt es auf */ mute(name: string, hours: number): Promise<{ until: number }>; backup(kind: 'taeglich' | 'vor-update' | 'vor-inhalt'): Promise<{ file: string; bytes: number }>; /** veröffentlichter Inhalt */ releases: ReleaseService; /** `orderly`: gewollt angehalten, nicht nach einem Fehler */ stop(orderly?: boolean): Promise<void> }
 export interface ServiceDeps { config: Config; helper: Helper; log: Log; createRooms: CreateRooms; now?: Clock; perMinute?: number; /** weitere Fäden; ohne sie (Tests) prüft der Dienst Fassungen selbst und kennt keine Hallen */ threads?: Threads; /** Schritte je Gebiet in der Prüfung einer Fassung, nur für Tests */ play?: number }
 /** Unter dieser Grenze nimmt der Dienst keine neuen Konten mehr an und hebt weniger ältere Fassungen auf; Spielstände speichert er weiterhin. */ const TIGHT = 500e6;
 
@@ -55,8 +55,8 @@ export async function startService(d: ServiceDeps): Promise<Service> {
     recoveryCode: async (name) => { const a = await helper.credentials({ name }); if (!a) throw FAULT.missing(); const code = newRecoveryCode(); await helper.setRecovery(a.id, null, recoveryHash(code)); log('code', { konto: a.id }); return code; },
     mute: async (name, hours) => { const m = await helper.mute(name, hours); rooms.mute?.(m.id, m.until); log('stumm', { konto: m.id, stunden: hours }); return { until: m.until }; },
     /** Reihenfolge: nichts Neues annehmen, Läufe verbuchen, offene Anfragen ausklingen lassen, Datenbank schließen */
-    stop: () => (stopping ??= (async () => {
-      for (const t of timers) clearTimeout(t); releases.stop(); server.close(); try { await rooms.stop(); } catch (e) { log.error('räume anhalten', e); } server.closeIdleConnections();
+    stop: (orderly = false) => (stopping ??= (async () => {
+      for (const t of timers) clearTimeout(t); releases.stop(); if (orderly) await releases.leaving().catch((e) => log.error('inhalt', e)); server.close(); try { await rooms.stop(); } catch (e) { log.error('räume anhalten', e); } server.closeIdleConnections();
       for (let i = 0; i < 50 && (await new Promise<number>((ok) => server.getConnections((_e, n) => ok(n)))) > 0; i++) { server.closeIdleConnections(); await new Promise((r) => setTimeout(r, 100)); } server.closeAllConnections(); await d.threads?.close(); await helper.close(); log('ende');
     })()),
   };
