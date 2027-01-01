@@ -147,5 +147,8 @@ Neun der Chromium-Szenen sind am Endstand wiederholt, WebKit lief vor der letzte
 - `e2e/hauptfaden.mjs --anfang --echt` zählt ab dem Aufgehen des Ladebilds und nennt zusätzlich `beginn` (die Welt läuft) und `verdeckt` (Bilder dahinter). Bei älteren Fassungen fallen beide Zeitpunkte zusammen.
 
 ## 11. Prüfstand
-@TESTS@
+Auf dem Endstand des Programms (`994e19b8`, danach nur noch dieser Bericht):
+- Typprüfung und Bau (Spiel und Editor) sauber.
+- Volle Testreihe in sechs Teilen: 622 Dateien und 14 369 Tests bestanden, 1 Datei und 8 Tests ausgelassen (schon vorher so angelegt), keiner fehlgeschlagen.
+- **Gemeinsamer Zweig:** `claude/kind-ptolemy-tos089` enthält P15 schon bis `feb56cf2` (Fassung 94), samt der Behebung der Konturen. Es fehlen die Änderung am Zeitmaß des Vorbaus (`2467840e`), von der das bessere p99 der Zuflucht kommt, die Messhelfer und dieser Bericht. Sie lassen sich konfliktfrei einmischen. Das Zusammenspiel mit dem, was dort seither dazukam, ist hier nicht geprüft.
 - **Neue Tests:** `figures.abschnitte` (Modelle in kleinstmöglichen Abschnitten gleich wie am Stück), je einer oder zwei in `figures.gauge`, `render.sight`, `render.sightreach` und `ui.loading`. Kein bestehender Test ist gelockert, `render.sightreach` prüft so streng wie zuvor.
