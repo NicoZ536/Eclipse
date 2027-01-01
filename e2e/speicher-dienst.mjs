@@ -2,7 +2,7 @@
  * Speicher des ausgelieferten Dienstes, wenn er Fassungen prüft, während andere spielen. Ohne Browser: echte Konten, echte Leitungen, echte Prüfung. Je Lauf ein frischer Dienst mit den Grenzen und Rechten des Betriebs.
  * Abschnitte: Ruhe, erste Prüfung, Mission zu zweit in einer Halle, Prüfung daneben, Umstieg, zweite Halle mitten in einer Prüfung, beide Hallen, eine endet und die Prüfung kommt dran, danach `--folge` Veröffentlichungen hintereinander.
  * Je Abschnitt: Spitze des belegten Speichers (VmHWM, vom Kern gezählt), davon eigener am Ende, Rechenzeit und Schritte der Welt je Sekunde.
- * npm run build && npm run server:build && node e2e/speicher-dienst.mjs [--laeufe 1] [--folge 0] [--grenze 400] [--gc datei: Protokoll der Müllabfuhr] [--dienst dist-server]
+ * npm run build && npm run server:build && node e2e/speicher-dienst.mjs [--laeufe 1] [--folge 0] [--grenze 400] [--schwer: Fassungen mit großen Bildern] [--gc datei: Protokoll der Müllabfuhr] [--dienst dist-server]
  */
 import { execFileSync, spawn } from 'node:child_process'; import { createHash } from 'node:crypto'; import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'; import { createServer } from 'node:net'; import { tmpdir } from 'node:os'; import { join, resolve } from 'node:path'; import { gzipSync } from 'node:zlib';
 import { crew, go, parts, player } from './leitungen.mjs';
@@ -12,7 +12,9 @@ const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf(`--
 /** Ausgeliefertes Node samt Schranke, wie in editor-engine-h2.mjs */ const NODE = process.env.ECLIPSE_NODE ?? process.execPath, DEV = 'NicoZ536', PC = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 const k = await parts(), sha = (b) => createHash('sha256').update(b).digest('hex'), free = () => new Promise((ok) => { const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 const own = (kind, x, p) => ({ kind, at: [x, 0, 3], rot: [0, 0, 0], size: [1, 1, 1], p, anchor: 'start', from: [0, 0] }), EDITS = { changed: {}, about: {}, made: { x_statue: own('prop', 3, { kind: 'statue', variant: 1, collide: 0.8 }) } };
-const content = (hp) => ({ balance: { values: { 'Enemies/lost/hp': hp } }, scene: { scenes: { woods: EDITS, 'woods/woods_flour': EDITS }, layers: {} } });
+/** `--schwer`: dazu zwei eingebettete Bilder, zusammen gut 5 MB Text, nahe der Grenze von 8 MB je Fassung */ const heavy = args.includes('--schwer'), picture = (n) => { const b = Buffer.alloc(2_000_000, n); Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 64, 0, 0, 0, 64]).copy(b); return { name: `Bild ${n}`, url: `data:image/png;base64,${b.toString('base64')}`, w: 64, h: 64 }; };
+const materials = heavy ? { materials: { style: { '*': { sat: 0.9 } }, edits: {}, own: {}, swaps: {}, images: { eins: picture(1), zwei: picture(2) } } } : {};
+const content = (hp) => ({ balance: { values: { 'Enemies/lost/hp': hp } }, scene: { scenes: { woods: EDITS, 'woods/woods_flour': EDITS }, layers: {} }, ...materials });
 let failed = 0; const table = [];
 
 async function run(no) {

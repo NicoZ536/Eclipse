@@ -35,6 +35,10 @@ describe('Wechsel', () => {
   it('gleicher Inhalt ergibt dieselbe Fassung, ein Neustart ändert nichts', async () => {
     const { s, submit, publish, page } = await studio(); const id = await submit(hp(90)); await publish(id); const { sum } = await page(); await s.stop(); const again = await serve({ home: s.home, web: join(s.home, 'web') }); expect(markOf(await (await fetch(again.url)).text())).toBe(sum);
   });
+  it('Helfer und Hallen bekommen nur die Regeln, der Entwickler weiterhin alles', async () => { // Aussehen wiegt mit Bildern bis zu 8 MB je Fassung und Faden
+    const { s, b, submit, publish, page } = await studio(), id = await submit({ ...hp(90), materials: { style: { '*': { sat: 0.9 } }, edits: {}, own: {}, swaps: {}, images: {} } }); await publish(id); expect(await s.helper.relSections((await page()).sum)).toEqual(hp(90)); expect(await s.helper.relSections('0'.repeat(16))).toBeNull();
+    expect(Object.keys((await b.json('GET', `api/dev/release/content?id=${id}`)).body.sections).sort()).toEqual(['balance', 'materials']);
+  });
   it('ohne Sicherung kein Wechsel', async () => {
     const { s, submit, publish, page, say } = await studio(), id = await submit(hp(90)); rmSync(join(s.home, 'sicherungen'), { recursive: true, force: true }); writeFileSync(join(s.home, 'sicherungen'), 'im Weg'); const r = await publish(id); expect(r.status).toBe(503); expect(r.body.message).toMatch(/Ohne Sicherung kein Wechsel/); expect((await page()).sum).toBe(''); expect(await say()).toContain('gescheitert'); rmSync(join(s.home, 'sicherungen'));
   });

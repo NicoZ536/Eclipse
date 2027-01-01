@@ -2,7 +2,7 @@ import { Ladder } from './ladder';
 import type { MapSpec } from '../../src/contracts/sim';
 import { generateLevel } from '../../src/sim/world/generator';
 import '../../src/pack/content/rules'; // eingespielter Inhalt des Editors
-import { useRules } from '../../src/pack/release/rules';
+import { rulesOf, useRules } from '../../src/pack/release/rules';
 import { prepareNav } from '../../src/sim/ai/nav';
 import { prepareTerrain } from '../../src/sim/world/rescue';
 import { randomBytes } from 'node:crypto';
@@ -34,9 +34,10 @@ export function createJobs(o: JobOptions) {
   const people = new ProbePeople(main, probe);
 
   // ---- Regeln der veröffentlichten Fassung. Es gilt immer genau eine; gewechselt wird nur, wenn ein Auftrag eine andere braucht.
+  const rules = (sum: string) => { const s = releases.sections(sum); return s && rulesOf(s); };
   let using = ''; const known = new Map<string, Record<string, object> | null>(), standard = { main: '', probe: '' };
   const use = (sum: string) => {
-    if (sum === using) return; let s: Record<string, object> | null = null; if (sum) { if (!known.has(sum)) { known.set(sum, releases.sections(sum)); while (known.size > 3) known.delete(known.keys().next().value!); } s = known.get(sum)!; }
+    if (sum === using) return; let s: Record<string, object> | null = null; if (sum) { if (!known.has(sum)) { known.set(sum, rules(sum)); while (known.size > 3) known.delete(known.keys().next().value!); } s = known.get(sum)!; }
     try { useRules(s); using = sum; } catch (e) { using = ''; known.set(sum, null); console.error(`Fassung ${sum} lässt sich im Helfer nicht anwenden`, e); }
   };
   const sumOf = (id: number) => (id < 0 ? standard.probe : standard.main), withRules = <T>(sum: string, f: () => T): T => { use(sum); return f(); };
@@ -61,7 +62,7 @@ export function createJobs(o: JobOptions) {
     /** Kartenerzeugung dauert bis zu einer Drittelsekunde und darf keinen Raum anhalten. `sum`: Fassung, zu der die Karte gehört */ map: (spec: MapSpec, sum?: string) => { if (spec.scene) throw new Error('Szenen gibt es nur allein im Browser'); return withRules(sum ?? standard.main, () => { const map = generateLevel(spec); return { map, nav: prepareNav(map), land: prepareTerrain(map) }; }); },
     /** nie zwei Sicherungen zugleich */ backup: (kind: BackupKind) => { const p = backing.then(() => backupDb(db, o.backups, kind, o.backupDays, new Date(), o.maxBytes)); backing = p.catch(() => {}); return p; },
     newAccounts: () => accounts.recent(), /** belegte Bytes: Datenbank, Sicherungen und die Dateien veröffentlichter Fassungen samt ihrer Kopie */ used: () => db.bytes + backupBytes(o.backups) + 2 * releases.used(), tight: (v: boolean) => { saves.tight = v; },
-    /** Veröffentlichte Fassungen, siehe release/store. `relRules`: Diese Summen gelten ab jetzt im echten Spiel und in der Testfassung */ relRules: (s: { main: string; probe: string }) => { Object.assign(standard, s); if (!s.main && !s.probe) use(''); }, relSections: releases.sections.bind(releases),
+    /** Veröffentlichte Fassungen, siehe release/store. `relRules`: Diese Summen gelten ab jetzt im echten Spiel und in der Testfassung */ relRules: (s: { main: string; probe: string }) => { Object.assign(standard, s); if (!s.main && !s.probe) use(''); }, relSections: rules,
     relStand: releases.stand.bind(releases), relList: releases.list.bind(releases), relLogs: releases.logs.bind(releases), relNote: releases.note.bind(releases), relOne: releases.one.bind(releases), relCreate: releases.create.bind(releases), relForCheck: releases.forCheck.bind(releases), relChecked: releases.checked.bind(releases), relUnfinished: releases.unfinished.bind(releases), relContent: releases.content.bind(releases), relServed: releases.served.bind(releases), relLingering: releases.lingering.bind(releases), relNotes: releases.notes.bind(releases), relRename: releases.rename.bind(releases),
     relPublish: releases.publish.bind(releases), relBack: releases.back.bind(releases), relPlan: releases.plan.bind(releases), relProbe: releases.probe.bind(releases), relPower: releases.power.bind(releases), relStarting: releases.starting.bind(releases), relSteady: releases.steady.bind(releases), relRemove: releases.remove.bind(releases), relInvite: releases.invite.bind(releases), relAccept: releases.accept.bind(releases), relGuests: releases.guests.bind(releases), relMissing: releases.missing.bind(releases), relUsed: releases.used.bind(releases), relRoom: releases.room.bind(releases), relAdd: releases.add.bind(releases),
     /** Testspieler: legt das Ebenbild eines Kontos in der Testdatenbank an */ probeEnter: people.enter.bind(people), /** Kennzeichen der laufenden Testdatenbank */ probeToken: () => probe().db.line, probeCopy: (id: number) => withRules(standard.probe, () => people.copy(id)), probeEnd: () => { const p = probe_; probe_ = null; p?.db.close(); if (!memory) people.wipe(probeAt); },
