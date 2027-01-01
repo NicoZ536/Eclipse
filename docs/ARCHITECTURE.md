@@ -147,6 +147,8 @@ Ziel ist das iPhone mit 120 Hz: 8,3 ms je Bild für alles, auf Dauer ohne Erwär
 - **Schweres vorher:** Karten, Wegenetz und Requisiten entstehen in Helfern, Figuren im Stillstand am Feuer. Im Kampf wird nichts zum ersten Mal gebaut oder übersetzt.
 - **120 Hz nur für die Welt:** Was nicht an ihr klebt (Leisten, Minimap, Tasten, `Audio.update`, Verdeckungsprüfung), läuft höchstens 60-mal je Sekunde. Die Minimap zeichnet nur, wenn sich ihre Kennzahl ändert; wer dort Neues zeigt, nimmt es in `stamp` auf.
 - **Feststehendes einmal drucken:** Das Papierkorn liegt in `Post.grain`, neu nur bei neuer Bildgröße. Drehwinkel der Bodenmuster und Formwerte der Zonen stehen fertig in Farbfeldern und Eckpunkten.
+- **Boden vorab gedruckt** (`environment/groundPrint.ts`): Der unbewegliche Teil des Bodenshaders (`PAINT` in `ground.ts`) läuft in ein Fenster um den Blickpunkt, beim Gehen nur in die neuen Streifen; der Bildpunkt liest das Ergebnis mit zwei Zugriffen. Neues am Boden gehört nach `PAINT`, wenn es nur vom Ort abhängt, sonst dahinter. Wer Werte des Bodenstoffs nach dem Kartenbau ändert, ruft `groundPrint.forget()`. Hängt etwas an der Zeit oder glättet es sich am Bildpunkt (`fwidth`), muss die Stelle im Druck als ungültig gelten (`ok` in `groundPrint.ts`). `groundPrint.off = true` zeigt zum Vergleich den alten Weg.
+- **Farbkorrektur als Tafel** (`SHADE` in `post.ts`): Tonwertkurve, Farbraum und Tönung stehen für 64³ Farben fertig; neue Farbwirkungen, die nur von der Farbe abhängen, kommen dort hinein und kosten am Bildpunkt nichts.
 - **Prüfen:** Bildvergleich `src/render/dev/vergleich.mjs` und `.py` (p99.9 höchstens 3 von 255, Größeres ansehen und begründen), Zählwerte statt Uhrzeit, Dauerlauf statt Einzelbild.
 
 ## Auflösung und Ruckler
