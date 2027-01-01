@@ -30,7 +30,7 @@ const still = () => {
   Error.stackTraceLimit = 6; const seeds = new Map(); Math.random = () => { const at = /(?:src|deps|node_modules)\/[^?:)]+/.exec(new Error().stack.replace(/^Error.*\n/, '').split('\n').slice(1).join('\n'))?.[0].replace(/^.*deps\//, 'deps/') ?? ''; let s = seeds.get(at); if (s === undefined) { s = 2166136261; for (const c of at) s = Math.imul(s ^ c.charCodeAt(0), 16777619); } s = (s + 0x6d2b79f5) | 0; seeds.set(at, s); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let n = 0; performance.now = () => (n += 0.01);
   /* Vor dem Hinstellen beginnen Uhr und Zufall neu: Wie oft das Laden sie fragte, ändert dann nichts am Bild */ window.__vonvorn = () => { n = 1e5; seeds.clear(); };
-  /* Was nur einmal oder selten gedruckt wird (Papierkorn, Farbtafel, Bodenfenster), entstand womöglich, während das Zeichnen stumm war: noch einmal */ window.__frisch = (r) => { r.post.stale = true; r.post.toned = ''; r.env?.print?.forget(); };
+  /* Was nur einmal oder selten gedruckt wird (Papierkorn, Farbtafel, Bodenfenster), entstand womöglich, während das Zeichnen stumm war: noch einmal */ window.__frisch = (r) => { r.post.stale = true; r.post.toned = false; r.env?.print?.forget(); };
 };
 /** iPhone 15 Pro, quer gehalten: daraus folgen Schärfe und Bewuchsdichte wie auf dem Gerät */
 const phone = () => {
