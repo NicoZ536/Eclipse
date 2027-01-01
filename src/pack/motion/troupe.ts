@@ -28,7 +28,7 @@ import { readAir, writeAir } from './air';
 import type { Motion } from './clips';
 import type { PartRig } from './parts/play';
 import { nameOf } from '../../render/figures/anim/gaits';
-import { type Seen, layFace, layPoses } from './limbs';
+import { type Seen, layFace, layMien, layPoses } from './limbs';
 import { costumeOf } from './costume';
 import { type Doll, Lead, leadFrom } from './lead';
 import type { Local } from './skeleton';
@@ -110,7 +110,7 @@ export class Troupe {
   /** Haltungen, Mimik und Blick; laufen nach allen Clips mit der Rechnung der Figur */
   private dress(fig: RiggedFigure, d: RoleDoc, t: number, l: Pick<Live, 'mix'> | null) {
     this.worn.push(fig); if (d.parts?.length && !isCat(nameOf(fig.model.key))) { this.motion.staged.set(fig, { id: 'film', tracks: d.parts, t, w: 1, fixed: true }); this.motion.partsOf(fig, true).other = (who) => this.actor(who); } else this.motion.staged.delete(fig); const seen = this.probe?.id === d.id && this.probe.before.q.length === fig.S.n ? this.probe : null; if (!isMoved(d) && !seen && !l?.mix) { this.motion.late.delete(fig); return; }
-    this.motion.late.set(fig, (L, f) => { if (l?.mix) blendIn(L, l.mix); layPoses(L, d.poses ?? [], t, seen); if (d.face?.length) layFace(L, f, d.face, t, (id) => this.place(id), this.speech.now(d.kind === 'part' ? d.ref : d.id)); });
+    this.motion.late.set(fig, (L, f) => { if (l?.mix) blendIn(L, l.mix); layPoses(L, d.poses ?? [], t, seen); if (d.mien?.length) layMien(f, d.mien, t); if (d.face?.length) layFace(L, f, d.face, t, (id) => this.place(id), this.speech.now(d.kind === 'part' ? d.ref : d.id)); });
   }
   /** Figur einer Rolle, an der ein fremdes Teil hängt */ private actor(who: string): { fig: RiggedFigure; rig: PartRig } | null { const n = this.now, d = n?.r.roles.find((x) => x.id === who); if (!n || !d) return null; const fig = d.kind === 'part' ? this.partOf(d.ref, n.set)?.fig ?? null : this.figureOf(who); return fig ? { fig, rig: this.motion.partsOf(fig, true) } : null; }
   /** Ort eines Blickziels: die Kamera oder der Kopf einer Rolle */

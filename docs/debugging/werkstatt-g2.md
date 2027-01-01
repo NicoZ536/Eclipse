@@ -4,6 +4,7 @@
 - **Öffnen:** Film öffnen, Figur im Bild anklicken, „Bewegen“. „Gesicht“ und „In die Hand“ stehen daneben. Es geht mit eigenen Figuren und mit den Darstellern der eingebauten Filme. Die Taste B, „<Name> bewegen“ in „Einfach“ und „Figur animieren“ in „Genau“ führen an dieselbe Stelle. „Fertig“ oder „Zurück zum Film“ schließt.
 - **Haltung:** Kopf, Rumpf, Arm, Bein oder Waffe im Bild ziehen. Ellbogen und Knie beugen sich mit. Jede Änderung wird ein Schlüssel am Abspielkopf. Genaue Winkel stehen unter „Körper“.
 - **Lage:** „Zusatz“ liegt über der laufenden Bewegung (der Kopf dreht sich, die Beine gehen weiter). „Eigene Haltung“ ersetzt sie. „Film“ gibt es bei eingebauten Darstellern und ändert die Schlüssel des Films. Ein- und Ausblenden gilt je Abschnitt oder je Körperteil, „Hier enden lassen“ beendet den Abschnitt.
+- **Mimik eingebauter Darsteller:** steht als „Mimik des Films“ in der Zeitleiste, mit wenigen Schlüsseln wie Weg und Haltungen. Eine Stimmung oder ein Regler ändert sie ab dem Abspielkopf; verschieben, kopieren, löschen und „Mimik des Films zurücksetzen“ gehen wie sonst. Der Lidschlag läuft von selbst weiter. Ein Blickziel (Kamera, Figur) bleibt ein eigener Schlüssel unter „Eigene Mimik“.
 - **Gesicht:** Überfahren zeigt eine Stimmung an der Figur, ein Klick hält sie fest. Brauen, Lider, Mund und Blickziel (Punkt, Figur, Kamera) lassen sich einzeln stellen.
 - **Hände:** „Neuer Gegenstand …“ gibt etwas in die Hand, „Weiterreichen …“ gibt es der nächsten Figur, „Ablegen“ lässt es liegen.
 - **Bewegungen:** Aus der Liste auf die Zeitleiste ziehen, dann kürzen, schneller machen, überblenden, wiederholen oder als einzelne Haltungen einfügen. „Als eigene Bewegung speichern …“ legt sie im Fenster „Animation“ ab.
@@ -29,7 +30,6 @@
 - **Eingemischt:** F1 bis F3, G1, G3 und G4. Von Hand gelöst sind `clips.ts` (G1) und `game.ts` (F2: Vermessen und Vorschaubilder ruhen auch, solange eine Figur gezogen wird).
 
 ## Grenzen
-- Die eigene Mimik eingebauter Darsteller wird nicht als Schlüssel abgelesen. Sie lässt sich nur überschreiben; „Ab hier wieder das eigene Gesicht“ gibt sie zurück.
 - Eine Bewegung aus der Liste ersetzt bei eingebauten Darstellern das Spiel des Films für ihre Dauer.
 - Teilen geht auch bei schon geänderten Schlüsseln, sie bleiben bei ihrer Zeit. Nicht geprüft ist, danach nur eine der beiden Hälften umzustellen.
 - Beim erneuten Durchspielen setzt der Editor die Beine Gehender anders, auch ohne jede Änderung. Gemessen am Hirsch.

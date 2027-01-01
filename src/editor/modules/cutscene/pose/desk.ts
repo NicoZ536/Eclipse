@@ -25,7 +25,7 @@ export class Desk {
   /** Stand zum Ansehen: Der gewählte Darsteller des Schauplatzes trägt schon seine abgelesenen Schlüssel, auch wenn das Projekt sie noch nicht enthält. */
   view(): Reel | null { const r = this.ed.reel, { who } = this; if (!r) return null; if (!who?.includes('|')) return r; if (this.memo?.reel === r && this.memo.rev === this.rev) return this.memo.out; const out = structuredClone(r); this.adopt(out, who); this.memo = { reel: r, rev: this.rev, out }; return out; }
   private scanOf(r: Reel, who: string, t: number) { const c = P.cutOf(r, t); if (!c) return null; const s = this.poser?.scan.cuts[c.cut.id], f = s?.figs.find((x) => P.refOf(r, this.ed.id!, c.cut, x.nr) === who); return f ? { f, cut: c.cut.id } : null; }
-  private adopt(r: Reel, who: string, t = this.ed.t): RoleDoc | null { const s = this.scanOf(r, who, t); if (s) { const x = P.adoptFigure(r, this.ed.id!, s.f, s.cut, { way: true, poses: true }); if (x.name === s.f.figure || !x.name) x.name = this.nameOf(who); return x; } return P.partRole(r, who, t) ?? null; }
+  private adopt(r: Reel, who: string, t = this.ed.t): RoleDoc | null { const s = this.scanOf(r, who, t); if (s) { const x = P.adoptFigure(r, this.ed.id!, s.f, s.cut, { way: true, poses: true, mien: true }); if (x.name === s.f.figure || !x.name) x.name = this.nameOf(who); return x; } return P.partRole(r, who, t) ?? null; }
   /** Rolle in einem Stand; Darsteller des Schauplatzes werden dabei übernommen */ private own(r: Reel): RoleDoc { const { who } = this; if (!who) throw new Error('Wähle im Bild eine Figur.'); const x = who.includes('|') ? this.adopt(r, who) ?? this.plain(r, who) : r.roles.find((y) => y.id === who); if (!x) throw new Error('Diese Figur gibt es im Film nicht mehr.'); if (x.lock) throw new Error(`${x.name} ist gesperrt.`); return x; }
   private plain(r: Reel, who: string): RoleDoc | undefined { const c = P.cutOf(r, this.ed.t); if (!c) return undefined; const x: RoleDoc = { id: `g:${c.cut.id}:${who.slice(who.lastIndexOf('|') + 2)}`, kind: 'part', ref: who, name: this.nameOf(who), at: c.at, to: P.round(c.at + c.cut.dur), tracks: [], acts: [] }; r.roles.push(x); return x; }
   role(): RoleDoc | null { const r = this.view(), { who } = this; return !r || !who ? null : who.includes('|') ? P.partRole(r, who, this.ed.t) ?? null : r.roles.find((x) => x.id === who) ?? null; }
@@ -73,7 +73,15 @@ export class Desk {
   tempo(k: number) { const { kind } = this; this.change('Tempo strecken', (x, r) => { const b = P.blockOf(x, this.ed.t, kind); if (b) P.stretch(b, k, P.roomAt(r, x, this.ed.t)); }); }
 
   // ---- Mimik
-  face(fn: (k: FaceKey, r: Reel) => void, label = 'Mimik ändern', merge?: string) { this.change(label, (x, r) => { P.setFace(x, this.ed.t, (k) => { delete k.off; fn(k, r); }); }, merge); } facePreview(fn: (k: FaceKey) => void) { this.preview((x) => { const i = P.setFace(x, this.ed.t, (k) => { delete k.off; k.in = 0; fn(k); }); void i; }); } faceKey(): FaceKey | null { const x = this.role(); return x ? x.face?.[P.faceKeyAt(x, this.ed.t)] ?? null : null; }
+  /** Gilt hier ein eigener Ausdruck? Sonst zeigt die Figur das Mienenspiel des Films, und Änderungen gehen in dessen Schlüssel. */ private films(x: RoleDoc) { const k = x.face?.[P.faceKeyAt(x, this.ed.t)]; return k && !k.off ? undefined : P.mienAt(x, this.ed.t); }
+  private express(x: RoleDoc, r: Reel, fn: (k: FaceKey, r: Reel) => void, soon: boolean) {
+    const { t } = this.ed, d = this.films(x); if (d) { const k: FaceKey = { t, in: 0.3, v: P.mienNow(x, t)! }; fn(k, r); /* Ein Blickziel gibt es nur als eigenen Ausdruck */ if (!k.look) { P.setMien(d, t, k.v, soon ? 0 : 0.3); return; } } P.setFace(x, t, (k) => { delete k.off; if (soon) k.in = 0; fn(k, r); });
+  }
+  face(fn: (k: FaceKey, r: Reel) => void, label = 'Mimik ändern', merge?: string) { this.change(label, (x, r) => this.express(x, r, fn, false), merge); } facePreview(fn: (k: FaceKey) => void) { this.preview((x, r) => this.express(x, r, fn, true)); }
+  /** Werte, die das Gesicht hier hat */ faceNow(): number[] | null { const x = this.role(), k = this.faceKey(); return k && !k.off ? k.v : x ? P.mienNow(x, this.ed.t) : null; }
+  /** Kommt das Gesicht hier aus dem Film, und ist daran etwas geändert? */ filmFace(): { changed: boolean } | null { const x = this.role(), d = x && this.films(x); return d ? { changed: JSON.stringify(d.keys) !== JSON.stringify(d.base) } : null; }
+  faceReset() { this.change('Mimik des Films zurücksetzen', (x) => { const d = P.mienAt(x, this.ed.t); if (d) d.keys = structuredClone(d.base); }); }
+  faceKey(): FaceKey | null { const x = this.role(); return x ? x.face?.[P.faceKeyAt(x, this.ed.t)] ?? null : null; }
   /** Schaut zu einer Figur, zur Kamera oder wieder geradeaus */ look(who: string | null) { this.face((k, r) => { if (!who) { delete k.look; return; } k.look = who === 'camera' ? who : this.roleFor(r, who); k.turn ??= 0.6; }, who ? 'Blickziel wählen' : 'Blick lösen'); }
   /** ab hier das eigene Gesicht */ faceOff() { this.change('Eigenes Gesicht', (x) => { P.setFace(x, this.ed.t, (k) => { k.off = true; }); }); }
 
