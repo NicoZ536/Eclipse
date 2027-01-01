@@ -8,6 +8,7 @@ export interface WheelLike { /** aus Safaris eigener Geste (`pinchAsWheel`) */ p
 export function guess(e: WheelLike): 'mouse' | 'trackpad' {
   if (e.deltaMode !== 0) return 'mouse'; /* schräg geht nur mit Fingern */ if (e.deltaX && e.deltaY) return 'trackpad'; const d = e.deltaY || e.deltaX, w = e.deltaY ? e.wheelDeltaY : e.wheelDeltaX; if (!d) return 'trackpad';
   if (w === undefined || !w) return Math.abs(d) >= 50 ? 'mouse' : 'trackpad';
+  /* Ganze Rasten (40 Punkte und mehr) gleich zu Beginn: Maus ohne Beschleunigung, in Safari auch genau das Dreifache. Finger beginnen mit wenigen Punkten. */ if (w % 120 === 0 && Math.abs(d) >= 40) return 'mouse';
   /* macOS: Finger melden genau das Dreifache, eine Maus mit Beschleunigung krumme Werte */ if (Math.abs(w + 3 * d) < 1e-6) return 'trackpad'; if (Math.abs(w + 3 * d) < 0.05) return 'mouse'; return Math.abs(w) % 120 === 0 ? 'mouse' : 'trackpad';
 }
 export class Wheel {

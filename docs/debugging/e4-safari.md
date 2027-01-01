@@ -14,6 +14,7 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | Cmd+Q, W, M, H wurden abgefangen | Editor nahm jede Cmd-Taste | Bleiben beim Mac |
 | Wahltaste löste beim Schreiben Kürzel aus | Am Mac schreibt sie Zeichen (@, €, \|) | In Textfeldern gehört sie dem Text |
 | Kneifen auf dem Trackpad vergrößerte die Seite statt Zeitleiste, Blaupause, Kurven, Karten | Safari schickt `gesturechange` statt Rad mit Strg | Eine Stelle (`core/wheel.ts`) für alle Flächen; Wischen mit zwei Fingern verschiebt, Zurückwischen verlässt die Seite nicht mehr |
+| Eine Maus ohne Beschleunigung verschob das Bild, statt heranzuholen | Safari meldet ihre Rasten in demselben Verhältnis wie Finger | Ganze Rasten gleich zu Beginn gelten als Maus |
 | ctrl+Klick öffnete kein Kontextmenü im Bild | Safari meldet ihn als linke Taste | Kommt als rechte Taste an |
 | Ungespeicherte Arbeit ging mit dem Reiter verloren, Safari löscht Örtliches nach 7 Tagen ohne Besuch | Sicherung lag nur im Browser | Alle zwei Minuten und beim Verlassen zusätzlich auf dem Server, beim Öffnen mit Rückfrage „Ungespeicherte Arbeit gefunden“. Ohne Server steht in der Fußzeile „Ablage: nur dieser Rechner“ |
 | Dateiauswahl kam manchmal nie zurück | Safari räumt ein Eingabefeld weg, das nicht im Dokument steht | `chooseFile` hängt es ein |

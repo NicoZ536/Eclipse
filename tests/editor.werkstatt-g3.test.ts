@@ -48,7 +48,7 @@ describe('Schwelle beim Ziehen', () => {
 describe('Rad, zwei Finger, Kneifen', () => {
   const e = (o: Partial<WheelLike>): WheelLike => ({ deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, timeStamp: 0, ...o });
   it('erkennt Mäuse und Trackpads an dem, was die Browser melden', () => {
-    for (const m of [{ deltaY: 100, wheelDeltaY: -120 }, { deltaY: 3, deltaMode: 1 }, { deltaY: 4.000244140625, wheelDeltaY: -12 }, { deltaY: 80, wheelDeltaY: -120 }, { deltaY: 120 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('mouse');
+    for (const m of [{ deltaY: 100, wheelDeltaY: -120 }, { deltaY: 3, deltaMode: 1 }, { deltaY: 4.000244140625, wheelDeltaY: -12 }, { deltaY: 80, wheelDeltaY: -120 }, { deltaY: 120 }, /* Safari, Maus ohne Beschleunigung */ { deltaY: 40, wheelDeltaY: -120 }, { deltaY: -120, wheelDeltaY: 360 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('mouse');
     for (const m of [{ deltaY: 2, wheelDeltaY: -6 }, { deltaX: 3, deltaY: 1 }, { deltaX: -7, wheelDeltaX: 21 }, { deltaY: 6 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('trackpad');
   });
   it('bleibt bis zum Ende einer Geste dabei', () => {
