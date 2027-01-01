@@ -17,6 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { measure } from '../../../e2e/webkit-gegen.mjs';
 import { SAFE, SCENES, SIZES } from './scenes.mjs';
 import { inspect } from './checks.mjs';
+import { breaks } from '../../../e2e/umbruch.mjs';
 import { fakeSocial } from './socialplugin.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 const [dir, want = 'alle', sizes = 'pc'] = process.argv.slice(2); mkdirSync(dir, { recursive: true });
@@ -42,6 +43,7 @@ for (const sz of sizes === 'alle' ? Object.keys(SIZES) : sizes.split(',')) {
         if (now !== sz) { const [w, h] = SIZES[now]; await page.evaluate(() => { for (const k of ['--sl', '--sr', '--st', '--sb']) document.documentElement.style.removeProperty(k); }); await page.setViewportSize({ width: w, height: h }); await page.addStyleTag({ content: `:root{${['l', 'r', 't', 'b'].map((k, i) => `--s${k}:${(process.env.SAFE === '0' ? null : SAFE[now])?.[i] ?? 0}px`).join(';')}}` }); await page.waitForTimeout(400); }
         await page.waitForTimeout(+(process.env.RUHEZEIT ?? 350));
         const found = await inspect(page, !!process.env.MORE, !!process.env.MORE);
+        if (process.env.UMBRUCH) for (const l of await page.evaluate(breaks)) console.log(`UMBRUCH ${name}-${now} ${l}`);
         await page.screenshot({ path: `${dir}/${name}-${now}.png` }); if (process.env.MASSE) writeFileSync(`${dir}/${name}-${now}.json`, JSON.stringify(await page.evaluate(measure))); console.log(`${name}-${now} ${((Date.now() - t0) / 1000).toFixed(1)} s`); for (const [what, where] of found) console.log(name, now, `${what}:`, where.join(' ; '));
       }
     } catch (e) { errors.push(String(e.message).slice(0, 300)); }

@@ -1,13 +1,14 @@
 /**
  * Bilderbogen aller Spielfenster: Gepäck, Charakter, Stationen, Karte, Pause in den Abnahmegrößen, mit gut gefülltem Spielstand und echten Gegenständen.
  *   node src/ui/dev/panels.mjs <zielordner> [auswahl|alle] [quer,pc]     auswahl: Namen mit Komma, `*` am Ende erlaubt (bag*,smithy)
- * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · SAG='Ausdruck' gibt je Ansicht aus, was er in der Seite ergibt · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
+ * Umgebung: KAPITEL=1 zeigt die Welt mit eingeschalteten Kapiteln und zwei getroffenen Zwischengegnern · ITEMS=200 Stücke im Gepäck (sonst 60) · CLS=shade Klasse · DPR=2 · KONTRAST=1 · RUHE=1 weniger Bewegung · GROSS=1.3 Schrift · PRUEFEN=1 misst Tippflächen, Schrift, Überstand · TEIL=2/4 nur jede vierte Ansicht ab der zweiten (kurze Läufe nebeneinander) · UMBRUCH=1 meldet Umbrüche mitten im Wort (e2e/umbruch.mjs) · SAG='Ausdruck' gibt je Ansicht aus, was er in der Seite ergibt · MESSEN=1 nennt die Zeit zum Öffnen des Gepäcks und zum Wählen eines Stücks
  */
 import { chromium } from '../../../e2e/browser.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { measure } from '../../../e2e/webkit-gegen.mjs';
 import { createServer } from 'vite';
 import { audit } from './menu/audit.mjs';
+import { breaks, everyName } from '../../../e2e/umbruch.mjs';
 process.env.VITE_ETAPPEN ??= 'alle'; // im Spiel noch abgeschaltet (data/stages)
 
 import { into } from './scenes/util.mjs';
@@ -48,7 +49,7 @@ const STATES = {
 };
 /** Der Held mit jeder Waffenart seiner Klasse (CLS), samt passender Nebenhand, im Gepäck und in der Pause */
 for (const [i, n] of [0, 1, 2].entries()) for (const [view, panel] of [['bag', 'inventory'], ['pause', 'pause']]) STATES[`${view}-waffe-${n + 1}`] = async (p) => { await p.evaluate(async (k) => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), a = window.__app, c = a.character, kind = { guardian: ['sword_shield', 'hammer', 'greatsword'], shade: ['daggers', 'shortsword', 'shadowblades'], arcanist: ['staff', 'runefocus', 'crystal'], soulcaller: ['soulstaff', 'totem', 'cursedbook'] }[c.classId][k]; for (let seed = 1; seed < 900; seed++) { const it = generateItem(new Rng(seed), { itemLevel: 15, classId: c.classId, slot: 'weapon', rarity: 'epic', weapon: kind }); if (it.weapon === kind) { a.act((_q, h) => { h.equipment.weapon = { ...it, isNew: false }; return { ok: true }; }); return; } } throw new Error('keine Waffe: ' + kind); }, i); await open(panel)(p); await p.waitForTimeout(2600); };
-const names = Object.keys(STATES).filter((k) => want === 'alle' || want.split(',').some((w) => (w.endsWith('*') ? k.startsWith(w.slice(0, -1)) : k === w)));
+const [part, parts] = (env.TEIL ?? '1/1').split('/').map(Number), names = Object.keys(STATES).filter((k) => want === 'alle' || want.split(',').some((w) => (w.endsWith('*') ? k.startsWith(w.slice(0, -1)) : k === w))).filter((_, i) => i % parts === part - 1);
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'error', plugins: [{ name: 'kapitel', enforce: 'pre', transform: (code, id) => (env.KAPITEL && id.endsWith('/src/data/pace.ts') ? code.replace('CHAPTERS_LIVE = false', 'CHAPTERS_LIVE = true') : null) }, { name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
 const url = `http://127.0.0.1:${server.httpServer.address().port}/`, browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); let bad = 0;
 /** Ein Gerät mit gefülltem Spielstand in der Zuflucht */
@@ -85,9 +86,12 @@ for (const sz of sizes.split(',')) {
       const c = document.querySelectorAll('.bag-scroll .cell.it')[3 + i]; t = performance.now(); c.click(); out['wählen: Aufbau'].push(performance.now() - t); t = performance.now(); document.body.offsetHeight; out['wählen: Satz'].push(performance.now() - t);
       await new Promise((r) => setTimeout(r, 700)); const box = document.querySelector('.bag-scroll'); for (let k = 0; k < 12; k++) { t = performance.now(); box.scrollTop += 90; await frame(); out['rollen, je Bild'].push(performance.now() - t); }
     } await shut(); return Object.entries(out).map(([k, l]) => `${k} ${mid(l)}`).join(', '); }));
+  /** Kachelarten, in denen auf dieser Größe schon alle Namen standen */ const probed = [];
   for (const name of names) {
     const t0 = Date.now(); try {
       await STATES[name](p); await p.mouse.move(2, 2).catch(() => {}); await p.waitForTimeout(500); await p.screenshot({ path: `${dir}/${name}-${sz}.png` }); if (env.MASSE) writeFileSync(`${dir}/${name}-${sz}.json`, JSON.stringify(await p.evaluate(measure)));
+      if (env.UMBRUCH) for (const l of await p.evaluate(breaks)) console.log(`UMBRUCH ${name}-${sz} ${l}`);
+      if (env.UMBRUCH) { const r = await p.evaluate(`(${everyName})(${breaks}, ${JSON.stringify(probed)})`); probed.push(...r.done); if (r.tried) console.log(`PROBE ${r.tried}`); for (const l of r.found) console.log(`UMBRUCH ${name}-${sz} ${l}`); }
       if (env.SAG) console.log('  ', JSON.stringify(await p.evaluate(`(() => (${env.SAG}))()`)));
       if (env.PRUEFEN) { const f = await p.evaluate(audit); if (f.length) { bad++; console.log(`${name} ${sz}\n   ${f.slice(0, 60).join('\n   ')}`); } }
     } catch (e) { bad++; console.log(name, sz, 'GESCHEITERT', String(e.message).split('\n').slice(0, 3).join(' ')); await p.screenshot({ path: `${dir}/${name}-${sz}-fehler.png` }).catch(() => {}); }

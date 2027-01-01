@@ -10,11 +10,12 @@ import { bar } from '../../core/widgets';
 import { engraved, icon } from '../../icons/icon';
 import type { HeroPage } from '../character';
 import { sortGoals } from './tree';
+import { fold } from '../../core/fold';
 
 let category = '';
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 const card = (g: GoalEntry) => h('li.quest', { class: g.done ? 'done' : '', tabindex: 0 }, h('span.goal-icon', engraved(g.icon), g.done ? h('i.goal-check', icon('check')) : null),
-  h('div', h('h4', g.name), h('p', g.desc), g.done ? null : h('div.goal-bar', bar(g.progress / g.target), h('span', `${num(g.progress)} / ${num(g.target)}`)), h('p.goal-reward', g.done ? `Erhalten: ${g.reward}` : g.reward)));
+  h('div', h('h4', fold(g.name)), h('p', g.desc), g.done ? null : h('div.goal-bar', bar(g.progress / g.target), h('span', `${num(g.progress)} / ${num(g.target)}`)), h('p.goal-reward', g.done ? fold(`Erhalten: ${g.reward}`) : fold(g.reward))));
 
 export function goalsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui;

@@ -12,9 +12,9 @@ import { plateImg } from '../stations/art/etch';
 import { confirmReset, points } from './parts';
 import { heights, PARTS, pointGain } from './pillars';
 import { heroStill } from './still';
+import { fold } from '../../core/fold';
 
 const STEPS = [1, 5, Infinity], stepName = (s: number) => (s === Infinity ? 'Alle' : `+${s}`), part = (id: keyof typeof PARTS) => plateImg('pillar-' + id, PARTS[id]);
-/** Lange Namen brechen an der Fuge statt irgendwo */ const FOLD: Partial<Record<AttributeId, string>> = { dexterity: 'Geschick\u00adlichkeit' };
 
 export function statsTab(ui: Ui, again: () => void): HeroPage {
   const { app } = ui, before = new Map<string, string>(); let step = 1, sel: AttributeId | null = null, /** Punkte in rascher Folge klingen höher */ row = 0, last = 0, raise: { id: AttributeId; from: number; n: number } | null = null;
@@ -38,7 +38,7 @@ export function statsTab(ui: Ui, again: () => void): HeroPage {
       const { own, gear, total } = all[id], lead = cls.primary === id, self = c.attributes[id], shaft = h('i.pl-own', { style: `height:${own.toFixed(1)}%` }, part('own')), tag = raise?.id === id ? h('b.pl-tag', `+${raise.n}`) : null; if (tag) grow(shaft, own, tag);
       return h('div.pl-col', { class: `${lead ? 'lead' : ''}${id === at ? ' sel' : ''}` },
         h('button.pl-pillar', { type: 'button', role: 'radio', 'aria-checked': String(id === at), 'data-fk': 'at-' + id, 'aria-label': `${ATTRIBUTE_NAME[id]}: ${num(total)}${lead ? ', Hauptattribut' : ''}${total > self ? `, davon ${num(total - self)} aus der Ausrüstung` : ''}`, onclick: () => { ui.click(); sel = id; before.clear(); again(); } },
-          h('span.pl-hall', h('span.pl-top', engraved(id), h('i.pl-head', part(lead ? 'lead' : 'head'))), gear ? h('i.pl-gear', { style: `height:${gear.toFixed(1)}%` }, part('gear')) : null, shaft, tag), h('span.pl-foot', h('b', num(total))), h('span.pl-word', FOLD[id] ?? ATTRIBUTE_NAME[id])),
+          h('span.pl-hall', h('span.pl-top', engraved(id), h('i.pl-head', part(lead ? 'lead' : 'head'))), gear ? h('i.pl-gear', { style: `height:${gear.toFixed(1)}%` }, part('gear')) : null, shaft, tag), h('span.pl-foot', h('b', num(total))), h('span.pl-word', fold(ATTRIBUTE_NAME[id]))),
         h('button.plus.pl-plus', { type: 'button', disabled: !free || amount() > free, 'aria-label': `${ATTRIBUTE_NAME[id]} um ${n} erhöhen`, 'data-fk': id + '+', 'data-rapid': true, onclick: () => spend(id) }, `+${n}`));
     };
     return [

@@ -17,6 +17,7 @@ import { fellows } from './buildings/partner';
 import { campBack, campFront } from './stations/art/camp';
 import { plateImg } from './stations/art/etch';
 import { portrait } from './stations/portrait';
+import { fold } from '../core/fold';
 
 /** with: Andere spielen in dieser Welt mit · group: Ich gehöre zu einer Gruppe, bin hier aber allein · solo */
 export type RestRole = 'solo' | 'group' | 'with';
@@ -53,7 +54,7 @@ export function pausePanel(ui: Ui, _arg?: string): View {
   const time = h('b.tnum'), kills = h('b.tnum'), xp = h('b.tnum'), items = h('b.tnum'), supplies = h('ul.rest-supplies'), boons = h('div.rest-boons');
   const fact = (glyph: string, label: string, value: HTMLElement) => h('li', icon(glyph), value, h('small', label));
   let shownSupplies = '', shownBoons = '';
-  const supply = (k: ResourceId, v: number) => h('li', { class: 'res-' + k }, engraved(k), h('b', num(v)), h('small', RESOURCE_NAME[k]));
+  const supply = (k: ResourceId, v: number) => h('li', { class: 'res-' + k }, engraved(k), h('b', num(v)), h('small', fold(RESOURCE_NAME[k])));
   const boonRow = (id: string, rank: number): Child => { const d = Boons.find(id); return h('div.rest-boon', { style: `--c:${d ? ELEMENT_COLOR[d.element] : 'var(--gold)'}` }, h('span.boon-coin', engraved(d?.icon ?? 'eclipse', d?.element)), h('div', h('b', d?.name ?? 'Namenloser Segen', rank > 1 ? h('small', ` Rang ${rank}`) : null), h('p', d ? nbsp(d.desc(rank)) : 'Seine Wirkung ist unbekannt.'))); };
   const sync = () => {
     const l = loot(); if (!inRun) return; setText(time, clock(run.time)); setText(kills, num(l?.kills ?? 0)); setText(xp, num(l?.xp ?? 0)); setText(items, num(l?.items.length ?? 0));

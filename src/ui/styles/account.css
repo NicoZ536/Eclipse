@@ -118,7 +118,7 @@
 .acc-heroes{flex:1 1 auto;min-height:3rem}
 .acc-heroes ul{display:grid;gap:.15rem .9rem}.acc-heroes ul.many{grid-template-columns:repeat(auto-fill,minmax(min(100%,max(8rem,40%)),1fr))}
 .acc-heroes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.55rem;min-height:2.1rem}
-.acc-heroes .icon{width:1.75rem;height:1.75rem;color:var(--c)}.acc-heroes b{font-weight:700;line-height:1.15;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.acc-heroes b.long{font-size:max(12px,.88rem)}.acc-heroes small{color:var(--mist);white-space:nowrap}
+.acc-heroes .icon{width:1.75rem;height:1.75rem;color:var(--c)}.acc-heroes b{font-weight:700;line-height:1.15;overflow-wrap:anywhere}.acc-heroes b.long{font-size:max(12px,.88rem)}.acc-heroes small{color:var(--mist);white-space:nowrap}
 .acc-heroes .many small{position:relative}.acc-heroes .many small span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .acc-sum{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 1rem;padding-top:.5rem;border-top:1px solid var(--edge);color:var(--mist)}
 .acc-card .btn{align-self:stretch}

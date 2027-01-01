@@ -7,7 +7,7 @@
 .pa-card{position:relative;display:grid!important;grid-template-columns:minmax(0,36%) minmax(0,1fr);align-items:stretch;gap:0;width:100%;height:auto!important;padding:0!important;overflow:hidden;text-align:left;background:var(--slate);border:1px solid var(--edge-hi)!important;pointer-events:auto}
 .pa-face{position:relative;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--c) 30%,#1a1528),#1a1528);border-right:1px solid var(--edge)}.pa-face .st-portrait{position:absolute;left:50%;top:3%;height:185%;width:auto;max-width:none;transform:translateX(-50%)}
 .pa-card[data-pick=arcanist] .st-portrait{top:-22%;height:215%}.pa-card[data-pick=soulcaller] .st-portrait{top:-12%;left:26%;height:190%}.pa-card[data-pick=shade] .st-portrait{top:0}
-.pa-words{display:flex;flex-direction:column;justify-content:center;gap:.25rem;padding:.6rem .75rem 1.1rem;line-height:1.25}.pa-words b{font:500 1.2rem/1.15 var(--display);overflow-wrap:anywhere}.pa-words small{font-size:max(12px,.95rem);color:var(--mist)}
+.pa-words{display:flex;flex-direction:column;justify-content:center;gap:.25rem;padding:.6rem .75rem 1.1rem;line-height:1.25}.pa-words b{font:500 1.2rem/1.15 var(--display);overflow-wrap:break-word}.pa-words small{font-size:max(12px,.95rem);color:var(--mist)}
 .pa-card em{position:absolute;right:0;bottom:0;padding:.26rem .55rem;font:700 max(12px,.84rem)/1 var(--text);color:var(--ink);background:var(--gold)}.pa-card em.was{color:var(--moon);background:var(--slate-2);box-shadow:inset 1px 1px 0 var(--edge-hi)}
 .pa-card[aria-pressed=true]{border-color:var(--moon)!important;box-shadow:inset 0 0 0 1px var(--moon);background:var(--slate-2)}@media(hover:hover){.pa-card:hover{background:var(--slate-2)}}
 .pa-crest{color:var(--c);filter:brightness(1.25)}

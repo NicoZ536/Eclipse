@@ -19,6 +19,7 @@ import { purse, works } from '../buildings/shared';
 import { markTip, tipSeen, type TipId } from '../settings/keep';
 import { arrange, type Choice } from './home';
 import { portrait } from './portrait';
+import { fold } from '../../core/fold';
 
 export interface Sheet {
   /** hält den Rollstand auseinander */ key: string; head: Child; /** das Wichtigste, immer zu sehen */ brief?: Child; /** Einzelheiten; hochkant erst auf Wunsch */ more?: Child; foot?: Child;
@@ -42,7 +43,7 @@ export function whenSeen(box: HTMLElement, els: readonly HTMLElement[], fill: (e
   const io = new IntersectionObserver((l) => { for (const x of l) if (x.isIntersecting) { io.unobserve(x.target); fill(x.target as HTMLElement); } }, { root: box, rootMargin: `${near}px 0px` }); els.forEach((e) => io.observe(e)); return () => io.disconnect();
 }
 /** Kopf eines Blatts: Bild, Name, Zeile darunter */
-export const sheetHead = (art: Child, title: string, sub?: Child, more?: Child): Child => h('div.st-title', art, h('div', h('h3', title), sub ? h('p', sub) : null, more));
+export const sheetHead = (art: Child, title: string, sub?: Child, more?: Child): Child => h('div.st-title', art, h('div', h('h3', fold(title)), sub ? h('p', sub) : null, more));
 /** Zeile einer Liste: Zeichen, Name, ein Satz, rechts ein Vermerk */
 export const listRow = (ui: Ui, o: { id: string; icon: string; title: string; sub: string; cls?: string; mark?: Child; pick(id: string): void }): HTMLElement =>
   h('button.st-entry', { type: 'button', 'aria-pressed': 'false', 'data-pick': o.id, 'data-fk': o.id, class: o.cls ?? '', onclick: () => { ui.click(); o.pick(o.id); } }, h('span.rune', icon(o.icon)), h('span.st-words', h('b', o.title), h('small', nbsp(o.sub))), o.mark ?? null);
@@ -55,7 +56,7 @@ export function stationView(ui: Ui, place: BuildingId | Host, list: StageTab[], 
   let tab = list.some((t) => t.id === o.start) || o.start === WORKS ? o.start! : o.purpose ? HOME : list[0]!.id; const tips = new Set<TipId>(); const picks = new Map<string, string | null>();
   const el = frame(ui, { title: host.title, icon: host.icon, cls: `station st-${host.id}`, /* ohne Reiter steht hochkant „Schließen“ mittig in der Leiste */ tabs: o.purpose || id || list.length > 1 ? head : undefined, tools }, [scene, main, sheetHost]);
   const cur = () => list.find((t) => t.id === tab), chosen = (): string | null => picks.get(tab) ?? (ui.phone && (picks.has(tab) || !cur()?.eager) ? null : cur()?.first?.() ?? null);
-  const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
+  const picture = () => h('div.st-picture', o.back(), portrait(host.face, 'st-who'), o.front?.()), speech = () => h('div.st-say', h('h3', host.name, ' ', h('small', host.role)), h('p', nbsp(`„${host.said}“`)));
   /** Hinweis zum ersten Besuch; er bleibt stehen, solange das Fenster offen ist. Der zur Startseite gilt für alle Häuser und kommt nur einmal. */
   const tip = (key: string, text: string | undefined): Child => { const t: TipId = key === HOME ? 'tip_at_home' : `tip_at_${host.id}_${key}`; if (!text || ui.app.settings.hints === false || (!tips.has(t) && tipSeen(ui.app, t))) return null; tips.add(t); return h('p.st-tip', { role: 'note' }, icon('eye'), nbsp(text)); };
 

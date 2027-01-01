@@ -25,12 +25,11 @@ import { compareVerdict, fillCell, itemBody, itemCell, itemKind, itemTitle } fro
 import { plateImg } from './stations/art/etch';
 import { ware } from './wares';
 import { stationView, whenSeen, type Sheet, type StageView } from './stations/stage';
+import { fold } from '../core/fold';
 
 const rank = (r: Rarity) => RARITIES.indexOf(r);
 
 /** Je seltener das neue Stück, desto festlicher */ const forgedSound = (r: Rarity): UiSound => (rank(r) >= rank('legendary') ? 'ui_forge_legend' : r === 'epic' ? 'ui_forge_epic' : r === 'rare' ? 'ui_forge_rare' : 'ui_craft');
-/** Lange Wörter brechen auf schmalen Kacheln an der Fuge statt irgendwo */
-const folded = (name: string) => name.replace(/(?<=\p{L}{4})(hammer|klingen|fokus|schuhe|schwert|panzer|haube)(?!\p{L})/gu, '\u00ad$1');
 /** Was der Hammer bewirkt, zeigt das Blatt selbst; ein Hinweis darüber (leerer Text) entfällt. */
 export function smithyPanel(ui: Ui, arg?: string): View {
   const { app } = ui, stage = forgeStage(ui), hero = () => app.character!, find = (uid: string | null) => (uid ? findItem(hero(), uid) : null), better = (i: ItemInstance) => isBetter(app.profile, hero(), i);
@@ -48,7 +47,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
     const next = new Map<string, HTMLButtonElement>(), cell = (i: ItemInstance, equipped: boolean) => { const key = `${i.uid}+${i.upgrade}~${i.rerolls ?? 0}${i.locked}`; let e = cells.get(key); if (!e) { e = itemCell(ui, i, { equipped, fk: i.uid, later: true, onclick: () => { const it = find(i.uid)?.item; if (it) tap(it); } }); e.dataset.uid = i.uid; } next.set(key, e); return e; };
     const box = h('div.fo-shelf.scroll', { 'data-keep': keep }, groups.filter(([, l]) => l.length).map(([cap, l, eq]) => [cap ? h('h4', cap) : null, h('div.fo-cells', l.map((i) => cell(i, eq)))])); cells = next; stop(); const all = [...cells.values()]; all.slice(0, 40).forEach(fillCell); stop = whenSeen(box, all, fillCell); return box;
   };
-  const titled = (it: ItemInstance): Shown => ({ title: itemTitle(it), sub: [h('span.rar', RARITY_NAME[it.rarity]), ` · ${itemKind(it)} · Level\u00a0${it.itemLevel}`], rarity: it.rarity, piece: it });
+  const titled = (it: ItemInstance): Shown => ({ title: fold(itemTitle(it)), sub: [h('span.rar', RARITY_NAME[it.rarity]), ` · ${itemKind(it)} · Level\u00a0${it.itemLevel}`], rarity: it.rarity, piece: it });
   /** Das gewählte Stück oder das naheliegende: die Waffe, sonst das erste, das sich bearbeiten lässt */
   const current = (fits: (i: ItemInstance) => boolean) => { const at = find(picked)?.item; if (at && fits(at)) return at; const w = hero().equipment.weapon, it = (w && fits(w) ? w : null) ?? worn().find(fits) ?? hero().inventory.filter(fits).sort(byWorth)[0] ?? null; picked = it?.uid ?? null; return it; };
   const rack = (keep: string, fits: (i: ItemInstance) => boolean) => { const list = shelf(keep, [['Getragen', worn().filter(fits), true], ['Gepäck', hero().inventory.filter(fits).sort(byWorth), false]], (i) => { ui.click(); picked = i.uid; line = 0; struck = null; refresh(); }); return cells.size ? list : empty('smithy', 'Nichts zu tun', 'Du hast nichts dabei, was sich bearbeiten lässt.'); };
@@ -90,7 +89,7 @@ export function smithyPanel(ui: Ui, arg?: string): View {
   /** Was der Schmied auf Bestellung fertigt, je Set eine Reihe */ const orders = () => commissions(app.profile, hero()), wanted = (all = orders()) => all.find((o) => o.set.id === ordered?.set && o.slot === ordered.slot) ?? null;
   const moulds = (): Child => {
     const { c, kinds, best, w, r } = plan(), all = orders(), on = wanted(all), sets = [...new Set(all.map((o) => o.set))], set = (fn: () => void) => () => { ui.click(); fn(); made = null; view.redraw(); };
-    const kind = (id: string, is: boolean, glyph: string, label: string, fn: () => void, off = false) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(is && !off), 'data-fk': id, onclick: set(fn) }, engraved(glyph), h('span', folded(label)));
+    const kind = (id: string, is: boolean, glyph: string, label: string, fn: () => void, off = false) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(is && !off), 'data-fk': id, onclick: set(fn) }, engraved(glyph), h('span', fold(label)));
     return h('div.fo-shelf.scroll', { 'data-keep': 'craft' }, h('h4', 'Was soll es werden?'), h('div.fo-forms', { role: 'radiogroup', 'aria-label': 'Platz' }, ITEM_SLOT_TYPES.map((s) => kind('slot-' + s, s === slot, s === 'weapon' ? w : s, SLOT_NAME[s], () => { slot = s; ordered = null; }, !!on))),
       on ? null : slot === 'weapon' ? [h('h4', 'Waffenart'), h('div.fo-forms.wide', { role: 'radiogroup', 'aria-label': 'Waffenart' }, kinds.map((k) => kind('wp-' + k, k === w, k, weaponName(c.classId, k), () => { weapon = k; })))] : null,
       on ? null : [h('h4', 'Seltenheit'), h('div.fo-grades', { role: 'radiogroup', 'aria-label': 'Seltenheit' }, RARITIES.filter((x) => rank(x) <= rank(best)).map((x) => h('button.bl-chip.bl-rar', { type: 'button', role: 'radio', 'aria-checked': String(x === r), 'data-fk': 'rar-' + x, style: `--r:${RARITY_COLOR[x]}`, onclick: set(() => { rarity = x; }) }, h('span', RARITY_NAME[x])))), rank(best) < rank('legendary') ? h('p.st-later', icon('lock'), h('span', 'Seltenere Stücke gelingen, wenn du die Schmiede ausbaust.')) : null],
@@ -105,15 +104,15 @@ export function smithyPanel(ui: Ui, arg?: string): View {
     }
     const order = wanted(); if (order) {
       const cost = commissionCost(p), shown = { slot: order.slot, baseId: order.baseId ?? forms(p, c, order.slot)[0]!.id, setId: order.set.id };
-      return { key: `order-${order.set.id}-${order.slot}`, fixed: true, head: on({ title: order.name, sub: [h('span.rar', RARITY_NAME.legendary), ` · ${order.set.name}`], rarity: 'legendary', piece: shown, raw: true }),
+      return { key: `order-${order.set.id}-${order.slot}`, fixed: true, head: on({ title: fold(order.name), sub: [h('span.rar', RARITY_NAME.legendary), ` · ${order.set.name}`], rarity: 'legendary', piece: shown, raw: true }),
         brief: h('ul.fo-facts', h('li', icon('empower'), h('span', 'Werte für ', h('b', `Level\u00a0${craftLevel(p, c)}`))), h('li', icon('star'), order.own === null ? 'Dieses Teil fehlt dir noch' : h('span', 'Deines hat ', h('b', `Level\u00a0${order.own}`))), h('li', icon('rune'), 'Eigenschaften, die zu dir passen')),
         more: h('ul.set-bonus', order.set.bonuses.map((b) => h('li', h('b', b.count), h('span', nbsp(b.text))))),
         foot: actBar(ui, { label: 'Fertigen lassen', icon: 'smithy', cost, block: !cost ? 'Das geht erst ab Schmiede Stufe 2.' : c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll.' : null, way: more('ab Schmiede Stufe 1'), run: () => { const had = new Set(c.inventory.map((i) => i.uid)); if (ui.act(commissionPiece({ set: order.set.id, slot: order.slot }), '', 'ui_craft').ok) { made = hero().inventory.find((i) => !had.has(i.uid))?.uid ?? null; ordered = null; view.redraw(); then(stage.strike); } } }) };
     }
     const level = craftLevel(p, c), arm = slot === 'weapon' ? w : undefined, could = forms(p, c, slot, arm), form = could[0], [a0, a1] = RARITY_DEF[r].affixes, [m0, m1] = TRAIT_COUNT[r], span = (a: number, b: number) => (a === b ? String(a) : `${a} bis ${b}`);
-    return { key: 'craft', fixed: true, head: on({ title: arm ? weaponName(c.classId, arm) : SLOT_NAME[slot], sub: [h('span.rar', RARITY_NAME[r]), ' · entsteht erst noch'], rarity: r, piece: form ? { slot, weapon: arm, baseId: form.id } : null, raw: true }),
+    return { key: 'craft', fixed: true, head: on({ title: fold(arm ? weaponName(c.classId, arm) : SLOT_NAME[slot]), sub: [h('span.rar', RARITY_NAME[r]), ' · entsteht erst noch'], rarity: r, piece: form ? { slot, weapon: arm, baseId: form.id } : null, raw: true }),
       brief: h('ul.fo-facts', h('li', icon('empower'), h('span', 'Werte für ', h('b', `Level\u00a0${level}`))), h('li', icon('star'), a1 ? h('span', h('b', span(a0, a1)), a1 === 1 ? ' Eigenschaft' : ' Eigenschaften') : 'Keine Eigenschaften'), m1 ? h('li', icon('rune'), h('span', h('b', span(m0, m1)), ` ${m1 === 1 ? 'Prägung' : 'Prägungen'} der Stufe ${TIER_NAME[traitTier(r)]}`)) : null, rank(r) >= rank('legendary') ? h('li', icon('eclipse'), 'Legendäre Wirkung oder Teil eines Sets') : null),
-      more: could.length > 1 ? h('div.fo-could', h('h4', `Eine von ${could.length} Formen`), h('ul', could.map((b) => h('li', h('span', ware({ slot, weapon: arm, baseId: b.id })), b.name)))) : null,
+      more: could.length > 1 ? h('div.fo-could', h('h4', `Eine von ${could.length} Formen`), h('ul', could.map((b) => h('li', h('span', ware({ slot, weapon: arm, baseId: b.id })), fold(b.name))))) : null,
       foot: actBar(ui, { label: 'Herstellen', icon: 'smithy', cost: craftCost(p, r), block: c.inventory.length >= INVENTORY_CAP ? 'Dein Gepäck ist voll.' : null, run: () => { const had = new Set(c.inventory.map((i) => i.uid)); if (ui.act(craftItem({ slot, weapon: arm, rarity: r }), '', forgedSound(r)).ok) { made = hero().inventory.find((i) => !had.has(i.uid))?.uid ?? null; view.redraw(); then(stage.strike); } } }) };
   };
 
@@ -134,9 +133,9 @@ export function smithyPanel(ui: Ui, arg?: string): View {
     const all = bag(); chosen = new Set(all.filter((i) => chosen.has(i.uid) && !i.locked).map((i) => i.uid)); mark((u) => chosen.has(u)); for (const e of view.el.querySelectorAll<HTMLElement>('.fo-quick .bl-chip')) { const free = loose(e.dataset.rarity as Rarity); e.setAttribute('aria-pressed', String(free.length > 0 && free.every((i) => chosen.has(i.uid)))); }
     if (!all.length) return null; const items = all.filter((i) => chosen.has(i.uid)), n = items.length, one = n === 1 ? items[0]! : null, strong = items.filter(better);
     return { key: 'scrap', fixed: true,
-      head: on({ title: one ? itemTitle(one) : n ? `${n} Gegenstände` : 'Was soll weg?', sub: one ? [h('span.rar', RARITY_NAME[one.rarity]), ` · ${itemKind(one)}`] : n ? someOf(items.map((i) => i.name), 1) : 'Wähle aus, was weg soll.', rarity: one?.rarity, pot: items }),
+      head: on({ title: one ? fold(itemTitle(one)) : n ? `${n} Gegenstände` : 'Was soll weg?', sub: one ? [h('span.rar', RARITY_NAME[one.rarity]), ` · ${itemKind(one)}`] : n ? someOf(items.map((i) => i.name), 1) : 'Wähle aus, was weg soll.', rarity: one?.rarity, pot: items }),
       brief: n ? [h('div.fo-yield', h('small', 'Du erhältst'), yields(items.reduce<Cost>((s, i) => addCost(s, salvageValue(i)), {}))), strong.length ? h('p.fo-say.warn', icon('warn'), strong.length === 1 ? `${strong[0]!.name} ist stärker als das, was du trägst.` : `${strong.length} davon sind stärker als das, was du trägst.`) : null] : h('p.fo-say', 'Oben wählst du eine ganze Seltenheit auf einmal. Gesperrtes und Stärkeres als deins bleibt dabei liegen.'),
-      more: n > 1 ? h('ul.fo-names', items.map((i) => h('li', { style: `--r:${RARITY_COLOR[i.rarity]}` }, itemTitle(i)))) : null,
+      more: n > 1 ? h('ul.fo-names', items.map((i) => h('li', { style: `--r:${RARITY_COLOR[i.rarity]}` }, fold(itemTitle(i))))) : null,
       foot: h('footer.bl-act', btn(ui, 'Leeren', () => { chosen.clear(); ui.audio.ui('ui_pot_out'); refresh(); }, { tone: 'ghost', cls: 'quiet', fk: 'clear', disabled: !n, sound: false }), btn(ui, 'Zerlegen', () => void melt(items), { tone: precious(items).length ? 'danger' : 'primary', icon: 'salvage', fk: 'act', disabled: !n, sound: false })) };
   };
 
