@@ -53,6 +53,8 @@
 .st .icon{width:1.2rem;height:1.2rem}
 .st-b{position:absolute;left:0;right:0;bottom:-1px;height:2.5px;background:var(--line);transform-origin:0 50%}.st.bad .st-b{background:var(--blood)}
 .st-n{position:absolute;right:-.3rem;top:-.4rem;min-width:1.15em;padding:0 .18em;text-align:center;font:700 max(11px,.78rem)/1.15 var(--text);color:var(--ink);background:var(--paper)}.st-n:empty{display:none}
+/* In den kleinen Reihen steht die Stapelzahl neben dem Zeichen: In der Ecke verdeckte sie es fast ganz */
+.st-row:not(.hero) .st.many{width:auto;grid-auto-flow:column;gap:.1rem;padding:0 .2rem 0 .14rem}.st-row:not(.hero) .st.many .st-n{position:static;min-width:0;padding:0;color:var(--moon);background:none}
 .st-t{display:none}
 .st-row.hero .st{width:2rem;height:2rem;margin-bottom:.95rem}.st-row.hero .st .icon{width:1.4rem;height:1.4rem}
 .st-row.hero .st-t{display:block;position:absolute;top:calc(100% + .12rem);font:700 .82rem/1 var(--text);color:var(--moon)}
