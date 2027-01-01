@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 94, date: '2027-01-01', lines: [
+    'Nach dem Laden und beim Laufen durch dichten Wald ruckelt es seltener.',
+    'Auf flachen Handybildschirmen zeigen Tasche, Händler und Schmiede mehr auf einmal.',
+    'Ein Doppeltipp bei Freunden nimmt nur noch eine Anfrage an.',
+    'Namen von Gebieten und Bossen liegen nicht mehr über der Bossleiste.',
+    'Tippt ihr im Kampf auf den Stern, seht ihr jetzt alle eure Segen.',
+  ] },
   { nr: 93, date: '2027-01-01', lines: [
     'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
     'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',
@@ -50,13 +57,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
     'Zwischengegner aus Aufträgen treten ohne Ruckler auf.',
     'Wer kurz auf dem Titelbild bleibt, ist danach schneller in der Zuflucht.',
-  ] },
-  { nr: 86, date: '2026-12-30', lines: [
-    'Flüssiger im Kampf: Wenn Gegner, Bosse und Angriffe zum ersten Mal auftauchen, stockt es nicht.',
-    'Schwere Kämpfe laufen gleichmäßiger, auch wenn das Handy nach einer Weile warm ist.',
-    'Das Spiel friert nicht mehr ein, wenn beim gemeinsamen Aufbruch die Verbindung hakt.',
-    'Wer besiegt ist, liegt jetzt wirklich am Boden, samt Schwert, Lanze oder Stab.',
-    'Neue Gebiete, die künftig ohne großes Update erscheinen, könnt ihr auch als Gruppe betreten.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

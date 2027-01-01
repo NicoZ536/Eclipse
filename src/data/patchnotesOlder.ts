@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 86, date: '2026-12-30', lines: [
+    'Flüssiger im Kampf: Wenn Gegner, Bosse und Angriffe zum ersten Mal auftauchen, stockt es nicht.',
+    'Schwere Kämpfe laufen gleichmäßiger, auch wenn das Handy nach einer Weile warm ist.',
+    'Das Spiel friert nicht mehr ein, wenn beim gemeinsamen Aufbruch die Verbindung hakt.',
+    'Wer besiegt ist, liegt jetzt wirklich am Boden, samt Schwert, Lanze oder Stab.',
+    'Neue Gebiete, die künftig ohne großes Update erscheinen, könnt ihr auch als Gruppe betreten.',
+  ] },
   { nr: 85, date: '2026-12-30', lines: [
     'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
     'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
