@@ -55,7 +55,7 @@ const RUN_SAVE = 15;
 /** Jemand will zu einer allein begonnenen Mission (sim/world/quiet, sim/world/handover). `releaseRun` ruft nur der Server: Hier verschwindet der Lauf mit `settled` aus dem Stand; ein geänderter `lastRun` sähe wie eigener Fortschritt aus und widerspräche der Abrechnung.
  * wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
 interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number; /** gescheiterte Versuche mit diesem Ticket */ tries?: number }
-/** So lange (s) vor dem Ende eines Films probt die Welt dahinter ihr erstes Bild */ const OPENING = 1;
+/** So lange (s) vor dem Ende eines Films probt die Zuflucht dahinter ihr erstes Bild */ const OPENING = 1;
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
 /** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** So viele Sekunden steht der Spieler in der Zuflucht, ehe ein Helfer ihre Requisiten für den Vorrat nachholt */ const STOCK_AFTER = 20; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500; /** … und darauf, dass das Ladebild ganz aufgeblendet ist */ const COVER_MS = 1000;
 
@@ -105,7 +105,7 @@ export class App implements AppApi {
     this.load({ place: s as Exclude<ScreenId, 'film' | 'loading' | 'game' | 'result'> }, function* (this: App): LoadSteps { yield* this.staged(s); this.unveil(); this.turn(s); }.bind(this), (e) => { console.error('Laden', e); this.unveil(); this.screen = s; this.emit('screen', s); });
   }
   /** Bühnen der Menüs, deren Aufbau auf diesem Gerät spürbar dauert. Die Erschaffung baut beim ersten Mal ihre erste Figur. */ private heavy = new Set<ScreenId>(['create']); private shown = new Set<ScreenId>();
-  /** Ihr Held steht schon fertig da, wenn die Seite aufgeht */ private *staged(s: ScreenId): LoadSteps { const c = s === 'create' ? newCharacter('', CLASS_IDS[0]!) : s === 'select' ? this.character : null; if (c) yield* this.render.raiseBackdrop?.({ kind: 'select', classId: c.classId, look: buildSetup(this.profile, c).look }) ?? []; }
+  /** Ihr Held steht schon fertig da, wenn die Seite aufgeht */ private *staged(s: ScreenId): LoadSteps { if (s !== 'create') return; const c = newCharacter('', CLASS_IDS[0]!); yield* this.render.raiseBackdrop?.({ kind: 'select', classId: c.classId, look: buildSetup(this.profile, c).look }) ?? []; }
   private builds(s: ScreenId) { return s !== 'game' && s !== 'result' && s !== this.screen && ((s === 'title' && (this.screen === 'game' || this.screen === 'result')) || this.heavy.has(s)); }
   private turn(s: ScreenId) {
     const from = performance.now(), again = this.shown.has(s); this.shown.add(s); this.screen = s;
@@ -214,7 +214,7 @@ export class App implements AppApi {
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
   }
   /** Die Welt hinter dem Film steht. In dessen letzten Augenblicken tut die Zuflucht ihren ersten Schritt: Übungspuppen, Bewohner und Dinge entstehen nacheinander statt alle im ersten Bild nach dem Schnitt. */ private standby: LoadSteps | null = null;
-  private *opening(s: LocalSession): LoadSteps { if (s.state.run.phase === 'hub') { s.update(TICK * 1.01, emptyInput()); yield; } yield* this.render.rehearse?.(s) ?? []; }
+  private *opening(s: LocalSession): LoadSteps { s.update(TICK * 1.01, emptyInput()); yield; yield* this.render.rehearse?.(s) ?? []; }
   private dropOpening() { const g = this.standby; this.standby = null; g?.return(); }
   /** je Bild ein Schritt davon, sobald das Ende des Films naht */
   private openSoon() { const g = this.standby, k = theDeck.now; if (!g || !k?.rolling || k.script.handover - k.clock.t > OPENING) return; try { if (g.next().done) this.standby = null; } catch (e) { console.error('Probe vor dem Schnitt', e); this.standby = null; } }
@@ -235,7 +235,7 @@ export class App implements AppApi {
       spec: (seed) => ({ ...app.specOf('woods', 'wanderer', seed), scene: 'prolog' }), hubSpec: () => app.specOf('hub', 'wanderer', HUB_SEED), home: () => new LocalSession(app.specOf('hub', 'wanderer', HUB_SEED), buildSetup(app.profile, app.character!), app.settings.companion),
       clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, app.line.seated), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, filmed: (id) => app.filmed(id), enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
       stage: (view, make, quiet, spec) => new Promise((ok, no) => {
-        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.standby = quiet && s instanceof LocalSession ? this.opening(s) : null; ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
+        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.standby = quiet && s instanceof LocalSession && s.state.run.phase === 'hub' ? this.opening(s) : null; ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
       }),
     };
   }
