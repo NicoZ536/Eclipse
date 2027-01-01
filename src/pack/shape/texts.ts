@@ -4,7 +4,7 @@ import type { Shape } from '../section';
  * Abschnitt `texts`: Wortlaute und Sprachen. Eine Zeile ist der ursprüngliche deutsche Wortlaut; je Sprache steht daneben, was stattdessen erscheint. Die Sprache `de` ändert den Wortlaut selbst.
  * Wechselnde Teile (Zahlen, Namen) heißen `{1}`, `{2}` … und dürfen im neuen Text in anderer Reihenfolge stehen oder fehlen.
  */
-export interface Language { id: string; name: string }
+export interface Language { id: string; name: string; /** noch nicht freigegeben: Im Editor da, bei den Spielern nicht */ draft?: true }
 export interface TextsData { langs: Language[]; /** Sprache, mit der das Spiel beginnt; leer = die des Browsers, sonst Deutsch */ start: string; rows: Record<string, Record<string, string>> }
 export const TEXT_LIMITS = { langs: 20, rows: 20_000, text: 4000 } as const;
 export const BASE = 'de';
@@ -16,13 +16,21 @@ export const isPrivateText = (t: string): boolean => t.toLowerCase().split(/[^a-
 export const shape: Shape<TextsData> = {
   id: 'texts', title: 'Texte und Sprachen', empty: () => ({ langs: [], start: '', rows: {} }),
   check(raw) {
-    const r = raw as Partial<TextsData> | null; if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('Die Texte sind unlesbar.'); const langs = (Array.isArray(r.langs) ? r.langs : []).map((l): Language => (typeof l?.id === 'string' && LANG.test(l.id) && l.id !== BASE ? { id: l.id.toLowerCase(), name: String(l.name ?? l.id).slice(0, 40) } : fail('Eine Sprache hat keine brauchbare Kennung.')));
+    const r = raw as Partial<TextsData> | null; if (!r || typeof r !== 'object' || Array.isArray(r)) return fail('Die Texte sind unlesbar.'); const langs = (Array.isArray(r.langs) ? r.langs : []).map((l): Language => (typeof l?.id === 'string' && LANG.test(l.id) && l.id !== BASE ? { id: l.id.toLowerCase(), name: String(l.name ?? l.id).slice(0, 40), ...(l.draft === true ? { draft: true as const } : {}) } : fail('Eine Sprache hat keine brauchbare Kennung.')));
     if (langs.length > TEXT_LIMITS.langs || new Set(langs.map((l) => l.id)).size !== langs.length) fail('Die Liste der Sprachen ist unlesbar.'); const known = new Set([BASE, ...langs.map((l) => l.id)]), src = Object.entries(r.rows ?? {}); if (src.length > TEXT_LIMITS.rows) fail(`Höchstens ${TEXT_LIMITS.rows} Texte sind möglich.`);
     const rows: TextsData['rows'] = {}; for (const [k, v] of src) { if (k === '__proto__' || !k || k.length > TEXT_LIMITS.text || !v || typeof v !== 'object') fail('Eine Textzeile ist unlesbar.'); if (isPrivateText(k)) fail('Diese Textzeile ist geschützt und lässt sich nicht ändern.'); const row = Object.fromEntries(Object.entries(v).filter(([l, t]) => known.has(l) && typeof t === 'string' && t.length <= TEXT_LIMITS.text)); if (Object.keys(row).length) rows[k] = row; }
     return { langs, start: typeof r.start === 'string' && known.has(r.start) ? r.start : '', rows };
   },
   count: (d) => d.langs.length + Object.values(d.rows).reduce((n, r) => n + Object.keys(r).length, 0),
 };
+
+/** Was die Spieler bekommen: ohne Sprachen, die noch nicht freigegeben sind. Ohne solche dasselbe Objekt. */
+export function released(d: Readonly<TextsData>): Readonly<TextsData> {
+  const off = new Set(d.langs.filter((l) => l.draft).map((l) => l.id)); if (!off.size) return d; const rows: TextsData['rows'] = {}; for (const [k, r] of Object.entries(d.rows)) { const left = Object.entries(r).filter(([l]) => !off.has(l)); if (left.length) rows[k] = Object.fromEntries(left); }
+  return { langs: d.langs.filter((l) => !l.draft), start: off.has(d.start) ? '' : d.start, rows };
+}
+/** Zum Ansehen im Editor: dieselben Texte, das Spiel beginnt in dieser Sprache */
+export const shownIn = (d: Readonly<TextsData>, lang: string): TextsData => ({ langs: d.langs.map(({ id, name }) => ({ id, name })), start: lang, rows: d.rows });
 
 // ---------------------------------------------------------------- Übersetzen
 const HOLE = /\{(\d{1,2})\}/g, NUMBER = /[+\-−]?\d[\d.,:]*\d|\d/g;
@@ -68,7 +76,7 @@ export function readTable(raw: string): string[][] {
 /** Liest eine Tabelle ein. `known`: Wortlaute, die es gibt; andere bleiben draußen und werden genannt. Leere Felder ändern nichts. */
 export function fromTable(d: TextsData, raw: string, known: (key: string) => boolean): { changed: number; added: string[]; unknown: string[]; faults: string[] } {
   const [head, ...lines] = readTable(raw), first = head?.[0]?.trim().toLowerCase(); if (!head || first !== 'original') throw new Error('Die erste Spalte der Tabelle muss „Original“ heißen. Gib am besten erst eine Tabelle aus und fülle sie.');
-  const cols = head.slice(1).map((h) => h.trim().toLowerCase()), out = { changed: 0, added: [] as string[], unknown: [] as string[], faults: [] as string[] }; for (const c of cols) if (c && c !== BASE && !d.langs.some((l) => l.id === c)) { if (!LANG.test(c)) throw new Error(`„${c.slice(0, 30)}“ ist keine Kennung einer Sprache (etwa en, fr, es).`); d.langs.push({ id: c, name: languageName(c) }); out.added.push(c); }
+  const cols = head.slice(1).map((h) => h.trim().toLowerCase()), out = { changed: 0, added: [] as string[], unknown: [] as string[], faults: [] as string[] }; for (const c of cols) if (c && c !== BASE && !d.langs.some((l) => l.id === c)) { if (!LANG.test(c)) throw new Error(`„${c.slice(0, 30)}“ ist keine Kennung einer Sprache (etwa en, fr, es).`); d.langs.push({ id: c, name: languageName(c), draft: true }); out.added.push(c); }
   for (const r of lines) { const key = r[0]!; if (!known(key) || isPrivateText(key)) { if (key) out.unknown.push(key); continue; } cols.forEach((c, i) => { const t = r[i + 1] ?? ''; if (!c || !t || t.length > TEXT_LIMITS.text || d.rows[key]?.[c] === t) return; const f = holesFault(key, t); if (f) out.faults.push(`„${key.slice(0, 40)}“ (${c}): ${f}`); (d.rows[key] ??= {})[c] = t; out.changed++; }); }
   return out;
 }
