@@ -30,9 +30,9 @@ export function linkGeo(hot = 0): Geo {
 }
 const v = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3(), z = new THREE.Vector3(), x = new THREE.Vector3(), mt = new THREE.Matrix4();
 /** Macht aus einer Bahn über 0..1 eine nach Metern: Sonst drängen sich die Glieder, wo die Bahn kürzer ist als gedacht, und stecken ineinander */
-export function paced(raw: (q: number, out: THREE.Vector3) => void, n = 320): { length: number; at: (s: number, out: THREE.Vector3) => void } {
+export function paced(raw: (q: number, out: THREE.Vector3) => void, n = 320): { length: number; at: (s: number, out: THREE.Vector3) => void; /** Meter bis zur Stelle q der Bahn */ upTo: (q: number) => number } {
   const way = new Float32Array(n + 1), a = new THREE.Vector3(), b = new THREE.Vector3(); raw(0, a); for (let i = 1; i <= n; i++) { raw(i / n, b); way[i] = way[i - 1]! + a.distanceTo(b); a.copy(b); }
-  const length = way[n]!; return { length, at: (s, out) => { let lo = 0, hi = n; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (way[mid]! <= s) lo = mid; else hi = mid; } raw(Math.min(1, (lo + (s - way[lo]!) / Math.max(1e-6, way[hi]! - way[lo]!)) / n), out); } };
+  const length = way[n]!; return { length, upTo: (q) => { const i = Math.min(n - 1, Math.max(0, Math.floor(q * n))); return way[i]! + (way[i + 1]! - way[i]!) * Math.min(1, q * n - i); }, at: (s, out) => { let lo = 0, hi = n; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (way[mid]! <= s) lo = mid; else hi = mid; } raw(Math.min(1, (lo + (s - way[lo]!) / Math.max(1e-6, way[hi]! - way[lo]!)) / n), out); } };
 }
 /** Glieder auf eine Bahn legen: `at(s)` liefert den Ort nach s Metern; ab `end` ist die Kette zu Ende */
 export function layChain(m: THREE.InstancedMesh, at: (s: number, out: THREE.Vector3) => void, start: number, end: number, size: number, slide = 0) {
