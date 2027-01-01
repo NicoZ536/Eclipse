@@ -30,7 +30,8 @@ export class BossBar implements HudPart {
     setFlag(this.el, 'veiled', f.veiled); fill(this.life, hp); fill(this.trailEl, this.trail.step(hp, f.dt)); fill(this.shield, a.shield / a.stats.maxHp); fill(this.poise, a.maxPoise ? a.poise / a.maxPoise : 0); setFlag(this.poiseEl, 'broken', stun); setFlag(this.barEl, 'guarded', a.statuses.some((s) => s.id === 'invulnerable'));
     setText(this.phase, stun ? 'Taumelt' : ph && ph.phases > 1 ? `Phase ${roman(ph.phase)}` : '');
   }
-  slow(f: HudFrame) { this.seals.update(f); setText(this.light, f.light); setStyle(this.light, 'display', f.light ? '' : 'none'); if (this.met && f.boss) this.statuses.update(f.boss.statuses); }
+  slow(f: HudFrame) { this.seals.update(f); setText(this.light, f.light); setStyle(this.light, 'display', f.light ? '' : 'none'); const rows = `${this.met && f.boss ? !!this.statuses.update(f.boss.statuses) : false}${f.light}`; if (rows !== this.rows) { this.rows = rows; f.space.stale = true; } }
+  /** Zeilen unter der Leiste: Kommt oder geht eine, rückt alles darunter (Gezeiten, Meldungen), und der Platz wird gleich neu vermessen statt erst bei der nächsten Runde */ private rows = '';
   event(e: SimEvent) {
     if (e.type === 'bossIntro') { this.met = true; if (e.actorId !== this.id) this.id = 0; }
     if (e.type === 'midboss' && e.what !== 'down') { if (e.actorId !== this.id) this.awaits = e.actorId; else { this.met = true; if (e.what === 'turn') dip(this.barEl, 500); } }
