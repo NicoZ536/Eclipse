@@ -15,6 +15,7 @@ import { FONTS, VARS, iconFor, nameOf } from './labels';
 import { DEVICES, type UiModel, newId } from './model';
 import { type createOverlay } from './overlay';
 import { type Reach, reachLabel } from './selectors';
+import { isKey } from '../../core/keys';
 
 type Overlay = ReturnType<typeof createOverlay>; interface Tab { el: HTMLElement; refresh(force?: boolean): void }
 const TABS = { element: ['Element', 'Ein Element ansehen und verändern'], colors: ['Farben', 'Farben und Schriften der ganzen Oberfläche'], texts: ['Texte', 'Jeden Text im Bild finden und ersetzen'], check: ['Prüfen', 'Überlappung, abgeschnittener Text, zu kleine Tasten, Kontrast'], changes: ['Änderungen', 'Alles, was am Spiel verändert ist'] } as const; type TabId = keyof typeof TABS;
@@ -49,7 +50,7 @@ function elementTab(m: UiModel): Tab {
   const open = new Set<string>(), byId = new Map<string, HTMLElement>(), closed = new Set<string>(['Verhalten']); let sig = '', rows = '', marked: string | null = null, wide = false; const find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Element suchen: Name, Text oder Klasse …', 'aria-label': 'Element suchen' });
   const idOf = (e: Element): string => m.path(e).reverse().map((x) => { const r = m.rungOf(x); return `${r.nth}${x.classList[0] ? `.${x.classList[0]}` : r.tag}`; }).join('/');
   const seen = (e: HTMLElement) => e.getClientRects().length > 0;
-  const t = tree({ expanded: open, mime: 'text/eclipse-ui', select: (ids) => { const e = byId.get(ids[ids.length - 1] ?? ''); m.select(e ?? null); }, open: (id) => { if (!open.delete(id)) open.add(id); list(true); }, menu: (_id, e) => openMenu(elementMenu(m), e.clientX, e.clientY), canDrop: (ids, onto) => { const a = byId.get(ids[0]!), b = byId.get(onto); return !!a && !!b && a !== b && a.parentElement === b.parentElement; }, drop: (ids, onto, where) => { const a = byId.get(ids[0]!)!, b = byId.get(onto)!, l = m.siblings(a).filter((x) => x !== a); return m.reorder(a, l.indexOf(b) + (where === 'after' ? 1 : 0)); }, key: (e, _id) => { if (e.key === 'Delete' && m.el) { m.remove(); return true; } return false; } });
+  const t = tree({ expanded: open, mime: 'text/eclipse-ui', select: (ids) => { const e = byId.get(ids[ids.length - 1] ?? ''); m.select(e ?? null); }, open: (id) => { if (!open.delete(id)) open.add(id); list(true); }, menu: (_id, e) => openMenu(elementMenu(m), e.clientX, e.clientY), canDrop: (ids, onto) => { const a = byId.get(ids[0]!), b = byId.get(onto); return !!a && !!b && a !== b && a.parentElement === b.parentElement; }, drop: (ids, onto, where) => { const a = byId.get(ids[0]!)!, b = byId.get(onto)!, l = m.siblings(a).filter((x) => x !== a); return m.reorder(a, l.indexOf(b) + (where === 'after' ? 1 : 0)); }, key: (e, _id) => { if (isKey(e, 'Delete') && m.el) { m.remove(); return true; } return false; } });
   const list = (force = false) => {
     byId.clear(); const q = find.value.trim().toLowerCase(), touched = new Set(Object.values(m.data.rules).flatMap((r) => m.all(r.sel).slice(0, 200))); let left = 3000;
     const row = (e: HTMLElement, up: string): TreeRow | null => {

@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import './helpers';
-import { type EffectsData, type Layer, type LayerKind, BODIES, IMAGES, KINDS, LIMITS, MARKS, NORMAL, PALETTES, SOLIDS, TEMPLATES, WALLS, countOf, defaults, endOf, layer, lengthOf, recolor, shape, shaped } from '../src/pack/shape/effects';
+import { type EffectsData, type Layer, type LayerKind, BODIES, GROUNDS, IMAGES, KINDS, LIMITS, MARKS, NORMAL, PALETTES, SHOTS, SOLIDS, TEMPLATES, WALLS, countOf, defaults, endOf, layer, lengthOf, recolor, shape, shaped } from '../src/pack/shape/effects';
 import { type Call, fitOf, onScreen, toCall, toLayer, turned } from '../src/pack/view/effects/calls';
 import { engage, keyOf, watchOf, within } from '../src/pack/view/effects/hook';
 import { FORM } from '../src/render/fx/zonesUpright';
 import { ZONE_SOLID } from '../src/render/fx/zonesModels';
 import { SOLID } from '../src/render/fx/solids';
+import { namedLook } from '../src/render/fx/zonesLooks';
+import { hasShotLook } from '../src/render/fx/projectiles';
 import { palIndex } from '../src/render/fx/zonesGl';
 import { SPR, type FxKit } from '../src/render/fx/types';
 import { Stage, onScreen as gameScreen } from '../src/render/fx/recipes/util';
+import type { GameSession } from '../src/contracts/app';
 import type { SimEvent } from '../src/contracts/sim';
 
 const own = (layers: unknown[] = [], more: object = {}) => ({ own: { x_abc: { name: 'Feuer', r: 1, every: 1.5, all: NORMAL, layers, ...more } }, changed: {}, abilities: {} });
@@ -19,6 +22,7 @@ describe('Form der Effekte', () => {
   it('jede Vorlage besteht die Prüfung unverändert', () => { for (const t of TEMPLATES) { const e = t.make(), d = shape.check({ own: { x_abc: e }, changed: {}, abilities: {} }); expect(d.own.x_abc, t.id).toEqual(e); expect(lengthOf(e.layers)).toBeGreaterThan(0); expect(countOf(e.layers)).toBeLessThanOrEqual(LIMITS.total); } });
   it('kennt jedes Bild, jede Form und jeden Farbsatz des Spiels', () => {
     expect(new Set([...IMAGES, ...MARKS].map(([id]) => id))).toEqual(new Set(Object.values(SPR))); expect(new Set(BODIES.map(([id]) => id))).toEqual(new Set(Object.keys(SOLID))); expect(new Set(WALLS.map(([id]) => id))).toEqual(new Set(Object.keys(FORM))); for (const [id] of SOLIDS) expect(ZONE_SOLID, id).toHaveProperty(id);
+    for (const [id] of GROUNDS) expect(namedLook(id), id).toBeTruthy(); for (const [id] of SHOTS) expect(hasShotLook(id), id).toBe(true);
     const seen = PALETTES.map(([id]) => palIndex(id as never)); expect(new Set(seen).size).toBe(PALETTES.length); expect(palIndex('sorrow')).toBe(PALETTES.length - 1);
   });
   it('rückt Zahlen in ihre Grenzen und ergänzt Fehlendes', () => { const l = shape.check(own([{ id: 'a', kind: 'burst', t: 99, at: [0, 900, 0], times: 500, gap: 1, p: { n: 1e9, size: [-5, 80], c1: '#FF0000' } }])).own.x_abc!.layers[0]!; expect(l.t).toBe(LIMITS.dur); expect(l.at[1]).toBe(60); expect(l.times).toBe(LIMITS.times); expect(l.p.n).toBe(LIMITS.n); expect(l.p.size).toEqual([0.02, 8]); expect(l.p.c1).toBe('#ff0000'); expect(l.p.life).toEqual(defaults('burst').life); });
@@ -39,7 +43,8 @@ describe('Mitschnitt und Wiedergabe', () => {
     { kind: 'debris', c: { shape: 'rock', n: 8, x: 10, y: 0.2, z: -4, r: 0.5, rim: false, speed: [2, 4], up: [3, 6], gravity: 14, life: [0.7, 1], delay: [0, 0], size: [0.1, 0.2], color: '#7a5648', lo: '#241418', hdr: 1 } }, { kind: 'rise', c: { shape: 'crystal', n: 7, x: 10, z: -4, r: 1, rim: false, even: true, lean: [0.1, 0.4], time: 0.08, travel: 0.02, delay: [0, 0], life: [0.7, 1.1], size: [0.5, 1], width: 0.22, color: '#bfe9ff', lo: '#3a62a8', hdr: 1 } },
     { kind: 'decal', c: { sprite: 17, x: 10, z: -4, r: 3, rot: -0.7, form: 0.9, color: '#ffd58a', life: 0.5, from: 1, alpha: 1, hdr: 1.5 } }, { kind: 'pillar', c: { x: 10, z: -4, h: 4, r: 0.8, color: '#ffe2a0', life: 0.7, hdr: 1.8 } }, { kind: 'beam', c: { x1: 10, y1: 1.1, z1: -4, x2: 13, y2: 1.1, z2: -1, color: '#8fc4ff', width: 0.12, life: 0.35, jag: 0.5 } }, { kind: 'lance', c: { x: 10, y: 1, z: -4, dir: 0.7, len: 4, width: 0.3, color: '#ffd9a0', life: 0.3, hdr: 2 } },
     { kind: 'slash', c: { x: 10, y: 1, z: -4, dir: 0.9, r: 2.4, arc: 2, color: '#ffd9a0', life: 0.35, side: -1, tilt: 0.4, width: 1, hdr: 1.8, linger: 0.6 } }, { kind: 'form', c: { kind: 'wave', x: 11, y: 0, z: -4, w: 2, h: 1.5, yaw: 0.7, pal: 'water', life: 0.8, rise: 0.12, vx: 1, vz: 2, grow: 1.2, hdr: 1, alpha: 1, drop: 0 } }, { kind: 'solid', c: { kind: 'slab', x: 10, y: 0, z: -4, yaw: 1, tilt: 0.3, from: 0.1, s: 1, sy: 1.2, life: 1, rise: 0.14 } },
-    { kind: 'light', c: { x: 10, y: 1.4, z: -4, color: '#ffb04a', power: 16, range: 8, life: 0.3 } }, { kind: 'shake', c: { x: 10, z: -4, power: 0.4 } }, { kind: 'shock', c: { x: 10, z: -4, power: 0.7 } }, { kind: 'kick', c: { dir: 0.7, amount: 0.15 } }, { kind: 'flash', c: { color: '#ffd58a', power: 0.06, life: 0.12 } }, { kind: 'sound', c: { name: 'slam', db: -3, rate: 1, x: 10, z: -4 } }];
+    { kind: 'light', c: { x: 10, y: 1.4, z: -4, color: '#ffb04a', power: 16, range: 8, life: 0.3 } }, { kind: 'shake', c: { x: 10, z: -4, power: 0.4 } }, { kind: 'shock', c: { x: 10, z: -4, power: 0.7 } }, { kind: 'kick', c: { dir: 0.7, amount: 0.15 } }, { kind: 'flash', c: { color: '#ffd58a', power: 0.06, life: 0.12 } }, { kind: 'sound', c: { name: 'slam', db: -3, rate: 1, x: 10, z: -4 } },
+    { kind: 'zone', c: { look: 'fire_pool', form: 'cone', x: 11, z: -4, dir: 0.9, r: 3, hole: 0.5, arc: 1.5, w: 2, life: 2.5 } }, { kind: 'shot', c: { look: 'heavy_arrow', x: 10, y: 1.2, z: -3, dir: 0.5, len: 8, speed: 16, r: 0.4, lift: 1.5 } }];
   const flat = (o: object): [string, unknown][] => Object.entries(o).flatMap(([k, v]): [string, unknown][] => (Array.isArray(v) ? v.map((x, i): [string, unknown] => [`${k}${i}`, x]) : [[k, v]]));
   it.each(CALLS.map((c) => [c.kind, c] as const))('%s: Aufruf → Schicht → derselbe Aufruf', (_k, call) => { const l = toLayer(call, 0.25, at); expect(l.t).toBe(0.25); expect(shape.check(own([l])).own.x_abc!.layers[0]!.p).toEqual(l.p); const back = toCall(l, at, NORMAL); expect(back.kind).toBe(call.kind); const got = Object.fromEntries(flat(back.c)); for (const [k, v] of flat(call.c)) if (typeof v === 'number') expect(got[k], k).toBeCloseTo(v, 1); else expect(got[k], k).toEqual(v); });
   it('deckt jede Art ab', () => { expect(new Set(CALLS.map((c) => c.kind))).toEqual(new Set(Object.keys(KINDS) as LayerKind[])); });
@@ -60,6 +65,13 @@ describe('Eingriff ins Effektsystem', () => {
     const { kit, calls, scene } = recorder(); off = engage(); const st = new Stage(kit); st.update(0); const w = watchOf(scene)!, l: Layer[] = [layer('decal', {}, { id: 'a' }), layer('shake', { power: 0.5 }, { id: 'b', t: 0.2 }), layer('burst', { n: 5 }, { id: 'c', t: 0.1, times: 3, gap: 0.1 }), layer('light', {}, { id: 'd', off: true })]; w.play({ layers: l }, { x: 0, z: 0 });
     expect(calls.map(([k]) => k)).toEqual(['decal']); for (let i = 0; i < 20; i++) st.update(0.025); expect(calls.map(([k]) => k).sort()).toEqual(['decal', 'emit', 'emit', 'emit', 'shake']);
     calls.length = 0; for (let i = 0; i < 40; i++) w.play({ layers: [layer('burst', { n: 200, life: [2, 2] }, { id: 'x' })] }, { x: 0, z: 0 }); const sum = calls.reduce((s, [, [b]]) => s + (b as { n: number }).n, 0); expect(sum).toBeLessThanOrEqual(1100); expect(w.alive).toBeLessThanOrEqual(1115);
+  });
+  it('Bodenflächen und Geschosse stehen nur im Bild, nie in der Simulation', () => {
+    const { kit, scene } = recorder(); expect(kit.seen).toBeUndefined(); off = engage(); const st = new Stage(kit); st.update(0); const w = watchOf(scene)!, real = { zones: [{ id: 5 }], projectiles: [], tick: 9 }, s = { state: real, alpha: 0.5, localId: 1 } as unknown as GameSession; expect(kit.seen!(s)).toBe(s);
+    w.play({ layers: [layer('zone', { look: 'ice_ground', form: 'ring', r: 2, hole: 0.5, life: 1 }, { id: 'a', at: [0, 0, 3] }), layer('shot', { look: 'arrow', len: 8, speed: 10, lift: 2 }, { id: 'b', at: [0, 1, 0] })], r: 1, reach: 8 }, { x: 1, z: 0, x2: 1, z2: 4 }); for (let i = 0; i < 20; i++) st.update(0.02); // Ziel halb so weit: gleiche Flugzeit, halber Weg
+    const v = kit.seen!(s); expect(v.alpha).toBe(0.5); expect(v.state.tick).toBe(9); expect(v.state.zones).toHaveLength(2); expect(v.state.zones[1]).toMatchObject({ look: 'ice_ground', team: 'heroes', arm: 0, z: 1.5, shape: { k: 'ring', r: 2, inner: 1 } }); expect(v.state.projectiles[0]!.z).toBeCloseTo(2); expect(v.state.projectiles[0]!.x).toBeCloseTo(1); expect(v.state.projectiles[0]!.y).toBeCloseTo(3);
+    expect(s.state).toBe(real); expect(real.zones).toHaveLength(1); expect(real.projectiles).toHaveLength(0); for (let i = 0; i < 50; i++) st.update(0.02); expect(kit.seen!(s).state.zones).toHaveLength(1); expect(kit.seen!(s).state.projectiles).toHaveLength(0);
+    for (let i = 0; i < 50; i++) w.play({ layers: [layer('zone', {}, { id: 'a' })] }, { x: 0, z: 0 }); expect(kit.seen!(s).state.zones.length).toBeLessThanOrEqual(17); w.stop(); expect(kit.seen!(s).state.zones).toHaveLength(1); off(); off = null; expect(kit.seen).toBeUndefined();
   });
   it('unbekannte Formen aus fremden Dateien zeichnet er nicht', () => { const { kit, calls, scene } = recorder(); off = engage(); new Stage(kit).update(0); watchOf(scene)!.play({ layers: [layer('solid', { form: 'gibtesnicht' }, { id: 'a' }), layer('solid', { form: 'slab' }, { id: 'b' })] }, { x: 0, z: 0 }); expect(calls.map(([k]) => k)).toEqual(['solid']); });
 });

@@ -63,6 +63,7 @@ import { installStandin } from './cursor/standin';
 
 /** Steht nur, bis das nachgeladene Fenster da ist */ const SOON = 'Einen Moment …';
 
+/** Ohne Ladebild in die Welt, also aus einem Film: So lange (s) wartet das Vorzeichnen der Ausrüstung und des Standbilds, sonst fiele es in die ersten Bilder */ const AFTER_CUT = 0.7;
 /** So oft (s) prüft die Oberfläche, ob ein Fenster das Bild ganz abdeckt */ const COVER_S = 0.5;
 const SCREENS: Partial<Record<ScreenId, (ui: Ui) => View>> = { title: titleScreen, select: selectScreen, create: createScreen, /* nachgeladen, siehe showScreen */ result: (ui) => far.now!.resultScreen(ui) };
 /** Jedes Gebäude und die Karte öffnen sich mit eigenem Klang */ const OPENS: Partial<Record<PanelName, UiSound>> = { smithy: 'ui_open_smithy', archive: 'ui_open_archive', board: 'ui_open_archive', harbor: 'ui_open_archive', altar: 'ui_open_sanctuary', sanctuary: 'ui_open_sanctuary', market: 'ui_open_market', training: 'ui_open_training', portal: 'ui_open_portal', map: 'ui_map_open', inventory: 'ui_bag_open' };
@@ -105,7 +106,7 @@ class UiShell implements Ui {
       // Zu mehreren läuft die Welt hinter dem Fenster weiter: Wer dabei zu Boden geht, soll es sehen
       if (e.type === 'downed' && e.actorId === app.session?.localId && this.panel && this.panel !== 'chat' && !this.rests) this.closeAll(); });
     // Geht der letzte Mitspieler, während ein Fenster offen ist, darf die Welt von da an ruhen. Gespräche regeln das selbst: Ihre Antwort braucht einen Schritt.
-    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); this.hide(dt); });
+    app.on('frame', ({ dt }) => { this.syncDevice(); if (this.warmIn > 0 && (this.warmIn -= dt) <= 0) this.warm(); if (this.panel && !this.dialog && !app.paused && app.screen === 'game' && this.rests) app.setPaused(true); if (this.loading.up && this.loading.solid) this.hud?.prepare?.(); else this.hud?.frame?.(dt); /* Titel und Hinweise beginnen erst, wenn man sie sieht */ this.panelView?.frame?.(dt); this.screen?.frame?.(dt); this.hide(dt); });
     input.onAction((a, down) => this.action(a, down));
     root.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = (e.target as Element).closest?.('button:not(:disabled)'); if (b && !b.contains(e.relatedTarget as Node | null)) audio.ui('hover'); }, { passive: true });
     installFocusNav(this, () => this.back());
@@ -138,12 +139,12 @@ class UiShell implements Ui {
   private mountHud() {
     const s = this.app.screen === 'game' ? this.app.session : null; if (s && this.hud && this.hudFor === s) return;
     this.hud?.dispose?.(); this.hudFor = s; this.hud = s ? createHud(this) : null; if (!s) for (const n of this.says.clear()) if (n.text && !n.world) this.toast(n.text, n.tone as Tone);
-    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : [])); this.warm();
+    this.hudLayer.replaceChildren(...(this.hud ? [this.hud.el] : [])); if (s && !this.loading.up) this.warmIn = AFTER_CUT; else this.warm();
   }
   /** Wer mit wem spielt: Portal, Karte und Übungsplatz hängen daran. Besucher und Laufzeit ändern sich ständig und zählen hier nicht. */ private groupSeen = '';
   private groupKey() { const { party } = this.app.social; return JSON.stringify([party?.id, party?.you, party?.run, party?.members]); }
   /** Ab dem Ladebild kommen die Umrisse der eigenen Sachen. In der Zuflucht ist Zeit: Die Bilder der eigenen Ausrüstung entstehen dort im Voraus. */
-  private warm() { const c = this.app.character; if (c && this.app.screen !== 'title') fetchShapes([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)].map((i) => i.baseId)); if (this.app.screen === 'game') far.fetch(); if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
+  private warmIn = 0; private warm() { const c = this.app.character; if (c && this.app.screen !== 'title') fetchShapes([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)].map((i) => i.baseId)); if (this.app.screen === 'game') far.fetch(); if (c && this.app.screen === 'game' && this.app.session?.map.regionId === 'hub') { warmWares([...c.inventory, ...Object.values(c.equipment).filter((i) => !!i)]); readyStill(this, c); } }
   private refresh() { hideTip(); this.screen?.update?.(); this.panelView?.update?.(); this.hud?.update?.(); }
 
   // ---- Fenster

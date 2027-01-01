@@ -20,16 +20,18 @@ import { WhatIs } from './shell/whatis';
 import { everyday } from './shell/everyday';
 import { tips } from './shell/tips';
 import { toolbar } from './shell/toolbar';
-import { howTo, mac } from './shell/navigate/bar';
+import { howTo } from './shell/navigate/bar';
 import { Viewport } from './shell/viewport';
 import { WAYS } from './shell/ways';
 import { explained } from './shell/words';
 import { createDialogs } from './ui/dialogs';
-import { button, clear, h } from './ui/dom';
+import { button, clear, h, keyed } from './ui/dom';
 import { Dock } from './ui/dock';
 import { icon } from './ui/icons';
 import { LINE, type MenuItem, openMenu } from './ui/menu';
 import { watchPress } from './ui/press';
+import { SAFARI, ctrlClick, mac } from './core/mac';
+import { pinchAsWheel } from './core/wheel';
 
 const MODULES = import.meta.glob<{ default: EditorModule }>('./modules/*/index.ts', { eager: true });
 const root = document.getElementById('editor')!;
@@ -43,7 +45,7 @@ async function start() {
   const ctx: Ctx = { game, scene, selection, history, project, commands, keys, docs, dock, dialogs, logs, log, menu: (path, items) => void menus.push({ path, items }), tool: (t) => void tools.push(t) };
   addEventListener('error', (e) => { if (!e.message.startsWith('ResizeObserver loop')) /* nur ein Hinweis des Browsers: Er misst im nächsten Bild weiter */ logs.add('error', e.message, 'Editor', e.error); }); addEventListener('unhandledrejection', (e) => failed(e.reason));
 
-  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx); tips(); watchPress();
+  const viewport = new Viewport(ctx), layouts = new Layouts(ctx); ctx.viewport = viewport; highlight(ctx); tips(); watchPress(); pinchAsWheel(window); if (mac) ctrlClick(window);
   dock.add(explained({ id: 'viewport', title: 'Spiel', icon: 'gameplay', group: 'scene', home: 'center', min: { w: 320, h: 200 }, mount: (el, v) => viewport.mount(el, v) })); dock.add(explained(inspector(ctx))); dock.add(explained(historyPanel(ctx))); commands.add(...shellCommands(ctx, viewport, layouts));
   const welcome = new Welcome(ctx, layouts); dock.add(explained(welcome.panel())); const helped = (p: PanelDef): PanelDef => { const w = WAYS.find((x) => x.panel === p.id); return w ? { ...p, help: () => void welcome.go(w) } : p; }; commands.add(...welcome.commands(), ...new WhatIs(ctx).commands()); everyday(ctx);
   // Ein fehlerhaftes Modul nimmt nur seine eigenen Fenster mit.
@@ -67,14 +69,14 @@ async function start() {
 
   const bench = toolbar(ctx, tools, run), drawTools = bench.draw; ctx.refreshTools = drawTools;
   const status = h('footer.ed-status'), last = h('button', { type: 'button', title: 'In der Konsole ansehen', onclick: () => { if (dock.has('console')) dock.open('console'); } }), about = h('button.ed-status-project', { type: 'button', onclick: () => run(project.dirty || !project.savedAt ? 'project.save' : 'project.settings') }), store = h('span.ed-dim'); status.append(about, store, h('span.ed-grow'), last);
-  const drawStatus = () => { about.textContent = `${project.name}${project.dirty ? ' •' : ''}`; about.title = project.dirty ? 'Ungespeicherte Änderungen. Klick speichert (Strg+S)' : project.savedAt ? 'Gespeichert. Klick öffnet die Projekteinstellungen' : 'Noch nicht gespeichert. Klick speichert (Strg+S)'; document.title = `${project.dirty ? '• ' : ''}${project.name} · Debugging-Modus`; }; project.bus.on('state', drawStatus); drawStatus(); store.textContent = access.remote ? 'Ablage: Server und dieser Rechner' : 'Ablage: nur dieser Rechner';
+  const drawStatus = () => { about.textContent = `${project.name}${project.dirty ? ' •' : ''}`; about.title = keyed(project.dirty ? 'Ungespeicherte Änderungen. Klick speichert (Strg+S)' : project.savedAt ? 'Gespeichert. Klick öffnet die Projekteinstellungen' : 'Noch nicht gespeichert. Klick speichert (Strg+S)'); document.title = `${project.dirty ? '• ' : ''}${project.name} · Debugging-Modus`; }; project.bus.on('state', drawStatus); drawStatus(); store.textContent = access.remote ? 'Ablage: Server und dieser Rechner' : 'Ablage: nur dieser Rechner'; if (!access.remote) { store.classList.add('warn'); store.title = `Kein Spielserver: Es gibt keine zweite Ablage.${SAFARI ? ' Safari löscht sie, wenn du den Editor sieben Tage nicht öffnest.' : ''} Sichere wichtige Projekte als Datei.`; }
   logs.on((l) => { /* Was das Spiel im Rahmen meldet, betrifft nicht das Projekt */ last.textContent = l ? (l.from === 'Spiel' ? `Im Spiel: ${l.text}` : l.text) : ''; last.className = l?.level ?? ''; });
   clear(root, bar, bench.el, dock.el, status); root.append(viewport.stage); /* in derselben Ebene wie die Fenster: Sonst läge das Bild des Spiels über jedem schwebenden */ drawTools(); layouts.start(); welcome.greet(); keys.attach(window); game.bus.on('mode', drawTools);
 
   // Abschnitte des Projekts wirken sofort im laufenden Spiel, nach einem Neuladen des Rahmens wieder alle.
   const send = (id: string) => game.kit?.pack.set(id, project.raw<object>(id)); project.bus.on('section', (e) => send(e.id)); game.bus.on('ready', () => { for (const id of project.ids) send(id); });
   game.on('fault', (f) => /ResizeObserver/.test(f.message) || logs.add('error', f.message, 'Spiel', f.stack));
-  addEventListener('beforeunload', (e) => { if (project.dirty) e.preventDefault(); });
+  addEventListener('beforeunload', (e) => { if (!project.dirty) return; e.preventDefault(); /* ältere Safari fragen nur danach */ e.returnValue = 'x'; });
   // Sicherung auf diesem Rechner, damit ein Absturz höchstens ein paar Sekunden kostet
   let saving = false, savedAt = Date.now(); setInterval(() => { if (project.dirty && !saving && Date.now() - savedAt >= prefs.now.backup * 1000) { saving = true; savedAt = Date.now(); project.save({ local: true }).catch((e) => logs.add('warn', `Sicherung auf diesem Rechner fehlgeschlagen: ${e.message}`, 'Editor')).finally(() => { saving = false; }); } }, 1000);
   if (import.meta.env.DEV) (window as unknown as { __editor: Ctx }).__editor = ctx;
@@ -85,7 +87,7 @@ function showKeys(ctx: Ctx, run: (id: string, ...a: unknown[]) => void) {
   by.set('Im Bild', [...howTo(), ['Umschalt + Klick', 'Zur Auswahl dazunehmen oder herausnehmen']]);
   by.set('Beim Ziehen an einem Anfasser', [[mac ? '⌥' : 'Alt', 'Zehnmal feiner'], [mac ? '⌘' : 'Strg', 'Am Raster einrasten, oder frei, wenn Einrasten an ist'], ['Zahl tippen', 'Genauer Weg, Winkel oder Faktor; Eingabe übernimmt, Rücktaste löscht'], ['Tab', 'Bei zwei Achsen zur nächsten Zahl'], ['Esc', 'Ziehen abbrechen']]);
   by.set('Fenster und Felder', [['Reiter ziehen', 'Fenster verschieben, teilen oder schweben lassen'], ['Doppelklick auf den Reiter', 'Fenster groß stellen'], ['← und → auf einem Reiter', 'Zum Nachbarn wechseln, Entf schließt'], ['Ziehen am Namen einer Zahl', 'Wert ändern, Umschalt grob, Alt fein'], ['Strg und +, Strg und −', 'Den ganzen Editor größer oder kleiner darstellen']]);
-  const find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Kürzel suchen: Speichern, F5 …', 'aria-label': 'Kürzel suchen', autofocus: true }), list = h('div.ed-scroll', { style: 'height:60vh;margin-top:8px' }), draw = () => { const q = find.value.trim().toLowerCase(), hits = [...by].flatMap(([g, l]) => { const m = l.filter(([k, t]) => `${g} ${k} ${t}`.toLowerCase().includes(q)); return m.length ? [h('section', h('b', g), h('table.ed-table', ...m.map(([k, t]) => h('tr', h('td', { style: 'width:230px' }, h('kbd', k)), h('td', t)))))] : []; }); clear(list, hits.length ? hits : h('p.ed-empty', 'Kein Kürzel gefunden.')); }; find.addEventListener('input', draw); draw();
+  const find = h<HTMLInputElement>('input.ed-in', { type: 'search', placeholder: 'Kürzel suchen: Speichern, Kamera …', 'aria-label': 'Kürzel suchen', autofocus: true }), list = h('div.ed-scroll', { style: 'height:60vh;margin-top:8px' }), draw = () => { const q = find.value.trim().toLowerCase(), hits = [...by].flatMap(([g, l]) => { const m = l.filter(([k, t]) => `${g} ${k} ${t}`.toLowerCase().includes(q)); return m.length ? [h('section', h('b', g), h('table.ed-table', ...m.map(([k, t]) => h('tr', h('td', { style: 'width:230px' }, h('kbd', k)), h('td', t)))))] : []; }); clear(list, hits.length ? hits : h('p.ed-empty', 'Kein Kürzel gefunden.')); }; find.addEventListener('input', draw); draw();
   void ctx.dialogs.show('Tastenkürzel', (close) => [find, list, h('div.ed-row.end', button('Kürzel ändern …', () => { close(); run('settings.keys'); }), h('span.ed-grow'), button('Schließen', close))], true);
 }
 start().catch((e) => { console.error(e); clear(root, h('p.ed-start', h('b', 'Der Editor startet nicht.'), e instanceof Error ? e.message : String(e))); });

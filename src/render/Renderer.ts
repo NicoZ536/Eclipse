@@ -10,7 +10,7 @@ import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
 import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps, type WorldParts } from './world';
-import { createBackdrop, type BackdropScene } from './backdrop';
+import { createBackdrop, selectSteps, type BackdropScene } from './backdrop';
 import { films } from './film/film';
 import { theDeck } from '../film/deck';
 import type { FilmCast, FilmId } from '../contracts/film';
@@ -160,6 +160,11 @@ export class Renderer implements RenderApi {
   /** Ein Film läuft sichtbar, während sich dahinter die Welt aufbaut */ private rolls = () => !!theDeck.now?.rolling;
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
   private *dressing(s: GameSession): Steps { const { rig } = this; rig.update(s, 0.016); seeFrom(rig.cam); /* sonst gälte noch die nahe Kamera aus Film oder Titel, und alle trügen ihr feinstes Netz */ this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); seeFrom(rig.cam); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
+  /** Kurz vor dem Schnitt vom Film in die Welt: Was ihr erster Schritt hingestellt hat, entsteht jetzt, je Filmbild ein Teil. Der Film behält derweil seine Kamera: Nach ihr wählen seine Figuren ihr Netz. */
+  *rehearse(s: GameSession): Steps {
+    const { rig, back } = this; if (!back?.film || !this.env || this.lost) return; const env = this.env, parts = this.dressing(s);
+    try { for (;;) { const r = parts.next(); seeFrom(back.camera); if (r.done) return; yield r.value; if (this.back !== back || this.env !== env || this.lost) return; seeFrom(rig.cam); } } finally { parts.return(); seeFrom((this.back ?? { camera: rig.cam }).camera); }
+  }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
   private halt() { const m = this.mend; this.mend = null; m?.return(); }
   /** Ein Stück davon, höchstens `ms` lang, mindestens einen Schritt */
@@ -194,10 +199,18 @@ export class Renderer implements RenderApi {
   private translate(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D = scene) { this.paints(scene, cam, part); orderShadows(this.gl, scene, cam, part, part === scene ? CASTERS : []); }
   /** nur die des Hauptbilds */ private paints(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D) { if (this.post) this.post.warm(this.gl, scene, cam, part); else this.gl.compile(part, cam, part === scene ? null : scene); }
   private *warming(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { const { gl } = this; yield* linked(gl); yield* warmSteps(gl, scene, cam, this.post?.target ?? null, plan); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1.5); }
+  /** Menühintergrund, der hinter dem Ladebild schon fertig dasteht; `setBackdrop` mit derselben Bestellung übernimmt ihn */ private standing: { key: string; scene: BackdropScene } | null = null;
+  private strike() { const s = this.standing; this.standing = null; s?.scene.dispose(); }
+  /** Die Heldenwahl in Schritten vorbauen, übersetzen und vorwärmen. Am Stück stand die Seite dafür beim ersten Besuch rund eine Sekunde. */
+  *raiseBackdrop(b: Backdrop): Steps {
+    if (b.kind !== 'select' || this.lost) return; this.strike(); const { q } = this, scene = yield* selectSteps(b, this.deps); if (!scene) return; const mine = (this.standing = { key: JSON.stringify(b), scene }); let done = false;
+    try { yield* this.ordering(scene.scene, scene.camera); yield; yield* this.compiling(scene.scene, scene.camera); done = this.q === q; } finally { if (!done && this.standing === mine) this.strike(); }
+  }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
-    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { seeFrom(this.rig.cam); if (this.env) this.post?.theme(this.env.theme); return; }
-    this.back = createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film) this.compile(this.back.scene, this.back.camera);
+    const film = this.back?.film; this.back?.dispose(); this.back = null; if (film && this.env) this.gl.toneMappingExposure = this.env.theme.exposure; if (!b) { this.strike(); seeFrom(this.rig.cam); if (this.env) this.post?.theme(this.env.theme); return; }
+    const ready = this.standing?.key === JSON.stringify(b) ? this.standing.scene : null; if (ready) this.standing = null; else this.strike();
+    this.back = ready ?? createBackdrop(b, this.deps, this.filmSteps); this.post?.theme(this.back?.theme ?? THEMES.hub); if (this.back && !this.back.film && !ready) this.compile(this.back.scene, this.back.camera);
   }
   /** Film im Hintergrund vorbauen; jedes Bild erledigt ein kleines Stück davon */
   prepareFilm(id: FilmId, cast: FilmCast) { films.prepare(id, cast, this.deps, this.filmSteps); }

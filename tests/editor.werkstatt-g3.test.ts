@@ -7,7 +7,7 @@ import { type Point, type Pose, RULES, View, type ViewPointer } from '../src/edi
 import type { Eye } from '../src/editor/shell/navigate/eye';
 import { Navigator } from '../src/editor/shell/navigate/navigator';
 import { cleanViews, Views } from '../src/editor/shell/navigate/views';
-import { Wheel, type WheelLike, factor, guess } from '../src/editor/shell/navigate/wheel';
+import { Wheel, type WheelLike, factor, guess } from '../src/editor/core/wheel';
 
 const start: Pose = { x: 3, y: 12, z: 14, yaw: 2.6, pitch: 0.7, fov: 35 }, far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 /** Lage einer Stelle im Bild: rechts, hoch, in halben Bildhöhen */
@@ -48,7 +48,7 @@ describe('Schwelle beim Ziehen', () => {
 describe('Rad, zwei Finger, Kneifen', () => {
   const e = (o: Partial<WheelLike>): WheelLike => ({ deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, timeStamp: 0, ...o });
   it('erkennt Mäuse und Trackpads an dem, was die Browser melden', () => {
-    for (const m of [{ deltaY: 100, wheelDeltaY: -120 }, { deltaY: 3, deltaMode: 1 }, { deltaY: 4.000244140625, wheelDeltaY: -12 }, { deltaY: 80, wheelDeltaY: -120 }, { deltaY: 120 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('mouse');
+    for (const m of [{ deltaY: 100, wheelDeltaY: -120 }, { deltaY: 3, deltaMode: 1 }, { deltaY: 4.000244140625, wheelDeltaY: -12 }, { deltaY: 80, wheelDeltaY: -120 }, { deltaY: 120 }, /* Safari, Maus ohne Beschleunigung */ { deltaY: 40, wheelDeltaY: -120 }, { deltaY: -120, wheelDeltaY: 360 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('mouse');
     for (const m of [{ deltaY: 2, wheelDeltaY: -6 }, { deltaX: 3, deltaY: 1 }, { deltaX: -7, wheelDeltaX: 21 }, { deltaY: 6 }]) expect(guess(e(m)), JSON.stringify(m)).toBe('trackpad');
   });
   it('bleibt bis zum Ende einer Geste dabei', () => {

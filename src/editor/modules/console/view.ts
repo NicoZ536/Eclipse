@@ -6,6 +6,7 @@ import { icon } from '../../ui/icons';
 import { LINE, contextMenu, type MenuItem, openMenu } from '../../ui/menu';
 import { commandForm } from './form';
 import { argText, copyText, match, signature, toPlain, wants } from './lines';
+import { chordOf, chordText } from '../../core/keys';
 import { SHORTCUT_NAME, type Shortcut } from './memory';
 import { type Row, type Shell } from './shell';
 import { type Offer, type Suggestion, suggest } from './suggest';
@@ -111,7 +112,7 @@ export function mountConsole(ctx: Ctx, shell: Shell, host: HTMLElement, view: Pa
     else if (e.key === 'Escape' && sug) { e.preventDefault(); e.stopPropagation(); closePop(); }
     else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { const s = e.key === 'ArrowDown' ? 1 : -1; if (n && back < 0) { e.preventDefault(); pick = pick < 0 ? (s > 0 ? 0 : n - 1) : (pick + s + n) % n; drawPop(); } else if (one || back >= 0) { e.preventDefault(); recall(s); } }
     else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && box.value) setTimeout(look);
-    else if (e.key === ' ' && e.ctrlKey) { e.preventDefault(); look(); }
+    else if ((e.key === ' ' || e.code === 'Space') && (e.ctrlKey || /* am Mac wechselt ctrl+Leertaste die Tastatur */ e.altKey)) { e.preventDefault(); look(); }
   });
 
   // ---- Alle Befehle
@@ -120,16 +121,16 @@ export function mountConsole(ctx: Ctx, shell: Shell, host: HTMLElement, view: Pa
   const showCommands = (on: boolean) => { browser.hidden = !on; if (on) { fillCommands(); filter.focus(); } };
   const fillCommands = () => {
     const q = filter.value.trim(), by = new Map<string, Command[]>(); for (const c of ctx.commands.all) if (!q || match(`${c.id} ${c.title} ${c.group}`, q) >= 1 && `${c.id} ${c.title} ${c.group}`.toLowerCase().includes(q.toLowerCase())) by.set(c.group, [...(by.get(c.group) ?? []), c]);
-    clear(table, by.size ? [...by].sort(([a], [b]) => a.localeCompare(b, 'de')).map(([g, l]) => h('section', h('h3', g), ...l.map((c) => h('button', { type: 'button', title: `${signature(c)}${ctx.keys.of(c) ? `\nTaste: ${ctx.keys.of(c)}` : ''}`, onclick: () => (c.args?.length ? void openForm(c) : put(`${c.id}()`)) }, h('span', c.title), h('code', c.id))))) : h('p.ed-empty', 'Kein Befehl gefunden.'));
+    clear(table, by.size ? [...by].sort(([a], [b]) => a.localeCompare(b, 'de')).map(([g, l]) => h('section', h('h3', g), ...l.map((c) => h('button', { type: 'button', title: `${signature(c)}${ctx.keys.of(c) ? `\nTaste: ${chordText(ctx.keys.of(c))}` : ''}`, onclick: () => (c.args?.length ? void openForm(c) : put(`${c.id}()`)) }, h('span', c.title), h('code', c.id))))) : h('p.ed-empty', 'Kein Befehl gefunden.'));
   };
   filter.addEventListener('input', fillCommands);
 
   // ---- Kurzbefehle
   const editShortcut = async (s: Shortcut = { name: '', text: '' }) => {
-    const name = h<HTMLInputElement>('input.ed-in', { type: 'text', placeholder: 'z. B. boss', 'aria-label': 'Name' }), text = h<HTMLTextAreaElement>('textarea.ed-in', { rows: 7, placeholder: 'scene.start("woods", $1)\ngame.setTimeScale(2)', 'aria-label': 'Befehle', spellcheck: 'false' }), key = h<HTMLInputElement>('input.ed-in', { type: 'text', placeholder: 'Taste drücken', readonly: true, 'aria-label': 'Tastenkürzel' }), bad = h('p.ed-bad'); name.value = s.name; text.value = s.text; key.value = s.key ?? '';
-    key.addEventListener('keydown', async (e) => { if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); key.value = e.key === 'Backspace' || e.key === 'Delete' ? '' : (await import('../../core/keys')).chordOf(e); });
+    const name = h<HTMLInputElement>('input.ed-in', { type: 'text', placeholder: 'z. B. boss', 'aria-label': 'Name' }), text = h<HTMLTextAreaElement>('textarea.ed-in', { rows: 7, placeholder: 'scene.start("woods", $1)\ngame.setTimeScale(2)', 'aria-label': 'Befehle', spellcheck: 'false' }), key = h<HTMLInputElement>('input.ed-in', { type: 'text', placeholder: 'Taste drücken', readonly: true, 'aria-label': 'Tastenkürzel' }), bad = h('p.ed-bad'); name.value = s.name; text.value = s.text; key.dataset.key = s.key ?? ''; key.value = chordText(key.dataset.key);
+    key.addEventListener('keydown', (e) => { if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); const k = e.key === 'Backspace' || e.key === 'Delete' ? '' : chordOf(e); key.dataset.key = k; key.value = chordText(k); });
     await ctx.dialogs.show(s.name ? 'Kurzbefehl bearbeiten' : 'Neuer Kurzbefehl', (close) => {
-      const save = () => { const n = name.value.trim(), t = text.value.trim(), clash = key.value && ctx.commands.all.find((c) => ctx.keys.of(c) === key.value && c.title !== `Kurzbefehl „${s.name}“`); if (!SHORTCUT_NAME.test(n)) { bad.textContent = 'Der Name ist ein Wort aus Buchstaben und Ziffern.'; name.focus(); return; } if (!t) { bad.textContent = 'Es fehlt mindestens ein Befehl.'; text.focus(); return; } if (clash) { bad.textContent = `${key.value} gehört schon zu „${clash.title}“.`; return; } if (n !== s.name && shell.memory.find(n)) { bad.textContent = 'Diesen Namen gibt es schon.'; return; } try { shell.saveShortcut({ name: n, text: t, ...(key.value ? { key: key.value } : {}) }, s.name || undefined); } catch (e) { bad.textContent = (e as Error).message; return; } close(); say(`„${n}“ gesichert`); };
+      const save = () => { const n = name.value.trim(), t = text.value.trim(), clash = key.dataset.key && ctx.commands.all.find((c) => ctx.keys.of(c) === key.dataset.key && c.title !== `Kurzbefehl „${s.name}“`); if (!SHORTCUT_NAME.test(n)) { bad.textContent = 'Der Name ist ein Wort aus Buchstaben und Ziffern.'; name.focus(); return; } if (!t) { bad.textContent = 'Es fehlt mindestens ein Befehl.'; text.focus(); return; } if (clash) { bad.textContent = `${key.value} gehört schon zu „${clash.title}“.`; return; } if (n !== s.name && shell.memory.find(n)) { bad.textContent = 'Diesen Namen gibt es schon.'; return; } try { shell.saveShortcut({ name: n, text: t, ...(key.dataset.key ? { key: key.dataset.key } : {}) }, s.name || undefined); } catch (e) { bad.textContent = (e as Error).message; return; } close(); say(`„${n}“ gesichert`); };
       return [h('label.ed-label', 'Name, den du in die Konsole tippst', name), h('label.ed-label', { style: 'margin-top:8px' }, 'Befehle, einer je Zeile', text), h('small.co-hint', { style: 'padding:0' }, '$1, $2 … stehen für Angaben hinter dem Namen, @ für das gewählte Objekt.'), h('label.ed-label', { style: 'margin-top:8px' }, 'Tastenkürzel, wenn gewünscht (Entf löscht es)', key), bad, h('div.ed-row.end', button('Abbrechen', close), button('Sichern', save, { primary: true }))];
     });
   };

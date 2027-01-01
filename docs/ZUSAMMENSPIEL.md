@@ -51,6 +51,8 @@ Erlaubt ist es, sobald **Ruhe** ist: Um keinen Spieler steht im Umkreis `quietRa
 Wer dazukommt, erscheint neben dem Einladenden, ist geschützt, bis seine Karte steht, und beginnt mit vollem Leben und ohne Segen; Ausgleich: Er wählt für je zwei bereits gewonnene Segen des Einladenden einen (höchstens drei). Der KI-Begleiter geht. Jedes Gehen kostet den Server eine Buchung: Wer dieselbe Mission schon fünfmal betreten hat, wartet vor jedem weiteren Mal 15 s und erfährt das; die anderen warten nicht.
 **Schwierigkeit:** `partyScale` gilt ab dem Beitritt. Noch lebende, entfernte Gegner werden umgerechnet (gleicher Anteil am Leben), kommende Wellen wachsen. Geht jemand, bleibt es bei der heutigen Regel.
 
+**Vorab bauen:** Sobald die nächste Karte feststeht, nennt der Server sie mit `aim` samt `spec`: jedem, der auf Ruhe wartet, und beim Sieg vor einem Gang allen in der Mission. Ihr Startwert fällt dort schon mit dem Sieg, nicht erst nach der Abrechnung. Der Browser baut Karte und Requisiten dann im Helfer vor (`App.aimed`). Das ist nur ein Hinweis: Betreten wird eine Welt weiterhin erst mit `start`, und fehlt er, geht alles seinen alten Weg.
+
 ### Umzug einer allein begonnenen Mission
 1. Der Server schickt dem Spieler `handover` mit einem Ticket. Der Browser zeigt „Mira kommt dazu, sobald keine Gegner mehr in Sicht sind“ und wartet auf Ruhe.
 2. Er hält die Welt an, lädt den Spielstand hoch, vermerkt am offenen Lauf `handed: <ticket>` und schickt `POST expedition` (`Handover`, höchstens 256 kB).

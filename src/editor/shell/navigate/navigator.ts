@@ -2,7 +2,7 @@ import { prefs } from '../../core/prefs';
 import * as flight from '../../core/flight';
 import type { Point, Pose, Side } from '../../core/flight';
 import type { Eye } from './eye';
-import { type Roll, Wheel, type WheelLike, factor } from './wheel';
+import { type Roll, Wheel, type WheelLike, factor } from '../../core/wheel';
 
 /** Dauer einer Kamerafahrt zu einer fertigen Ansicht (ms) */ const GLIDE = 260;
 /** Bogenmaß je Bildpunkt beim Kreisen und Umsehen */ const TURN = 0.0065, LOOK = 0.0035;

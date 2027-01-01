@@ -51,6 +51,7 @@ export interface Debris { shape: SolidShape; n: number; x: number; y: number; z:
 export interface Rise { shape: SolidShape; n: number; x: number; z: number; r?: number; rim?: boolean; /** gleichmäßig verteilt statt gestreut */ even?: boolean; turn?: number; /** Neigungsrichtung; ohne Angabe nach außen */ dir?: number; lean?: Range; /** Anstieg in Sekunden */ time?: number; /** Verzug je Meter Abstand zur Mitte */ travel?: number; delay?: Range; life: Range; size: Range; width?: number; color: string; lo: string; hdr?: number }
 /** Gemeinsame Zeichenwerkzeuge aller Effektmodule (Mengen werden intern mit q.particles skaliert). */
 export interface FxKit {
+  /** Ergänzt den Stand, den die Module zeichnen, um Flächen und Geschosse eigener Effekte (src/pack/view/effects). Ohne sie nicht vorhanden. */ seen?(s: GameSession): GameSession;
   ctx: FxCtx; emit(b: Burst): void; /** Teilchen für ein einziges Bild (höchstens 64) */ hold(b: Held): void;
   /** gestochene Brocken im Flug */ debris(b: Debris): void; /** Zacken, Platten, Dornen aus dem Boden */ rise(b: Rise): void;
   /** große gezeichnete Körper (Säule, Welle, Sichel, Staubwand, Dorn, Platte) */ forms: Forms;

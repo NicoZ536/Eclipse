@@ -14,7 +14,7 @@ import { giveCarry, mayPass } from '../../src/sim/world/tunnel';
 import { Fault } from '../fault';
 import { expeditionRoutes } from '../api/expedition';
 import type { Expedition, ExpeditionEnv, Expeditions, Missions, Traveler } from '../social/ports';
-import { atDawn, taskOf, tasks } from './backend';
+import { atDawn, taskOf, tasks, type PreparedMap } from './backend';
 import { Mission, type Onward } from './Expedition';
 import { RoomWorld } from './RoomWorld';
 
@@ -33,7 +33,7 @@ export class MissionList implements Expeditions {
     if (this.env.draining) return SORRY.draining; if (this.count >= this.max) return SORRY.full; const ids = who.map((t) => t.account.id), taken = who.find((t) => this.busy.has(t.account.id) || this.of(t.account.id)); if (taken) return `${taken.account.name} ist noch auf einer Mission.`;
     this.building++; for (const id of ids) this.busy.add(id); try { return await work(); } finally { this.building--; for (const id of ids) this.busy.delete(id); }
   }
-  private async world(spec: MapSpec): Promise<RoomWorld> { const { map, nav, land } = await this.env.backend.map(spec); if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld((this.session = (this.session + 1) % 2 ** 31), spec, map, this.offset++); }
+  private async world(spec: MapSpec, made: PreparedMap | null = null): Promise<RoomWorld> { const { map, nav, land } = made ?? (await this.env.backend.map(spec)); if (nav) adoptNav(map, nav); if (land) adoptTerrain(map, land); return new RoomWorld((this.session = (this.session + 1) % 2 ** 31), spec, map, this.offset++); }
   /** Ab hier gehört der Lauf dem Server: Ein Fehler beim Aufstellen beendet die Mission mit Abrechnung, statt sie dem Browser ein zweites Mal zu überlassen. */
   private keep(m: Mission, more: Parameters<Mission['enter']>[0] = []) { if (this.every) m.world.every = this.every; this.list.add(m); try { m.begin(); if (more.length) m.enter(more); } catch (e) { m.crash('Aufstellen', e); } return m; }
   private mission(id: string, spec: MapSpec, world: RoomWorld) { return new Mission({ id, region: spec.regionId, difficulty: spec.difficulty, seed: spec.seed, world, elsewhere: (who) => this.busy.has(who) || [...this.list].some((o) => o.id !== id && !!o.seatOf(who)), onward: (o) => void this.travel(o) }, this.env, (m) => this.list.delete(m)); }
@@ -53,12 +53,12 @@ export class MissionList implements Expeditions {
     });
   }
   /** Durch den Gang: Der erste Lauf ist verbucht, dieselben Leute stehen gleich im zweiten Gebiet. Geht das nicht, zeigt jeder Browser die Auswertung. */
-  private async travel({ region, from, difficulty, who }: Onward) {
+  private async travel({ region, from, difficulty, ahead, who }: Onward) {
     const full = who.find(({ who: { hero } }) => hero.gear.all.length - hero.gear.worn.length >= BAG_FULL)?.who, list = who.map((x) => x.who);
     const r = full ? `${full.account.name} hat kein Gepäck mehr frei. Ihr kehrt erst einmal heim.` : await this.build(list, async () => {
-      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: randomInt(2 ** 31 - 1), difficulty, buildings: { ...list[0]!.hero.base.buildings }, tunnel: { from } }; let opened = false;
+      const id = randomUUID(), spec: MapSpec = { regionId: region, seed: ahead?.seed ?? randomInt(2 ** 31 - 1), difficulty, buildings: { ...list[0]!.hero.base.buildings }, tunnel: { from } }; let opened = false;
       try {
-        const w = await this.world(spec); if (this.env.draining) return SORRY.draining;
+        const w = await this.world(spec, await ahead?.map); if (this.env.draining) return SORRY.draining;
         await this.env.backend.openRun({ runId: id, region, difficulty, seed: spec.seed, startedAt: Date.now(), players: list.map((t) => ({ accountId: t.account.id, characterId: t.hero.characterId })) }); opened = true;
         const m = this.mission(id, spec, w); for (const { who: t, bag } of who) { const link = w.add(t.hero.setup, { tint: t.tint }); m.place(t, id, link); giveCarry(w.world, link.player, bag); } return this.keep(m);
       } catch (e) { this.env.log('Weiterreise gescheitert', e); if (opened) for (const t of list) this.env.backend.cancelRun(id, t.account.id).catch(() => {}); return SORRY.world; }

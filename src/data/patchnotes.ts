@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 98, date: '2027-01-01', lines: [
+    'Anfangsfilm und Kapitelfilme stocken deutlich weniger, auch beim Wechsel in die Zuflucht.',
+    'Beim ersten Besuch sind neue Gebiete schneller geladen.',
+    'Im Anfangsfilm stimmen Sonnenkette und Hüter, in mehreren Filmen Hände, Türen und Räume.',
+    'Überholte Hinweise erscheinen nicht mehr nachträglich.',
+    'Bei großer Schrift verdeckt die Aktionstaste keine Hinweise mehr.',
+  ] },
   { nr: 97, date: '2027-01-01', lines: [
     'Schadenszahlen liegen im Kampf nicht mehr übereinander, Zustandszeichen sind gut zu erkennen.',
     'Seelenrufer heilen sich jetzt mit jedem eigenen Treffer ein wenig.',
@@ -51,13 +58,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Safari mit Adressleiste: Segen, Gepäck, Schmiede und Pause sind jetzt ganz lesbar.',
     'Auch mit großer Schrift passen Werte, Händler, Heiligtum und Gespräche auf flache Bildschirme.',
     'Verlorene Seelen sind beim Zuschlagen am Rücken nicht mehr offen.',
-  ] },
-  { nr: 90, date: '2026-12-31', lines: [
-    'iPhone: Bewegungen laufen gleichmäßiger, nach schweren Kämpfen wird das Bild schneller scharf.',
-    'Safari mit Adressleiste: Gepäck, Händler, Schmiede und Portal passen ganz auf den Bildschirm.',
-    'Zu zweit am Handy liegt die Sprechtaste nicht mehr auf Trank und Spezialgegenstand.',
-    'Safari: Legendäre Rahmen und Fenster sehen jetzt so aus wie in anderen Browsern.',
-    'Der Leistungstest erklärt vorher, was passiert, und lässt sich jederzeit abbrechen.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

@@ -99,6 +99,6 @@ Behoben ist jeweils die Ursache.
 
 - Nur Chromium und Softwaregrafik. Im Zweierlauf zeichnen die Fenster nur für Bilder; Bildrate auf echten Karten ist damit nicht gemessen.
 - Die Wanderer der beiden Konten legt der Lauf fertig an (Level 34), statt sie durch den Prolog zu spielen.
-- `editor-e2 mimik` fällt auf diesem langsamen Rechner je nach Zeitpunkt an zwei Stellen aus, am Stand vor E3 genauso. Ebenso `editor-werkstatt-g3 knochen` mit „Pfeiltaste dreht um ein Grad“ (1,0506 statt höchstens 1,05).
+- `editor-e2 mimik` fällt auf diesem langsamen Rechner je nach Zeitpunkt an zwei Stellen aus, am Stand vor E3 genauso. Ebenso `editor-werkstatt-g3 knochen` mit „Pfeiltaste dreht um ein Grad“ (1,0506 statt höchstens 1,05). *Beides seit E4 geklärt und behoben, siehe `e4-safari.md`.*
 - `editor-freischaltung` lief nicht: Er braucht den Bau einer alten Fassung.
-- Eine halb fertige Sprache gilt weiter sofort für Geräte in dieser Sprache. Der Editor sagt es jetzt, entscheiden muss man selbst (*Beginnt in: Deutsch*).
+- Eine halb fertige Sprache gilt weiter sofort für Geräte in dieser Sprache. Der Editor sagt es jetzt, entscheiden muss man selbst (*Beginnt in: Deutsch*). *Seit E4 gibt es dafür das Häkchen „Für Spieler freigegeben“.*

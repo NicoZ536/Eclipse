@@ -7,7 +7,7 @@ import { numberInput, selectInput } from '../../ui/controls';
 import type { Navigator } from './navigator';
 import type { Views } from './views';
 
-export const mac = /Mac|iPhone|iPad/.test(typeof navigator === 'undefined' ? '' : navigator.platform);
+import { mac } from '../../core/mac';
 /** Was man über die Kamera wissen muss, passend zum Rechner */
 export const howTo = (): [string, string][] => [
   ['Zwei Finger streichen', 'Bild verschieben (Trackpad)'], [`${mac ? 'Umschalt oder ⌥' : 'Umschalt oder Alt'} + zwei Finger`, 'Um das Gezeigte drehen (Trackpad)'], ['Zwei Finger spreizen', 'Heran und zurück (Trackpad)'],

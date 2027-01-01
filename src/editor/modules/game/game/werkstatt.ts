@@ -18,6 +18,8 @@ import type { Look } from '../../../../pack/shape/game';
 import type { Limb, Pose } from '../../../../pack/shape/motions';
 import { ownPart } from './blocks';
 import { Dummy, type DummyEars } from './dummy';
+import { mac, ctrlClick } from '../../../core/mac';
+import { Wheel, pinchAsWheel, slide } from '../../../core/wheel';
 
 /** Kennung eines gewählten Exemplars; `start` = Startplatz, `path:<weg>:<punkt>` = Punkt eines Wegs */ export type Pick = string;
 export interface Moved { id: Pick; x: number; y: number; z: number }
@@ -71,16 +73,18 @@ class Field {
     if (!this.ghost) { const { node } = this.stage.make(t.look); node.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m) { const c = m.clone(); c.transparent = true; c.opacity = 0.6; (o as THREE.Mesh).material = c; } }); this.ghost = { kind, node }; this.stage.scene.add(node); }
     const s = this.snap, at = this.lv.flat ? { x: round(p.x, s), y: round(p.y, s), z: this.lv.start.z } : { x: round(p.x, s), y: 0, z: round(p.z, s) }; if (!this.lv.flat) { /* auf das stellen, was dort steht */ const top = this.world.state.actors.filter((o) => o.solid && !o.push && Math.abs(o.x - at.x) < o.w / 2 && Math.abs(o.z - at.z) < o.d / 2).reduce((m, o) => Math.max(m, o.y + o.h), 0); if (top <= 3 && t.body !== 'solid') at.y = top; } this.ghost.node.visible = true; this.ghost.node.position.set(at.x, at.y, at.z); return at;
   }
+  /** Das Feld folgt der Hand */ private pan(dx: number, dy: number) { const o = this.orbit, k = (o.far / this.canvas.clientHeight) * 0.85, s = Math.sin(o.yaw), q = Math.cos(o.yaw); if (this.lv.flat) { o.x -= dx * k; o.y += dy * k; } else { o.x -= (dx * q + dy * s) * k; o.z -= (-dx * s + dy * q) * k; } }
+  private fingers = new Wheel();
   private wire() {
     const c = this.canvas; let held: { how: 'orbit' | 'pan' | 'move' | 'none'; x: number; y: number; moved: boolean; id: Pick | null; from: THREE.Vector3 | null; start: Moved[] } | null = null; const local = (e: MouseEvent) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     const where = (id: Pick): Moved | null => { const l = this.lv; if (id === 'start') return { id, x: l.start.x, y: l.start.y, z: l.start.z }; if (id.startsWith('path:')) { const [, p, n] = id.split(':'), q = l.paths.find((x) => x.id === p)?.points[Number(n)]; return q ? { id, x: q[0], y: q[1], z: q[2] } : null; } const i = l.items.find((x) => x.id === id); return i ? { id, x: i.x, y: i.y, z: i.z } : null; };
     c.addEventListener('pointerdown', (e) => { c.focus({ preventScroll: true }); const p = local(e); c.setPointerCapture(e.pointerId); if (e.button === 2 || e.altKey) { held = { how: 'orbit', ...p, moved: false, id: null, from: null, start: [] }; return; } if (e.button === 1) { held = { how: 'pan', ...p, moved: false, id: null, from: null, start: [] }; e.preventDefault(); return; }
-      const id = this.hit(p.x, p.y), add = e.shiftKey || e.ctrlKey; if (!id) { held = { how: 'pan', ...p, moved: false, id: null, from: null, start: [] }; return; } if (!this.chosen.includes(id) || add) this.ears.pick(id, add); const start = this.chosen.map(where).filter((m): m is Moved => !!m), h = start.find((m) => m.id === id)?.y ?? 0; held = { how: start.length ? 'move' : 'none', ...p, moved: false, id, from: this.at(p.x, p.y, h), start }; });
+      const id = this.hit(p.x, p.y), add = e.shiftKey || e.ctrlKey || e.metaKey; if (!id) { held = { how: 'pan', ...p, moved: false, id: null, from: null, start: [] }; return; } if (!this.chosen.includes(id) || add) this.ears.pick(id, add); const start = this.chosen.map(where).filter((m): m is Moved => !!m), h = start.find((m) => m.id === id)?.y ?? 0; held = { how: start.length ? 'move' : 'none', ...p, moved: false, id, from: this.at(p.x, p.y, h), start }; });
     c.addEventListener('pointermove', (e) => { if (!held) return; const p = local(e), dx = p.x - held.x, dy = p.y - held.y; if (!held.moved && Math.hypot(dx, dy) < 4) return; held.moved = true; const o = this.orbit;
-      if (held.how === 'orbit') { o.yaw -= dx * 0.006; o.pitch = Math.max(-0.2, Math.min(1.55, o.pitch + dy * 0.006)); held.x = p.x; held.y = p.y; } else if (held.how === 'pan') { const k = (o.far / c.clientHeight) * 0.85, s = Math.sin(o.yaw), q = Math.cos(o.yaw); if (this.lv.flat) { o.x -= dx * k; o.y += dy * k; } else { o.x -= (dx * q + dy * s) * k; o.z -= (-dx * s + dy * q) * k; } held.x = p.x; held.y = p.y; }
+      if (held.how === 'orbit') { o.yaw -= dx * 0.006; o.pitch = Math.max(-0.2, Math.min(1.55, o.pitch + dy * 0.006)); held.x = p.x; held.y = p.y; } else if (held.how === 'pan') { this.pan(dx, dy); held.x = p.x; held.y = p.y; }
       else if (held.how === 'move' && held.from) this.ears.move(this.shifted(held, p, e.shiftKey), false); });
     const end = (e: PointerEvent, canceled = false) => { const h = held; held = null; if (!h) return; const p = local(e); if (h.how === 'orbit' && !h.moved && e.button === 2) { const id = this.hit(p.x, p.y), at = this.at(p.x, p.y); if (id && !this.chosen.includes(id)) this.ears.pick(id, false); const r = c.getBoundingClientRect(); this.ears.menu(p.x + r.left, p.y + r.top, id, at && { x: round(at.x, this.snap), y: this.lv.flat ? round(at.y, this.snap) : 0, z: this.lv.flat ? this.lv.start.z : round(at.z, this.snap) }); } else if (h.how === 'pan' && !h.moved && e.button === 0) this.ears.pick(null, false); else if (h.how === 'move' && h.moved && h.from) this.ears.move(canceled ? h.start : this.shifted(h, p, e.shiftKey), true); };
-    c.addEventListener('pointerup', (e) => end(e)); c.addEventListener('pointercancel', (e) => end(e, true)); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('wheel', (e) => { e.preventDefault(); this.orbit.far = Math.max(3, Math.min(150, this.orbit.far * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false }); addEventListener('keydown', (e) => { if (field === this) this.ears.key(e); });
+    c.addEventListener('pointerup', (e) => end(e)); c.addEventListener('pointercancel', (e) => end(e, true)); c.addEventListener('contextmenu', (e) => e.preventDefault()); c.addEventListener('wheel', (e) => { e.preventDefault(); slide(this.fingers, e, 'auto', (dx, dy) => this.pan(dx, dy), (k) => { this.orbit.far = Math.max(3, Math.min(150, this.orbit.far / k)); }); }, { passive: false }); addEventListener('keydown', (e) => { if (field === this) this.ears.key(e); });
   }
   private shifted(h: { from: THREE.Vector3 | null; start: Moved[]; y: number }, p: { x: number; y: number }, up: boolean): Moved[] {
     const s = this.snap, first = h.start[0]!, flat = this.lv.flat; if (up && !flat) { const dy = ((h.y - p.y) * this.orbit.far) / this.canvas.clientHeight; return h.start.map((m) => ({ ...m, y: Math.max(-50, round(m.y + dy, s)) })); }
@@ -140,4 +144,5 @@ const api: Workshop = {
 };
 void RAD; void PLAY_CSS;
 declare global { interface Window { werkstatt?: Workshop } }
+pinchAsWheel(window); if (mac) ctrlClick(window);
 window.werkstatt = api;

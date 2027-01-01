@@ -6,7 +6,7 @@ import { shape as game } from '../src/pack/shape/game';
 import { compileGame, CARDS } from '../src/pack/shape/game/cards';
 import { TEMPLATES } from '../src/pack/shape/game/templates';
 import { shape as menus } from '../src/pack/shape/menus';
-import { fromTable, holesFault, isPrivateText, readTable, shape as texts, type TextsData, toTable, translator } from '../src/pack/shape/texts';
+import { released, shownIn, fromTable, holesFault, isPrivateText, readTable, shape as texts, type TextsData, toTable, translator } from '../src/pack/shape/texts';
 import { checkPack } from '../src/pack/view/game/pack';
 import { buildTexts, isSpoken } from '../tools/editor/texte';
 
@@ -32,6 +32,10 @@ const data = (rows: TextsData['rows'], langs = ['en']): TextsData => texts.check
 describe('Texte und Sprachen', () => {
   it('übersetzt feste Texte und Texte mit wechselnden Teilen, auch umgestellt', () => { const t = translator(data({ Spielen: { en: 'Play' }, 'Noch {1} von {2} Münzen': { en: '{2} coins, {1} left' }, 'Hallo {1}!': { en: 'Hi {1}!' }, Wald: { en: 'Forest' } }), 'en'); expect(t('  Spielen ')).toBe('  Play '); expect(t('Noch 3 von 12 Münzen')).toBe('12 coins, 3 left'); expect(t('Hallo Wald!')).toBe('Hi Forest!'); expect(t('Unbekannt')).toBeNull(); expect(t('Noch Münzen')).toBeNull(); });
   it('findet lange Wörter auch mit den unsichtbaren Trennstellen des Spiels', () => { const t = translator(data({ Glockenmoor: { en: 'Bell Moor' }, 'Reist ins {1}': { en: 'Travel to {1}' } }), 'en'); expect(t('Glocken\u00admoor')).toBe('Bell Moor'); expect(t('Reist ins Glocken\u00admoor')).toBe('Travel to Bell Moor'); expect(t('Wander\u00adweg')).toBeNull(); });
+  it('was nicht freigegeben ist, kommt nicht zu den Spielern, der Editor zeigt es trotzdem', () => {
+    const d = texts.check({ langs: [{ id: 'en', name: 'English', draft: true }, { id: 'fr', name: 'Français' }], start: 'en', rows: { Los: { en: 'Go', fr: 'Partir' }, Halt: { en: 'Stop' } } }); expect(d.langs[0]!.draft).toBe(true); expect(released(d)).toEqual({ langs: [{ id: 'fr', name: 'Français' }], start: '', rows: { Los: { fr: 'Partir' } } }); expect(shownIn(d, 'en')).toMatchObject({ start: 'en', langs: [{ id: 'en' }, { id: 'fr' }] });
+    /* Ältere Projekte kennen die Angabe nicht: Dort bleibt alles freigegeben */ const old = data({ Los: { en: 'Go' } }); expect(released(old)).toBe(old); const t = texts.empty(); fromTable(t, 'Original;it\nLos;Via\n', () => true); expect(t.langs).toEqual([{ id: 'it', name: 'Italiano', draft: true }]);
+  });
   it('ohne Übersetzung gilt der eigene deutsche Wortlaut', () => { const d = data({ Los: { de: 'Auf geht’s' } }); expect(translator(d, 'en')('Los')).toBe('Auf geht’s'); expect(translator(d, 'de')('Los')).toBe('Auf geht’s'); expect(translator(data({ Los: { en: 'Go' } }), 'de')('Los')).toBeNull(); });
   it('eine böswillige Tabelle hält nichts an', () => { const rows: TextsData['rows'] = {}; for (let i = 0; i < 3000; i++) rows[`Wort {1} {2} {3} {4} {5} {6} {7} {8} {9} Ende${'x'.repeat(i % 7)}${i}`] = { en: '$& {1} $1' }; const t = translator(data(rows), 'en'), from = performance.now(); for (let i = 0; i < 40; i++) t(`Wort ${'a '.repeat(500)}`); expect(performance.now() - from).toBeLessThan(3000); expect(translator(data({ 'A{1}Baum': { en: '$&-{1}' } }), 'en')('A7Baum')).toBe('$&-7'); });
   it('Tabelle hin und zurück, mit Trennzeichen, Umbrüchen, Anführungszeichen und Formeln', () => { const d = data({ 'a;b': { en: 'x"y' }, '=1+1': { en: '=SUMME(A1)' }, 'zwei\nZeilen': { de: 'eine' } }), csv = toTable(d, Object.keys(d.rows)); expect(csv.startsWith('\uFEFF')).toBe(true); expect(csv).toContain("'=1+1"); const back = texts.empty(); expect(fromTable(back, csv, () => true).changed).toBe(3); expect(back.rows).toEqual(d.rows); for (const sep of [',', '\t']) expect(readTable(`Original${sep}en\nHaus${sep}house`)).toEqual([['Original', 'en'], ['Haus', 'house']]); });

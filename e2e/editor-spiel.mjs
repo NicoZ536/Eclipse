@@ -1,7 +1,7 @@
 // Durchlauf für Paket E4 mit echter Maus und Tastatur: node e2e/editor-spiel.mjs [staende spieler welt gepaeck koennen fortschritt dauerhaft spielstaende schmal]
 // Adresse über URL=, Bilder nach BILDER= (Vorgabe: kein Bild). Jede Prüfung liest die Wirkung im laufenden Spiel nach. Endet mit Fehlercode, wenn etwas nicht stimmt.
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const parts = process.argv.slice(2), want = (n) => !parts.length || parts.includes(n), W = +(process.env.W ?? 1600), H = +(process.env.H ?? 950), dir = process.env.BILDER;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: W, height: H }, acceptDownloads: true }); p.setDefaultTimeout(15000);
 /* DROSSEL=4 rechnet viermal so langsam: So zeigt sich, was nur auf langsamen Rechnern scheitert */ if (process.env.DROSSEL) await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.DROSSEL });

@@ -2,7 +2,7 @@ import { type AssetKind, kindOfPath } from '../../../pack/shape/assets';
 import { Bus } from '../../core/bus';
 import type { Ctx, PanelView } from '../../core/module';
 import { selectInput } from '../../ui/controls';
-import { button, clear, download, h, iconButton } from '../../ui/dom';
+import { button, chooseFiles, clear, download, h, iconButton } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { contextMenu, LINE, type MenuItem, openMenu } from '../../ui/menu';
 import type { AudioPart } from '../audio/game';
@@ -78,7 +78,7 @@ export class Shelf {
   async library(): Promise<void> { const l = await this.store.shelf(), when = new Intl.DateTimeFormat('de-DE', { dateStyle: 'medium', timeStyle: 'short' }); await this.ctx.dialogs.show('Ablage eingeführter Dateien', (close) => [h('p.ed-dim', 'Hier liegen auch Dateien aus anderen Projekten. Löschen entfernt sie endgültig, überall.'), l.length ? h('div.ed-scroll', { style: 'max-height:50vh' }, h('table.ed-table', h('tr', h('th', 'Name'), h('th', 'Eingeführt'), h('th')), ...l.map((d) => h('tr', h('td', d.name), h('td', when.format(d.savedAt)), h('td', h('div.ed-row.end', { style: 'margin:0' }, this.store.files[d.id] ? h('small.ed-dim', 'in diesem Projekt') : button('Übernehmen', () => { close(); this.store.adopt(d.id).then(() => this.show(`asset:${d.id}`), this.fail); }), button('Löschen', async () => { if (!(await this.ctx.dialogs.confirm({ title: `„${d.name}“ endgültig löschen?`, text: this.store.files[d.id] ? 'Dieses Projekt benutzt die Datei. Danach fehlt sie hier und in jedem anderen Projekt. Das lässt sich nicht rückgängig machen.' : 'Projekte, die sie benutzen, verlieren sie. Das lässt sich nicht rückgängig machen.', ok: 'Löschen', danger: true }))) return; close(); if (this.store.files[d.id]) this.store.remove(d.id); await this.store.purge(d.id).catch(this.fail); void this.library(); }, { danger: true }))))))) : h('p.ed-empty', 'Noch nichts eingeführt.'), h('div.ed-row.end', button('Schließen', close))], true); }
 }
 /** Mehrere Dateien vom Rechner auswählen; leer = abgebrochen */
-export function pickFiles(accept: string, many = false): Promise<File[]> { return new Promise((ok) => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = many; i.onchange = () => ok([...(i.files ?? [])]); i.oncancel = () => ok([]); i.click(); }); }
+export const pickFiles = (accept: string, many = false): Promise<File[]> => chooseFiles(accept, many);
 
 type Sort = 'group' | 'name' | 'size' | 'weight';
 

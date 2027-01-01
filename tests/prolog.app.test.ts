@@ -5,6 +5,7 @@ import { CLASS_IDS } from '../src/contracts/ids';
 import { idleFilm, type FilmApi, type FilmEnd, type FilmPlay } from '../src/contracts/film';
 import { newCharacter, newProfile } from '../src/meta/profile';
 import { createSaveStore } from '../src/meta/save';
+import { theDeck } from '../src/film/deck';
 import { completeProlog, prologState } from '../src/meta/prolog';
 import { PROLOG_RESOURCES, foundId } from '../src/data/prolog/reward';
 import { repairProfile } from '../src/meta/saving/repair';
@@ -38,6 +39,14 @@ const scene = (a: any) => a.session?.map.scene ?? a.session?.map.regionId;
 const win = async (a: any) => { a.session.world.endRun(true); for (let i = 0; i < 80; i++) a.frame(1 / 60); await calm(); };
 
 describe('Der Anfang: Ablauf', () => {
+  it('kurz vor dem Ende des Films tut die Zuflucht dahinter ihren ersten Schritt und probt ihr Bild, je Bild ein Teil; vorher und nach dem Überspringen nicht', async () => {
+    const film = new Reel(), a = fresh('guardian', film), did: string[] = [], deck = { rolling: true, clock: { t: 0 }, script: { handover: 10 } } as any; a.render.rehearse = function* () { try { for (let i = 0; i < 3; i++) { did.push(`Teil ${i}`); yield; } } finally { did.push('aus'); } }; a.render.raiseLevel = function* () {};
+    a.setOut(); await calm(); film.end('skipped'); await calm(); await win(a); await calm(); expect(film.playing).toBe('laterne'); await calm(); expect(a.standby).toBeTruthy(); theDeck.now = deck;
+    try {
+      deck.clock.t = 5; for (let i = 0; i < 5; i++) a.frame(1 / 60); expect(did).toEqual([]); deck.clock.t = 9.2; a.frame(1 / 60); expect(did, 'erst der Schritt der Welt').toEqual([]); a.frame(1 / 60); expect(did).toEqual(['Teil 0']); a.frame(1 / 60); expect(did).toEqual(['Teil 0', 'Teil 1']);
+      film.how.handover!(); expect(did, 'der Schnitt wartet nicht auf die Probe').toEqual(['Teil 0', 'Teil 1', 'aus']); expect([a.screen, a.standby, scene(a)]).toEqual(['game', null, 'hub']); expect(a.session.state.tick).toBe(1); a.frame(1 / 60); expect(a.session.state.tick).toBeGreaterThan(1);
+    } finally { theDeck.now = null; }
+  });
   it('ein älterer Stand ohne Merker geht ans Feuer: Was dabei vermerkt wird, ist sofort gespeichert', () => {
     // Ungesichert sähe es nach der ersten gemeinsamen Mission aus wie ein eigener, abweichender Stand, und das Spiel fragte, welcher gelten soll.
     for (const runs of [0, 5]) { const a = fresh('shade'); a.profile.story.flags = {}; a.character.stats.runs = runs; a.touch(); a.save(); const n = a.saves.length, flag = runs ? 'prolog_done' : 'prolog_open'; a.enterHub(); expect(a.profile.story.flags[flag]).toBe(1); expect(a.saves.length).toBeGreaterThan(n); expect(a.saves.at(-1).story.flags[flag]).toBe(1); }

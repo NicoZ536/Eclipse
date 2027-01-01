@@ -1,8 +1,7 @@
 // Abnahme K2, Probe aufs Ganze und Brüche zwischen den Fenstern: npm run dev, dann node e2e/editor-abnahme-gestalten.mjs [probe|ziehen|bilder|felder|material|start|platz|werte …] (ohne Angabe alle, einzeln lassen sie sich nebeneinander starten; Bilder nach BILDER=, Adresse über URL=)
 import { RUHIG } from './editor-adresse.mjs';
-import { createRequire } from 'node:module';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+import { chromium } from './browser.mjs';
 const teile = process.argv.slice(2), ordner = process.env.BILDER ?? '', pannen = []; let gut = 0;
 /* Diese Teile brauchen keinen Platz und rechnen ohne Grafikkarte im kleinen Bild viel schneller */ const klein = teile.length > 0 && teile.every((t) => ['felder', 'material'].includes(t));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
@@ -146,7 +145,7 @@ await lauf('platz', async () => {
 await lauf('werte', async () => {
   const trifft = (ist, soll, spiel) => Math.abs(ist - soll) < spiel;
   // Jede animierbare Eigenschaft: zwei Schlüssel über die Felder, dazwischen muss die Figur im Bild den Zwischenwert tragen
-  await js(() => window.__editor.commands.run('window.open', 'animation')); const an = feld('animation'); await an.getByRole('button', { name: 'Held ansehen' }).click({ timeout: 40000 }); await bis(() => window.__editor.game.kit.part('animation').showing?.move === 'clip:attack1', null, 60000); await js(() => window.__editor.game.kit.part('animation').play(false));
+  await js(() => window.__editor.commands.run('window.open', 'animation')); const an = feld('animation'); await an.getByRole('button', { name: 'Held ansehen' }).click({ timeout: 40000 }); await bis(() => window.__editor.game.kit.part('animation').showing?.move === 'clip:attack1', null, 60000); /* Sind die Schlüsselposen bestimmt, ordnet sich die Karte rechts einmal neu */ await bis(() => !!window.__editor.game.kit.part('animation').known('clip:attack1', 0), null, 60000); await warte(400); await js(() => window.__editor.game.kit.part('animation').play(false));
   await an.locator('.tl').focus(); const seite = async () => { if (!(await an.locator('.an-chips').first().isVisible())) await an.getByRole('button', { name: 'Eigenschaften', exact: true }).click(); };
   /* Lage, Drehung und Größe trägt das Skelett, Deckkraft und Farbe der Stoff, Sichtbarkeit das Netz */ const figur = () => js(() => { const f = window.__editor.game.kit.part('animation').motion.probe.fig, { p: P, rig } = f.S, ort = (k) => P[rig.index.get(k)], u = f.mat.u, l = ort('armL'), r = ort('armR'), kopf = ort('head'), hand = ort('handR'); return { deckkraft: u.uFade.value, farbe: u.uFlash.value.w, groesse: Math.hypot(l.x - r.x, l.y - r.y, l.z - r.z), hoehe: kopf.y, hand: hand.y, winkel: Math.atan2(l.z - r.z, l.x - r.x) * 57.2958, sichtbar: f.mesh.visible }; });
   const setze = async (key, wert) => { await seite(); await an.locator('.an-chips button', { hasText: /^Ganze Figur$/ }).click(); const f = an.locator(`.ed-field[data-key="${key}"]`).first(); await f.scrollIntoViewIfNeeded(); if (typeof wert === 'boolean') { const c = f.locator('input'); if ((await c.isChecked()) !== wert) await c.click(); } else { const i = Array.isArray(wert) ? f.locator('input').nth(wert[0]) : f.locator('input:not([type=range]):not([type=color])').first(); await i.fill(String(Array.isArray(wert) ? wert[1] : wert)); await i.press('Enter'); } await warte(200); };

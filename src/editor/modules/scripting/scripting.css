@@ -36,5 +36,5 @@
 .ow-box{display:flex;flex-direction:column;gap:4px;padding:3px 8px 6px 12px}.ow-box h4{margin:6px 0 0;color:var(--dim);font-size:13px}.ow-field{display:grid;grid-template-columns:minmax(0,1fr) 84px 22px;gap:4px;align-items:center}.ow-field.two{grid-template-columns:minmax(0,1fr) 22px}.ow-field .ed-in{height:22px;padding:1px 5px;min-width:0}.ow-new{padding:8px 10px!important}
 .sc-bar>.pk-btn,.sc-bar .pk-btn{width:auto;min-width:110px;max-width:190px;height:24px}
 .sc-var .ed-color input:not([type=color]),.ow-field .ed-color input:not([type=color]){display:none}
-.pg-node .ed-num,.sz-slot .ed-num{flex:none}.sc-var select{font-size:13px;padding:0 0 0 4px}.sc-var:has(.sc-vt .ed-ib+.ed-ib){grid-template-columns:minmax(0,1fr) 70px 44px 44px}
+.pg-node .ed-num,.sz-slot .ed-num{flex:none}.sc-var select{font-size:13px;padding:0 18px 0 4px}.sc-var:has(.sc-vt .ed-ib+.ed-ib){grid-template-columns:minmax(0,1fr) 70px 44px 44px}
 .sz-name{margin-left:6px;color:var(--dim);font-weight:400;font-size:13px}.sz-slot>.ed-btn{height:26px;border-color:var(--warn)}
