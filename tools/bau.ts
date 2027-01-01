@@ -99,6 +99,51 @@ export function withoutTales(): Plugin {
   };
 }
 
+/**
+ * Der Requisitenhelfer formt Netze, er zeichnet nicht. Was nur dem Zeichnen dient, fällt dort darum weg: Schattierertexte, reine Zeichenmodule (`DRAWN`), Figuren- und Gegenstandsdateien.
+ * Das hält ihn klein und vor allem seinen Vorrat (app/propStore.ts) gültig: Der gilt, solange der Helfer derselbe ist, und was nicht in ihm steckt, kann auch nichts an seinen Netzen ändern.
+ * Ein Eintrag hier kann also nie einen veralteten Vorrat zeigen, höchstens ein unvollständiges Netz liefern: Wer mit dem Ersatz rechnet, scheitert, und `tests/vorrat.helfer.test.ts` vergleicht jedes Netz mit dem des vollständigen Helfers.
+ */
+const DRAWN = /\/src\/render\/(?:closeup|talkcam|core\/(?:viewDepth|uploads|shadowOnly)|environment\/(?:types|sieve))\.ts$/;
+/** Text für die Grafikkarte */ const SHADER = /\b(?:vec[234]|float|mat[34]|uniform|varying|smoothstep)\b|#(?:include|ifdef|define)\b|\bgl_\w/;
+/** Text ergibt ''; wer damit rechnet, scheitert, statt still eine 0 zu bekommen */
+const ABSENT = "const none = new Proxy(function () {}, { apply: () => none, construct: () => none, get: (_t, k) => (k === Symbol.toPrimitive ? (hint) => { if (hint === 'string') return ''; throw new Error('Im Requisitenhelfer wird nicht gezeichnet (tools/bau.ts, withoutDrawing)'); } : k === Symbol.iterator ? function* () {} : none) });";
+export function withoutDrawing(): Plugin[] {
+  interface Node { type: string; start: number; end: number; name?: string; value?: unknown; id?: Node; exported?: Node; quasis?: Node[]; body?: Node[]; declaration?: Node | null; declarations?: Node[]; specifiers?: Node[] }
+  /** Nur im Requisitenhelfer: Der für Bodenstücke (`gear.worker`) baut Gegenstände. */ let props = false;
+  const needed = (table: string) => { const list = /const OBJECTS = '([^']+)'/.exec(readFileSync(table, 'utf8'))?.[1]; if (!list) throw new Error(`${table}: OBJECTS fehlt`); return JSON.stringify(list.split(' ').map((n) => `./data/${n.replaceAll('/', '_')}.bin`).sort()); };
+  const swap = (id: string, code: string, pairs: [RegExp, string][]) => { for (const [from, to] of pairs) { if (code.match(new RegExp(from, 'g'))?.length !== 1) throw new Error(`${id}: fehlt oder ist mehrdeutig: ${from}`); code = code.replace(from, () => to); } return { code, map: null }; };
+  const files: Plugin = {
+    name: 'requisitenhelfer-nur-requisiten', apply: 'build', enforce: 'pre',
+    buildStart(o) { props = Object.values(typeof o.input === 'object' ? o.input : [o.input]).some((f) => /\/app\/props\.worker\.ts$/.test(f)); },
+    transform(code, id) {
+      if (!props) return null;
+      if (/\/render\/imported\/table\.ts$/.test(id)) return swap(id, code, [[/figures: \{[^}]*\}/, 'figures: {}'], [/items: pieces\(\)/, 'items: {}']]);
+      if (/\/render\/imported\/loader\.ts$/.test(id)) return swap(id, code, [[/'\.\/data\/\*\.bin'/, needed(join(id, '../table.ts'))], [/import\.meta\.glob<string>\('\.\/close\/\*\.bin',[^;]*\)/, '({} as Record<string, string>)'], [/import \* as make from '\.\/build';/, "import { propMesh } from './build'; const make = { propMesh };"]]);
+      return null;
+    },
+  };
+  /** nach der Übersetzung aus TypeScript */
+  const drawing: Plugin = {
+    name: 'requisitenhelfer-ohne-zeichnen', apply: 'build', enforce: 'post',
+    transform(code, id) {
+      if (!props || !/\/src\/render\/.*\.ts$/.test(id)) return null; const tree = this.parse(code) as unknown as Node;
+      if (DRAWN.test(id)) {
+        const names = tree.body!.flatMap((n) => { if (n.type === 'ExportAllDeclaration' || n.type === 'ExportDefaultDeclaration') throw new Error(`${id}: unbekannte Form von export`); if (n.type !== 'ExportNamedDeclaration') return []; const d = n.declaration; return d ? (d.declarations ?? [d]).map((q) => q.id!.name!) : n.specifiers!.map((q) => q.exported!.name!); });
+        return { code: `${ABSENT}\nexport { ${names.map((n) => `none as ${n}`).join(', ')} };`, map: null };
+      }
+      const cuts: [number, number, string][] = [], walk = (v: unknown): void => {
+        if (Array.isArray(v)) { v.forEach(walk); return; } if (!v || typeof v !== 'object') return; const n = v as Node; if (n.type === 'ImportDeclaration') return;
+        if (n.type === 'Literal' && typeof n.value === 'string' && SHADER.test(n.value)) { cuts.push([n.start, n.end, "''"]); return; }
+        if (n.type === 'TemplateLiteral' && n.quasis!.some((q) => SHADER.test(code.slice(q.start, q.end)))) { cuts.push([n.start, n.end, "''"]); return; }
+        for (const [k, x] of Object.entries(n)) if (k !== 'type') walk(x);
+      };
+      walk(tree); if (!cuts.length) return null; for (const [a, b, t] of cuts.sort((x, y) => y[0] - x[0])) code = code.slice(0, a) + t + code.slice(b); return { code, map: null };
+    },
+  };
+  return [files, drawing];
+}
+
 /** Im Helfer kommen die Abschnitte der Aufträge als eigener Teil (sim/world/gen/parts/map_sections). Der Titel braucht sie fest dabei: Auftragskarten nennen ihre Orte. */
 export function sectionsLate(): Plugin {
   const LINES = ["import { SECTIONS } from './sections';", '  ...SECTIONS,'];
@@ -124,6 +169,9 @@ export function withoutRules(): Plugin {
     },
   };
 }
+
+/** Zusätze für den Bau der Helfer, im Spiel, im Editor und in Tests dieselben */
+export const helperPlugins = (stages?: string): Plugin[] => [stagesFixed(stages), withoutTalks(), workerPlain(), withoutTales(), withoutRules(), sectionsLate(), ...withoutDrawing()];
 
 /**
  * Schichten des Programms. Der Name jeder Datei hängt an ihrem Inhalt, auch an den Namen der Dateien darunter: Was sich oft ändert, darf darum nie unter dem liegen, was selten wechselt.
