@@ -148,7 +148,7 @@ export interface PerfState { /** Takt der Anzeige in Hz */ hz: number; /** gezei
 export interface PerfLog {
   readonly laps: Laps & { lap(part: string): void; readonly last: string };
   attach(gl: unknown): void; /** Anfang eines Bildes */ begin(): void;
-  /** Ende eines Bildes; true = eine Sekunde ist voll, `close` aufrufen */ frame(ms: number, cpu: number, goal: number, why: string, place: string): boolean; close(state: PerfState): void;
+  /** Ende eines Bildes; true = eine Sekunde ist voll, `close` aufrufen */ frame(ms: number, cpu: number, goal: number, why: string, place: string, /** Stand des Schärfereglers */ scale?: number): boolean; close(state: PerfState): void;
   /** Grafikzeit in ms */ measured(ms: number): void; note(text: string): void; text(head: string[]): string;
 }
 /** Eine Figur beginnt eine Geste (render/figures/anim/stir.ts): was, wo und wie lange. Nur zum Hören. */
