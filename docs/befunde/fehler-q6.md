@@ -1,7 +1,5 @@
 # Fehlersuche im Bild: Bosse, Hauptleute, freie Wege, Filme (Paket Q6)
 
-@OFFEN@
-
 Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts geprüft.
 
 ## Funde
@@ -78,3 +76,31 @@ Alles andere ist Darstellung oder Text. Keine neue Zufallsquelle, keine neue Rec
 | Freier Aufstieg | neun Glieder, Frauke und Arnulf; 73 von 230 Bildern angesehen | Funde 23, 24 |
 | Freie Seefahrt | `augen.mjs frei_mistsea`, alle 78 Bilder bis zum Sieg über Runa | Nachtrag zu Fund 23 |
 | Safari-Kern | Boss in zehn Gebieten (`WORLD=1 KERN=webkit node e2e/bossanzeige.mjs`), Ankunft auf der Kette | ohne Fund |
+| Freie Aufträge | 57 aus allen Gebieten und hinter den Türen, von der Ankunft bis zur Abrechnung, je nach Gebiet 852 × 393, 852 × 283, 1600 × 900 oder Schrift 1,3; alle gewonnen | Funde 22, 25 bis 27 |
+
+Im Zeitraffer von `augen.mjs` läuft nur die Simulation schnell, die Anzeige kaum. Dort stehen Meldungen viel zu lange, und ein Ruf kann für ein Bild unter einer Fundkarte oder Taste liegen; im Spiel blendet er sofort aus. Das ist kein Fund.
+
+## Ohne Bild geprüft
+
+- Seelenrufer: Messreihen und ganzer Spielstand, siehe oben.
+- `npm run typecheck` und `npm run build` ohne Fehler.
+- Tests zu Anzeige, Filmen, Übergaben, Ereignissen, Fundstücken, Kampf, Aufträgen und Kapiteln (2.535) und `tests/laden.test.ts` (26) bestanden, keine Grenze angehoben. Die volle Reihe läuft in der CI.
+- Die Heilung des Seelenrufers ließ zuerst drei Tests fallen (`combat.soulcaller`, `world.quests.kinds`). Zwei rechnen jetzt ohne sie, der dritte hing am Ausgang eines einzelnen Kampfs und prüft nun jede angezeigte Welle; dazu kam ein eigener Test für die Heilung. Die Berichtigung stammt aus dem Arbeitszweig.
+
+## Offen und ungeprüft
+
+- Echte Geräte: nichts. Der Safari-Kern lief mit Softwaregrafik und nur an Bossansage, Lebensleiste und Ankunft.
+- Filme nur in 852 × 393 ganz durchgesehen, nicht in 852 × 283, 1600 × 900 oder mit Schrift 1,3.
+- Freier Aufstieg nur bis zum neunten Glied, davon gut zwei Drittel der Bilder nicht geöffnet.
+- Bei Hauptleuten und Zwischengegnern blieben einzelne Angriffsbögen ungeöffnet. Nicht jede Figur lief in jeder Bildgröße.
+- Die Funde 23, 24, 26 und 27 sind durch Tests oder am Text belegt, ein Kontrollbild danach gibt es nicht.
+- Zu zweit gespielt wurde nichts.
+
+## Werkzeuge
+
+| Lauf | Neu |
+|---|---|
+| `e2e/augen.mjs` | drei Bilder je Angriff, `--schrift`, Gebiete ohne Auftrag (`frei_mistsea`), rudert selbst |
+| `e2e/ereignisse.mjs` | Ereignisräume mit echten Knöpfen |
+| `e2e/film.mjs` | `--dicht`, `--einzeln` |
+| `tests/klassen.messung.ts` | Messreihe der Klassen mit gleichen Karten und Startwerten |
