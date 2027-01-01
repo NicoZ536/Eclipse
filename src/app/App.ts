@@ -77,7 +77,7 @@ export class App implements AppApi {
     this.line = new Line({
       build: pageBuild(), setup: () => buildSetup(this.profile, this.character!), account: () => this.account.id ?? null,
       check: () => this.account.check(), changed: () => this.lineChanged(), up: (now) => this.lineUp(now), heard: (m) => this.heard(m), toast: (text, tone) => this.emit('toast', { text, tone }),
-      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), stay: () => { if (this.beyond) this.turnBack(); else this.noWay = true; }, wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.head(m.region), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = this.knownHero = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
+      world: (s) => this.roomWorld(s), gone: (why, text, run) => this.roomGone(why, text, run), booked: (r, here) => void this.booked(r, here), stay: () => { if (this.beyond) this.turnBack(); else this.noWay = true; }, wornLate: (uid, rev) => this.wornLate(uid, rev), aimed: (m) => this.aimed(m.region, m.spec), refused: (code, text) => { if (code === 'no_save' || code === 'no_character') { this.missed = this.told; this.told = this.knownHero = ''; this.tellIn = 30; } /* der Stand ist noch nicht oben: später noch einmal, ohne den Spieler damit zu behelligen */ else this.emit('toast', { text, tone: 'bad' }); }, outdated: () => this.inMenu && reloadOnce(() => this.flush()),
       soon: (spec) => this.roomSoon(spec), lapsed: () => this.unload(), map: (spec) => { if (this.continues(spec)) return this.session!.map; const c = charts.take(spec); return c ? settleChart(c) : undefined; }, // eine übergebene Mission behält ihre Karte, damit nichts neu gebaut wird
     }, env);
     this.social = new Social({ send: (m) => this.line.send(m), status: () => this.lineStatus, stale: () => this.line.stale, ping: () => this.line.ping, name: () => this.account.state.name ?? '', follow: (into, then, failed) => this.follow(into, then, failed), quit: () => { if (this.line.seated) this.abandonRun(); }, shows: () => this.settings.showOthers !== false, store: env.store });
@@ -157,8 +157,8 @@ export class App implements AppApi {
   private scout() {
     if (this.screen === 'film' && this.prolog?.going) return; /* Hinter dem Film entsteht die nächste Welt schon und bestellt selbst (`furnished`). Was sie übernommen hat, baute der Helfer hier sonst ein zweites Mal, mitten im Film. */
     outlines.fetch(); folk.fetch(); const s = this.session, hub = this.specOf('hub', 'wanderer', HUB_SEED); if (this.screen !== 'game' || !s) { const first = this.prolog?.first; charts.plan(first ? [first, hub] : [hub], this.character && !this.loader.busy /* dann gehört die Leitung dem Ort, der gerade entsteht; am Feuer kommen sie sofort nach */ ? this.open.map((r) => this.nextOf(r)) : [] /* Am Feuer entstehen ihre Karten ohnehin alle; so liegen die Teile des Kartenbaus auch bei schnellem Aufbruch schon bereit */); if (this.loader.busy && !first) return; /* Die Zuflucht entsteht schon: Fertiges bleibt für sie liegen, neu begonnen würde es nur abgebrochen */ return this.furnish(first ? ['woods'] : this.hubSeen ? [] : ['hub'], first); }
-    const on = s.state.run.phase === 'victory' && s instanceof LocalSession && s.state.run.onward; if (on) { const spec = this.onwardSpec(s, on); charts.plan([spec]); return this.furnish([on], spec, true); } // noch steht „Sieg“ im Bild
-    if (s.state.run.phase !== 'hub') return; const goals = [this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
+    const on = s.state.run.phase === 'victory' && s.state.run.onward; if (on) { const spec = s instanceof LocalSession ? this.onwardSpec(s, on) : this.way?.regionId === on ? this.way : null; if (!spec) return; charts.plan([spec]); return this.furnish([on], spec, true); } // noch steht „Sieg“ im Bild
+    if (s.state.run.phase !== 'hub') return; const goals = [this.way?.regionId, this.goal, this.open[0], this.lastRegion && this.open.includes(this.lastRegion) ? this.lastRegion : null].filter((r, i, l): r is RegionId => !!r && l.indexOf(r) === i).slice(0, 2);
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
   /** Wer vom Titel sofort ans Feuer eilt, lässt dem Helfer keine Zeit, ihre Requisiten in den Vorrat zu legen, und zwar bei jedem Besuch. Ist hier alles andere getan, holt er es einmal nach, aber nicht in den ersten Sekunden: Da baut die Seite selbst noch Figuren, und jeder Helfer kostet Bilder. */
@@ -166,10 +166,15 @@ export class App implements AppApi {
     const early = STOCK_AFTER - (performance.now() - this.since) / 1000; if (early > 0) { this.scoutIn ||= early; return; } this.stocked = true; this.props.build({ spec, map, q: this.finish, files: true, keep: true }, () => this.props.drop('hub'));
   }
   /** Seit wann (ms) dieser Bildschirm steht */ private since = 0; private stocked = false; /** Gelten die Modelldateien des Spiels? */ private get untouched() { return !swaps.size && !lending(); }
-  /** Karte, mit der es dorthin ginge */ private nextOf(r: RegionId): MapSpec { return r === 'hub' ? this.specOf(r, 'wanderer', HUB_SEED) : this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')); }
+  /** Karte, mit der es dorthin ginge */ private nextOf(r: RegionId): MapSpec { if (this.way?.regionId === r) return this.way; return r === 'hub' ? this.specOf(r, 'wanderer', HUB_SEED) : this.specOf(r, 'wanderer', charts.seed(r), this.questOf(r, 'wanderer')); }
+  /** Karte, die der Server schon genannt hat: Gang, Dazukommen. Sie gilt bis zur nächsten Welt oder Wahl. */ private way: MapSpec | null = null;
   /** am Portal gewähltes Gebiet */ private goal: RegionId | null = null;
   /** Ziel steht fest: Dieses Gebiet kommt bei Karte, Requisiten und Figuren zuerst. Kurz gewartet wird, falls jemand die Karte durchblättert. */
   private head(region: RegionId) { this.audio.prepare?.(region); const s = this.session; if (region === 'hub' || s?.state.run.phase !== 'hub') return; this.goal = region; s.reach = [...new Set([region, ...(s.reach ?? [])])]; this.scoutIn = 0.3; }
+  /** Der Server nennt ein Ziel, mit `spec` die genaue Karte: durch den Gang oder in eine laufende Mission */
+  private aimed(region: RegionId, spec?: MapSpec) {
+    if (spec) { this.way = spec; this.render.expect?.(region); } this.head(region); if (spec) this.scoutIn = 0.02;
+  }
   /** Danach die Requisiten: höchstens zwei Gebiete (das gewählte, das neueste, das zuletzt besuchte), sie belegen je rund 30 MB */
   private props = new PropsAhead(); private hubSeen = false; private lastRegion: RegionId | null = null;
   /** Den Requisiten fehlt noch ihre Karte */ private lacking = false;
@@ -180,7 +185,7 @@ export class App implements AppApi {
     const plain = this.untouched; this.props.build({ spec, map, q: this.finish, files: plain, keep: plain && (!light || this.props.knows(areaOf(spec, this.finish))) }, () => { this.scoutIn ||= 0.1; });
   }
   // ---- Sitzungen
-  private setSession(s: null) { this.bound = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
+  private setSession(s: null) { this.bound = this.way = null; this.closing = this.tale = null; this.talking = false; if (this.prolog?.filming) this.prolog.stop(); this.unload(); this.session?.dispose(); this.session = s; this.render.setLevel(s); this.emit('session', s); }
   /** Baut die Welt auf und wechselt erst dann hinein: Bis dahin gilt für alle anderen Teile die bisherige. */
   private *build(make: () => GameSession, spec?: MapSpec): LoadSteps { if (spec) yield* meanwhile(this.equipped(spec), this.expecting(spec.regionId)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.enter(s, sent); }
   /** Karte holen. Kennt der Vorrat des Requisitenhelfers das Gebiet, liefert er es gleich dazu; sonst baut die Umgebung selbst, was noch fehlt. */
@@ -209,7 +214,7 @@ export class App implements AppApi {
   }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
-    const r = s.map.regionId; this.session?.dispose(); this.session = s; this.bound = null; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
+    const r = s.map.regionId; this.session?.dispose(); this.session = s; this.bound = this.way = null; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
     if (sent !== this.sentSetup) { this.sentSetup = ''; this.syncSetup(); } // der Wanderer änderte sich während des Aufbaus
     this.setPaused(false); this.arriving = s instanceof LocalSession && r !== 'hub' && !ready ? performance.now() + ARRIVE_MS : 0; this.turn('game');
     if (this.loader.curtain && s instanceof ClientSession && this.line.world !== s && !this.isSettled(s) && !this.awaiting) { this.setSession(null); this.go('title'); } // die Mission endete währenddessen
@@ -236,7 +241,7 @@ export class App implements AppApi {
   /** In die eigene Zuflucht. Aus einer gemeinsamen Mission heraus ist das ein Abschied von ihr. */
   enterHub() { if (this.loader.busy) return; if (this.line.seated && this.session instanceof ClientSession) return this.abandonRun(); this.prolog?.passed(); this.begin('hub', 'wanderer'); }
   /** Am Portal gewählt, noch nicht aufgebrochen: Der erste Kampf dieses Gebiets lädt schon. */
-  aim(region: RegionId, quest?: string) { this.wanted[region] = quest; this.head(region); if (region !== 'hub' && this.session?.state.run.phase === 'hub') { const f = this.departDue(this.nextOf(region), null); if (f && !this.prolog!.filming) this.prolog!.ahead(f.id, f.cast); } }
+  aim(region: RegionId, quest?: string) { this.way = null; this.wanted[region] = quest; this.head(region); if (region !== 'hub' && this.session?.state.run.phase === 'hub') { const f = this.departDue(this.nextOf(region), null); if (f && !this.prolog!.filming) this.prolog!.ahead(f.id, f.cast); } }
   startExpedition(region: RegionId, difficulty: DifficultyId, quest?: string) {
     this.wanted[region] = quest; const r = this.depart(region, difficulty); if (r.ok) this.audio.prepare?.(region); return r;
   }
