@@ -27,11 +27,14 @@ bool printedFloor(vec2 P,out Floor F){ vec2 g=vec2(P.x-P.y,-P.x-P.y)*.70710678; 
  F.col=a.rgb*a.rgb*${LIGHTEST.toFixed(1)}; F.tone=a.a*${TONE.toFixed(1)}; F.nd=b.xy*${(BUMP * 2).toFixed(1)}-${BUMP.toFixed(1)}; F.ink=b.z; inkDots=1.; float last=max(b.a*1.3333333-.3333333,0.); if(uFogP.w>0.) F.gloss=last; else sickle=last;
  F.S.g=vec3(0.); F.S.t=0.; F.nA=F.nB=F.nC=vec4(.5); F.edge=-9.; F.wd=-9.; F.crisp=0.; return true; }
 `;
+/** Das Lesen aus dem Druck filtert ein zweites Mal und nähme dünnen Fugen und Strichen etwas Kraft. Darum schärft der Druck die Bodentextur vorher: Im Mittel dämpft das Filtern eine Schwingung f um π²f²/3, eine Schärfung k hebt sie um 4π²kf², das wäre k = 1/12. Farben und Töne dahinter werden noch einmal gefiltert, mit 1/8 stimmt die Feinzeichnung im Bild. */
+const CRISP = 1 / 8, READ = 'vec4 t=textureGrad(uGround,vec3(r*p,float(k)),r*dx,r*dy);';
+const crisper = (head: string) => { if (!head.includes(READ)) throw new Error('Der Zugriff auf die Bodentextur hat sich geändert'); return head.replace(READ, `vec4 t=textureGrad(uGround,vec3(r*p,float(k)),r*dx,r*dy); { vec3 u=vec3(r*p,float(k)); vec2 a=r*dx,b=r*dy; t+=${CRISP.toFixed(4)}*(4.*t-textureGrad(uGround,u+vec3(a,0.),a,b)-textureGrad(uGround,u-vec3(a,0.),a,b)-textureGrad(uGround,u+vec3(b,0.),a,b)-textureGrad(uGround,u-vec3(b,0.),a,b)); t=clamp(t,0.,1.); }`); };
 const own = (head: string, paint: string) => /* glsl */`precision highp float; precision highp int; precision highp sampler2DArray;
 #define texture2D texture
 uniform sampler2D uDetail; uniform vec2 uMapInv; uniform vec4 uDusk,uArena,uFogP; uniform vec2 uAt,uSize,uFine; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 float toneK=1.,inkK=0.,inkDots=0.,hatchK=0.,rimR=-1.;
-${head}
+${crisper(head)}
 void main(){ vec2 g=(uAt+mod(floor(gl_FragCoord.xy)-uAt,uSize)+.5)/uFine*.70710678,P=vec2(g.x-g.y,-g.x-g.y),dx=vec2(.70710678,-.70710678)/uFine.x,dy=vec2(-.70710678)/uFine.y; vec3 wNor=vec3(0.,1.,0.),vWPos=vec3(P.x,0.,P.y); Floor F; F.gloss=0.; { ${paint} }
  /* ungültig, wo etwas Bewegliches oder am Bildpunkt Geglättetes dazukommt */ bool ok=F.wd<-1.5&&F.S.g.r+F.S.g.g+F.S.g.b<=0.&&distance(P,uArena.xy)>uArena.z*.69+.9;
  o0=vec4(sqrt(F.col/${LIGHTEST.toFixed(1)}),toneK/${TONE.toFixed(1)}); o1=vec4(F.nd/${(BUMP * 2).toFixed(1)}+.5,inkK,!ok?0.:.25+.75*(uFogP.w>0.?F.gloss:sickle)); }`;
