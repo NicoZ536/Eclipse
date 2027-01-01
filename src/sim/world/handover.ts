@@ -48,8 +48,8 @@ export function giveHandover(w: World, playerId: number): HandoverWorld {
   const s = w.state, a = w.actor(playerId)!, run = s.run, from = w.map.interactables, things: (Thing | Chest)[] = [], events: Record<number, { all?: object; own?: object }> = {}, runes: Record<string, object> = {}, lore: number[] = [];
   // Ein Kampf, von dem nur noch Verirrte übrig sind, gilt als gewonnen: Seine Wellen sollen nicht über den Neuen herfallen.
   const spent = fightsOf(w).filter((f) => !f.done && !f.lock && !f.waiting.length && f.wave >= f.waves.length && f.ids.filter((id) => w.isAlive(w.actor(id))).length <= 3).map((f) => f.roomId);
-  s.interactables.forEach((i, n) => {
-    const was = from[n]; if (!was) { if (i.kind === 'chest') things.push({ chest: i.data.tier ?? 1, s: i.state, x: round(i.x), z: round(i.z), room: i.roomId }); return; }
+  s.interactables.forEach((i) => {
+    const n = i.id - 1 /* die Welt zählt ihre Dinge zuerst; fehlt eines, stimmt der Platz in der Liste nicht mehr */, was = from[n]; if (!was) { if (i.kind === 'chest') things.push({ chest: i.data.tier ?? 1, s: i.state, x: round(i.x), z: round(i.z), room: i.roomId }); return; }
     const k = eventDef(i.data.event)?.keep, all = sift(eventsOf(w)[`${i.id}:0`], k?.all), own = sift(eventsOf(w)[`${i.id}:${a.id}`], k?.own), d = sift(i.data, k?.data), more = moreOf(i, was), moved = dist(i.x, i.z, was.x, was.z) > 0.05;
     if (all || own) events[n] = { all, own }; if (w.mem.loreRead?.[i.id]?.includes(a.id)) lore.push(n);
     if (i.kind === 'lever' && !i.data.event) { const r = w.mem.runes?.[i.data.group]; if (r) runes[i.data.group] = { order: r.order, fails: r.fails }; }

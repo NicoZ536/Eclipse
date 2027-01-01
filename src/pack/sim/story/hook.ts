@@ -3,6 +3,7 @@ import { LANDS } from '../../../data/lands';
 import { story, storyOf } from '../../../sim/world/api';
 import { resting } from '../../scripting/rest';
 import { live as scripts, stateOf } from '../../scripting/state';
+import { adoptFights } from '../folk';
 import { playFilm } from './act';
 import { hasCues, stepCues, watchFilm } from './cues';
 import { liveLand, openLand } from './lands';
@@ -16,7 +17,7 @@ const chapterOf = (w: World): string => w.state.spec.quest?.chapter ?? w.state.s
 export function hook(w: World): void {
   if (w.map.scene) return; openLand(w); const { xp } = stock.campaign.pace; if (xp && !w.mem.packPace) { w.mem.packPace = xp; w.mem.xpRate = ((w.mem.xpRate as number | undefined) ?? 1) * xp; }
   if (hooked.has(w) || !busy(w)) return; hooked.add(w); const step = w.step.bind(w), catchUp = w.catchUp.bind(w);
-  w.step = (dt = 1 / 60) => { watchFilm(w); /* Während eines gemeinsamen Films ruht die Welt; hat ein Skript ihn gestartet, wacht dessen eigener Haken darüber */ if (w.mem.skripte && resting(w, stateOf(w), dt)) return; step(dt); live(w, dt); liveLand(w, dt); films(w, dt); stepCues(w, dt); /* Ohne Blaupausen holt niemand die Ereignisse ab */ if (!scripts.scripts.length && w.mem.skripte?.raised.length) w.mem.skripte.raised = []; };
+  w.step = (dt = 1 / 60) => { watchFilm(w); /* Während eines gemeinsamen Films ruht die Welt; hat ein Skript ihn gestartet, wacht dessen eigener Haken darüber */ if (w.mem.skripte && resting(w, stateOf(w), dt)) return; step(dt); adoptFights(w); live(w, dt); liveLand(w, dt); films(w, dt); stepCues(w, dt); /* Ohne Blaupausen holt niemand die Ereignisse ab */ if (!scripts.scripts.length && w.mem.skripte?.raised.length) w.mem.skripte.raised = []; };
   w.catchUp = (a, dt) => { if (!w.mem.skripte?.rest) catchUp(a, dt); };
 }
 /** Filme zwischen den Kapiteln: jeder einmal je Spielstand */

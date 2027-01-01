@@ -32,7 +32,7 @@ Rund 260 Bausteinarten in zehn Gruppen: Ereignisse, Ablauf (Verzweigung, Auswahl
 - Je Schritt höchstens 3000 Bausteine je Exemplar, 30 000 insgesamt; je Exemplar 500 wartende Abläufe, 200 laufende Vorgänge; 400 Exemplare, 60 erzeugte Figuren, 200 bleibende Lichter und Anzeigen. Wird eine Grenze erreicht, hält nur diese Blaupause an und sagt, warum.
 - Dauerhafte Werte: 200 je Spieler, Name bis 40, Text bis 200 Zeichen.
 - **Lage sichern:** Variablen, Wartezeiten, Zustände, Exemplare und Anzeigen kommen vollständig zurück.
-- **Umzug auf den Spielserver:** ebenso, mit zwei Ausnahmen: Verweise auf Gegner gehen verloren, und Exemplare, die an einem Gegner hängen, beginnen neu, weil der Server die Gegner selbst neu stellt.
+- **Umzug auf den Spielserver:** ebenso, samt Gegnern, von denen eine Blaupause weiß, gerufenen Begleitern, hingestellten Dingen und Toren, Torzuständen, dem Gedächtnis der Bausteine und wartenden Ereignissen. Steht so ein Gegner in einem Raumkampf, kommt der ganze Trupp mit. Höchstens 60 Figuren. Nicht mit kommen: der eigene Begleiter des Alleinlaufs (in der Gruppe gibt es keinen) und Zustände wie Brennen auf Gegnern.
 - Feste Stellen einer gewürfelten Karte gelten nur dort; nahe am Startplatz oder an der Bossarena passt die Blaupause auf jede Karte. Die Prüfung sagt es.
 - Bei 1180 × 640 bleibt neben dem Spielbild wenig Fläche. F11 stellt das Fenster groß.
 
