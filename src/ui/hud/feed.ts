@@ -9,16 +9,16 @@ import { findStanding, gearKey, runFinds } from '../core/finds';
 import { itemIcon, num } from '../core/format';
 import { ELEMENT_COLOR, icon } from '../icons/icon';
 import type { HudFrame, HudPart } from './frame';
-import { BAG_LIMIT, traitLines } from '../../meta/actions';
+import { traitLines } from '../../meta/actions';
 import type { Verdict } from '../panels/hero/better';
-import { feedDrop, feedMerges, type FeedEntry } from './logic';
+import { BagWatch, feedDrop, feedMerges, type FeedEntry } from './logic';
 import { aside, pastKey, under, type Space } from './space';
 
 /** So lange nach dem Erscheinen zählt ein Tipp noch nicht: Der Daumen war dann schon unterwegs. */
 const TAP_REST = 350;
 interface Row extends FeedEntry { el: HTMLElement; count: HTMLElement; until: number; label(n: number): string; /** Rang beim Verdrängen: 0 Vorräte, 1 Funde und Segen, 2 Funde, die stärker machen */ rank: 0 | 1 | 2; /** Fund dieser Zeile und das Urteil, das sie zeigt */ find?: { item: ItemInstance; v: Verdict } }
 export class Feed implements HudPart {
-  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private dx = 0; private dy = 0; private gear = '';
+  readonly el = h('div.feed', { role: 'log' }); private rows: Row[] = []; private dx = 0; private dy = 0; private gear = ''; private bag = new BagWatch();
   constructor(private ui: Ui, private max: number) {}
   /** Zeile bauen; `open` macht sie zum Knopf. */
   private face(glyph: string, count: HTMLElement, text: string, cls: string, color: string, open?: () => void, marks = ''): HTMLElement {
@@ -57,7 +57,7 @@ export class Feed implements HudPart {
   private find(it: ItemInstance, f: HudFrame) {
     const { app } = this.ui, c = app.character, s = findStanding(app, it), v = s === 'own' ? null : s, n = this.rows.length, last = this.rows[n - 1];
     this.push(f.space, '', 1, f.now, itemIcon(it), RARITY_COLOR[it.rarity], this.word(v), () => it.name, v ? 11 : it.rarity === 'common' || it.rarity === 'uncommon' ? 3.5 : 6, this.look(it, v), v ? 2 : 1, this.way(it, v), this.marks(it)); const row = this.rows.at(-1); if (row && row !== last) row.find = { item: it, v };
-    if (c && c.inventory.length + runFinds(app).length === BAG_LIMIT + 1) this.ui.toast('Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Expedition zerlegt.', 'bad');
+    if (c && this.bag.due(`${f.s.state.spec.seed}`, c.inventory.length + runFinds(app).length)) this.ui.toast('Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Expedition zerlegt.', 'bad');
   }
   /** Prägungen in der Fundmeldung, ab Selten: „III: Großwild, Bresche“ */
   private marks(it: ItemInstance) { return it.rarity === 'common' || it.rarity === 'uncommon' ? '' : `${traitLines(it)[0]?.tier}: ${traitLines(it).map((t) => t.name.replaceAll(' ', '\u00a0')).join(', ')}`; }

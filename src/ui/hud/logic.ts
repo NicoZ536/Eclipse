@@ -5,6 +5,7 @@ import type { SocialStatus } from '../../contracts/social';
 import type { ActionId, CharacterSave } from '../../contracts/meta';
 import type { Actor, Interactable, LevelMap, MapRoom, RunState, Shape, SimEvent, Zone } from '../../contracts/sim';
 import { clamp, clamp01 } from '../../core/math';
+import { BAG_LIMIT } from '../../meta/inventory';
 import { REVIVE_RANGE } from '../../sim/combat/downed';
 import { names, roughly, type Member } from '../core/party';
 
@@ -127,6 +128,8 @@ export interface FeedEntry { key: string; amount: number; t: number }
 /** Gleiche Funde kurz hintereinander zählen auf einer Zeile weiter. */
 /** Welche Zeile weicht, wenn der Platz ausgeht: Vorräte vor Funden, Funde vor besseren Funden, je Rang die älteste. Die neueste bleibt. */
 export const feedDrop = (rows: readonly { rank: number }[]): number => { let at = 0; for (let i = 1; i < rows.length - 1; i++) if (rows[i]!.rank < rows[at]!.rank) at = i; return at; };
+/** Übervolles Gepäck: einmal je Lauf sagen, sobald etwas zerlegt würde. Auch wenn mehrere Funde auf einmal über die Grenze führen. */
+export class BagWatch { private told = ''; due(run: string, items: number) { if (items <= BAG_LIMIT || this.told === run) return false; this.told = run; return true; } }
 export const feedMerges = (last: FeedEntry | undefined, key: string, now: number, window = 2.5) => !!last && !!key && last.key === key && now - last.t < window;
 
 // ---------------------------------------------------------------- Verbindung
