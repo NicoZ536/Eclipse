@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 95, date: '2027-01-01', lines: [
+    'Durch den Gang hinter einem Boss seid ihr schneller im nächsten Gebiet.',
+    'Der Anfangsfilm läuft flüssiger.',
+    'Besuchte Gebiete laden künftig auch nach einem Update meist so schnell wie vorher.',
+    'Lange Namen brechen in allen Menüs an der richtigen Stelle um.',
+  ] },
   { nr: 94, date: '2027-01-01', lines: [
     'Nach dem Laden und beim Laufen durch dichten Wald ruckelt es seltener.',
     'Auf flachen Handybildschirmen zeigen Tasche, Händler und Schmiede mehr auf einmal.',
@@ -51,12 +57,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Safari: Beim Rollen in Menüs schauen keine Zeilenreste mehr über den Rand.',
     'Der Einladungslink lässt sich auch in Safari am Mac kopieren.',
     'Der Hohle Hirsch hat keine schwarzen Flecken mehr auf den Schultern.',
-  ] },
-  { nr: 87, date: '2026-12-31', lines: [
-    'Langes Spielen: Das Spiel braucht deutlich weniger Speicher, auch nach vielen Gebietswechseln.',
-    'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
-    'Zwischengegner aus Aufträgen treten ohne Ruckler auf.',
-    'Wer kurz auf dem Titelbild bleibt, ist danach schneller in der Zuflucht.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

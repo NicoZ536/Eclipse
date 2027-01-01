@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 87, date: '2026-12-31', lines: [
+    'Langes Spielen: Das Spiel braucht deutlich weniger Speicher, auch nach vielen Gebietswechseln.',
+    'In den meisten Gebieten steht das Bild beim Betreten kürzer still oder gar nicht mehr.',
+    'Zwischengegner aus Aufträgen treten ohne Ruckler auf.',
+    'Wer kurz auf dem Titelbild bleibt, ist danach schneller in der Zuflucht.',
+  ] },
   { nr: 86, date: '2026-12-30', lines: [
     'Flüssiger im Kampf: Wenn Gegner, Bosse und Angriffe zum ersten Mal auftauchen, stockt es nicht.',
     'Schwere Kämpfe laufen gleichmäßiger, auch wenn das Handy nach einer Weile warm ist.',

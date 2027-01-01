@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 94.
+Status: ☐ offen · ◐ in Arbeit · ☑ fertig und geprüft. Stand: Fassung 95.
 
 ## Fertig
 | Bereich | Stand |
