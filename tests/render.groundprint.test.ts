@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HEAD, PAINT } from '../src/render/environment/ground';
-import { GroundPrint } from '../src/render/environment/groundPrint';
+import { densityFor, GroundPrint } from '../src/render/environment/groundPrint';
 
 interface Pass { rt: THREE.WebGLRenderTarget; box: [number, number, number, number] | null; at: [number, number] }
 /** Grafikkarte, die nur mitschreibt, welcher Ausschnitt gedruckt wird */
@@ -33,6 +33,10 @@ describe('Vorabdruck des Bodens', () => {
   it('druckt nur, wenn der Blickpunkt weit genug gewandert ist, und nie beide Lagen in einem Bild', () => {
     const g = new GroundPrint(), { gl, passes } = desk(); lay(g); g.aim(50, 50); g.print(gl); passes.length = 0; for (let i = 0; i < 10; i++) { g.aim(50 + i * 0.05, 50); g.print(gl); } expect(passes).toHaveLength(0);
     for (let i = 0; i < 60; i++) { passes.length = 0; g.aim(51 + i * 0.1, 50 + i * 0.1); g.print(gl); expect(new Set(passes.map((p) => p.rt)).size).toBeLessThanOrEqual(1); }
+  });
+  it('druckt nie feiner als das Anderthalbfache des Bildes und höchstens in voller Dichte', () => {
+    // kurze Bildseite: iPhone voll, mit gesenkter Schärfe, kleine Fenster, großer Bildschirm
+    expect([884, 813, 663, 600, 393, 200].map(densityFor)).toEqual([1, 1, 0.75, 0.75, 0.5, 0.375]); expect(densityFor(2160)).toBe(1); for (let h = 330; h < 3000; h += 7) { const fine = (densityFor(h) * 85) / (h / 13.24); expect(fine).toBeLessThan(1.27 * 1.52); if (h < 884) expect(fine).toBeGreaterThan(1.2); }
   });
   it('ohne gültigen Druck hat kein Fenster eine Breite: Dann malt jeder Bildpunkt selbst', () => {
     const g = new GroundPrint(), { gl } = desk(), wide = () => [g.uniforms.uNear!, g.uniforms.uFar!].map((u) => (u.value as THREE.Vector4).z > 0); expect(wide()).toEqual([false, false]); lay(g); g.aim(50, 50); g.print(gl); expect(wide()).toEqual([true, true]);

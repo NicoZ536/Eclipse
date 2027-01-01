@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { linked } from '../core/warm';
+import { engraveUniforms } from '../style/engraving';
 import type { Steps } from '../figures/core/tables';
 
 /**
@@ -8,12 +9,15 @@ import type { Steps } from '../figures/core/tables';
  *
  * Gedruckt wird ein Fenster um den Blickpunkt. Die Kamera dreht sich nie, darum liegen seine Achsen an denen des Bildes: u nach rechts, v nach oben. Nach oben wird der Boden schräger und ferner, dort genügt
  * eine gröbere Lage. Beide Lagen sind im Bild überall feiner als die Bildpunkte und nie feiner als die Bodentexturen selbst (85 Texel je Meter). Sie laufen rundum (Ort modulo Breite): Beim Gehen entstehen nur
- * die neuen Streifen. Der Speicher ist fest, rund 26 MB.
+ * die neuen Streifen. Der Speicher ist fest, höchstens 26 MB. Zeichnet das Gerät gröber (kleiner Bildschirm, gesenkte Schärfe), wird auch gröber gedruckt (`STEPS`): Der Druck hat keine Verkleinerungsstufen und
+ * flimmerte sonst.
  *
  * Wo der Druck nicht reicht (weiter Zoom, Filme, Hänge, Wasser, glühende Böden, Siegel der Arena), malt der Bildpunkt wie zuvor.
  */
 interface Level { /** Texel quer und längs */ nu: number; nv: number; /** Texel je Meter */ du: number; dv: number; /** Mitte über dem Blickpunkt, m */ up: number }
 const NEAR: Level = { nu: 2688, nv: 768, du: 85, dv: 72, up: -2.4 }, FAR: Level = { nu: 2496, nv: 480, du: 64, dv: 44, up: 7.05 };
+/** Druckdichten im Verhältnis zur vollen. Voll gehört zu 884 Bildpunkten auf der kurzen Seite (67 je Meter am Helden); genommen wird die gröbste, die noch etwas feiner ist als das Bild */ const STEPS = [0.375, 0.5, 0.75, 1], FULL = 884;
+export const densityFor = (shortSide: number) => STEPS.find((k) => k >= (shortSide / FULL) * 0.97) ?? 1;
 /** So weit darf der Blickpunkt wandern, bevor nachgedruckt wird (m): seltener, dafür breitere Streifen, denn jeder Durchgang lädt und speichert die ganze Lage */ const DRIFT = 0.9;
 /** Größtwerte der gespeicherten Kanäle */ const LIGHTEST = 1.3, TONE = 1.8, BUMP = 3;
 
@@ -44,8 +48,11 @@ type Values = Record<string, THREE.IUniform>;
 /** Eine Lage; die Ecke zählt in Texeln, null = leer */
 class Sheet {
   readonly rt: THREE.WebGLRenderTarget; private at: [number, number] | null = null; private want: [number, number] = [0, 0]; readonly area = { value: new THREE.Vector4(0, 0, -1, -1) };
-  constructor(private readonly l: Level) { this.rt = new THREE.WebGLRenderTarget(l.nu, l.nv, { count: 2, depthBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
-  get full() { return !!this.at; }
+  private readonly l: Level;
+  constructor(private readonly full: Level) { const l = (this.l = { ...full }); this.rt = new THREE.WebGLRenderTarget(l.nu, l.nv, { count: 2, depthBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
+  get whole() { return !!this.at; }
+  /** andere Dichte: dieselben Meter, andere Texel */
+  grain(k: number) { const { l, full, rt } = this; Object.assign(l, { nu: full.nu * k, nv: full.nv * k, du: full.du * k, dv: full.dv * k }); rt.setSize(l.nu, l.nv); this.forget(); }
   forget() { this.at = null; this.area.value.z = -1; }
   aim(u: number, v: number) { const { l } = this; const x = Math.round(u * l.du - l.nu / 2), y = Math.round((v + l.up) * l.dv - l.nv / 2), { at } = this; if (at && Math.abs(x - at[0]) < DRIFT * l.du && Math.abs(y - at[1]) < DRIFT * l.dv) return; this.want[0] = x; this.want[1] = y; }
   /** Druckt, was seit dem letzten Mal neu ins Fenster kam; wahr, wenn etwas zu tun war */
@@ -61,6 +68,7 @@ class Sheet {
 }
 export class GroundPrint {
   private near = new Sheet(NEAR); private far = new Sheet(FAR); private scene = new THREE.Scene(); private quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
+  private eye = new THREE.Vector2(); private dense = 1;
   private kind: THREE.Texture | null = null; private mat: THREE.RawShaderMaterial | null = null; private idle = false;
   /** Aus: Jeder Bildpunkt malt selbst. Zum Vergleichen, und solange ein Inhaltspaket oder der Editor an Stoffen dreht, denn davon weiß der Druck nichts */ get off() { return this.idle; } set off(v) { if (v !== this.idle) { this.idle = v; this.forget(); } }
  
@@ -73,12 +81,13 @@ export class GroundPrint {
   }
   /** Diese Karte geht */ drop(kind: THREE.Texture) { if (this.kind === kind) { this.kind = null; this.forget(); } }
   /** Inhalt verloren oder überholt */ forget() { this.near.forget(); this.far.forget(); }
-  /** Blickpunkt */ aim(x: number, z: number) { const u = (x - z) * H, v = -(x + z) * H; this.near.aim(u, v); this.far.aim(u, v); }
+  /** Blickpunkt */ aim(x: number, z: number) { this.eye.set(x, z); const u = (x - z) * H, v = -(x + z) * H; this.near.aim(u, v); this.far.aim(u, v); }
   /** Shader nebenher übersetzen und einmal ganz drucken, hinter dem Ladebild */
   *ready(gl: THREE.WebGLRenderer): Steps { if (!this.mat) return; const old = gl.getRenderTarget(); gl.setRenderTarget(this.near.rt); gl.compile(this.scene, CAM); gl.setRenderTarget(old); yield* linked(gl); this.print(gl); yield; }
   /** vor jedem Bild der Spielwelt */
   print(gl: THREE.WebGLRenderer) {
-    if (!this.kind || this.off) return; const old = gl.getRenderTarget(), was = gl.autoClear, draw = () => gl.render(this.scene, CAM); gl.autoClear = false; const { near, far } = this, all = !near.full || !far.full; if (near.print(gl, this.mat!.uniforms, draw) && !all) { /* die andere Lage ein Bild später, so verteilt es sich */ } else far.print(gl, this.mat!.uniforms, draw); gl.autoClear = was; if (gl.getRenderTarget() !== old) gl.setRenderTarget(old);
+    if (!this.kind || this.off) return; const { x, y } = engraveUniforms.uResolution.value, k = densityFor(Math.min(x, y)); if (k !== this.dense) { this.dense = k; for (const s of [this.near, this.far]) s.grain(k); this.aim(this.eye.x, this.eye.y); }
+    const old = gl.getRenderTarget(), was = gl.autoClear, draw = () => gl.render(this.scene, CAM); gl.autoClear = false; const { near, far } = this, all = !near.whole || !far.whole; if (near.print(gl, this.mat!.uniforms, draw) && !all) { /* die andere Lage ein Bild später, so verteilt es sich */ } else far.print(gl, this.mat!.uniforms, draw); gl.autoClear = was; if (gl.getRenderTarget() !== old) gl.setRenderTarget(old);
   }
 }
 /** Einer für alle Karten, er ist immer gleich groß */ export const groundPrint = new GroundPrint();
