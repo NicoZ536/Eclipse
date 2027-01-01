@@ -22,7 +22,7 @@ import { helpFor } from './help';
 import { OWNER, ownRows, typeSelect, valueField } from './own';
 import { ownBlocks } from './realm';
 import { lineView, machineView, type PageView, treeView } from './pages';
-import { satzView, sentence } from './satz';
+import { prefill, satzView, sentence } from './satz';
 import { at as anchored, KINDS, newId, onlyHere, originOf, TEMPLATES } from './templates';
 import { drawer } from './watch';
 
@@ -154,8 +154,8 @@ export default { id: 'scripting', title: 'Blaupausen', setup(ctx) {
       /* Eigene Funktionen stehen als fertige Bausteine da, ebenso eigene Bausteine zum Erzeugen */ for (const f of q.choices('functions', s, section.data) ?? []) { const m = { ...meta('call')!, ...(q.ports({ type: 'call', values: { fn: f.id } }, s, section.data) ?? {}) }; if (f.id !== inFn?.id && (!loose || fitsIn(m))) items.push({ value: `call:${f.id}`, label: f.name, group: 'Eigene Bausteine', color: GROUP.own, note: f.note, help: f.note ?? 'Eigene Funktion' }); }
       if (!loose || loose.side === 'in') items.push(...[...(inFn?.vars ?? []), ...s.vars].filter((v) => !loose || fits(v.type, loose.type)).map((v) => ({ value: `var:${v.name}`, label: v.name, group: 'Variablen', color: PORT[v.type] }))); if (!loose || (loose.side === 'out' && loose.type === 'flow')) items.push(...[...(inFn?.vars ?? []), ...s.vars].map((v) => ({ value: `set:${v.name}`, label: `${v.name} setzen`, group: 'Variablen', color: PORT[v.type] })));
       openPicker(client, items, (v) => {
-        const cut = v.indexOf(':'), kind = cut < 0 ? '' : v.slice(0, cut), name = v.slice(cut + 1), type = kind === 'var' ? 'getvar' : kind === 'set' ? 'setvar' : kind === 'call' ? 'call' : v, values: Record<string, ScriptValue> | undefined = kind === 'call' ? { fn: name } : kind ? { name } : undefined, m = { ...meta(type)!, ...(portsFor({ type, values }) ?? {}) }, id = newId('n'), p = fitsIn(m), y = loose?.side === 'out' || !loose ? at.y - 14 : at.y - 40;
-        work(`„${kind ? name : m.title}“ einfügen`, (d) => { d.nodes.push({ id, type, ...free({ x: loose?.side === 'in' ? at.x - 200 : at.x, y }), ...(values ? { values } : {}) }); if (loose && p) { const w = loose.side === 'out' ? { a: loose.node, ap: loose.port, b: id, bp: p.id } : { a: id, ap: p.id, b: loose.node, bp: loose.port }; const flow = p.type === 'flow'; d.wires = d.wires.filter((x) => flow || x.b !== w.b || x.bp !== w.bp); d.wires.push(w); } }); g.pick([id], 'need');
+        const cut = v.indexOf(':'), kind = cut < 0 ? '' : v.slice(0, cut), name = v.slice(cut + 1), type = kind === 'var' ? 'getvar' : kind === 'set' ? 'setvar' : kind === 'call' ? 'call' : v, values: Record<string, ScriptValue> | undefined = kind === 'call' ? { fn: name } : kind ? { name } : undefined, m = { ...meta(type)!, ...(portsFor({ type, values }) ?? {}) }, id = newId('n'), filled = prefill(m.in, values ?? {}, [...(inFn?.vars ?? []), ...s.vars]), p = fitsIn(m), y = loose?.side === 'out' || !loose ? at.y - 14 : at.y - 40;
+        work(`„${kind ? name : m.title}“ einfügen`, (d) => { d.nodes.push({ id, type, ...free({ x: loose?.side === 'in' ? at.x - 200 : at.x, y }), ...(Object.keys(filled).length ? { values: filled } : {}) }); if (loose && p) { const w = loose.side === 'out' ? { a: loose.node, ap: loose.port, b: id, bp: p.id } : { a: id, ap: p.id, b: loose.node, bp: loose.port }; const flow = p.type === 'flow'; d.wires = d.wires.filter((x) => flow || x.b !== w.b || x.bp !== w.bp); d.wires.push(w); } }); g.pick([id], 'need');
       }, { placeholder: loose ? 'Womit verbinden?' : 'Was soll geschehen? Baustein suchen …', empty: 'Dazu passt kein Baustein.' });
     }
     const entry = (m: NodeMeta): PickItem => ({ value: m.type, label: m.title, group: maybePart()?.groups[m.group] ?? m.group, note: m.hint, words: m.words, more: m.example, color: GROUP[m.group] ?? '#888', help: `${m.hint}${m.example ? `\nZum Beispiel: ${m.example}` : ''}` });

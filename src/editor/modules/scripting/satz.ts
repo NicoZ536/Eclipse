@@ -10,6 +10,8 @@ import { openMenu } from '../../ui/menu';
 import { type Desk, GROUP, ICONS, type Port } from './desk';
 import { newId } from './templates';
 
+/** Gibt es nur eine Variable, ist sie gemeint */
+export const prefill = (ports: readonly Port[], values: Record<string, ScriptValue>, vars: readonly { name: string }[] = []): Record<string, ScriptValue> => (vars.length === 1 ? { ...Object.fromEntries(ports.filter((p) => p.list === 'vars' && !p.value).map((p) => [p.id, vars[0]!.name])), ...values } : values);
 /** Der Baustein als Text, verbundene Werte ausgeschrieben */
 export function sentence(d: Desk, g: ScriptGraph, n: ScriptNode, depth = 0): string {
   const m = d.meta(n.type), ports = d.ports(n); if (!m || !ports) return 'Unbekannter Baustein'; const say = n.type === 'call' ? ports.title ?? m.title : m.say || m.title;
@@ -19,8 +21,8 @@ export function satzView(d: Desk): { el: HTMLElement; draw(): void; glow(node: s
   const el = h('div.sz', { tabindex: '0' }), rows = new Map<string, HTMLElement>(); const closed = new Set<string>();
   const at = (e: MouseEvent) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); return { x: r.left, y: r.bottom + 2 }; };
   /** Fügt einen Baustein hinter `from` ein; was danach kam, folgt nun auf ihn */
-  const insert = (e: MouseEvent, from: { id: string; port: string }) => d.ask(at(e), { only: (m) => !m.event && !m.pure && m.in.some((p) => p.type === 'flow'), placeholder: 'Was soll dann geschehen?' }, (m, values) => d.work(`„${m.title}“ einfügen`, (g) => {
-    const id = newId('n'), a = g.nodes.find((x) => x.id === from.id)!, port = d.ports({ type: m.type, values })?.out.find((p) => p.type === 'flow'), old = g.wires.filter((w) => w.a === from.id && w.ap === from.port); for (const n of g.nodes) if (n.x > a.x && old.length) n.x += 360;
+  const insert = (e: MouseEvent, from: { id: string; port: string }) => d.ask(at(e), { only: (m) => !m.event && !m.pure && m.in.some((p) => p.type === 'flow'), placeholder: 'Was soll dann geschehen?' }, (m, had) => d.work(`„${m.title}“ einfügen`, (g) => {
+    const values = prefill(m.in, had, d.script?.vars), id = newId('n'), a = g.nodes.find((x) => x.id === from.id)!, port = d.ports({ type: m.type, values })?.out.find((p) => p.type === 'flow'), old = g.wires.filter((w) => w.a === from.id && w.ap === from.port); for (const n of g.nodes) if (n.x > a.x && old.length) n.x += 360;
     g.nodes.push({ id, type: m.type, x: a.x + 360, y: a.y + (old.length ? 0 : Math.max(0, (d.ports(a)?.out.filter((p) => p.type === 'flow').findIndex((p) => p.id === from.port) ?? 0) * 180)), ...(Object.keys(values).length ? { values } : {}) }); g.wires = g.wires.filter((w) => !old.includes(w)); g.wires.push({ a: from.id, ap: from.port, b: id, bp: 'in' }); if (port) for (const w of old) g.wires.push({ ...w, a: id, ap: port.id });
   }));
   /** Nimmt eine Zeile heraus und schließt die Lücke */
