@@ -21,6 +21,9 @@ const tool = (home: string, ...a: string[]) => new Promise<{ code: number; out: 
 const url = () => `http://127.0.0.1:${port}/Eclipse/`;
 
 describe('Dienst als Prozess', () => {
+  it('lädt nur kleine Stücke aus reinem ASCII', () => { // sonst belegt der Quelltext in jedem Faden ein Mehrfaches: docs/befunde/server-s1.md
+    for (const f of readdirSync(dist)) { const b = readFileSync(join(dist, f)); expect(b.length, f).toBeLessThan(1_000_000); expect(b.every((x) => x < 128), f).toBe(true); }
+  });
   it('verliert bei SIGKILL mitten im Schreiben keinen bestätigten Stand', async () => {
     const home = join(top, 'a'); let known = 0, gold = 0; const b = browser(url());
     for (let round = 0; round < 4; round++) {
