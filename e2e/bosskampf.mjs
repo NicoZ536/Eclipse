@@ -5,7 +5,7 @@
  * „hinter Ladebild“: Bilder, die niemand sieht; sie zählen getrennt.
  */
 import { mkdirSync, readdirSync, renameSync } from 'node:fs'; import { join, resolve } from 'node:path';
-import { closeStage, openTitle } from './hauptfaden/buehne.mjs';
+import { closeStage, openTitle } from './hauptfaden/buehne.mjs'; import { showClock } from './hauptfaden/uhr.mjs';
 const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (k) => args.includes('--' + k) && !!args.splice(args.indexOf('--' + k), 1);
 const core = take('kern', 'webkit'), region = take('region', 'woods'), runs = +take('laeufe', 1), each = +take('einzeln', 4), profile = take('profil', ''), late = flag('spaet'), builds = args.map((p) => resolve(p));
 const f = (v, n = 1) => v.toFixed(n), q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
@@ -40,7 +40,7 @@ for (let run = 0; run < runs; run++) for (const k of run % 2 ? [...builds.keys()
     await b.until('window.__fertig', 'Ende des Laufs', 100).catch(async (e) => { const at = await b.run(`const s = __app.session, x = s?.state.run; return [__app.screen, x?.phase, x?.bossId, x?.objective, s?.state.time, __bilder.at(-1)?.sec, __bilder.length, document.querySelector('.dialog-veil')?.innerText.slice(0, 80)]`); throw new Error(`${e.message} ${JSON.stringify(at)}`); }); const r = await b.run('return { log: __bilder, notes: __notes, err: [...new Set(__err)] }'), groups = new Map(); for (const x of r.log) { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); }
     console.log(`\n== ${builds[k].split('/').pop()} ${region} ${core}, Lauf ${run + 1}${r.err.length ? ' FEHLER ' + r.err.join(' | ') : ''}`);
     for (const [sec, l] of groups) { const ms = l.map((x) => x.ms); (all[k][sec] ??= []).push({ mittel: ms.reduce((a, c) => a + c, 0) / ms.length, p99: q(ms, 0.99), max: q(ms, 1) }); console.log(`${sec.padEnd(16)} ${String(l.length).padStart(5)} Bilder  Mittel ${f(ms.reduce((a, c) => a + c, 0) / ms.length)}  p99 ${f(q(ms, 0.99))}  max ${f(q(ms, 1))}`); for (const x of [...l].sort((a, c) => c.ms - a.ms).slice(0, each)) if (x.ms > 8) console.log(`      ${f(x.ms)} ms  ${Object.entries(x).filter(([p, v]) => !/^(n|sec|ms|t)$/.test(p) && v > 1).sort((a, c) => c[1] - a[1]).map(([p, v]) => `${p} ${f(v)}`).join('  ')}  ${[...new Set(r.notes.filter((e) => Math.abs(e[0] - x.n) < 3).map((e) => e[1]))].join(', ')}`); }
-    const hasty = await b.run('return window.__eilig ?? []'); if (hasty.length) console.log(`Ruhende Netze, die auf der Stelle ausgepackt wurden: ${hasty.length}\n      ${[...new Set(hasty)].slice(0, 12).join('\n      ')}`);
+    await showClock(b, `${builds[k].split('/').pop()} boss`, { gaps: r.log.filter((x) => x.ms > 30).map((x) => [x.t, x.ms, x.sec]) }); const hasty = await b.run('return window.__eilig ?? []'); if (hasty.length) console.log(`Ruhende Netze, die auf der Stelle ausgepackt wurden: ${hasty.length}\n      ${[...new Set(hasty)].slice(0, 12).join('\n      ')}`);
     if (profile) { mkdirSync(profile, { recursive: true }); const old = new Set(readdirSync(profile)); await b.run('__dumpAndClearSamplingProfilerSamples()'); const x = readdirSync(profile).find((y) => !old.has(y)); if (x) renameSync(join(profile, x), join(profile, `boss-${region}-${k}.json`)); }
   } finally { await b.end(); b.server.close(); }
 }

@@ -8,6 +8,7 @@ import { FILM_PARTS } from '../src/film/late';
 import { releasedFilms } from '../src/film/live';
 import { makeDeck } from '../src/film/deck';
 import '../src/film/morning';
+import { SUN_AT, SUN_R } from '../src/film/shots';
 import { cutAt, SCRIPTS } from '../src/film/script';
 import { B } from '../src/render/figures/core/rig';
 import { FilmKeeper, FilmScene, filmSets } from '../src/render/film/film';
@@ -29,6 +30,11 @@ await Promise.all(releasedFilms().map((id) => FILM_PARTS[id].whole())); { const 
 describe('Schauplätze', () => {
   for (const id of Object.keys(SCRIPTS) as FilmId[]) it(`${id}: jede Haltung, jeder Stoff und die Kamera bleiben in jedem Bild gültig`, () => {
     let shown = 0; roll(id, 0, SCRIPTS[id].dur, (cast, t, s) => { for (const p of cast) { if (!p.root.visible) continue; shown++; const { S, model } = p.fig; for (let i = 0; i < S.n; i++) { const v = S.p[i]!; if (!(Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) < 12)) throw new Error(`${model.key} ${model.rig.names[i]} bei ${t.toFixed(2)}: ${v.toArray()}`); } } expect(s.camera.matrix.elements.every(Number.isFinite)).toBe(true); }); expect(shown).toBeGreaterThan(300);
+  });
+  it('kein Kopf der beiden Hüter steckt in der Sonne, solange die Kette sie einschnürt', () => {
+    const sun = new THREE.Vector3(...SUN_AT), at = new THREE.Vector3(); let seen = 0, least = Infinity, when = 0;
+    roll('kette', 28.5, 31.35, (cast, t, s) => { if (cutAt(SCRIPTS.kette, t).id !== '3c') return; s.scene.updateMatrixWorld(true); for (const p of cast) { if (!p.root.visible) continue; seen++; const d = p.root.localToWorld(at.copy(p.fig.S.p[B.head]!)).distanceTo(sun) - SUN_R; if (d < least) { least = d; when = t; } } });
+    expect(seen).toBeGreaterThan(100); expect(least, `bei ${when.toFixed(2)} s`).toBeGreaterThan(0.7);
   });
   it('wer geht, dessen stehender Fuß haftet am Boden', () => {
     // Der ruhigere Fuß jedes Bilds im Verhältnis zum Körper. Beim Rennen gibt es Flugphasen, darum zählt die Mitte aller Bilder; gemessen wird am Knöchel, der beim Abrollen etwas wandert.

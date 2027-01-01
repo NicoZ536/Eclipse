@@ -25,7 +25,7 @@ export class StatusRow {
     for (const s of list) {
       if (n >= this.o.max) break; const d = Statuses.find(s.id); if (!d) continue; const c = this.chip(n++); c.st = s;
       if (c.id !== s.id) { c.id = s.id; c.icon.innerHTML = iconSvg(d.icon, d.element); c.el.style.setProperty('--e', ELEMENT_COLOR[d.element]); c.el.className = `st ${d.good ? 'good' : 'bad'}`; }
-      setText(c.count, s.stacks > 1 ? String(s.stacks) : ''); if (c.time) setText(c.time, s.dur < 90 && s.t > 0 ? String(Math.ceil(s.t)) : ''); setScale(c.bar, s.dur > 0 ? s.t / s.dur : 1, 100); setStyle(c.el, 'display', '');
+      setText(c.count, s.stacks > 1 ? String(s.stacks) : ''); setClass(c.el, 'many', s.stacks > 1); if (c.time) setText(c.time, s.dur < 90 && s.t > 0 ? String(Math.ceil(s.t)) : ''); setScale(c.bar, s.dur > 0 ? s.t / s.dur : 1, 100); setStyle(c.el, 'display', '');
     }
     for (let i = n; i < this.chips.length; i++) setStyle(this.chips[i]!.el, 'display', 'none'); return n;
   }

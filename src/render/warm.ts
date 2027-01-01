@@ -15,12 +15,13 @@ import type { Actor } from '../contracts/sim';
 export class Warmup {
   private keep: RiggedFigure[] = []; private q: QualitySettings | null = null;
   get roots(): THREE.Object3D[] { return this.keep.map((f) => f.root); }
+  /** Körper der Probefigur, sobald sie einmal stand */ get model() { return this.keep[0]?.model ?? null; }
   /** Stellt sie in die Szene; das Ergebnis nimmt sie wieder heraus. Ihr Körper stammt von der ersten Figur aus `figs`. */
   stand(scene: THREE.Scene, figs: Iterable<Figure>, q: QualitySettings): () => void {
     let hero: RiggedFigure | null = null; for (const f of figs) if (f instanceof RiggedFigure && !f.model.ghost) { hero = f; break; } if (!hero) return () => {};
     if (this.q !== q) { const old = this.keep; this.keep = [false, true].map((ghost) => new RiggedFigure({ ...hero.model, ghost }, q)); for (const f of old) f.dispose(); this.q = q; }
     const a = { ...IDLE_ACTOR, hp: 1, shield: 1, statuses: [{ id: 'burn' }, { id: 'freeze' }] } as unknown as Actor, { keep } = this;
-    for (const f of keep) { f.root.position.copy(hero.root.position); f.update(a, 0.05, null); f.root.visible = false; scene.add(f.root); } return () => { for (const f of keep) scene.remove(f.root); };
+    for (const f of keep) { f.root.position.copy(hero.root.position); f.update(a, 0.05, null); f.root.visible = false; f.hangProbe(); scene.add(f.root); } return () => { for (const f of keep) scene.remove(f.root); };
   }
   dispose() { for (const f of this.keep) f.dispose(); this.keep = []; this.q = null; }
 }
@@ -38,6 +39,7 @@ export class Uploads {
   /** Von vorn beginnen: Ausstehendes verwerfen, alles darf erneut angemeldet werden (zwischen zwei Karten wird die Grafikkarte geleert) */
   clear() { const half: [THREE.BufferGeometry, Part[]][] = [...(this.big ? [[this.big.g, this.big.parts] as [THREE.BufferGeometry, Part[]]] : []), ...this.wanted]; /* halb hinübergegangen: Three.js weiß davon noch nichts */ if (half.length) uploadEarly((gl) => { for (const [g, left] of half) recall(gl, g, left); }); this.known.clear(); this.list.length = 0; this.big = null; this.wanted.clear(); this.carrier?.removeFromParent(); }
   /** Träger mit leerem Netz in die Szene stellen, damit das Vorwärmen auch ihn kennt; das Ergebnis nimmt ihn wieder heraus */
+  /** zum Übersetzen vor dem Vorwärmen */ get probe(): THREE.Object3D { return (this.carrier ??= makeCarrier()); }
   stand(): () => void { const c = (this.carrier ??= makeCarrier()); if (c.parent) return () => {}; c.geometry = BLANK; this.scene.add(c); return () => { if (c.geometry === BLANK) c.removeFromParent(); }; }
   /** Nach einem Kontextverlust ist die Grafikkarte leer: Alles noch einmal, weiter eines je Bild */ again() { this.list = [...this.known]; this.big = null; this.wanted.clear(); }
   /** Großes Netz, das gerade in Teilen hinübergeht */ private big: { g: THREE.BufferGeometry; parts: Part[] } | null = null;
@@ -57,5 +59,6 @@ function makeCarrier(): THREE.SkinnedMesh {
   const mesh = new THREE.SkinnedMesh(undefined, new THREE.ShaderMaterial({ colorWrite: false, depthWrite: false, vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' })), skel = new THREE.Skeleton([], []), wide = 256 * 3; // eine Zeile wie bei den Figuren (bonePalette.ts)
   const t = new THREE.DataTexture((skel.boneMatrices = new Float32Array(wide * 4)), wide, 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; skel.boneTexture = t; skel.update = () => {}; // lauter Nullen, reicht für jede Knochenzahl
   mesh.bindMode = THREE.DetachedBindMode; mesh.bind(skel, new THREE.Matrix4()); mesh.scale.setScalar(0); mesh.boundingSphere = new THREE.Sphere(); /* sonst rechnet Three.js sie mit Knochen, die es hier nicht gibt */ mesh.frustumCulled = false; mesh.castShadow = false;
-  mesh.onBeforeRender = () => mesh.geometry.setDrawRange(0, 3); mesh.onAfterRender = () => mesh.geometry.setDrawRange(0, Infinity); return mesh;
+  /* Gezeichnet wird das Netz, das er trägt. Sein Programm sucht Three.js aber nach dem aus, was dabei am Träger hängt: immer dasselbe leere, sonst entschieden die Normalen des ersten Netzes, welches von zwei Programmen entsteht */
+  let held: THREE.BufferGeometry = BLANK; mesh.onBeforeRender = () => { held = mesh.geometry; held.setDrawRange(0, 3); mesh.geometry = BLANK; }; mesh.onAfterRender = () => { held.setDrawRange(0, Infinity); mesh.geometry = held; }; return mesh;
 }

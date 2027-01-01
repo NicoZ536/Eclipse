@@ -2,6 +2,11 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 89, date: '2026-12-31', lines: [
+    'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
+    'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
+    'Beute am Boden wird neben dem Spiel vorbereitet und bremst die ersten Sekunden nicht mehr.',
+  ] },
   { nr: 88, date: '2026-12-31', lines: [
     'Safari: Karten entstehen jetzt neben dem Spiel, Laden und Loslaufen ruckeln weniger.',
     'Das Spiel braucht noch einmal spürbar weniger Arbeitsspeicher, vor allem in der Zuflucht.',

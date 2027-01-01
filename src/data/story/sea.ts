@@ -5,13 +5,13 @@ import { BOSS_FLAG as B, talk } from './types';
 
 /** Tagebuch von Elske Falk, Swantjes Großmutter und Schwester von Corvins Großvater: der Reihe nach, was mit den Schiffen geschah. */
 const PAGES: string[] = [
-  'Es ist jetzt drei Wochen dunkel, und die Toten stehen auf. Mein Bruder will an der Küste bleiben, ich will aufs Schiff. Wir haben gestritten und uns dann umarmt. Er hat mir sein gutes Messer gegeben. Elske Falk',
-  `Wir sind neunzehn Schiffe. Kapitänin Runa führt uns an. ${UNDERCITY_READY ? 'Der Rat von Valtheris hat ihr einen Schlüssel in die Hand gedrückt und nicht gesagt, wofür. Sie hängt ihn sich um den Hals und fragt nicht weiter.' : 'Sie steht Tag und Nacht am Steuer und schläft nur im Stehen. Wenn jemand weint, lässt sie ein Lied anstimmen.'} Elske Falk`,
-  'Die Leute hatten Angst, dass wir umkehren müssen. Da ist Runa auf die Reling gestiegen und hat gerufen: „Ich bringe euch nie zurück zu den Toten. Das verspreche ich euch!“ Alle haben gejubelt. Elske Falk',
-  'Seit neun Tagen fahren wir durch Nebel. Drei Schiffe sind auf ein Riff gelaufen. Gesche ist mit einer Glocke hinaufgeklettert und läutet jetzt Tag und Nacht, damit die anderen vorbeifinden. Elske Falk',
-  'Wir haben vier Inseln gefunden und Hütten auf Pfählen gebaut. Einige wollten zurück und nachsehen, ob es an der Küste wieder sicher ist. Runa hat ihrem Bootsmann befohlen, alle Boote zu zerlegen. Elske Falk',
-  'Auf drei Inseln haben wir Signalfeuer gebaut. Wenn die Küste sicher ist, zünden wir sie an, und dann fahren alle heim. Heute hat meine Enkelin Swantje gefragt, was eine Küste ist. Elske Falk',
-  'Runa ist letzten Winter gestorben. Heute Nacht hat sie wieder auf dem Deck gestanden und ihre Runde gemacht, wie immer. Die Feuer hat bis heute niemand angezündet. Ich bin alt. Vielleicht macht es Swantje. Elske Falk',
+  'Es ist jetzt drei Wochen dunkel, und die Toten stehen auf. Mein Bruder will an der Küste bleiben, ich will aufs Schiff. Wir haben gestritten und uns dann umarmt. Er hat mir sein gutes Messer gegeben.\n\nElske Falk',
+  `Wir sind neunzehn Schiffe. Kapitänin Runa führt uns an. ${UNDERCITY_READY ? 'Der Rat von Valtheris hat ihr einen Schlüssel in die Hand gedrückt und nicht gesagt, wofür. Sie hängt ihn sich um den Hals und fragt nicht weiter.' : 'Sie steht Tag und Nacht am Steuer und schläft nur im Stehen. Wenn jemand weint, lässt sie ein Lied anstimmen.'}\n\nElske Falk`,
+  'Die Leute hatten Angst, dass wir umkehren müssen. Da ist Runa auf die Reling gestiegen und hat gerufen: „Ich bringe euch nie zurück zu den Toten. Das verspreche ich euch!“ Alle haben gejubelt.\n\nElske Falk',
+  'Seit neun Tagen fahren wir durch Nebel. Drei Schiffe sind auf ein Riff gelaufen. Gesche ist mit einer Glocke hinaufgeklettert und läutet jetzt Tag und Nacht, damit die anderen vorbeifinden.\n\nElske Falk',
+  'Wir haben vier Inseln gefunden und Hütten auf Pfählen gebaut. Einige wollten zurück und nachsehen, ob es an der Küste wieder sicher ist. Runa hat ihrem Bootsmann befohlen, alle Boote zu zerlegen.\n\nElske Falk',
+  'Auf drei Inseln haben wir Signalfeuer gebaut. Wenn die Küste sicher ist, zünden wir sie an, und dann fahren alle heim. Heute hat meine Enkelin Swantje gefragt, was eine Küste ist.\n\nElske Falk',
+  'Runa ist letzten Winter gestorben. Heute Nacht hat sie wieder auf dem Deck gestanden und ihre Runde gemacht, wie immer. Die Feuer hat bis heute niemand angezündet. Ich bin alt. Vielleicht macht es Swantje.\n\nElske Falk',
 ];
 export const SEA_LORE: LoreDef[] = PAGES.map((text, i) => ({ id: `sea_${i + 1}`, region: 'mistsea', title: `Elskes Tagebuch, ${i === PAGES.length - 1 ? 'letzte Seite' : `Seite ${i + 1}`}`, text }));
 

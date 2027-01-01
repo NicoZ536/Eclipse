@@ -16,6 +16,12 @@ describe('Reihenfolge der Ansagen', () => {
   it('eine Warnung unterbricht gut zu Wissendes, aber keine andere Warnung', () => { const h = new Herald(); h.push(say('Info', 1)); expect(play(h, 30, { 1: () => { h.push(say('w1', 2)); h.push(say('w2', 2)); } }).map((x) => x[0])).toEqual(['Info', 'w1', 'w2', 'Info']); });
   it('Raumnamen veralten, Wichtiges wartet beliebig lange', () => { const h = new Herald(); h.push(say('lang', 2, { hold: 60, least: 60 })); h.step(0.1); h.push(say('Raum', 0)); h.push(say('Ziel', 2)); expect(play(h, 90).map((x) => x[0])).toEqual(['lang', 'Ziel']); });
   it('beim Verlassen der Welt gehen nur deren Ansagen', () => { const h = new Herald<Notice & { world?: boolean }>(); h.push({ ...say('Welt', 2), world: true }); h.push(say('Gespeichert', 1)); h.step(0.1); expect(h.clear((n) => !!n.world).map((n) => n.key)).toEqual(['Welt']); h.step(0.1); expect(h.current?.key).toBe('Gespeichert'); });
+  it('ist ein Schritt geschafft, kehrt dessen Anleitung nicht zurück; Neues und Warnungen bleiben', () => {
+    const info = (n: Notice) => n.rank === 1, done = (h: Herald<Notice>) => { h.outdate(info); h.push(say('geschafft', 2)); };
+    const a = new Herald(); a.push(say('Zerschlagt die Öfen', 1)); expect(play(a, 30, { 1.5: () => done(a) }).map((x) => x[0])).toEqual(['Zerschlagt die Öfen', 'geschafft']);
+    const b = new Herald(); b.push(say('Warnung', 2)); b.push(say('Nummer 1 von 2', 1)); expect(play(b, 30, { 1.5: () => { b.push(say('nächster Schritt', 1)); done(b); } }).map((x) => x[0])).toEqual(['Warnung', 'geschafft', 'nächster Schritt']);
+  });
+  it('zwei Titel stehen beim Wechsel nicht übereinander', () => { const css = readFileSync('src/ui/styles/hud.css', 'utf8'), sec = (re: RegExp) => +re.exec(css)![1]!; expect(sec(/\.zone\.after\{animation-delay:([.\d]+)s;animation-fill-mode:backwards/)).toBeGreaterThanOrEqual(sec(/\.zone\.out\{opacity:0;transition-duration:([.\d]+)s/)); });
 });
 describe('Dauer', () => {
   const long = 'Dein Gepäck ist übervoll. Gewöhnliche und ungewöhnliche Funde werden nach der Expedition zerlegt.';
@@ -38,5 +44,6 @@ describe('Platz der Ansagen', () => {
 describe('Feste Plätze', () => {
   const hud = readFileSync('src/ui/styles/hud.css', 'utf8'), soc = readFileSync('src/ui/social/social.css', 'utf8'), talk = readFileSync('src/ui/styles/talk.css', 'utf8');
   it('Ansagen und Fenstermeldungen hängen am gemessenen Platz', () => { expect(hud).toMatch(/\.titles\{[^}]*top:var\(--say-y/); expect(hud).toMatch(/\.in-game \.toasts\{[^}]*top:var\(--say-y/); });
+  it('eine Meldung aus einem Fenster steht auch im Spiel auf gleichmäßig dunklem Grund', () => { expect(hud).toMatch(/\.in-game \.toast\{background:#0b0a10e6\}/); expect(hud).toMatch(/\.titles \.zone\.toast\{[^}]*background:#0b0a10e6/); });
   it('der Chat-Knopf liegt quer nicht mehr in der Spalte der Funde, Nachrichten stehen zwischen den Daumen', () => { expect(soc).toMatch(/\.phone\.land \.soc-key\{left:auto;right:/); expect(soc).toMatch(/\.phone\.touch\.land \.soc-lines\{left:calc\(var\(--sl\) \+ var\(--stick-w/); });
 });

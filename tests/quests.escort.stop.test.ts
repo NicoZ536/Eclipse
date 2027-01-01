@@ -5,6 +5,8 @@ import { usePace } from '../src/data/pace';
 import { World } from '../src/sim/World';
 import { generateLevel } from '../src/sim/world/generator';
 import { markRooms } from '../src/sim/world/quests';
+import { CHAPTERS, questsOf } from '../src/data/chapters';
+import { NAME } from '../src/data/quests/escort';
 
 beforeAll(() => usePace(true)); afterAll(() => usePace());
 // Startwerte, bei denen es vorher hing; der erste stammt aus dem Durchspielen von Kapitel 2
@@ -15,3 +17,4 @@ it.each([['v_koenig', 1366094366, 1], ['v_oben', 7919, 0], ['v_oben', 7919, 1], 
   for (let i = 0; i < 60 * 20 && e.task < 0; i++) { if (Math.hypot(g.x - hero.x, g.z - hero.z) > 10) hero = w.freeSpot(g.x + 1, g.z, 0.5, g); a.hp = a.stats.maxHp; a.x = a.px = hero.x; a.z = a.pz = hero.z; w.step(1 / 60); w.drain(); } // der Held wartet in der Raummitte, wohin der Pfeil zeigt
   expect(e.task).toBeGreaterThanOrEqual(0);
 });
+it('jeder, den man geleitet, wird beim Namen genannt', () => { const all = Object.values(CHAPTERS).flatMap(questsOf).filter((q) => q.kind === 'escort'); expect(all.length).toBeGreaterThan(15); for (const q of all) expect(q.mark?.name ?? NAME[q.mark?.npc ?? 'woodcutter'], q.id).toBeTruthy(); });

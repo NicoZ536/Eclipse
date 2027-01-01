@@ -12,6 +12,7 @@ import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps, type WorldParts } from './world';
 import { createBackdrop, type BackdropScene } from './backdrop';
 import { films } from './film/film';
+import { theDeck } from '../film/deck';
 import type { FilmCast, FilmId } from '../contracts/film';
 import { CameraRig } from './camera';
 import { LightPool } from './core/lights';
@@ -30,7 +31,8 @@ import { deviceInfo, Governor, guessPhone, guessTier, pixelScale, qualityFor, re
 import { settled } from './core/fence';
 import { rest } from './core/rest';
 import { FRAME_BYTES, primeShip, shipSteps } from './core/ship';
-import { ProgramKeeper, kindsIn, linked, warmSteps, type WarmPlan } from './core/warm';
+import { orderShadows } from './core/shadowOrder';
+import { CASTERS, ProgramKeeper, kindsIn, linked, warmSteps, type WarmPlan } from './core/warm';
 import type { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
@@ -146,14 +148,16 @@ export class Renderer implements RenderApi {
       // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
       this.env.update(0.016, this.rig.focus, null, cam);
       yield* this.newest(nr, s ? beside(meanwhile(this.arraying(cam, done), crew), stage.trying(s)) : meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
-      for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } clear = this.probes(figs); for (const o of [...figs.map((f) => f.root), ...this.warmup.roots]) { this.translate(this.scene, cam, o); yield; if (nr !== this.building) return; }
-      /* auch hinter einem Film: Er hat eigene Uniforms, und ohne Probe stünde die Zuflucht danach über eine halbe Sekunde still */ if (s) yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return;
-      yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16 })); if (nr !== this.building) return;
+      for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } clear = this.probes(figs); for (const o of [...figs.map((f) => f.root), ...this.warmup.roots, ...this.stage.late]) { this.translate(this.scene, cam, o); yield; if (nr !== this.building) return; }
+      /* auch hinter einem Film: Er hat eigene Uniforms, und ohne Probe stünde die Zuflucht danach über eine halbe Sekunde still */ if (s) { const had = new Set<THREE.Object3D>(); this.scene.traverse((o) => { had.add(o); }); yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return; /* was dabei dazukam, ebenso vorab bestellen */ yield* this.newest(nr, this.ordering(this.scene, cam, (o) => !had.has(o))); } if (nr !== this.building) return;
+      yield* this.newest(nr, shipSteps(this.gl, this.scene)); if (nr !== this.building) return; flushUploads(this.gl); /* das Bild des Holzschilds in einem eigenen Schritt statt beim Binden der Programme */ yield; if (nr !== this.building) return; yield* this.newest(nr, this.warming(this.scene, cam, { done, first: 16, seen: this.rolls })); if (nr !== this.building) return;
+      const body = map.regionId === 'hub' ? this.warmup.model : null; if (body) { yield* this.newest(nr, this.stills.ahead(body)); seeFrom(cam); /* sonst wählten die Figuren ihr Netz nach der Kamera des Standbilds */ } if (nr !== this.building) return; // in der Zuflucht entsteht gleich das Standbild des Helden
       this.warmed = this.gl.info.programs?.length ?? 0; yield* this.newest(nr, settled(this.gl)); // sonst stünde das erste Bild, bis die Grafikkarte alles davor erledigt hat
     } finally { clear(); crew.return(); for (const f of figs) { this.scene.remove(f.root); f.dispose(); } }
   }
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
-  private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { yield* this.ordering(this.scene, cam); /* einzeln: In WebKit hält jeder Auftrag an, alle zusammen bis 0,8 s, auch mitten im Anfangsfilm */ this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
+  private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { yield* this.ordering(this.scene, cam); /* einzeln: In WebKit hält jeder Auftrag an, alle zusammen bis 0,8 s, auch mitten im Anfangsfilm */ this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done, seen: this.rolls }); }
+  /** Ein Film läuft sichtbar, während sich dahinter die Welt aufbaut */ private rolls = () => !!theDeck.now?.rolling;
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
   private *dressing(s: GameSession): Steps { const { rig } = this; rig.update(s, 0.016); seeFrom(rig.cam); /* sonst gälte noch die nahe Kamera aus Film oder Titel, und alle trügen ihr feinstes Netz */ this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); seeFrom(rig.cam); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
@@ -173,21 +177,22 @@ export class Renderer implements RenderApi {
     gl.shadowMap.needsUpdate = true; this.lost = false; this.veiled = true; this.gov.rest(3); this.pacer.rest(1.5); this.mend = this.env ? this.tending(true) : null; this.tellLost(false);
   }
   /** Was nur zum Vorwärmen in der Szene steht; das Ergebnis räumt es weg */ private probes(figs: Iterable<Figure>) { const a = this.warmup.stand(this.scene, figs, this.q), b = this.stage.prop(); return () => { a(); b(); }; }
-  /** Shader in Auftrag geben, je Art einen Vertreter und Schritt */ private *ordering(scene: THREE.Scene, cam: THREE.Camera, only?: (o: THREE.Object3D) => boolean): Steps { for (const o of kindsIn(scene, only)) { this.translate(scene, cam, o); yield; } }
+  /** Shader in Auftrag geben, je Art einen Vertreter und Schritt */ private *ordering(scene: THREE.Scene, cam: THREE.Camera, only?: (o: THREE.Object3D) => boolean): Steps { for (const o of kindsIn(scene, only)) { this.paints(scene, cam, o); yield; if (orderShadows(this.gl, scene, cam, o)) yield; } }
   /**
    * Hält alles bereit, was die Karte je zeichnen kann. ANGLE behält unter Metal nur 96 Zeichenzustände und wirft dann die ältesten weg, bis 64 übrig sind (mtl_pipeline_cache.h): Ein Film genügt, und Effekte,
    * die seit dem Laden nicht zu sehen waren, entstünden mitten im Kampf neu. Einmal gezeichnet, gelten sie wieder als frisch. `anew`: Die Grafikkarte ist leer, auch Shader und Netze fehlen.
    */
   private *tending(anew: boolean): Steps {
     const { gl, scene } = this, { cam } = this.rig, clear = this.probes(this.stage.figs.values());
-    try { if (anew) { yield* this.ordering(scene, cam); yield* linked(gl); yield* shipSteps(gl, scene, undefined, { most: FRAME_BYTES * 2 }); } yield* warmSteps(gl, scene, cam, this.post?.target ?? null, { samples: true, first: 2, ms: HEAL.live }); }
+    try { if (anew) { yield* this.ordering(scene, cam); yield* linked(gl); yield* shipSteps(gl, scene, undefined, { most: FRAME_BYTES * 2 }); } yield* warmSteps(gl, scene, cam, this.post?.target ?? null, { samples: true, first: 2, ms: HEAL.live, seen: () => !anew /* nach einem Kontextverlust eilt es, sonst nicht */ }); }
     finally { clear(); } this.programs.scan(scene); this.warmed = gl.info.programs?.length ?? 0; this.freshAt = performance.now() + FRESH * 1000;
   }
   /** Nach einem Verlust liegt die Leinwand dunkel, bis wieder ein ganzes Bild steht; dann blendet sie auf */ private veiled = false;
   private compile(scene: THREE.Scene, cam: THREE.Camera) { finishSteps(this.compiling(scene, cam)); }
-  private *compiling(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { this.translate(scene, cam); yield; yield* this.warming(scene, cam, plan); }
+  private *compiling(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { this.post?.order(this.gl); this.translate(scene, cam); yield; yield* this.warming(scene, cam, plan); }
   /** Shader einer Szene oder eines Teils davon in Auftrag geben */
-  private translate(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D = scene) { if (this.post) this.post.warm(this.gl, scene, cam, part); else this.gl.compile(part, cam, part === scene ? null : scene); }
+  private translate(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D = scene) { this.paints(scene, cam, part); orderShadows(this.gl, scene, cam, part, part === scene ? CASTERS : []); }
+  /** nur die des Hauptbilds */ private paints(scene: THREE.Scene, cam: THREE.Camera, part: THREE.Object3D) { if (this.post) this.post.warm(this.gl, scene, cam, part); else this.gl.compile(part, cam, part === scene ? null : scene); }
   private *warming(scene: THREE.Scene, cam: THREE.Camera, plan?: WarmPlan): Steps { const { gl } = this; yield* linked(gl); yield* warmSteps(gl, scene, cam, this.post?.target ?? null, plan); this.programs.scan(scene); gl.shadowMap.needsUpdate = true; this.gov.rest(3); this.pacer.rest(1.5); }
   setBackdrop(b: Backdrop | null) {
     this.backSpec = b; this.gov.enter(b ? 'menu' : 'world'); this.resize();
@@ -196,7 +201,8 @@ export class Renderer implements RenderApi {
   }
   /** Film im Hintergrund vorbauen; jedes Bild erledigt ein kleines Stück davon */
   prepareFilm(id: FilmId, cast: FilmCast) { films.prepare(id, cast, this.deps, this.filmSteps); }
-  private filmSteps = (s: BackdropScene): Steps => this.compiling(s.scene, s.camera);
+  private filmSteps = (s: BackdropScene): Steps => this.filming(s.scene, s.camera);
+  /** je Art ein Schritt: Ein ganzer Schauplatz auf einmal hielt das Bild an */ private *filming(scene: THREE.Scene, cam: THREE.Camera): Steps { yield* this.ordering(scene, cam); yield* this.compiling(scene, cam, { seen: () => !theDeck.now || theDeck.now.rolling /* hinter Titel und Heldenwahl vorgebaut; ist der Film schon bestellt, liegt Schwarz davor */ }); }
   /** Die Stilvorgabe legt die Blickrichtung fest. */
   rotateCamera(_d: number) {}
   zoomCamera(d: number) { this.rig.zoomBy(d); }
@@ -217,7 +223,7 @@ export class Renderer implements RenderApi {
       rig.update(s, dt); this.env?.update(dt, rig.focus, s, rig.cam); const g = this.env?.regrade(); if (g) { this.post?.theme(g); gl.toneMappingExposure = g.exposure; } if (s && this.env) this.sight.update(s, this.stage.figs, rig.cam, dt, this.env.occluders); laps?.lap('Umgebung'); this.fx.update(dt, s, rig.cam); this.lights.update(dt, rig.focus); laps?.lap('Effekte');
     }
     flushUploads(gl); if (!back && s && this.env) { const n = gl.info.programs?.length ?? 0; if (!this.mend && !this.odd && !this.fight && n !== this.warmed && now > this.freshAt) this.mend = this.tending(false); if (this.mend && !this.odd) { this.heal(0); gl.shadowMap.needsUpdate = true; this.gov.rest(1); this.pacer.rest(1); gl.info.reset(); } }
-    const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam, stand = back ? 1 : rig.stand; if (odd?.draw) odd.done(odd.draw(gl, scene, [...this.stage.figs.values()].map((f) => f.root), (again) => this.paint(scene, cam, again ? 0 : dt, danger, stand))); else this.paint(scene, cam, dt, danger, stand);
+    const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam, stand = back ? 1 : rig.stand; if (odd?.draw) odd.done(odd.draw(gl, scene, [...this.stage.figs.values()].map((f) => f.root), (again) => this.paint(scene, cam, again ? 0 : dt, danger, stand))); else if (!back?.dark) this.paint(scene, cam, dt, danger, stand);
     this.programs.keep(scene); if (this.veiled) { this.veiled = false; const { style } = gl.domElement; style.transition = 'opacity .35s'; style.opacity = ''; } back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
   private paint(scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number, stand: number) { const { gl } = this; if (this.post) this.post.render(gl, scene, cam, dt, danger, stand); else { gl.setRenderTarget(null); gl.render(scene, cam); } }

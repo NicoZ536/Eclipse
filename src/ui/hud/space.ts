@@ -134,6 +134,8 @@ function lookup(root: HTMLElement): Known | null {
 }
 /** Steht das Aktionsschild über den Tasten? */
 export const pillShown = (root: HTMLElement) => !!known.get(root)?.pills.some((p) => p.el.classList.contains('on'));
+/** Höhe des Aktionsschilds in ganzen Punkten; 0 = es steht keins da. Lange Aufschriften und große Schrift machen es zweizeilig */
+export const pillHeight = (root: HTMLElement) => { const p = known.get(root)?.pills.find((x) => x.el.classList.contains('on')); return p ? Math.round((p.el as HTMLElement).offsetHeight) : 0; };
 /** Liest die belegten Zonen aus der Oberfläche; einige Male je Sekunde genügt. Am besten, bevor das Bild etwas schreibt: Dann muss der Browser dafür nicht umbrechen. */
 export function measureSpace(s: Space, root: HTMLElement, without = '') {
   s.stale = false; s.w = innerWidth; s.h = viewH(); s.rects.length = s.discs.length = s.thumbs.length = 0; s.talk = null; const k = lookup(root); if (!k) return;

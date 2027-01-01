@@ -40,7 +40,7 @@ export class Quest {
     for (const f of await foes(this.page)) await finish(this.page, f.id); await wait(250);
   }
   async boss(b) {
-    await wait(2500); const r = await brawl(this.t, b, 9000); if (r.damage <= 0 && !this.bossHit) { this.bossTries = (this.bossTries ?? 0) + 1; if (this.bossTries > 5) throw new Error('Boss nimmt keinen Schaden durch Angriffe'); return; }
+    /* Bosse springen und laufen weg: Wer ihn in der Zeit nicht erreicht, hat ihn nur nicht getroffen, und das zählt unten */ await wait(2500); const r = await brawl(this.t, b, 9000).catch((e) => { if (!/rechtzeitig|hängen/.test(e.message)) throw e; return { damage: 0 }; }); if (r.damage <= 0 && !this.bossHit) { this.bossTries = (this.bossTries ?? 0) + 1; if (this.bossTries > 5) throw new Error('Boss nimmt keinen Schaden durch Angriffe'); return; }
     this.bossHit = true; const phase = await world(this.page, (app, s, w, me, a) => { const e = w.actor(a); if (!e || e.dead) return 0; const p = e.boss.phase, last = p >= e.boss.phases; w.damage(me, e, { amount: last ? 1e7 : Math.max(1, e.hp - e.stats.maxHp * (0.62 - (p - 1) * 0.33)), flat: true, element: 'arcane', unblockable: true, secondary: true }); return p; }, b.id); if (phase) this.seen.phases.add(phase);
   }
   /** Hält das Aktionsschild gedrückt, wenn es Truhe, Rohstoff, Aufzeichnung oder Heimkehr anbietet. */

@@ -15,7 +15,7 @@ import { angleTo, dist } from '../src/core/math';
 import { GRIT } from '../src/data/stages';
 import { spec } from './helpers';
 
-export interface BotOpts { /** liest Spuren, jagt den Hauptmann und geht durch vereiste Türen */ stages?: boolean; /** Dunkle Stunde: nach dem ersten Riss heim */ home?: boolean; /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean; /** holt sich verletzt die Heilkugeln, die in der Nähe liegen */ orbs?: boolean }
+export interface BotOpts { /** liest Spuren, jagt den Hauptmann und geht durch vereiste Türen */ stages?: boolean; /** Dunkle Stunde: nach dem ersten Riss heim */ home?: boolean; /** Reaktionszeit in s */ react?: number; /** Anteil erkannter Gefahren */ alert?: number; /** hält Bossmechaniken ein */ orders?: boolean; seed?: number; /** Anteil der Zeit, in der er zögert, statt anzugreifen (für menschliches Tempo) */ slack?: number; /** spielt überlegt: löst sich angeschlagen oder umringt vom Gegner, nutzt Nebeltritt dafür und greift von hinten an */ guile?: boolean; /** holt sich verletzt die Heilkugeln, die in der Nähe liegen */ orbs?: boolean; /** Seelenrufer: spart Heilung auf, bis jemand verletzt ist, und heilt dann zuerst */ mend?: boolean }
 interface Brain { /** weicht bis dahin zurück, frühestens wieder ab */ backOff?: number; nextOff?: number; sawAt?: number; skip?: boolean; src?: number; last: number; hist: number }
 const brains = new WeakMap<World, Map<number, Brain>>();
 /** kleiner eigener Zufall, damit der Bot die Simulation nicht verschiebt */
@@ -34,6 +34,8 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   // Zielwahl: nächster, Zauberer etwas bevorzugt
   let t: Actor | null = null, bs = Infinity; for (const e of w.state.actors) { if (e.team === p.team || !w.isAlive(e) || e.defId === 'training_dummy') continue; const s = dist(e.x, e.z, p.x, p.z) - (e.id === b.src ? 0.5 : 0) + (e.boss ? 1 : 0); if (s < bs) { bs = s; t = e; } }
   if (t) { inp.aimX = t.x; inp.aimZ = t.z; inp.targetId = t.id; }
+  const heal = o.mend ? p.setup!.abilities.indexOf('life_return') : -1;
+  if (heal >= 0 && !p.action && !((p.cooldowns.life_return ?? 0) > 0) && p.energy >= (Abilities.get('life_return').energy ?? 0) && w.heroes.some((h) => w.isAlive(h) && h.hp < h.stats.maxHp * 0.6 && dist(h.x, h.z, p.x, p.z) < 13)) { inp.targetId = 0; inp.buttons |= [BTN.a1, BTN.a2, BTN.a3, BTN.a4][heal]!; }
   // Gefahr: nach Reaktionszeit herauslaufen oder rollen
   const list = dangersFor(w, 'heroes'), hit = threatAt(list, p.x, p.z, p.radius + 0.1, 1.4);
   if (!hit) b.sawAt = undefined;
@@ -62,7 +64,7 @@ export function drive(w: World, p: Actor, o: BotOpts = {}) {
   if (p.action && p.action.phase !== 'recover') return; const tick = w.state.tick % 6;
   if (tick === 0) {
     if (p.ult >= 100 && gap < 6) { inp.buttons |= BTN.ult; return; }
-    const su = p.setup!, keys = [BTN.a1, BTN.a2, BTN.a3, BTN.a4]; for (let i = 0; i < 4; i++) { const d = Abilities.get(su.abilities[i]!); if ((p.cooldowns[d.id] ?? 0) > 0 || p.energy < (d.energy ?? 0) || gap > Math.min(d.range, d.aim === 'self' ? 3 : 99) || roll(b) > 0.35) continue; inp.buttons |= keys[i]!; return; }
+    const su = p.setup!, keys = [BTN.a1, BTN.a2, BTN.a3, BTN.a4]; for (let i = 0; i < 4; i++) { const d = Abilities.get(su.abilities[i]!); if (i === heal || (p.cooldowns[d.id] ?? 0) > 0 || p.energy < (d.energy ?? 0) || gap > Math.min(d.range, d.aim === 'self' ? 3 : 99) || roll(b) > 0.35) continue; inp.buttons |= keys[i]!; return; }
   }
   if (gap <= reach) inp.buttons |= (t.action?.id === 'stagger' || roll(b) < 0.08) && p.stamina > 50 && tick === 3 ? BTN.heavy : tick < 3 ? BTN.attack : 0;
 }
