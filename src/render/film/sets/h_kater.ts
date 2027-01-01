@@ -96,7 +96,7 @@ export class CatNightSet extends SetBase {
     const { a, b } = this, off = smooth(3.9, 4.6, t); for (const [v, g] of [[a, -1], [b, 1]] as const) { this.quiltAt(0.5 + (g * GRIP) / WIDE, 1, t, v); v.y += 0.02 + 0.05 * Math.sin(off * PI); v.z -= 0.075; }
     // Streichen: vom Hinterkopf den Rücken hinunter, im Bogen zurück
     const s = (t - 5) / 1.35, n = Math.min(1, Math.max(0, Math.floor(s))), u = Math.min(1, Math.max(0, s - n)), down = smooth(0, 0.68, u), back = n < 1 ? smooth(0.72, 1, u) : 0, q = down * (1 - back); this.c.set(BED[0] - 0.3 + 0.01, 0.4 + 0.07 * Math.sin(back * PI) - 0.02 * q, BED[1] + 0.13 - 0.26 * q); const go = smooth(4.1, 4.95, t); a.lerp(this.c, go); a.y += 0.1 * Math.sin(go * PI);
-    const end = smooth(7.6, 8.6, t), R = this.corvin.root.worldToLocal(a), L = this.corvin.root.worldToLocal(b); R.lerp(this.c.set(-0.15, 0.6, 0.3), end); L.lerp(this.c.set(0.16, 0.6, 0.28), off); /* zuletzt ruhen beide auf den Knien */ o.R = R; o.L = L;
+    const end = smooth(7.6, 8.6, t), R = this.corvin.root.worldToLocal(a), L = this.corvin.root.worldToLocal(b); R.lerp(this.c.set(-0.22, 0.54, 0.44), end); L.lerp(this.c.set(0.24, 0.54, mix(0.6, 0.44, end)), off); /* zuletzt ruhen beide auf den Knien, vor dem Wams statt darin */ o.R = R; o.L = L;
   }
   enter(cut: string) {
     this.cut = cut; const { st, kuschel, gizmo, corvin, ysolde } = this, on = (p: Puppet, yes: boolean) => { p.root.visible = yes; }, eye: V3 = [5.4, 1.35, 0.6];
