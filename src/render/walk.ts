@@ -35,14 +35,16 @@ export const walkSeconds = (touch: boolean) => legs(touch).at(-1)!.to;
 export interface Step { ms: number; cpu: number; goal: number; why: string; scale: number; px: number; sendBytes: number; kind: string }
 /** Was ein Abschnitt ergab */
 export class Tally {
-  frames = 0; time = 0; lost = 0; capped = 0; cpu = 0; scale = 0; px = 0; bytes = 0; hitches = 0; touches = 0; metres = 0; longest = 0; map = 0; readonly gpu: number[] = []; readonly gaps = new Spread(); readonly raw = new Spread(); readonly reasons: string[] = [];
+  frames = 0; time = 0; lost = 0; cpu = 0; scale = 0; px = 0; bytes = 0; hitches = 0; touches = 0; metres = 0; longest = 0; map = 0; readonly gpu: number[] = []; readonly gaps = new Spread(); readonly raw = new Spread(); readonly reasons: string[] = []; private list: number[] = []; private goal = 1000 / 60;
   constructor(readonly leg: Leg) {}
   add(s: Step) {
-    const goal = s.goal || 1000 / 60; this.frames++; this.time += s.ms; this.lost += skipped(s.ms, goal); this.capped += Math.min(s.ms, goal * 4); this.cpu += s.cpu; this.scale += s.scale; this.px += s.px; this.bytes += s.sendBytes; this.gaps.add(s.ms); this.longest = Math.max(this.longest, s.ms);
+    const goal = s.goal || 1000 / 60; this.frames++; this.time += s.ms; this.lost += skipped(s.ms, goal); this.list.push(s.ms); this.goal = goal; this.cpu += s.cpu; this.scale += s.scale; this.px += s.px; this.bytes += s.sendBytes; this.gaps.add(s.ms); this.longest = Math.max(this.longest, s.ms);
     if (s.ms > Math.max(24, goal * 1.6)) { this.hitches++; this.reasons.push(blame(s.ms, s.cpu, s.why, s.kind)); }
   }
-  /** Mittel je Bild in ms. Ein einzelner langer Hänger zählt höchstens vier Takte, sonst entschiede er allein */
-  value(of: Metric): number { return !this.frames ? NaN : of === 'bild' ? this.capped / this.frames : of === 'rechnen' ? this.cpu / this.frames : this.gpu.length >= 3 ? middle(this.gpu) : NaN; }
+  /** Mittlerer Bildabstand. Ein einzelner langer Hänger zählt höchstens vier Takte, sonst entschiede er allein; ist das Gerät selbst so langsam, das Dreifache seines üblichen Abstands */
+  private get pace() { const top = Math.max(this.goal * 4, [...this.list].sort((a, b) => a - b)[this.list.length >> 1]! * 3); return this.list.reduce((a, v) => a + Math.min(v, top), 0) / this.list.length; }
+  /** Mittel je Bild in ms */
+  value(of: Metric): number { return !this.frames ? NaN : of === 'bild' ? this.pace : of === 'rechnen' ? this.cpu / this.frames : this.gpu.length >= 3 ? middle(this.gpu) : NaN; }
 }
 /** Bildabstand, Grafikzeit und eigene Rechenzeit */ export type Metric = 'bild' | 'grafik' | 'rechnen';
 
@@ -101,7 +103,7 @@ export function walkText(tallies: readonly Tally[], notes: readonly string[] = [
   const held = tallies.filter((t) => t.leg.part !== 'finger' && t.touches / (t.leg.to - t.leg.counts) > TOUCHING).length;
   return ['Laufprobe: dieselbe Strecke, je Abschnitt ruht ein Teil', ...(stopped ? [stopped] : []), ...verdict(full), ...(slow ? [`Beim Laufen: ${slow}`] : []), ...(held ? [`In ${held} Abschnitten ohne Fingerprobe lag ein bewegter Finger auf dem Bildschirm.`] : []), ...(kept > 0.6 ? [`Die Bildpunkte ließen sich nur auf ${Math.round(kept * 100)} % senken, nicht auf die Hälfte: Das Bild ist schon fast so grob wie erlaubt.`] : []), ...notes,
     ['Abschnitt', 'Bilder/s', 'ausgelassen', 'Bildabstand ms', '95 %', 'Grafik ms', 'Rechnen ms', 'Bildabstand gegen normal', 'Grafik gegen normal', 'Rechnen gegen normal', 'Schärfe', 'Pixel/Punkt', 'hochgeladen kB/Bild', 'Strecke m', 'Hänger', 'Abschnitte'].join('\t'), ...rows,
-    '± = rund 95 % für alle Vergleiche zusammen. „−“ heißt: Ohne diesen Teil ist das Bild schneller. Ein langer Hänger zählt im Bildabstand höchstens vier Takte.',
+    '± = rund 95 % für alle Vergleiche zusammen. „−“ heißt: Ohne diesen Teil ist das Bild schneller. Ein langer Hänger zählt im Bildabstand höchstens vier Takte oder das Dreifache des üblichen.',
     ...(reasons.size ? [`Hänger beim normalen Laufen: ${[...reasons].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${n}× ${k}`).join(' · ')}`] : []),
     `Der Reihe nach, Bildabstand/Grafik ms: ${tallies.map((t) => `${t.leg.part} ${t.frames >= FRAMES ? `${t.value('bild').toFixed(1)}/${Number.isFinite(t.value('grafik')) ? t.value('grafik').toFixed(1) : '-'}` : '-'}`).join(' · ')}`].join('\n');
 }
