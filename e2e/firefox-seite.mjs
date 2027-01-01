@@ -7,7 +7,8 @@
  * Ein Gerät mit `hasTouch` gibt sich als Firefox für Android aus: eigener Prozess mit grobem Zeiger und fünf Fingern. Finger sind echte Eingaben, aus denen Firefox selbst Zeigerereignisse und Klicks macht.
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { firefox } from '@playwright/test';
 
 const TON = '/tmp/pulse-stumm', PHONE = (v) => `Mozilla/5.0 (Android 15; Mobile; rv:${v}) Gecko/${v} Firefox/${v}`;
@@ -49,7 +50,16 @@ class Hand {
 }
 const hands = new WeakMap(), hand = (page) => hands.get(page) ?? (hands.set(page, new Hand(page)), hands.get(page));
 
-function dress(context) {
+/** Jede Anfrage einzeln zu melden, macht das Laden im Entwicklungsdienst (gut tausend Dateien) vier- bis zehnmal so lang. Darum hört Playwright das Netz erst ab, wenn ein Lauf danach fragt. */
+const loud = new WeakMap();
+async function network(browser, on) { if (loud.get(browser) === on) return; loud.set(browser, on); await browser._connection.toImpl(browser)._browserSession.send(on ? 'session.subscribe' : 'session.unsubscribe', { events: ['network'] }); }
+function listens(x, browser) {
+  for (const k of ['on', 'once', 'addListener']) { const f = x[k]; x[k] = (type, ...a) => { if (/^(request|response)/.test(type)) void network(browser, true); return f.call(x, type, ...a); }; }
+  for (const k of ['route', 'waitForResponse', 'waitForRequest', 'routeFromHAR']) if (x[k]) { const f = x[k].bind(x); x[k] = async (...a) => { await network(browser, true); return f(...a); }; }
+}
+
+function dress(context, browser) {
+  listens(context, browser); context.on('page', (p) => listens(p, browser));
   /* Playwright lässt `tap` bei BiDi leer */
   context.on('page', (p) => { const d = session(p); d.rawTouchscreen.tap = async (_progress, x, y) => { const h = hand(p); await h.touch('touchStart', [{ x, y }]); await h.touch('touchEnd', []); }; });
   /** Vom DevTools-Protokoll gibt es hier nur die Finger; Messbefehle bleiben ohne Wirkung. */
@@ -66,10 +76,10 @@ export const firefoxKern = {
     const x = await screen(), env = { ...process.env, DISPLAY: x.name, LIBGL_ALWAYS_SOFTWARE: '1', ...(existsSync(TON) ? { PULSE_SERVER: 'unix:' + TON } : {}) }; for (const k of ['http_proxy', 'https_proxy', 'HTTP_PROXY', 'HTTPS_PROXY', 'WAYLAND_DISPLAY']) delete env[k];
     /* Der grobe Zeiger gilt für den ganzen Prozess: Telefon und PC bekommen je einen eigenen, erst bei Bedarf */
     const kinds = {}, of = (touch) => (kinds[touch] ??= firefox.launch({ ...options, channel: 'moz-firefox', headless: false, executablePath: file, env, firefoxUserPrefs: { ...PREFS, ...(touch ? TOUCH : {}), ...options.firefoxUserPrefs } }));
-    const first = await of(false), all = async () => Promise.all(Object.values(kinds));
+    const version = /^Version=(.+)$/m.exec(readFileSync(dirname(file) + '/application.ini', 'utf8'))?.[1] ?? '?', all = async () => Promise.all(Object.values(kinds));
     const b = {
-      version: () => `Firefox ${first.version()}`, isConnected: () => true, on() {}, contexts: () => [],
-      newContext: async ({ isMobile, ...o } = {}) => { const touch = !!(o.hasTouch || isMobile), real = await of(touch); return dress(await real.newContext({ ...o, ...(touch && !o.userAgent ? { userAgent: PHONE(real.version().split('.')[0] + '.0') } : {}) })); },
+      version: () => `Firefox ${version}`, isConnected: () => true, on() {}, contexts: () => [],
+      newContext: async ({ isMobile, ...o } = {}) => { const touch = !!(o.hasTouch || isMobile), real = await of(touch); await network(real, loud.get(real) ?? false); return dress(await real.newContext({ ...o, ...(touch && !o.userAgent ? { userAgent: PHONE(version.split('.')[0] + '.0') } : {}) }), real); },
       newPage: async (o) => { const c = await b.newContext(o), p = await c.newPage(); p.once('close', () => void c.close().catch(() => {})); return p; },
       close: async () => { for (const r of await all()) await r.close().catch(() => {}); x.end(); },
     }; return b;

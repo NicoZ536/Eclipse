@@ -53,7 +53,9 @@ export class ScrollEdges {
   private size = new ResizeObserver((list) => { const els = list.map((e) => e.target as HTMLElement); els.forEach((e) => this.reveal(e)); /* erst alles lesen, dann alles schreiben: abwechselnd rechnete der Browser je Bereich den Stil der ganzen Seite neu */ const fits = els.map((e) => this.fit(e)), bits = els.map(sides); els.forEach((e, i) => { fits[i]!(); this.paint(e, bits[i]!); this.settle(e, 30); }); });
   private tree = new MutationObserver(() => this.scan());
 
-  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); const probe = document.createElement('i'); probe.className = 'ov-rand'; root.append(probe); this.rim = getComputedStyle(probe).borderTopWidth; probe.remove(); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
+  constructor(private root: HTMLElement) { root.style.setProperty('--ovk', String(stickyInset(root))); this.line(); globalThis.addEventListener?.('resize', () => this.line()); root.addEventListener('scroll', (e) => { const t = e.target as HTMLElement; if (!this.live.has(t)) return; this.paint(t, sides(t)); if (this.cut.has(t)) this.soften(t); this.settle(t, 110); }, { capture: true, passive: true }); }
+  /** Browser runden den Rahmen auf ganze Bildpunkte ab, die Maske nicht: Wäre sie dicker als er, schimmerte über der Linie ein Streifen der nächsten Zeile durch. Beide nehmen darum das gerundete Maß; es ändert sich mit dem Zoom. */
+  private line() { this.root.style.setProperty('--lw', ''); const probe = document.createElement('i'); probe.className = 'ov-rand'; this.root.append(probe); this.rim = getComputedStyle(probe).borderTopWidth; probe.remove(); this.root.style.setProperty('--lw', this.rim); }
   /** Nur Ebenen mit Fenstern; die Kampfanzeige ändert sich je Bild und rollt nie. */
   watch(layer: Element) { this.tree.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open', 'aria-selected'] }); this.scan(); }
 
