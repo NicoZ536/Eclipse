@@ -26,10 +26,11 @@ export interface ScoreDoc { at: number; to: number; track: string; gain: number;
 export interface BedDoc { at: number; to: number; snd: string; gain: number; fade?: number; lufs?: number }
 export const VEILS = ['black', 'white', 'gold'] as const;
 export type VeilColor = (typeof VEILS)[number];
-/** Raum eines eigenen Gebiets als Bühne (`film: 'stage'`): Gebiet und Raum, `x_moor.2` */
-const LAND_CUT = /^(x_[a-z0-9_]{1,36})\.(\d{1,3})$/;
-export const landCut = (region: string, room: number): string => `${region}.${room}`;
-export const readLandCut = (cut: string): { region: string; room: number } | null => { const m = LAND_CUT.exec(cut); return m ? { region: m[1]!, room: Number(m[2]) } : null; };
+/** Raum eines eigenen Gebiets als Bühne (`film: 'stage'`): Gebiet und Raum, `x_moor.2`; ein gewürfeltes Gebiet nennt dahinter seine Karte, `x_moor.2~31`. Ohne Angabe ist es Karte 7. */
+const LAND_CUT = /^(x_[a-z0-9_]{1,36})\.(\d{1,3})(?:~(\d{1,6}))?$/;
+/** Karte, die ein gewürfeltes Gebiet im Film ohne Angabe zeigt */ export const LAND_MAP = 7;
+export const landCut = (region: string, room: number, map = LAND_MAP): string => `${region}.${room}${map === LAND_MAP ? '' : `~${map}`}`;
+export const readLandCut = (cut: string): { region: string; room: number; map: number } | null => { const m = LAND_CUT.exec(cut); return m ? { region: m[1]!, room: Number(m[2]), map: m[3] === undefined ? LAND_MAP : Number(m[3]) } : null; };
 /** Lichtstimmung über einen Zeitraum, weich hinein und hinaus */
 export interface MoodDoc { at: number; to: number; mood: string; fade: number }
 /** Treiben im Bild (Schnee, Funken …) */

@@ -5,13 +5,13 @@
 import type { LevelMap, MapRoom, MapSpec } from '../../contracts/sim';
 import { LANDS, type Land } from '../../data/lands';
 import { makeLevel } from '../../sim/world/maker';
-import { readLandCut } from '../shape/cutscenes';
+import { LAND_MAP, readLandCut } from '../shape/cutscenes';
 
-/** Gewürfelte Gebiete sehen im Film immer gleich aus */ const SEED = 7;
-const maps = new WeakMap<Land, LevelMap>();
-export function landOf(cut: string): { land: Land; room: number } | null { const m = readLandCut(cut), land = m && LANDS.get(m.region); return land ? { land, room: m.room } : null; }
-export function landMap(land: Land): LevelMap {
-  let m = maps.get(land); if (!m) maps.set(land, (m = makeLevel({ regionId: land.id, seed: SEED, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } } satisfies MapSpec))); return m;
+/** Je Gebiet die zuletzt gebrauchten Karten. Ein gezeichnetes hat nur eine. */
+const maps = new WeakMap<Land, Map<number, LevelMap>>(), KEEP = 4;
+export function landOf(cut: string): { land: Land; room: number; map: number } | null { const m = readLandCut(cut), land = m && LANDS.get(m.region); return land ? { land, room: m.room, map: m.map } : null; }
+export function landMap(land: Land, map = LAND_MAP): LevelMap {
+  const seed = land.hand ? LAND_MAP : map, had = maps.get(land) ?? new Map<number, LevelMap>(); maps.set(land, had); let m = had.get(seed); if (!m) { if (had.size >= KEEP) had.delete(had.keys().next().value!); had.set(seed, (m = makeLevel({ regionId: land.id, seed, difficulty: 'wanderer', buildings: { smithy: 0, archive: 0, sanctuary: 0, market: 0, training: 0, portal: 0 } } satisfies MapSpec))); } return m;
 }
 /** Platz im Raum: Mitte auf der Karte, Richtung zur Kamera dort (Grad, 0 = +z; im Film wird sie zu +z gedreht), freie Fläche nach den Seiten und nach hinten, freier Weg der Kamera (m) */
 export interface LandSpot { room: MapRoom; x: number; z: number; turn: number; wide: number; deep: number; cam: number }

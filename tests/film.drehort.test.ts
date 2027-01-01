@@ -9,7 +9,7 @@ import { floorAt, placeOf, setLands } from '../src/editor/modules/cutscene/simpl
 import { starter } from '../src/editor/modules/cutscene/model';
 import { landSet } from '../src/pack/motion/landset';
 import { landMap, landOf, landSpot } from '../src/pack/motion/landspot';
-import { readLandCut, setOf, shape } from '../src/pack/shape/cutscenes';
+import { LAND_MAP, landCut, readLandCut, setOf, shape } from '../src/pack/shape/cutscenes';
 import { finishSteps } from '../src/render/figures/core/tables';
 import type { FilmStage } from '../src/render/film/stage';
 import { Geo } from '../src/render/geo/Geo';
@@ -29,6 +29,12 @@ describe('Drehort in einem eigenen Gebiet', () => {
     expect(reel.cuts.every((c) => c.film === 'stage' && c.cut === 'x_hain.0')).toBe(true); expect(shape.check({ films: { x_f: { own: true, name: 'F', reel } } }).films.x_f!.reel.cuts![0]!.cut).toBe('x_hain.0'); expect(setOf(reel.cuts[0]!, 'x_f')).toBe('stage@x_hain.0');
     expect(landOf('x_hain.0')?.room).toBe(0); clear(p); expect(landOf('x_hain.0')).toBeNull(); expect(starter('x_hain.0', () => 'x_a').cuts[0]!.cut).toBe('x_hain.0'); expect(starter('quatsch', () => 'x_a').cuts[0]!.cut).toBe('meadow'); expect(readLandCut('meadow')).toBeNull();
   });
+  it('gewürfelte Gebiete: Die Zahl wählt die Karte, ohne Angabe gilt die bisherige', () => {
+    const rolled = { length: 6, sides: 2, seals: 1, camp: true, secret: false, loops: 1, room: 1, kinds: ['treasure', 'shrine'], modules: [], drafts: [], only: false }; put(p, 'regions', { own: { x_wurf: region({ rolled }) }, changed: {} }); const own = LANDS.get('x_wurf')!, names = (seed?: number) => landPlaces((id) => id, seed === undefined ? {} : { x_wurf: seed }).map((x) => `${x.name}/${x.cam}/${x.wide}`).join();
+    expect(readLandCut('x_wurf.3')).toEqual({ region: 'x_wurf', room: 3, map: LAND_MAP }); expect(landCut('x_wurf', 3, 31)).toBe('x_wurf.3~31'); expect(landCut('x_wurf', 3, LAND_MAP)).toBe('x_wurf.3'); expect(landOf('x_wurf.3~31')).toMatchObject({ room: 3, map: 31 }); expect(readLandCut('x_wurf.3~')).toBeNull(); expect(readLandCut('x_wurf.3~1e9')).toBeNull();
+    let n = 0; expect(names()).toBe(names(LAND_MAP)); expect(names(31)).toBe(names(31)); expect(names(31)).not.toBe(names()); expect(landMap(own, 31)).toBe(landMap(own, 31)); expect(landMap(own)).not.toBe(landMap(own, 31));
+    land(); expect(landPlaces((id) => id, { x_hain: 31 }).every((x) => x.map === null && !x.cut.includes('~'))).toBe(true); expect(shape.check({ films: { x_f: { own: true, name: 'F', reel: starter('x_wurf.3~31', () => `x_a${n++}`) } } }).films.x_f!.reel.cuts![0]!.cut).toBe('x_wurf.3~31');
+  }, 60000);
   it('die Kulisse entsteht aus der Karte: Boden, Ränder, Requisiten, vorn frei', () => {
     const own = land(), scene = new THREE.Scene(), made: { n: number }[] = [], meshes: THREE.BufferGeometry[] = [];
     const st = { scene, u: {}, mat: new THREE.MeshBasicMaterial(), d: { q: { tier: 'low', shadows: false, detail: 0, particles: 0 }, tex: {} }, reach() { /* Schatten */ }, mood() { /* Licht */ }, mesh: (g: Geo | THREE.BufferGeometry, parent: THREE.Object3D) => { const b = g instanceof Geo ? g.build() : g; meshes.push(b); const m = new THREE.Mesh(b); parent.add(m); return m; }, flock: (_g: unknown, _p: unknown, at: THREE.Matrix4[]) => { made.push({ n: at.length }); for (const q of at) { const d = Math.hypot(q.elements[12]!, q.elements[14]!); expect(d).toBeGreaterThanOrEqual(1.4); expect(d).toBeLessThan(30); } } } as unknown as FilmStage;

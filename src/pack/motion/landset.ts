@@ -34,8 +34,8 @@ function ground(f: Field, t: Theme, cx: number, cz: number, y0: number): Geo {
   }
   for (const [kind, { p }] of parts) { const [lo, c] = t.ground[kind] ?? t.ground[0]!; g.add(p, { c, lo, smooth: true, noAo: true, vary: 0.12, surf: STONY.has(kind) ? SURF.stone : SURF.leaf }); } return g;
 }
-export function* landSet(st: FilmStage, land: Land, room: number): Steps<FilmSet> {
-  const group = new THREE.Group(); group.visible = false; st.scene.add(group); const map: LevelMap = landMap(land), s = landSpot(map, room) ?? landSpot(map, map.rooms[0]!.id)!; group.rotation.y = (-s.turn / 180) * Math.PI; yield;
+export function* landSet(st: FilmStage, land: Land, room: number, seed?: number): Steps<FilmSet> {
+  const group = new THREE.Group(); group.visible = false; st.scene.add(group); const map: LevelMap = landMap(land, seed), s = landSpot(map, room) ?? landSpot(map, map.rooms[0]!.id)!; group.rotation.y = (-s.turn / 180) * Math.PI; yield;
   const theme = themeOf(map), field = yield* fieldSteps(map), y0 = field.heightAt(s.x, s.z), placed: Placed[] = []; yield* planSteps(plansFor(map));
   for (const p of map.props) if (!p.hidden) placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) });
   const { d } = st, ctx = { root: group, map, field, theme, q: d.q, u: st.u, tex: (d as EnvDeps).tex, occluders: new Occluders(), place: (p: Placed) => { placed.push(p); }, probe() { /* nur zum Vergleichen gebaut */ }, light() { /* Licht macht der Film */ }, material: () => st.mat } as EnvCtx;

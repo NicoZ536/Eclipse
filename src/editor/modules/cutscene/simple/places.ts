@@ -12,7 +12,7 @@ export interface Place {
   /** begehbar nach links und rechts, nach hinten (m) */ wide: number; deep: number;
   /** so weit darf die Kamera nach vorn und zur Seite (m) */ cam: number; side: number;
   /** Boden, wo er nicht eben ist: Höhe über `at` je Meter, Zeilen von hinten nach vorn, Mitte in der Mitte, oder als Rechnung */ floor?: number[][] | ((x: number, z: number) => number);
-  /** Teile der Kulisse, die hier im Weg stehen */ without?: number[];
+  /** Teile der Kulisse, die hier im Weg stehen */ without?: number[]; /** eigenes Gebiet und welche seiner Karten; null = gezeichnet */ land?: { id: string; map: number | null };
   /** passende Musik und Umgebung des Spiels, Schritte */ music: string; bed: string; step: string;
 }
 /** Gemessener Boden der unebenen Orte: Zentimeter über `at`, je Meter 9 × 9 Werte, von hinten nach vorn (node e2e/editor-film-f3.mjs boden) */
@@ -67,7 +67,7 @@ const STAGES = Object.entries(GROUNDS).map(([id, name]): Place => { const [music
 export const PLACES: readonly Place[] = [...SETS, ...STAGES];
 /** Räume eigener Gebiete; der Assistent fragt das Spiel danach, sobald er aufgeht */ let lands: readonly Place[] = [];
 const STEPS: Record<string, string> = { woods: 'foot_grass', ashlands: 'step_ash', sanctum: 'step_water', frostcrown: 'step_snow', lightsands: 'foot_dirt', mistsea: 'foot_wood', morningland: 'foot_grass' };
-export function setLands(l: readonly LandPlace[]): readonly Place[] { lands = l.map((x): Place => ({ id: x.cut, name: x.name, about: x.region, group: 'land', film: STAGE, cut: x.cut, set: STAGE, skip: 0, at: [0, 0, 0], turn: 0, wide: x.wide, deep: x.deep, cam: x.cam, side: x.wide + 2, floor: x.floor, music: x.base, bed: `bed_${x.base}`, step: STEPS[x.base] ?? 'foot_stone' })); return lands; }
+export function setLands(l: readonly LandPlace[]): readonly Place[] { lands = l.map((x): Place => ({ id: x.cut, name: x.name, about: x.region, group: 'land', land: { id: x.id, map: x.map }, film: STAGE, cut: x.cut, set: STAGE, skip: 0, at: [0, 0, 0], turn: 0, wide: x.wide, deep: x.deep, cam: x.cam, side: x.wide + 2, floor: x.floor, music: x.base, bed: `bed_${x.base}`, step: STEPS[x.base] ?? 'foot_stone' })); return lands; }
 export const placeOf = (id: string): Place => PLACES.find((p) => p.id === id) ?? lands.find((p) => p.id === id) ?? PLACES[0]!;
 
 const RAD = Math.PI / 180;
