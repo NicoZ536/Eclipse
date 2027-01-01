@@ -1,15 +1,16 @@
 /**
  * Ein Auftrag von der Ankunft bis zur Heimkehr in Bildern: Der Laufbot spielt ohne Bild vor, an sehenswerten Stellen läuft das Spiel einen Augenblick wirklich und wird fotografiert:
  * Ankunft, Kämpfe (mitten im Angriff), Ziele und Ereignisse, Boss mit Auftritt, Angriffen jeder Phase, Wandlung und Ende, Portal, Ergebnis. Der Held ist unverwundbar und gestärkt, sonst wird nichts verändert.
- * node e2e/augen.mjs <ordner> woods_stag,ash_karhaz [--size 852x393] [--cls guardian,shade (reihum)] [--quality high] [--dpr 1] [--kaempfe 3] [--je 3 (Bilder je Bossphase)] [--seed 7] [--kraft 6 (stärkt den Helden)] [--nur boss,ende,ergebnis]
+ * node e2e/augen.mjs <ordner> woods_stag,ash_karhaz [--size 852x393] [--cls guardian,shade (reihum)] [--quality high] [--dpr 1] [--kaempfe 3] [--je 3 (Bilder je Bossphase)] [--seed 7] [--kraft 6 (stärkt den Helden)] [--schrift 1.3] [--nur boss,ende,ergebnis]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from './browser.mjs';
 import { createServer } from 'vite';
+import { mute } from './stumm.mjs';
 process.env.VITE_ETAPPEN ??= 'alle';
 const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], [width, height] = opt('size', '852x393').split('x').map(Number), only = opt('nur', '').split(',').filter(Boolean), classes = opt('cls', 'guardian,arcanist,shade,soulcaller').split(','), phone = height < 600; mkdirSync(dir, { recursive: true });
 const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, logLevel: 'silent' }); await server.listen();
-const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
+const { questText, chapterOf } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 /** In der Seite: Bot, Merker für die nächste sehenswerte Stelle */
 async function arm({ fights, per, only, force }) {
@@ -32,11 +33,6 @@ async function arm({ fights, per, only, force }) {
   window.__bilder = async (n, dt) => { const s = app.session; for (let i = 0; i < n; i++) { window.__stumm = i < n - 3; /* gezeichnet werden nur die letzten Bilder, gerechnet alle */ draw(dt); if (i % 3 === 0) await new Promise((r) => setTimeout(r)); if (s.state.run.phase === 'active') for (const k of Object.values(w.mem.dialogs ?? {})) answer({ type: 'dialog', playerId: k.playerId, dialog: k.dialog }); } for (const e of document.querySelectorAll('.region')) e.style.display = 'none'; };
   window.__frei = () => { window.__stumm = false; app.frame = draw; };
 }
-/** Vor dem Spiel: Zeichenbefehle lassen sich stumm schalten. Ohne Grafikkarte kostet fast nur das Zeichnen Zeit. */
-function mute() {
-  const P = WebGL2RenderingContext.prototype; for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) { const f = P[n]; P[n] = function (...x) { if (!window.__stumm) f.apply(this, x); }; }
-  const get = P.getExtension; P.getExtension = function (n) { const e = get.call(this, n); if (!e || !/multi_draw/.test(n) || e.__leise) return e; for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) { const f = e[k]; if (f) e[k] = function (...x) { if (!window.__stumm) f.apply(this, x); }; } e.__leise = true; return e; };
-}
 let k = 0;
 for (const id of a[1].split(',')) {
   const t = questText(id), site = t.sites[0], cls = classes[k++ % classes.length], page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: +opt('dpr', '1'), ...(phone ? { hasTouch: true, isMobile: true } : {}) }), begin = Date.now(); let n = 0;
@@ -45,14 +41,14 @@ for (const id of a[1].split(',')) {
   await page.addInitScript(mute);
   try {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
-    await page.evaluate(([region, quest, cls, quality, seed]) => { const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); app.character.level = quest.level; const s = app.profile.story; s.flags.prolog_done = 1; s.unlockedRegions = [...new Set(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region])]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { s.bosses[b] = 'wanderer'; s.flags[`boss_${b}`] = 1; } app.questOf = () => quest; if (seed) { const of = app.specOf.bind(app); app.specOf = (r, d, x, q) => of(r, d, r === 'hub' ? x : seed, q); } app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 1, level: +opt('level', 24), site, ...(t.foe ? { foe: t.foe } : {}) }, cls, opt('quality', 'high'), +opt('seed', 0)]);
+    await page.evaluate(([region, quest, cls, quality, seed, scale]) => { const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; s.uiScale = scale; }); app.character.level = quest.level; const s = app.profile.story; s.flags.prolog_done = 1; s.unlockedRegions = [...new Set(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region])]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { s.bosses[b] = 'wanderer'; s.flags[`boss_${b}`] = 1; } app.questOf = () => quest; if (seed) { const of = app.specOf.bind(app); app.specOf = (r, d, x, q) => of(r, d, r === 'hub' ? x : seed, q); } app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 1, level: +opt('level', 24), site, ...(t.foe ? { foe: t.foe } : {}), ...(chapterOf(id) && chapterOf(id) !== siteOf(site).region ? { chapter: chapterOf(id) } : {}) }, cls, opt('quality', 'high'), +opt('seed', 0), +opt('schrift', 1)]);
     await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 120000 }); await page.evaluate(arm, { fights: +opt('kaempfe', 3), per: +opt('je', 3), only, force: +opt('kraft', 6) });
     if (!only.length) { await pass(45); await shot('ankunft'); }
     for (;;) {
       const s = await page.evaluate(() => window.__weiter(20)); if (s === 'aus' || s === 'zeit') { console.log(`${id}: ${s}, ${await page.evaluate(() => { const w = window.__app.session.world, r = w.state.run; return `${r.phase}, ${Math.round(w.state.time)} s, „${r.objective}“, ${w.state.actors.filter((a) => a.boss).map((a) => `${a.defId} ${Math.round(a.hp)} tot=${a.dead} Phase ${a.boss.phase}`)}`; })}`); if (s === 'zeit') errors.push(`${id}: nach 25 Minuten nicht zu Ende`); break; } if (!s) continue;
-      if (s.startsWith('ende')) { for (const [i, c] of [8, 18, 30, 50].entries()) { await pass(c); await shot(`${s}${i + 1}`); } } else if (s === 'boss-auftritt') { await pass(40); await shot(s); await pass(40); await shot(s + '2'); } else if (s.startsWith('boss')) { await pass(6, 1 / 30); await shot(s); await pass(12); await shot(s + '-2'); } else { await pass(s === 'kampf' ? 12 : 30); await shot(s); }
+      if (s.startsWith('ende')) { for (const [i, c] of [8, 18, 30, 50].entries()) { await pass(c); await shot(`${s}${i + 1}`); } } else if (s === 'boss-auftritt') { await pass(40); await shot(s); await pass(40); await shot(s + '2'); } else if (s.startsWith('boss')) { /* Ausholen, Treffer, Nachklang samt verzögerter Flächen */ for (const [i, c] of [9, 15, 18].entries()) { await pass(c); await shot(i ? `${s}-${i + 1}` : s); } } else { await pass(s === 'kampf' ? 12 : 30); await shot(s); }
     }
-    await page.evaluate(() => window.__frei()); await page.waitForFunction(() => window.__app.screen === 'result', null, { timeout: 90000 }); await page.waitForTimeout(3500); await shot('ergebnis');
+    await page.evaluate(() => window.__frei()); await page.waitForFunction(() => window.__app.screen === 'result', null, { timeout: 90000 }); await page.waitForTimeout(phone ? 3500 : 12000); await shot('ergebnis');
   } catch (e) { errors.push(`${id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); console.log(errors.at(-1)); await shot('abbruch').catch(() => {}); }
   console.log(`${id} (${cls}): ${n} Bilder, ${Math.round((Date.now() - begin) / 1000)} s`); await page.close();
 }

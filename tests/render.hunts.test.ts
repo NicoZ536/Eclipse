@@ -51,3 +51,6 @@ describe('Nichts davon entsteht erst mitten im Spiel', () => {
     for (const r of REGIONS) { for (const s of huntSamples(r, true)) show(r, thing(s.kind, s.data), 0.1); const n = propCache.size; for (const s of huntSamples(r, true)) { const i = thing(s.kind, { ...s.data }); show(r, i, 2, () => { i.state = 2; }); } expect(propCache.size, r).toBe(n); }
   });
 });
+it('das Heimkehrportal steht immer mit der Front zur Kamera, gleich wo sie beim Entstehen war', () => {
+  for (const at of [[0, 0], [30, 0], [0, -30], [-25, 25]] as const) { const ctx = ctxOf('woods'), i = thing('exit_portal', {}), v = createView(ctx, createMaterials(ctx), i)!, cam = new THREE.PerspectiveCamera(); cam.position.set(at[0], 20, at[1]); v.draw(i, 1 / 30, 0, {} as GameSession, cam); expect(v.root.rotation.y, `${at}`).toBeCloseTo(Math.PI / 4); }
+});

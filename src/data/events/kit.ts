@@ -46,10 +46,10 @@ export function settle(w: World, playerId: number, option: string, i: Interactab
   d.run(c); return true;
 }
 
-/** Wer auf der Reise etwas Neues zu erzählen hat, erzählt es zuerst; das Angebot folgt beim nächsten Ansprechen. */
-export function greet({ w, a, i }: Ctx, npcId: string): boolean {
+/** Wer auf der Reise etwas Neues zu erzählen hat, erzählt es zuerst; das Angebot folgt beim nächsten Ansprechen, mit `on` gleich nach der letzten Antwort. */
+export function greet({ w, a, i }: Ctx, npcId: string, on = false): boolean {
   const m = memo(w, i, a.id); if (m.met || !hasNews(w, a.id, npcId)) return false;
-  m.met = true; openTalk(w, a.id, npcId, i); return true;
+  m.met = true; openTalk(w, a.id, npcId, i, on ? i.id : undefined); return true;
 }
 
 // ------------------------------------------------------------ Merker je Ereignis und Spieler

@@ -1,0 +1,45 @@
+# Fehlersuche im Bild: Bosse, Hauptleute, freie Wege, Filme (Paket Q6)
+
+@OFFEN@
+
+Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts geprüft.
+
+## Funde
+
+| Nr. | Wo | Was | Ursache | Behebung | Test |
+|---|---|---|---|---|---|
+| 1 | Jeder Kampf, am deutlichsten an Bossen | **Schadenszahlen lagen übereinander und waren nicht zu lesen** („1.714“ auf „616“) | sechs feste Plätze reihum, ohne zu fragen, ob dort schon eine Zahl steht | Jede Zahl sucht einen freien Platz neben der Figur, auch wenn diese wandert; ist alles belegt, weicht die älteste (`hud/numbers.ts`) | `tests/ui.numbers.test.ts` |
+| 2 | Bossauftritt und Phasenwechsel | „Immun“ stand vielfach übereinander („Immunnn“) | nur Treffer ohne Schaden waren zusammengefasst, abgewehrte nicht | ein Wort je Figur | `tests/ui.numbers.test.ts` |
+| 3 | Zustände an Boss, Gefährten und Gegnern, am Telefon auch am Helden | **Die Stapelzahl verdeckte das Zeichen**, vom Bluttropfen blieb ein Zipfel | Zahl in der Ecke, aber halb so groß wie das ganze Zeichen | Die Zahl steht daneben (`hud.css`, `chips.ts`) | Bild vorher und nachher |
+| 4 | Bossansage am unteren Rand, Telefon | Die Taste zum Ansprechen („Zwinger zuschlagen“) lag mitten auf dem Namen | Die Tafel wich nur Boss und Held aus | Sie weicht auch der Taste aus (`moments.ts`) | `tests/ui.intro.test.ts` |
+| 5 | Wanderhändler | Man fragte „Warum versteckst du dein Gesicht?“, er zeigt es aber offen | Text aus der Zeit der alten Figur | Frage und Antwort gelten jetzt seinem Rucksack | Bild |
+| 6 | Wanderhändler, erstes Gespräch | **„Zeig uns deine Ware.“ schloss nur das Fenster**, man musste ihn noch einmal ansprechen | Das Gespräch wusste nichts vom Angebot dahinter | Die letzte Antwort öffnet die Ware (`sim/world/talk.ts`) | `tests/world.events.test.ts` |
+| 7 | Rast der Karawane, Überfall | Erst „Schattenjäger haben euer Lager gefunden!“, danach „Du hast gut geschlafen“ | zwei Meldungen, und Warnungen gehen vor | ein Satz für beides | `tests/world.events.test.ts` |
+| 8 | Seelenrufer | fiel mit knapper Ausrüstung deutlich öfter als die anderen | Werte, siehe unten | 3 % Heilung je eigenem Treffer | Messreihe unten |
+| 9 | Ende jeder Mission | **Das Heimkehrportal war oft nur von der Kante zu sehen** | Es richtete sich beim Entstehen nach dem Ort der Kamera; wer erst hinlief, sah es von der Seite | Es steht immer mit der Front zur Kamera, die sich nie dreht (`objects/kinds.ts`) | `tests/render.hunts.test.ts` |
+| 10 | 65 Briefe und Wachbuchseiten | Die Unterschrift stand im Satz: „… er hält immer sein Wort. Mira, Stadtwache“ | fehlender Umbruch, anders als bei den übrigen Fundstücken | eigene Zeile | `tests/lore.sign.test.ts` |
+| 11 | Zwischengegner | **„Alle Gegner besiegt“ mitten im Kampf** (Rabenjäger, Mauerhauptfrau) | Die Ansage galt den Gegnern davor und fragte nicht nach ihm | Sie entfällt, solange er steht oder gerade antritt (`moments.ts`) | `tests/ui.intro.test.ts` |
+| 12 | Tod eines Zwischengegners | Sein Name lag kurz auf seinen letzten Worten | Beides kommt im selben Augenblick, der Titel wich nur festen Tafeln aus | Er weicht auch dem Ruf aus; ist dafür kein Platz, blendet der Ruf sofort daneben neu ein (`moments.ts`, `barks.ts`) | `tests/ui.intro.test.ts` |
+| 13 | Funde bei 283 Punkten Höhe | Eine Fundkarte lag halb unter der Meldung | Sie rückte neben den Joystick, der Abstand zur Meldung galt aber noch dem alten Platz | gerechnet wird mit dem neuen Platz (`feed.ts`) | `tests/ui.intro.test.ts` |
+| 14 | Segen mit einem Rang mehr | stand doppelt bei den Funden | Jeder Rang kommt als eigenes Ereignis | Gleicher Segen zählt auf derselben Zeile weiter | `tests/ui.intro.test.ts` |
+| 15 | Wanderhändler, Segen gekauft | „Getauscht: wähle einen Segen.“ über der Wahl, bei Schrift 1,3 dicht am Titel | Die Meldung galt allen Waren | Sie entfällt bei Segen, denn die Wahl steht schon da | `tests/world.events.test.ts` |
+
+## Seelenrufer
+
+Gleiche Aufträge, Karten und Startwerte für alle vier Klassen, gestellte Ausrüstung, ein Level über dem Auftrag, allein mit Begleiter. Aschelande, Zitadelle, Frostkrone und Türen, je Klasse 198 Läufe (`tests/klassen.messung.ts`):
+
+| | Niederlagen | Anteil | Dauer eines Siegs |
+|---|---|---|---|
+| Wächter | 48 | 24 % | 8,9 min |
+| Schattenläufer | 39 | 20 % | 6,0 min |
+| Arkanist | 24 | 12 % | 5,9 min |
+| **Seelenrufer vorher** | **69** | **35 %** | 8,2 min |
+| Seelenrufer, Bot spart die Heilung auf, bis jemand verletzt ist | 59 von 179 (vorher 60) | 33 % | wie vorher |
+| Seelenrufer, Geleit 4,5 statt 2,5 % je besiegtem Gegner | 58 | 29 % | 8,4 min |
+| **Seelenrufer nachher, 3 % Heilung je eigenem Treffer** | **41** | **21 %** | 8,5 min |
+
+- **Am Bot liegt es nicht:** Auch mit sinnvoll eingesetzter Heilung fällt er gleich oft.
+- **Am Begleiter auch nicht:** Alle vier spielen mit demselben.
+- **Es liegt an den Werten.** Sein Kampf dauert lange, und Geleit heilt erst, wenn jemand fällt. Schattenläufer und Arkanist bekamen aus demselben Grund früher je 4 % Heilung je Treffer und mehr Leben; er war als Letzter ohne. Schaden und Leben bleiben, also auch das Tempo. Mit erspielter Ausrüstung war schon vorher nichts davon zu sehen.
+- **Die Spielzeit bleibt.** Ein ganzer Spielstand des Seelenrufers von Null bis zum Herz der Eclipse (`tests/quests.career.ts`, Startwert 1, 147 Aufträge) dauert 28,3 Stunden, vorher 28,6. Beide Male keine Niederlage.
+- In Wüste, Kette, Nebelmeer, Unterstadt und Morgenland fällt er auch nachher selten (10 von 156 Läufen), ebenso in den ersten drei Gebieten (1 von 82).
