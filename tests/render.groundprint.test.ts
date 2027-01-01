@@ -38,6 +38,9 @@ describe('Vorabdruck des Bodens', () => {
     // kurze Bildseite: iPhone voll, mit gesenkter Schärfe, kleine Fenster, großer Bildschirm
     expect([884, 813, 663, 600, 393, 200].map(densityFor)).toEqual([1, 1, 0.75, 0.75, 0.5, 0.375]); expect(densityFor(2160)).toBe(1); for (let h = 330; h < 3000; h += 7) { const fine = (densityFor(h) * 85) / (h / 13.24); expect(fine).toBeLessThan(1.27 * 1.52); if (h < 884) expect(fine).toBeGreaterThan(1.2); }
   });
+  it('nach einem Kontextverlust liegt das Fenster, wo es lag', () => {
+    const g = new GroundPrint(), { gl } = desk(), where = () => (g.uniforms.uNear!.value as THREE.Vector4).toArray(); lay(g); g.aim(50, 50); g.print(gl); g.aim(50.4, 50.2); g.print(gl); const was = where(); g.forget(); g.aim(50.4, 50.2); g.print(gl); expect(where()).toEqual(was);
+  });
   it('ohne gültigen Druck hat kein Fenster eine Breite: Dann malt jeder Bildpunkt selbst', () => {
     const g = new GroundPrint(), { gl } = desk(), wide = () => [g.uniforms.uNear!, g.uniforms.uFar!].map((u) => (u.value as THREE.Vector4).z > 0); expect(wide()).toEqual([false, false]); lay(g); g.aim(50, 50); g.print(gl); expect(wide()).toEqual([true, true]);
     g.off = true; expect(wide()).toEqual([false, false]); g.print(gl); expect(wide()).toEqual([false, false]); g.off = false; g.print(gl); expect(wide()).toEqual([true, true]); g.drop(new THREE.Texture()); expect(wide()).toEqual([true, true]); g.drop(kind); expect(wide()).toEqual([false, false]); g.print(gl); expect(wide()).toEqual([false, false]);

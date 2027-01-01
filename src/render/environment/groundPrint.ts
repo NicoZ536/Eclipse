@@ -47,17 +47,17 @@ const CAM = new THREE.Camera(), H = Math.SQRT1_2;
 type Values = Record<string, THREE.IUniform>;
 /** Eine Lage; die Ecke zählt in Texeln, null = leer */
 class Sheet {
-  readonly rt: THREE.WebGLRenderTarget; private at: [number, number] | null = null; private want: [number, number] = [0, 0]; readonly area = { value: new THREE.Vector4(0, 0, -1, -1) };
+  readonly rt: THREE.WebGLRenderTarget; private at: [number, number] | null = null; private want: [number, number] = [Infinity, Infinity]; readonly area = { value: new THREE.Vector4(0, 0, -1, -1) };
   private readonly l: Level;
   constructor(private readonly full: Level) { const l = (this.l = { ...full }); this.rt = new THREE.WebGLRenderTarget(l.nu, l.nv, { count: 2, depthBuffer: false, generateMipmaps: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); }
   get whole() { return !!this.at; }
   /** andere Dichte: dieselben Meter, andere Texel */
-  grain(k: number) { const { l, full, rt } = this; Object.assign(l, { nu: full.nu * k, nv: full.nv * k, du: full.du * k, dv: full.dv * k }); rt.setSize(l.nu, l.nv); this.forget(); }
+  grain(k: number) { const { l, full, rt } = this; Object.assign(l, { nu: full.nu * k, nv: full.nv * k, du: full.du * k, dv: full.dv * k }); rt.setSize(l.nu, l.nv); this.want = [Infinity, Infinity]; this.forget(); }
   forget() { this.at = null; this.area.value.z = -1; }
-  aim(u: number, v: number) { const { l } = this; const x = Math.round(u * l.du - l.nu / 2), y = Math.round((v + l.up) * l.dv - l.nv / 2), { at } = this; if (at && Math.abs(x - at[0]) < DRIFT * l.du && Math.abs(y - at[1]) < DRIFT * l.dv) return; this.want[0] = x; this.want[1] = y; }
+  aim(u: number, v: number) { const { l } = this; const x = Math.round(u * l.du - l.nu / 2), y = Math.round((v + l.up) * l.dv - l.nv / 2), { want } = this; /* auch leer bleibt das Fenster, wo es war: Nach einem Kontextverlust steht so dasselbe Bild da */ if (Math.abs(x - want[0]) < DRIFT * l.du && Math.abs(y - want[1]) < DRIFT * l.dv) return; want[0] = x; want[1] = y; }
   /** Druckt, was seit dem letzten Mal neu ins Fenster kam; wahr, wenn etwas zu tun war */
   print(gl: THREE.WebGLRenderer, o: Values, draw: () => void): boolean {
-    const { at, want, l, rt } = this; if (at && at[0] === want[0] && at[1] === want[1]) return false; o.uAt!.value.set(want[0], want[1]); o.uSize!.value.set(l.nu, l.nv); o.uFine!.value.set(l.du, l.dv); const du = at ? want[0] - at[0] : l.nu, dv = at ? want[1] - at[1] : l.nv;
+    const { at, want, l, rt } = this; if (!Number.isFinite(want[0]) || (at && at[0] === want[0] && at[1] === want[1])) return false; o.uAt!.value.set(want[0], want[1]); o.uSize!.value.set(l.nu, l.nv); o.uFine!.value.set(l.du, l.dv); const du = at ? want[0] - at[0] : l.nu, dv = at ? want[1] - at[1] : l.nv;
     if (Math.abs(du) >= l.nu || Math.abs(dv) >= l.nv) { rt.scissorTest = false; gl.setRenderTarget(rt); gl.clear(true, false, false); draw(); }
     else {
       rt.scissorTest = true; const strip = (from: number, n: number, N: number, place: (s: number, k: number) => void) => { const a = ((from % N) + N) % N, first = Math.min(n, N - a); for (const [s, k] of [[a, first], [0, n - first]] as const) if (k > 0) { place(s, k); gl.setRenderTarget(rt); draw(); } };
