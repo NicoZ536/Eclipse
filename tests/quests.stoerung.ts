@@ -22,7 +22,7 @@ usePace(true); const env = process.env, [part, parts] = (env.PART ?? '1/1').spli
 /** `FREI=1`: freie Expeditionen mit Ereignissen und einer Tür; sonst Aufträge und mit `JAGD=1` nur die Jagden */
 interface Job { id: string; site: string; level: number; region: RegionId; seed: number; quest?: QuestSpec }
 const seeds = (env.SEEDS ?? '1').split(',').map(Number), list: Job[] = [];
-if (env.FREI) for (const region of EXPEDITION_REGIONS) for (const seed of seeds) list.push({ id: `frei_${region}`, site: region, level: Regions.get(region).level, region, seed: seed * 131 });
+if (env.FREI) for (const region of EXPEDITION_REGIONS.filter((r) => r !== 'mistsea' /* die freie Seefahrt kennt nur playRun */)) for (const seed of seeds) list.push({ id: `frei_${region}`, site: region, level: Regions.get(region).level, region, seed: seed * 131 });
 else if (env.JAGD) for (const m of MISSIONS.filter((q) => q.chapter === 'hunts' || q.id.startsWith('hunt_'))) for (const seed of seeds) { const q = specOf(m, seed * 131); list.push({ id: m.id, site: m.site.id, level: q.quest!.level, region: m.site.region, seed: q.seed, quest: q.quest! }); }
 else for (const c of Object.values(CHAPTERS)) if (!env.REGION || env.REGION.split(',').includes(c.region)) for (const t of questsOf(c)) for (const seed of seeds) {
   const site = t.sites[seed % t.sites.length]!, level = c.stages.find((s) => s.story === t)?.level ?? (t === c.boss ? c.bossLevel : c.stages[1]!.level); list.push({ id: t.id, site, level, region: siteOf(site)!.region, seed: seed * 131, quest: { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site, ...(t.foe ? { foe: t.foe } : {}) } });
