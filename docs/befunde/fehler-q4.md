@@ -37,7 +37,7 @@ Bei Schrift 1,3 zeigt „Kaufen“ weiter nur eine Reihe ganz.
 
 ### Platz im Titel
 
-Die Behebungen hätten den Titel um 81 Byte über die Grenze gebracht. Das Kartenfenster kommt darum mit Portal und Wegweiser kurz nach dem Spielstart (`panels/far.ts`). Titel jetzt 1495,0 von 1500 kB, Stilblatt 66,9 von 75, die Grenzen sind unverändert. Im gebauten Spiel öffnet die Karte in allen drei Kernen.
+Die Behebungen hätten den Titel um 81 Byte über die Grenze gebracht. Das Kartenfenster kommt darum mit Portal und Wegweiser kurz nach dem Spielstart (`panels/far.ts`). Titel nach dem Einmischen von Fassung 93 (dort lädt schon die Abrechnung später) 1491,2 von 1500 kB, Stilblatt 66,9 von 75, die Grenzen sind unverändert. Im gebauten Spiel öffnet die Karte in allen drei Kernen.
 
 ## Geprüft ohne Fund
 
@@ -83,6 +83,16 @@ Firefox fehlt die Erweiterung `WEBGL_multi_draw`. Das Spiel zeichnet dort jedes 
 | Seite im Hintergrund, allein im Kampf, in der Segenswahl (`dBoonAway`), im Film | steht und geht danach weiter |
 
 **Doppeltipp** (`doppeltipp.mjs`): jeder Knopf, der etwas kostet oder abschließt, in allen Stationen, Gepäck, Talenten, Brett, Hafen samt Rückfragen, mit 70 und 240 ms Abstand. Dazu echt ausgeführt: Aufbrechen, Zurück ans Feuer, Erstellen. Nichts zählt doppelt.
+
+## Abschlussprüfung
+
+Auf dem Stand nach dem Einmischen von Fassung 93:
+
+- Typprüfung, Bau von Spiel, Editor und Server ohne Fehler.
+- Volle Testreihe: 621 Dateien bestanden, eine übersprungen; 14.365 Tests bestanden, 8 übersprungen. Übersprungen wird nur, was schon vorher an eine Bedingung geknüpft war.
+- `KERN=webkit node e2e/helfer.mjs` bestanden, alle drei Helfer ohne Ausfall. In Firefox und Chromium ebenso, dort kurz vor dem Einmischen.
+
+Zwei Mängel bei 283 Punkten habe ich übersehen: In der Pause verdeckte das Schild den Kopf der eigenen Figur, und beim Verkaufen ragten Zahlen aus dem Rahmen. Beides ist auf dem Hauptzweig schon behoben (`cd69d2a24`) und hier nicht eingemischt.
 
 ## Nicht prüfbar
 
