@@ -52,12 +52,15 @@ function alignUploads(ctx: WebGL2RenderingContext) {
 function wholeLists(ctx: WebGL2RenderingContext, make: (target: number, data: ArrayBufferView, usage: number, from: number, n: number) => void) {
   const part = ctx.bufferSubData as (target: number, at: number, data: ArrayBufferView, from?: number, n?: number) => void;
   ctx.bufferSubData = function (target: number, at: number, data: AllowSharedBufferSource, from?: number, n?: number) {
-    const list = data as Uint16Array, size = list.BYTES_PER_ELEMENT, first = from ?? 0; if (target !== ctx.ELEMENT_ARRAY_BUFFER || !size || at !== first * size) { part.call(ctx, target, at, list, from, n); return; }
+    const list = data as Uint16Array, size = list.BYTES_PER_ELEMENT, first = from ?? 0; if ((target !== ctx.ELEMENT_ARRAY_BUFFER && !PACKED.has(list)) || !size || at !== first * size) { part.call(ctx, target, at, list, from, n); return; }
     const step = LIST_STEP / size; make.call(ctx, target, list, ctx.DYNAMIC_DRAW, 0, n && PACKED.has(list) ? Math.min(list.length, Math.ceil((first + n) / step) * step) : list.length);
   } as typeof ctx.bufferSubData;
 }
 /** Bytes */ const LIST_STEP = 8192, PACKED = new WeakSet<ArrayBufferView>();
-/** Diese Dreiecksliste ist vorn dicht gefüllt: Hinter dem Ende der zuletzt gemeldeten Änderung wird nichts gezeichnet */
+/**
+ * Diese Liste ist vorn dicht gefüllt: Hinter dem Ende der zuletzt gemeldeten Änderung wird nichts gezeichnet. Auch Lagen und Farben je Exemplar dürfen das sagen: Es wartet dann zwar niemand, aber ANGLE spart den Kopierauftrag
+ * an die Grafikkarte für den alten Rest.
+ */
 export const frontPacked = <T extends ArrayBufferView>(list: T): T => { PACKED.add(list); return list; };
 /** Länge einer 16-Bit-Liste, die nachträglich in Teilen hochgeladen wird: gerade, damit auch ihr Ende ins Raster passt */
 export const even = (n: number) => n + (n % 2);

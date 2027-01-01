@@ -146,6 +146,7 @@ export class TouchControls {
 
   // ---- Anzeige je Bild
   frame(g: GameSession, me: Actor, kit: Kit | null, now: number) {
+    this.stick.paint();
     const b = this.btns, ab = this.abilities, since = now - this.drawn, still = since > 0 && since < STEADY && kit === this.kit; // was nur anzeigt, zeichnet auf schnellen Anzeigen jedes zweite Bild
     if (!still) {
       this.drawn = now; this.kit = kit; for (const k in CAST_BIT) { const id = k as Cast; ab[id] = farDef(me, abilityIn(kit, id)); b[id].ability(me, ab[id], !kit && id !== 'special'); }

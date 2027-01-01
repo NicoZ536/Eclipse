@@ -36,6 +36,7 @@ describe('Einstellungen der Grafik', () => {
     const send = (d: ArrayBufferView, from?: number, n?: number) => { made.length = 0; ctx.bufferSubData(9, (from ?? 0) * (d as Uint16Array).BYTES_PER_ELEMENT, d, from, n); return made[0]; }, list = new Uint16Array(20001), long = new Uint32Array(20000);
     expect(send(list, 3, 9), 'dahinter könnte noch etwas gezeichnet werden').toEqual([9, 20001, 5, 0, 20001]); expect(send(list)).toEqual([9, 20001, 5, 0, 20001]);
     frontPacked(list); frontPacked(long); expect(send(list, 3, 9), 'vorn dicht gefüllt: nur der benutzte Anfang, in Stufen').toEqual([9, 20001, 5, 0, 4096]); expect(send(list, 0, 4097)).toEqual([9, 20001, 5, 0, 8192]); expect(send(list, 20000, 1), 'nie über das Ende hinaus').toEqual([9, 20001, 5, 0, 20001]); expect(send(long, 2000, 48)).toEqual([9, 20000, 5, 0, 2048]); expect(send(long, 2000, 49)).toEqual([9, 20000, 5, 0, 4096]);
-    expect(parts).toEqual([]); ctx.bufferSubData(1, 0, long, 0, 4); expect(parts, 'andere Puffer gehen weiter in Teilen').toEqual([1]);
+    expect(parts).toEqual([]); ctx.bufferSubData(1, 0, new Float32Array(20), 0, 4); expect(parts, 'andere Puffer gehen weiter in Teilen').toEqual([1]);
+    const places = frontPacked(new Float32Array(32000)); made.length = parts.length = 0; ctx.bufferSubData(1, 0, places, 0, 160); expect(parts).toEqual([]); expect(made, 'vorn gefüllte Lagen je Exemplar ebenso').toEqual([[1, 32000, 5, 0, 2048]]);
   });
 });
