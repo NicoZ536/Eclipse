@@ -33,21 +33,26 @@ export function* baseSteps(m: LevelMap): Generator<void, HTMLCanvasElement, void
 }
 /** Fehlt die Vorarbeit, entsteht die Karte am Stück. */
 function drawBase(m: LevelMap): HTMLCanvasElement { const work = baseSteps(m); for (;;) { const r = work.next(); if (r.done) return r.value; } }
-/** Nebel als Alphamaske in Zellauflösung. Übernimmt nur, was sich seit dem letzten Mal geändert hat. */
-class Mask {
-  readonly cv = document.createElement('canvas'); private data: ImageData; private g: CanvasRenderingContext2D;
-  /** zuletzt geänderter Ausschnitt in Zellen, Ende ausschließlich */ x0 = 0; y0 = 0; x1 = 0; y1 = 0;
-  constructor(private f: Fog) { const { w, h } = f.map; this.cv.width = w; this.cv.height = h; this.g = this.cv.getContext('2d', { willReadFrequently: true })!; this.data = this.g.createImageData(w, h); }
-  /** false = nichts geändert */
-  update(): boolean {
-    const { w, h } = this.f.map, { cells } = this.f, d = this.data.data; let x0 = w, y0 = h, x1 = 0, y1 = 0;
-    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (d[i * 4 + 3] !== cells[i]) { d[i * 4 + 3] = cells[i]!; if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; }
-    if (!x1) return false; this.x0 = x0; this.y0 = y0; this.x1 = x1; this.y1 = y1; this.g.putImageData(this.data, 0, 0, x0, y0, x1 - x0, y1 - y0); return true;
+/** Zellen: Kante des Ausschnitts um den Helden. Zu sehen sind rund 47, der Rest ist Vorrat bis zum nächsten Versetzen */ const WINDOW = 72, /** so weit (Zellen) darf er aus der Mitte laufen */ DRIFT = 10;
+/**
+ * Aufgedeckte Karte rund um den Helden. Beim Laufen kommt alle anderthalb Meter etwas dazu. Auf einem Blatt für die ganze Karte (3 MB) wäre das teuer: Für `source-in` legt WebKit ein zweites in voller Größe an
+ * (`fullCanvasCompositedDraw` in CanvasRenderingContext2DBase.cpp), und nach jeder Änderung kopiert der nächste Zug auf die Karte es ganz (`copyNativeImage`). Dieser Ausschnitt ist ein Zehntel so groß.
+ */
+class Revealed {
+  readonly cv = sheet(WINDOW * PX); private g = this.cv.getContext('2d')!; /** linke obere Zelle des Ausschnitts */ x = -1e9; z = -1e9; private version = -1;
+  /** Aufdeckung je Zelle als Alpha */ private mask = sheet(WINDOW); private mg = this.mask.getContext('2d', { willReadFrequently: true })!; private data = this.mg.createImageData(WINDOW, WINDOW);
+  constructor(private f: Fog, private base: HTMLCanvasElement) {}
+  /** Ausschnitt um diese Stelle; zeichnet nur, wenn er sich versetzt oder etwas Neues aufgedeckt ist */
+  around(mx: number, mz: number) {
+    const { f, g, mg } = this, { w, h } = f.map, half = WINDOW / 2, away = Math.max(Math.abs(mx - this.x - half), Math.abs(mz - this.z - half)) > DRIFT; if (!away && f.version === this.version) return; this.version = f.version; if (away) { this.x = Math.round(mx) - half; this.z = Math.round(mz) - half; }
+    const { x: ax, z: az } = this, a = this.data.data, src = f.cells; for (let z = 0, i = 3; z < WINDOW; z++) for (let x = 0; x < WINDOW; x++, i += 4) { const cx = ax + x, cz = az + z; a[i] = cx >= 0 && cz >= 0 && cx < w && cz < h ? src[cz * w + cx]! : 0; }
+    mg.putImageData(this.data, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, WINDOW * PX, WINDOW * PX); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base, -ax * PX, -az * PX);
   }
 }
+function sheet(size: number) { const c = document.createElement('canvas'); c.width = c.height = size; return c; }
 
 export class Minimap implements HudPart {
-  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private g = this.cv.getContext('2d')!; private needle: HTMLElement; private north = NaN; private base: HTMLCanvasElement | null = null; private shown = document.createElement('canvas'); private mask: Mask | null = null;
+  readonly el: HTMLElement; private cv = h<HTMLCanvasElement>('canvas'); private g = this.cv.getContext('2d')!; private needle: HTMLElement; private north = NaN; private shown: Revealed | null = null;
   private map: LevelMap | null = null; /** Sandbänke, nur Nebelmeer */ private bars: Path2D | null = null; private things: Interactable[] = []; private version = -1; private size = 0; private pings: { x: number; z: number; t: number; c: string }[] = [];
   constructor(ui: Ui) {
     this.needle = h('span.mm-n', { html: compassNeedle() });
@@ -57,11 +62,8 @@ export class Minimap implements HudPart {
   refresh() { this.size = 0; }
   event(e: SimEvent, f: HudFrame) { if (e.type === 'ping') this.pings.push({ x: e.x, z: e.z, t: f.now, c: e.playerId === f.me.id ? INK.me : memberOf(f.party, e.playerId)?.color ?? INK.ally }); }
   private prepare(f: HudFrame) {
-    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.forget(); const sea = seaShapes(m); this.bars = sea ? pathOf(sea.bars) : null; this.base = drawBase(m); this.shown.width = this.base.width; this.shown.height = this.base.height; this.version = -1; this.mask = new Mask(fog); }
-    fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); if (fog.version === this.version) return; this.version = fog.version; const k = this.mask!; if (!k.update()) return;
-    // Nur den neuen Fleck neu zeichnen; eine Zelle Rand, weil die Vergrößerung zwischen Nachbarn mittelt
-    const g = this.shown.getContext('2d')!; g.save(); g.beginPath(); g.rect((k.x0 - 1) * PX, (k.y0 - 1) * PX, (k.x1 - k.x0 + 2) * PX, (k.y1 - k.y0 + 2) * PX); g.clip();
-    g.globalCompositeOperation = 'copy'; g.drawImage(k.cv, 0, 0, this.shown.width, this.shown.height); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base!, 0, 0); g.restore();
+    const m = f.s.map, fog = fogOf(m); if (m !== this.map) { this.map = m; this.forget(); const sea = seaShapes(m); this.bars = sea ? pathOf(sea.bars) : null; this.shown = new Revealed(fog, drawBase(m)); }
+    fog.sync(f.s.state.run.discovered); fog.walk(f.eye.x, f.eye.z); this.version = fog.version;
   }
   /** Was sich selten ändert: Größe, Nebel und die Liste der ortsfesten Zeichen */
   slow(f: HudFrame) {
@@ -104,8 +106,8 @@ export class Minimap implements HudPart {
     const { s, party } = f, { alpha } = s, m = this.map, g = this.g; if (!this.size || !m || s.map !== m) return;
     const R = (this.R = this.cv.width / 2), k = (this.k = R / RANGE), yaw = this.yaw(), sin = (this.sin = Math.sin(yaw)), cos = (this.cos = Math.cos(yaw)), u = (R / this.size) * 2 * (0.63 + this.size * 0.004), mx = (this.mx = lerpX(f.eye, s)), mz = (this.mz = lerpZ(f.eye, s));
     if (this.pings.length) this.forget(); /* Rufe pulsen */ if (!this.stale(f)) return;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
-    g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R, R); g.drawImage(this.shown, -mx, -mz, m.w, m.h);
+    this.shown!.around(mx, mz); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, R * 2, R * 2); g.save(); g.beginPath(); g.arc(R, R, R * 0.93, 0, TWO); g.clip();
+    g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R, R); const o = this.shown!; g.drawImage(o.cv, o.x - mx, o.z - mz, WINDOW, WINDOW);
     if (this.bars) drawTide(g, this.bars, !!s.state.run.sea?.flood, mx, mz); for (const t of s.state.gates) { if (!t.closed || t.look === 'tide') continue; g.save(); g.translate(t.x - mx, t.z - mz); g.rotate(-t.rot); g.fillStyle = INK.foe; g.fillRect(-t.len / 2, -0.4, t.len, 0.8); g.restore(); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.restore(); g.lineJoin = 'round'; this.cut = false;
     const fog = fogOf(m);

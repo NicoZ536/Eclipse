@@ -2,18 +2,19 @@
  * Was kostet LAUFEN mehr als STEHEN? Derselbe Weg, ohne Gegner: abwechselnd anderthalb Sekunden laufen und stehen bleiben, am gebauten Spiel, in WebKit (Kern von Safari) und Chromium.
  *
  *   npx vite build --minify false --outDir <bau>
- *   node e2e/laufen.mjs <bau> [andererBau …] [--kern webkit|chromium] [--gebiet woods,hub] [--runden 20] [--warm 600] [--art zeit|zahl] [--weg hin|quer|kehrt|rolle] [--ohne-finger] [--dichte 1] [--spitzen 12] [--json datei]
+ *   node e2e/laufen.mjs <bau> [andererBau …] [--kern webkit|chromium] [--gebiet woods,hub] [--runden 20] [--warm 600] [--art zeit|zahl] [--weg hin|quer|kehrt|rolle] [--ohne-finger] [--dichte 1] [--spitzen 12] [--spur ordner] [--json datei]
  *
  * --art zeit: Rechenzeit je Bild und Teil, Mittel und Spitzen, dazu angelegter Speicher (Chromium). Mehrere Bauten laufen nebeneinander und wechseln sich je Abschnitt ab.
  * --art zahl: was an WebGL und an 2D-Leinwände geht, gezählt je Bild (bildlast/zaehler.js), dazu die Schreibzugriffe auf Stile. Zeiten stimmen dann nicht.
+ * --spur: nur mit einem Bau. Stichprobenmesser von JavaScriptCore oder V8 läuft mit und nennt zu jeder Spitze, welche Funktionen darin rechneten. Die Zeiten sind dann nicht vergleichbar.
  * --weg: hin = durch die Räume mit Pausen (Standard); quer = ohne Pause durch die ganze Karte; kehrt = alle 20 Bilder umkehren; rolle = quer, dazu alle 50 Bilder ausweichen. Bei den letzten dreien fehlt das Stehen.
  * Ein Finger liegt beim Laufen am Joystick und meldet sich zweimal je Bild (120-mal je Sekunde, wie am iPhone); --ohne-finger lässt ihn weg.
  * Gezeichnet wird nicht: Die Zeit der Grafikkarte misst dieses Werkzeug nicht.
  */
-import { readFileSync, writeFileSync } from 'node:fs'; import { resolve } from 'node:path';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'; import { join, resolve } from 'node:path';
 import { closeStage, FINISHED, openTitle } from './hauptfaden/buehne.mjs';
 const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (k) => { const i = args.indexOf('--' + k); return i >= 0 && !!args.splice(i, 1); };
-const core = take('kern', 'webkit'), AREAS = take('gebiet', 'woods').split(','), ROUNDS = +take('runden', 20), WARM = +take('warm', 600), KIND = take('art', 'zeit'), WAY = take('weg', 'hin'), SCALE = +take('dichte', 1), TOP = +take('spitzen', 12), OUT = take('json', ''), FINGER = !flag('ohne-finger'), builds = args.map((p) => resolve(p)); if (!builds.length) builds.push(resolve('dist'));
+const core = take('kern', 'webkit'), AREAS = take('gebiet', 'woods').split(','), ROUNDS = +take('runden', 20), WARM = +take('warm', 600), KIND = take('art', 'zeit'), WAY = take('weg', 'hin'), SCALE = +take('dichte', 1), TOP = +take('spitzen', 12), OUT = take('json', ''), TRAIL = take('spur', ''), FINGER = !flag('ohne-finger'), builds = args.map((p) => resolve(p)); if (!builds.length) builds.push(resolve('dist'));
 const WALK = 90, REST = 75, SETTLE = 30, f = (v, n = 2) => (v ?? 0).toFixed(n), sum = (l) => l.reduce((a, b) => a + b, 0), q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))] ?? 0; };
 const counter = readFileSync(new URL('./bildlast/zaehler.js', import.meta.url), 'utf8');
 
@@ -53,22 +54,31 @@ function stage({ finger, way, count }) {
     mode = kind; const out = [], L = window.__last; if (count) L.start(); for (let i = 0; i < todo; i++) {
       n++; const foes = w.state.actors; for (let j = foes.length; j--; ) if (foes[j].team === 'foes' && !foes[j].boss) foes.splice(j, 1); for (const g of w.state.gates) g.closed = false; me.hp = me.stats.maxHp; w.state.mood.danger = 0;
       cur = {}; inner = 0; if (F) { F.now = {}; F.on = true; } const h = heap(), t = performance.now(); thumb(); const t1 = performance.now(); frame(1 / 60); const m = performance.now(); document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); const e = performance.now(); if (count) L.frame(); await next(); if (F) F.on = false;
-      const o = { ms: e - t, x: me.x, z: me.z }; if (!count) { cur.finger = t1 - t; cur.rest = m - t1 - inner; cur.stil = e - m; o.teile = cur; o.kb = (heap() - h) / 1024; } else o.flaechen = F.now; out.push(o);
+      const o = { ms: e - t, um: performance.timeOrigin + t, x: me.x, z: me.z }; if (!count) { cur.finger = t1 - t; cur.rest = m - t1 - inner; cur.stil = e - m; o.teile = cur; o.kb = (heap() - h) / 1024; } else o.flaechen = F.now; out.push(o);
     } if (count) { L.stop(); const g = L.einzeln([r.scene]); out.forEach((o, i) => { o.gl = g[i]; }); } return out;
   };
 }
 const until = (b, code, what) => b.until(code, what, 180);
+/** Stichproben [Zeit in ms seit 1970, Rufkette von innen nach außen] */
+async function samples(b) {
+  if (core === 'webkit') { const old = new Set(readdirSync(TRAIL)); await b.run('__dumpAndClearSamplingProfilerSamples()'); const n = readdirSync(TRAIL).find((x) => !old.has(x)), p = JSON.parse(readFileSync(join(TRAIL, n), 'utf8')); /* Uhr seit dem Start des Rechners */ const off = performance.timeOrigin + performance.now() - Number(process.hrtime.bigint()) / 1e6; return p.traces.map((t) => [t.timestamp * 1000 + off, t.frames.map((x) => x.name || '(ohne Namen)')]); }
+  const { profile: p } = await b.cdp.send('Profiler.stop'), by = new Map(p.nodes.map((n) => [n.id, n])), up = new Map(); for (const n of p.nodes) for (const c of n.children ?? []) up.set(c, n.id); const chain = (id) => { const l = []; for (let i = id; i !== undefined; i = up.get(i)) l.push(by.get(i).callFrame.functionName || '(ohne Namen)'); return l; };
+  let t = p.startTime; const raw = p.samples.map((id, i) => [(t += p.timeDeltas[i]) / 1000, chain(id)]), mark = raw.find(([, l]) => l.includes('__marke')); return raw.map(([at, l]) => [at - mark[0] + b.marke, l]);
+}
+/** Je Spitze: Anteil der Funktionen samt Gerufenem, ohne die Hülle */
+function explain(list, from, ms) { const l = list.filter(([t]) => t >= from && t <= from + ms), n = new Map(); for (const [, f] of l) { const end = f.lastIndexOf('frame'); for (const x of new Set(end < 0 ? f : f.slice(0, end))) n.set(x, (n.get(x) ?? 0) + 1); } return [...n].filter(([, v]) => v >= l.length * 0.12).sort((x, y) => y[1] - x[1]).slice(0, 26).map(([k, v]) => `${k} ${Math.round((v / l.length) * ms * 10) / 10}`).join(' · '); }
 async function open(root, area, k) {
-  const b = await openTitle(root, 1, { core, scale: SCALE, k, extra: KIND === 'zahl' ? `${counter};(${surfaces})();` : '', exact: true }); const hub = area === 'hub';
+  const b = await openTitle(root, 1, { core, scale: SCALE, k, profile: TRAIL, extra: KIND === 'zahl' ? `${counter};(${surfaces})();` : '', exact: true }); const hub = area === 'hub';
   await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.characters[0].level = 16; (${FINISHED})(); const g = app.specOf; app.specOf = (a, b, _s, d) => g.call(app, a, b, 4711, d); const f = app.frame.bind(app); app.frame = (dt) => { const early = app.session && !window.__lauf; if (early) app.session.update = () => {}; f(early ? 0 : dt); }; if (args[0]) app.enterHub(); else app.begin(args[1], 'wanderer');`, hub, area);
   await until(b, `__app.screen === 'game' && !__app.curtain?.up && !__app.loader.busy`, 'Welt'); await b.run(`(${stage})(args[0])`, { finger: FINGER, way: WAY, count: KIND === 'zahl' }); return b;
 }
 const stat = (l) => ({ mittel: sum(l) / l.length, p50: q(l, 0.5), p95: q(l, 0.95), p99: q(l, 0.99), max: q(l, 1) }), line = (o, n = 2) => `Mittel ${f(o.mittel, n)} p50 ${f(o.p50, n)} p95 ${f(o.p95, n)} p99 ${f(o.p99, n)} max ${f(o.max, n)}`;
 const mean = (rows, pick) => { const o = {}; for (const r of rows) for (const [k, v] of Object.entries(pick(r) ?? {})) if (typeof v === 'number') o[k] = (o[k] ?? 0) + v / rows.length; return o; }, all = {};
 for (const area of AREAS) {
-  const pages = []; for (const [k, root] of builds.entries()) pages.push(await open(root, area, k));
+  if (TRAIL) mkdirSync(TRAIL, { recursive: true }); const pages = []; for (const [k, root] of builds.entries()) pages.push(await open(root, area, k));
   try {
     for (const b of pages) { b.laufen = []; b.stehen = []; await b.run('await __lauf.run(args[0], "laufen")', WARM / 2); await b.run('await __lauf.run(args[0], "stehen")', 60); await b.run('await __lauf.run(args[0], "laufen")', WARM / 2); }
+    if (TRAIL) for (const b of pages) { if (core === 'webkit') await b.run('__enableSamplingProfiler()'); else { b.cdp = await b.page.context().newCDPSession(b.page); await b.cdp.send('Profiler.enable'); await b.cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await b.cdp.send('Profiler.start'); b.marke = await b.run('const __marke = function __marke() { const t = performance.now(); while (performance.now() - t < 5); }; const t = performance.timeOrigin + performance.now(); __marke(); return t'); } }
     for (let n = 0; n < ROUNDS; n++) for (const b of n % 2 ? [...pages].reverse() : pages) { b.laufen.push(...await b.run('return __lauf.run(args[0], "laufen")', WALK)); if (WAY === 'hin') b.stehen.push(...(await b.run('return __lauf.run(args[0], "stehen")', REST)).slice(SETTLE)); }
     console.log(`\n== ${area} (${core}, ${KIND}, Weg ${WAY}${FINGER ? '' : ', ohne Finger'})`); all[area] = {};
     for (const [i, b] of pages.entries()) {
@@ -76,7 +86,7 @@ for (const area of AREAS) {
       if (KIND === 'zeit') {
         for (const [k, l] of set) { const t = mean(l, (o) => o.teile), kb = l.map((o) => o.kb), grown = sum(kb.filter((v) => v > 0)) / l.length; console.log(`${k}: ${line(stat(l.map((o) => o.ms)))} | über 8 ms ${l.filter((o) => o.ms > 8).length} von ${l.length}${grown ? ` | angelegt ${f(grown, 1)} KB je Bild, Abfuhr in ${kb.filter((v) => v < -200).length} Bildern` : ''}\n        ${Object.entries(t).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v)}`).join('  ')}\n   p99  ${Object.keys(t).map((p) => [p, q(l.map((o) => o.teile[p] ?? 0), 0.99)]).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v)}`).join('  ')}`); all[area][`${name} ${k}`] = { ...stat(l.map((o) => o.ms)), teile: t, kb: grown }; }
         if (b.stehen.length) console.log(`Laufen kostet ${f(sum(b.laufen.map((o) => o.ms)) / b.laufen.length - sum(b.stehen.map((o) => o.ms)) / b.stehen.length)} ms je Bild mehr`);
-        for (const j of [...b.laufen.keys()].sort((x, y) => b.laufen[y].ms - b.laufen[x].ms).slice(0, TOP)) { const o = b.laufen[j]; console.log(`   Bild ${String(j).padStart(5)} bei ${f(o.x, 1)}|${f(o.z, 1)}: ${f(o.ms, 1)} ms  ${Object.entries(o.teile).filter(([, v]) => v > 0.6).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v, 1)}`).join('  ')}`); }
+        const trail = TRAIL ? await samples(b) : null; for (const j of [...b.laufen.keys()].sort((x, y) => b.laufen[y].ms - b.laufen[x].ms).slice(0, TOP)) { const o = b.laufen[j]; console.log(`   Bild ${String(j).padStart(5)} bei ${f(o.x, 1)}|${f(o.z, 1)}: ${f(o.ms, 1)} ms  ${Object.entries(o.teile).filter(([, v]) => v > 0.6).sort((x, y) => y[1] - x[1]).map(([p, v]) => `${p} ${f(v, 1)}`).join('  ')}`); if (trail) console.log('         ' + explain(trail, o.um, o.ms)); }
       } else {
         const kinds = { ...mean(b.stehen, (o) => o.gl.n), ...mean(b.laufen, (o) => o.gl.n) }, cell = (l, k) => l.map((o) => o.gl.n[k] ?? 0), rows = []; for (const k in kinds) { const s = b.stehen.length ? stat(cell(b.stehen, k)) : null, l = stat(cell(b.laufen, k)); rows.push({ was: k, stehen: s && +f(s.mittel), laufen: +f(l.mittel), 'laufen p95': l.p95, 'laufen max': l.max }); } console.table(rows); all[area][name] = { zahlen: rows };
         const ups = new Map(); for (const [k, l] of set) for (const o of l) for (const u of o.gl.hoch) { const e = ups.get(u.was) ?? { was: u.was.slice(0, 70) }; e[`${k} mal`] = (e[`${k} mal`] ?? 0) + u.n / l.length; e[`${k} KB`] = (e[`${k} KB`] ?? 0) + u.kb / l.length; e[`${k} max KB`] = Math.max(e[`${k} max KB`] ?? 0, u.kb); e.mitten = (e.mitten ?? 0) + u.mitten / l.length; ups.set(u.was, e); } const table = [...ups.values()].map((e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, typeof v === 'number' ? +f(v) : v]))).sort((x, y) => (y['laufen KB'] ?? 0) - (x['laufen KB'] ?? 0)); console.table(table.slice(0, 30)); all[area][name].hoch = table;
