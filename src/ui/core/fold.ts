@@ -16,15 +16,15 @@ fackel faden fahne fahrer fahrt fall falle fallen falter fang fass faust feder f
 figur filter finger finsternis fischer fischerin flamme flasche flechte fleck fledermaus flegel fleisch flicker flieger fliese fluch flucht flug flut
 fläschchen flügel flüster fokus folge foliant forderung fracht frau fresser freundschaft friedhof frost frösche fuge fund funke furche futter fuß
 fächer fäller fänge fässer fäust fäustling führer führung fürst fürstin gabel galgen gamasche gang garnitur garten gasse gast gebunden geburt gedicht
-gefroren gefährte gegner gehend geist geladen gelage geläut gelübde gericht gesang geschlossen geselle gesellschaft gesicht gestell gewand geweih
-gewicht gewirr gewitter gezeit gießer gift gitter glas glied glocke glut glöckchen glück gold gott grab graben grad granate grat greifen griff groschen
-grotte grube grund gruppe gräber gräfin gurt gut gänger götze gürtel haar haber haberin hafen haft hagel hain haken halle halt halter hammer hand
-handschuh harnisch haube hauch hauer haufen hauptfrau haus haushalt haut hecke heft heide heiler heim heimat heimer helfer helm hemd hemmer herd hering
-herr herz hexe hieb himmel hirsch hirt hof holm holz horn hose hund hundert hunger hut händ händler händlerin häus höhle hügel hüter hütte insel jagd
-joch juwel jäger kaftan kai kammer kampf kanne kanonen kante kapelle kapitel kapuze karren karte kasten kater kehrend keil kelle keller kerker kerze
-kessel kette kiel kind kiste klammern klaue kleid klinge klippe klopf kloster klumpen knauf knecht knochen knopf knoten kobold kodex kohle kommando
-kompass kontroll kontrolle kopf koralle korb korn krabbe kraft kralle kranz kreis kreuz krieger kristall kritisch krone krug kräut kufe kugel kunst
-kuppel kuss kutsche käfer käfig käse könig körb kübel küche küste labium laden laderampe ladung lager lampe land lanze laterne lauf lawine leder
+gefallen gefroren gefährte gegner gehend geist geladen gelage geläut gelübde gericht gesang geschlossen geselle gesellschaft gesicht gestell gewand
+geweih gewicht gewirr gewitter gezeit gießer gift gitter glas glied glocke glut glöckchen glück gold gott grab graben grad granate grat greifen griff
+groschen grotte grube grund gruppe gräber gräfin gurt gut gänger götze gürtel haar haber haberin hafen haft hagel hain haken halle halt halter hammer
+hand handschuh harnisch haube hauch hauer haufen hauptfrau haus haushalt haut hecke heft heide heiler heim heimat heimer helfer helm hemd hemmer herd
+hering herr herz hexe hieb himmel hirsch hirt hof holm holz horn hose hund hundert hunger hut händ händler händlerin häus höhle hügel hüter hütte insel
+jagd joch juwel jäger kaftan kai kammer kampf kanne kanonen kante kapelle kapitel kapuze karren karte kasten kater kehrend keil kelle keller kerker
+kerze kessel kette kiel kind kiste klammern klaue kleid klinge klippe klopf kloster klumpen knauf knecht knochen knopf knoten kobold kodex kohle
+kommando kompass kontroll kontrolle kopf koralle korb korn krabbe kraft kralle kranz kreis kreuz krieger kristall kritisch krone krug kräut kufe kugel
+kunst kuppel kuss kutsche käfer käfig käse könig körb kübel küche küste labium laden laderampe ladung lager lampe land lanze laterne lauf lawine leder
 lehrling leib leiche leine leinen leiter lender lesen leser leuchte leute licher lichkeit licht lichtung lied ligenz linge linse loch loren lot luft
 lunte läden läufer löffel löscher lösung macher machung magie mahl mal mann mantel maske mauer maul medaillon meer meister messer messing milch mischer
 mitra mittel mond moor mosaik motte mulde mus muschel musik mutter mäuschen mäuse möwe mühle müller münze mütze nacht nadel nagel napf natter nebel
