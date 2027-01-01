@@ -109,7 +109,7 @@ export class Governor {
    */
   private get usual() { const l = this.gpu.slice(-PROOFS).filter((g) => !rough(g.ms, g.least)).map((g) => g.ms), few = l.length < SIGNS, all = (few ? this.gpu.map((g) => g.ms) : l).sort((a, b) => a - b); return few ? (all.length >= PROOFS ? all[1]! : Infinity) : all[all.length >> 1]!; }
   /** Die Grafikeinheit ist nachweislich nicht der Engpass */ private get idling() { return this.gpu.length >= SIGNS && this.usual < VSYNC * IDLE; }
-  /** … nachweislich der Engpass */ private get loaded() { const l = this.gpu.slice(-PROOFS).map((g) => (rough(g.ms, g.least) ? g.least : g.ms)).sort((a, b) => a - b); return l.length >= SIGNS && l[l.length >> 1]! > this.target; }
+  /** … nachweislich der Engpass: fast immer über dem Takt. Bei Aussetzern ist sie es nur manchmal */ private get loaded() { const l = this.gpu.slice(-PROOFS).map((g) => (rough(g.ms, g.least) ? g.least : g.ms)).sort((a, b) => a - b); return l.length >= SIGNS && l[l.length >> 2]! > this.target; }
   /** Es wird gemessen, aber noch zu wenig für ein Urteil: Ein Versuch wartet so lange, höchstens wenige Sekunden */ private get unclear() { const n = this.gpu.length; return n > 0 && n <= PROOFS && !this.idling && !this.loaded && (n < SIGNS || this.gpu.some((g) => rough(g.ms, g.least))); }
   /** Auch mit dem Faktor `to` bliebe die Grafikeinheit sicher im Takt */ private fits(to: number) { return this.gpu.length >= PROOFS && this.usual * (to / this.scale) ** 2 < VSYNC * ROOM; }
   /** Selbst mit dem nächsten Schritt nach oben bliebe die Grafikeinheit sicher im Takt: Dann gelten Wartezeiten aus schwereren Minuten nicht mehr */
@@ -165,7 +165,7 @@ export class Governor {
   private relieve(avg: number): 'none' | 'scale' | 'tier' {
     const dire = avg > DIRE && this.auto && this.tier !== 'low'; this.wish = null;
     if (this.idling) { this.bad = 0; if (this.target === VSYNC && halfRate(avg) && this.quick > 25 /* gleichmäßig: Das System bremst */) { this.target = HALF; if (this.scale > this.top) return this.change(this.top); } return 'none'; }
-    if (this.unclear) return 'none'; if (this.room && ((dire && !this.busy) || this.time >= this.lowerAt)) return this.begin(avg, this.target); this.bad = 0;
+    if (this.unclear && !dire) return 'none'; if (this.room && ((dire && !this.busy) || this.time >= this.lowerAt)) return this.begin(avg, this.target); this.bad = 0;
     if (dire && !this.busy) return this.fall(this.scale < 1);
     if (dire) this.want(-1, this.scale < 1); /* nach dem Kampf, falls es dann noch nötig ist, sonst mit der nächsten Karte */ else if (this.target === VSYNC && halfRate(avg)) { this.target = HALF; if (this.scale > this.top) return this.change(this.top); } else if (!this.room && this.auto && this.tier !== 'low' && avg > VSYNC * 1.44) this.want(-1, this.scale < 1);
     return 'none';
