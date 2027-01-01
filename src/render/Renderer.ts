@@ -154,7 +154,7 @@ export class Renderer implements RenderApi {
   /** Shader der Umgebung in Auftrag geben; während sie nebenher entstehen, gehen die Netze hinüber, danach je Shader ein Vertreter */
   private *arraying(cam: THREE.Camera, done: WeakSet<THREE.Object3D>): Steps { this.translate(this.scene, cam); yield; yield* shipSteps(this.gl, this.scene, (o) => o.visible); yield* this.warming(this.scene, cam, { samples: true, done }); }
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
-  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; this.fx.update(0.016, s, rig.cam); yield; }
+  private *dressing(s: GameSession): Steps { const { rig } = this; this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
   private halt() { const m = this.mend; this.mend = null; m?.return(); }
   /** Ein Stück davon, höchstens `ms` lang, mindestens einen Schritt */

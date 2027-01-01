@@ -5,7 +5,8 @@
 import * as THREE from 'three';
 import { even } from './core/context';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
-import { stageList, stageNow, type Stage } from './geo/stages';
+import { finishSteps, type Steps } from './figures/core/tables';
+import { stageInfo, stageList, stageNow, type Stage } from './geo/stages';
 
 /** Dreiecke je Häufchen */ export const PILE = 12; const /** Zuschlag in Metern: Linienbreite, Beben der Kamera */ SLACK = 0.3;
 /** Mitte und Halbmesser je Häufchen, halbe Kanten seines Quaders, größte und kleinste Nachgiebigkeit im Wind und größter Ausschlag der eigenen Bewegung (core/move.ts) */
@@ -19,22 +20,28 @@ const MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
 const reachOf = (mv: Attr, uv: Attr | undefined, v: number) => { const k = Math.round(mv.getX(v) * 255), a = mv.getY(v) ** 2; return k < 1 || k > 7 ? 0 : 4 * a + (k > 5 && uv ? 64 * Math.hypot(uv.getX(v), uv.getY(v)) : 0); };
 /** Genaue Prüfung (environment/sightReach.ts). `wind`: so viele Meter schiebt er gerade je Einheit Nachgiebigkeit; `last`: Häufchen, das zuletzt traf, -1 = keines; `test`: Häufchen und seine Nummer, Rand um die Fenster, offene Fenster (siehe `windows`) und ihre Zahl */
 export interface Fine { wind: number; last: number; test(p: Piles, i: number, rim: number, win: Float64Array, wins: number): boolean }
+type Near = readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]; /** Vorausbauen: so lange je Bild, ms */ const AHEAD = 0.5; /** Ab dieser Höhe (m) verdeckt etwas oft und wechselt dabei die Detailstufe */ const TALL = 2, ALL: readonly Stage[] = [0, 1, 2];
 type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /** `stage`: aus welcher Dreiecksliste. Die Form zieht der Shader zurecht (geo/stages.ts), hier zählen nur die Ecken */
-export function pilesOf(g: THREE.BufferGeometry, stage: Stage = 0): Piles {
+export const pilesOf = (g: THREE.BufferGeometry, stage: Stage = 0): Piles => finishSteps(pileSteps(g, stage));
+/** dasselbe in Schritten */
+function* pileSteps(g: THREE.BufferGeometry, stage: Stage): Steps<Piles> {
   const [first, count] = stageList(g, stage), pos = g.attributes.position!, all = g.index!.array, mat = g.attributes.aMat, mv = g.attributes.aMove, uv = g.attributes.aUv, { min, max } = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), span = Math.max(max.x - min.x, max.y - min.y, max.z - min.z, 1e-6);
   const P = new Float64Array(pos.count * 3); for (let v = 0; v < pos.count; v++) { P[v * 3] = pos.getX(v); P[v * 3 + 1] = pos.getY(v); P[v * 3 + 2] = pos.getZ(v); }
+  yield;
   // Reihenfolge entlang einer Z-Kurve durch 16³ Zellen: Nachbarn im Raum werden Nachbarn in der Liste. Sortiert durch Abzählen, der erste Blick auf einen Baum hielt das Bild sonst bis zu 17 ms an
   const key = new Uint16Array(count / 3), start = new Uint32Array(4097), cell = (a: number, b: number, c: number, lo: number) => Math.min(15, Math.max(0, Math.floor((((P[a]! + P[b]! + P[c]!) / 3 - lo) / span) * 16))); let tris = 0;
   for (let t = 0; t < key.length; t++) {
+    if (t % 1000 === 999) yield;
     const a = all[first + t * 3]!, b = all[first + t * 3 + 1]! * 3, c = all[first + t * 3 + 2]! * 3; if (mv && airy(mv.getX(a))) { key[t] = 4096; continue; }
     const q = a * 3, x = cell(q, b, c, min.x), y = cell(q + 1, b + 1, c + 1, min.y), z = cell(q + 2, b + 2, c + 2, min.z); let k = 0; for (let s = 3; s >= 0; s--) k = k * 8 + ((x >> s) & 1) * 4 + ((y >> s) & 1) * 2 + ((z >> s) & 1); key[t] = k; start[k + 1]!++; tris++;
   }
   for (let k = 0; k < 4096; k++) start[k + 1]! += start[k]!;
   const n = Math.ceil(tris / PILE), index = new Uint32Array(tris * 3), balls = new Float32Array(n * 4), half = new Float32Array(n * 3), soft = new Float32Array(n), calm = new Float32Array(n), sway = new Float32Array(n);
-  for (let t = 0; t < key.length; t++) { if (key[t] === 4096) continue; const to = start[key[t]!]!++ * 3, from = first + t * 3; index[to] = all[from]!; index[to + 1] = all[from + 1]!; index[to + 2] = all[from + 2]!; }
+  for (let t = 0; t < key.length; t++) { if (key[t] === 4096) continue; const to = start[key[t]!]!++ * 3, from = first + t * 3; index[to] = all[from]!; index[to + 1] = all[from + 1]!; index[to + 2] = all[from + 2]!; } yield;
   for (let i = 0; i < n; i++) {
+    if (i % 80 === 79) yield;
     const from = i * PILE * 3, to = Math.min(index.length, from + PILE * 3); let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, most = 0, least = mat ? Infinity : 0, far = 0;
     for (let k = from; k < to; k++) {
       const v = index[k]!, x = P[v * 3]!, y = P[v * 3 + 1]!, z = P[v * 3 + 2]!; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
@@ -48,9 +55,10 @@ export function pilesOf(g: THREE.BufferGeometry, stage: Stage = 0): Piles {
 export class SightCut {
   private piles = new WeakMap<THREE.BufferGeometry, (Piles | undefined)[]>(); /** Häufchen eines Modells in einer Stufe */ private pile(g: THREE.BufferGeometry, s: Stage): Piles { let l = this.piles.get(g); if (!l) this.piles.set(g, (l = [])); return (l[s] ??= pilesOf(g, s)); } /** je Modell so viele Ausschnitte, wie es gleichzeitig vorkommt */ private cuts = new Map<THREE.BufferGeometry, Cut[]>(); private used = new Map<THREE.BufferGeometry, number>();
   constructor(private u: Pick<WorldUniforms, 'uWinA' | 'uWinB' | 'uMood'>) {}
-  /** Häufchen der Dinge ringsum voraus bauen, höchstens ein Modell je Bild: Sonst entstünden sie alle in dem Augenblick, in dem das erste Fenster aufgeht */
-  ahead(near: readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]) { if (near === this.met) return; for (const { geo, matrix } of near) { if (!geo.index) continue; const l = this.piles.get(geo), s = stageNow(geo, matrix), want = l?.[0] ? s : 0; if (!l?.[want]) return void this.pile(geo, want); } this.met = near; }
-  /** um diesen Ort steht alles bereit */ private met: unknown = null;
+  /** Häufchen der Dinge ringsum voraus bauen: Sonst entstünden sie alle in dem Augenblick, in dem das erste Fenster aufgeht */
+  *readying(near: Near): Steps { for (const { geo, matrix } of near) if (geo.index) for (const s of stageInfo(geo) && geo.boundingBox!.max.y > TALL ? ALL : new Set<Stage>([0, stageNow(geo, matrix)])) { if (this.piles.get(geo)?.[s]) continue; const p = yield* pileSteps(geo, s); let l = this.piles.get(geo); if (!l) this.piles.set(geo, (l = [])); l[s] ??= p; yield; } }
+  /** … im Spiel nebenher, sobald sich die Umgebung ändert */ ahead(near: Near) { if (near !== this.met) { this.met = near; this.job = this.readying(near); } if (this.job) for (const end = performance.now() + AHEAD; performance.now() < end; ) if (this.job.next().done) { this.job = null; return; } }
+  private met: Near | null = null; private job: Steps | null = null;
   /** Vor den Dingen eines Bildes */ begin() { this.used.clear(); }
   private make(g: THREE.BufferGeometry): Cut {
     const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1])), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
@@ -85,5 +93,5 @@ export class SightCut {
     if (changed) { const { index: from, n: piles } = this.pile(g, stage), to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) for (let k = i * PILE * 3, end = Math.min(from.length, k + PILE * 3); k < end; k++) to[n++] = from[k]!; cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true; }
     return any ? cut.geo : null;
   }
-  /** Karte zu Ende */ clear() { for (const l of [...this.cuts.values()]) for (const c of [...l]) c.end(); this.used.clear(); }
+  /** Karte zu Ende */ clear() { this.met = this.job = null; for (const l of [...this.cuts.values()]) for (const c of [...l]) c.end(); this.used.clear(); }
 }
