@@ -41,7 +41,7 @@ describe('Ladebild', () => {
   });
   it('deckt noch, solange die ersten Bilder des Spiels ruckeln, aber nie lange', async () => {
     const run = async (gaps: number[]) => { const { s, veil } = await open(); frames = []; void s.raise({ place: 'hub' }); frame(); frame(); await vi.advanceTimersByTimeAsync(600); s.lower(); await vi.advanceTimersByTimeAsync(0); expect(s.up).toBe(false); let n = 0; for (const g of gaps) { if (veil.classList.contains('load-out')) break; frame(); await vi.advanceTimersByTimeAsync(g); n++; } return n; };
-    expect(await run([45, 24, 16, 16, 16, 16]), 'nach zwei schnellen Bildern').toBe(5); expect(await run([16, 16, 16, 16])).toBe(3); expect(await run(Array(20).fill(50)), 'höchstens 220 ms').toBe(5);
+    expect(await run([45, 16, 16, 16, 16, 16]), 'nach zwei schnellen Bildern').toBe(4); expect(await run([16, 16, 16, 16])).toBe(3); expect(await run(Array(20).fill(50)), 'höchstens 110 ms').toBe(3);
   });
   it('nennt jedes Ziel beim Namen', async () => { const { loadText } = await import('../src/ui/loading'); for (const place of ['hub', ...EXPEDITION_REGIONS, 'title', 'select', 'create'] as const) { const t = loadText({ place }); expect(t.name.length, place).toBeGreaterThan(3); expect(t.line).toMatch(/ …$/); } expect(loadText({ place: 'hub', why: 'build' }).name).toBe(''); });
 });

@@ -36,7 +36,7 @@ import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
 import { fetchPack } from './figures/packs';
-import { beside, finishSteps, meanwhile, type Steps } from './figures/core/tables';
+import { beside, bits, finishSteps, meanwhile, type Steps } from './figures/core/tables';
 import { Warmup } from './warm';
 import { GpuMeter } from './meter';
 import { Trace } from './trace';
@@ -131,7 +131,7 @@ export class Renderer implements RenderApi {
   /** zählt die Aufbauten: Ein neuer beendet den, der noch zwischen zwei Schritten steht */ private building = 0;
   /** Schritte, solange kein neuerer Aufbau begonnen hat; dann `null`. Halbfertiges räumen sie selbst weg. */
   private *newest<T>(nr: number, g: Steps<T>): Steps<T | null> { try { for (;;) { const r = g.next(); if (r.done) return r.value; yield r.value; if (nr !== this.building) return null; } } finally { g.return(undefined as never); } }
-  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps { rest.hush = !!map; const nr = this.building + 1; try { yield* this.raising(map, s); } finally { if (nr === this.building) rest.hush = false; } }
+  private *levelSteps(map: LevelMap | null, s?: GameSession): Steps { rest.hush = bits.covered = !!map; const nr = this.building + 1; try { yield* this.raising(map, s); } finally { if (nr === this.building) rest.hush = bits.covered = false; } }
   private *raising(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam; if (!this.lost) this.halt();
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
