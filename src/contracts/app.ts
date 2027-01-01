@@ -139,6 +139,9 @@ export type Backdrop = { kind: 'title' } | { kind: 'select'; classId: ClassId; l
 export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number>; /** Das Bild ist fertig und dauerte so viele ms */ close(ms: number): void }
 /** Zeichnet ein Bild der Grafikprobe selbst und liefert die gemessenen ms, siehe render/trial.ts. `gl`, `scene` und `figures` sind Dinge von Three.js; `paint` zeichnet einen ganzen Durchgang, `again` = schon einmal in diesem Bild */
 export type TrialDraw = (gl: unknown, scene: unknown, figures: readonly unknown[], paint: (again: boolean) => void) => number;
+/** Was die Laufprobe am Bild ändert. `pixels` = Faktor je Bildachse, `still` = Taktgeber und Schärferegler bleiben, wie sie gerade sind */
+export interface BenchMode { pixels?: number; still?: boolean }
+/** Innereien des Renderers, die nur die Laufprobe liest und zurückstellt */ export interface BenchTools { governor: object; pacer: object; meter: { every: number } }
 /** Zustand der Sekunde für den Leistungsbericht */
 export interface PerfState { /** Takt der Anzeige in Hz */ hz: number; /** gezeichnet wird jeder so vielte */ every: number; scale: number; px: number; tier: string; held: boolean; calls: number; tris: number; fight: boolean; place: string; /** Netze, Texturen und Programme auf der Grafikkarte */ stock?: readonly [number, number, number] }
 /** Leistungsschreiber (render/trace.ts). Das Messblatt bringt seinen eigenen mit (`probe`) */
@@ -178,6 +181,7 @@ export interface RenderApi {
   /** Bericht der letzten zehn Minuten als Text: Bildrate, Rechen- und Grafikzeit je Abschnitt. Ohne Namen, Konto oder Spielstand. */ report?(): string;
   /** Nur für das Messblatt: ein Teil des Bildes fehlt, bis `null` kommt; `done` bekommt laufend die gemessene Grafikzeit in ms. Taktgeber und Schärferegler ruhen so lange */ trial?(part: TrialPart | null, done?: (ms: number) => void, draw?: TrialDraw): void;
   /** Nur für das Messblatt (app/messen.ts): Rechenzeit nach Teilen mitschreiben und eigene Zähler in den Bericht geben */ probe?(extra: () => [string, string][], log?: PerfLog): Laps;
+  /** Nur für die Laufprobe (render/walk.ts): Bild und Regler verändern, bis `null` kommt. Taktgeber, Schärferegler und Grafikmessung kommen zurück, damit die Probe sie danach genau wiederherstellt */ bench?(mode: BenchMode | null): BenchTools;
   /** Meldet, wenn das Gerät das 3D-Bild entzieht (true) und zurückgibt (false) */ onLost?(fn: (lost: boolean) => void): void;
 }
 /** Wohin der Daumen gerade zielt. `cancel`: Loslassen löst hier nichts aus (Knopfmitte oder am Ort nicht erlaubt) */
