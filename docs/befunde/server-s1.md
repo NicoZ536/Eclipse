@@ -1,8 +1,6 @@
 # Server S1: Speicher bei Prüfung und Mission
 
-@OFFEN@
-
-**Ergebnis:** Prüft der Server eine Fassung, während zwei auf Mission sind, belegt er statt 436 bis 451 MiB jetzt höchstens 333 (zehn Läufe des Ablaufs aus `editor-engine-h2`). Auch zwei Hallen samt Prüfung bleiben unter 400. Die Welten laufen unverändert mit 60 Schritten je Sekunde. Keine Grenze wurde angehoben, keine Prüfung gelockert.
+**Ergebnis:** Prüft der Server eine Fassung, während zwei auf Mission sind, belegt er statt 436 bis 451 MiB jetzt höchstens 333 (zehn Läufe des Ablaufs aus `editor-engine-h2`). Auch mit einer zweiten Halle bleibt er unter 400 (höchstens 376, mit dem ausgelieferten Node). Die Welten laufen unverändert mit 60 Schritten je Sekunde. Keine Grenze wurde angehoben, keine Prüfung gelockert.
 
 **Dabei gefunden:** Mit dem Node, das wir ausliefern (26.15.1), war es schlimmer, als der Test zeigt. Er läuft hier mit Node 22. Der alte Stand kam unter Node 26 bei der Prüfung neben der Mission auf 488 bis 497 MiB, mit der zweiten Halle auf 516, also über die weiche Grenze von 448. Alle Zahlen stehen darum für beide.
 
@@ -81,4 +79,8 @@ Die letzte Änderung (`rulesOf`) kam nach diesen Reihen dazu; sie wirkt nur bei 
 
 ## Geprüft
 
-@GEPRUEFT@
+- Typprüfung und Bau (Spiel, Editor, Server) ohne Fehler.
+- Volle Testreihe in acht Teilen: 14.353 bestanden, kein Fehlschlag, 8 übersprungen (waren es schon vorher, hier kam keiner dazu).
+- `editor-engine-h2` vollständig: mit Node 22 und mit Node 26.15.1 samt Schranke „Alles in Ordnung“, höchstens 316 und 351 MiB. Ein weiterer voller Lauf mit Node 22, gleichzeitig mit dem von Node 26, lief im Teil `editor` bei einem Klick in die Zeitgrenze von 20 s. Allein ging derselbe Teil danach dreimal durch; ich werte es als Überlast durch zwei Browser ohne Grafikkarte.
+- Im vollen Lauf mit Node 22 zeigte der Browser neben der Prüfung einmal 55 Schritte je Sekunde, während schon der nächste Browserlauf begann. Zwei ungestörte Läufe danach: 59 und 63, Speicher 325 und 314.
+- `editor-trennung` ohne Befund, `coop` ebenso.
