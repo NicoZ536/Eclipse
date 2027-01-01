@@ -21,3 +21,23 @@ Zweig `claude/fehler-q7`, Grundlage Stand nach Q6. Auf echten Geräten ist nicht
 | 11 | Zu viert, Telefon mit Leisten (852 × 283) | **Die Namen der Funde liefen oben und unten aus ihren Karten und lagen auf den nächsten** („Richterrobe des Lebens“) | Die Spalte bekam eine Oberkante, behielt aber die Unterkante vom PC; dazwischen schrumpften die Karten unter ihre Schrift. Ebenso in der gespiegelten Ansicht für Linkshänder | Unterkante frei (`flat.css`, `hud.css`); in der schmalen Spalte steht „stärker“ nur als Pfeil, und sie endet vor dem Bildrand (`feed.ts`) | `tests/ui.base.test.ts`, `tests/ui.intro.test.ts`, Ansicht `hudPartyFinds` (`shots.mjs`), Bild vorher und nachher |
 | 12 | „Kommst du mit?“ am Telefon | **Das Ziel war abgeschnitten**: „Ein Portal am Marktplatz“, Die… | Höchstens drei Zeilen, der Knopf nahm den Platz | Mehr Breite, schmalerer Knopf, so viele Zeilen wie nötig (`social.css`, `flat.css`) | Ansicht `soc_frage` mit dem längsten Auftrag, Bild vorher und nachher |
 | 13 | Abrechnung zu dritt und zu viert, 852 × 283 | Wer auf Platz drei oder vier stand, sah unter „Eure Taten“ nur die anderen, seine eigene Zeile erst nach dem Blättern | Reihenfolge nach Platz, sichtbar sind zwei Zeilen | Die eigene Zeile steht oben (`screens/result.ts`) | `tests/ui.social.test.ts`, Bild vorher |
+| 14 | Ende der Unterstadt, 8 bis 15 s | In der dunklen Türöffnung hingen Steine mit einer Ranke frei in der Luft | Der Fuß des Torbogens von der Straße darüber ragte hinein | Der Bogen steht hinter der Tür (`sets/cellar.ts`) | `tests/film.scenes.test.ts`, scheiterte vorher; Bild vorher und nachher |
+
+Änderungen an der Simulation (`src/sim`) und an Verträgen: keine.
+
+## Im Bild geprüft
+
+| Was | Wie | Ergebnis |
+|---|---|---|
+| Gemeinsam: „Der Hohle Hirsch“ (Verlorene Wälder), zu zweit | Zuflucht, Frage, Ladebild, Ankunft, Kampf, Sturz und Aufrichten, Ansage, drei Phasen, Sieg, Abrechnung, Heimkehr | ohne eigenen Fund |
+| Gemeinsam: „Ein Portal am Marktplatz“ (Valtheris), **zu viert** | 852 × 393, 1600 × 900, 852 × 283, 852 × 393 mit Schrift 1,3, alle im selben Augenblick | Funde 11 bis 13 |
+| Gemeinsam: „Der Kettenschmied“ (Aschelande), der Zweite **kommt nach dem ersten Teil dazu** | Dazukommen ohne Ladebild beim Gastgeber, Zwischengegner mit Flucht und Wiedersehen, Segen mit Warten | Fund 10 |
+| Gemeinsam: „Der Oberpriester“ (Heiligtum), **zu dritt**, der Dritte kommt dazu | wie oben | ohne neuen Fund |
+| Händler zu zweit, Warten am Portal, Sieg, neue Frage im Ergebnis, einer liegt, Niederlage, Verstärkung wartet auf Ruhe | `dinge-zuzweit.mjs --teil haendler,heimkehr,warten` | bestanden, ohne Fund |
+| Alle 21 Filme in 852 × 283 | alle 1,5 s, dazu Anfang und Ende jeder Einstellung, Held allein, vier Klassen | Funde 1 bis 6, 8 |
+| Alle 21 Filme in 1600 × 900 mit voller Gruppe | dasselbe, anderer Held je Film | Fund 7 |
+| Alle 21 Filme in 852 × 393 mit Schrift 1,3 | dasselbe, wieder andere Klassen | Fund 9 |
+
+Angesehen wurden die Filme in Bögen mit 520 bis 780 Punkten je Bild; auffällige Stellen und ausgewählte Nahaufnahmen danach einzeln vergrößert.
+
+**Kein Fehler, nur der Prüfrechner:** Mit Softwaregrafik kommen ein bis drei Bilder je Sekunde zustande. Darum kann auf einem Bild ein Titel noch auf einem Zustandszeichen oder dem Namen eines gemeinsamen Angriffs („Bollwerk-Aufladung“) liegen, das gerade erst dazukam: Ausgewichen wird im nächsten Bild, am Gerät also nach 16 bis 33 ms. Für die Angriffsnamen hält das jetzt ein Test fest (`tests/ui.numbers.test.ts`). Ebenso erscheint die Figur eines Mitspielers in der Zuflucht erst nach gut 70 gezeichneten Bildern, sein Name sofort.

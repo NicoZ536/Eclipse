@@ -47,6 +47,11 @@ describe('Schauplätze', () => {
     }, 2.5);
     expect(seen).toBeGreaterThan(1500); expect([...stuck]).toEqual([]);
   }, 60_000);
+  it('in der offenen Kellertür hängt nichts in der Luft', () => {
+    roll('u_close', 9, 9.1, () => {}); const set = (built('u_close') as unknown as Inside).sets.get('cellar') as unknown as { outside: THREE.Group }, w = new THREE.Vector3(), found = new Set<string>(); let seen = 0; set.outside.updateMatrixWorld(true);
+    set.outside.traverse((o) => { const m = o as THREE.Mesh, p = m.geometry?.attributes.position; if (!p) return; for (let i = 0; i < p.count; i++) { seen++; w.fromBufferAttribute(p as THREE.BufferAttribute, i).applyMatrix4(m.matrixWorld); if (Math.abs(w.x) < 1.6 && w.y > 0.4 && w.y < 3.5 && w.z > -0.9 && w.z < 0.95) found.add(`${m.position.toArray()}`); } });
+    expect(seen).toBeGreaterThan(5000); expect([...found]).toEqual([]);
+  });
   it('wer geht, dessen stehender Fuß haftet am Boden', () => {
     // Der ruhigere Fuß jedes Bilds im Verhältnis zum Körper. Beim Rennen gibt es Flugphasen, darum zählt die Mitte aller Bilder; gemessen wird am Knöchel, der beim Abrollen etwas wandert.
     const slip = (from: number, to: number, who: number) => { const at = [new THREE.Vector3(), new THREE.Vector3()], was = [new THREE.Vector3(), new THREE.Vector3()], root = new THREE.Vector3(), k: number[] = []; let way = 0, n = 0; roll('kette', from, to, (cast) => { const p = cast[who]!, flat = (a: THREE.Vector3, b: THREE.Vector3) => Math.hypot(a.x - b.x, a.z - b.z); p.root.updateMatrixWorld(true); [B.footL, B.footR].forEach((b, i) => p.fig.boneWorld(b, at[i]!)); const d = flat(p.root.position, root); if (n++ > 3) { way += d; k.push(Math.min(flat(at[0]!, was[0]!), flat(at[1]!, was[1]!)) / d); } was[0]!.copy(at[0]!); was[1]!.copy(at[1]!); root.copy(p.root.position); }, 60); return { way, mid: k.sort((a, b) => a - b)[k.length >> 1]! }; };
