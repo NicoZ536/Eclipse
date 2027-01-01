@@ -43,8 +43,7 @@ class Hand {
       const list = points.map((q) => [q.id ?? 0, q]), old = list.filter(([id]) => this.on.has(id)), fresh = type === 'touchStart' ? list.filter(([id]) => !this.on.has(id)) : []; for (const [id, q] of list) if (type === 'touchStart' || this.on.has(id)) this.on.set(id, q);
       return this.send([...old.map(([id, q]) => [id, [at(q)]]), ...fresh.map(([id, q]) => [id, [at(q), { type: 'pointerDown', button: 0 }]])]);
     }
-    /* Ende: Bei Playwrights Vorbild stehen in `points` die Finger, die liegen bleiben */
-    const stay = new Set(points.map((q) => q.id ?? 0)), gone = [...this.on.keys()].filter((id) => !stay.has(id)); for (const id of gone) this.on.delete(id);
+    /* Ende: `points` nennt die abgehobenen Finger, leer heißt alle */ const gone = (points.length ? points.map((q) => q.id ?? 0) : [...this.on.keys()]).filter((id) => this.on.has(id)); for (const id of gone) this.on.delete(id);
     return this.send(gone.map((id) => [id, [{ type: 'pointerUp', button: 0 }]]));
   }
 }
