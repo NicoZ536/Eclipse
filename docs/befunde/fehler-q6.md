@@ -17,7 +17,7 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 7 | Rast der Karawane, Überfall | Erst „Schattenjäger haben euer Lager gefunden!“, danach „Du hast gut geschlafen“ | zwei Meldungen, und Warnungen gehen vor | ein Satz für beides | `tests/world.events.test.ts` |
 | 8 | Seelenrufer | fiel mit knapper Ausrüstung deutlich öfter als die anderen | Werte, siehe unten | 3 % Heilung je eigenem Treffer | Messreihe unten |
 | 9 | Ende jeder Mission | **Das Heimkehrportal war oft nur von der Kante zu sehen** | Es richtete sich beim Entstehen nach dem Ort der Kamera; wer erst hinlief, sah es von der Seite | Es steht immer mit der Front zur Kamera, die sich nie dreht (`objects/kinds.ts`) | `tests/render.hunts.test.ts` |
-| 10 | 28 Briefe und Wachbuchseiten | Die Unterschrift stand im Satz: „… er hält immer sein Wort. Mira, Stadtwache“ | fehlender Umbruch, anders als bei den übrigen Fundstücken | eigene Zeile | `tests/lore.sign.test.ts` |
+| 10 | 65 Briefe und Wachbuchseiten | Die Unterschrift stand im Satz: „… er hält immer sein Wort. Mira, Stadtwache“ | fehlender Umbruch, anders als bei den übrigen Fundstücken | eigene Zeile | `tests/lore.sign.test.ts` |
 
 ## Seelenrufer
 

@@ -4,13 +4,13 @@ import { talk } from './types';
 
 /** Fraukes Arbeitsbuch: warum zwei Schmiede geblieben sind und wie sie die hundert Jahre verbracht haben. */
 const PAGES: string[] = [
-  'Vater, Onkel und ich bauen für Fürst Karhaz die längste Kette der Welt. Er sagt, sie ist für eine Brücke. Onkel misst nach und sagt, so breit ist kein Fluss. Frauke, Schmiedin',
-  'Heute haben wir verstanden, wofür die Kette ist. Onkel hat sofort seine Sachen gepackt. Vater und er haben die ganze Nacht gestritten. Ich habe Tee gekocht, aber keiner hat ihn getrunken. Frauke, Schmiedin',
-  'Karhaz war selbst hier. Er sagt, die Sonne ist krank und fällt bald herunter. Nur unsere Kette kann sie oben halten. Er hat dabei geweint, also haben wir ihm geglaubt. Frauke, Schmiedin',
-  'Die Sonne hängt fest, und es ist dunkel. Alle paar Stunden reißt ein Glied. Vater und ich wohnen jetzt hier oben, dann sind wir schneller da. Die Aussicht wäre schön, wenn man etwas sehen könnte. Frauke, Schmiedin',
-  'Unsere Gesellen schlafen im Stehen. Ich habe an jedes Glied Ringe geschmiedet, damit sich alle festhalten können, wenn die Kette zieht. Seitdem ist keiner mehr abgestürzt. Frauke, Schmiedin',
-  'Vater isst nichts mehr, und ich auch nicht. Wir haben beide keinen Hunger. Ich glaube, wir sind schon eine Weile tot. Ich habe es ihm noch nicht gesagt, er hat gerade so viel zu tun. Frauke, Schmiedin',
-  'Die Kette ist gerissen, und die Sonne ist nicht heruntergefallen. Vater sagt, das liegt nur an uns, und schmiedet schon wieder. Aber ich habe zum ersten Mal nachgesehen, wie hell es unten ist. Frauke, Schmiedin',
+  'Vater, Onkel und ich bauen für Fürst Karhaz die längste Kette der Welt. Er sagt, sie ist für eine Brücke. Onkel misst nach und sagt, so breit ist kein Fluss.\n\nFrauke, Schmiedin',
+  'Heute haben wir verstanden, wofür die Kette ist. Onkel hat sofort seine Sachen gepackt. Vater und er haben die ganze Nacht gestritten. Ich habe Tee gekocht, aber keiner hat ihn getrunken.\n\nFrauke, Schmiedin',
+  'Karhaz war selbst hier. Er sagt, die Sonne ist krank und fällt bald herunter. Nur unsere Kette kann sie oben halten. Er hat dabei geweint, also haben wir ihm geglaubt.\n\nFrauke, Schmiedin',
+  'Die Sonne hängt fest, und es ist dunkel. Alle paar Stunden reißt ein Glied. Vater und ich wohnen jetzt hier oben, dann sind wir schneller da. Die Aussicht wäre schön, wenn man etwas sehen könnte.\n\nFrauke, Schmiedin',
+  'Unsere Gesellen schlafen im Stehen. Ich habe an jedes Glied Ringe geschmiedet, damit sich alle festhalten können, wenn die Kette zieht. Seitdem ist keiner mehr abgestürzt.\n\nFrauke, Schmiedin',
+  'Vater isst nichts mehr, und ich auch nicht. Wir haben beide keinen Hunger. Ich glaube, wir sind schon eine Weile tot. Ich habe es ihm noch nicht gesagt, er hat gerade so viel zu tun.\n\nFrauke, Schmiedin',
+  'Die Kette ist gerissen, und die Sonne ist nicht heruntergefallen. Vater sagt, das liegt nur an uns, und schmiedet schon wieder. Aber ich habe zum ersten Mal nachgesehen, wie hell es unten ist.\n\nFrauke, Schmiedin',
 ];
 export const CHAIN_LORE: LoreDef[] = PAGES.map((text, i) => ({ id: `chain_${i + 1}`, region: 'skychain', title: `Fraukes Arbeitsbuch, ${i === PAGES.length - 1 ? 'letzte Seite' : `Seite ${i + 1}`}`, text }));
 
