@@ -8,6 +8,7 @@ import type { FilmVotes } from '../app/filmCrew';
 import { tipFor, waitFor } from './filmwords';
 import { viewH } from '../input/viewport';
 import { loadLine } from './core/ring';
+import { hideTip } from './core/tip';
 import './styles/loading.css';
 
 const ALONE = waitFor([]);
@@ -22,7 +23,7 @@ const VEIL = { black: '#000', white: '#fff', gold: '#ffe2a6' };
 export function createFilmScreen(root: HTMLElement): FilmScreen {
   let box: HTMLElement | null = null, veils: HTMLElement[] = [], bars: HTMLElement[] = [], text!: HTMLElement, tip!: HTMLElement, tipA!: HTMLElement, tipB!: HTMLElement, note!: HTMLElement, leap!: HTMLButtonElement, told = '', ring!: SVGCircleElement, said = '', opts: FilmScreenOpts | null = null, off: AbortController | null = null, pad = false, size = '', moved = '', done = false; const skip = new SkipHold(); /** steht, bis der Film läuft */ let wait: HTMLElement | null = null;
   const touch = () => matchMedia('(pointer: coarse)').matches;
-  function open(o: FilmScreenOpts) {
+  function open(o: FilmScreenOpts) { hideTip();
     close(); opts = o; done = false; skip.clear(); skip.hint = 0; said = ''; told = ''; size = ''; moved = ''; box = el('div', 'film'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Film'); veils = [el('div', 'film-veil', box), el('div', 'film-veil', box), el('div', 'film-veil', box)]; veils[0]!.style.opacity = '1'; veils[0]!.style.background = '#000'; bars = [el('div', 'film-bar top', box), el('div', 'film-bar low', box)];
     text = el('p', 'film-text', box); text.setAttribute('aria-live', 'polite'); text.hidden = !o.subtitles();
     tip = el('div', 'film-tip', box); tip.setAttribute('aria-hidden', 'true'); tip.innerHTML = '<svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="run" cx="18" cy="18" r="15" pathLength="1"/></svg><span><b></b><small></small></span>'; ring = tip.querySelector('.run')!; tipA = tip.querySelector('b')!; tipB = tip.querySelector('small')!; note = el('p', 'film-said', box); note.setAttribute('role', 'status');

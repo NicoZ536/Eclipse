@@ -8,7 +8,7 @@ export async function spieler(page, frame = page) {
   const editor = frame !== page, state = { down: new Set(), paths: null, sig: '', shut: new Set() };
   /** Blick auf die Welt: `w` der Zustand, `m` die Karte, `me` die eigene Figur */
   const look = (fn, arg) => frame.evaluate(async ([code, ed, a]) => { const k = ed ? await window.eclipseKit : null, s = ed ? k.session : window.__app.session; if (!s) return null; const w = s.state, me = w.actors.find((x) => x.id === s.localId); return (0, eval)(`(${code})`)({ w, m: s.map ?? s.world?.map, me, s, app: ed ? k.app : window.__app, a }); }, [String(fn), editor, arg]);
-  const me = () => look(({ w, me: a }) => a && { x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, down: !!(a.dead || a.downed), tick: w.tick, phase: w.run.phase });
+  const me = () => look(({ w, me: a, app }) => a && { film: !!app.prolog?.film?.playing, x: a.x, z: a.z, hp: a.hp, max: a.stats.maxHp, down: !!(a.dead || a.downed), tick: w.tick, phase: w.run.phase });
   const keys = async (l) => { for (const k of ['w', 'a', 's', 'd']) if (l.includes(k) !== state.down.has(k)) { if (l.includes(k)) { await page.keyboard.down(k); state.down.add(k); } else { await page.keyboard.up(k); state.down.delete(k); } } };
   const paths = async () => {
     const sig = await look(({ w, m }) => `${m.w}x${m.h}/${m.props.length}/${w.gates.map((g) => +g.closed).join('')}`); if (state.paths && state.sig === sig) return state.paths; state.sig = sig;
@@ -21,7 +21,7 @@ export async function spieler(page, frame = page) {
   const go = async (x, z, { near = 1.2, ms = 40_000, until = null } = {}) => {
     const end = Date.now() + ms; let q, last = null, stuck = 0;
     while (Date.now() < end) {
-      q = await me(); if (!q || q.down || Math.hypot(x - q.x, z - q.z) < near || (until && (await until()))) break; const p = (await paths()).next(q, { x, z }) ?? { x, z }, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1, f = AHEAD, ahead = (dx * f[0] + dz * f[1]) / d, right = (-dx * f[1] + dz * f[0]) / d, l = [];
+      q = await me(); if (q?.film) { /* Tasten halten hieße überspringen */ await keys([]); await wait(400); continue; } if (!q || q.down || Math.hypot(x - q.x, z - q.z) < near || (until && (await until()))) break; const p = (await paths()).next(q, { x, z }) ?? { x, z }, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz) || 1, f = AHEAD, ahead = (dx * f[0] + dz * f[1]) / d, right = (-dx * f[1] + dz * f[0]) / d, l = [];
       if (ahead > 0.38) l.push('w'); if (ahead < -0.38) l.push('s'); if (right > 0.38) l.push('d'); if (right < -0.38) l.push('a');
       stuck = last && Math.hypot(last.x - q.x, last.z - q.z) < 0.05 ? stuck + 1 : 0; last = q; if (stuck > 12) { /* Hier steht etwas, das die Karte nicht verrät (ein Baumstamm): merken und außen herum */ for (const k of [0.5, 1]) state.shut.add(`${Math.round((q.x + (dx / d) * k) * 2)},${Math.round((q.z + (dz / d) * k) * 2)}`); state.paths = null; await keys([['w', 'd'], ['a'], ['s'], ['d']][(stuck >> 2) % 4]); await wait(250); stuck = 1; } else await keys(l); await wait(60);
     }
@@ -34,7 +34,7 @@ export async function spieler(page, frame = page) {
   const fight = async ({ range = 14, ms = 60_000, done = null, only = null } = {}) => {
     const end = Date.now() + ms, c = await centre(); let n = 0, held = false, hurt = 1;
     try { while (Date.now() < end) {
-      const q = await me(); if (!q || q.down || (done && (await done()))) break; const f = (await foes()).filter((x) => x.d < range && (!only || only(x)))[0]; if (!f) { if (!done) break; await keys([]); await wait(300); continue; }
+      const q = await me(); if (q?.film) { if (held) await page.mouse.up(); held = false; await keys([]); await wait(400); continue; } if (!q || q.down || (done && (await done()))) break; const f = (await foes()).filter((x) => x.d < range && (!only || only(x)))[0]; if (!f) { if (!done) break; await keys([]); await wait(300); continue; }
       const dx = (f.x - q.x) / (f.d || 1), dz = (f.z - q.z) / (f.d || 1), v = AHEAD; await page.mouse.move(c.x + (-dx * v[1] + dz * v[0]) * c.r, c.y - (dx * v[0] + dz * v[1]) * c.r * 0.75);
       if (f.d > 2.4) { if (held) { await page.mouse.up(); held = false; } await go(f.x, f.z, { near: 2.1, ms: 1200 }); continue; }
       if (!held) { await page.mouse.down(); held = true; } const hp = q.hp / q.max; if (hp < 0.45 && hp < hurt) await page.keyboard.press('1'); hurt = hp; if (++n % 6 === 0) await page.keyboard.press(['q', 'e', 'r', 'f', 'v'][(n / 6) % 5 | 0]); await wait(140);

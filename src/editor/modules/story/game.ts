@@ -29,7 +29,7 @@ import type { Cond } from '../../../pack/shape/kit/story';
 import type { OwnRegion } from '../../../pack/shape/regions';
 import { desk } from '../../../pack/sim/story/act';
 import { missing } from '../../../pack/sim/story/book';
-import { wayRooms } from '../../../pack/sim/story/place';
+import { placeAt, wayRooms } from '../../../pack/sim/story/place';
 import { checkStory } from '../../../pack/sim/story/faults';
 import { opened } from '../../../pack/sim/story/people';
 import { jumpTo, questNow } from '../../../pack/sim/story/quest';
@@ -93,7 +93,11 @@ export default (kit: Kit): StoryPart => {
     way(region) { const o = stock.regions.own[region]; if (!o?.hand) return []; let l = ways.get(o.hand); if (!l) { const map = handLevel({ id: 'x_probe' as RegionId, base: o.base, boss: !!o.boss, safe: !!o.safe } as Land, o.hand, 1); ways.set(o.hand, (l = wayRooms({ map }).map((q) => q.name))); } return l; },
     faults: (sections) => [...checkStory(sections, r), ...missing.map((text): Finding => ({ level: 'error', text }))].filter((f, i, l) => l.findIndex((x) => x.text === f.text) === i),
     tell(talk, npc) { const { w, hero } = live(); return startTalk(w, hero.id, talk, npc); }, greet(npc) { const { w, hero } = live(); openTalk(w, hero.id, npc); }, shop(id) { const { w, hero } = live(); desk.shop(w, hero.id, id); },
-    quest: () => (kit.world ? questNow(kit.world) : null), jump(step) { jumpTo(live().w, step); },
+    quest: () => (kit.world ? questNow(kit.world) : null), jump(step) {
+      const { w, hero } = live(); jumpTo(w, step); const s = stock.quests.own[w.state.run.quest?.id ?? '']?.steps.find((x) => x.id === step), to = s && placeAt(w, s.place, hero), t = to && w.map.rooms.find((x) => x.id === to.room); if (!t || t.id === w.room(hero.x, hero.z)) return;
+      /* Gleich vor den Ort des Schritts: in den Raum davor, wer ihn ausprobiert, soll nicht erst die ganze Karte ablaufen */ const gate = t.links.map((id) => w.map.rooms.find((x) => x.id === id)).filter((x) => !!x && x.type !== 'secret').sort((a, b) => a!.depth - b!.depth)[0]; if (!gate || gate.id === w.room(hero.x, hero.z)) return;
+      for (const a of w.state.actors) if (a.team === hero.team && !a.dead) { const p = w.freeSpot(gate.x, gate.z, a.radius); a.x = a.px = p.x; a.z = a.pz = p.z; }
+    },
     realm() { const [ox, oy] = sheetAt(300, 300); return { svg: realmSvg(WIDE, PLACES), w: WIDE.w, h: WIDE.h, at: (x, y) => { const [a, b] = sheetAt(x, y); return [a, b]; }, back: (x, y) => [Math.round(x - ox + 300), Math.round(y - oy + 300)], places: PLACES.map((id) => ({ id, x: WIDE.places[id].x, y: WIDE.places[id].y })) }; },
   };
   return part;
