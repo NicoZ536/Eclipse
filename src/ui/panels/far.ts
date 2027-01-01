@@ -1,4 +1,4 @@
-/** Stationen und Karte, die der Titel nicht braucht; nachgeladen über `far` in index.ts. */
+/** Stationen, Karte und die Abrechnung, die der Titel nicht braucht; nachgeladen über `far` in index.ts. */
 export { boardPanel } from './board';
 export { harborPanel } from './harbor';
 export { altarPanel } from './altar';
@@ -11,3 +11,4 @@ export { shopPanel } from './shop';
 export { portalPanel } from './portal';
 export { guidePanel } from './guide';
 export { mapPanel } from './map';
+export { resultScreen } from '../screens/result';

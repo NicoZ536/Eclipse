@@ -1,7 +1,6 @@
 import type { LevelMap, MapSpec, PlayerSetup, SimEvent } from '../../src/contracts/sim';
 import type { CompanionId } from '../../src/contracts/ids';
 import { World, type Seen } from '../../src/sim/World';
-import '../../src/sim/world/generator'; // Karten baut der Server selbst
 import '../../src/data/npcs'; // Gespräche der Bewohner, siehe sim/content
 import '../../src/pack/content/rules'; // eingespielter Inhalt des Editors
 import '../../src/data/quests/moments'; // Höhepunkte der Aufträge, siehe sim/content
@@ -11,7 +10,7 @@ import { WorldDiff, encodeSnapshot, eventJson, fullPatch } from '../../src/net/r
 
 const writer = new Writer();
 
-/** Eine Welt auf dem Spielserver mit bis zu vier Spielern. Was für alle gleich ist, wird je Sendung einmal kodiert. */
+/** Eine Welt auf dem Spielserver mit bis zu vier Spielern. Die Karte kommt vom Helfer; den Kartenbau, ein Drittel des ganzen Programms, laden darum weder Hauptfaden noch Hallen. Was für alle gleich ist, wird je Sendung einmal kodiert. */
 export class RoomWorld {
   readonly world: World; links: HostLink[] = []; private diff = new WorldDiff(); private ev: string[] = []; private sentAt = 0; private farAt = 0; private endAt = 0;
   /** Akteur-ID → wen er alles aufgerichtet hat, gezählt für die Abrechnung */ readonly revives = new Map<number, number>();

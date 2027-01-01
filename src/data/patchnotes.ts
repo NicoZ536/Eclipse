@@ -9,6 +9,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 93, date: '2027-01-01', lines: [
+    'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
+    'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',
+    'Der Spielserver braucht deutlich weniger Speicher.',
+  ] },
   { nr: 92, date: '2026-12-31', lines: [
     'Weniger Arbeit für die Grafik: Das Spiel rechnet je Bild rund ein Viertel weniger.',
     'Bodenzonen, Warnflächen und Kuppeln im Kampf brauchen rund ein Drittel weniger Rechenarbeit.',
@@ -52,10 +57,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Das Spiel friert nicht mehr ein, wenn beim gemeinsamen Aufbruch die Verbindung hakt.',
     'Wer besiegt ist, liegt jetzt wirklich am Boden, samt Schwert, Lanze oder Stab.',
     'Neue Gebiete, die künftig ohne großes Update erscheinen, könnt ihr auch als Gruppe betreten.',
-  ] },
-  { nr: 85, date: '2026-12-30', lines: [
-    'Neue Inhalte kommen künftig auch ohne großes Update: Sie erscheinen von selbst im Hauptmenü.',
-    'Wer dabei gerade unterwegs ist, spielt seine Runde in Ruhe zu Ende.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
