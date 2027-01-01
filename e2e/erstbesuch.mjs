@@ -6,7 +6,7 @@
  * `Bilder/s` und `hakt`: Bildtakt und längster Stillstand des Hauptfadens am Titel, bei der Wahl, im Film, im Wald, also dort, wo Vorausladen stören könnte. `Helfer`: Aufträge und Antworten, ms ab dem Antippen. `--liste`: was vor und nach dem Antippen über die Leitung ging.
  */
 import { createServer } from 'node:http'; import { readdirSync, readFileSync, writeFileSync } from 'node:fs'; import { extname, join, resolve } from 'node:path'; import { brotliCompressSync, constants } from 'node:zlib';
-import { openPage } from './hauptfaden/fenster.mjs'; import { before } from './hauptfaden/seite.mjs';
+import { openPage } from './hauptfaden/fenster.mjs'; import { before } from './hauptfaden/seite.mjs'; import { CLOCK, showClock } from './hauptfaden/uhr.mjs';
 const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (k) => { const i = args.indexOf('--' + k); if (i >= 0) args.splice(i, 1); return i >= 0; };
 const CORE = take('kern', process.env.KERN || 'webkit'), RUNS = +take('laeufe', 3), WAY = take('wege', 'feuer'), MBIT = +take('mbit', 0), MS = +take('ms', 30), TITLE = +take('titel', 3), PICK = +take('wahl', 6), FILM = +take('film', 8), REST = +take('rast', 8), TIER = take('stufe', 'medium'), LIST = flag('liste'), TIMES = flag('zeiten'), JSONS = take('json', ''), builds = (args.length ? args : ['dist']).map((p) => resolve(p)), sleep = (t) => new Promise((ok) => setTimeout(ok, t));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
@@ -22,7 +22,7 @@ function host(root, save) {
   const file = (p) => { let f = held.get(p); if (!f) { const raw = readFileSync(join(root, p)), br = /\.(js|css|html|svg|bin)$/.test(p) && raw.length > 1024; held.set(p, (f = { br, body: br ? brotliCompressSync(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 6, [constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }) : raw })); } return f; };
   for (const f of readdirSync(join(root, 'assets'))) if (/\.(js|css|bin)$/.test(f)) file(`assets/${f}`); // Packen zählt nicht mit
   const turn = async () => { turning = true; while (line.length) { const j = line.shift(), part = j.body.subarray(j.sent, j.sent + 8192); j.sent += part.length; const now = performance.now(); free = Math.max(free, now - 5) + (part.length * 8) / (MBIT * 1000); if (free > now) await sleep(free - now); if (j.s.destroyed) continue; j.s.write(part); if (j.sent < j.body.length) line.push(j); else { j.s.end(); j.row.to = Date.now(); } } turning = false; };
-  const seed = `<script>window.__err = []; addEventListener('error', (e) => __err.push(String(e.message))); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason)));${save ? `for (const [k, v] of Object.entries(${JSON.stringify(save).replaceAll('<', '\\u003c')})) localStorage.setItem(k, v);` : ''} (${before})(); (${early})();</script>`;
+  const seed = `<script>window.__err = []; addEventListener('error', (e) => __err.push(String(e.message))); addEventListener('unhandledrejection', (e) => __err.push(String(e.reason)));${save ? `for (const [k, v] of Object.entries(${JSON.stringify(save).replaceAll('<', '\\u003c')})) localStorage.setItem(k, v);` : ''} (${before})(); ${CLOCK}(${early})();</script>`;
   return new Promise((ok) => { const s = createServer(async (q, r) => {
     const p = decodeURIComponent(q.url.split('?')[0]).slice(1) || 'index.html'; if (MBIT) await sleep(MS); if (p.startsWith('api/')) return void r.writeHead(503).end(); let f; try { f = file(p); } catch { return void r.writeHead(404).end(); }
     if (p === 'index.html') { r.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'no-cache' }); return void r.end(readFileSync(join(root, p), 'utf8').replace(/<head>/i, `<head>${seed}`)); }
@@ -50,7 +50,7 @@ async function one(root, save) {
       await sleep(TITLE * 1000); await calm('am Titel', shown, await clock()); let [, at] = await step('Titel → Zuflucht', '__app.enterHub();', AT('hub')); await sleep(REST * 1000); await calm('am Feuer', at + 1500, await clock()); [, at] = await step('Zuflucht → Wald', `__app.begin('woods', 'wanderer');`, AT('woods')); 
       if (WAY === 'gang') for (const [name, to] of [['Wald → Valtheris, Gang', 'valtheris'], ['Valtheris → Wald, Gang', 'woods']]) { await sleep(REST * 1000); await calm(`vor „${name}“`, at + 1500, await clock()); const won = await clock(); let from; [from, at] = await step(name, `const s = __app.session; s.state.run.onward = '${to}'; s.world.endRun(true);`, AT(to), '__app.loader.busy'); await calm('während „Sieg“', won, from); }
     }
-    o.errors = await b.run('return __err');
+    o.errors = await b.run('return __err'); await showClock(b, `${root.split('/').pop()} ${WAY}`, { gaps: (await b.run('return __erst.gaps')).filter((g) => g[1] > 60) });
   } finally { await b.end(); h.close(); } return o;
 }
 const save = WAY === 'film' ? null : await savedGame(), all = builds.map(() => []); for (let k = 0; k < RUNS; k++) for (let i = 0; i < builds.length; i++) { const at = k % 2 ? builds.length - 1 - i : i; all[at].push(await one(builds[at], save)); }
