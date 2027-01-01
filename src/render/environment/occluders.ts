@@ -56,6 +56,7 @@ export class Occluders {
   /** bewegtes Netz, Lage aus matrixWorld; solange es noch aus dem Boden wächst (grown.z < 1), verdeckt es nichts. `window` meldet, ob ein Fenster in ihm offen steht. */
   track(mesh: THREE.Mesh, grown = { z: 1 }, window?: Live['window']) { gridOf(mesh.geometry); this.untrack(mesh); this.live.push({ mesh, geo: mesh.geometry, matrix: mesh.matrixWorld, grown, window, open: false }); }
   untrack(mesh: THREE.Mesh) { const i = this.live.findIndex((l) => l.mesh === mesh); if (i >= 0) this.live.splice(i, 1); }
+  /** Alles Feststehende ringsum; eine neue Liste, sobald der Ort wechselt */ get around(): readonly Shape[] { return this.near; }
   /** Auswahl um den Bildmittelpunkt nachführen */ focus(x: number, z: number) { if (Math.hypot(x - this.fx, z - this.fz) < 3) return; this.fx = x; this.fz = z; this.near = this.items.filter((i) => i.box.max.y > 0.6 && Math.abs(i.x - x) < 24 + i.r && Math.abs(i.z - z) < 24 + i.r); this.cand.length = 0; for (const i of this.near) this.cand.push(i); }
   /** Vorauswahl für eine Figur: nur was im Streifen zwischen ihr und der Kamera steht. Gilt für blocked() und along() bis zum nächsten Aufruf. */
   aim(x: number, z: number, d: THREE.Vector3, wide: number) { const { near, cand } = this, l = Math.sqrt(d.x * d.x + d.z * d.z) || 1, ux = d.x / l, uz = d.z / l; cand.length = 0; for (const i of near) { const dx = i.x - x, dz = i.z - z, s = dx * ux + dz * uz, r = i.r + wide; if (s > -r && s < r + 11 && Math.abs(dx * uz - dz * ux) < r) cand.push(i); } }

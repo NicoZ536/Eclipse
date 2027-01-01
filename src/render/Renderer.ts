@@ -31,7 +31,7 @@ import { settled } from './core/fence';
 import { rest } from './core/rest';
 import { FRAME_BYTES, primeShip, shipSteps } from './core/ship';
 import { ProgramKeeper, kindsIn, linked, warmSteps, type WarmPlan } from './core/warm';
-import { SightWindows } from './sight';
+import type { SightWindows } from './sight';
 import { FigureStage, watchActor } from './stage';
 import { Stills } from './still';
 import type { Figure } from './figures';
@@ -47,7 +47,7 @@ import { Trace } from './trace';
 
 /** Verbindet Kamera, Umgebung, Figuren, Effekte, Nachbearbeitung und Qualitätsautomatik. */
 export class Renderer implements RenderApi {
-  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); private sight = new SightWindows(this.scene, this.u); private warmup = new Warmup();
+  private gl: THREE.WebGLRenderer; private scene = new THREE.Scene(); private rig = new CameraRig(); private u = createWorldUniforms(); private stage = new FigureStage(this.scene, this.u, () => this.q, () => !!this.back?.film); /** kommt mit der Welt */ private sight = { it: null as SightWindows | null, clear() { this.it?.clear(); }, update(...a: Parameters<SightWindows['update']>) { this.it?.update(...a); } }; private warmup = new Warmup();
   private env: Environment | null = null; private map: LevelMap | null = null; private fx: Fx; private tex: BakedTextures; private lights: LightPool; private post: Post | null = null; private thin?: boolean; private mats: EnvDeps['mats'] = new Map();
   private back: BackdropScene | null = null; private backSpec: Backdrop | null = null;
   private q: QualitySettings; private gov: Governor; private device: Tier; /** geschätzte Stufe ohne gemerkte Senkung: Sie bestimmt die Schärfe der Menübühne */ private guess: Tier; private top: Tier; private phone: Phone; private choice: SettingsSave['quality'] | null = null; private setZoom = NaN; private programs: ProgramKeeper;
@@ -135,7 +135,7 @@ export class Renderer implements RenderApi {
   private *raising(map: LevelMap | null, s?: GameSession): Steps {
     const nr = ++this.building, cam = this.rig.cam; if (!this.lost) this.halt();
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
-    const world = yield* this.newest(nr, worldSteps()); if (!world) return; yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
+    const world = yield* this.newest(nr, worldSteps()); if (!world) return; this.sight.it ??= new world.SightWindows(this.scene, this.u); yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
     yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     // Die Figuren entstehen, während die Umgebung auf den Helfer oder später auf die Grafikkarte wartet.
     let figs: Figure[] = [], clear = () => {}; const done = new WeakSet<THREE.Object3D>(), { stage } = this, crew = (function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); })();

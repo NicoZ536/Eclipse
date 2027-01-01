@@ -49,15 +49,15 @@ export async function openStage(root, scene, k, o) {
   await b.run(`(${stage})(args[0]); if (args[1] === 'alles') __silence();`, scene, o.mute ?? 'zeichnen'); return b;
 }
 
-/** Läuft in der Seite: misst die unveränderte Ankunft. Ladebild, Bildtakt und Helfer laufen wie beim Spieler; gezählt wird ab dem Bild, in dem der Vorhang weg ist. */
+/** Läuft in der Seite: misst die unveränderte Ankunft. Ladebild, Bildtakt und Helfer laufen wie beim Spieler; gezählt wird ab dem Bild, in dem das Ladebild aufzugehen beginnt; `hid`: Bilder davor, in denen die Welt schon lief. */
 function watch(walk) {
-  const app = window.__app, r = app.render, H = (window.__haupt = { ms: [], stil: [], each: [], load: [] }), frame = app.frame.bind(app); let cur = {}, inner = 0, seen = null, n = 0; r.gov.frame = () => 'none'; window.__seed(11); const born = performance.now();
+  const app = window.__app, r = app.render, H = (window.__haupt = { ms: [], stil: [], each: [], load: [], hid: [] }), veil = document.querySelector('.load-veil'), frame = app.frame.bind(app); let cur = {}, inner = 0, seen = null, n = 0; r.gov.frame = () => 'none'; window.__seed(11); const born = performance.now();
   const timed = (o, name, part) => { const g = o?.[name]; if (!g || g.__mine) return; o[name] = function (...x) { const outer = inner, t = performance.now(); inner = 0; try { return g.apply(this, x); } finally { const d = performance.now() - t; cur[part] = (cur[part] ?? 0) + d - inner; inner = outer + d; } }; o[name].__mine = true; };
   const sample = app.input.sample.bind(app.input); app.input.sample = (a, b) => { const i = sample(a, b); if (walk) { i.mx = Math.sin(n / 240); i.mz = Math.cos(n / 240); } return i; };
   timed(r, 'frame', 'bild'); timed(r, 'handle', 'effekte'); timed(r, 'warmUp', 'vorwärmen'); timed(r.stage, 'sync', 'figuren'); timed(app.audio, 'update', 'ton'); timed(app.audio, 'handle', 'ton'); timed(app, 'emit', 'anzeige');
   app.frame = (dt) => {
     const s = app.session; if (s?.world && s !== seen) { seen = s; timed(s.world, 'step', 'sim'); } timed(r.env, 'update', 'umgebung'); timed(r.fx, 'update', 'effekte'); timed(r.post, 'render', 'zeichnen');
-    cur = {}; inner = 0; const t = performance.now(); frame(dt); const m = performance.now(); document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); const e = performance.now(), open = app.screen === 'game' && !app.curtain?.up;
+    cur = {}; inner = 0; const t = performance.now(); frame(dt); const m = performance.now(); document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); const e = performance.now(), runs = app.screen === 'game' && !app.curtain?.up, open = runs && (veil.hidden || veil.classList.contains('load-out')); if (runs && !open) H.hid.push(e - t); /* die Welt läuft schon, das Ladebild deckt noch */
     if (open) { if (!H.ms.length) H.loaded = t - born; n++; cur.rest = m - t - inner; H.ms.push(m - t); H.stil.push(e - m); H.each.push(cur); }
   };
 }
@@ -70,6 +70,6 @@ function spentBy(pids) {
 /** Titel öffnen, aufbrechen, `sec` Sekunden nach dem Aufgehen messen; `scene` = hub, wald oder lauf */
 export async function arrive(root, scene, sec, o) {
   const server = await serve(root), b = await page(`http://127.0.0.1:${server.address().port}/?debug`, 0, o); b.server = server; await until(b, `window.__app?.screen === 'title'`, 'Titel'); await b.wait(o.title ?? 1500);
-  await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const g = app.specOf; app.specOf = (a, b, s, d) => g.call(app, a, b, a === 'hub' ? s : 4711, d); (${watch})(args[1]); if (args[2]) __enableSamplingProfiler(); if (args[0]) app.enterHub(); else app.begin('woods', 'wanderer');`, scene === 'hub', scene === 'lauf', !!o.profile);
-  await until(b, `window.__haupt.ms.length`, 'Welt'); const from = spentBy(b.pid); await b.wait(sec * 1000); const to = spentBy(b.pid); b.result = await b.run('const { ms, stil, each, loaded } = __haupt; return { ms, stil, each, loaded, err: [...new Set(__err)] }'); b.result.faden = to.main - from.main; b.result.nebenan = to.all - from.all - b.result.faden; return b;
+  await b.run(`${o.pre ?? ''} const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); app.profile.story.unlockedRegions = ['woods', 'valtheris']; app.profile.characters[0].level = 16; const g = app.specOf; app.specOf = (a, b, s, d) => g.call(app, a, b, a === 'hub' ? s : 4711, d); (${watch})(args[1]); if (args[2]) __enableSamplingProfiler(); if (args[0]) app.enterHub(); else app.begin('woods', 'wanderer');`, scene === 'hub', scene === 'lauf', !!o.profile);
+  await until(b, `window.__haupt.ms.length`, 'Welt'); const from = spentBy(b.pid); await b.wait(sec * 1000); const to = spentBy(b.pid); b.result = await b.run('const { ms, stil, each, loaded, hid } = __haupt; return { ms, stil, each, loaded, hid, err: [...new Set(__err)] }'); b.result.faden = to.main - from.main; b.result.nebenan = to.all - from.all - b.result.faden; return b;
 }
