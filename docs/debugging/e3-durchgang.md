@@ -47,6 +47,7 @@ Behoben ist jeweils die Ursache.
 | Fund | Ursache | Jetzt |
 |---|---|---|
 | **Strg+S und Strg+Z taten nichts**, solange das Spiel auf *Spielen* stand, auch in den Fenstern daneben | Kürzel waren im Spielbetrieb überall gesperrt | gesperrt nur für Tasten aus dem Spielbild; Speichern und Zurücknehmen gelten immer |
+| **Zweimal schnell Strg+S** meldete „In einem anderen Fenster geändert“ und verleitete zu einer Kopie | beide Speichervorgänge nannten dem Server dieselbe Fassung | der zweite wartet auf den ersten |
 | **Getipptes verschwand** in *Kampf und Figuren* | das Fenster baute sich eine Sekunde nach jeder Änderung neu auf, sobald die Klangnamen neu gelesen waren | wartet, bis niemand mehr in einem Feld schreibt |
 | **Eigene Filme in eigenen Gebieten spielten nie** im ausgelieferten Spiel, ohne Meldung | der Drehort baut seine Karte im Fenster, der Kartenbau liegt dort aber nicht bereit (nur im Helfer) | der Film holt ihn nach und wartet so lange |
 | **Kartenhelfer fiel aus**, sobald ein Projekt eigene Aufträge oder Gespräche hatte, auch bei den Spielern | im Helfer fehlen die Gespräche mit Absicht, die Erneuerung rief sie trotzdem auf | im Helfer ohne Wirkung; mit Test im fertigen Bau |

@@ -3,7 +3,7 @@ import '../src/sim/content';
 import { cleanPrefs, DEFAULTS } from '../src/editor/core/prefs';
 import { Project } from '../src/editor/core/project';
 import { History } from '../src/editor/core/history';
-import { Docs, memoryShelf } from '../src/editor/core/docs';
+import { Docs, memoryShelf, type Remote, RemoteFault } from '../src/editor/core/docs';
 import { createCatalog } from '../src/editor/game/catalog';
 import type { Kit } from '../src/editor/game/kit';
 import { Graph, mentions, type Thing } from '../src/editor/modules/dependencies/graph';
@@ -87,3 +87,13 @@ describe('Bausteine und Vorlagen', () => {
   it('jeder vorgegebene Klang ist vorhanden', () => { for (const d of NODES.values()) for (const p of d.in) if (typeof p.value === 'string' && p.value) { if (p.list === 'sounds') expect(MANIFEST.sfx[p.value], `${d.type}.${p.id}`).toBeTruthy(); if (p.list === 'music') expect(MANIFEST.music[p.value], `${d.type}.${p.id}`).toBeTruthy(); } });
 });
 describe('Suche', () => { it('verlangt jedes Wort und zieht den Wortanfang vor', () => { expect(score('Frostnova', 'nova')).toBeGreaterThan(0); expect(score('Frostnova', 'nova eis')).toBe(0); expect(score('Frost', 'fro')).toBeGreaterThan(score('Langer Afrost', 'fro')); }); });
+
+describe('Speichern auf dem Server', () => {
+  const server = (slow = 5) => { let rev = 0, kept: unknown = null; const remote = { revs: async () => (rev ? [{ rev }] : []), async put(_id: string, base: number, _k: string, _n: string, body: unknown) { await new Promise((ok) => setTimeout(ok, slow)); if (base !== rev) throw new RemoteFault(409, 'überholt'); kept = body; return { rev: ++rev }; }, drop: async () => {} } as unknown as Remote; return { remote, other: () => { rev++; }, get rev() { return rev; }, get kept() { return kept; } }; };
+  it('zweimal schnell Strg+S stößt nicht mit sich selbst zusammen, und der letzte Stand gilt', async () => {
+    const s = server(), d = new Docs(memoryShelf(), s.remote), l = await Promise.all([1, 2, 3].map((n) => d.save('p', 'project', 'P', { n }))); expect(l.map((h) => [h.base, h.dirty])).toEqual([[1, false], [2, false], [3, false]]); expect(s.kept).toEqual({ n: 3 }); expect((await d.read<{ n: number }>('p'))?.body).toEqual({ n: 3 });
+  });
+  it('wer wirklich anderswo geändert hat, wird weiter gemeldet, und danach geht es normal weiter', async () => {
+    const s = server(), d = new Docs(memoryShelf(), s.remote); await d.save('p', 'project', 'P', { n: 1 }); s.other(); await expect(d.save('p', 'project', 'P', { n: 2 })).rejects.toMatchObject({ name: 'DocConflict' }); expect((await d.save('p', 'project', 'P', { n: 2 }, { force: true })).dirty).toBe(false); expect(s.kept).toEqual({ n: 2 });
+  });
+});
