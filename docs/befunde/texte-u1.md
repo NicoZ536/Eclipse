@@ -42,7 +42,7 @@ Eingebaut in Missionskarte, Händler, Archiv, Ziele, Heiligtum, Schmiede, Gepäc
 | Volle Testreihe | `npx vitest run` | 14.385 bestanden, 8 übersprungen, 1 gescheitert |
 | Danach alle Tests, die Oberfläche oder Stile berühren, und die Titelgröße | `vitest run` auf dem Endstand | 1.523 bestanden, 3 übersprungen |
 
-- Der eine gescheiterte Test verlangt `overflow-wrap:anywhere` im Bestiarium. Ich habe den Stil wiederhergestellt, den Test nicht geändert. Die volle Reihe (58 Minuten) lief danach nicht noch einmal.
+- Der eine gescheiterte Test verlangt `overflow-wrap:anywhere` im Bestiarium. Ich habe den Stil wiederhergestellt, den Test nicht geändert. Die volle Reihe (58 Minuten) lief danach nicht noch einmal. Nachgemessen mit allen 105 Gegnernamen in leiste, quer, flach und am Tablet, Schrift 1 und 1,3, beide Kerne: Der Titel liegt nie auf der Höhe von „Schließen“.
 - Im Lauf ohne Wörterbuch meldete die Probe 21 Namen im Archiv. Sie hatte die Kachel „?“ unbekannter Gegner mit viel größerer Schrift genommen, in der nie ein Name steht. Seit sie diese auslässt, meldet sie nichts; nachgeprüft ist das mit installiertem `hyphen-de`.
 - Nach den vollen Bildläufen kamen zwei kleine Änderungen: Mindestbreite im Vergleich und „gefallen“ ohne Trennung. Dafür liefen sieben betroffene Ansichten in beiden Kernen erneut, ohne Fund.
 
