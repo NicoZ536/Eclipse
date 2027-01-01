@@ -64,9 +64,9 @@ export class SightWindows {
     // Davon bleibt übrig, was wirklich hineinragt: Alles andere sähe gleich aus und zeichnete sich nur unnötig einzeln
     let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), occ.fine(this.u, cam, c))) cuts[m++] = c; } cuts.length = m; occ.cut(cuts, cam);
   }
-  /** Generalprobe hinter dem Ladebild: Ringsum ist alles vermessen, und einmal geht ein Fenster hinter dem nächsten hohen Ding auf. Sonst übersetzte der Browser all das erst beim ersten verdeckten Gegner, 10 bis 30 ms mitten im Kampf */
+  /** Generalprobe hinter dem Ladebild: Einmal geht ein Fenster hinter dem nächsten hohen Ding auf. Sonst übersetzte der Browser all das erst beim ersten verdeckten Gegner, 10 bis 30 ms mitten im Kampf. Was ringsum steht, vermessen danach die ersten Bilder (`ahead`) */
   *rehearse(cam: THREE.PerspectiveCamera, occ: Occluders): Steps {
-    yield* this.contour.cut.readying([...occ.around, ...occ.moving]); const e = occ.around.find((i) => i.geo.index && i.geo.boundingBox!.max.y > 2)?.matrix.elements; if (!e || this.list.length) return; const dx = cam.position.x - e[12]!, dz = cam.position.z - e[14]!, l = Math.hypot(dx, dz) || 1;
+    yield* this.contour.cut.readying(occ.moving); const i = occ.around.find((o) => o.geo.index && o.geo.boundingBox!.max.y > 2); if (!i || this.list.length) return; yield* this.contour.cut.readying([i]); const e = i.matrix.elements, dx = cam.position.x - e[12]!, dz = cam.position.z - e[14]!, l = Math.hypot(dx, dz) || 1;
     const w: Win = { id: -1, hid: 1, want: true, hold: 0, open: 1, x: e[12]! - (dx / l) * 1.5, y: e[13]!, z: e[14]! - (dz / l) * 1.5, h: 1.8, r: 0.45, seen: 0, rank: 0, big: 1, bigTo: 1 }; this.probe(w, cam, occ); w.big = w.bigTo = 1; yield; this.list.push(w); this.write(cam); this.choose(cam, occ); this.list.length = 0; occ.cut([], cam); this.clear();
   }
   /** Bildlage als Tangenten des Sehwinkels: unabhängig von Auflösung und Seitenverhältnis */
