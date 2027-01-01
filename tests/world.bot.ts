@@ -134,7 +134,7 @@ function step(w: World, h: Actor, explore: boolean, full: boolean, back: boolean
   const near = things.find((i) => i.id === h.mem.botThing) ?? things.sort((a, b) => dist(a.x, a.z, h.x, h.z) - dist(b.x, b.z, h.x, h.z))[0]; h.mem.botThing = near?.id;
   // Rundgang: der nächste unbesuchte Raum bleibt Ziel, bis er betreten ist
   let tour: { x: number; z: number } | null = null; if (full && !w.state.run.bossDown && w.mem.here !== undefined) {
-    const left = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss' && !w.state.run.discovered.includes(r.id) && (!w.map.sea || isleOf(r) === isleOf(w.map.rooms.find((q) => q.id === w.mem.here)!))).map((r) => r.id); if (!left.includes(w.mem.botRoom)) { let best = Infinity; for (const id of left) { const d = distances(w.map.rooms, w.mem.here)[id]!; if (d < best) { best = d; w.mem.botRoom = id; } } }
+    const left = w.map.rooms.filter((r) => r.type !== 'secret' && r.type !== 'boss' && !(r.tags.includes('end') && quest && !quest.complete) /* der Endraum bleibt bis zum letzten Ziel versperrt */ && !w.state.run.discovered.includes(r.id) && (!w.map.sea || isleOf(r) === isleOf(w.map.rooms.find((q) => q.id === w.mem.here)!))).map((r) => r.id); if (!left.includes(w.mem.botRoom)) { let best = Infinity; for (const id of left) { const d = distances(w.map.rooms, w.mem.here)[id]!; if (d < best) { best = d; w.mem.botRoom = id; } } }
     const n = left.length ? nextRoom(w, w.mem.here, [w.mem.botRoom]) : null; if (n) tour = { x: n.x, z: n.z };
   }
   // Rückweg: erst wieder zum Start, dann durch das Portal
