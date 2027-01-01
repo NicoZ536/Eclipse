@@ -1,8 +1,8 @@
 // Bedient Physik- und KI-Fenster des Debugging-Modus mit echter Maus und Tastatur und weist jede Wirkung im laufenden Spiel nach.
 // Aufruf: npm run dev, dann node e2e/editor-physik-ki.mjs [physik | ki | arten] [Ordner für Bilder]. Ohne Angabe laufen alle Teile nacheinander.
 import { RUHIG } from './editor-adresse.mjs';
-import { mkdirSync } from 'node:fs'; import { chromium } from './browser.mjs';
-const [teil, ordner] = process.argv.slice(2), alle = ['physik', 'ki', 'arten'], welche = alle.includes(teil) ? [teil] : alle; if (ordner) mkdirSync(ordner, { recursive: true });
+import { mkdirSync } from 'node:fs'; import { chromium, draussen } from './browser.mjs';
+/* Bilder nur in einen ausdrücklich genannten Ordner außerhalb des Arbeitsbaums */ const alle = ['physik', 'ki', 'arten'], rest = process.argv.slice(2), teile = rest.filter((x) => alle.includes(x)), welche = teile.length ? teile : alle, ziel = rest.find((x) => !alle.includes(x)), ordner = ziel && !draussen(ziel) ? (console.log(`Kein Bild: ${ziel} liegt im Arbeitsbaum.`), undefined) : ziel; if (ordner) mkdirSync(ordner, { recursive: true });
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let schlecht = 0;
 
 async function editor(name, seed) {
