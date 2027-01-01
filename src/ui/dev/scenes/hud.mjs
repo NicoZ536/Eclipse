@@ -156,6 +156,12 @@ const pings = (p, ids) => sim(p, (w, me, l) => { l.forEach((id, i) => w.command(
 Object.assign(scenes, {
   /** Zu viert: verwundet, gefallen in der Nähe, getrennt; dazu Funde und Rufe */
   hudParty: async (p) => { await crowd(p, 4); await p.waitForTimeout(5200); await burst(p); await sim(p, (w) => { const l = w.state.actors.filter((a) => a.kind === 'player'); w.emit({ type: 'bark', actorId: l[1].id, text: 'Du blutest! Hinter mich, und trink einen Trank!' }); }); await still(p, 4); },
+  /** Zwei Titel nacheinander: Der alte ist fort, bevor der neue zu lesen ist */
+  hudTitleSwap: async (p) => {
+    await fight(p, 'woods'); await quiet(p); await p.waitForTimeout(5200); await sim(p, (w) => { const r = w.map.rooms.filter((x) => x.type !== 'start'); w.emit({ type: 'room', roomId: r[0].id, what: 'locked' }); window.__next = () => w.emit({ type: 'bossPhase', bossId: 'hollow_stag', phase: 2 }); });
+    await p.waitForTimeout(500); const both = await p.evaluate(() => new Promise((done) => { window.__next(); const from = performance.now(); let worst = 0, two = 0; const look = () => { const l = [...document.querySelectorAll('.titles .zone')].map((e) => Number(getComputedStyle(e).opacity)); if (l.length > 1) { two++; worst = Math.max(worst, Math.min(l[0], l[1])); } if (performance.now() - from < 2500) requestAnimationFrame(look); else done({ worst, two }); }; look(); }));
+    need(both.two > 0 && both.worst < 0.25, `Titel wechseln ohne Überlagerung (höchstens ${both.worst.toFixed(2)} zugleich, ${both.two} Bilder)`);
+  },
   /** Zu viert mit drei langen Fundnamen: Jede Karte umschließt ihre Schrift, keine liegt auf der nächsten */
   hudPartyFinds: async (p) => {
     await crowd(p, 4); await p.waitForTimeout(5200); const items = await p.evaluate(async () => { const { generateItem } = await import('/src/data/items/index.ts'), { Rng } = await import('/src/core/rng.ts'), l = []; for (let i = 1; l.length < 3; i++) { const it = generateItem(new Rng(i), { itemLevel: 30, classId: window.__app.character.classId, rarity: l.length === 1 ? 'rare' : 'uncommon' }); if (it.name.length > 21) l.push(it); } return l; });
