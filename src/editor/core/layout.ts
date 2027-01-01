@@ -18,7 +18,7 @@ export function tidy(l: Layout): Layout {
   const walk = (n: Dockable): Dockable | null => {
     if (n.type === 'tabs') return n.tabs.length ? { ...n, active: n.tabs.includes(n.active) ? n.active : n.tabs[0]! } : null;
     const kids: Dockable[] = [], sizes: number[] = []; n.kids.forEach((k, i) => { const r = walk(k), s = n.sizes[i] || 1 / n.kids.length; if (!r) return; if (r.type === 'split' && r.dir === n.dir) r.kids.forEach((x, j) => { kids.push(x); sizes.push(s * r.sizes[j]!); }); else { kids.push(r); sizes.push(s); } });
-    if (!kids.length) return null; if (kids.length === 1) return kids[0]!; const sum = sizes.reduce((a, b) => a + b, 0); return { ...n, kids, sizes: sizes.map((s) => s / sum) };
+    if (!kids.length) return null; if (kids.length === 1) return kids[0]!; const sum = sizes.reduce((a, b) => a + b, 0); return { ...n, kids, sizes: Math.abs(sum - 1) < 1e-9 ? sizes : sizes.map((s) => s / sum) }; /* schon ganz: sonst wandern die letzten Stellen bei jedem Umbau */
   };
   return { root: walk(l.root) ?? tabs([], 'center'), floats: l.floats.map((f) => ({ ...f, tabs: walk(f.tabs) as Tabs })).filter((f) => f.tabs) };
 }
