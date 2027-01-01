@@ -55,6 +55,7 @@ const RUN_SAVE = 15;
 /** Jemand will zu einer allein begonnenen Mission (sim/world/quiet, sim/world/handover). `releaseRun` ruft nur der Server: Hier verschwindet der Lauf mit `settled` aus dem Stand; ein geänderter `lastRun` sähe wie eigener Fortschritt aus und widerspräche der Abrechnung.
  * wait: noch keine Ruhe · move: Die Welt steht, der Stand geht hinüber · start: Der Server hat sie, seine Welt fehlt noch · doubt: Antwort verloren, erst fragen */
 interface Hand { ticket: string; stage: 'wait' | 'move' | 'start' | 'doubt'; /** Sekunden bis zum nächsten Entschluss */ left: number; ask: number; /** Der Server hat sie sicher */ known?: boolean; /** so lange steht die Welt schon */ held?: number; /** gescheiterte Versuche mit diesem Ticket */ tries?: number }
+/** So lange (s) vor dem Ende eines Films probt die Welt dahinter ihr erstes Bild */ const OPENING = 1;
 /** So lange wartet eine Ankunft allein höchstens auf die Klänge des ersten Kampfs, ms */ const ARRIVE_MS = 3000;
 /** So lange wartet der Aufbau höchstens auf den Kartenhelfer, ehe die Karte im Hauptfaden entsteht, ms */ const CHART_MS = 3000; /** … und hinter einem Film auf die Requisiten */ const PROPS_MS = 12000; /** … und auf dessen eigene Bühne */ const STAGE_MS = 25000; /** So viele Sekunden steht der Spieler in der Zuflucht, ehe ein Helfer ihre Requisiten für den Vorrat nachholt */ const STOCK_AFTER = 20; /** … und hinter dem Ladebild auf den Vorrat an Requisiten */ const STOCK_MS = 2500; /** … und darauf, dass das Ladebild ganz aufgeblendet ist */ const COVER_MS = 1000;
 
@@ -118,7 +119,7 @@ export class App implements AppApi {
   private veil() { if (!this.loader.curtain) return; this.before ??= this.screen; this.screen = 'loading'; }
   private unveil() { if (this.before) { this.screen = this.before; this.before = null; } }
   /** Es kommt anders: Was gerade lädt, gilt nicht mehr. true = es lud etwas */
-  private unload(): boolean { if (!this.loader.busy) return false; this.loader.drop(); this.unveil(); return true; }
+  private unload(): boolean { this.dropOpening(); if (!this.loader.busy) return false; this.loader.drop(); this.unveil(); return true; }
   /** Eine gemeinsame Welt ist angekündigt. Kommt zuerst noch eine Abrechnung, bleibt diese stehen; geht die eigene Mission nur um, bleibt alles, wie es ist. */
   private roomSoon(spec: MapSpec): Promise<void> | null { if (this.continues(spec)) return null; const map = chartSoon(spec); if (this.later || !this.loader.curtain) return map; this.makeWay(); this.veil(); const shown = this.loader.announce({ place: spec.regionId }); return map ? Promise.all([shown, map]).then(() => {}) : shown; }
   /** Zu Hause ankommen, wenn der Aufbau scheitert: Der Lauf davor ist verbucht, ein Platz im Raum bleibt bestehen. */
@@ -212,9 +213,14 @@ export class App implements AppApi {
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
   }
+  /** Die Welt hinter dem Film steht. In dessen letzten Augenblicken tut die Zuflucht ihren ersten Schritt: Übungspuppen, Bewohner und Dinge entstehen nacheinander statt alle im ersten Bild nach dem Schnitt. */ private standby: LoadSteps | null = null;
+  private *opening(s: LocalSession): LoadSteps { if (s.state.run.phase === 'hub') { s.update(TICK * 1.01, emptyInput()); yield; } yield* this.render.rehearse?.(s) ?? []; }
+  private dropOpening() { const g = this.standby; this.standby = null; g?.return(); }
+  /** je Bild ein Schritt davon, sobald das Ende des Films naht */
+  private openSoon() { const g = this.standby, k = theDeck.now; if (!g || !k?.rolling || k.script.handover - k.clock.t > OPENING) return; try { if (g.next().done) this.standby = null; } catch (e) { console.error('Probe vor dem Schnitt', e); this.standby = null; } }
   /** `ready`: Alles Nötige lud schon hinter einem Film, die Ankunft wartet auf nichts mehr. */
   private enter(s: GameSession, sent: string, ready = false) {
-    const r = s.map.regionId; this.session?.dispose(); this.session = s; this.bound = this.way = null; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
+    const r = s.map.regionId; this.dropOpening(); this.session?.dispose(); this.session = s; this.bound = this.way = null; this.unveil(); this.summary = null; this.endT = 0; this.emit('session', s); if (s.role === 'client') (s as ClientSession).enter();
     if (sent !== this.sentSetup) { this.sentSetup = ''; this.syncSetup(); } // der Wanderer änderte sich während des Aufbaus
     this.setPaused(false); this.arriving = s instanceof LocalSession && r !== 'hub' && !ready ? performance.now() + ARRIVE_MS : 0; this.turn('game');
     if (this.loader.curtain && s instanceof ClientSession && this.line.world !== s && !this.isSettled(s) && !this.awaiting) { this.setSession(null); this.go('title'); } // die Mission endete währenddessen
@@ -229,7 +235,7 @@ export class App implements AppApi {
       spec: (seed) => ({ ...app.specOf('woods', 'wanderer', seed), scene: 'prolog' }), hubSpec: () => app.specOf('hub', 'wanderer', HUB_SEED), home: () => new LocalSession(app.specOf('hub', 'wanderer', HUB_SEED), buildSetup(app.profile, app.character!), app.settings.companion),
       clear: () => !app.loader.busy && app.leaveWorld(), turn: (s) => app.turn(s), failed: (e) => app.loadFailed(e, app.line.seated), changed: () => { app.touch(); app.save(); }, offer: () => { if (!app.ls.get('prologOffer')?.size) return false; app.emit('prologOffer', undefined); return true; }, filmed: (id) => app.filmed(id), enterHub: () => app.enterHub(), prepareSounds: () => app.audio.prepare?.('woods'),
       stage: (view, make, quiet, spec) => new Promise((ok, no) => {
-        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
+        app.dropNext(); app.waiting = false; const steps = function* (this: App): LoadSteps { if (spec) yield* this.charted(spec); if (quiet) yield* this.furnished(spec ?? this.specOf('hub', 'wanderer', HUB_SEED)); const s = make(), sent = this.sentSetup; yield; yield* this.raise(s); this.standby = quiet && s instanceof LocalSession ? this.opening(s) : null; ok(() => this.enter(s, sent, quiet)); }.bind(app); if (quiet) app.loader.run(view, steps, no, true); else app.load(view, steps, no);
       }),
     };
   }
@@ -675,7 +681,7 @@ export class App implements AppApi {
       if (this.tale && !this.talking) { const f = this.tale; this.tale = null; this.prolog?.interlude(f.id, f.cast); }
       const r = s.state.run; if (isProlog(s)) this.prolog?.follow(dt); else if (r.phase === 'victory' || r.phase === 'failed') { if (!this.endT && r.onward) this.scoutIn = 0.05; /* durch den Gang: Der Kampf ist vorbei, das Ziel steht fest */ this.endT += dt; if (s instanceof LocalSession) { if (this.endT > 3) this.finishRun(s); } else if (s instanceof ClientSession && !this.isSettled(s)) { if (this.pushIn > 0) void this.syncRoom(); this.settleUp(true); } }
     }
-    this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
+    if (this.standby) this.openSoon(); this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
     this.audio.lend?.(this.loader.busy); this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
     if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ atOnce(() => this.scout()); }
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }

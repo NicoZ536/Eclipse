@@ -330,6 +330,10 @@ describe('Laden hinter dem Ladebild', () => {
     const a = make(), c = veil(a), slow = (ms: number) => { a.render.setBackdrop = () => { const until = performance.now() + ms; while (performance.now() < until); }; }; a.go('create'); expect(a.screen).toBe('loading'); await c.paint(); look(a); expect([a.screen, c.up]).toEqual(['create', false]);
     a.go('title'); a.go('create'); a.go('select'); expect([a.screen, c.views.length]).toEqual(['select', 1]); slow(230); a.go('title'); expect(c.views.length).toBe(1); a.go('select'); a.go('title'); expect([a.screen, c.views.at(-1)]).toEqual(['loading', { place: 'title' }]); await c.paint(); look(a); expect(a.screen).toBe('title');
   });
+  it('die Heldenwahl entsteht in Schritten hinter dem Ladebild, und erst dann wechselt die Seite', async () => {
+    const a = make(), c = veil(a), said: string[] = [], asked: any[] = []; a.render.setBackdrop = () => said.push('Bühne'); a.render.raiseBackdrop = function* (b: any) { asked.push(b); for (let i = 0; i < 3; i++) { said.push(`Schritt ${i} ${a.screen}`); yield; } };
+    a.go('create'); expect(said).toEqual([]); await c.paint(); look(a); expect(said.slice(0, 3)).toEqual(['Schritt 0 loading', 'Schritt 1 loading', 'Schritt 2 loading']); expect(a.screen).toBe('create'); expect(asked).toMatchObject([{ kind: 'select', classId: 'guardian' }]); expect(asked[0].look.weapon).toBeTruthy();
+  });
   it('baut die Zuflucht unter dem offenen Fenster um, der Held bleibt an seinem Platz', async () => {
     const a = make(); a.enterHub(); const p = a.session.world.players.find((x: any) => x.id === a.session.localId); p.x += 1.5; const at = [p.x, p.z], old = a.session, c = veil(a); a.rebuildHub(); expect(c.views).toEqual([{ place: 'hub', why: 'build' }]); expect(a.session).toBe(old);
     await c.paint(); const q = a.session.world.players.find((x: any) => x.id === a.session.localId); expect(a.session).not.toBe(old); expect(Math.hypot(q.x - at[0]!, q.z - at[1]!)).toBeLessThan(0.6);

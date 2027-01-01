@@ -160,6 +160,11 @@ export class Renderer implements RenderApi {
   /** Ein Film läuft sichtbar, während sich dahinter die Welt aufbaut */ private rolls = () => !!theDeck.now?.rolling;
   /** Generalprobe hinter dem Ladebild: Was sonst alles im ersten Bild entstünde (Figuren, Bewohner, benutzbare Dinge), kommt nacheinander an die Reihe. */
   private *dressing(s: GameSession): Steps { const { rig } = this; rig.update(s, 0.016); seeFrom(rig.cam); /* sonst gälte noch die nahe Kamera aus Film oder Titel, und alle trügen ihr feinstes Netz */ this.stage.sync(s, 0.016); yield; rig.update(s, 0.016); if (this.env) yield* this.env.arrive(rig.focus, s); seeFrom(rig.cam); this.env?.update(0.016, rig.focus, s, rig.cam); yield; if (this.env && this.sight.it) yield* this.sight.it.rehearse(rig.cam, this.env.occluders); this.fx.update(0.016, s, rig.cam); yield; }
+  /** Kurz vor dem Schnitt vom Film in die Welt: Was ihr erster Schritt hingestellt hat, entsteht jetzt, je Filmbild ein Teil. Der Film behält derweil seine Kamera: Nach ihr wählen seine Figuren ihr Netz. */
+  *rehearse(s: GameSession): Steps {
+    const { rig, back } = this; if (!back?.film || !this.env || this.lost) return; const env = this.env, parts = this.dressing(s);
+    try { for (;;) { const r = parts.next(); seeFrom(back.camera); if (r.done) return; yield r.value; if (this.back !== back || this.env !== env || this.lost) return; seeFrom(rig.cam); } } finally { parts.return(); seeFrom((this.back ?? { camera: rig.cam }).camera); }
+  }
   /** Arbeit, die sich auf mehrere Bilder verteilt: nach einem Kontextverlust alles neu, sonst den Vorrat an Zeichenzuständen auffrischen */ private mend: Steps | null = null; /** so viele Programme gab es, als zuletzt alles vorgewärmt war */ private warmed = 0; private freshAt = 0;
   private halt() { const m = this.mend; this.mend = null; m?.return(); }
   /** Ein Stück davon, höchstens `ms` lang, mindestens einen Schritt */
