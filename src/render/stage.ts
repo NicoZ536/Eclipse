@@ -121,7 +121,7 @@ export class FigureStage {
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const m of prewarmFigures(ids, q)) { if (m) yield* survey(m); yield; } }
   /** Stufe, für die das geschah */ private folk = '';
   /** Gleich geht es dorthin: Was schon gerechnet ist und ruht, packt der Helfer nebenher aus */ expect(region: RegionId) { const ids = [...(region === 'hub' ? HUB_FOLK : []), ...castOf(region, this.last)]; if (region === 'hub') fetchFigures(ids); wakeModels(new Set(ids)); }
-  /** Für die Dauer des Vorwärmens, siehe `Uploads.stand` */ prop() { return this.uploads.stand(); }
+  /** Für die Dauer des Vorwärmens, siehe `Uploads.stand` */ prop() { return this.uploads.stand(); } /** … und was dabei sonst erst beim Zeichnen nach seinem Programm fragte */ get late(): THREE.Object3D[] { return [this.herd, this.uploads.probe]; }
   /** Nach einem Kontextverlust */ resend() { this.uploads.again(); }
   /** Solange nicht gezeichnet wird, wartet das Hochladen */ hold(on: boolean) { this.uploads.held = on; }
   /** Es wird gerade etwas gebaut oder wartet darauf */ get building() { return !!this.urgent || !!this.queue || this.wanted.size > 0; }

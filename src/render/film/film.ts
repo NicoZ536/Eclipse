@@ -18,7 +18,7 @@ import { FilmStage, type Deps } from './stage';
 export class FilmScene implements BackdropScene {
   readonly film = true; readonly st: FilmStage; private sets = new Map<SetId, FilmSet>(); private work: Steps; /** getane Schritte des Vorbaus */ done = 0; private cut: Cut | null = null; built = false; failed = false; used = false; gone = false; /** vom Renderer: übersetzt und lädt hoch, was gerade steht */ compile: (() => Steps) | null = null;
   constructor(readonly id: FilmId, readonly cast: FilmCast, d: Deps) { this.st = new FilmStage(d); this.work = this.build(); }
-  get scene() { return this.st.scene; } get camera() { return this.st.camera; } get theme() { return this.st.theme; }
+  dark = false; get scene() { return this.st.scene; } get camera() { return this.st.camera; } get theme() { return this.st.theme; }
   private *build(): Steps {
     yield* waitFor(() => !!filmSets.fetch() || filmSets.failed, 60_000); const SETS = filmSets.now?.SETS; if (!SETS) throw new Error('Kulissen nicht geladen'); if (this.gone) return;
     yield* waitFor(() => !!scriptOf(this.id) || scriptLost(this.id), 60_000); const script = scriptOf(this.id); if (!script) throw new Error('Drehbuch nicht geladen'); if (this.gone) return;
@@ -40,7 +40,7 @@ export class FilmScene implements BackdropScene {
     set.update({ cut: c.id, t: local, dt, live: k.clock.live, lift });
     this.st.settle(k.clock.live);
   }
-  update(dt: number, aspect: number) { const k = theDeck.now; if (!k || k.id !== this.id) return; if (!this.built && !this.failed) this.step(k.rolling ? 3 : 24); if (this.failed) k.stage = 'failed'; else if (this.built) k.stage = 'ready'; k.steps = this.done; k.onFrame(dt); this.show(k, Math.min(dt, 0.1), aspect); }
+  update(dt: number, aspect: number) { const k = theDeck.now; if (!k || k.id !== this.id) return; if (!this.built && !this.failed) this.step(k.rolling ? 3 : 24); if (this.failed) k.stage = 'failed'; else if (this.built) k.stage = 'ready'; k.steps = this.done; k.onFrame(dt); this.dark = !k.rolling; /* siehe ui/film.ts: erst wenn die Uhr läuft, geht die erste Blende auf */ this.show(k, Math.min(dt, 0.1), aspect); }
   drawn(picture: HTMLCanvasElement) { theDeck.now?.onDrawn?.(picture); }
   /** Standbild (Werkzeug): Schnitt ohne Zeichnen bis zur Zeit durchspielen */
   still(k: Deck, t: number, aspect: number) { const c = cutAt(k.script, t), h = 1 / 30; this.cut = null; for (const s of this.sets.values()) s.group.visible = false; const first = k.script.cuts.filter((x) => x.set === c.set && x.at <= c.at && (x === c || x.at + x.dur >= c.at - 0.01)); let a = first[0]!.at; k.clock.seek(a); for (; a < t; a += h) { k.clock.seek(a); this.show(k, h, aspect); } k.clock.seek(t); this.show(k, h, aspect); }

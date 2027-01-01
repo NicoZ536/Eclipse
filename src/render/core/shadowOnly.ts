@@ -6,6 +6,7 @@ const mats = new Set<THREE.Material>();
 export function shadowOnly<T extends THREE.Material>(m: T): T {
   if (mats.has(m)) return m; m.visible = false; mats.add(m); m.addEventListener('dispose', () => mats.delete(m)); return m;
 }
+/** Zählt dieser Stoff nur im Schattendurchgang? */ export const onlyShadow = (m: THREE.Material): boolean => mats.has(m);
 const wrapped = new WeakSet<object>();
 /** Three.js stellt die Zeichenliste vor dem Schattendurchgang zusammen: Ein nur dort eingeschaltetes Material kommt im Hauptbild nicht vor. Nach einem Kontextverlust erneut aufrufen: Der Schattendurchgang ist dann ein neuer. */
 export function installShadowOnly(gl: THREE.WebGLRenderer) {
