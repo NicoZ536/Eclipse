@@ -45,3 +45,6 @@ it('letzte Worte machen dem Nachruf sofort Platz und blenden daneben neu ein', (
 it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
   const feed = new Feed({}, 3) as any, f = { me: { id: 1 }, now: 1, space: {} }; for (const rank of [1, 2]) feed.event({ type: 'boon', playerId: 1, boon: { id: Boons.all()[0]!.id, rank } }, f); expect(feed.rows).toHaveLength(1);
 });
+it('der Hinweis steht über der Aktionstaste, auch wenn sie bei großer Schrift zweizeilig ist', () => {
+  const css = readFileSync('src/ui/styles/hud.css', 'utf8'); expect(css).toContain('.pilled .hint{bottom:calc(var(--sb)*.6 + 20px + var(--pill-h,50px))}'); expect(readFileSync('src/ui/hud/hud.ts', 'utf8')).toMatch(/setVar\(el, '--pill-h', `\$\{tall\}px`\)/);
+});

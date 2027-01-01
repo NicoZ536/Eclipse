@@ -29,6 +29,11 @@ export function linkGeo(hot = 0): Geo {
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = id[i]!, b = id[(i + 1) % n]!, j1 = (j + 1) % m; p.quad(a[j]!, a[j1]!, b[j1]!, b[j]!); } g.add(p, { c: hot ? '#ffb45a' : '#b0895c', lo: hot ? '#e0702c' : '#5a3a34', y0: -0.4, y1: 0.3, vary: 0.05, edge: 0.7, surf: SURF.metal, smooth: true, vivid: true, noAo: true, ...(hot ? { glow: hot } : {}) }); return g;
 }
 const v = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3(), z = new THREE.Vector3(), x = new THREE.Vector3(), mt = new THREE.Matrix4();
+/** Macht aus einer Bahn über 0..1 eine nach Metern: Sonst drängen sich die Glieder, wo die Bahn kürzer ist als gedacht, und stecken ineinander */
+export function paced(raw: (q: number, out: THREE.Vector3) => void, n = 320): { length: number; at: (s: number, out: THREE.Vector3) => void } {
+  const way = new Float32Array(n + 1), a = new THREE.Vector3(), b = new THREE.Vector3(); raw(0, a); for (let i = 1; i <= n; i++) { raw(i / n, b); way[i] = way[i - 1]! + a.distanceTo(b); a.copy(b); }
+  const length = way[n]!; return { length, at: (s, out) => { let lo = 0, hi = n; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (way[mid]! <= s) lo = mid; else hi = mid; } raw(Math.min(1, (lo + (s - way[lo]!) / Math.max(1e-6, way[hi]! - way[lo]!)) / n), out); } };
+}
 /** Glieder auf eine Bahn legen: `at(s)` liefert den Ort nach s Metern; ab `end` ist die Kette zu Ende */
 export function layChain(m: THREE.InstancedMesh, at: (s: number, out: THREE.Vector3) => void, start: number, end: number, size: number, slide = 0) {
   let i = 0; const first = Math.ceil((start - slide) / size); for (let k = first; i < m.count; k++) { const s = k * size + slide; if (s > end) break; at(s, v); at(s + size * 0.5, w); z.copy(w).sub(v).normalize(); up.set(0.3, 0.2, 1).normalize(); x.crossVectors(up, z).normalize(); up.crossVectors(z, x); const tw = (k & 1 ? Math.PI / 2 : 0) + 0.25, c = Math.cos(tw), n = Math.sin(tw); w.copy(x).multiplyScalar(c).addScaledVector(up, n); up.crossVectors(z, w); mt.makeBasis(w.multiplyScalar(size), up.multiplyScalar(size), z.multiplyScalar(size)); mt.setPosition(v); m.setMatrixAt(i++, mt); }

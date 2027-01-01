@@ -11,7 +11,7 @@ import { keeper } from '../cast/keeper';
 import { BLACK, BREAK, HEAVEN, NEEDLES } from '../moods';
 import { acting, type Hands, type Puppet } from '../puppet';
 import type { FilmStage } from '../stage';
-import { layChain, linkGeo, SunBall } from '../sun';
+import { layChain, linkGeo, paced, SunBall } from '../sun';
 import { kit, mix, own, PI, rng, SetBase, smooth, TAU, type Shot } from './common';
 
 const S = new THREE.Vector3(...SUN_AT), v = new THREE.Vector3(), w = new THREE.Vector3(), LINK = 1.25, RISE = 78;
@@ -22,6 +22,16 @@ const FIGHT = (g: 1 | -1) => act(HOLDS(g), [{ t: 0 }, { t: 0.7, hip: [0, -0.2, -
 /** Schlussfilm: frei. Sie sehen auf ihre Hände, dann einander an, und heben die Sonne gemeinsam */
 const FREE = (g: 1 | -1) => act({ hip: [0, 0, 0], spine: [0.12, 0, 0], chest: [0.12, 0, 0], head: [0.4, 0, 0.05 * g], R: [-0.2, -0.86, 0.12], L: [0.2, -0.86, 0.12], dR: [0, -0.6, 0.6], dL: [0, -0.6, 0.6], fR: [-0.02, -0.02, -0.06, 0.6, 0], fL: [0.02, -0.02, 0.02, 0.6, 0] }, [{ t: 0 }, { t: 1.3, head: [0.3, 0.1 * g, 0] }, { t: 2.4, head: [0, 0.5 * g, 0.04 * g], chest: [0, 0.14 * g, 0], spine: [0.02, 0, 0] }, { t: 3.8, head: [-0.02, 0.52 * g, 0.08 * g] },
   { t: 5.2, head: [-0.14, 0.2 * g, 0], chest: [-0.14, 0, 0], ...(g > 0 ? { L: [0.62, 0.66, 0.16], dL: [0.3, 0.9, 0.1] } : { R: [-0.62, 0.66, 0.16], dR: [-0.3, 0.9, 0.1] }) }, { t: 7.4, head: [-0.16, 0.12 * g, 0], chest: [-0.18, 0, 0] }]);
+/** Gliedabstand der Kette, die die Hüter einschnürt */ export const BOND = LINK * 0.92;
+/** Ihre Bahn: steigt zwischen beiden auf, dann Windungen nebeneinander nach unten, die sich mit `pull` zuziehen. `stem` = Länge bis zur ersten Windung */
+export function binding(t: number, pull: number) {
+  const rx = mix(6.4, 3.0, pull), rz = mix(4.4, 1.5, pull), turns = mix(1.2, 2.9, smooth(0.2, 2.1, t)), top = mix(46.4, 45.9, pull), low = 33.6, drop = mix(1.5, 1.24, pull), up = 0.3, sway = 0.1 * Math.sin(t * 1.9);
+  const path = paced((q, o) => {
+    const k = Math.min(1, q / up); o.set(Math.sin(k * 4) * 0.25 * (1 - pull) * (1 - k), low + (top - low) * k + sway, -49.6); if (q <= up) return;
+    const a = ((q - up) / (1 - up)) * turns * TAU, out = smooth(0, 1.1, a); o.set(mix(o.x, Math.sin(a) * rx, out), o.y - (a / TAU) * drop, mix(o.z, -50.6 + Math.cos(a) * rz, out));
+  });
+  return { ...path, stem: top - low };
+}
 export class HeavenSet extends SetBase {
   private ball = new SunBall(); private chain!: THREE.InstancedMesh; private wrap!: THREE.InstancedMesh; private twins: Puppet[] = []; private hook = new THREE.Group(); private keep = new THREE.Group(); private clouds = new THREE.Group(); private bits: THREE.Mesh[] = []; private down = 0;
   static *build(st: FilmStage): Steps<HeavenSet> {
@@ -64,7 +74,7 @@ export class HeavenSet extends SetBase {
     else if (cut === '3c') {
       st.mood(HEAVEN); this.slack = 0.3; layChain(this.chain, this.path, 0, 224, LINK, 0); for (const p of this.twins) p.tick(t, dt); const pull = smooth(1.45, 1.85, t), x = 2.5 - 1.0 * pull; this.twins[0]!.root.position.x = -x; this.twins[1]!.root.position.x = x; this.twins[0]!.root.rotation.y = mix(PI * 0.44, 0.25, pull); this.twins[1]!.root.rotation.y = mix(-PI * 0.44, -0.25, pull);
       // Vorgezogener Strang: steigt zwischen ihnen auf und schnürt sie in Schlingen ein
-      const rx = mix(6.4, 3.0, pull), rz = mix(4.4, 1.5, pull), turns = mix(1.2, 2.9, smooth(0.2, 2.1, t)); layChain(this.wrap, (s, o) => { if (s < 15) { o.set(Math.sin(s * 0.3) * 0.25 * (1 - pull), 33.6 + s + 0.1 * Math.sin(t * 1.9), -49.6); return; } const q = (s - 15) / 118, a = q * turns * TAU + PI * 0.5 * 0; o.set(Math.sin(a) * rx * smooth(0, 0.05, q), mix(46.4, 45.35, pull) - q * mix(4.1, 3.0, pull) + Math.sin(a * 0.5 + 1) * 0.35 * pull, -50.6 + Math.cos(a) * rz + (1 - smooth(0, 0.05, q)) * 1); }, 0, 15 + 118 * smooth(0.1, 1.7, t), LINK * 0.92, 0);
+      const cord = binding(t, pull); layChain(this.wrap, cord.at, 0, cord.stem + (cord.length - cord.stem) * smooth(0.1, 1.7, t), BOND, 0);
     } else if (cut === '3e') {
       st.mood(HEAVEN); this.slack = mix(1, 0.05, smooth(0.1, 0.32, t)); this.down = line([0.26, 0], [0.42, 5.4], [0.62, 4.6], [1.3, 5], [1.5, 8.2], [1.75, 7.6], [2.1, 8])(t); ball.mesh.position.y = S.y - this.down; ball.mesh.scale.set(SUN_R * (1 - 0.03 * smooth(0.26, 0.4, t)), SUN_R * (1 + 0.05 * smooth(0.26, 0.4, t)), SUN_R); layChain(this.chain, this.path, 0, 224, LINK, 0); ball.u.uCrack.value = 0.1 * smooth(1.45, 1.6, t); this.wrap.count = 0;
     } else {

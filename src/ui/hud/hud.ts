@@ -2,7 +2,7 @@
 import type { Actor, SimEvent } from '../../contracts/sim';
 import type { Ui, View } from '../core/ctx';
 import { posing } from '../../input/targeting';
-import { h, setClass, setFlag, setStyle, setText } from '../core/dom';
+import { h, setClass, setFlag, setStyle, setText, setVar } from '../core/dom';
 import { num1 } from '../core/format';
 import { awayMates, memberFor, readParty } from '../core/party';
 import { BossBar } from './boss';
@@ -28,7 +28,7 @@ import { SealMarks } from './seals';
 import { Sketch } from './sketch';
 import { Projector } from './project';
 import type { Reading } from './reading';
-import { Space, measureSpace, pillShown, slotFor } from './space';
+import { Space, measureSpace, pillHeight, pillShown, slotFor } from './space';
 import { PartnerPanel, Vitals } from './vitals';
 import { Late } from '../../core/late';
 import { closeUp } from '../../render/closeup';
@@ -116,7 +116,7 @@ export function createHud(ui: Ui): View {
       const { phase } = session.state.run, over = phase === 'victory' || phase === 'failed', dead = f.me.dead && f.eye !== f.me; if (dead !== el.classList.contains('dead')) space.stale = true;
       setFlag(el, 'has-boss', !!f.boss && boss.visible && !f.boss.dead); setFlag(el, 'over', over); setFlag(ui.root, 'hud-over', over); setFlag(el, 'cinema', intro.playing); setFlag(ui.root, 'petting', closeUp.talk > 0.05 || phase === 'hub' && (closeUp.read > 0.97 || session.state.interactables.some((i) => (i.kind === 'cat' && !!i.data.pat?.includes(f.me.id)) || (i.kind === 'keepsake' && !!i.data.read?.includes(f.me.id))))); const sign = phase === 'hub' ? session.state.interactables.find((i) => i.kind === 'keepsake') : undefined; if (sign && !reading) { const book = signBook.fetch(); if (book) reading = new book.Reading(ui, () => keyFor(ui, 'interact')); } if (reading) { reading.show(!!sign?.data.read?.includes(f.me.id)); reading.frame(f.cam, sign, space.w, space.h, f.dt); } setFlag(el, 'fallen', f.me.downed && !f.me.dead); setFlag(el, 'dead', dead); setFlag(ui.root, 'hud-dead', dead); setFlag(ui.root, 'aboard', f.me.statuses.some((q) => q.id === 'aboard')); setFlag(el, 'turning', watch.turning);
       // Was sonst `:has()` im Stylesheet herausfinden müsste, bei jeder Änderung irgendwo darunter
-      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', f.stage); setFlag(el, 'saying', titles.showing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); setFlag(el, 'meeting', near.el.classList.contains('on'));
+      setFlag(el, 'naming', titles.naming); setFlag(el, 'titled', f.stage); setFlag(el, 'saying', titles.showing); setFlag(el, 'linked', link.on); setFlag(el, 'pilled', f.touch && pillShown(ui.root)); if (ui.phone && f.touch) { const tall = pillHeight(ui.root); if (tall) setVar(el, '--pill-h', `${tall}px`); } setFlag(el, 'meeting', near.el.classList.contains('on'));
     },
     dispose() { reading?.dispose(); setFlag(ui.root, 'petting', false); setFlag(document.body, 'caught', false); setFlag(ui.root, 'hud-dead', false); setFlag(ui.root, 'aboard', false); setFlag(ui.root, 'hud-over', false); for (const o of off) o(); dial.dispose(); for (const p of parts) p.dispose?.(); },
   };

@@ -23,6 +23,8 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 13 | Funde bei 283 Punkten Höhe | Eine Fundkarte lag halb unter der Meldung | Sie rückte neben den Joystick, der Abstand zur Meldung galt aber noch dem alten Platz | gerechnet wird mit dem neuen Platz (`feed.ts`) | `tests/ui.intro.test.ts` |
 | 14 | Segen mit einem Rang mehr | stand doppelt bei den Funden | Jeder Rang kommt als eigenes Ereignis | Gleicher Segen zählt auf derselben Zeile weiter | `tests/ui.intro.test.ts` |
 | 15 | Wanderhändler, Segen gekauft | „Getauscht: wähle einen Segen.“ über der Wahl, bei Schrift 1,3 dicht am Titel | Die Meldung galt allen Waren | Sie entfällt bei Segen, denn die Wahl steht schon da | `tests/world.events.test.ts` |
+| 16 | Einsteigerhinweise am Telefon, Schrift 1,3 | **Der Hinweis „Halte unten …“ steckte halb unter der Aktionstaste** | Er stand fest 70 Punkte hoch, die Taste ist bei zweizeiliger Aufschrift höher | Er richtet sich nach ihrer Höhe (`hud.ts`, `hud.css`) | `tests/ui.intro.test.ts`, Bild vorher |
+| 17 | Anfangsfilm, 28,5 bis 31,3 s | **Die Kette um die Hüter war ein Klumpen**: Glieder und Windungen steckten ineinander | Rund 100 Glieder lagen auf 43 m Bahn, alle 0,4 statt 1,15 m eins | Die Bahn zählt jetzt nach Metern, die Windungen liegen nebeneinander (`film/sets/heaven.ts`, `film/sun.ts`) | `tests/film.chain.test.ts`, Bild |
 
 ## Seelenrufer
 
