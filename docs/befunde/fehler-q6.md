@@ -37,4 +37,4 @@ Gleiche Aufträge, Karten und Startwerte für alle vier Klassen, gestellte Ausr�
 - **Am Begleiter auch nicht:** Alle vier spielen mit demselben.
 - **Es liegt an den Werten.** Sein Kampf dauert lange, und Geleit heilt erst, wenn jemand fällt. Schattenläufer und Arkanist bekamen aus demselben Grund früher je 4 % Heilung je Treffer und mehr Leben; er war als Letzter ohne. Schaden und Leben bleiben, also auch das Tempo. Mit erspielter Ausrüstung war schon vorher nichts davon zu sehen.
 - **Die Spielzeit bleibt.** Ein ganzer Spielstand des Seelenrufers von Null bis zum Herz der Eclipse (`tests/quests.career.ts`, Startwert 1, 147 Aufträge) dauert 28,3 Stunden, vorher 28,6. Beide Male keine Niederlage.
-- In Wüste, Kette, Nebelmeer, Unterstadt und Morgenland fällt er auch nachher selten (8 von 140 Läufen), ebenso in den ersten drei Gebieten (1 von 82).
+- In Wüste, Kette, Nebelmeer, Unterstadt und Morgenland fällt er auch nachher selten (10 von 156 Läufen), ebenso in den ersten drei Gebieten (1 von 82).
