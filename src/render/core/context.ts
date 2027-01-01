@@ -1,5 +1,5 @@
 /**
- * Vier Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
+ * Fünf Dinge, die Three.js nicht regelt. Keines ändert das Bild, alle sparen auf dem iPhone Arbeit oder Wartezeit. Nachgelesen im Quelltext von ANGLE, das WebGL in Safari auf Metal übersetzt.
  */
 import * as THREE from 'three';
 import { installViewDepth } from './viewDepth';
@@ -43,6 +43,22 @@ function alignUploads(ctx: WebGL2RenderingContext) {
     const first = from - (from % per), end = Math.min(list.length, Math.ceil((from + (n || list.length - from)) / per) * per); send.call(ctx, target, first * size, list, first, end - first);
   } as typeof ctx.bufferSubData;
 }
+/**
+ * Dreieckslisten nie in Teilen ersetzen. WebGL 2 verlangt, dass die größte Zahl einer Liste immer als Trennmarke gilt; Metal kennt das bei Dreiecken nicht, darum sucht ANGLE nach jeder Änderung die ganze Liste auf dem Prozessor
+ * danach ab (`getDrawIndexRanges`, früher `getRestartIndices` in BufferMtl.mm). Ein Teilstück für eine Liste, die das vorige Bild noch benutzt, ergänzt ANGLE auf der Grafikkarte aus der alten: Das Absuchen muss dann warten, bis
+ * sie alles davor fertig hat, und beendet dafür mitten im Bild den Durchgang (`Buffer::mapWithOpt` in mtl_resources.mm). Beim Laufen kam das rund zwölfmal je Sekunde vor, im Stehen nie. Eine ganz ersetzte Liste nimmt einfach einen
+ * neuen Puffer, ohne Warten. Hängt hinter dem gemeldeten Stück nichts mehr, was gezeichnet wird (`frontPacked`), geht nur der benutzte Anfang hinüber, in groben Stufen, damit ANGLE die Puffer wiederverwendet.
+ */
+function wholeLists(ctx: WebGL2RenderingContext, make: (target: number, data: ArrayBufferView, usage: number, from: number, n: number) => void) {
+  const part = ctx.bufferSubData as (target: number, at: number, data: ArrayBufferView, from?: number, n?: number) => void;
+  ctx.bufferSubData = function (target: number, at: number, data: AllowSharedBufferSource, from?: number, n?: number) {
+    const list = data as Uint16Array, size = list.BYTES_PER_ELEMENT, first = from ?? 0; if (target !== ctx.ELEMENT_ARRAY_BUFFER || !size || at !== first * size) { part.call(ctx, target, at, list, from, n); return; }
+    const step = LIST_STEP / size; make.call(ctx, target, list, ctx.DYNAMIC_DRAW, 0, n && PACKED.has(list) ? Math.min(list.length, Math.ceil((first + n) / step) * step) : list.length);
+  } as typeof ctx.bufferSubData;
+}
+/** Bytes */ const LIST_STEP = 8192, PACKED = new WeakSet<ArrayBufferView>();
+/** Diese Dreiecksliste ist vorn dicht gefüllt: Hinter dem Ende der zuletzt gemeldeten Änderung wird nichts gezeichnet */
+export const frontPacked = <T extends ArrayBufferView>(list: T): T => { PACKED.add(list); return list; };
 /** Länge einer 16-Bit-Liste, die nachträglich in Teilen hochgeladen wird: gerade, damit auch ihr Ende ins Raster passt */
 export const even = (n: number) => n + (n % 2);
 
@@ -60,5 +76,5 @@ export function tuneContext(gl: THREE.WebGLRenderer) {
   const ctx = gl.getContext() as WebGL2RenderingContext;
   // `flat` nimmt in WebGL den letzten Eckpunkt, Metal kennt nur den ersten: ANGLE schriebe für jeden Effekt eigene Indexlisten, je Bild in einem Rechendurchgang. Unsere `flat`-Werte gelten je Exemplar und sind an allen Ecken gleich.
   const flat = ctx.getExtension('WEBGL_provoking_vertex') as Provoking | null; flat?.provokingVertexWEBGL(flat.FIRST_VERTEX_CONVENTION_WEBGL);
-  if (!tuned.has(ctx) && typeof ctx.blitFramebuffer === 'function') { tuned.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); installViewDepth(gl, ctx); }
+  if (!tuned.has(ctx) && typeof ctx.blitFramebuffer === 'function') { const make = ctx.bufferData; tuned.add(ctx); resolveClean(gl, ctx); countBuffers(ctx); alignUploads(ctx); wholeLists(ctx, make as never); installViewDepth(gl, ctx); }
 }

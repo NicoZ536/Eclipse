@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { even, tuneContext } from '../src/render/core/context';
+import { even, frontPacked, tuneContext } from '../src/render/core/context';
 
 const C = { COLOR_BUFFER_BIT: 0x4000, DEPTH_BUFFER_BIT: 0x100, STENCIL_BUFFER_BIT: 0x400 };
 /** Grafik, die nur mitschreibt; `ext` = kennt die Eckpunktwahl */
@@ -30,5 +30,12 @@ describe('Einstellungen der Grafik', () => {
     expect(send(12, long, 3, 3)).toBe('12 3 3 12'); expect(send(0, long)).toBe('0 - - 12'); expect(send(8, short, 0, 3), 'fremde Stelle bleibt unberührt').toBe('8 0 3 12');
     for (let from = 0; from < 12; from++) for (let n = 1; n <= 12 - from; n++) { const [at, first, count] = send(from * 2, short, from, n)!.split(' ').map(Number) as [number, number, number]; expect(at % 4).toBe(0); expect((count * 2) % 4).toBe(0); expect(at).toBe(first * 2); expect(first <= from && first + count >= from + n).toBe(true); }
     expect([0, 3, 4, 7].map(even)).toEqual([0, 4, 4, 8]);
+  });
+  it('ersetzt Dreieckslisten immer im Ganzen, denn nach einem Teilstück sucht ANGLE sie ab und wartet dafür auf die Grafikeinheit', () => {
+    const { ctx, gl } = fake(RT), made: number[][] = [], parts: number[] = []; Object.assign(ctx, { ELEMENT_ARRAY_BUFFER: 9, DYNAMIC_DRAW: 5, bufferData: (t: number, d: ArrayBufferView, use: number, from: number, n: number) => { made.push([t, (d as Uint16Array).length, use, from, n]); }, bufferSubData: (t: number) => { parts.push(t); } }); tuneContext(gl);
+    const send = (d: ArrayBufferView, from?: number, n?: number) => { made.length = 0; ctx.bufferSubData(9, (from ?? 0) * (d as Uint16Array).BYTES_PER_ELEMENT, d, from, n); return made[0]; }, list = new Uint16Array(20001), long = new Uint32Array(20000);
+    expect(send(list, 3, 9), 'dahinter könnte noch etwas gezeichnet werden').toEqual([9, 20001, 5, 0, 20001]); expect(send(list)).toEqual([9, 20001, 5, 0, 20001]);
+    frontPacked(list); frontPacked(long); expect(send(list, 3, 9), 'vorn dicht gefüllt: nur der benutzte Anfang, in Stufen').toEqual([9, 20001, 5, 0, 4096]); expect(send(list, 0, 4097)).toEqual([9, 20001, 5, 0, 8192]); expect(send(list, 20000, 1), 'nie über das Ende hinaus').toEqual([9, 20001, 5, 0, 20001]); expect(send(long, 2000, 48)).toEqual([9, 20000, 5, 0, 2048]); expect(send(long, 2000, 49)).toEqual([9, 20000, 5, 0, 4096]);
+    expect(parts).toEqual([]); ctx.bufferSubData(1, 0, long, 0, 4); expect(parts, 'andere Puffer gehen weiter in Teilen').toEqual([1]);
   });
 });

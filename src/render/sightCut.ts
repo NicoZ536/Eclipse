@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { turns } from '../core/turns';
-import { even } from './core/context';
+import { even, frontPacked } from './core/context';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
 import { finishSteps, type Steps } from './figures/core/tables';
 import { stageInfo, stageList, stageNow, type Stage } from './geo/stages';
@@ -62,7 +62,7 @@ export class SightCut {
   private met: Near | null = null; private job: Steps | null = null;
   /** Vor den Dingen eines Bildes */ begin() { this.used.clear(); }
   private make(g: THREE.BufferGeometry): Cut {
-    const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1])), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
+    const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(frontPacked(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1]))), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
     // Punkte gehören dem Modell: Hier geht nur die eigene Liste. Gibt das Modell seine Punkte frei, muss auch der Ausschnitt gehen, sonst zeigte er auf gelöschte Puffer
     const end = () => { g.removeEventListener('dispose', end); for (const n of Object.keys(geo.attributes)) geo.deleteAttribute(n); geo.dispose(); const l = this.cuts.get(g); if (l) { l.splice(l.indexOf(cut), 1); if (!l.length) this.cuts.delete(g); } }, cut: Cut = { geo, index, on: new Uint8Array(this.pile(g, 0).n), stage: -1, end }; g.addEventListener('dispose', end); return cut;
   }
