@@ -17,7 +17,7 @@ import type { OwnRegion, RegionsData } from '../../shape/regions';
 /** Mängel der Geschichte über alle Abschnitte hinweg. Ein Abschnitt allein kennt die Gegner, Filme und Gebiete der anderen nicht. */
 export function landFaults(r: OwnRegion): Finding[] {
   if (!r.hand) return []; const out: Finding[] = [], m = handLevel({ id: 'x_probe', base: r.base, boss: !!r.boss, safe: !!r.safe } as unknown as Land, r.hand, 1), q = reachOf(m); if (q.stuck) out.push({ level: 'error', text: 'Der Startplatz steht im Fels. Setze ihn auf begehbaren Boden.' });
-  for (const p of q.lost) out.push({ level: 'warn', text: `„${p.name}“ ist vom Start aus nicht zu erreichen (Stelle ${Math.round(p.x)}, ${Math.round(p.z)}).` }); const boss = r.hand.rooms.some((x) => x.type === 'boss'); if (r.boss && !boss) out.push({ level: 'error', text: 'Für den Boss fehlt die Arena: Zeichne einen Raum der Art „Boss“.' }); if (!r.boss && boss) out.push({ level: 'warn', text: 'Es gibt eine Bossarena, aber keinen Boss. Wähle ihn unter „Gegner“.' }); if (r.safe && r.boss) out.push({ level: 'error', text: 'Ein Ort zum Ausruhen hat keinen Boss.' });
+  for (const p of q.lost) out.push({ level: 'warn', text: `„${p.name}“ ist vom Start aus nicht zu erreichen (Stelle ${Math.round(p.x)}, ${Math.round(p.z)}).` }); const boss = r.hand.rooms.some((x) => x.type === 'boss'); if (r.boss && !boss) out.push({ level: 'error', text: 'Für den Boss fehlt der Platz: Gib einem Raum der Karte die Art „Bossarena“.' }); if (!r.boss && boss) out.push({ level: 'warn', text: 'Die Bossarena ist leer. Wähle im Gebiet einen Boss oder lege mit „Neuer Boss …“ einen an.' }); if (r.safe && r.boss) out.push({ level: 'error', text: 'Ein Ort zum Ausruhen hat keinen Boss.' });
   return out;
 }
 export { DEPTH_START };

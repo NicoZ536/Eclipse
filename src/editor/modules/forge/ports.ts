@@ -1,4 +1,5 @@
 /** Bedienfeld für einen Anschluss: dieselben Felder in der Schrittliste und in der Blaupause. */
+import { spoken } from '../audio/choices';
 import type { Flow } from '../../../pack/shape/kit/flow';
 import type { ScriptNode, ScriptValue } from '../../../pack/shape/scripts';
 import { fits } from '../../../pack/shape/ports';
@@ -21,7 +22,7 @@ export function portItems(fl: FlowOf, node: ScriptNode, p: Port): PickItem[] | n
   const { part, desk } = fl.form, empty: PickItem[] = p.value === '' ? [{ value: '', label: p.hint?.replace(/^leer = /, '') ?? (p.type === 'object' ? 'niemand' : 'keines') }] : [];
   if (p.list === 'vars') return fl.get().vars.map((v) => ({ value: v.name, label: v.name }));
   if (p.type === 'object' || p.type === 'place') return [...empty, ...[...WHO, ...(p.type === 'place' ? WHERE : [])].map(([value, label]) => ({ value, label, group: 'Allgemein' })), ...(p.type === 'object' ? part.list('enemies').map((x) => ({ value: `enemy:${x.value}`, label: `alle: ${x.label}`, group: 'Gegnerart' })) : [])];
-  if (p.list) return [...empty, ...(p.list === 'sounds' ? ownFiles(desk, 'sound') : []), ...(LISTED[p.list] ? part.list(p.list as 'statuses') : part.choices(p.list))];
+  if (p.list) return spoken(desk.ctx, p.list, [...empty, ...(p.list === 'sounds' ? ownFiles(desk, 'sound') : []), ...(LISTED[p.list] ? part.list(p.list as 'statuses') : part.choices(p.list))]);
   if (p.id === 'clip' && p.options) return [...ownClips(desk), ...p.options.map(([value, label]) => ({ value, label, group: 'Bewegungen des Spiels' }))]; void node;
   return p.options && p.options.length > 7 ? p.options.map(([value, label]) => ({ value, label })) : null;
 }

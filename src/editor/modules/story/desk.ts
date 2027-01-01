@@ -1,3 +1,5 @@
+import { spoken } from '../audio/choices';
+import { hubOf } from '../audio/hub';
 import { type CampaignData, shape as campaign } from '../../../pack/shape/campaign';
 import { type DialogueData, shape as dialogue } from '../../../pack/shape/dialogue';
 import { type QuestsData, shape as quests } from '../../../pack/shape/quests';
@@ -17,14 +19,14 @@ export class Desk {
   /** Meldet jede Änderung an Inhalt oder Spiel */ readonly ears = new Set<() => void>();
   constructor(readonly ctx: Ctx) {
     this.regions = ctx.project.section(regions); this.quests = ctx.project.section(quests); this.dialogue = ctx.project.section(dialogue); this.campaign = ctx.project.section(campaign); let due = false;
-    const told = () => { if (due) return; due = true; queueMicrotask(() => { due = false; for (const f of [...this.ears]) f(); }); }; for (const s of [this.regions, this.quests, this.dialogue, this.campaign] as Section<object>[]) s.watch(told); ctx.game.bus.on('ready', told); ctx.game.bus.on('gone', told);
+    const told = () => { if (due) return; due = true; queueMicrotask(() => { due = false; for (const f of [...this.ears]) f(); }); }; /* Auch fremde Abschnitte: Ein in der Werkbank umbenannter Gegner oder ein neuer Film steht hier sofort richtig */ ctx.project.bus.on('section', told); hubOf(ctx).bus.on('rows', told); ctx.game.bus.on('ready', told); ctx.game.bus.on('gone', told);
   }
   get ready() { return !!this.ctx.game.kit; }
   get part(): StoryPart { return this.ctx.game.need().part<StoryPart>('story'); }
   /** Alles, worauf die Geschichte verweist: Fehlt hier ein Abschnitt, hält die Prüfung dessen Einträge für gelöscht. */
   get facts(): Record<string, unknown> { const more = ['entities', 'cutscenes', 'creatures', 'classes', 'gear'].map((id) => [id, this.ctx.project.raw(id)]); return { regions: this.regions.data, quests: this.quests.data, dialogue: this.dialogue.data, campaign: this.campaign.data, ...Object.fromEntries(more) }; }
   get scene(): ScenePart { return this.ctx.game.need().part<ScenePart>('scene'); }
-  private listOf(id: string): PickItem[] { return this.ctx.game.need().part<Scripting>('scripting').list(id).map((c) => ({ ...c })); }
+  private listOf(id: string): PickItem[] { return spoken(this.ctx, id, this.ctx.game.need().part<Scripting>('scripting').list(id)); }
 
   // ---- Auswahl
   private plus(own: Record<string, { name?: string; title?: string }>, rest: PickItem[], group = 'Aus dem Spiel'): PickItem[] { const mine = Object.entries(own).map(([value, d]) => ({ value, label: d.name ?? d.title ?? value, group: 'Eigene' })), ids = new Set(mine.map((m) => m.value)); return [...mine, ...rest.filter((r) => !ids.has(r.value)).map((r) => ({ ...r, group: r.group ?? group }))]; }

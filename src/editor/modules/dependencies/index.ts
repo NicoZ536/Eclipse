@@ -3,6 +3,7 @@ import { type Script, type ScriptFn, type ScriptsData, usedNodes } from '../../.
 import type { DocHead } from '../../core/docs';
 import type { EditorModule, PanelView } from '../../core/module';
 import { linkSources, searchSources, type Linked, type SearchItem } from '../../core/search';
+import { hubOf } from '../audio/hub';
 import { selectInput } from '../../ui/controls';
 import { button, clear, h, iconButton } from '../../ui/dom';
 import { icon } from '../../ui/icons';
@@ -87,7 +88,8 @@ export default { id: 'dependencies', title: 'Abhängigkeiten', setup(ctx) {
   const show = (key: string) => { const [t, ...rest] = key.split('/'), k = `${t === 'Bosses' ? 'Enemies' : t}/${rest.join('/')}`; if (!make().things.has(k)) throw new Error(`Zu „${key}“ sind keine Verbindungen bekannt.`); const was = go; current = was ? current : k; dock.open('dependencies'); go?.(k); };
 
   // Suche mit Strg+P
-  searchSources.set('game', () => (!game.kit ? [] : [...make().things.values()].filter((t) => t.kind !== 'Effects' && !t.id.startsWith('werk_')).map((t): SearchItem => ({ label: t.name, note: [KINDS[t.kind]!.one, t.note].filter(Boolean).join(' · '), words: t.id, icon: KINDS[t.kind]!.icon, spare: true, run: () => show(t.key) }))));
+  /* Klänge und Musik heißen hier wie im Fenster „Klang“ */ const heard = (t: Thing) => { const id = t.kind === 'Sounds' ? t.id : t.kind === 'Music' ? `musik/${t.id}` : '', r = id ? hubOf(ctx).row(id) : undefined; return r ? { name: r.title, words: `${t.id} ${r.trigger}` } : { name: t.name, words: t.id }; };
+  searchSources.set('game', async () => { if (!game.kit) return []; await hubOf(ctx).start(); return [...make().things.values()].filter((t) => t.kind !== 'Effects' && !t.id.startsWith('werk_')).map((t): SearchItem => ({ label: heard(t).name, note: [KINDS[t.kind]!.one, t.note].filter(Boolean).join(' · '), words: heard(t).words, icon: KINDS[t.kind]!.icon, spare: true, run: () => show(t.key) })); });
   const spare = async (name: string) => !project.dirty || (await dialogs.confirm({ title: 'Ungespeicherte Änderungen', text: `„${project.name}“ hat ungespeicherte Änderungen. Beim Öffnen von „${name}“ gehen sie verloren.`, ok: 'Verwerfen', danger: true }));
   searchSources.set('docs', async () => (await docs.list()).map((d): SearchItem => ({ label: d.name, note: `${DOCS[d.kind]?.[0] ?? d.kind} · ${new Date(d.savedAt).toLocaleDateString('de-DE')}`, icon: DOCS[d.kind]?.[1] ?? 'folder', run: () => { if (d.kind === 'project') void spare(d.name).then(async (y) => { if (!y) return; await project.open(d.id); ctx.history.clear(); if (game.kit?.world) await game.need().restart(); }).catch(error); else run('project.settings', d.kind === 'snapshot' ? 'stands' : 'storage'); } })));
   return { commands: [{ id: 'dependencies.show', title: 'Verbindungen zeigen', group: 'Projekt', args: [{ name: 'tabelle/kennung', type: 'string', hint: 'etwa Enemies/lost' }], run: show }, { id: 'dependencies.broken', title: 'Kaputte Verweise zeigen', group: 'Projekt', run: () => { const was = go; wanted = 'broken'; dock.open('dependencies'); /* frisch geöffnet hat das Fenster den Wunsch schon erfüllt */ was?.(''); return make().broken.map((b) => `${b.from.key} → ${b.to}`); } }], panels: [{ id: 'dependencies', title: 'Abhängigkeiten', icon: 'link', group: 'project', home: 'center', min: { w: 280, h: 220 }, mount }] };

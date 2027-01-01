@@ -1,4 +1,5 @@
 /** Die Karten: welche Felder ein Eintrag hat, in Alltagswörtern. Alles schreibt über `Form` in den Verlauf. */
+import { spoken } from '../audio/choices';
 import type { Field } from '../../core/fields';
 import type { AbilityCard } from '../../../pack/shape/abilities';
 import type { EffectCard, TalentCard } from '../../../pack/shape/classes';
@@ -12,7 +13,7 @@ import { modelField } from './ownmodel';
 import { note, rows } from './rows';
 
 const ownKinds = (f: Form) => f.desk.own('kind').map(([id, c]) => ({ value: id, label: String(c.name) }));
-const sounds = (f: Form) => [...ownFiles(f.desk, 'sound'), ...f.part.choices('sounds')];
+const sounds = (f: Form) => spoken(f.desk.ctx, 'sounds', [...ownFiles(f.desk, 'sound'), ...f.part.choices('sounds')]);
 /** Wirkungen mit Stärke, wie sie Talente, Sets und Einzelstücke tragen */
 export const effects = (f: Form, path: string, label = 'Wirkungen', what = 'je Punkt Stärke dieses Stücks'): Field => rows<Ref>(f, path, label, { max: 12, addLabel: 'Wirkung', add: () => ({ id: f.part.list('effects')[0]!.value, value: 1 }), title: (e) => f.part.list('effects').find((x) => x.value === e.id)?.label ?? e.id, one: (at) => [f.ref(`${at}.id`, 'Wirkung', 'effects', 'effect', { make: {} }), f.num(`${at}.value`, 'Stärke', { min: -1e4, max: 1e4, step: 0.1, hint: `Faktor ${what}. Bei vielen Wirkungen des Spiels sind es Prozent.` })], none: 'Noch keine Wirkung.' });
 const texts = (f: Form, more: Field[] = []): Field[] => [f.in('Beschreibung').text('name', 'Name'), ...more.map((x) => ({ ...x, group: 'Beschreibung' })), f.text('desc', 'Text', { lines: 3, hint: 'So steht es im Spiel' })];
