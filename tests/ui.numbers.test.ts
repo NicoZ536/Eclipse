@@ -1,0 +1,25 @@
+/** Schwebende Zahlen und Wörter: gleichzeitige Treffer liegen nebeneinander, und was abprallt, sagt es einmal. */
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import type { SimEvent } from '../src/contracts/sim';
+import { Numbers } from '../src/ui/hud/numbers';
+import type { HudFrame } from '../src/ui/hud/frame';
+
+const node = (): any => ({ style: { setProperty() {}, removeProperty() {} }, className: '', textContent: '', offsetWidth: 80, children: [] as any[], classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, append(...x: any[]) { this.children.push(...x); }, appendChild(x: any) { this.children.push(x); } });
+beforeAll(() => { vi.stubGlobal('Node', class {}); vi.stubGlobal('document', { createElement: node, createTextNode: (t: string) => t, documentElement: {} }); vi.stubGlobal('getComputedStyle', () => ({ fontSize: '16px' })); });
+afterAll(() => { vi.unstubAllGlobals(); });
+const ui = { app: { settings: { damageNumbers: true, reducedMotion: false } } } as any, me = { id: 1, team: 'heroes', x: 4, y: 0, z: 0, scale: 1, stats: { maxHp: 500 } }, foe = { id: 2, team: 'foes', x: 0, y: 0, z: 0, scale: 2, stats: { maxHp: 9000 } };
+const frame = { busy: false, dt: 1 / 60, me, byId: new Map<number, any>([[1, me], [2, foe]]), cam: { at: (_x: number, _y: number, _z: number, p: any) => Object.assign(p, { x: 400, y: 200, visible: true }) }, space: { fit: () => true, claim() {} } } as unknown as HudFrame;
+const hit = (amount: number, element: string, crit = false) => ({ type: 'hit', srcId: 1, dstId: 2, x: 0, z: 0, amount, crit, element, heavy: false, blocked: false, shielded: false, dot: false, dir: 0 }) as SimEvent;
+const pool = (n: Numbers) => (n as any).pool.filter((p: any) => p.t < p.life) as { dx: number; dy: number; w: number; h: number; el: any }[];
+
+it('„Immun“ steht einmal da, auch wenn jeder Schlag abprallt', () => {
+  const n = new Numbers(ui, 24); for (let i = 0; i < 20; i++) { n.event({ type: 'miss', dstId: 2, reason: 'invulnerable' }, frame); n.event(hit(0, 'physical'), frame); n.frame(frame); }
+  expect(pool(n)).toHaveLength(1);
+});
+it('sechs Treffer zugleich überdecken einander nicht', () => {
+  const n = new Numbers(ui, 24); [['physical', 1714], ['shadow', 616], ['fire', 1273], ['ice', 184], ['arcane', 1262], ['nature', 200]].forEach(([e, v]) => n.event(hit(v as number, e as string), frame));
+  const l = pool(n); expect(l).toHaveLength(6); for (const a of l) for (const b of l) if (a !== b) expect(Math.abs(a.dx - b.dx) >= (a.w + b.w) / 2 - 1 || Math.abs(a.dy - b.dy) >= (a.h + b.h) / 2 - 1).toBe(true);
+});
+it('ist alles belegt, weicht die älteste Zahl', () => {
+  const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice', 'arcane', 'nature', 'lightning'].forEach((e) => { n.event(hit(100, e), frame); n.frame(frame); }); const l = pool(n); expect([l[6]!.dx, l[6]!.dy]).toEqual([l[0]!.dx, l[0]!.dy]);
+});
