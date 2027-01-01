@@ -149,7 +149,7 @@ const files = (l) => [l].flat().map((f) => (typeof f === 'string' ? { name: base
 class Frame { constructor(page, url) { this.p = page; this.at = url; } url() { return this.at; } name() { return ''; } #path() { const u = new URL(this.at); return u.pathname; }
   evaluate(fn, arg) { return this.p.raw(`const find = (d) => { for (const f of d.querySelectorAll('iframe')) { try { if (f.contentWindow.location.pathname === args[1]) return f.contentWindow; const x = f.contentDocument && find(f.contentDocument); if (x) return x; } catch { /* fremd */ } } return null; }, v = find(document); if (!v) throw new Error('Rahmen fehlt: ' + args[1]); return v.eval(args[0])(args[2])`, typeof fn === 'string' ? `(() => (${fn}))` : body(fn), this.#path(), arg ?? null); }
   waitForFunction(fn, arg, o = {}) { const end = Date.now() + (o.timeout ?? 30_000); return (async () => { for (;;) { const v = await this.evaluate(fn, arg).catch(() => null); if (v) return v; if (Date.now() > end) throw new Error('Timeout im Rahmen: ' + String(fn).slice(0, 120)); await wait(100); } })(); }
-  locator(s, o) { return new Locator(this.p, [{ css: `iframe[src*="${this.#path().split('/').pop()}"]` }, { nth: 0 }, { frame: 1 }]).locator(s, o); } getByText(t, o) { return this.locator('body').getByText(t, o); } getByRole(t, o) { return this.locator('body').getByRole(t, o); } }
+  #box() { return new Locator(this.p, [{ css: `iframe[src*="${this.#path().split('/').pop()}"]` }, { nth: 0 }]); } async frameElement() { return this.#box(); } locator(s, o) { return this.#box().contentFrame().locator(s, o); } getByText(t, o) { return this.locator('body').getByText(t, o); } getByRole(t, o) { return this.locator('body').getByRole(t, o); } }
 
 class Page extends Emitter {
   constructor(ctx, b, o) {

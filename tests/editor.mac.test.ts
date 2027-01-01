@@ -86,3 +86,13 @@ describe('Ungespeicherte Arbeit, wenn Safari den Speicher räumt', () => {
     const left = (await a.shelf.get('project-weg')) as LocalDoc; expect([left.dirty, left.wait]).toEqual([false, undefined]); expect(await a.r.upload()).toBe(0);
   });
 });
+
+describe('Speichern zugleich', () => {
+  it('Selbstsicherung und zweimal Speichern geraten bei langsamer Ablage nicht in Konflikt mit sich selbst', async () => {
+    const slow = memoryShelf(), wait = (ms: number) => new Promise((ok) => { setTimeout(ok, ms); }), get = slow.get.bind(slow), put = slow.put.bind(slow); let n = 0;
+    const shelf: Shelf = Object.assign(Object.create(slow) as Shelf, { get: async (id: string) => { const d = structuredClone(await get(id)); await wait((n++ % 3) * 4); return d; }, put: async (d: LocalDoc) => { const c = structuredClone(d); await wait((n++ % 2) * 5); await put(c); } });
+    let rev = 0, last: unknown = null; const remote = { put: async (id: string, base: number, kind: 'project', name: string, body: unknown) => { const was = rev; await wait(6); if (base !== was || rev !== was) throw new RemoteFault(409, 'Konflikt'); rev++; last = structuredClone(body); return { id, rev, kind, name, bytes: 1, savedAt: rev } as DevDoc; }, revs: async () => [], drop: async () => {}, list: async () => [] } as unknown as Remote;
+    const docs = new Docs(shelf, remote), all: Promise<unknown>[] = []; for (let i = 1; i <= 12; i++) { all.push(docs.save('project-x1', 'project', 'X', { v: i }, { local: i % 3 === 0 })); await wait(i % 4); }
+    await Promise.all(all); await docs.save('project-x1', 'project', 'X', { v: 99 }); expect(last).toEqual({ v: 99 }); expect(rev).toBe(9); expect((await get('project-x1'))!.dirty).toBe(false);
+  });
+});
