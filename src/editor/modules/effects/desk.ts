@@ -1,7 +1,7 @@
 import { Bus } from '../../core/bus';
 import type { Ctx } from '../../core/module';
 import type { Section } from '../../core/project';
-import { type Change, type Effect, type EffectsData, type Layer, type LayerKind, type Use, type Value, type Whole, IMAGES, KINDS, LIMITS, MARKS, NORMAL, SOLIDS, TEMPLATES, WALLS, BODIES, endOf, isNormal, isOwn, layer, lengthOf, shape } from '../../../pack/shape/effects';
+import { type Change, type Effect, type EffectsData, type Layer, type LayerKind, type Use, type Value, type Whole, GROUNDS, IMAGES, KINDS, LIMITS, MARKS, NORMAL, SHOTS, SOLIDS, TEMPLATES, WALLS, BODIES, endOf, isNormal, isOwn, layer, lengthOf, shape } from '../../../pack/shape/effects';
 import { EFFECTS, plain } from '../assets/labels';
 import type { EffectPart, Known, Recorded, Shown, Trigger } from './game';
 
@@ -9,7 +9,7 @@ export interface Row { ids: string[]; title: string; kind: LayerKind; t: number;
 export interface Entry { id: string; name: string; group: string; words: string; changed: boolean }
 const nameIn = (l: readonly (readonly [number | string, string])[], v: Value | undefined) => l.find(([id]) => id === v)?.[1];
 /** Was eine Schicht zeigt, in einem Wort */
-export function titleOf(l: Layer): string { if (l.name) return l.name; switch (l.kind) { case 'burst': return nameIn(IMAGES, l.p.img as number) ?? 'Teilchen'; case 'decal': return `${nameIn(MARKS, l.p.img as number) ?? 'Zeichen'} am Boden`; case 'debris': return `${nameIn(BODIES, l.p.shape)}, fliegend`; case 'rise': return `${nameIn(BODIES, l.p.shape)} aus dem Boden`; case 'form': return nameIn(WALLS, l.p.form) ?? 'Große Zeichnung'; case 'solid': return nameIn(SOLIDS, l.p.form) ?? 'Großer Körper'; default: return KINDS[l.kind].title; } }
+export function titleOf(l: Layer): string { if (l.name) return l.name; switch (l.kind) { case 'burst': return nameIn(IMAGES, l.p.img as number) ?? 'Teilchen'; case 'decal': return `${nameIn(MARKS, l.p.img as number) ?? 'Zeichen'} am Boden`; case 'debris': return `${nameIn(BODIES, l.p.shape)}, fliegend`; case 'rise': return `${nameIn(BODIES, l.p.shape)} aus dem Boden`; case 'form': return nameIn(WALLS, l.p.form) ?? 'Große Zeichnung'; case 'solid': return nameIn(SOLIDS, l.p.form) ?? 'Großer Körper'; case 'zone': return nameIn(GROUNDS, l.p.look) ?? 'Bodenfläche'; case 'shot': return nameIn(SHOTS, l.p.look) ?? 'Geschoss'; default: return KINDS[l.kind].title; } }
 /** Schichten, die ein Rezept in einer Schleife zeichnet, stehen als eine Zeile da und lassen sich gemeinsam ändern. */
 export function rowsOf(layers: readonly Layer[], join: boolean): Row[] {
   const out: Row[] = [], by = new Map<string, Row>(); for (const l of layers) { const key = `${l.kind}|${l.name ?? ''}|${String(l.p.img ?? l.p.shape ?? l.p.form ?? '')}`, had = join ? by.get(key) : undefined; if (had) { had.ids.push(l.id); had.t = Math.min(had.t, l.t); had.end = Math.max(had.end, endOf(l)); if (l.off) had.off++; continue; } const r: Row = { ids: [l.id], title: titleOf(l), kind: l.kind, t: l.t, end: endOf(l), off: l.off ? 1 : 0 }; by.set(key, r); out.push(r); } return out;
@@ -62,7 +62,7 @@ export class Desk {
   /** Verschiebt Schichten in der Zeit; `from` = Beginn vor dem Ziehen */
   shift(from: ReadonlyMap<string, number>, by: number) { const low = Math.min(...from.values()), d = Math.max(-low, by); this.edit('Schicht verschieben (Zeit)', (l) => { for (const x of l) { const t = from.get(x.id); if (t !== undefined) x.t = Math.min(LIMITS.dur, Math.round((t + d) * 100) / 100); } }, 'zeit'); }
   private free(l: readonly Layer[]): string { const n = l.reduce((m, x) => Math.max(m, Number(/^s(\d+)$/.exec(x.id)?.[1] ?? 0)), 0); return `s${n + 1}`; }
-  add(kind: LayerKind) { if (this.layers.length >= LIMITS.layers) throw new Error(`Mehr als ${LIMITS.layers} Schichten trägt ein Effekt nicht.`); let id = ''; this.edit(`${KINDS[kind].title} hinzufügen`, (l) => { id = this.free(l); l.push(layer(kind, kind === 'sound' ? { name: 'slam' } : {}, { id, at: KINDS[kind].place && !['decal', 'rise', 'pillar', 'form', 'solid', 'shock'].includes(kind) ? [0, 0.8, 0] : [0, 0, 0] })); }); this.pick([id]); }
+  add(kind: LayerKind) { if (this.layers.length >= LIMITS.layers) throw new Error(`Mehr als ${LIMITS.layers} Schichten trägt ein Effekt nicht.`); let id = ''; this.edit(`${KINDS[kind].title} hinzufügen`, (l) => { id = this.free(l); l.push(layer(kind, kind === 'sound' ? { name: 'slam' } : {}, { id, at: KINDS[kind].place && !['decal', 'rise', 'pillar', 'form', 'solid', 'shock', 'zone'].includes(kind) ? [0, 0.8, 0] : [0, 0, 0] })); }); this.pick([id]); }
   duplicate(ids = [...this.picks]) { const made: string[] = []; this.edit('Schicht verdoppeln', (l) => { for (const i of ids) { const x = l.find((q) => q.id === i); if (x && l.length < LIMITS.layers) { const id = this.free(l); made.push(id); l.push({ ...structuredClone(x), id }); } } }); this.pick(made); }
   remove(ids = [...this.picks]) { if (!ids.length) return; this.edit(ids.length > 1 ? 'Schichten entfernen' : 'Schicht entfernen', (l) => { for (let i = l.length - 1; i >= 0; i--) if (ids.includes(l[i]!.id)) l.splice(i, 1); }); }
   hide(ids: readonly string[], off: boolean) { this.edit(off ? 'Schicht ausblenden' : 'Schicht einblenden', (l) => { for (const x of l) if (ids.includes(x.id)) { if (off) x.off = true; else delete x.off; } }); }

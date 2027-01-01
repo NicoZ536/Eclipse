@@ -33,7 +33,8 @@ Alles liegt im Projekt (Abschnitt `effects`, dazu `scene.templates`, `environmen
 
 ## Grenzen
 
-- Effekte aus laufendem Zustand (Bodenflächen, Geschosse, Zeichen am Körper, Ladeleuchten) sind nicht in Schichten zerlegbar. Höchstens 700 Teilchen je Auslösung. Im Film ohne große Zeichnungen und Zusatzlicht.
+- Bodenflächen und Geschosse gibt es seit E4 als eigene Schichten (Vorlage „Feuerkugel“). Sie sind reines Bild: Die Regeln sehen sie nicht, im Film fehlen sie. Zugleich höchstens 16 Flächen und 16 Geschosse aus eigenen Effekten.
+- Was das Spiel selbst aus laufendem Zustand zeichnet (Flächen und Geschosse einer Fähigkeit, Zeichen am Körper, Ladeleuchten), lässt sich nicht in Schichten zerlegen. Höchstens 700 Teilchen je Auslösung. Im Film ohne große Zeichnungen und Zusatzlicht.
 - Festgelegte Musik ändert nicht die Tonart der Akzente; die bleibt die des Gebiets. Eingeführte Stücke haben keine Kampfschichten.
 - Trefferbilder von Geschossen gehören zur Fähigkeit, die in den 2,5 s davor eingesetzt wurde.
 - Gemessene Zeiten gelten nur für diesen Rechner.

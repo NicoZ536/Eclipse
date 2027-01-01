@@ -21,5 +21,5 @@ export function* fxSteps(ctx: FxCtx): Steps<Fx> {
     mods.push(createEventFx(k)); yield; mods.push(createTelegraphs(k)); yield; mods.push(createZones(k, yield* zoneSteps())); yield; mods.push(createProjectiles(k, yield* shotSteps())); yield; mods.push(createLoot(k, yield* lootParts(ctx))); yield;
     mods.push(createRings(k)); mods.push(createHearts(k)); mods.push(createAim(k)); whole = true;
   } finally { if (!whole) { for (const m of mods) m.dispose(); k.dispose(); } }
-  return { levelUp(id) { for (const m of mods) m.levelUp?.(id); }, handle(e, s) { for (const m of mods) m.handle?.(e, s); }, update(dt, s, cam) { for (const m of mods) m.update?.(dt, s, cam); k.update(dt, cam, s); }, reset() { for (const m of mods) m.reset?.(); k.reset(); }, dispose() { for (const m of mods) m.dispose(); k.dispose(); } };
+  return { levelUp(id) { for (const m of mods) m.levelUp?.(id); }, handle(e, s) { for (const m of mods) m.handle?.(e, s); }, update(dt, real, cam) { const s = real && k.seen ? k.seen(real) : real; for (const m of mods) m.update?.(dt, s, cam); k.update(dt, cam, s); }, reset() { for (const m of mods) m.reset?.(); k.reset(); }, dispose() { for (const m of mods) m.dispose(); k.dispose(); } };
 }
