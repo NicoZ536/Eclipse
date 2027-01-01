@@ -20,7 +20,7 @@ import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
 import { finishSteps, inBits, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
-import { gauge, RiggedFigure, unlearn } from './figure';
+import { survey, RiggedFigure, unlearn } from './figure';
 import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
 import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
@@ -151,7 +151,7 @@ export function createPreviewFigure(classId: ClassId, look: FigureLook, q: Quali
 /** `detail`: gröberes Netz für Leute im Hintergrund */
 export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !here(npcId, q) ? new Awaited(npcId, q, detail) : npcNow(npcId, q, detail); }
 /** Modell eines Bewohners in Schritten, samt allem, was seine Figur daran misst */
-export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = 'npc_' + npcId; if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* gauge(m); }
+export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = 'npc_' + npcId; if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* survey(m); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
 export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */

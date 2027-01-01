@@ -23,7 +23,7 @@ import { shadowGeometry } from './figures/core/shadow';
 import { regainSolid } from './figures/core/solid';
 import { layDown, wakeSteps } from './core/rest';
 import { dropTables, finishSteps, type Steps } from './figures/core/tables';
-import { gauge, IDLE_ACTOR, rehearse, type RiggedFigure } from './figures/figure';
+import { gauge, IDLE_ACTOR, rehearse, survey, type RiggedFigure } from './figures/figure';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { figureReady, hasFigure, packIds, packOf, packsFor, fetchFigures, packIn } from './figures/packs';
@@ -118,7 +118,7 @@ export class FigureStage {
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) return this.run(SPARE); if (++this.idled % TRY_EVERY === 0 && (this.tests || FIRST_FOES.every(packIn))) (this.tests ??= tryPlans(FIRST_FOES, q)).next(); }
   private idled = 0; private tests: Steps | null = null;
-  private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const m of prewarmFigures(ids, q)) { if (m) yield* gauge(m); yield; } }
+  private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const m of prewarmFigures(ids, q)) { if (m) yield* survey(m); yield; } }
   /** Stufe, für die das geschah */ private folk = '';
   /** Gleich geht es dorthin: Was schon gerechnet ist und ruht, packt der Helfer nebenher aus */ expect(region: RegionId) { const ids = [...(region === 'hub' ? HUB_FOLK : []), ...castOf(region, this.last)]; if (region === 'hub') fetchFigures(ids); wakeModels(new Set(ids)); }
   /** Für die Dauer des Vorwärmens, siehe `Uploads.stand` */ prop() { return this.uploads.stand(); }
@@ -167,7 +167,7 @@ export class FigureStage {
   /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen: Sonst täte es `sync` beim ersten Bild am Stück. */
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather([...HUB_FOLK, ...settlers(s)], q); // mit demselben Schattennetz wie hinter dem Titel
-    for (const m of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) { if (m) yield* gauge(m); yield; }
+    for (const m of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) { if (m) yield* survey(m); yield; }
     this.drafted = true; // ihre Baupläne laufen in den Wartezeiten zur Probe, siehe `trying`; Pakete und Dateien holt `forecast` nach der Ankunft
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */

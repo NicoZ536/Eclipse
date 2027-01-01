@@ -662,7 +662,7 @@ export class App implements AppApi {
   // ---- Bild
   /** Die Welt ruhte seit der Ankunft: Ihr erstes Bild macht einen gewöhnlichen Schritt. Früher holte es die Zeit hinter dem Ladebild nach, bis zu sieben Schritte auf einmal, genau wenn man zum ersten Mal hinsieht. */ private waking = false;
   frame(dt: number) {
-    this.loader.tick(); const s = this.session; if (this.turned) { this.turned = false; this.touch(); } // vor dem nächsten Schritt der Welt, also rechtzeitig für sie
+    this.loader.tick(); const s = this.session;
     if (s && this.screen === 'game') {
       if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone)) { if (this.arrives(s) || (this.alone && this.loader.veiled)) this.waking = true; else { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(this.waking ? Math.min(dt, TICK) : dt, this.input.sample(s, this.render)); this.waking = false; } }
       for (const e of s.drain()) this.onSim(e, s);
@@ -682,12 +682,11 @@ export class App implements AppApi {
     if (e.type === 'dialog') { this.talking = true; const id = this.talkDue(talkFilm(e.dialog.id)), cast = id && this.prolog && partyOf(s); if (id && cast) this.prolog!.ahead(id, cast); /* baut vor, während man noch liest */ } else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && this.talkDue(TALK_FILM[e.flag]) && this.prolog) { const cast = partyOf(s); if (cast) { this.tale = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.tale.id, cast); } }
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
-    else if (e.type === 'story' && s instanceof LocalSession) { recordStory(this.profile, e.flag); this.turned = true; }
+    else if (e.type === 'story' && s instanceof LocalSession) this.story(e.flag);
   }
   private talkDue(id: FilmId | undefined) { return id && filmFresh(id, this.profile.story, this.seen) ? id : undefined; }
   /** Am Feuer gewünscht: den Anfang noch einmal sehen oder spielen */
   private rerun(what: 'film' | 'prolog') { if (!this.prolog?.canWatch) return this.emit('toast', { text: 'Das geht nur, wenn du allein am Feuer sitzt.', tone: 'info' }); if (what === 'film') this.prolog.watch(); else this.prolog.repeat(); }
-  /** Die Geschichte ging weiter: Oberfläche und Welt erfahren es mit dem nächsten Bild und nur einmal. Beim Tod eines Bosses kostete es sonst genau dort bis zu 17 ms */ private turned = false;
   private story(flag: string) { recordStory(this.profile, flag); this.touch(); }
   // ---- Abrechnung solo: je Welt genau einmal, unabhängig vom Bildschirm
   private isSettled(s: GameSession) { return this.settled.has(s); }

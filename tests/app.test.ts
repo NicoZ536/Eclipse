@@ -43,7 +43,7 @@ describe('Ankunft und Klänge des ersten Kampfs', () => {
     const a = make(); let open = true; tune(a, () => open); a.startExpedition('woods', 'wanderer'); a.frame(0.05); expect(a.session.state.tick).toBe(0); open = false; a.frame(0.12); expect(a.session.state.tick).toBe(1); a.frame(0.05); expect(a.session.state.tick).toBeGreaterThanOrEqual(3);
   });
   it('die Probe hinter dem Ladebild lässt die echte Welt unberührt', () => {
-    const run = (probe: boolean) => { const a = make(); a.startExpedition('woods', 'wanderer', 4711); const s = a.session, w = s.world, first = structuredClone(w.map); if (probe) { s.constructor.drilled = false; for (const _ of s.rehearse()); expect(s.constructor.drilled).toBe(true); expect(w.state.tick).toBe(0); expect(w.map).toEqual(first); } for (let i = 0; i < 90; i++) w.step(); return JSON.stringify([w.state.actors.map((x: any) => [x.id, x.defId, x.x, x.z, x.hp, x.facing]), w.state.interactables, w.state.run]); };
+    const run = (probe: boolean) => { const a = make(); a.startExpedition('woods', 'wanderer', 4711); const s = a.session, w = s.world, first = structuredClone(w.map); if (probe) { for (const _ of s.rehearse()); expect(w.state.tick).toBe(0); expect(w.map).toEqual(first); } for (let i = 0; i < 90; i++) w.step(); return JSON.stringify([w.state.actors.map((x: any) => [x.id, x.defId, x.x, x.z, x.hp, x.facing]), w.state.interactables, w.state.run]); };
     const spy = vi.spyOn(Math, 'random').mockReturnValue(0.42); try { expect(run(true)).toBe(run(false)); } finally { spy.mockRestore(); }
   });
   it('die Probe der Zuflucht sagt genau vorher, was der erste Schritt hinstellt, und lässt sie unberührt', () => {

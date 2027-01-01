@@ -374,7 +374,9 @@ export function* rehearse(m: FigureModel): Steps {
  * Alles, was eine neue Figur aus den Netzen ihres Modells misst, einmal vorab. Gemessen wird je Netz nur einmal; ohne dies las die erste Figur einer Art das volle Netz, sobald sie auftrat. Das ruht dann schon gepackt
  * (core/rest.ts), und eine Gruppe Gegner hielt das Bild beim ersten Mal rund 50 ms an.
  */
-export function* gauge(m: FigureModel): Steps { yield* wakeSteps([m.geometry, m.solid]); wornChains(m.rig, m.solid ?? m.geometry); yield; bulkOf(m); yield; emptyHands(m); hanging(m); if (m.rig.kind !== 'quad' && !RIGID.has(m.key)) { yield; yield* skinSteps(m); } }
+export function* gauge(m: FigureModel): Steps { yield* survey(m); if (m.rig.kind !== 'quad' && !RIGID.has(m.key)) { yield; yield* skinSteps(m); } }
+/** Dasselbe ohne die Haut der Gefallenen, die allein rund 30 ms je Figur kostet: genügt für Bewohner, sie fallen nie */
+export function* survey(m: FigureModel): Steps { yield* wakeSteps([m.geometry, m.solid]); wornChains(m.rig, m.solid ?? m.geometry); yield; bulkOf(m); yield; emptyHands(m); hanging(m); }
 /** Gegenstück dazu, sobald niemand die Figur mehr trägt: Die Bewegungen aller Gebiete zusammen belegten über 30 MB */
 export function unlearn(m: FigureModel): void { if (m.rig.kind === 'quad') { forgetMoves(quadStance(m.key, m.stance), m.style, m.key); forgetQuad(m.key); } else forgetMoves(stancePose(m.style, m.key, m.stance), m.style, m.key); }
 const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];

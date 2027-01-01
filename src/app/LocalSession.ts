@@ -3,7 +3,6 @@ import type { Actor, GameCommand, Interactable, LevelMap, MapSpec, PlayerInput, 
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
-import { Regions } from '../sim/registry';
 import { chart, settleChart, type Chart } from './chart';
 import { charts } from './charts';
 import { newId } from '../meta/common';
@@ -41,13 +40,7 @@ export class LocalSession implements GameSession {
    * genau wenn sich das Ladebild hob. Die echte Welt merkt davon nichts, ihr erster Schritt bleibt ihr erster.
    */
   *rehearse(): Generator<void, void, void> {
-    if (World.born || LocalSession.prepare || this.soon) return; const w = yield* this.trial(REHEARSED); if (!LocalSession.drilled) yield* this.drill(w);
-  }
-  /** Einmal je Sitzung: Der Boss des Gebiets tritt in der Probewelt auf und fällt. Auch hier übersetzt der Browser beim ersten Mal, sonst mitten im Kampf: Auftritt, Tod, Beute und Ausgang. */ static drilled = false;
-  private *drill(w: World): Generator<void, void, void> {
-    const id = Regions.find(this.spec.regionId)?.boss, room = w.map.rooms.find((r) => r.type === 'boss'), me = w.players[0]; if (!id || !room || !me) return; LocalSession.drilled = true;
-    me.x = me.px = room.x; me.z = me.pz = room.z + room.r * 0.5; const boss = w.spawnEnemy(id, room.x, room.z, { roomId: room.id }); w.state.run.bossId = boss.id; w.mem.spawned = { ...w.mem.spawned, [room.id]: true }; yield;
-    for (let n = 0; n < REHEARSED; n++) { w.step(TICK); w.drain(); yield; } w.damage(me, boss, { amount: 1e9, flat: true, element: 'arcane', unblockable: true }); yield; for (let n = 0; n < REHEARSED; n++) { w.step(TICK); w.drain(); yield; }
+    if (World.born || LocalSession.prepare || this.soon) return; yield* this.trial(REHEARSED);
   }
   /** Zuflucht: Bewohner, die zugezogen sind, ihre Ecken, Jagdbrett und Hafen stellt erst der erste Schritt hin. Eine Probewelt sagt sie vorher, dann entstehen ihre Modelle hinter dem Ladebild statt alle im ersten Bild. */
   *foresee(): Generator<void, void, void> {
