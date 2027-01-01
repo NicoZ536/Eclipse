@@ -149,7 +149,7 @@ export function createFigure(a: Actor, q: QualitySettings): Figure {
 export function createPreviewFigure(classId: ClassId, look: FigureLook, q: QualitySettings): Figure { return new RiggedFigure(figureModel(classId, look, 1), q, look.tint); }
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
-export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !here(npcId, q) ? new Awaited(npcId, q, detail) : npcNow(npcId, q, detail); }
+export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (detail === folkDetail(npcId, q) ? !hasNpc(npcId, q) : !here(npcId, q)) ? new Awaited(npcId, q, detail) : npcNow(npcId, q, detail); }
 /** Modell eines Bewohners in Schritten, samt allem, was seine Figur daran misst */
 export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = 'npc_' + npcId; if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* survey(m); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
@@ -158,18 +158,20 @@ export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigur
 export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${folkDetail(npcId, q)}`);
 /** Bauplan und Modelldatei da (oder nicht zu bekommen)? Wer erst mitten im Lauf dazukommt, stünde sonst sekundenlang als grober Bauplan da und wechselte dann sichtbar die Gestalt. */
 const here = (npcId: string, q: QualitySettings): boolean => hasNpc(npcId, q) || (figureReady('npc_' + npcId) && filesOfFigure('npc_' + npcId, DEFAULT_LOOK).every(importedSettled));
-/** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
+/** So nah (m), dass jemand ins Bild kommen kann: Dann muss er stehen, auch wenn sein Bau das Bild anhält. Weiter weg wartet er auf die Bühne. */ const SEEN = 26, inSight = (a: Actor, s: GameSession | null) => { const me = s?.state.actors.find((o) => o.id === s.localId); return !me || Math.hypot(me.x - a.x, me.z - a.z) < SEEN; };
+/** Platzhalter ohne Bild für jemanden, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
 class Awaited implements Figure {
   readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
   constructor(private id: string, private q: QualitySettings, private detail: number) {}
   private come(): Figure { const f = (this.f = npcNow(this.id, this.q, this.detail)); this.root.add(f.root); return f; }
-  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) || (!isGuest(this.id) && here(this.id, this.q)) ? this.come() : null); f?.update(a, dt, s); }
+  update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) || (!isGuest(this.id) && here(this.id, this.q) && inSight(a, s)) ? this.come() : null); f?.update(a, dt, s); }
   tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
   prepare(now?: boolean) { return this.f?.prepare?.(now) ?? true; }
   tall() { return this.f?.tall?.() ?? 0; }
   face(dir: number | null) { this.f?.face?.(dir); }
+  soften(lamp: number, hatch: number) { this.f?.soften?.(lamp, hatch); }
   dispose() { this.f?.dispose(); }
 }
 function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }

@@ -41,12 +41,13 @@ function drawBase(m: LevelMap): HTMLCanvasElement { const work = baseSteps(m); f
 class Revealed {
   readonly cv = sheet(WINDOW * PX); private g = this.cv.getContext('2d')!; /** linke obere Zelle des Ausschnitts */ x = -1e9; z = -1e9; private version = -1;
   /** Aufdeckung je Zelle als Alpha */ private mask = sheet(WINDOW); private mg = this.mask.getContext('2d', { willReadFrequently: true })!; private data = this.mg.createImageData(WINDOW, WINDOW);
+  /** dasselbe Stück der Grundkarte: So liest nur das Versetzen, alle zehn Meter, aus dem großen Blatt */ private land = sheet(WINDOW * PX); private lg = this.land.getContext('2d')!;
   constructor(private f: Fog, private base: HTMLCanvasElement) {}
   /** Ausschnitt um diese Stelle; zeichnet nur, wenn er sich versetzt oder etwas Neues aufgedeckt ist */
   around(mx: number, mz: number) {
-    const { f, g, mg } = this, { w, h } = f.map, half = WINDOW / 2, away = Math.max(Math.abs(mx - this.x - half), Math.abs(mz - this.z - half)) > DRIFT; if (!away && f.version === this.version) return; this.version = f.version; if (away) { this.x = Math.round(mx) - half; this.z = Math.round(mz) - half; }
+    const { f, g, mg } = this, { w, h } = f.map, half = WINDOW / 2, away = Math.max(Math.abs(mx - this.x - half), Math.abs(mz - this.z - half)) > DRIFT; if (!away && f.version === this.version) return; this.version = f.version; if (away) { this.x = Math.round(mx) - half; this.z = Math.round(mz) - half; this.lg.clearRect(0, 0, WINDOW * PX, WINDOW * PX); this.lg.drawImage(this.base, -this.x * PX, -this.z * PX); }
     const { x: ax, z: az } = this, a = this.data.data, src = f.cells; for (let z = 0, i = 3; z < WINDOW; z++) for (let x = 0; x < WINDOW; x++, i += 4) { const cx = ax + x, cz = az + z; a[i] = cx >= 0 && cz >= 0 && cx < w && cz < h ? src[cz * w + cx]! : 0; }
-    mg.putImageData(this.data, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, WINDOW * PX, WINDOW * PX); g.globalCompositeOperation = 'source-in'; g.drawImage(this.base, -ax * PX, -az * PX);
+    mg.putImageData(this.data, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, WINDOW * PX, WINDOW * PX); g.globalCompositeOperation = 'source-in'; g.drawImage(this.land, 0, 0);
   }
 }
 function sheet(size: number) { const c = document.createElement('canvas'); c.width = c.height = size; return c; }
