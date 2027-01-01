@@ -43,7 +43,7 @@
 .v-boons{display:inline-flex;align-items:center;gap:.15rem;order:-1;position:relative;color:var(--gold);font-weight:700}
 .v-boons::after{content:'';position:absolute;inset:-12px -8px}
 .v-boons .icon{width:1.05rem;height:1.05rem}
-.boon-list{display:grid;gap:.45rem;max-height:60vh;overflow:hidden}.boon-tip b,.tip-name{color:var(--e)}
+.boon-list{display:grid;gap:.45rem .9rem;max-height:calc(100vh - var(--st) - var(--sb) - 3.2rem);pointer-events:auto}.phone.land .tip:has(.boon-list){max-width:none}.phone.land .boon-list{grid-template-columns:repeat(var(--n),minmax(0,14.5rem));max-width:calc(100vw - var(--sl) - var(--sr) - 3.2rem);font-size:max(12px,.84rem);line-height:1.22}.boon-tip b,.tip-name{color:var(--e)}
 .vitals.low .vb.life{border-color:var(--blood)}
 
 /* ---- Status und Segen */

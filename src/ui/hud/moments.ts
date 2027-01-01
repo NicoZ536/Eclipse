@@ -13,7 +13,7 @@ import { part } from './chips';
 import { alive, bodyBox, dip, type HudFrame, type HudPart } from './frame';
 import { finaleLines, helpLine, phaseLine, roman, roomTitle } from './logic';
 import { WAIT, type Notice, type Rank } from './herald';
-import { measureSpace, titleFits, type Rect, type Spot } from './space';
+import { measureSpace, Space, titleFits, type Rect, type Spot } from './space';
 import { progressRing, sunburst } from './svg';
 import type { XpTally } from './xp';
 
@@ -27,6 +27,7 @@ export interface Say extends Notice { make(): HTMLElement; text?: string; tone?:
  * Zeichnet die Ansagen, immer eine zur Zeit (Reihenfolge und Dauer: herald.ts). Kleine stehen an ihrem festen Platz unter Auftrag und Bossleiste,
  * große in der Bildmitte. Was gerade niemand sehen könnte, wartet: hinter Fenstern, beim Bossauftritt, am Boden, unter einer Einladung.
  */
+const edges = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), linesOf = (el: HTMLElement): Rect[] => [...el.children].map((e) => edges(e.getBoundingClientRect()));
 export class Titles implements HudPart {
   readonly el = h('div.titles', { role: 'status', 'aria-live': 'polite' }); private node: HTMLElement | null = null; private out: HTMLElement | null = null;
   constructor(private ui: Ui) {}
@@ -50,14 +51,21 @@ export class Titles implements HudPart {
     const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f);
   }
   /** Der Bossauftritt gehört dem Boss allein */ quiet = false;
-  /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner. */
+  /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner; passt er auch dann nicht über den Helden, deckt er lieber die Figuren zu als eine Leiste. */
   private settle(el: HTMLElement, f: HudFrame): boolean {
-    const { space } = f; measureSpace(space, this.ui.root, this.ui.phone ? '.objective,.fd,.soc-heard,.zone' : '.objective,.zone'); const box = (r: { left: number; top: number; right: number; bottom: number }): Rect => ({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }), body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
-    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => box(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12);
-    for (const avoid of boss ? [[hero, boss], [hero]] : [[hero]]) for (const size of [1, 0.9, 0.8, 0.7]) {
-      el.style.fontSize = `${size}rem`; const lines = [...el.children].map((e) => box(e.getBoundingClientRect())), dy = titleFits(space, lines, [...avoid, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; }
+    const { space } = f; this.read(space); const body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
+    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => edges(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12), say = (k: string) => parseFloat(this.el.style.getPropertyValue(k)) || 0;
+    for (const [avoid, far, dx] of [...(boss ? [[[hero, boss], reach, 0]] : []), [[hero], reach, 0], [[], space.h * 0.4, 0], [[], space.h * 0.4, null /* in den Platz der Ansagen, notfalls zweizeilig */]] as [Rect[], number, 0 | null][]) for (const size of [1, 0.9, 0.8, 0.7]) {
+      el.style.cssText = `font-size:${size}rem;${dx === null ? `translate:${Math.round(say('--say-x') - space.w / 2)}px;max-width:${say('--say-w')}px;margin-inline:auto` : ''}`; const dy = titleFits(space, linesOf(el), [...avoid, ...toasts], far); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
-    return false;
+    el.style.top = `${Math.max(0, say('--say-y') - el.getBoundingClientRect().top)}px`; return false; // nirgends frei: wenigstens unter die Leiste, mitten zwischen die Nachbarn
+  }
+  /** Der Auftrag tritt zurück, solange ein Titel steht, und er selbst steht sich nicht im Weg */
+  private read(space: Space) { measureSpace(space, this.ui.root, this.ui.phone ? '.objective,.fd,.soc-heard,.zone' : '.objective,.zone'); }
+  /** Erst danach kam etwas dazu, etwa die Bossleiste samt Zuständen: Der Titel rückt nach, statt darauf liegen zu bleiben. */ private probe = new Space();
+  measured(f: HudFrame) {
+    if (!this.node || !this.cur?.big || this.el.classList.contains('held')) return; this.read(this.probe);
+    if (titleFits(this.probe, linesOf(this.node), [], 0) === null) { this.settle(this.node, f); f.space.stale = true; }
   }
   event(e: SimEvent, f: HudFrame) {
     if (f.busy && e.type !== 'bossDown') return; // hinter einem Fenster sähe es niemand

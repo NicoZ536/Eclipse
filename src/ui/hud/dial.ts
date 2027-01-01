@@ -10,7 +10,7 @@ import { Abilities } from '../../sim/registry';
 import { SPECIALS, MAX_LEVEL } from '../../meta/actions';
 import type { Ui } from '../core/ctx';
 import { h, setFlag, setStyle, setText } from '../core/dom';
-import { num, num1 } from '../core/format';
+import { nbsp, num, num1 } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg } from '../icons/icon';
 import { BoonRow, LifeText, StatusRow, fill, part } from './chips';
@@ -68,7 +68,7 @@ export class Dial implements HudPart {
     attachTip(this.ui, this.potion.el, () => h('div', h('b', 'Heiltrank'), h('p.dim', 'Heilt dich sofort um einen großen Teil deines Lebens.'), this.me && h('p.faint', `Noch ${this.me.potions}`)));
     attachTip(this.ui, this.guard.el, () => h('div', h('b', 'Blocken'), h('p.dim', 'Halte die Taste gedrückt, um zu blocken. Drückst du sie erst kurz vor dem Treffer, parierst du.')));
     attachTip(this.ui, this.heavy.el, () => h('div', h('b', 'Schwerer Angriff'), h('p.dim', 'Ein langsamer, kräftiger Schlag, der die Haltung des Gegners bricht.')));
-    attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', s?.desc ?? 'Im Archiv kannst du Spezialgegenstände freischalten.')); });
+    attachTip(this.ui, this.special.el, () => { const s = SPECIALS.find((x) => x.id === this.kit?.special); return h('div', h('b', s?.name ?? 'Kein Spezialgegenstand'), h('p.dim', nbsp(s?.desc ?? 'Im Archiv kannst du Spezialgegenstände freischalten.'))); });
   }
   private ability = (i: number) => Abilities.find(this.kit?.abilities[i] ?? '');
   /** Tastendruck am HUD spiegeln: zeigt, welche Fähigkeit abgelehnt wurde. */
@@ -124,5 +124,5 @@ function specialCharges(a: Actor, d: (AbilityDef & { charges?: number }) | undef
 export function describe(d: AbilityDef | undefined, a: Actor | null): HTMLElement {
   if (!d) return h('div', h('b', 'Leerer Platz'), h('p.dim', 'Belege ihn im Charakterfenster mit einer Fähigkeit.'));
   const cost = [d.energy ? `${num(a ? energyOf(a, d) : d.energy)} Energie` : '', d.cooldown && d.slot !== 'ultimate' ? `${num1(a ? cooldownOf(a, d) : d.cooldown)} s Abklingzeit` : '', a?.charges?.[d.id] ? `${a.charges[d.id]!.max} Ladungen` : ''].filter(Boolean).join(' · ');
-  return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', d.desc), cost ? h('p.faint', cost) : null);
+  return h('div', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b.tip-name', d.name), h('p.dim', nbsp(d.desc)), cost ? h('p.faint', cost) : null);
 }

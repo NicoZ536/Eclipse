@@ -19,10 +19,11 @@ await get(async () => {
   a.enterHub();
 }); await p.waitForFunction(() => window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 120_000 }); await wait(800);
 await get((inset) => {
-  ['l', 'r', 't', 'b'].forEach((k, i) => document.documentElement.style.setProperty(`--s${k}`, `${inset[i]}px`)); const a = window.__app, act = a.act.bind(a), log = (window.__log = []);
+  ['l', 'r', 't', 'b'].forEach((k, i) => document.documentElement.style.setProperty(`--s${k}`, `${inset[i]}px`)); const a = window.__app, act = a.act.bind(a), log = (window.__log = []); window.__real = { startExpedition: a.startExpedition.bind(a) };
   for (let i = 0; i < 6; i++) a.act(() => ({ ok: true })); /* offene Ziele zahlen sofort aus */ window.__stand = structuredClone(a.profile);
   a.act = (fn) => { const key = () => JSON.stringify([a.profile.resources, a.profile.hub, a.profile.story, a.profile.characters.map((c) => ({ ...c, playTime: 0 }))]), was = key(), r = act(fn); if (r.ok && key() !== was) log.push('Handlung'); return r; };
-  /* Diese wechseln die Welt: zählen, nicht ausführen */ for (const n of ['startExpedition', 'selectCharacter', 'deleteCharacter', 'quitToTitle', 'depart', 'setOut']) if (typeof a[n] === 'function') a[n] = () => { log.push(n); return { ok: true }; };
+  /* Der Aufbruch sperrt sich selbst, sobald geladen oder gefragt wird (`App.depart`): so auch hier. Echt geprüft wird er am Schluss */ a.startExpedition = () => (log.includes('startExpedition') ? { ok: false } : (log.push('startExpedition'), { ok: true }));
+  /* Diese wechseln die Welt: zählen, nicht ausführen */ for (const n of ['selectCharacter', 'deleteCharacter', 'quitToTitle', 'setOut']) if (typeof a[n] === 'function') a[n] = () => { log.push(n); return { ok: true }; };
 }, touch ? [59, 59, 0, 21] : [0, 0, 0, 0]);
 const shut = async () => { for (let i = 0; i < 9 && (await p.locator('.window,.ask').count()); i++) { await p.keyboard.press('Escape'); await wait(130); } }, reset = () => get(() => { const q = window.__app.profile, s = structuredClone(window.__stand); for (const k of ['characters', 'resources', 'hub', 'story']) q[k] = s[k]; window.__app.emit('profile'); window.__log.length = 0; });
 /** Knöpfe der obersten Ebene; `free` = ganz vorn und antippbar */
@@ -47,4 +48,10 @@ for (const [panel, tabs] of Object.entries(TABS)) { if (only && !only.includes(p
   }
   console.log(`  ${where}: ${keys.length} Knöpfe`);
 } }
-console.log(`${bad ? '✗' : '✓'} ${tried} Doppeltipps, ${acting} mit Wirkung, ${bad} doppelt ausgeführt, ${errors.length} Seitenfehler${errors.length ? ': ' + errors[0] : ''}`); await browser.close(); await server.close(); process.exit(bad || errors.length || !acting ? 1 : 0);
+if (!only || only.includes('echt')) {
+  /* „Aufbrechen“ und „Erstellen“ wirklich ausgeführt: eine Expedition, ein Wanderer, keine Fehlermeldung */
+  const need = (ok, what) => { if (ok) console.log(`  ${what}`); else { bad++; console.log(`✗ ${what}`); } }, hit2 = async (key) => { const keys = await list(), k = keys.find((x) => x.startsWith(key)), q = k && (await at(k)); if (!q) throw new Error('fehlt: ' + key); await tap(q); await wait(70); await tap(q); };
+  await shut(); await reset(); await get(() => { const a = window.__app; window.__worlds = 0; window.__said = []; a.on('session', (s) => { if (s && s.state.run.phase !== 'hub') window.__worlds++; }); a.on('toast', (t) => window.__said.push(t.text)); a.startExpedition = window.__real.startExpedition; a.emit('panel', 'portal'); }); await wait(700); if (await p.locator('[data-fk="tab-map"]').count()) await get(() => document.querySelector('[data-fk="tab-map"]').click()); await wait(500);
+  await hit2('go|'); await p.waitForFunction(() => window.__app.screen === 'game' && window.__app.session?.state.run.phase === 'active' && !window.__app.curtain?.up, null, { timeout: 60_000 }); await wait(500); const r = await get(() => [window.__worlds, window.__said]); need(r[0] === 1 && !r[1].some((t) => /lädt gerade|wird gerade gefragt/.test(t)), `Aufbrechen doppelt getippt: ${r[0]} Expedition, Meldungen ${JSON.stringify(r[1])}`);
+}
+console.log(`${bad ? '✗' : '✓'} ${tried} Doppeltipps, ${acting} mit Wirkung, ${bad} doppelt ausgeführt, ${errors.length} Seitenfehler${errors.length ? ': ' + errors[0] : ''}`); await browser.close(); await server.close(); process.exit(bad || errors.length || (!acting && !only?.includes('echt')) ? 1 : 0);

@@ -21,7 +21,7 @@ export class Vitals implements HudPart {
   private num = new LifeText(); private lvl = h('b'); private crest = h('div.v-crest'); private trail = new DamageTrail(); private statuses: StatusRow; private boons = h('button.v-boons', { type: 'button', 'aria-label': 'Segen dieses Laufs' }); private boonN = h('b'); private extra = h('div.v-extra'); private f: HudFrame | null = null; private id = '';
   constructor(ui: Ui, private xp: XpTally) {
     this.statuses = new StatusRow(ui, { max: ui.phone ? 5 : 6, tips: true }); this.boons.append(icon('star'), this.boonN);
-    attachTip(ui, this.boons, () => h('div.boon-list', (this.f?.s.state.run.boons[this.f.me.id] ?? []).map(boonText)));
+    attachTip(ui, this.boons, () => { const l = this.f?.s.state.run.boons[this.f.me.id] ?? []; return h('div.boon-list.scroll', { style: `--n:${Math.min(3, l.length)}` }, l.map(boonText)); });
     this.extra.append(this.statuses.el, this.boons); this.el = h('div.vitals', this.crest, h('div.v-bars', h('div.vb.life', this.trailEl, this.life, this.shield, h('i.engrave'), this.num.el), h('div.vb.energy', this.energy, h('i.engrave')), h('div.vb.stam', this.stamina), h('div.vb.exp', this.xpFill)), this.extra);
   }
   frame(f: HudFrame) {

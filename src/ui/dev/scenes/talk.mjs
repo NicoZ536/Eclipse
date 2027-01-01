@@ -73,6 +73,12 @@ const SCENES = {
     await play(p, 'woods'); await sim(p, (w, me) => { w.mem.uiProbe = me.id; }); await p.evaluate(async () => { const { offerBoons } = await import('/src/sim/world/api.ts'), s = window.__app.session; offerBoons(s.world, s.localId, { extra: 1 }); });
     await p.locator('.gift').first().waitFor({ timeout: 8000 }); /* gleich nach dem Erscheinen zählt kein Tipp (Lull in panels/dialog.ts) */ await p.locator('.dialog:not(.dlg-hold)').waitFor({ timeout: 8000 }); await p.waitForTimeout(100); await p.locator('.gift').nth(1).click(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); need(await p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length === 1), 'Segen nicht erhalten');
   },
+  /** Seite verdeckt und wieder da, während die Segenswahl offen ist: Sie bleibt stehen, die Welt ruht, und die Wahl zählt genau einmal */
+  dBoonAway: async (p) => {
+    await play(p, 'woods'); await offer(p); await p.locator('.gift').first().waitFor({ timeout: 8000 }); const cover = (on) => p.evaluate((v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); if (v) dispatchEvent(new Event('blur')); document.dispatchEvent(new Event('visibilitychange')); }, on), time = () => p.evaluate(() => window.__app.session.state.time);
+    await cover(true); const t = await time(); await p.waitForTimeout(1500); await cover(false); await p.waitForTimeout(600); need((await time()) - t < 0.1, 'Die Welt lief hinter der Segenswahl weiter'); need(await p.locator('.gift').count() === 3 && !(await p.locator('.window').count()), 'Die Wahl steht noch da, ohne Pause darüber');
+    await p.locator('.dialog:not(.dlg-hold)').waitFor({ timeout: 8000 }); await p.waitForTimeout(100); await p.locator('.gift').nth(1).click(); await p.locator('.dialog').waitFor({ state: 'detached', timeout: 4000 }); await p.waitForTimeout(300); need(await p.evaluate(() => window.__app.session.state.run.boons[window.__app.session.localId]?.length === 1), 'Segen nicht erhalten'); need(!(await p.evaluate(() => window.__app.paused)), 'Das Spiel steht nach der Wahl');
+  },
   /** Weitertippen auf der Angriffstaste, während die Segenswahl aufgeht: Es darf nichts gewählt werden. Danach gilt ein ruhiger Tipp. */
   dBoonMash: async (p) => {
     await play(p, 'woods'); await offer(p); const b = await p.locator('.gift').nth(2).boundingBox({ timeout: 8000 }), x = b.x + b.width * 0.6, y = b.y + b.height * 0.8, tap = () => (p.touchscreen.tap(x, y).catch(() => p.mouse.click(x, y)));
