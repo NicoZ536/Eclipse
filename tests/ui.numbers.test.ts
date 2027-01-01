@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import type { SimEvent } from '../src/contracts/sim';
 import { Numbers } from '../src/ui/hud/numbers';
+import { Space } from '../src/ui/hud/space';
 import type { HudFrame } from '../src/ui/hud/frame';
 
 const node = (): any => ({ style: { setProperty() {}, removeProperty() {} }, className: '', textContent: '', offsetWidth: 80, children: [] as any[], classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, append(...x: any[]) { this.children.push(...x); }, appendChild(x: any) { this.children.push(x); } });
@@ -29,4 +30,10 @@ it('auch im dichtesten Kampf liegt nie eine Zahl auf einer anderen: Ist alles be
 it('auch neben einer wandernden Figur', () => {
   const n = new Numbers(ui, 24); ['physical', 'shadow', 'fire', 'ice'].forEach((e, i) => { foe.x = i * 0.8; n.event(hit(1500, e), frame); n.frame(frame); }); const l = pool(n) as any[]; foe.x = 0;
   for (const a of l) for (const b of l) if (a !== b) expect(Math.abs(a.x * 30 + a.dx - b.x * 30 - b.dx) >= (a.w + b.w) / 2 - 1 || Math.abs(a.dy - b.dy) >= (a.h + b.h) / 2 - 1).toBe(true);
+});
+it('der Name eines gemeinsamen Angriffs weicht einer Ansage im nächsten Bild aus', () => {
+  const space = new Space(); space.w = 852; space.h = 393; const f = { ...frame, space } as unknown as HudFrame, n = new Numbers(ui, 24), title = { x0: 300, x1: 620, y0: 150, y1: 215, text: true };
+  n.event({ type: 'synergy', id: 'bulwark', name: 'Bollwerk-Aufladung', x: 1, z: 0 } as never, f); space.begin(); n.frame(f); const at = () => { const [p] = pool(n) as any[], m = /translate(?:3d)?\(([-\d.]+)px,\s*([-\d.]+)px/.exec(p.el.style.transform ?? ''); return { x: Number(m?.[1]), y: Number(m?.[2]), w: p.w, h: p.h, seen: p.el.style.opacity !== '0' }; };
+  const over = (q: ReturnType<typeof at>) => q.seen && Math.abs(q.x - 460) < (q.w + 320) / 2 && q.y - q.h / 2 < title.y1 && q.y + q.h / 2 > title.y0; expect(over(at())).toBe(true);
+  space.rects.push(title); space.begin(); n.frame(f); expect(over(at())).toBe(false);
 });

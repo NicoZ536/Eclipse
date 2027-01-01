@@ -48,6 +48,12 @@ it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
 it('der Hinweis steht über der Aktionstaste, auch wenn sie bei großer Schrift zweizeilig ist', () => {
   const css = readFileSync('src/ui/styles/hud.css', 'utf8'); expect(css).toContain('.pilled .hint{bottom:calc(var(--sb)*.6 + 20px + var(--pill-h,50px))}'); expect(readFileSync('src/ui/hud/hud.ts', 'utf8')).toMatch(/setVar\(el, '--pill-h', `\$\{tall\}px`\)/);
 });
+it('taucht der Gejagte ohne zweiten Auftritt wieder auf, entfällt eine wartende Siegesmeldung', () => {
+  const says = new Herald<any>(), t = new Titles({ says }) as any, boss = { hp: 10, dead: false, downed: false }, f = (b: unknown) => ({ busy: false, boss: b, s: { map: { rooms: [] } } });
+  says.push({ key: 'Warnung', rank: 2, hold: 4, least: 3, wait: 40 }); t.event({ type: 'room', roomId: 1, what: 'cleared' }, f(null)); t.face(f(null)); expect(says.waiting).toHaveLength(2);
+  t.face(f(boss)); expect(says.waiting.map((n: any) => n.key)).toEqual(['Warnung']);
+  t.face(f({ ...boss, dead: true })); t.event({ type: 'room', roomId: 1, what: 'cleared' }, f({ ...boss, dead: true })); t.face(f({ ...boss, dead: true })); expect(says.waiting).toHaveLength(2);
+});
 it('ist ein Boss besiegt, entfallen die Hinweise zu seinem Kampf; Warnungen und Neues bleiben', () => {
   const says = new Herald<any>(), t = new Titles({ says } as never), f = { busy: false, s: { map: { rooms: [] } } } as never, say = (key: string, tone: string, rank: 1 | 2) => says.push({ key, rank, hold: 5, least: 3, wait: 40, world: true, tone, make: () => null });
   say('Vorsicht!', 'bad', 2); say('Seine Axt steckt fest', 'info', 1); for (let i = 0; i < 20; i++) says.step(0.1); say('Runa hört euch zu', 'info', 1);
