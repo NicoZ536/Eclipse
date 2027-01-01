@@ -4,7 +4,7 @@ import type { LevelMap } from '../src/contracts/sim';
 import { LANDS, packCells, readCells } from '../src/data/lands';
 import { newProfile } from '../src/meta/profile';
 import { updateUnlocks } from '../src/meta/run';
-import { checkStory } from '../src/pack/sim/story/faults';
+import { checkStory, landFaults } from '../src/pack/sim/story/faults';
 import { reachOf } from '../src/pack/sim/story/reach';
 import * as registry from '../src/sim/registry';
 import { flood, reached, walkMask } from '../src/sim/world/gen/walk';
@@ -31,6 +31,17 @@ describe('Eigene Gebiete: gezeichnet', () => {
     put(p, 'regions', { own: { x_hain: region({ hand: { ...land, doors: [] } }) } }); expect(reachOf(makeLevel(spec('x_hain'))).lost.map((l) => l.name)).toEqual(['Keller']);
     put(p, 'regions', { own: { x_hain: region({ hand: { ...land, start: { x: 2, z: 2, facing: 0 } } }) } }); expect(reachOf(makeLevel(spec('x_hain'))).stuck).toBe(true);
   });
+  it('Händler, Ereignis und Rätsel stehen auch auf gezeichneten Karten, sind erreichbar, benutzbar und überall gleich', () => {
+    const big = (o: object[]) => { const w = 90, h = 40, cells = new Uint8Array(w * h).fill(34); for (let z = 5; z < 35; z++) for (let x = 5; x < 85; x++) cells[z * w + x] = 0; for (const x of [28, 29, 56, 57]) for (let z = 5; z < 35; z++) if (z < 17 || z > 22) cells[z * w + x] = 34; return { w, h, cells: packCells(cells), start: { x: 8, z: 20, facing: 1.57 }, rooms: [{ id: 0, type: 'start', x: 9, z: 20, r: 3, name: 'Anfang' }, ...o], props: [['tree_dead', 40, 8, 1, 1, 2]], doors: [] }; };
+    const rooms = (a: object, b: object, c: object) => big([{ id: 1, x: 18, z: 20, r: 9, name: 'A', ...a }, { id: 2, x: 42, z: 20, r: 11, name: 'B', ...b }, { id: 3, x: 71, z: 20, r: 12, name: 'C', ...c }]);
+    for (const base of ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'lightsands', 'undercity', 'morningland']) {
+      put(p, 'regions', { own: { x_hain: region({ base, hand: rooms({ type: 'merchant' }, { type: 'puzzle' }, { type: 'event' }) }) } });
+      for (let seed = 1; seed <= 6; seed++) { const m = makeLevel(spec('x_hain', seed)), at = (id: number) => m.interactables.filter((i) => i.roomId === id), q = reachOf(m); expect(q.lost, `${base} ${seed}`).toEqual([]); expect(at(1).length, `${base} ${seed}: Händler`).toBeGreaterThan(0); expect(at(3).length, `${base} ${seed}: Ereignis`).toBeGreaterThan(0); expect(at(2).filter((i) => i.kind === 'rune_plate').length).toBeGreaterThanOrEqual(4); expect(at(2).some((i) => i.kind === 'chest' && i.data.sealed)).toBe(true); expect(m.props.some((x) => x.kind === 'tree_dead' && x.x === 40 && x.z === 8)).toBe(true); if (seed === 1) expect(foreign(() => print(makeLevel(spec('x_hain', seed))))).toBe(print(m)); }
+    }
+    /* ein bestimmtes, und es tut, was es soll */ put(p, 'regions', { own: { x_hain: region({ hand: rooms({ type: 'merchant', event: 'faceless_merchant' }, { type: 'treasure' }, { type: 'event', event: 'bone_dice' }) }) } }); for (const seed of [1, 2, 3]) expect(makeLevel(spec('x_hain', seed)).interactables.some((i) => i.data.event === 'bone_dice')).toBe(true);
+    const w = enter(p, spec('x_hain')), hero = w.players[0]!; for (const ev of ['faceless_merchant', 'bone_dice']) { const i = w.state.interactables.find((x) => x.data.event === ev)!; expect(i, ev).toBeTruthy(); to(w, i.x, i.z + 1.2); let asked = ''; use(w, i, hero); asked = Object.values((w.mem.dialogs ?? {}) as Record<string, { dialog: { title: string } }>).map((x) => x.dialog.title).join(); expect(asked, ev).not.toBe(''); w.mem.dialogs = {}; }
+    /* ein Ereignis eines anderen Gebiets fällt auf */ const says = landFaults(region({ hand: rooms({ type: 'merchant' }, { type: 'puzzle', r: 4 }, { type: 'event', event: 'sea_bottle' }) }) as never).map((f) => f.text).join(); expect(says).toMatch(/klein für ein Rätsel/); expect(says).toMatch(/gibt es in diesem Vorbild nicht/);
+  }, 120_000);
   it('Tür führt hinein und zurück; Gegner kommen, der letzte Raum öffnet das Portal', () => {
     put(p, 'regions', { own: { x_hain: region({ hand: handLand() }) } }); const w = enter(p, spec('x_hain')), hero = w.players[0]!; run(w, 1); const door = w.state.interactables.find((i) => i.prompt === 'Hinab')!; expect(door).toBeTruthy(); to(w, door.x, door.z + 1); hero.hp = hero.stats.maxHp;
     use(w, door, hero); expect(hero.z).toBeGreaterThan(26); const back = w.state.interactables.find((i) => i.prompt === 'Hinausgehen')!; use(w, back, hero); expect(hero.z).toBeLessThan(18);

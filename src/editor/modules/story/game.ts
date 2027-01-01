@@ -17,7 +17,7 @@ import { chapterRuns } from '../../../meta/chapters';
 import { BUILDING_COST, BUILDING_EFFECT, BUILDING_NAME } from '../../../meta/hub';
 import '../../../data/npcs';
 import '../../../sim/world/generator';
-import { handLevel } from '../../../sim/world/gen/lands';
+import { eventsOf, handLevel } from '../../../sim/world/gen/lands';
 import { RES } from '../../../sim/world/gen/walk';
 import { REGION_GENS } from '../../../sim/world/gen/regions';
 import { makeLevel } from '../../../sim/world/maker';
@@ -49,6 +49,7 @@ export interface StoryPart {
   buildings(): { id: BuildingId; name: string; cost: (Partial<Record<string, number>>)[]; effect: string[] }[];
   /** Ein Gespräch als Daten, mit den geltenden Änderungen */ talk(id: string): Talk | null;
   lists: { bosses: Choice[]; foes: Choice[]; classes: Choice[]; grades: Choice[]; rarities: Choice[]; resources: Choice[]; bases: Choice[]; figures: Choice[] }; /** Bausteine des Kartenbaus eines Vorbilds, nach Raumart */ modules(base: string): { use: string; name: string }[];
+  /** Händler und Ereignisse, die ein Gebiet mit diesem Vorbild aufnimmt */ events(base: string): { id: string; name: string; shop: boolean }[];
   /** Begehbarkeit der gezeichneten Karte im Halbmeterraster */ reach(r: Pick<OwnRegion, 'base' | 'boss' | 'safe'>, hand: HandLand): { seen: Uint8Array; size: number; lost: Lost[]; stuck: boolean };
   /** Karte, wie sie in diesem Gebiet mit diesem Startwert entsteht */ roll(region: string, seed: number): Preview; /** Karte eines Gebiets als Zeichnung, zum Weiterbauen */ sketch(region: string, seed: number): HandLand; /** Der Raum, in dem der Held steht, als Vorlage */ roomHere(): { r: number; name: string; props: LandProp[] } | null;
   /** Räume einer gezeichneten Karte beim Namen, in der Reihenfolge des Wegs: `room:1` ist der erste. Leer bei gewürfelten Karten, dort heißen sie jedes Mal anders. */ way(region: string): string[];
@@ -71,8 +72,8 @@ export default (kit: Kit): StoryPart => {
   const handOf = (m: LevelMap): HandLand => {
     const cells = new Uint8Array(m.w * m.h); for (let i = 0; i < cells.length; i++) cells[i] = m.ground[i]! + 16 * (m.solid[i] ? m.fill[i] || 2 : 0);
     // Was unter Dingen liegt, die eine gezeichnete Karte selbst aufstellt, käme doppelt
-    const twice = new Set(m.interactables.filter((i) => i.kind === 'campfire').map((i) => `${i.x} ${i.z}`)); const props = m.props.filter((p) => !p.hidden && !twice.has(`${p.x} ${p.z}`)).slice(0, 4000).map((p): LandProp => [p.kind, Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100, Math.round(p.rot * 1000) / 1000, Math.round(p.scale * 100) / 100, p.variant]);
-    return { w: m.w, h: m.h, cells: packCells(cells), start: { x: m.spawn.x, z: m.spawn.z, facing: m.spawn.facing ?? 0 }, rooms: m.rooms.map((q) => ({ id: q.id, type: q.type === 'hub' ? 'path' : q.type, x: q.x, z: q.z, r: Math.min(60, q.r), name: q.name.slice(0, 60) })), props, doors: [] };
+    const twice = new Set(m.interactables.filter((i) => i.kind === 'campfire').map((i) => `${i.x} ${i.z}`)); /* ebenso alles um ein Ereignis, einen Händler, ein Rätsel */ const staged = m.interactables.filter((i) => ['event', 'merchant', 'puzzle'].includes(m.rooms.find((q) => q.id === i.roomId)?.type ?? '') && i.kind !== 'breakable' && i.kind !== 'resource' && i.kind !== 'lore'), props = m.props.filter((p) => !p.hidden && !twice.has(`${p.x} ${p.z}`) && !staged.some((i) => Math.hypot(i.x - p.x, i.z - p.z) < 2.6)).slice(0, 4000).map((p): LandProp => [p.kind, Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100, Math.round(p.rot * 1000) / 1000, Math.round(p.scale * 100) / 100, p.variant]);
+    return { w: m.w, h: m.h, cells: packCells(cells), start: { x: m.spawn.x, z: m.spawn.z, facing: m.spawn.facing ?? 0 }, rooms: m.rooms.map((q) => ({ id: q.id, type: q.type === 'hub' ? 'path' : q.type, x: q.x, z: q.z, r: Math.min(60, q.r), name: q.name.slice(0, 60), ...((e) => (e ? { event: e } : {}))(q.tags.find((t) => t.startsWith('event:'))?.slice(6)) })), props, doors: [] };
   };
   const ways = new WeakMap<object, string[]>();
   const part: StoryPart = {
@@ -86,6 +87,7 @@ export default (kit: Kit): StoryPart => {
     talk(id) { const own = stock.dialogue.talks[id] ?? stock.dialogue.changed[id]; if (own) return structuredClone(own); for (const n of allNpcs()) { const t = (plainNpc(n.id) ?? n).talks.find((q) => q.id === id); if (t) return opened(t); } return null; },
     get lists() { return { bosses: named(r.Enemies.all().filter((e) => e.boss)), foes: named(r.Enemies.all()).map((c) => ({ ...c, group: r.Enemies.find(c.value)?.boss ? 'Bosse' : 'Gegner' })), classes: named(r.Classes.all().filter((c) => (CLASS_IDS as readonly string[]).includes(c.id))), grades: DIFFICULTY_IDS.map((id, i) => ({ value: String(i), label: GRADES[id] ?? id })), rarities: RARITIES.map((id) => ({ value: id, label: RARITY_NAME[id] })), resources: RESOURCE_IDS.map((id) => ({ value: id, label: RESOURCE_NAME[id] })), bases: ITEM_BASES.map((b) => ({ value: b.id, label: b.name })).sort((a, b) => a.label.localeCompare(b.label, 'de')), figures: allNpcs().filter((n) => !GUARD.test(n.id) && !(n.id in stock.dialogue.people)).map((n) => ({ value: n.id, label: n.name, note: n.role })) }; },
     modules: (base) => { const g = REGION_GENS[base as 'woods']; if (!g) return []; return [...g.fights.map((m) => ({ use: 'combat', name: m.name })), ...g.keys.map((m) => ({ use: 'elite', name: m.name })), ...Object.entries(g.sides).flatMap(([use, l]) => (l ?? []).map((m) => ({ use, name: m.name })))]; },
+    events: (base) => [true, false].flatMap((shop) => eventsOf(base, shop).map((e) => ({ id: e.id, name: e.name, shop }))),
     reach(o, hand) { const m = handLevel({ id: 'x_probe' as RegionId, base: o.base, boss: !!o.boss, safe: !!o.safe } as Land, hand, 1), q = reachOf(m); return { ...q, size: RES }; },
     roll(region, seed) { const m = makeLevel(plainSpec(region, seed)), q = reachOf(m); return { w: m.w, h: m.h, solid: m.solid, fill: m.fill, ground: m.ground, rooms: m.rooms.map(({ x, z, r: size, type, name, links, id }) => ({ x, z, r: size, type, name, links, id })), props: m.props.length, start: { x: m.spawn.x, z: m.spawn.z }, lost: q.lost }; },
     sketch: (region, seed) => handOf(makeLevel(plainSpec(region, seed))),
