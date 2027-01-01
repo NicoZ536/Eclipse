@@ -44,6 +44,11 @@ export class Desk {
       case 'elites': return [none('Ohne'), ...this.listOf('elites')]; case 'sounds': return this.listOf('sounds'); case 'music': return [none('Wie im Gebiet'), ...this.listOf('music')];
     }
   }
+  /** Legt jemanden oder ein Gespräch nur mit Namen an, für „Neu …“ in einer Auswahl. Alles Weitere steht im Reiter dazu. */
+  quick(what: Fresh, name: string): string {
+    if (what === 'folk') { const id = this.fresh(name, this.dialogue.data.people), figure = this.items('figures')[0]?.value ?? 'talla'; this.dialogue.edit(`Bewohner „${name}“ anlegen`, (d) => { d.people[id] = { name: name.slice(0, 40), role: 'Neu hier', bye: 'Bis bald.', figure, voice: '', spots: [], talks: [], idle: [{ text: 'Schön, euch zu sehen!' }], shop: '', needs: [] }; }); return id; }
+    const id = this.fresh(name, this.dialogue.data.talks); this.dialogue.edit(`Gespräch „${name}“ anlegen`, (d) => { d.talks[id] = { title: name.slice(0, 60), start: 'anfang', steps: { anfang: { text: 'Gut, dass ihr da seid.', options: [{ label: 'Weiter', to: '' }] } } }; }); return id;
+  }
   nameOf(what: List, id: string): string { return this.items(what).find((i) => i.value === id)?.label ?? id; }
   /** Freie Kennung zu einem Namen */
   fresh(name: string, taken: object): string {
@@ -56,5 +61,6 @@ export class Desk {
   async play(start: () => Promise<unknown> | unknown): Promise<void> { this.ctx.dock.open('viewport'); await start(); this.ctx.game.mode = 'play'; }
   async inScene(): Promise<void> { this.ctx.dock.open('viewport'); const kit = await this.ctx.game.ready(); if (!kit.world) await this.ctx.game.start({ place: 'hub' }); }
 }
+export type Fresh = 'folk' | 'talks';
 export type List = 'places' | 'lands' | 'ownLands' | 'foes' | 'anyFoe' | 'bosses' | 'maybeBoss' | 'quests' | 'ownQuests' | 'talks' | 'ownTalks' | 'folk' | 'maybeFolk' | 'figures' | 'shops' | 'maybeShop' | 'films' | 'maybeFilm' | 'classes' | 'grades' | 'rarities' | 'resources' | 'goods' | 'bases' | 'elites' | 'sounds' | 'music';
 export const shortly = (t: string, n = 44) => { const s = t.replace(/\s+/g, ' ').trim(); return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s; };

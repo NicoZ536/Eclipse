@@ -5,7 +5,7 @@ import { button, clear, h, iconButton } from '../../ui/dom';
 import { icon } from '../../ui/icons';
 import { type PickItem, openPicker, pickInput } from '../../ui/picker';
 import { whenFree } from '../../ui/press';
-import type { Desk, List } from './desk';
+import type { Desk, Fresh, List, Tab } from './desk';
 
 /** Bedienteile der Reiter von „Geschichte und Gebiete“: Formulare, Bedingungen, Wirkungen, Orte, Listen. Jede Eingabe ist genau ein Schritt im Verlauf (`Section.edit`). */
 export interface Piece { el: HTMLElement; refresh(): void }
@@ -14,7 +14,7 @@ interface Base { label: string; hint?: string; key?: string; /** weicht vom Spie
 export type Item = Base & (
   | { t: 'text'; get(): string; set(v: string): void; max?: number; lines?: number; ph?: string; must?: boolean }
   | { t: 'num'; get(): number; set(v: number): void; min: number; max: number; step?: number; unit?: string }
-  | { t: 'yes'; get(): boolean; set(v: boolean): void } | { t: 'pick'; items: List | (() => PickItem[]); get(): string; set(v: string): void; empty?: string }
+  | { t: 'yes'; get(): boolean; set(v: boolean): void } | { t: 'pick'; items: List | (() => PickItem[]); get(): string; set(v: string): void; empty?: string; /** „Neu …“ in der Auswahl und ein Pfeil zum Öffnen */ fresh?: Fresh }
   | { t: 'sel'; options: Options; get(): string; set(v: string): void } | { t: 'el'; piece: Piece; tall?: boolean });
 
 let nr = 0;
@@ -28,13 +28,16 @@ function row(desk: Desk, it: Item, key: string): Piece {
     case 'text': { const i = h<HTMLInputElement>(it.lines ? 'textarea.ed-in' : 'input.ed-in', { ...(it.lines ? { rows: it.lines } : { type: 'text' }), maxlength: it.max === undefined ? undefined : String(it.max), placeholder: it.ph, 'aria-label': it.label, 'data-f': key }), show = () => { if (document.activeElement !== i || i.dataset.dirty === undefined) i.value = it.get(); }; i.addEventListener('input', () => { i.dataset.dirty = ''; }); i.addEventListener('change', () => { delete i.dataset.dirty; if (it.must && !i.value.trim()) { hint(i, 'Das darf nicht leer sein.'); show(); return; } it.set(i.value.trim()); }); show(); c = { el: i, refresh: show }; tall = !!it.lines; break; }
     case 'num': { const n = numberInput({ get: it.get, set: (v, p) => { if (p === 'end') it.set(v); }, min: it.min, max: it.max, step: it.step ?? 1, unit: it.unit, label: it.label }); n.el.querySelector('input')!.dataset.f = key; c = n; break; }
     case 'yes': { const b = h<HTMLInputElement>('input', { type: 'checkbox', 'aria-label': it.label, 'data-f': key }), show = () => { b.checked = it.get(); }; b.addEventListener('change', () => it.set(b.checked)); show(); c = { el: b, refresh: show }; break; }
-    case 'pick': c = pick(desk, it.items, it.get, it.set, it.label, key, it.empty); break;
+    case 'pick': c = pick(desk, it.items, it.get, it.set, it.label, key, it.empty, it.fresh); if (it.fresh) c = opening(desk, c, it.fresh, it.get); break;
     case 'sel': c = select(it.options, it.get, it.set, it.label, key); break;
     case 'el': c = it.piece; tall = it.tall !== false; break;
   }
   const el = h('div.ed-field', { class: tall ? 'tall' : '', 'data-key': it.label }, label, c.el), r = it.reset, mark = () => { if (r) el.classList.toggle('mod', r.on()); }; if (r) el.append(iconButton('undo', `${it.label}: zurück zum Wert des Spiels`, () => r.run(), { cls: 'small back' })); mark(); return { el, refresh: () => { c.refresh(); mark(); } };
 }
-export function pick(desk: Desk, items: List | (() => PickItem[]), get: () => string, set: (v: string) => void, label: string, key = `p${nr++}`, empty = 'wähle …'): Control { const l = typeof items === 'string' ? () => desk.items(items) : items, c = pickInput({ items: l, get, set, label, empty, placeholder: `${label} suchen …` }); (c.el.matches('button') ? c.el : c.el.querySelector('button') ?? c.el).dataset.f = key; return c; }
+const FRESH: Record<Fresh, [Tab, string, string]> = { folk: ['people', 'Neuer Bewohner', 'Bewohner'], talks: ['talks', 'Neues Gespräch', 'Gespräch'] };
+/** Auswahl mit Pfeil daneben, der das Gewählte in seinem Reiter öffnet */
+function opening(desk: Desk, c: Control, what: Fresh, get: () => string): Control { const go = iconButton('right', 'Öffnen und bearbeiten', () => desk.go(FRESH[what][0], get()), { cls: 'small' }), refresh = () => { c.refresh(); go.hidden = !get(); }; refresh(); return { el: h('span.ed-row.wg-open', c.el, go), refresh }; }
+export function pick(desk: Desk, items: List | (() => PickItem[]), get: () => string, set: (v: string) => void, label: string, key = `p${nr++}`, empty = 'wähle …', fresh?: Fresh): Control { const l = typeof items === 'string' ? () => desk.items(items) : items, c = pickInput({ items: l, get, set, label, empty, placeholder: `${label} suchen …`, ...(fresh ? { create: { label: FRESH[fresh][1], make: (name: string) => desk.ctx.history.batch(`${FRESH[fresh][2]} „${name}“ anlegen`, () => { const id = desk.quick(fresh, name); set(id); return id; }) } } : {}) }); (c.el.matches('button') ? c.el : c.el.querySelector('button') ?? c.el).dataset.f = key; return c; }
 export function select(options: Options, get: () => string, set: (v: string) => void, label: string, key = `s${nr++}`): Control { const c = selectInput(options.map(([value, text]) => ({ value, label: text })), get, set, label); c.el.dataset.f = key; return c; }
 export const section = (title: string, ...body: (Node | null | false)[]): HTMLElement => h('section.wg-sec', h('h4', title), ...body.filter((b): b is Node => !!b));
 /** Aufklappbar; merkt sich, was offen ist */ const opened = new Set<string>();
