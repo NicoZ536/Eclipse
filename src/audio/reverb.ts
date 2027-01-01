@@ -123,7 +123,7 @@ export class Reverb {
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, private mono = false) {}
   /** Diese Karte entsteht gerade hinter dem Ladebild: ihre Räume rechnen und einsetzen, während es niemanden aufhält. Was noch klingt, bleibt bis zu `load` unberührt. */
   ahead(rooms: RoomMap): void {
-    if (this.coming?.map === rooms.map || this.map === rooms.map || typeof OfflineAudioContext === 'undefined') return; const want = pickHalls(rooms.classes); this.spare = this.spare.filter((h) => want.includes(h.room)); const map = rooms.map, build = async () => {
+    if (this.coming?.map === rooms.map || this.map === rooms.map || typeof OfflineAudioContext === 'undefined') return; const want = pickHalls(rooms.classes), map = rooms.map; for (const h of this.spare) if (!want.includes(h.room)) h.out.disconnect(); this.spare = this.spare.filter((h) => want.includes(h.room)); const build = async () => {
       for (const room of want) { await breathe(); if (this.coming?.map !== map) return; if ([...this.halls, ...this.spare].some((h) => h.room === room)) continue; const buffer = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (this.coming?.map !== map) return; if (buffer) this.spare.push(this.make(room, buffer)); }
     }; this.coming = { map, done: Promise.resolve() }; this.coming.done = build();
   }
