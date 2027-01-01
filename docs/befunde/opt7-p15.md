@@ -1,5 +1,4 @@
 # Optimierung, Runde 7, P15: Ruckler durch Rechenarbeit auf dem Hauptfaden
-@OFFEN@
 
 Zweig `claude/leistung-p15`, Ausgangsstand für alle Vergleiche: `74bc3ce2`. Gemessen in WebKitGTK und Chromium auf einem Prüfrechner (vier Kerne, keine Grafikkarte, Zeichenaufrufe stumm). **Auf einem iPhone ist nichts gemessen.**
 
