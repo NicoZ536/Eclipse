@@ -122,7 +122,14 @@ In WebKit ist kein Anstieg zu sehen. In Chromium sind es rund 70 bis 120 MB mehr
 - **Alt gegen neu** (`e2e/bildlast.mjs`, quer, mittel): acht Szenen in Chromium und vier in WebKit bildpunktgleich, alle Zeichenzahlen gleich.
 - `src/sim`, `src/contracts` und `server` sind unverändert, ebenso alle Grenzen in `tests/laden.test.ts`.
 
-**Ein Hänger im Prüfwerkzeug, behoben:** `vorrat-gleich.mjs` blieb in WebKit dreimal stehen. Ursache war sein eigenes `indexedDB.deleteDatabase`: Darauf antwortet WebKit manchmal nie, wenn der eben beendete Helfer die Datenbank noch offen hatte. Das Spiel löscht sie nie. Das Werkzeug leert jetzt nur das Fach, danach vier Läufe ohne Hänger.
+**WebKit-Fall „Zuflucht-Timeout“: Fehler im Prüfwerkzeug, behoben. Im Spiel bleibt dadurch kein Gerät hängen.**
+- **Aufruf:** `KERN=webkit node e2e/vorrat-gleich.mjs --dist <fertig> --danach <nächste Fassung>`, Fälle `hub:medium,hub:medium:morgen`, mit und ohne `--sperre`.
+- **Was nicht kam:** die Antwort auf einen Befehl an die Seite. Nach 300 s gab die Fernsteuerung auf (`HeadersTimeoutError`). Der Messlauf gab also nicht zu früh auf, der Befehl kam wirklich nicht zurück.
+- **Häufigkeit:** 3 von 10 auswertbaren WebKit-Läufen am Endstand. Zwei weitere Läufe habe ich nicht bis zum Ende aufgezeichnet, sie zählen nicht mit.
+- **Ursache:** Der dritte Hänger ist mit Schrittausgabe aufgezeichnet: Es war `indexedDB.deleteDatabase` des Werkzeugs, mit dem es den Vorrat vor „frisch gebaut“ löscht. Vermutlich hielt der eben beendete Helfer die Datenbank noch offen. Die ersten beiden Hänger sahen gleich aus, ihr Schritt ist aber nicht aufgezeichnet.
+- **Gegenprobe auf `55853350`:** ein Lauf derselben Fälle, kein Hänger, allerdings ohne `--danach`. Das genügt nicht, um ihn dort auszuschließen. Die fehlerhafte Zeile steht dort unverändert im Werkzeug.
+- **Im Spiel:** `src` ruft `deleteDatabase` nirgends auf. Beim Öffnen und Lesen des Vorrats wartet der Helfer höchstens je 2,5 s und baut dann selbst; das Ablegen läuft im Helfer nach der Lieferung und hält kein Bild auf.
+- **Behebung:** Das Werkzeug leert nur noch das Fach. Danach 4 von 4 Läufen ohne Hänger, alle Bilder gleich. Am Spiel war nichts zu ändern.
 
 ## Offen
 - **iPhone:** Ladezeiten, Bildtakt und Speicher sind dort ungemessen. Wie lange Schattierer dort anhalten, ist unbekannt.
