@@ -29,6 +29,7 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 19 | Film vor dem Aschetyrannen, Linns Zimmer | **Im Türrahmen stand ein Stück Wandtäfelung**, das Türblatt flimmerte und verschwand schräg in der Wand, Karhaz steckte anfangs in der geschlossenen Tür | Der Flur war eine flache Platte auf durchgehender Wand, gleichauf mit dem Türblatt | Echte Öffnung mit dunklem Flur, die Tür schwingt ins Zimmer, Karhaz wartet dahinter (`sets/b_ashlands.ts`) | Bild |
 | 20 | Katerfilm, ab 29 s | Corvins linke Hand versank im Wams | Ihr Ziel lag unter dem vorgebeugten Oberkörper | Sie liegt vorn auf dem Oberschenkel (`sets/h_kater.ts`) | Bild |
 | 21 | Ende der Kette, Hand in Hand | In der Großaufnahme stachen Arnulfs Finger durch Fraukes Handschuh | Beide Hände schlossen sich fast zur Faust | Die Finger liegen locker umeinander (`sets/c_close.ts`) | Bild |
+| 22 | Aufträge mit einem Dieb | „Der Schlüsseldieb hat es gestohlen!“, gemeint war der Schlüssel | fester Satz für jede Beute | „… rennt mit der Beute davon!“ (`data/quests/beats/runner.ts`) | – |
 
 ## Seelenrufer
 
@@ -49,3 +50,13 @@ Gleiche Aufträge, Karten und Startwerte für alle vier Klassen, gestellte Ausr�
 - **Es liegt an den Werten.** Sein Kampf dauert lange, und Geleit heilt erst, wenn jemand fällt. Schattenläufer und Arkanist bekamen aus demselben Grund früher je 4 % Heilung je Treffer und mehr Leben; er war als Letzter ohne. Schaden und Leben bleiben, also auch das Tempo. Mit erspielter Ausrüstung war schon vorher nichts davon zu sehen.
 - **Die Spielzeit bleibt.** Ein ganzer Spielstand des Seelenrufers von Null bis zum Herz der Eclipse (`tests/quests.career.ts`, Startwert 1, 147 Aufträge) dauert 28,3 Stunden, vorher 28,6. Beide Male keine Niederlage.
 - In Wüste, Kette, Nebelmeer, Unterstadt und Morgenland fällt er auch nachher selten (10 von 156 Läufen), ebenso in den ersten drei Gebieten (1 von 82).
+
+## Änderungen an der Simulation
+
+| Datei | Was | Wirkung |
+|---|---|---|
+| `src/sim/world/talk.ts` | `openTalk` nimmt zusätzlich ein Ereignis entgegen, das nach der letzten Antwort aufgeht | nur wenn ein Ereignis das verlangt; `TalkData.then` ist ein neues, freiwilliges Feld |
+| `src/data/pace.ts`, `src/data/classes.ts` | Seelenrufer heilt sich um 3 % seines Trefferschadens | Werte, siehe Messreihe |
+| `src/data/events/*` | Ware geht nach dem ersten Gespräch sofort auf, zwei Meldungen entfallen oder sind vereint | Ablauf und Text |
+
+Alles andere ist Darstellung oder Text. Keine neue Zufallsquelle, keine neue Rechnung mit Gleitkommafunktionen.
