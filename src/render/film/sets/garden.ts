@@ -29,7 +29,8 @@ const SUN = { ...MORNING, disc: [0.02, 0.1, -1] as [number, number, number] };
 const ROW: [id: string, x: number, z: number][] = [['npc_brannoc', -4.7, 0.3], ['npc_maera', -3.2, 0.1], ['npc_talla', -1.7, 0.25], ['npc_veyra', 0, -0.5], ['npc_corvin', 1.9, 0.2], ['npc_ysolde', 3.4, 0.1], ['npc_guest_shepherd', 5, 0.5]];
 /** Freunde aus den Kapiteln dazwischen, eine eigene Reihe: Jorid, Tarik, Swantje, Frauke, Greta */
 const FRIENDS: [id: string, x: number, z: number][] = [['npc_guest_lodge', -3.6, 0.1], ['npc_tarik', -1.9, 0.3], ['npc_swantje', 0, 0], ['npc_frauke', 1.7, 0.25], ['npc_greta', 3.6, 0]];
-/** Plätze der Gruppe dahinter: in den Lücken der Reihe, und zwar während der ganzen Fahrt. Bei x 0,9 verschwand der Zweite hinter Corvin, sein Stab ragte aus dessen Hut */ const BACK: [number, number][] = [[-0.9, 1.9], [2.5, 2], [4.4, 2.1], [-2.5, 2.1]];
+/** Plätze der Gruppe dahinter */ const BACK: [number, number][] = [[-0.9, 1.9], [0.9, 2], [2.6, 2.1], [-2.5, 2.1]];
+/** In der zweiten Fahrt (m5) die Lücken dort: Sonst verschwand der Zweite hinter Corvin, sein Stab ragte aus dessen Hut */ const BACK_M5: [number, number][] = [[-0.9, 1.9], [2.5, 2], [4.4, 2.1], [-2.5, 2.1]];
 /** Auf der großen Gartenbank: Gestalt, Größe, Platz (x) am Anfang und am Ende. Edda und Halvar rücken auseinander, Albrecht setzt sich in die Mitte */
 const BENCH: [id: string, size: number, from: number, to: number][] = [['npc_albrecht', 1.25, 0.62, 0.62], ['frost_nurse', 1.1, -0.02, -0.42], ['snow_warden', 1.15, 1.42, 1.8]];
 /** Oberkante der Sitzfläche und wo die Füße davor stehen (m) */ const SEAT = 0.93, TOES = -2.12, MID = -2.76;
@@ -66,7 +67,7 @@ export class GardenSet extends SetBase {
   }
   enter(cut: string) {
     const { st } = this, below = cut === 'm1' || cut === 'm2'; for (const p of this.cast) p.reset(); this.garden.visible = below; this.hill.visible = !below; for (const p of this.bench) p.root.visible = cut === 'm2'; const late = cut === 'm7'; for (const p of [...this.row, ...this.party]) p.root.visible = !late; for (const p of this.friends) p.root.visible = late; st.front.value.set(0, 1, -1e5, 6); st.lampA.intensity = st.lampB.intensity = 0;
-    this.bench.forEach((p, i) => this.feet[i]!.place(p.root, 0)); ROW.forEach(([, x, z], i) => this.row[i]!.at(x, land(x, TOP + z), TOP + z, PI)); FRIENDS.forEach(([, x, z], i) => this.friends[i]!.at(x, land(x, TOP + z), TOP + z, PI)); this.party.forEach((p, i) => { const [x, z] = BACK[i]!; p.at(x, land(x, TOP + z), TOP + z, PI); });
+    this.bench.forEach((p, i) => this.feet[i]!.place(p.root, 0)); ROW.forEach(([, x, z], i) => this.row[i]!.at(x, land(x, TOP + z), TOP + z, PI)); FRIENDS.forEach(([, x, z], i) => this.friends[i]!.at(x, land(x, TOP + z), TOP + z, PI)); this.party.forEach((p, i) => { const [x, z] = (cut === 'm5' ? BACK_M5 : BACK)[i]!; p.at(x, land(x, TOP + z), TOP + z, PI); });
     if (cut === 'm1') st.reach(0, 0.8, 0, 3); else if (cut === 'm2') st.reach(0.4, 1.2, -2.6, 5); else st.reach(0, HIGH + 0.8, TOP, cut === 'm3' ? 9 : 7);
   }
   update({ cut, t, dt, live }: Shot) {
