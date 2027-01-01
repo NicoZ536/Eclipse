@@ -12,8 +12,9 @@ export const openId = (project: string): string => `offen-${project}`.slice(0, 4
 export class Rescue {
   private last = ''; private at = 0; private busy: Promise<void> | null = null; /** Projekte, von denen hier ein Stand liegt */ private held = new Set<string>(); /** einmal sagen genügt */ private told = false;
   constructor(private docs: Docs, private project: Project, private warn: (text: string) => void, private now: () => number = Date.now) {
-    project.bus.on('state', () => { if (!project.dirty && this.held.has(project.id)) void this.clear(project.id); });
-    /* Vor dem Ersetzen legt das Projekt einen eigenen Stand an; der hier hat dann ausgedient */ project.replacing.add(() => { if (this.held.has(project.id)) void this.clear(project.id); });
+    /* Ist gerade eine Sicherung unterwegs, räumt sie am Ende selbst auf: Löschen liefe sonst ins Leere und stünde rot in der Konsole */
+    project.bus.on('state', () => { if (!project.dirty && !this.busy && this.held.has(project.id)) void this.clear(project.id); });
+    /* Vor dem Ersetzen legt das Projekt einen eigenen Stand an; der hier hat dann ausgedient */ project.replacing.add(() => { if (!this.busy && this.held.has(project.id)) void this.clear(project.id); });
   }
   /** Sichert, wenn etwas offen ist und die letzte Sicherung lange genug her ist; `now` = sofort (die Seite geht gerade in den Hintergrund). */
   tick(now = false): Promise<void> {
@@ -22,7 +23,7 @@ export class Rescue {
     return (this.busy = (async () => {
       try { this.held.add(id); await this.docs.save(openId(id), 'snapshot', `Automatisch: ungespeichert, ${name}`.slice(0, 80), { project: id, projectName: name, auto: true, body } satisfies Open, { force: true }); this.last = text; this.told = false; }
       catch (e) { if (!this.told) { this.told = true; this.warn(`Ungespeicherte Änderungen ließen sich nicht auf dem Server sichern: ${(e as Error).message} Speichere selbst oder sichere das Projekt als Datei.`); } }
-      finally { this.busy = null; if (!project.dirty || project.id !== id) await this.clear(id); }
+      finally { this.busy = null; if ((!project.dirty || project.id !== id) && this.held.has(id)) await this.clear(id); }
     })());
   }
   async clear(id: string): Promise<void> { this.held.delete(id); if (this.project.id === id) { this.last = ''; this.at = this.now(); } await this.docs.remove(openId(id)).catch(() => { this.held.add(id); }); }
