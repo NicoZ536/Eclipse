@@ -1,7 +1,7 @@
 /**
  * Ein Auftrag von der Ankunft bis zur Heimkehr in Bildern: Der Laufbot spielt ohne Bild vor, an sehenswerten Stellen läuft das Spiel einen Augenblick wirklich und wird fotografiert:
- * Ankunft, Kämpfe (mitten im Angriff), Ziele und Ereignisse, Boss mit Auftritt, Angriffen jeder Phase, Wandlung und Ende, Portal, Ergebnis. Der Held ist unverwundbar, sonst wird nichts verändert.
- * node e2e/augen.mjs <ordner> woods_stag,ash_karhaz [--size 852x393] [--cls guardian,shade (reihum)] [--quality high] [--dpr 1] [--kaempfe 3] [--je 3 (Bilder je Bossphase)] [--seed 7] [--nur boss,ende,ergebnis]
+ * Ankunft, Kämpfe (mitten im Angriff), Ziele und Ereignisse, Boss mit Auftritt, Angriffen jeder Phase, Wandlung und Ende, Portal, Ergebnis. Der Held ist unverwundbar und gestärkt, sonst wird nichts verändert.
+ * node e2e/augen.mjs <ordner> woods_stag,ash_karhaz [--size 852x393] [--cls guardian,shade (reihum)] [--quality high] [--dpr 1] [--kaempfe 3] [--je 3 (Bilder je Bossphase)] [--seed 7] [--kraft 6 (stärkt den Helden)] [--nur boss,ende,ergebnis]
  */
 import { mkdirSync } from 'node:fs';
 import { chromium } from './browser.mjs';
@@ -12,10 +12,10 @@ const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: f
 const { questText } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 /** In der Seite: Bot, Merker für die nächste sehenswerte Stelle */
-async function arm({ fights, per, only }) {
+async function arm({ fights, per, only, force }) {
   const app = window.__app, w = app.session.world, me = w.players[0], { act, helm, hearth, huntWay } = await import('/tests/world.bot.ts'), draw = app.frame.bind(app), skip = new Set(), bowls = new Set(), seen = {}, count = (k, max) => (seen[k] = (seen[k] ?? 0) + 1) <= max; let last = -9, steps = 0;
   app.frame = () => {}; w.seen = seen; const d = (o) => Math.hypot(o.x - me.x, o.z - me.z), want = (k) => !only.length || only.some((o) => k.startsWith(o));
-  const drive = () => { for (const h of w.heroes) { if (h.downed) h.downed = false; w.status(h, 'invulnerable', 2); } if (w.state.run.phase !== 'active') return; if (!helm(w, [me])) act(w, me, true, false, false, skip); if (w.map.scene !== 'prolog') hearth(w, me, [], bowls); huntWay(w, [me]); };
+  const drive = () => { for (const h of w.heroes) { if (h.downed) h.downed = false; h.stats.power = Math.max(h.stats.power, (h.mem.kraft ??= h.stats.power * force)); w.status(h, 'invulnerable', 2); } if (w.state.run.phase !== 'active') return; if (!helm(w, [me])) act(w, me, true, false, false, skip); if (w.map.scene !== 'prolog') hearth(w, me, [], bowls); huntWay(w, [me]); };
   const sample = app.input.sample.bind(app.input); app.input.sample = (s, r) => { const i = sample(s, r); drive(); return Object.assign(i, w.inputs.get(me.id), { seq: i.seq }); };
   /** Was ist gerade zu sehen? Name des Bilds oder nichts */
   const sight = (ev) => {
@@ -24,7 +24,7 @@ async function arm({ fights, per, only }) {
     const mine = boss?.boss ?? boss?.midboss; if (boss && mine.transition > 0.3 && count(`w${boss.id}-${mine.phase}`, 1)) return `boss-wandel${mine.phase}`;
     if (boss?.action && boss.action.t > 0.15 && count(`b${boss.id}-${mine.phase}-${boss.action.id}`, 1) && count(`p${boss.id}-${mine.phase}`, per)) return `boss-${boss.defId}-p${mine.phase}-${boss.action.id}`;
     const foes = w.state.actors.filter((o) => o.team === 'foes' && !o.dead && o.mem.alert && d(o) < 6); if (!boss && foes.length > 1 && foes.some((o) => o.action) && !seen[`r${w.mem.here}`] && count('kampf', fights)) { seen[`r${w.mem.here}`] = 1; return 'kampf'; }
-    const q = w.state.run.quest; if (q && q.done !== seen.q && !boss) { seen.q = q.done; if (q.done) return `ziel${q.done}`; } if (!boss && ev.some((e) => e.type === 'room' && e.what === 'enter') && count('raum', 4)) return 'raum';
+    const q = w.state.run.quest; if (q && q.done !== seen.q && !boss) { seen.q = q.done; if (q.done) return `ziel${q.done}`; } if (!boss && ev.some((e) => e.type === 'room' && e.what === 'enter') && count('raum', 1)) return 'raum';
     const exit = w.state.interactables.find((i) => i.kind === 'exit_portal'); if (exit && d(exit) < 5 && count('portal', 1)) return 'portal';
   };
   const answer = (e) => { if (e.type === 'dialog') w.command(e.playerId, { cmd: 'dialog', dialogId: e.dialog.id, option: e.dialog.kind === 'boon' ? e.dialog.options[0].id : 'close' }); };
@@ -46,14 +46,14 @@ for (const id of a[1].split(',')) {
   try {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 60000 });
     await page.evaluate(([region, quest, cls, quality, seed]) => { const app = window.__app; app.createCharacter('Probe', cls); app.updateSettings((s) => { s.quality = quality; }); app.character.level = quest.level; const s = app.profile.story; s.flags.prolog_done = 1; s.unlockedRegions = [...new Set(['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', region])]; for (const b of ['hollow_stag', 'fallen_guardian', 'drowned_oracle', 'ash_tyrant', 'eclipse_heart']) { s.bosses[b] = 'wanderer'; s.flags[`boss_${b}`] = 1; } app.questOf = () => quest; if (seed) { const of = app.specOf.bind(app); app.specOf = (r, d, x, q) => of(r, d, r === 'hub' ? x : seed, q); } app.startExpedition(region, 'wanderer'); }, [siteOf(site).region, { id, kind: t.kind, step: 'free', stage: 1, level: +opt('level', 24), site, ...(t.foe ? { foe: t.foe } : {}) }, cls, opt('quality', 'high'), +opt('seed', 0)]);
-    await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 120000 }); await page.evaluate(arm, { fights: +opt('kaempfe', 3), per: +opt('je', 3), only });
+    await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up, null, { timeout: 120000 }); await page.evaluate(arm, { fights: +opt('kaempfe', 3), per: +opt('je', 3), only, force: +opt('kraft', 6) });
     if (!only.length) { await pass(45); await shot('ankunft'); }
     for (;;) {
-      const s = await page.evaluate(() => window.__weiter(20)); if (s === 'aus' || s === 'zeit') { if (s === 'zeit') errors.push(`${id}: nach 25 Minuten nicht zu Ende`); break; } if (!s) continue;
+      const s = await page.evaluate(() => window.__weiter(20)); if (s === 'aus' || s === 'zeit') { console.log(`${id}: ${s}, ${await page.evaluate(() => { const w = window.__app.session.world, r = w.state.run; return `${r.phase}, ${Math.round(w.state.time)} s, „${r.objective}“, ${w.state.actors.filter((a) => a.boss).map((a) => `${a.defId} ${Math.round(a.hp)} tot=${a.dead} Phase ${a.boss.phase}`)}`; })}`); if (s === 'zeit') errors.push(`${id}: nach 25 Minuten nicht zu Ende`); break; } if (!s) continue;
       if (s.startsWith('ende')) { for (const [i, c] of [8, 18, 30, 50].entries()) { await pass(c); await shot(`${s}${i + 1}`); } } else if (s === 'boss-auftritt') { await pass(40); await shot(s); await pass(40); await shot(s + '2'); } else if (s.startsWith('boss')) { await pass(6, 1 / 30); await shot(s); await pass(12); await shot(s + '-2'); } else { await pass(s === 'kampf' ? 12 : 30); await shot(s); }
     }
     await page.evaluate(() => window.__frei()); await page.waitForFunction(() => window.__app.screen === 'result', null, { timeout: 90000 }); await page.waitForTimeout(3500); await shot('ergebnis');
-  } catch (e) { errors.push(`${id}: ${e.message.split('\n')[0]}`); await shot('abbruch').catch(() => {}); }
+  } catch (e) { errors.push(`${id}: ${e.message.split('\n').slice(0, 3).join(' ')}`); console.log(errors.at(-1)); await shot('abbruch').catch(() => {}); }
   console.log(`${id} (${cls}): ${n} Bilder, ${Math.round((Date.now() - begin) / 1000)} s`); await page.close();
 }
 console.log('Fehler:', JSON.stringify([...new Set(errors)], null, 1)); await browser.close(); await server.close(); process.exit(errors.length ? 1 : 0);

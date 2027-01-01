@@ -79,6 +79,7 @@ export class Titles implements HudPart {
   }
 }
 
+/** So lange blendet die Tafel aus (s, `.intro` in hud.css). Sie ist fort, bevor Bossleiste und Titel an ihren Platz kommen: Sonst stünde beides kurz übereinander. */ export const INTRO_FADE = 0.24;
 /** Bossauftritt: Tafel mit Namen, während oben und unten schmale Schraffurbalken einlaufen. Sie steht dort, wo der Boss nicht steht. Die Steuerung bleibt frei. */
 export class BossIntro implements HudPart {
   readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;
@@ -86,7 +87,7 @@ export class BossIntro implements HudPart {
   get playing() { return this.t > 0; }
   event(e: SimEvent) { const mid = e.type === 'midboss' && e.what === 'intro'; if (e.type !== 'bossIntro' && !mid) return; const d = Enemies.find((e.type === 'bossIntro' ? e.bossId : (e as { midboss: string }).midboss) as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, (d?.boss ?? d?.midboss)?.title ?? ''); this.t = mid ? 2.6 : 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
   frame(f: HudFrame) {
-    if (this.t <= 0) return; if ((this.t -= f.dt) <= 0) { setFlag(this.el, 'on', false); return; }
+    if (this.t <= 0) return; if ((this.t -= f.dt) <= INTRO_FADE) { setFlag(this.el, 'on', false); return; }
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
     // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
     const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
