@@ -146,7 +146,7 @@ export class Renderer implements RenderApi {
       const env = yield* this.newest(nr, beside(world.environmentSteps(this.deps, map), crew)); if (!env) return;
       this.env = env; this.post?.theme(this.env.theme); this.gl.toneMappingExposure = this.env.theme.exposure; this.rig.snap(map.spawn.x, map.spawn.z); yield; if (nr !== this.building) return;
       // Shader vor dem ersten Bild übersetzen, auch die unsichtbarer Effektnetze
-      this.env.update(0.016, this.rig.focus, null, cam);
+      this.env.update(0.016, this.rig.focus, null, cam); yield* this.newest(nr, this.env.print.ready(this.gl)); if (nr !== this.building) return;
       yield* this.newest(nr, s ? beside(meanwhile(this.arraying(cam, done), crew), stage.trying(s)) : meanwhile(this.arraying(cam, done), crew)); if (nr !== this.building) return;
       for (const f of figs) { f.root.position.copy(this.rig.focus); this.scene.add(f.root); } clear = this.probes(figs); for (const o of [...figs.map((f) => f.root), ...this.warmup.roots, ...this.stage.late]) { this.translate(this.scene, cam, o); yield; if (nr !== this.building) return; }
       /* auch hinter einem Film: Er hat eigene Uniforms, und ohne Probe stünde die Zuflucht danach über eine halbe Sekunde still */ if (s) { const had = new Set<THREE.Object3D>(); this.scene.traverse((o) => { had.add(o); }); yield* this.newest(nr, this.dressing(s)); if (nr !== this.building) return; /* was dabei dazukam, ebenso vorab bestellen */ yield* this.newest(nr, this.ordering(this.scene, cam, (o) => !had.has(o))); } if (nr !== this.building) return;
@@ -175,7 +175,7 @@ export class Renderer implements RenderApi {
   private *reviving(): Steps {
     const { gl, post, back } = this, scene = back?.scene ?? this.scene, cam = back?.camera ?? this.rig.cam;
     try {
-      primeShip(gl); yield* this.tex.rebake(gl); if (post) yield* post.prime(gl);
+      primeShip(gl); yield* this.tex.rebake(gl); if (post) yield* post.prime(gl); if (this.env) { this.env.print.forget(); yield* this.env.print.ready(gl); }
       const seen = new Set<THREE.Object3D>(), only = (o: THREE.Object3D) => seen.has(o); scene.traverseVisible((o) => { seen.add(o); }); yield* this.ordering(scene, cam, only); yield* shipSteps(gl, scene, undefined, { only }); yield* linked(gl);
       yield* warmSteps(gl, scene, cam, post?.target ?? null, { samples: true, first: 4, only }); yield* settled(gl);
     } catch (e) { console.warn('Bild wiederherstellen', e); } // dann entsteht der Rest eben beim Zeichnen
@@ -239,7 +239,7 @@ export class Renderer implements RenderApi {
     const scene = back?.scene ?? this.scene, cam = back?.camera ?? rig.cam, stand = back ? 1 : rig.stand; if (odd?.draw) odd.done(odd.draw(gl, scene, [...this.stage.figs.values()].map((f) => f.root), (again) => this.paint(scene, cam, again ? 0 : dt, danger, stand))); else if (!back?.dark) this.paint(scene, cam, dt, danger, stand);
     this.programs.keep(scene); if (this.veiled) { this.veiled = false; const { style } = gl.domElement; style.transition = 'opacity .35s'; style.opacity = ''; } back?.drawn?.(gl.domElement); this.stills.work(); laps?.lap('Zeichnen'); this.cpu = performance.now() - now; this.measure(ms);
   }
-  private paint(scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number, stand: number) { const { gl } = this; if (this.post) this.post.render(gl, scene, cam, dt, danger, stand); else { gl.setRenderTarget(null); gl.render(scene, cam); } }
+  private paint(scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number, stand: number) { const { gl } = this; if (scene === this.scene) this.env?.print.print(gl); if (this.post) this.post.render(gl, scene, cam, dt, danger, stand); else { gl.setRenderTarget(null); gl.render(scene, cam); } }
   /** Im Menü: was gleich nach dem Titel gebraucht wird, der Reihe nach */
   private ahead() {
     this.stage.idle(); const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.stage.building || this.fx !== NO_FX || this.lifting) return;
