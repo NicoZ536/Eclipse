@@ -19,7 +19,7 @@ import { getUp, layDown, skinOf, skinSteps } from './anim/lie';
 import { BoneState, applyRoot, clearFloor, groundWeapon, layHands, layHanging, settleHips, solveBiped, tuckFeet, type BipedOpts } from './anim/biped';
 import { BodyDynamics } from './anim/body';
 import { ChainSim, bipedCaps } from './anim/chains';
-import { wakeSteps } from '../core/rest';
+import { asleep, rest, wake, wakeSteps } from '../core/rest';
 import { wornChains } from './anim/worn';
 import { bakeMove, fan, forgetMoves, getClip, stancePose, suited, variants } from './anim/clips';
 import { CARRY, RELAXED } from './anim/gestures';
@@ -55,6 +55,8 @@ const TAU = Math.PI * 2;
 /** Ab dieser Länge hinter der Hand (m) hebt ein Stab den Umhang */ const LONG_TAIL = 0.3;
 /** Panzer, Haken und Anker geben nicht nach wie Glieder: Diese vier behalten die Haltung ihrer Todesbewegung */
 const RIGID = new Set(['shell_crab', 'sol_hook', 'anchor_hauler', 'ember_fiend']);
+/** Netze, die schon einmal gewählt waren: Die liegen auf der Grafikkarte, gleich ob ihre Zahlen hier gepackt sind */
+const sent = new WeakSet<THREE.BufferGeometry>(), unsent = (e: { target: unknown }) => { sent.delete(e.target as THREE.BufferGeometry); };
 
 // Blickpunkt (lokaler Spieler) je Bild einmal bestimmen, für die Staffelung ferner Figuren
 /** Das Netz wählt die Größe im Bild (core/stages.ts), vor dem ersten Bild diese Entfernung zum eigenen Helden (Meter); im Gedränge genügt ab der so vielten Figur ein gröberes. 1 m Spielraum gegen Hin und Her. */
@@ -155,6 +157,7 @@ export class RiggedFigure implements Figure {
   private restage(far: number, chief: boolean) {
     const m = this.model, crowded = !chief && lodNear < FAR && far > lodNear - (this.stage === 2 ? 1 : 0), size = sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x); /* Ort in der Welt: Bewohner und Kater hängen an einem eigenen Rahmen, ihre Lage darin ist immer null */
     const want = this.frame - this.closeBy < 3 && closeReady(m) ? 0 : size && m.limits ? pickStage(this.stage, size, m.limits, crowded, figureView.dense) : crowded || far > FAR - (this.stage === 2 ? 1 : 0) ? 2 : 1, g = this.lent ?? (want === 2 ? m.far! : want === 0 ? m.close ?? m.solid ?? m.geometry : m.geometry), u = this.mat.u; if (want === 0) m.finer?.(++this.nearFor > 15); else this.nearFor = 0;
+    if (g !== this.mesh.geometry && this.drawn >= 0 && !rest.off && !sent.has(g)) { /* erst nebenher auspacken lassen: Der erste Zug auf ein gepacktes Netz hielt das Bild 10 bis 20 ms an. Bis dahin bleibt das bisherige */ if (asleep(g)) { wake([g]); return; } sent.add(g); g.addEventListener('dispose', unsent); }
     if (g !== this.mesh.geometry && !m.ghost && this.mesh.visible && this.drawn >= 0 && this.frame - this.drawn <= 2 && u.uDissolve.value === 0 && (this.twin || u.uFade.value >= 1)) { // im Bild: weich hinüber, einer nach dem anderen
       if (this.twin || !(this.twin = takeTwin(this, this.mesh.geometry, this.mesh, this.mat.kit, this.skel, this.root))) return;
     } this.stage = want; this.mesh.geometry = g;
