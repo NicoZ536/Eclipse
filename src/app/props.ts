@@ -19,6 +19,9 @@ const end = (w: PropsWorker | null) => { if (w) { w.onmessage = w.onerror = null
 const hinted = (): string[] => { try { return (localStorage.getItem(HINT) ?? '').split(' '); } catch { return []; } };
 const hint = (area: string, on: boolean) => { const l = hinted(); if (l.includes(area) !== on) try { localStorage.setItem(HINT, (on ? [...l, area] : l.filter((a) => a !== area)).join(' ').trim()); } catch { /* gesperrt: dann ohne */ } };
 
+/** Der Vorrat gehört dem gewöhnlichen Spiel. Editor und Testfassung schließen ihn: Ihr Speicher ist abgetrennt, der eines Helfers aber nicht, und beim Ablegen löschte er die Fächer des Spiels als fremden Stand. */
+export const larder = { shut: false };
+
 export class PropsAhead {
   /** angekommen, aber noch nicht übernommen */ private ready = new Map<RegionId, { parcels: Parcel[]; whole: boolean }>(); private worker: PropsWorker | null = null; private making: RegionId | null = null; private broken = false;
   /** siehe `storing` */ private filing: PropsWorker | null = null; /** Kennt der Vorrat das Gebiet, an dem er baut? null = noch keine Antwort */ private known: boolean | null = null;
@@ -35,10 +38,10 @@ export class PropsAhead {
   }
   /** Wird hier nicht gebraucht */ drop(region: RegionId) { this.ready.delete(region); }
   /** Gleich gibt es zu tun: Der Helfer lädt schon, während die Karte noch entsteht, und holt dieses Fach aus dem Vorrat. */
-  wake(area = '') { if (this.worker || this.broken) return; try { const w = (this.worker = this.spawn()); if (w) { w.onerror = () => { this.broken = true; this.stop(); }; if (area) w.postMessage({ soon: area }); } else this.broken = true; } catch { this.broken = true; } }
+  wake(area = '') { if (this.worker || this.broken) return; try { const w = (this.worker = this.spawn()); if (w) { w.onerror = () => { this.broken = true; this.stop(); }; if (area && !larder.shut) w.postMessage({ soon: area }); } else this.broken = true; } catch { this.broken = true; } }
   /** Baut für diese Karte; danach endet der Helfer und gibt seinen Speicher frei. `done`: alles geliefert, und noch einmal, wenn auch der Vorrat liegt. */
   build(job: PropsJob, done: () => void = () => {}) {
-    const region = job.spec.regionId; if (this.making || this.broken || this.has(region)) return; this.wake(); const w = this.worker; if (!w) return;
+    const region = job.spec.regionId; if (this.making || this.broken || this.has(region)) return; if (larder.shut) job = { ...job, keep: false }; this.wake(); const w = this.worker; if (!w) return;
     try {
       const got = { parcels: [] as Parcel[], whole: false }; const area = areaOf(job.spec, job.q); let note: PropsNote | null = null; this.making = region; this.known = job.keep ? null : false; this.ready.set(region, got);
       w.onmessage = (e) => {

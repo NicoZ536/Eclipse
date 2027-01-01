@@ -23,7 +23,7 @@ import { activate, inWorldOf, removeCharacter, startWorld } from '../meta/worlds
 import { LocalSession } from './LocalSession';
 import { settleChart } from './chart';
 import { MAKER_MS, chartReady, chartSoon, charts, folk, laterEvents, moments, outlines } from './charts';
-import { PropsAhead } from './props';
+import { PropsAhead, larder } from './props';
 import { areaOf } from './propsJob';
 import { meanwhile, waitFor } from '../render/figures/core/tables';
 import { lending } from '../render/imported';
@@ -157,7 +157,7 @@ export class App implements AppApi {
     moments.fetch(); laterEvents.fetch(); charts.plan([...new Set([...goals, ...this.open])].map((r) => this.nextOf(r))); this.furnish(goals); if (goals.every((r) => this.props.has(r))) this.stockHub(hub);
   }
   /** Wer vom Titel sofort ans Feuer eilt, lässt dem Helfer keine Zeit, ihre Requisiten in den Vorrat zu legen, und zwar bei jedem Besuch. Ist hier alles andere getan, holt er es einmal nach, aber nicht in den ersten Sekunden: Da baut die Seite selbst noch Figuren, und jeder Helfer kostet Bilder. */
-  private stockHub(spec: MapSpec) { const map = charts.packOf(spec); if (this.stocked || !map || this.props.off || this.props.busy || this.props.storing || !this.untouched) return; if (this.props.knows(areaOf(spec, this.finish))) { this.stocked = true; return; }
+  private stockHub(spec: MapSpec) { const map = charts.packOf(spec); if (this.stocked || larder.shut || !map || this.props.off || this.props.busy || this.props.storing || !this.untouched) return; if (this.props.knows(areaOf(spec, this.finish))) { this.stocked = true; return; }
     const early = STOCK_AFTER - (performance.now() - this.since) / 1000; if (early > 0) { this.scoutIn ||= early; return; } this.stocked = true; this.props.build({ spec, map, q: this.finish, files: true, keep: true }, () => this.props.drop('hub'));
   }
   /** Seit wann (ms) dieser Bildschirm steht */ private since = 0; private stocked = false; /** Gelten die Modelldateien des Spiels? */ private get untouched() { return !swaps.size && !lending(); }

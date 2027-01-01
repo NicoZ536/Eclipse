@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { App } from '../../app/App';
 import type { Loader, LoadSteps } from '../../app/loading';
 import { browserWorker, charts } from '../../app/charts';
+import { larder } from '../../app/props';
 import { memory as installHint } from '../../app/install';
 import { LocalSession } from '../../app/LocalSession';
 import { createFilm } from '../../app/film';
@@ -40,7 +41,7 @@ const PARTS = import.meta.glob<{ default: GamePart }>('../modules/*/game.ts', { 
 
 async function boot(): Promise<Kit> {
   // „Als App einrichten“ gilt dem Spiel, nicht dem Editor, und verdeckte hier nur das Bild
-  installHint.told = true;
+  installHint.told = true; larder.shut = true;
   // Die Spieloberfläche holt sich den Fokus, sobald ein Bild erscheint. Im Rahmen nähme sie ihn dem Editor weg, mitten im Tippen: Sie bekommt ihn nur, wenn der Rahmen ihn schon hat.
   const focus = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (document.hasFocus()) focus.call(this, o); };
   // Das Projekt enthält den eingespielten Inhalt schon (Modul settings): Karten kommen hier ohne ihn, sonst gälte er doppelt.

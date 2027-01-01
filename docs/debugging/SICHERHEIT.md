@@ -59,7 +59,7 @@ Vor jedem Wechsel entsteht eine Sicherung; gelingt sie nicht, ändert sich nicht
 ## Regeln für neue Module
 
 - Keine neue Serverroute ohne `Dev`-Prüfung und Test in `tests/server.dev.test.ts`.
-- Kein Weg aus dem Sandkasten: keine eigenen Netzaufrufe (einzige Ausnahme: `src/editor/modules/release/client.ts`, nur `api/dev/release`), kein Zugriff auf Schlüssel ohne den Vorsatz des Editors. Bilder, Klänge und Modelle kommen aus Dateien des Spiels oder aus Dateien, die der Benutzer selbst auswählt.
+- Kein Weg aus dem Sandkasten: keine eigenen Netzaufrufe (einzige Ausnahme: `src/editor/modules/release/client.ts`, nur `api/dev/release`), kein Zugriff auf Schlüssel ohne den Vorsatz des Editors. Bilder, Klänge und Modelle kommen aus Dateien des Spiels oder aus Dateien, die der Benutzer selbst auswählt. Helfer (Worker) sieht der Sandkasten nicht: Was ein Helfer speichert, muss der Editor abschalten, wie `larder.shut` den Requisitenvorrat (`src/app/props.ts`).
 - Kein `eval`, kein `new Function`: Konsole und visuelle Skripte führen nur angemeldete Befehle und Knoten aus.
 - Kein neuer Schalter im Spiel, der ein Verhalten nur für den Editor freigibt.
 - Dateien aus fremder Hand (Projekt, Aufzeichnung, Prüfung, Testzustand, Skript, Bild) sind Eingaben eines Angreifers: Erst ganz prüfen, dann Bestehendes ersetzen; Zahlen und Mengen begrenzen; Befehle daraus nur über `safeFromFile` (`src/editor/core/commands.ts`).
