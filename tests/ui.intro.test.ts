@@ -2,14 +2,15 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { INTRO_FADE } from '../src/ui/hud/logic';
+import { Space } from '../src/ui/hud/space';
 import { Herald } from '../src/ui/hud/herald';
 import type { HudFrame } from '../src/ui/hud/frame';
 import type { BossIntro as Intro } from '../src/ui/hud/moments';
 
 class Node { }
-const node = (): any => { const on = new Set<string>(); return Object.assign(new Node(), { on, style: {}, textContent: '', animate() {}, classList: { contains: (k: string) => on.has(k), toggle: (k: string, v: boolean) => (v ? on.add(k) : on.delete(k)), add: (k: string) => on.add(k), remove: (k: string) => on.delete(k) }, setAttribute() {}, addEventListener() {}, append() {}, appendChild() {}, set className(_: string) {} }); };
-let BossIntro: typeof Intro, Titles: any, Feed: any, pill: { left: number; top: number; width: number; height: number; bottom: number } | null = null;
-beforeAll(async () => { vi.stubGlobal('Node', Node); vi.stubGlobal('Element', Node); vi.stubGlobal('document', { createElement: node, createTextNode: (t: string) => t, documentElement: {}, querySelector: () => (pill ? { getBoundingClientRect: () => pill } : null) }); vi.stubGlobal('addEventListener', () => {}); ({ BossIntro, Titles } = await import('../src/ui/hud/moments')); ({ Feed } = await import('../src/ui/hud/feed')); });
+const node = (): any => { const on = new Set<string>(); return Object.assign(new Node(), { on, style: {}, textContent: '', animate() {}, classList: { contains: (k: string) => on.has(k), toggle: (k: string, v: boolean) => (v ? on.add(k) : on.delete(k)), add: (k: string) => on.add(k), remove: (k: string) => on.delete(k) }, setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, offsetWidth: 200, offsetHeight: 70, appendChild() {}, set className(_: string) {} }); };
+let BossIntro: typeof Intro, Titles: any, Feed: any, Barks: any, pill: { left: number; top: number; width: number; height: number; bottom: number } | null = null;
+beforeAll(async () => { vi.stubGlobal('Node', Node); vi.stubGlobal('Element', Node); vi.stubGlobal('document', { createElement: node, createTextNode: (t: string) => t, documentElement: {}, querySelector: () => (pill ? { getBoundingClientRect: () => pill } : null) }); vi.stubGlobal('addEventListener', () => {}); ({ BossIntro, Titles } = await import('../src/ui/hud/moments')); ({ Feed } = await import('../src/ui/hud/feed')); ({ Barks } = await import('../src/ui/hud/barks')); });
 afterAll(() => { vi.unstubAllGlobals(); });
 it('blendet innerhalb ihrer eigenen Zeit aus', () => { const css = readFileSync('src/ui/styles/hud.css', 'utf8'), sec = Number(/\.intro\{[^}]*transition:opacity (\.?[\d.]+)s/.exec(css)![1]); expect(sec).toBeGreaterThan(0); expect(INTRO_FADE).toBeGreaterThanOrEqual(sec); });
 /** Bild 852 × 393, Held in der Mitte, Boss oben; die Tafel steht oben oder unten */
@@ -31,4 +32,11 @@ it('Funde, die neben den Joystick rücken, gehen auch dort unter die Meldung', (
   const feed = new Feed({}, 3) as any, box = { left: 10, right: 210, top: 110, bottom: 140 }; feed.el = { style: {}, getBoundingClientRect: () => box }; feed.rows = [{ el: { style: {}, offsetHeight: 30, getBoundingClientRect: () => box } }];
   feed.trim({ rects: [{ x0: 240, y0: 90, x1: 560, y1: 130, text: true }], discs: [{ x: 60, y: 170, r: 52 }], thumbs: [{ x0: 0, x1: 130, y0: 118, y1: 283 }], talk: null, w: 852, h: 283 });
   expect(feed.dx).toBeGreaterThan(40); expect(box.top + feed.dy).toBeGreaterThanOrEqual(130);
+});
+it('letzte Worte machen dem Nachruf sofort Platz und blenden daneben neu ein', () => {
+  const barks = new Barks({ phone: true }) as any, space = new Space(); space.w = 852; space.h = 393; const at = (x: number, y: number) => ({ id: 7, name: 'Der Kettenmeister', team: 'foes', x, y: 0, z: y, px: x, pz: y, scale: 1, midboss: { phase: 2 }, hp: 0, dead: true, radius: 0.5, stats: { maxHp: 1 }, state: {} }), a = at(400, 200);
+  const f = { dt: 1 / 30, now: 1, busy: false, stage: false, veiled: false, boss: a, eye: a, me: { id: 1 }, party: [], byId: new Map([[7, a]]), space, s: { alpha: 1, state: { actors: [a], run: {} } }, cam: { at: (x: number, y: number, z: number, p: any) => Object.assign(p ?? {}, { x, y: z - y * 20, visible: true }) } } as any;
+  barks.event({ type: 'bark', actorId: 7, text: 'Vielleicht verbrennt sie uns ja gar nicht.' }, f); const c = barks.list[0]; c.w = 200; c.h = 70; for (let i = 0; i < 20; i++) { space.begin(); barks.frame(f); } expect(c.at.seen).toBe(1);
+  const title = { x0: c.x - 140, x1: c.x + 140, y0: c.y - 50, y1: c.y + 10, text: true }, over = () => title.x0 < c.x + c.w / 2 && title.x1 > c.x - c.w / 2 && title.y0 < c.y && title.y1 > c.y - c.h; expect(over()).toBe(true);
+  space.rects.push(title); f.stage = true; for (let i = 0; i < 3; i++) { space.begin(); barks.frame(f); expect(over() && c.at.seen > 0.3).toBe(false); } for (let i = 0; i < 20; i++) { space.begin(); barks.frame(f); } expect(over()).toBe(false); expect(c.at.seen).toBe(1);
 });
