@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 99, date: '2027-01-01', lines: [
+    'Beim Laufen wartet das Spiel auf iPhones nicht mehr mitten im Bild auf den Grafikchip.',
+    'Die Heldenwahl stockt beim ersten Öffnen weniger.',
+    'Gemeinsam geht es nach einem Sieg schneller in die nächste Karte.',
+    'In Filmen läuft niemand mehr durch Steine, auch zu viert stehen alle frei im Bild.',
+    'Zu viert überlappen die Namen der Funde nicht mehr, und Bossworte sind immer lesbar.',
+  ] },
   { nr: 98, date: '2027-01-01', lines: [
     'Anfangsfilm und Kapitelfilme stocken deutlich weniger, auch beim Wechsel in die Zuflucht.',
     'Beim ersten Besuch sind neue Gebiete schneller geladen.',
@@ -51,13 +58,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Weniger Arbeit für die Grafik: Das Spiel rechnet je Bild rund ein Viertel weniger.',
     'Bodenzonen, Warnflächen und Kuppeln im Kampf brauchen rund ein Drittel weniger Rechenarbeit.',
     'Das Bild bleibt dabei, wie es war.',
-  ] },
-  { nr: 91, date: '2026-12-31', lines: [
-    'Die Grafik schreibt je Bild ein Drittel weniger Daten und stockt seltener bei neuen Gegnern.',
-    'Kommt ihr in ein Gebiet zurück, liegen seine Gebäude und Requisiten schon auf dem Gerät bereit.',
-    'Safari mit Adressleiste: Segen, Gepäck, Schmiede und Pause sind jetzt ganz lesbar.',
-    'Auch mit großer Schrift passen Werte, Händler, Heiligtum und Gespräche auf flache Bildschirme.',
-    'Verlorene Seelen sind beim Zuschlagen am Rücken nicht mehr offen.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

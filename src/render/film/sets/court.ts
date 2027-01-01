@@ -81,7 +81,7 @@ export class CourtSet extends SetBase {
   enter(cut: string) {
     this.cut = cut; const { folk, party, st } = this, end = cut[0] === 's', wall = end; for (const p of this.cast) { p.reset(); p.root.visible = true; } this.night.visible = !end;
     for (const id of Object.keys(folk) as Who[]) { const f = FOLK[id], p = folk[id]; if (wall) p.at(f.wall, floor(f.wall, STAND), STAND - (id === 'veyra' ? 0.12 : 0), PI + f.wall * 0.04); else p.at(f.fire[0], 0, f.fire[1], Math.atan2(-f.fire[0], -f.fire[1])); }
-    if (!wall) folk.veyra.root.rotation.y = -PI / 2 + 0.42; party.forEach((p, i) => { if (wall) p.at(EDGE[i]!, 0, STAND + 0.1 + (cut === 's6' && !i ? 1.7 /* einen Schritt dahinter, sonst schneidet die Nahaufnahme von Veyra dem großen Helden den Kopf ab */ : 0), PI); else { const [x, z] = PARTY[i]!; p.at(x, 0, z, Math.atan2(-x, -z)); } });
+    if (!wall) folk.veyra.root.rotation.y = -PI / 2 + 0.42; party.forEach((p, i) => { if (wall) p.at(EDGE[i]!, 0, STAND + 0.1 + (cut === 's6' && !i ? 1.7 /* einen Schritt dahinter, sonst schneidet die Nahaufnahme von Reesa dem großen Helden den Kopf ab */ : 0), PI); else { const [x, z] = PARTY[i]!; p.at(x, 0, z, Math.atan2(-x, -z)); } });
     this.lost.forEach((p, i) => { p.root.visible = cut === 'g3v'; const x = -4.4 + i * 2.2 + (i % 2) * 0.5, z = -17.2 - (i % 3) * 1.5; p.at(x, floor(x, z), z, 0.1 * (i - 2)); }); if (this.lamp) this.lamp.position.set(0.62, WALL_H + 0.46, WALL + 0.12);
     if (this.pass) this.pass.root.visible = cut === 's8' || cut === 's9';
     if (cut === 's6') st.reach(0, 1.2, STAND, 3); else if (end) st.reach(0, 0.6, STAND, 8); else if (cut === 'g3v') st.reach(0, 0.5, -16, 9); else st.reach(0, 1, -0.4, 6);
