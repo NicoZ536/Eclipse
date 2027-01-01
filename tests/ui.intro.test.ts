@@ -75,3 +75,13 @@ it('ist ein Boss besiegt, entfallen die Hinweise zu seinem Kampf; Warnungen und 
   say('Vorsicht!', 'bad', 2); say('Seine Axt steckt fest', 'info', 1); for (let i = 0; i < 20; i++) says.step(0.1); say('Runa hört euch zu', 'info', 1);
   t.event({ type: 'death', actorId: 2, killerId: 1, kind: 'enemy', defId: 'wreck_bosun', x: 0, z: 0, elite: false, boss: true }, f); expect(says.current?.key).toBe('Vorsicht!'); expect(says.waiting.map((n) => n.key)).toEqual(['Runa hört euch zu']);
 });
+it('steht ein großer Titel, wird der Platz vor dem nächsten Bild neu gemessen: Die letzten Worte eines Gejagten kennen ihn sofort', () => {
+  const root = { classList: { contains: () => false } }, says = new Herald<any>(), t = new Titles({ says, root }) as any, space = new Space(), f = { dt: 0.1, boss: null, me: {}, s: { state: { run: {} } }, space };
+  t.settle = () => { space.stale = false; /* beim Einpassen misst der Titel ohne sich selbst */ return true; }; t.show('fallen', 3.2, 4); t.frame(f); expect(says.current).not.toBeNull(); expect(space.stale).toBe(true);
+});
+it('findet ein Boss nur vor dem eigenen Helden Platz, rücken seine Worte nach einer Sekunde lesbar unter die Leisten', () => {
+  const barks = new Barks({ phone: true }) as any, space = new Space(); space.w = 852; space.h = 283; const a = { id: 7, name: 'Der Kettenschmied', team: 'foes', x: 420, y: 0, z: 200, px: 420, pz: 200, scale: 1, midboss: { phase: 1 }, hp: 5, dead: false, radius: 0.5, stats: { maxHp: 9 }, state: {} };
+  const f = { dt: 1 / 30, now: 1, busy: false, stage: false, veiled: false, boss: a, eye: a, me: { id: 1 }, party: [], byId: new Map([[7, a]]), space, s: { alpha: 1, state: { actors: [a], run: {} } }, cam: { at: (x: number, y: number, z: number, p: any) => Object.assign(p ?? {}, { x, y: z - y * 20, visible: true }) } } as any;
+  barks.event({ type: 'bark', actorId: 7, text: 'Ich bin der Kettenschmied. Jedes Glied, das die Sonne sprengt, schmiede ich neu.' }, f); const c = barks.list[0], run = (n: number) => { for (let i = 0; i < n; i++) { space.begin(); space.own = { x: 426, y: 283, w: 852, h: 283 }; c.w = 200; c.h = 70; barks.frame(f); } };
+  run(25); expect(c.at.thin).toBeLessThan(0.5); expect(c.bar).toBeNull(); run(30); expect(c.docked).toBe(true); expect(c.lit).toBe(1);
+});

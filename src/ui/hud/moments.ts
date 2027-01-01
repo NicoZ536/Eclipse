@@ -51,7 +51,7 @@ export class Titles implements HudPart {
   frame(f: HudFrame) {
     this.face(f); const { root } = this.ui, hidden = f.me.downed || root.classList.contains('hud-over') || root.classList.contains('noted') || root.classList.contains('toasts-1') /* Meldungen eines Fensters stehen noch an derselben Stelle */ || !!f.s.state.run.prolog?.dark; setFlag(this.el, 'held', hidden || this.quiet); if (hidden || this.quiet) return;
     if (!this.says.step(f.dt) && !(this.says.current && !this.node)) /* nach dem Umbau der Anzeige steht sie noch aus */ return; const old = this.node; if (old) { this.out?.remove(); this.out = old; setFlag(old, 'out', true); setTimeout(() => { old.remove(); if (this.out === old) this.out = null; }, 260); }
-    const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(node, 'after', !!old); setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) this.settle(node, f);
+    const s = this.says.current; this.node = null; f.space.stale = true; if (!s) return; const node = s.make(); this.node = node; setFlag(node, 'after', !!old); setFlag(this.el, 'big', !!s.big); this.el.append(node); s.cue?.(); if (s.big) { this.settle(node, f); f.space.stale = true; /* gemessen ist dort ohne ihn: Rufe sollen ihn schon im nächsten Bild kennen */ }
   }
   /** Der Bossauftritt gehört dem Boss allein */ quiet = false;
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner; passt er auch dann nicht über den Helden, deckt er lieber die Figuren zu als eine Leiste. */
