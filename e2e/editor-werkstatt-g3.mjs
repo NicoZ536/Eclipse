@@ -109,4 +109,4 @@ const teile = {
   },
 };
 const alle = Object.keys(teile).filter((t) => !nur.length || nur.includes(t)), los = async () => { for (let n; (n = alle.shift()); ) { try { const s = await teile[n](); s.ok('ohne Fehlermeldung', !s.fehler.length, [...new Set(s.fehler)].slice(0, 3).join(' | ').slice(0, 700)); await s.p.close(); } catch (e) { schlecht++; console.log(`FEHL  ${n}: abgebrochen ${e.message.slice(0, 600)}`); } } };
-await Promise.all([los(), los()]); await b.close(); console.log(`${gut} in Ordnung, ${schlecht} Fehler. Bilder: ${ordner}`); process.exitCode = schlecht ? 1 : 0;
+await Promise.all([los(), los()]); await b.close(); console.log(`${gut} in Ordnung, ${schlecht} Fehler. Bilder: ${ordner}`); process.exit(schlecht ? 1 : 0);
