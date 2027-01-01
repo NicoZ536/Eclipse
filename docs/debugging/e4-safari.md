@@ -23,6 +23,7 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | Dateiauswahl kam manchmal nie zurück | Safari räumt ein Eingabefeld weg, das nicht im Dokument steht | `chooseFile` hängt es ein |
 | Kopieren der Einladung schlug fehl | Zwischenablage nur während des Klicks, der Link kam erst danach | `copyText` nimmt ein Versprechen entgegen |
 | Esc schloss die Suche nicht | Safari verbraucht es im leeren Suchfeld | Ein Esc genügt |
+| Esc brach „Geht hierhin“ und „Teleportieren“ nicht ab, der nächste Klick setzte die Figur trotzdem um | Ein Knopf nimmt in Safari dem Spielbild den Fokus nicht ab, und dessen Tasten erreichten das Fenster nicht | `keys.onEscape` gilt für beide Rahmen |
 | Auswahlfelder in Mac-Gestalt ohne Bezug zum Rest | eigene Form von Safari | Gestalt des Editors |
 | „Spielen“ blieb stumm, bis man ins Bild klickte | Ein Klick im äußeren Fenster gibt in Safari den Ton im Rahmen nicht frei | Umschalten auf „Spielen“ gibt ihn frei |
 | Mitten im Tippen sprang die Eingabe auf „Weiter“ der Anleitung, die Leertaste blätterte sie um | Der nächste Schritt holte sich den Fokus, sobald sein Fenster offen war; auf langsamen Rechnern erst, wenn man schon schrieb | Wer tippt oder auswählt, behält den Fokus, und die Anleitung wartet mit dem Weiterblättern |

@@ -27,8 +27,12 @@ export class Keys {
   clashes(): string[][] { return this.groups().filter((l) => this.dead(l) || l.some((c) => this.custom[c.id])).map((l) => l.map((c) => c.id)); }
   /** Gewollt geteilt: Je nach Fenster und Auswahl tut die Taste etwas anderes. */
   shared(): string[][] { const real = new Set(this.clashes().map((l) => l[0])); return this.groups().map((l) => l.map((c) => c.id)).filter((l) => !real.has(l[0]!)); }
+  private escapes: (() => void)[] = [];
+  /** Esc bricht ab, was gerade auf einen Klick wartet, auch wenn das Spielbild den Fokus hat: Dessen Tasten kommen nur hier an. In Safari bleibt er dort, denn ein Klick auf einen Knopf nimmt ihn nicht weg. Die Rückgabe meldet wieder ab. */
+  onEscape(run: () => void): () => void { this.escapes.push(run); return () => { const i = this.escapes.lastIndexOf(run); if (i >= 0) this.escapes.splice(i, 1); }; }
   handle = (e: KeyboardEvent): boolean => {
     /* Ein offener Dialog hat das Wort: Dahinter soll keine Taste etwas auswählen oder löschen, das man gar nicht sieht. */ if (typeof document !== 'undefined' && document.querySelector?.('dialog:modal')) return false;
+    const waits = e.key === 'Escape' ? this.escapes.at(-1) : undefined; if (waits) { waits(); return true; }
     const k = chordOf(e), plain = !/^(Ctrl|Alt)\+/.test(k) && !/^(Shift\+)?F\d+$/.test(k); /* Eine Zahl ist mit Enter fertig: Danach wählt W wieder das Werkzeug, statt im Feld zu landen. */ const done = !!(e.target as HTMLElement | null)?.matches?.('input[data-done]'), settled = done && /^(Shift\+)?[A-Z]$/.test(k); if (plain && typing(e.target) && !settled) return false;
     /* Am Mac schreibt Option Zeichen: ⌥L ist das @, ⌥5 die eckige Klammer. Im Textfeld gehört sie dem Text; ein Zahlenfeld kann damit nichts anfangen, dort gilt das Kürzel. */ if (this.mac && typing(e.target) && !(e.target as HTMLElement).matches?.('input[inputmode=decimal], input[type=number]') && /^Alt\+/.test(k) && (e.key.length === 1 || e.key === 'Dead')) return false;
     const stand = twinOf(k);

@@ -16,8 +16,8 @@ export function teleportTool(ctx: Ctx, changed: () => void) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 40), new THREE.MeshBasicMaterial({ color: 0xf2c766, depthTest: false, transparent: true, opacity: 0.95, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.visible = false; layer.add(ring);
     const tool = { cursor: 'crosshair', move(p: { ground: { x: number; z: number } | null }) { ring.visible = !!p.ground; if (p.ground) ring.position.set(p.ground.x, 0.05, p.ground.z); }, down(p: { ground: { x: number; z: number } | null; shift: boolean; button: number }) { if (p.button) return false; if (p.ground) guard(ctx, () => teleport(ctx, p.ground!.x, p.ground!.z))(); if (!p.shift) stop?.(); return true; }, cancel: () => stop?.() };
     kit.view.tools.unshift(tool); if (frame) frame.style.cursor = 'crosshair'; ctx.dialogs.toast('Klick ins Bild, wohin der Wanderer soll. Mit Umschalt mehrmals, Esc beendet.');
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop?.(); } }, windows = [window, kit.window]; for (const w of windows) w.addEventListener('keydown', esc, true); const off = ctx.game.bus.on('gone', () => stop?.());
-    stop = () => { stop = null; const i = kit.view.tools.indexOf(tool); if (i >= 0) kit.view.tools.splice(i, 1); kit.view.clear('teleport'); if (frame) frame.style.cursor = ''; for (const w of windows) w.removeEventListener('keydown', esc, true); off(); changed(); }; changed();
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop?.(); } }, still = ctx.keys.onEscape(() => stop?.()); window.addEventListener('keydown', esc, true); const off = ctx.game.bus.on('gone', () => stop?.());
+    stop = () => { stop = null; const i = kit.view.tools.indexOf(tool); if (i >= 0) kit.view.tools.splice(i, 1); kit.view.clear('teleport'); if (frame) frame.style.cursor = ''; window.removeEventListener('keydown', esc, true); still(); off(); changed(); }; changed();
   } };
 }
 
