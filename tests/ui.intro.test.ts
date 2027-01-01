@@ -46,6 +46,12 @@ it('letzte Worte machen dem Nachruf sofort Platz und blenden daneben neu ein', (
   const title = { x0: c.x - 140, x1: c.x + 140, y0: c.y - 50, y1: c.y + 10, text: true }, over = () => title.x0 < c.x + c.w / 2 && title.x1 > c.x - c.w / 2 && title.y0 < c.y && title.y1 > c.y - c.h; expect(over()).toBe(true);
   space.rects.push(title); f.stage = true; for (let i = 0; i < 3; i++) { space.begin(); barks.frame(f); expect(over() && c.at.seen > 0.3).toBe(false); } for (let i = 0; i < 20; i++) { space.begin(); barks.frame(f); } expect(over()).toBe(false); expect(c.at.seen).toBe(1);
 });
+it('kehren die Worte eines Bosses von der Leiste zu ihm zurück, tragen sie wieder Tafel und Namen', () => {
+  const barks = new Barks({ phone: true }) as any, space = new Space(); space.w = 852; space.h = 393; const a = { id: 7, name: 'Imke, die Flößerin', team: 'foes', x: 420, y: 0, z: 240, px: 420, pz: 240, scale: 1, midboss: { phase: 1 }, hp: 5, dead: false, radius: 0.5, stats: { maxHp: 9 }, state: {} };
+  const f = { dt: 1 / 30, now: 1, busy: false, stage: false, veiled: false, boss: a, eye: a, me: { id: 1 }, party: [], byId: new Map([[7, a]]), space, s: { alpha: 1, state: { actors: [a], run: {} } }, cam: { at: (x: number, y: number, z: number, p: any) => Object.assign(p ?? {}, { x, y: z - y * 20, visible: true }) } } as any;
+  barks.event({ type: 'bark', actorId: 7, text: 'Ich bin Imke, die Flößerin. Eins gehört mir, und das ist jetzt mein Anker!' }, f); const c = barks.list[0], box = () => { c.w = 200; c.h = 70; }, run = (n: number) => { for (let i = 0; i < n; i++) { space.begin(); box(); barks.frame(f); } };
+  barks.dock(c, true); expect(c.docked).toBe(true); c.bar = null; run(3); expect(c.at.seen).toBeGreaterThan(0); expect(c.docked).toBe(false);
+});
 it('ein Segen mit zwei Rängen steht einmal bei den Funden', () => {
   const feed = new Feed({}, 3) as any, f = { me: { id: 1 }, now: 1, space: {} }; for (const rank of [1, 2]) feed.event({ type: 'boon', playerId: 1, boon: { id: Boons.all()[0]!.id, rank } }, f); expect(feed.rows).toHaveLength(1);
 });

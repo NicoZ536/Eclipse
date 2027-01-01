@@ -20,7 +20,7 @@ export class Barks implements HudPart {
     c.id = e.actorId; c.t = 1.8 + Math.min(5, e.text.length * 0.055); c.el.replaceChildren(h('b', a.name), document.createTextNode(e.text)); const role = a.team === 'foes' ? 'foe' : a.id === f.me.id ? 'own' : 'ally'; for (const k of ['foe', 'own', 'ally']) setFlag(c.el, k, k === role); setFlag(c.el, 'boss', !!(a.boss ?? a.midboss)); if (role === 'ally') setVar(c.el, '--ally', heroColor(f, a.id));
     c.docked = false; setFlag(c.el, 'docked', false); setStyle(c.el, 'display', ''); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + 7; c.at = newPerch(); c.bar = null;
   }
-  /** Nur beim Wechsel messen */ private dock(c: Caption, on: boolean) { if (!!c.docked === on) return; c.docked = on; setFlag(c.el, 'docked', on); c.h = c.el.offsetHeight + (on ? 0 : 7); }
+  /** Nur beim Wechsel messen */ private dock(c: Caption, on: boolean) { if (!!c.docked === on) return; c.docked = on; setFlag(c.el, 'docked', on); c.w = c.el.offsetWidth; c.h = c.el.offsetHeight + (on ? 0 : 7); }
   frame(f: HudFrame) {
     const { o } = this, { space } = f;
     if (this.waiting.length && !f.stage) { const due = this.waiting; this.waiting = []; for (const w of due) if (f.now < w.until) this.event(w.e, f); }
@@ -33,7 +33,7 @@ export class Barks implements HudPart {
       // Erscheint ein großer Titel auf einem Ruf, blendet der gleich an einem freien Platz neu ein, statt erst noch darunter zu stehen
       if (!f.stage) c.moved = false; else if (!c.moved && space.rects.some((r) => r.text && r.x0 < c.x + c.w / 2 && r.x1 > c.x - c.w / 2 && r.y0 < c.y && r.y1 > c.y - c.h)) { c.moved = true; c.at = newPerch(); c.bar = null; setAlpha(c.el, 0); }
       const b = body(a), big = !!(a.boss ?? a.midboss); if (a.team === 'foes' && !big) b.h += 24; // über dem Namensschild
-      let shown = !c.bar && perch(space, o, c.at, b, c.w, c.h, f.dt, spots), x = o.x, y = o.y, seen = c.at.seen * c.at.thin; const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes');
+      let shown = !c.bar && perch(space, o, c.at, b, c.w, c.h, f.dt, spots); if (shown && c.docked) { this.dock(c, false); shown = perch(space, o, c.at, b, c.w, c.h, 0, spots); } /* wieder bei der Figur: mit Tafel und Namen */ let x = o.x, y = o.y, seen = c.at.seen * c.at.thin; const keep = big || (!!f.s.state.run.prolog && a.team !== 'foes');
       if (!shown && keep && (c.bar || c.at.seen <= 0)) { // erst am alten Platz ausgeblendet, dann: Worte eines Bosses gehen nie verloren, die des Gefährten in der ersten Mission auch nicht: Er steht oft außerhalb des Bildes. Einmal unter den Leisten, bleiben sie dort ruhig stehen
         this.dock(c, big); // ohne Tafel und Namen, damit Boss und Warnflächen durchscheinen
         if (underBars(space, o, c.w, c.h, spots)) { shown = true; if (!c.bar) { c.bar = { x: NaN, y: 0 }; c.lit = 0; } seen = c.lit = Math.min(1, c.lit + f.dt * 8); cling(c.bar, o, 0, 0, Number.isNaN(c.bar.x) ? 1 : 1 - Math.exp(-f.dt * 7)); x = c.bar.x; y = c.bar.y; } else c.bar = null;
