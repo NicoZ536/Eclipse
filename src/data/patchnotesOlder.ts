@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 90, date: '2026-12-31', lines: [
+    'iPhone: Bewegungen laufen gleichmäßiger, nach schweren Kämpfen wird das Bild schneller scharf.',
+    'Safari mit Adressleiste: Gepäck, Händler, Schmiede und Portal passen ganz auf den Bildschirm.',
+    'Zu zweit am Handy liegt die Sprechtaste nicht mehr auf Trank und Spezialgegenstand.',
+    'Safari: Legendäre Rahmen und Fenster sehen jetzt so aus wie in anderen Browsern.',
+    'Der Leistungstest erklärt vorher, was passiert, und lässt sich jederzeit abbrechen.',
+  ] },
   { nr: 89, date: '2026-12-31', lines: [
     'Nach dem Laden gehen Zuflucht und Karten weicher auf, die ersten Schritte ruckeln weniger.',
     'Safari: Lebensleisten, Schadenszahlen und kleine Karte kosten im Kampf weniger Leistung.',
