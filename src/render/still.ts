@@ -7,8 +7,8 @@ import * as THREE from 'three';
 import type { ClassId } from '../contracts/ids';
 import type { Actor, FigureLook } from '../contracts/sim';
 import { createFigure, figureModelSteps, type Figure } from './figures';
-import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
-import type { Steps } from './figures/core/tables';
+import { IDLE_ACTOR, RiggedFigure } from './figures/figure';
+import { waitFor, type Steps } from './figures/core/tables';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
 import { wakeSteps } from './core/rest';
@@ -50,7 +50,7 @@ export class Stills {
     o.steps ??= model(o, q); do { const r = o.steps.next(); if (!r.done && r.value === 'wait') return; if (r.done) { this.orders.shift(); try { this.shot = this.stage(hero, o, q); } catch { o.done(null); } return; } } while (performance.now() - t < ms);
   }
   /** Verlorener Grafikkontext: Wer wartet, bekommt kein Bild und behält sein altes. */
-  drop() { for (const o of this.orders.splice(0)) o.done(null); const { shot } = this; this.shot = null; if (shot) { this.strike(shot); shot.o.done(null); } }
+  drop() { this.ready = null; for (const o of this.orders.splice(0)) o.done(null); const { shot } = this; this.shot = null; if (shot) { this.strike(shot); shot.o.done(null); } }
   private strike({ fig, hdr, out }: Shot) { this.scene.remove(fig.root); fig.dispose(); hdr.dispose(); out.dispose(); }
 
   private light(q: QualitySettings) {
@@ -60,22 +60,37 @@ export class Stills {
     for (const l of this.lights) this.scene.add(l); this.scene.add(key.target); for (const o of [...this.lights, key.target]) o.updateMatrixWorld(true);
   }
   /** Figur aufstellen und ihre Shader in Auftrag geben */
-  private stage(a: Actor, o: Order, q: QualitySettings): Shot {
-    const { gl, scene, cam } = this, { w, h } = o; this.light(q); const fig: Shot['fig'] = createFigure(a, { ...q, outline: 'hull' } as QualitySettings);
+  private stage(a: Actor, o: Order, q: QualitySettings): Shot { return this.pose(createFigure(a, hulled(q)), a, o, q); }
+  /** für diese Stufe stehen Programme und Zeichenzustände bereit */ private ready: QualitySettings | null = null;
+  /**
+   * Hinter Ladebild oder Film: ein Bild im Kleinen, das niemand bekommt. Das erste richtige ist gleich nach der Ankunft in der Zuflucht an der Reihe; übersetzte es selbst, stünde genau dort das Spiel.
+   * `model`: irgendein heiler Körper, alle Figuren teilen sich dieselben Programme.
+   */
+  *ahead(model: FigureModel): Steps {
+    const q = this.q(); if (this.ready === q || this.shot || this.busy) return; this.ready = q; const shot = this.pose(new RiggedFigure(model, hulled(q)), IDLE_ACTOR, { id: 'guardian', look: { weapon: 'greatsword' } as FigureLook, tint: 0, w: 16, h: 16, done() {}, steps: null }, q);
+    try { this.scene.remove(shot.fig.root); yield; yield* waitFor(() => shot.open.every((p) => p.isReady?.() ?? true), SHADER_MS); if (this.ready !== q) return; this.scene.add(shot.fig.root); this.paint(shot, () => {}); yield; } finally { this.strike(shot); }
+  }
+  private pose(fig: Shot['fig'], a: Actor, o: Order, q: QualitySettings): Shot {
+    const { gl, scene, cam } = this, { w, h } = o; this.light(q);
     const tall = TALL, mid = tall * (0.5 - FEET); fig.root.rotation.y = stillTurn(o.id, o.look.weapon); for (let i = 0; i < REST; i++) fig.tick(1 / 20, a); if (fig.mesh) { fig.mesh.receiveShadow = false; if (fig.model?.solid) fig.mesh.geometry = fig.model.solid; } scene.add(fig.root); fig.root.updateMatrixWorld(true);
     const d = tall / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = w / h; cam.position.set(0, mid + d * 0.12, d); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix(); cam.projectionMatrix.multiplyScalar(NEARBY); cam.projectionMatrixInverse.multiplyScalar(1 / NEARBY); cam.updateMatrixWorld(true);
     const k = { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, hdr = new THREE.WebGLRenderTarget(w, h, { ...k, type: THREE.HalfFloatType, depthBuffer: true, samples: 4 }), out = new THREE.WebGLRenderTarget(w, h, k), known = new Set<object>(gl.info.programs ?? []), f = (this.flat ??= flat()), was = gl.getRenderTarget();
-    try { gl.setRenderTarget(hdr); gl.compile(scene, cam); this.keep(scene); gl.setRenderTarget(out); gl.compile(f.scene, f.cam); } finally { gl.setRenderTarget(was); }
+    /* Unsichtbares (die Auflösefassung, figure.ts) zeigt das Standbild nie, übersetzt wäre sie trotzdem */ const unseen: THREE.Object3D[] = []; fig.root.traverse((x) => { if (!x.visible) unseen.push(x); }); const homes = unseen.map((x) => x.parent); for (const x of unseen) x.removeFromParent();
+    try { gl.setRenderTarget(hdr); gl.compile(scene, cam); this.keep(scene); gl.setRenderTarget(out); gl.compile(f.scene, f.cam); } finally { gl.setRenderTarget(was); unseen.forEach((x, i) => { homes[i]?.add(x); }); }
     return { o, fig, hdr, out, until: performance.now() + SHADER_MS, open: ((gl.info.programs ?? []) as unknown as Shot['open']).filter((p) => !known.has(p)) };
   }
-  private async draw(shot: Shot): Promise<HTMLCanvasElement> {
-    const { gl, scene, cam } = this, { hdr, out, o: { w, h } } = shot, f = (this.flat ??= flat());
+  /** Zeichnet und ruft `then`, solange das fertige Bild das Ziel ist */
+  private paint({ hdr, out, o: { w, h } }: Shot, then: () => void) {
+    const { gl, scene, cam } = this, f = (this.flat ??= flat());
     const E = engraveUniforms, res = E.uResolution.value.clone(), line = E.uLinePx.value, rim = E.uOutlinePx.value, was = gl.getRenderTarget(), clear = gl.getClearColor(new THREE.Color()), alpha = gl.getClearAlpha();
-    let read: Promise<unknown> | undefined; const px = new Uint8Array(w * h * 4);
     try {
       E.uResolution.value.set(w, h); E.uLinePx.value = Math.max(3.4, h / 190); E.uOutlinePx.value = Math.max(1.1, h / 420); gl.setClearColor(0, 0); gl.setRenderTarget(hdr); gl.clear(); gl.render(scene, cam);
-      f.mat.uniforms.tex!.value = hdr.texture; gl.setRenderTarget(out); gl.clear(); gl.render(f.scene, f.cam); read = gl.readRenderTargetPixelsAsync(out, 0, 0, w, h, px);
-    } finally { E.uResolution.value.copy(res); E.uLinePx.value = line; E.uOutlinePx.value = rim; gl.setClearColor(clear, alpha); gl.setRenderTarget(was); if (!read!) this.strike(shot); else { scene.remove(shot.fig.root); shot.fig.dispose(); } }
+      f.mat.uniforms.tex!.value = hdr.texture; gl.setRenderTarget(out); gl.clear(); gl.render(f.scene, f.cam); then();
+    } finally { E.uResolution.value.copy(res); E.uLinePx.value = line; E.uOutlinePx.value = rim; gl.setClearColor(clear, alpha); gl.setRenderTarget(was); }
+  }
+  private async draw(shot: Shot): Promise<HTMLCanvasElement> {
+    const { gl, scene } = this, { hdr, out, o: { w, h } } = shot, px = new Uint8Array(w * h * 4); let read: Promise<unknown> | undefined;
+    try { this.paint(shot, () => { read = gl.readRenderTargetPixelsAsync(out, 0, 0, w, h, px); }); } finally { if (!read) this.strike(shot); else { scene.remove(shot.fig.root); shot.fig.dispose(); } }
     try { await read; } finally { hdr.dispose(); out.dispose(); }
     const b = figureBox(px, w, h), c = document.createElement('canvas'); c.width = b.x1 - b.x0; c.height = b.y1 - b.y0; c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(px.buffer), w, h), -b.x0, -b.y0, b.x0, b.y0, c.width, c.height); return c;
   }
@@ -89,5 +104,6 @@ export function figureBox(px: Uint8Array, w: number, h: number): { x0: number; y
 function flat() {
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { tex: { value: null }, toneMappingExposure: { value: 1 } }, toneMapped: false, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), scene = new THREE.Scene(), g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), m = new THREE.Mesh(g, mat); m.frustumCulled = false; scene.add(m); return { scene, cam: new THREE.Camera(), mat };
 }
+/** Kontur als Hülle am Körper: Der Kantenpass der Welt läuft hier nicht */ const hulled = (q: QualitySettings): QualitySettings => ({ ...q, outline: 'hull' });
 /** Dasselbe Modell wie in der Welt: Dort steht es meist schon bereit. */
 const stillDetail = (q: QualitySettings) => (q.tier === 'low' ? 0.65 : q.tier === 'medium' ? 0.78 : 0.95);
