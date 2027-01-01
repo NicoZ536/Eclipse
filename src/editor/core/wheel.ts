@@ -18,7 +18,7 @@ export class Wheel {
 }
 /** Faktor des Abstands für ein Ereignis: Rad je Raste, Kneifen stufenlos. Nie mehr als etwa ein Viertel auf einmal. */
 export function factor(e: WheelLike, roll: Roll, speed = 1): number {
-  const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY || e.deltaX, most = (v: number) => Math.max(-0.28, Math.min(0.28, v)); if (roll === 'pinch') return Math.exp(most(px * 0.011 * speed)); /* Mäuse am Mac melden bei langsamem Drehen winzige Schritte */ const notch = Math.sign(px) * Math.max(0.25, Math.min(2.4, Math.abs(px) / 100)); return Math.exp(most(notch * 0.14 * speed));
+  const px = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaMode === 2 ? e.deltaY * 100 : e.deltaY || e.deltaX, most = (v: number) => Math.max(-0.28, Math.min(0.28, v)); if (roll === 'pinch') return Math.exp(e.pinch ? px * 0.011 * speed : most(px * 0.011 * speed)); /* Mäuse am Mac melden bei langsamem Drehen winzige Schritte */ const notch = Math.sign(px) * Math.max(0.25, Math.min(2.4, Math.abs(px) / 100)); return Math.exp(most(notch * 0.14 * speed));
 }
 
 /** Kneifen: in Safari die eigene Geste, sonst Rad mit ctrl und kleinen Schritten. Strg und Mausrad meldet ganze Rasten. */ const pinched = (e: WheelLike) => !!e.pinch || (e.ctrlKey && e.deltaMode === 0 && Math.abs(e.deltaY) < 50);

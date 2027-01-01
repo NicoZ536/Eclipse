@@ -154,7 +154,7 @@ class Page extends Emitter {
   }
   act(type, actions) { return this.turnOf(() => this.b.call('POST', '/actions', { actions: [type === 'key' ? { type, id: 'tasten', actions } : { type, id: 'maus', parameters: { pointerType: 'mouse' }, actions }] })); }
   /** Text mit `args` in der Seite rechnen. Während die Seite wechselt, noch einmal. */
-  raw(code, ...args) { return this.turnOf(async () => { for (let i = 0; ; i++) { try { return await this.b.run(code, ...args); } catch (e) { if (i < 20 && /no such window|browsing context|navigat|javascript error: undefined|__wk/.test(e.message) && !this.closed) { await wait(150); continue; } throw e; } } }); }
+  raw(code, ...args) { return this.turnOf(async () => { for (let i = 0; ; i++) { try { return await this.b.run(code, ...args); } catch (e) { if (i < 20 && /no such window|no such frame|unload event|browsing context|navigat|javascript error: undefined|__wk/.test(e.message) && !this.closed) { await wait(150); continue; } throw e; } } }); }
   evaluate(fn, arg) { return typeof fn === 'string' ? this.raw(`return (0, eval)(args[0])`, fn) : this.raw(`return ${body(fn)}(args[0])`, arg ?? null); }
   async waitForFunction(fn, arg, { timeout = 30_000, polling } = {}) { const end = Date.now() + timeout, step = typeof polling === 'number' ? polling : 80; for (;;) { const v = await this.evaluate(typeof fn === 'string' ? fn : `(async () => (await (${body(fn)})(${JSON.stringify(arg ?? null)})) ? true : false)()`); if (v) return { jsonValue: async () => v }; if (Date.now() > end) throw new Error(`Timeout ${timeout} ms: ${String(fn).slice(0, 160)}`); await wait(step); } }
   waitForTimeout(ms) { return wait(ms); } async waitForLoadState() { await this.waitForFunction(() => document.readyState === 'complete'); }

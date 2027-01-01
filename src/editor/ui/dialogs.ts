@@ -10,7 +10,7 @@ export interface Dialogs {
 export function createDialogs(): Dialogs {
   const tray = h('div.ed-toasts', { role: 'status' }); document.body.append(tray);
   const open = <T>(title: string, build: (done: (v: T) => void) => Child, none: T, wide = false) => new Promise<T>((ok) => {
-    let over = false; const d = h<HTMLDialogElement>('dialog.ed-dialog', { class: wide ? 'wide' : '' }), done = (v: T) => { if (over) return; over = true; d.close(); d.remove(); ok(v); }; d.append(h('h2', title), h('div.ed-dialog-body', build(done))); d.addEventListener('cancel', (e) => { e.preventDefault(); done(none); }); d.addEventListener('close', () => done(none)); document.body.append(d); d.showModal(); d.querySelector<HTMLElement>('[autofocus]')?.focus();
+    let over = false; const d = h<HTMLDialogElement>('dialog.ed-dialog', { class: wide ? 'wide' : '' }), done = (v: T) => { if (over) return; over = true; d.close(); d.remove(); ok(v); }; d.append(h('h2', title), h('div.ed-dialog-body', build(done))); d.addEventListener('cancel', (e) => { e.preventDefault(); done(none); }); d.addEventListener('close', () => done(none)); d.addEventListener('keydown', (e) => { /* Safari behält Esc im Suchfeld für sich, auch wenn es leer ist: Der Dialog ginge nicht zu */ const t = e.target as HTMLInputElement; if (e.key === 'Escape' && t.type === 'search' && !t.value) { e.preventDefault(); done(none); } }); document.body.append(d); d.showModal(); d.querySelector<HTMLElement>('[autofocus]')?.focus();
   });
   return {
     confirm: (o) => open<boolean>(o.title, (done) => [h('p', o.text), h('div.ed-row.end', button('Abbrechen', () => done(false)), button(o.ok ?? 'Weiter', () => done(true), { primary: !o.danger, danger: o.danger }))], false),

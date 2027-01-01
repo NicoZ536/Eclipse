@@ -13,7 +13,7 @@ import { Wheel, type WheelLike, grow, pinchAsWheel, slide } from '../src/editor/
 
 /** Alle Kürzel, die der Quelltext des Editors vergibt */
 const ROOT = resolve(import.meta.dirname, '../src/editor'), files = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
-const sources = files(ROOT).map((f) => [f.slice(ROOT.length + 1), readFileSync(f, 'utf8')] as const), given = new Set(sources.flatMap(([, s]) => [...s.matchAll(/\bkey: '([^']+)'/g)].map((m) => m[1]!)));
+const sources = files(ROOT).map((f) => [f.slice(ROOT.length + 1), readFileSync(f, 'utf8')] as const), given = new Set(sources.flatMap(([, s]) => [...s.matchAll(/\bkey: (?:[^',}]*\? )?'([^']+)'/g)].map((m) => m[1]!)));
 const press = (key: string, code: string, o: Partial<KeyboardEvent> = {}): KeyboardEvent => ({ key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, target: null, preventDefault: vi.fn(), stopPropagation: vi.fn(), ...o }) as unknown as KeyboardEvent;
 const field = () => ({ closest: (s: string) => (s.includes('textarea') ? {} : null), matches: () => false }) as unknown as EventTarget;
 const keysOf = (...l: [string, string][]) => { const c = new Commands(), run: Record<string, ReturnType<typeof vi.fn>> = {}; for (const [id, key] of l) c.add({ id, title: id, group: '', key, run: (run[id] = vi.fn()) } as Command); const k = new Keys(c, () => {}); k.mac = true; return { k, run }; };

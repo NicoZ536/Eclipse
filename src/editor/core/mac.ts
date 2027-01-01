@@ -10,7 +10,7 @@ export const mac = onMac(typeof window === 'undefined' ? undefined : window);
  */
 export const TWINS: Readonly<Record<string, string>> = {
   F1: 'Alt+I', 'Shift+F1': 'Alt+Shift+I', F2: 'Alt+E', 'Shift+F3': 'Alt+Shift+H', F4: 'Alt+L', 'Shift+F4': 'Alt+Shift+G', F5: 'Alt+P', F6: 'Alt+H', 'Shift+F6': 'Alt+Shift+P', 'Ctrl+F6': 'Alt+W', 'Ctrl+Shift+F6': 'Alt+Shift+W',
-  F7: 'Alt+S', 'Ctrl+F7': 'Alt+Shift+S', F8: 'Alt+F', 'Shift+F8': 'Alt+Shift+R', F9: 'Alt+U', F10: 'Alt+D', F11: 'Alt+B', End: 'Alt+ArrowDown', Delete: 'Backspace', ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Ctrl+${i + 1}`, `Alt+Shift+${i + 1}`])),
+  'Shift+F5': 'Alt+Shift+U', F7: 'Alt+S', 'Ctrl+F7': 'Alt+Shift+S', F8: 'Alt+F', 'Shift+F8': 'Alt+Shift+R', F9: 'Alt+U', F10: 'Alt+D', F11: 'Alt+B', End: 'Alt+ArrowDown', Delete: 'Backspace', ...Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`Ctrl+${i + 1}`, `Alt+Shift+${i + 1}`])),
 };
 const BACK = new Map(Object.entries(TWINS).map(([a, b]) => [b, a]));
 /** Wofür diese Taste einspringt, oder nichts */ export const twinOf = (k: string): string | undefined => BACK.get(k);
