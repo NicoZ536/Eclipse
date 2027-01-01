@@ -12,7 +12,7 @@ import type { Steps } from '../figures/core/tables';
  *
  * Wo der Druck nicht reicht (weiter Zoom, Filme, Hänge, Wasser, glühende Böden, Siegel der Arena), malt der Bildpunkt wie zuvor.
  */
-interface Level { /** Texel quer und längs */ nu: number; nv: number; /** Texel je Meter */ du: number; dv: number; /** Mitte über dem Blickpunkt, m */ up: number; }
+interface Level { /** Texel quer und längs */ nu: number; nv: number; /** Texel je Meter */ du: number; dv: number; /** Mitte über dem Blickpunkt, m */ up: number }
 const NEAR: Level = { nu: 2688, nv: 768, du: 85, dv: 72, up: -2.4 }, FAR: Level = { nu: 2496, nv: 480, du: 64, dv: 44, up: 7.05 };
 /** So weit darf der Blickpunkt wandern, bevor nachgedruckt wird (m): seltener, dafür breitere Streifen, denn jeder Durchgang lädt und speichert die ganze Lage */ const DRIFT = 0.9;
 /** Größtwerte der gespeicherten Kanäle */ const LIGHTEST = 1.3, TONE = 1.8, BUMP = 3;
@@ -58,7 +58,9 @@ class Sheet {
 }
 export class GroundPrint {
   private near = new Sheet(NEAR); private far = new Sheet(FAR); private scene = new THREE.Scene(); private quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)));
-  private kind: THREE.Texture | null = null; private mat: THREE.RawShaderMaterial | null = null; /** nur zum Vergleich: aus = jeder Bildpunkt malt selbst */ off = false;
+  private kind: THREE.Texture | null = null; private mat: THREE.RawShaderMaterial | null = null; private idle = false;
+  /** Aus: Jeder Bildpunkt malt selbst. Zum Vergleichen, und solange ein Inhaltspaket oder der Editor an Stoffen dreht, denn davon weiß der Druck nichts */ get off() { return this.idle; } set off(v) { if (v !== this.idle) { this.idle = v; this.forget(); } }
+ 
   /** für den Bodenstoff; solange nichts gedruckt ist, hat das Fenster keine Breite */ readonly uniforms: Values = { uNearA: { value: this.near.rt.textures[0] }, uNearB: { value: this.near.rt.textures[1] }, uFarA: { value: this.far.rt.textures[0] }, uFarB: { value: this.far.rt.textures[1] }, uNear: this.near.area, uFar: this.far.area };
   constructor() { this.quad.frustumCulled = false; this.scene.add(this.quad); }
   /** Neue Karte: dieselben Werte wie der Bodenstoff */

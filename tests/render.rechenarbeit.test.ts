@@ -26,6 +26,18 @@ describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
     }
     expect(quiet).toBeGreaterThan(5000); expect(quiet).toBeLessThan(59000);
   });
+  it('Schlussbild: Der erste Blick übersieht weder Stufe noch Halm noch geglättete Kante', () => {
+    const cut = /near=max\(max\(bend\.x,bend\.y\),max\(tilt\.x,tilt\.y\)\)\*stand>([.\d]+)\*z\|\|mean\(o,-3\.5,3\.5\)-z>([.\d]+)/.exec(FINAL)!.slice(1).map(Number) as [number, number]; let seed = 11, lines = 0, quiet = 0, missed = 0; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let i = 0; i < 60000; i++) {
+      // Nachbarn im Abstand 1 und 2 nach rechts, links, oben, unten: eine Schräge, dazu je Richtung nichts, eine bleibende Stufe oder ein Halm von einem Punkt Breite
+      const z = 15 + rnd() * 30, sx = (rnd() - 0.5) * 0.001 * z, sy = (rnd() - 0.5) * 0.001 * z, slope = [sx, -sx, sy, -sy], size = 10 ** (rnd() * 2.5 - 2), n: number[] = [], f: number[] = []; let mid = rnd() < 0.25 ? size : 0;
+      for (const s of slope) { const kind = rnd(), d = rnd() < 0.5 ? -size : size; n.push(z + s + (kind < 0.12 ? d : kind < 0.2 ? d : 0)); f.push(z + 2 * s + (kind < 0.12 ? d : 0)); }
+      if (mid) { for (const [k, v] of [[0, mid], [1, -mid]] as const) { n[k] = z + slope[k]! + v; f[k] = z + 2 * slope[k]! + v; } mid = 0; }
+      const { line } = contour(z, n, f, 0, 1), m = n.map((v, k) => (v + f[k]!) / 2), bend = Math.max(Math.abs(m[0]! + m[1]! - 2 * z), Math.abs(m[2]! + m[3]! - 2 * z)), tilt = Math.max(Math.abs(m[0]! - m[1]!), Math.abs(m[2]! - m[3]!)), near = Math.max(bend, tilt) > cut[0] * z;
+      if (line > 0) { lines++; if (!near) { missed++; /* nur gegenläufige Zacken von einem Punkt Breite und weniger als einem halben Hundertstel der Entfernung heben sich im Mittel auf */ expect(size).toBeLessThan(0.005 * z); } } else if (!near) quiet++;
+    }
+    expect(lines).toBeGreaterThan(5000); expect(missed / lines).toBeLessThan(0.003); expect(quiet).toBeGreaterThan(5000); expect(cut[1]).toBeLessThanOrEqual(0.18); // der Goldrand beginnt bei .36 in der Mitte zweier Punkte
+  });
   it('Schlussbild: Die Vignette beginnt erst außerhalb der ausgelassenen Fläche', () => { const r = num(FINAL, /if\(r>([\d.]+)\)/), from = num(FINAL, /v=smoothstep\(([\d.]+),1\.,sqrt\(r\)/), k = num(FINAL, /sqrt\(r\)\*([\d.]+)\)/); expect(Math.sqrt(r) * k).toBeLessThanOrEqual(from); expect(Math.sqrt(r) * k).toBeGreaterThan(from - 0.001); });
   it('Glanz: Neben dem Glanzpunkt ist er null', () => { const s = world(), cut = num(s, /nh\*nh>([\d.]+)\*hh/), from = num(s, /smoothstep\(([\d.]+),\.55,pow\(nh/); expect(Math.sqrt(cut) ** 30).toBeLessThanOrEqual(from); });
   it('Boden: Fels, Lichtsicheln, Siegel und Wasser beginnen erst jenseits ihrer Schranke', () => {

@@ -8,7 +8,7 @@ import { type MatName, nameOf } from './materials/names';
 import { Patch, activeText } from './materials/patch';
 
 /** Innenteile des Renderers; im Spiel privat, hier nur zum Lesen und für Uniforms */
-interface Inside { gl: THREE.WebGLRenderer; scene: THREE.Scene; rig: { cam: THREE.PerspectiveCamera }; u: WorldUniforms; back: { scene: THREE.Scene; camera: THREE.Camera } | null; post: { fin: THREE.ShaderMaterial; target: THREE.WebGLRenderTarget } | null }
+interface Inside { env: { print: { off: boolean } } | null; gl: THREE.WebGLRenderer; scene: THREE.Scene; rig: { cam: THREE.PerspectiveCamera }; u: WorldUniforms; back: { scene: THREE.Scene; camera: THREE.Camera } | null; post: { fin: THREE.ShaderMaterial; target: THREE.WebGLRenderTarget } | null }
 export interface Seen { name: MatName; material: THREE.Material; patch: Patch | null; meshes: THREE.Mesh[] }
 export interface MaterialsApplied extends Applied<MaterialsData> {
   /** Materialien der gezeigten Szene mit ihren Netzen */ seen(): Map<string, Seen[]>;
@@ -79,6 +79,7 @@ export default {
     /** Vor jedem Bild einer Szene, erst wenn es etwas zu tun gibt */
     const dressed = new Map<THREE.Material, string>(); let version = 0;
     const prepare = (scene: THREE.Scene, camera: THREE.Camera) => {
+      /* Der vorab gedruckte Boden weiß von geänderten Stoffen nichts: Solange etwas geändert ist, malt jeder Bildpunkt selbst */ if (inside.env) inside.env.print.off = true;
       if (scene !== view().scene) return; stock = null; pass = true; const live = !bypass, { gl } = inside, all = seen();
       if (live && Object.keys(data.swaps).length) for (const [mesh] of swapped) if (!mesh.parent) swapped.delete(mesh);
       if (live) for (const [key, l] of [...all]) if (data.swaps[key]) for (const s of l) { const to = goal(key, s.material); if (!to) continue; const miss = lacks(s.meshes[0]!, to); if (miss.length) { misfits.set(key, miss.join(', ')); continue; } misfits.delete(key); for (const mesh of s.meshes) { if (Array.isArray(mesh.material) || swapped.get(mesh)?.ours === mesh.material) continue; swapped.set(mesh, { game: mesh.material, ours: to }); mesh.material = to; stock = null; } }
@@ -114,7 +115,7 @@ export default {
     const applied: MaterialsApplied = {
       set(d) {
         data = d; version++; const empty = !trials.size && !shape.count(d); for (const [mesh, s] of [...swapped]) unswap(mesh, s); for (const [id, l] of ownBy) if (!d.own[id]) { for (const m of l.values()) { own.delete(m); m.dispose(); } ownBy.delete(id); } else for (const m of l.values()) names.set(m, { key: `eigen.${id}`, label: d.own[id]!.name, kind: 'eigen' }); misfits.clear(); for (const k of [...faults.keys()]) if (!d.edits[k.split('/')[0]!]?.shaders) faults.delete(k);
-        if (empty) { if (!idle) { clearAll(); for (const [s, fn] of hooked) s.onBeforeRender = fn; hooked.clear(); off?.(); off = null; } idle = true; return; }
+        if (empty) { if (!idle) { if (inside.env) inside.env.print.off = false; clearAll(); for (const [s, fn] of hooked) s.onBeforeRender = fn; hooked.clear(); off?.(); off = null; } idle = true; return; }
         if (idle) { idle = false; hook(); off = host.on('frame', hook); }
       },
       seen: () => { pass = false; return seen(); }, spare, name, patch, view, inside, faults, misfits, styleNow, place, texture, lacks,
