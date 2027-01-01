@@ -52,6 +52,9 @@ export function deedsOf(party: RunSummary['party']): Deed[] {
   return [...party].sort((a, b) => a.slot - b.slot).map(({ name, classId, damage, revives, own, tint }) => { const place = own ? 'var(--gold)' : MATE_COLORS[ally++ % MATE_COLORS.length]!; return { name, classId, damage, revives, own, color: own ? place : tintOf(classId, tint)?.badge ?? place }; });
 }
 
+/** Die eigene Zeile steht oben, wie in der Anzeige unterwegs: Auf flachen Telefonen passen nur zwei, die Dritten und Vierten sahen ihre Taten sonst erst nach dem Blättern */
+export const ownFirst = (l: readonly Deed[]): Deed[] => [...l.filter((d) => d.own), ...l.filter((d) => !d.own)];
+
 /** Abstand der Einträge; viele Funde rücken enger zusammen */
 const STEP = 0.16, LONGEST = 2.8, COUNT = 0.75, TAP_GUARD = 500;
 interface Stage { el: HTMLElement; count?: { el: HTMLElement; to: number; show(v: number): string } }
@@ -87,7 +90,7 @@ function summarySheet(ui: Ui, r: RunSummary): Sheet {
   /** Ohne Taten nennt die Welt wenigstens die Namen; zu zweit weiß man es. */
   const s = app.session, crew = !deeds.length && s && !app.moreReceipts ? worldNames(s, app.social.party) : [];
   const deed = (d: Deed) => { const v = counted(d.damage); return later(h('tr', { class: d.own ? 'own' : '', style: `--c:${d.color}` }, h('th', { scope: 'row' }, h('span', engraved(d.classId), h('b', d.name), h('span.sr', `, ${Classes.find(d.classId)?.name ?? ''}${d.own ? ', du' : ''}`))), h('td', v.b), h('td.tnum', num(d.revives))), v.count); };
-  const group = deeds.length ? h('table.result-party', h('thead', h('tr', h('th', { scope: 'col' }, 'Eure Taten'), h('th', { scope: 'col' }, 'Schaden'), h('th', { scope: 'col' }, 'Aufgerichtet'))), h('tbody', deeds.map(deed))) : null;
+  const group = deeds.length ? h('table.result-party', h('thead', h('tr', h('th', { scope: 'col' }, 'Eure Taten'), h('th', { scope: 'col' }, 'Schaden'), h('th', { scope: 'col' }, 'Aufgerichtet'))), h('tbody', ownFirst(deeds).map(deed))) : null;
   /** Einmal, nach dem ersten beendeten Lauf: Jetzt gibt es etwas zu verlieren. */
   const risky = !!storageOf(app)?.mayExpire && !tipSeen(app, 'tip_keep'), keep = risky ? later(h('div.result-keep', icon('save'), h('p', KEEP.afterRun), btn(ui, 'Spielstand sichern', () => void saveCopy(ui), { cls: 'quiet', fk: 'keep' }))) : null;
   const body = h('div.result-body.scroll', facts, chapter ? later(chapter) : null, level, group, keep,

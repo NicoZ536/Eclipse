@@ -64,6 +64,8 @@ export function readOffer(desc: string, disabled = false): Offer {
 /** Zeichen einer Zeile ohne eigenes Symbol: zeigt, was man bekommt. */
 const GIFT_SIGNS: [RegExp, string][] = [[/Segen/, 'eclipse'], [/Truhe/, 'chestbox'], [/Trank/, 'potion'], [/Eclipse-Splitter/, 'shards'], [/Rüstung/, 'fortify'], [/Heil|geheilt|Höchstleben/, 'heart'], [/Gold/, 'gold'], [/Erfahrung/, 'level'], [/tempo|schneller/, 'haste'], [/Schaden|Treffer/, 'physical']];
 export const giftSign = (gift: string) => GIFT_SIGNS.find(([re]) => re.test(gift))?.[1] ?? 'diamond';
+/** Was man liest, wenn man eine Pflichtwahl schließen will; leer = sie lässt sich schließen */
+export const mustPick = (s: Pick<DialogSpec, 'kind' | 'options' | 'must'>): string => s.must ?? (s.kind === 'boon' && !s.options.some((o) => o.id === 'close') ? 'Wähle einen Segen.' : '');
 const DECLINE = new Set(['close', 'skip', 'leave', 'decline', 'none', 'no', 'reroll']);
 /** Segenkarten sind Angebote mit Inhalt; Verzichten, Neuwürfeln und Ähnliches steht klein darunter. */
 export const splitBoonOptions = (options: DialogOption[]) => { const minor = (o: DialogOption) => DECLINE.has(o.id) || (!o.icon && !o.desc && !Boons.find(o.id)); return { cards: options.filter((o) => !minor(o)), rest: options.filter(minor) }; };
@@ -103,7 +105,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const close = () => {
     if (unheard) return ui.dismissDialog();
     // Ein Segen lässt sich nicht ausschlagen: Ohne Wahl entscheidet die Simulation für den ersten.
-    if (spec.kind === 'boon' && !spec.options.some((o) => o.id === 'close')) { ui.audio.ui('error'); return ui.toast('Wähle einen Segen.'); }
+    const must = mustPick(spec); if (must) { ui.audio.ui('error'); return ui.toast(must); }
     answer('close');
   };
 
@@ -132,7 +134,7 @@ export function dialogView(ui: Ui, spec: DialogSpec): View {
   const finishText = () => { if (written >= body.length) return false; written = body.length; paint(); el.classList.remove('writing'); return true; };
 
   /** eigenes Kreuz nur, wenn keine der Antworten schon hinausführt */
-  const closeBtn = () => (spec.options.length < 2 || spec.options.some((o) => o.id === 'close') || spec.kind === 'lore' ? null : iconBtn(ui, 'close', 'Schließen', close, 'talk-close'));
+  const closeBtn = () => (mustPick(spec) || spec.options.length < 2 || spec.options.some((o) => o.id === 'close') || spec.kind === 'lore' ? null : iconBtn(ui, 'close', 'Schließen', close, 'talk-close'));
   const list = (options: DialogOption[]): Child => h('div.talk-options.scroll', { 'data-keep': 'options' }, options.map(row));
   const only = (label: string): DialogOption[] => (spec.options.length ? spec.options : [{ id: 'close', label }]);
   /** schlichter Knopf für Antworten ohne Inhalt: gehen, einstecken, neu würfeln */

@@ -403,7 +403,7 @@
 .phone:not(.touch) .partner{grid-template-columns:auto 9rem}
 /* unter dem Platz der Ansagen */.phone :is(.feed,.soc-lines){transition:opacity .2s}.phone .hud.titled :is(.feed,.soc-lines){opacity:0}
 /* Linkshänder: links oben liegen Tasten, darum stehen Gefährte und Funde rechts unter der Minimap */
-.phone.touch.mirrored.land .feed{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + var(--mm) + 3.1rem);align-items:flex-end}
+.phone.touch.mirrored.land .feed{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + var(--mm) + 3.1rem);bottom:auto;align-items:flex-end}
 /* zu mehreren weicht auch die Gruppe unter die Minimap, spiegelbildlich, die Funde darunter */
 .phone.touch.mirrored.land .hud-party{position:fixed;left:auto;right:var(--right);top:calc(var(--top) + var(--mm) + 4px);width:12rem}.phone.touch.mirrored.land .crowd .feed{top:calc(var(--top) + var(--mm) + 3*var(--hp-h) + 9px)}
 .phone.touch.mirrored.land .hp-row{grid-template-columns:minmax(0,1fr) min(1.75rem,26px);text-align:right}.phone.touch.mirrored.land .hp-crest{grid-area:1/2/3/3}.phone.touch.mirrored.land .hp-row :is(.hp-name,.hp-note,.vb){grid-column:1;justify-self:end}.phone.touch.mirrored.land .hp-name{max-width:100%}
