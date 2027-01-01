@@ -39,7 +39,7 @@ type Who = 'veyra' | 'brannoc' | 'talla' | 'maera' | 'corvin' | 'ysolde';
 /** Platz am Feuer (x, z) und an der Mauer (x) */
 const FOLK: Record<Who, { fire: [number, number]; wall: number }> = { veyra: { fire: [2.15, 0.35], wall: 0 }, talla: { fire: [-3.1, -0.4], wall: -2.2 }, brannoc: { fire: [-2.6, -2.1], wall: 3.0 }, maera: { fire: [-3.0, 2.5], wall: -3.6 }, corvin: { fire: [3.6, -1.6], wall: 4.4 }, ysolde: { fire: [4.9, 1.3], wall: -1.1 } };
 /** Plätze der Gruppe am Feuer und im Schlussbild an der Mauer */
-const PARTY: [number, number][] = [[-0.9, -2.7], [0.8, -2.9], [2.3, -2.6], [-2.2, -3.3]], EDGE = [1.85, -4.9, 5.7, -6.1];
+const PARTY: [number, number][] = [[-0.9, -2.7], [0.8, -2.9], [2.3, -2.6], /* in der Lücke zwischen Talla und Brannoc: weiter rechts verdeckte der Stab des ersten Helden das Gesicht */ [-4.1, -3]], EDGE = [1.85, -4.9, 5.7, -6.1];
 /** Neigt die Haltung des Spiels: Blick und Brust heben sich, ein Arm geht hoch */
 const lift = (P: Pose, k: number, arm = 0) => { P[C.head]! -= 0.22 * k; P[C.chest]! -= 0.1 * k; if (arm > 0) { const a = Math.min(1, arm), to = [0.32, 0.86 + 0.1 * (arm - a), 0.24]; P[C.two] = P[C.two]! * (1 - a); for (let i = 0; i < 3; i++) P[C.L + i] = P[C.L + i]! + (to[i]! - P[C.L + i]!) * a; } };
 
