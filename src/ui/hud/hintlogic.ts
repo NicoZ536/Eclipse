@@ -18,7 +18,7 @@ const RULES: Rule[] = [
 ];
 /** Über dem Aktionsschild steht nur, was es erklärt oder was keinen Aufschub duldet; anderes würde das Spielfeld verdecken. */
 const WITH_PILL: readonly HintId[] = ['interact', 'revive', 'dodge', 'potion'];
-const SHOW = 9, GAP = 2.5, GRACE = 0.6;
+const SHOW = 9, GAP = 2.5, GRACE = 0.6, /** So lange braucht man zum Lesen */ READ = 4;
 export class HintGuide {
   private seen: Set<string>; private fresh: string[] = []; private cur: HintId | null = null; private t = 0; private wait = 1.2; /** Der Rat zum Aufrichten stand bei diesem Sturz schon lange genug */ private told = false;
   constructor(seen: readonly string[]) { this.seen = new Set(seen); }
@@ -27,6 +27,8 @@ export class HintGuide {
   step(dt: number, s: HintSense): HintId | null {
     if (!s.partnerDown) this.told = false; const open = (id: HintId) => (!s.pill || WITH_PILL.includes(id)) && !(id === 'revive' && this.told);
     if (this.cur && (!open(this.cur) || (this.cur === 'revive' && !s.partnerDown))) { this.cur = null; this.wait = 0.5; } // ungesehen zurück in die Reihe
+    // Er nennt ein bestimmtes Ding: Ist es außer Reichweite oder schon benutzt, geht auch der Hinweis. Wer ihn lesen konnte, kennt ihn; sonst kommt er beim nächsten Ding wieder.
+    if (this.cur === 'interact' && !s.interact) { if (this.t >= READ) this.retire('interact'); else { this.cur = null; this.wait = 0.5; } }
     if (this.cur) { this.t += dt; if (this.t >= SHOW) this.expire(this.cur); return this.cur; }
     if ((this.wait -= dt) > 0) return null;
     const r = RULES.find((x) => !this.seen.has(x.id) && open(x.id) && (!x.after || this.seen.has(x.after)) && x.when(s)); if (r) { this.cur = r.id; this.t = 0; }
