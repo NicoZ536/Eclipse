@@ -54,7 +54,10 @@ export class Titles implements HudPart {
   /** Der Titel steht unter Leiste und Auftrag, über dem Helden und neben den Tasten. Reicht der Platz nicht, wird er kleiner; passt er auch dann nicht über den Helden, deckt er lieber die Figuren zu als eine Leiste. */
   private settle(el: HTMLElement, f: HudFrame): boolean {
     const { space } = f; this.read(space); const body = (b: ReturnType<typeof bodyBox>): Rect => ({ x0: b.x - b.w / 2, y0: b.y - b.h, x1: b.x + b.w / 2, y1: b.y });
-    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => edges(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12), say = (k: string) => parseFloat(this.el.style.getPropertyValue(k)) || 0;
+    const hero = body(bodyBox(f, f.eye)), boss = alive(f.boss) ? body(bodyBox(f, f.boss)) : null, toasts = [...this.ui.root.querySelectorAll('.bark.docked')].map((e) => edges(e.getBoundingClientRect())), calls = [...this.ui.root.querySelectorAll<HTMLElement>('.bark:not(.docked)')].filter((e) => e.offsetWidth && e.style.opacity !== '0').map((e) => edges(e.getBoundingClientRect())), reach = space.h * (this.ui.portrait ? 0.2 : 0.12), say = (k: string) => parseFloat(this.el.style.getPropertyValue(k)) || 0;
+    const figures = boss ? [hero, boss] : [hero];
+    // Neben die letzten Worte eines Gefallenen: Beides kommt im selben Augenblick
+    if (calls.length) for (const size of [1, 0.9]) { el.style.cssText = `font-size:${size}rem;`; const dy = titleFits(space, linesOf(el), [...figures, ...calls, ...toasts], reach); if (dy !== null) { el.style.top = `${dy}px`; return true; } }
     for (const [avoid, far, dx] of [...(boss ? [[[hero, boss], reach, 0]] : []), [[hero], reach, 0], [[], space.h * 0.4, 0], [[], space.h * 0.4, null /* in den Platz der Ansagen, notfalls zweizeilig */]] as [Rect[], number, 0 | null][]) for (const size of avoid.length ? [1, 0.9, 0.8, 0.7] : [0.8, 0.7]) {
       el.style.cssText = `font-size:${size}rem;${dx === null ? `translate:${Math.round(say('--say-x') - space.w / 2)}px;max-width:${say('--say-w')}px;margin-inline:auto` : ''}`; const dy = titleFits(space, linesOf(el), [...avoid, ...toasts], far); if (dy !== null) { el.style.top = `${dy}px`; return true; }
     }
@@ -72,9 +75,9 @@ export class Titles implements HudPart {
     if (e.type === 'room') {
       const r = f.s.map.rooms.find((x) => x.id === e.roomId), name = r ? roomTitle(r) : '';
       if (e.what === 'enter') { if (++this.rooms > 1 && name && r!.type !== 'start') this.show('room', 2.6, 0, h('h3', name)); }
-      else if (e.what === 'cleared') this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); else if (e.what === 'locked') this.show('note bad', 1.6, 2, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 2, h('h3', 'Sie kommen'));
+      else if (e.what === 'cleared') { if (!alive(f.boss)) /* der Zwischengegner steht noch oder tritt gerade erst an */ this.show('note good', 1.7, 1, h('h3', 'Alle Gegner besiegt')); } else if (e.what === 'locked') this.show('note bad', 1.6, 2, h('h3', 'Kein Weg zurück')); else this.show('note bad', 1.5, 2, h('h3', 'Sie kommen'));
     } else if (e.type === 'bossPhase') { const line = phaseLine(e.phase, f.s.state.run, e.bossId); if (line) this.show('phase', 2.4, 4, h('span.phase-n', roman(e.phase)), h('h3', line)); }
-    else if (e.type === 'midboss') { if (e.what === 'turn') this.show('note bad', 1.8, 2, h('h3', phaseLine(2, {})!)); else if (e.what === 'down') this.show('fallen', 3.2, 4, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
+    else if (e.type === 'midboss') { if (e.what === 'intro') this.says.clear((n) => n.key.startsWith('note good')); if (e.what === 'turn') this.show('note bad', 1.8, 2, h('h3', phaseLine(2, {})!)); else if (e.what === 'down') this.show('fallen', 3.2, 4, h('h2', Enemies.find(e.midboss)?.name ?? ''), h('div.zone-rule', h('i')), h('p', 'Besiegt')); }
     else if (e.type === 'bossDown') { const d = Enemies.find(e.bossId)?.boss; this.show('fallen', 4.4, 4, h('h2', Enemies.find(e.bossId)?.name ?? ''), h('div.zone-rule', h('i')), h('p', d?.epitaph || 'Besiegt')); }
   }
 }

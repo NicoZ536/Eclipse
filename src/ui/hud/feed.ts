@@ -34,7 +34,7 @@ export class Feed implements HudPart {
     if (!this.rows.length) return; const r = this.el.getBoundingClientRect(); this.clear(space, r); if (!space.thumbs.length) return; let end = Infinity; for (const t of space.thumbs) if (t.x0 < r.right - this.dx && t.x1 > r.left - this.dx && t.y0 > r.top) end = Math.min(end, t.y0); for (const q of space.rects) if (q.chat && q.x0 < r.right && q.x1 > r.left && q.y0 > r.top) end = Math.min(end, q.y0); /* Nachrichten behalten ihren Platz */
     while (this.rows.length > 1 && r.top + this.rows.reduce((h, x) => h + x.el.offsetHeight + 4, 0) > end) this.drop(feedDrop(this.rows));
     const { el } = this.rows[0]!, q = el.getBoundingClientRect(), dx = this.rows.length > 1 ? 0 : aside(space, q.left - this.dx, q.top, q.right - this.dx, q.bottom, q.left - this.dx > space.w / 2 || q.right - this.dx > space.w - 20 ? -8 : 8);
-    const dy = under(space.rects, { x0: r.left, x1: r.right, y0: r.top - this.dy, y1: r.bottom - this.dy });
+    const dy = under(space.rects, { x0: r.left - this.dx + dx, x1: r.right - this.dx + dx /* dort, wo sie gleich steht */, y0: r.top - this.dy, y1: r.bottom - this.dy });
     if (dx !== this.dx || dy !== this.dy) { this.dx = dx; this.dy = dy; setStyle(this.el, 'transform', dx || dy ? `translate(${dx}px,${dy}px)` : ''); space.stale = true; }
   }
   /** Zeilen auf Höhe der Taste zum Ansprechen rücken daneben, sonst läge sie auf dem Namen des Fundes. */
