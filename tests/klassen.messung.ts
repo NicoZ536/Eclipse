@@ -5,14 +5,14 @@
 import './helpers';
 import { CLASS_IDS, type ClassId } from '../src/contracts/ids';
 import { CHAPTERS, questsOf } from '../src/data/chapters';
-import { usePace } from '../src/data/pace';
+import { pace, usePace } from '../src/data/pace';
 import { siteOf } from '../src/sim/world/gen/sites';
 import { alliesNear } from '../src/sim/combat/kit';
-import { Classes, Effects } from '../src/sim/registry';
+import { Effects } from '../src/sim/registry';
 import { playRun } from './world.bot';
 usePace(true);
 /** Versuche am Seelenrufer, ohne das Spiel zu ändern: RAUB=0.03 heilt ihn je Treffer, GELEIT=0.04 je besiegtem Gegner */
-if (process.env.RAUB) Classes.get('soulcaller').base.lifesteal = Number(process.env.RAUB);
+if (process.env.RAUB) pace().soulcaller.lifesteal = Number(process.env.RAUB);
 if (process.env.GELEIT) Effects.get('cls_soulcaller').onKill = ({ w, a }) => { for (const h of alliesNear(w, a, a.x, a.z, 12)) w.heal(null, h, h.stats.maxHp * Number(process.env.GELEIT)); };
 const env = process.env, list = (v: string | undefined) => v?.split(','), [part, parts] = (env.PART ?? '1/1').split('/').map(Number) as [number, number], regions = list(env.REGION), kinds = list(env.KIND), want = list(env.QUEST), classes = (list(env.CLS) ?? CLASS_IDS) as ClassId[]; let job = 0;
 for (const seed of (env.SEEDS ?? '1').split(',').map(Number)) for (const c of Object.values(CHAPTERS)) if (!regions || regions.includes(c.region)) for (const t of questsOf(c)) {

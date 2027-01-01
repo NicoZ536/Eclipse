@@ -28,12 +28,13 @@ export interface Pace {
   /** Erfahrung je Gegner und Kopf nach Gruppengröße 1 bis 4 */ partyXp: readonly number[];
   /** Schattenläufer: etwas zäher, weil er mit Bots am häufigsten fiel */ shade: { lifesteal: number; hp: number; note: string };
   /** Arkanist: hatte als Einziger keine eigene Heilung und das wenigste Leben; waren die Tränke leer, fiel er (docs/befunde/fehler-regeln.md) */ arcanist: { lifesteal: number; hp: number; note: string };
+  /** Seelenrufer: fiel mit knapper Ausrüstung doppelt so oft wie die anderen. Sein Kampf dauert am längsten, und Geleit heilt erst, wenn jemand fällt (docs/befunde/fehler-q6.md) */ soulcaller: { lifesteal: number; hp: number; note: string };
   /** Eclipse-Strahl der Akolythen: So lange vor dem Schuss (Sekunden) bleibt die Richtung stehen. Sonst dreht er bis zuletzt mit, und ab vier Metern läuft ihm niemand davon; das traf vor allem den Arkanisten. */ beamLock: number;
 }
 const BEFORE: Pace = {
   chapters: false, curve: 1, regionFrom: {}, difficultyFrom: {}, building: { gold: [1, 1, 1], goods: [1, 1, 1] }, sanctuary: { first: 1, growth: 1 }, forge: { cost: 1, late: 0 }, craft: { essence: 1, shards: 1 }, commission: null,
   rarity: { epic: { weight: 30, minLevel: 3 }, legendary: { weight: 5, minLevel: 5 }, mythic: { weight: 0.5, minLevel: 24 } }, pity: { soft: 30, hard: 75, from: 5 }, bossLegend: 1, quest: { pity: { soft: 30, hard: 75 }, bossLegend: false, stretch: {}, foeHp: 1, foes: 1, items: 1 },
-  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' }, arcanist: { lifesteal: 0, hp: 14, note: '' }, beamLock: 0,
+  prolog: { gold: 180, essence: 12 }, partyXp: [1, 1, 0.82, 0.72], shade: { lifesteal: 0, hp: 16, note: '' }, arcanist: { lifesteal: 0, hp: 14, note: '' }, soulcaller: { lifesteal: 0, hp: 18, note: '' }, beamLock: 0,
 };
 /** Gebiete im neuen Tempo: etwa drei Expeditionen je Gebiet. Grade folgen nicht im Paket auf den Endboss, und niemand gerät viel zu früh hinein. */
 export const REGION_FROM: Partial<Record<RegionId, number>> = { valtheris: 4, sanctum: 6, ashlands: 9, citadel: 12 };
@@ -41,7 +42,7 @@ export const DIFFICULTY_FROM: Partial<Record<DifficultyId, number>> = { nightmar
 const CHAPTERS_PACE: Pace = {
   chapters: true, curve: 2, regionFrom: REGION_FROM, difficultyFrom: DIFFICULTY_FROM, building: { gold: [1.8, 2, 2.5], goods: [1, 2, 3.3] }, sanctuary: { first: 1.8, growth: 1.15 }, forge: { cost: 2, late: 0.2 }, craft: { essence: 0.6, shards: 2.5 }, commission: { smithy: 2, gold: 700, goods: 540, shards: 20, stale: 3 },
   rarity: { epic: { weight: 22, minLevel: 3 }, legendary: { weight: 3, minLevel: 10 }, mythic: { weight: 0.2, minLevel: 24 } }, pity: { soft: 50, hard: 100, from: 10 }, bossLegend: 2, quest: { pity: { soft: 30, hard: 60 }, bossLegend: true, stretch: { sanctum: 1.6, ashlands: 2, citadel: 0.8 }, foeHp: 2.2, ease: { sanctum: 0.65 } /* Ertrunkene, Priester und Hexen halten ohnehin länger durch */, foes: 1.25, items: 0.6 } /* mehr Kampf statt Laufweg, und zwar zähere Gegner statt mehr: Mehr Hexen im Heiligtum rufen einander Verstärkung, seit jeder Auftrag seine eigene kurze Karte hat (docs/MISSIONEN.md, Regel 8) */,
-  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, arcanist: { lifesteal: 0.04, hp: 18, note: '. Jeder Treffer heilt ein wenig' }, beamLock: 0.2,
+  prolog: { gold: 360, essence: 24 }, partyXp: [1, 0.85, 0.68, 0.55], shade: { lifesteal: 0.04, hp: 20, note: ', jeder Treffer heilt ein wenig' }, arcanist: { lifesteal: 0.04, hp: 18, note: '. Jeder Treffer heilt ein wenig' }, soulcaller: { lifesteal: 0.03, hp: 18, note: '. Auch eigene Treffer heilen dich ein wenig' }, beamLock: 0.2,
 };
 let current = CHAPTERS_LIVE ? CHAPTERS_PACE : BEFORE;
 /** Die geltende Stellung. Immer beim Rechnen fragen, nie beim Laden eines Moduls festhalten. */

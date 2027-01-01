@@ -36,8 +36,8 @@ reg(Classes,
     weapons: [wp('soulstaff', 'Seelenstab', 'Schnelle Geisterstrahlen. Die schwere Woge heilt Gefährten.'), wp('totem', 'Beschwörungsfokus', 'Nahkampf. Beschworene Geister sind 25 % stärker.'), wp('cursedbook', 'Verfluchtes Buch', 'Zielsuchende Buchseiten, die schwächen. Der schwere Angriff verflucht.')], color: '#4fe0b0', difficulty: 2 }),
 );
 
-// Schattenläufer und Arkanist hängen am Tempo (data/pace.ts): Mit den Kapiteln kommen sie zäher daher.
-for (const id of ['shade', 'arcanist'] as const) {
+// Schattenläufer, Arkanist und Seelenrufer hängen am Tempo (data/pace.ts): Mit den Kapiteln kommen sie zäher daher.
+for (const id of ['shade', 'arcanist', 'soulcaller'] as const) {
   const c = Classes.get(id), { base: b, perLevel: up, desc } = c;
   Object.defineProperties(c, {
     base: { enumerable: true, configurable: true, get: () => ({ ...b, lifesteal: pace()[id].lifesteal }) }, perLevel: { enumerable: true, configurable: true, get: () => ({ ...up, maxHp: pace()[id].hp }) },

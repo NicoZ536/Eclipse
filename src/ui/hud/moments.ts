@@ -84,16 +84,17 @@ export class BossIntro implements HudPart {
   readonly el: HTMLElement; private name = h('h2'); private title = h('p'); private band = h('div.intro-band', this.title, this.name); private t = 0; private moves = 0; private look = 0;
   constructor() { this.el = h('div.intro', h('i.lb.top'), this.band, h('i.lb.bot')); }
   get playing() { return this.t > 0; }
-  event(e: SimEvent) { const mid = e.type === 'midboss' && e.what === 'intro'; if (e.type !== 'bossIntro' && !mid) return; const d = Enemies.find((e.type === 'bossIntro' ? e.bossId : (e as { midboss: string }).midboss) as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, (d?.boss ?? d?.midboss)?.title ?? ''); this.t = mid ? 2.6 : 3.4; this.moves = 2; this.look = 0; setFlag(this.el, 'on', true); }
+  event(e: SimEvent) { const mid = e.type === 'midboss' && e.what === 'intro'; if (e.type !== 'bossIntro' && !mid) return; const d = Enemies.find((e.type === 'bossIntro' ? e.bossId : (e as { midboss: string }).midboss) as EnemyId); setText(this.name, d?.name ?? ''); setText(this.title, (d?.boss ?? d?.midboss)?.title ?? ''); this.t = mid ? 2.6 : 3.4; this.moves = 3; this.look = 0; setFlag(this.el, 'on', true); }
   frame(f: HudFrame) {
     if (this.t <= 0) return; if ((this.t -= f.dt) <= INTRO_FADE) { setFlag(this.el, 'on', false); return; }
     if (!this.moves || !f.boss || f.busy || (this.look -= f.dt) > 0) return; this.look = 0.4;
     // Anteil der Figur, den die Tafel in der jeweiligen Lage verdeckt; gewechselt wird nur, wenn es wirklich hilft
     const b = bodyBox(f, f.boss), ring = b.h * 0.3; b.y += ring; b.h += ring; // samt Zielring am Boden
+    const t = document.querySelector('.t-pill.on,.prompt.on')?.getBoundingClientRect(), key = t && { x: t.left + t.width / 2, y: t.bottom, w: t.width, h: t.height }; // „Truhe öffnen“ und dergleichen läge mitten auf dem Namen
     const me = bodyBox(f, f.eye), hidden = (high: boolean) => {
-      setFlag(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: typeof b) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me);
+      setFlag(this.el, 'at-top', high); const r = this.band.getBoundingClientRect(), over = (q: { x: number; y: number; w: number; h: number }) => Math.max(0, Math.min(r.right, q.x + q.w / 2) - Math.max(r.left, q.x - q.w / 2)) * Math.max(0, Math.min(r.bottom, q.y) - Math.max(r.top, q.y - q.h)); return over(b) + over(me) + (key ? over(key) * 4 : 0);
     };
-    const first = this.moves === 2, was = !first && this.high, now = hidden(was), swap = now > 0 && hidden(!was) < now * 0.6;
+    const first = this.moves === 3, was = !first && this.high, now = hidden(was), swap = now > 0 && hidden(!was) < now * 0.6;
     this.high = swap ? !was : was; setFlag(this.el, 'at-top', this.high); if (first || swap) this.moves--; if (swap && !first) dip(this.band, 200);
   }
   private high = false;
