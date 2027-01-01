@@ -1,4 +1,4 @@
-import { mate, need, party, play, sim } from './util.mjs';
+import { fingers, mate, need, party, play, sim } from './util.mjs';
 
 /** Echter Segen-Satz: von jedem Rang etwas. */
 const BOONS = [['b_ember_touch', 2], ['b_frost_trail', 1], ['b_moon_ward', 3], ['b_black_sun', 1], ['b_storm_tally', 1]];
@@ -81,6 +81,24 @@ const scenes = {
   hudMirror: async (p) => { await fight(p); await p.evaluate(() => { const a = window.__app; a.updateSettings((s) => { s.touch.mirrored = true; s.highContrast = true; }); }); await p.waitForTimeout(5000); await p.evaluate(() => { const a = window.__app; a.emit('toast', { text: 'Das Tor ist noch versiegelt.', tone: 'bad' }); a.emit('toast', { text: 'Ziel erreicht: Erste Schritte', tone: 'epic' }); }); await p.waitForTimeout(400); },
   /** Kurzinfo eines Segens unter der Maus */
   hudTip: async (p) => { await fight(p); await quiet(p); await p.waitForTimeout(5000); await p.locator('.boon').nth(2).hover(); await p.waitForTimeout(300); },
+  /** Jede Kurzinfo der Anzeige, mit Maus oder Finger: Sie steht ganz im sicheren Bereich, ist nicht beschnitten und deckt nicht zu, was sie erklärt. Zwölf Segen und alle Zustände, damit auch die langen dabei sind */
+  hudTips: async (p, v) => {
+    await fight(p); await quiet(p); await p.evaluate(async () => { const { Boons, Statuses } = await import('/src/sim/registry.ts'), s = window.__app.session, w = s.world, me = w.actor(s.localId), all = Boons.all().sort((a, b) => b.desc(3).length - a.desc(3).length); s.state.run.boons[me.id] = all.slice(0, 12).map((b) => ({ id: b.id, rank: 3 })); for (const q of Statuses.all().slice(0, 12)) w.status(me, q.id, 900); }); await p.waitForTimeout(5000);
+    for (const mirrored of v.touch ? [false, true] : [false]) {
+      await p.evaluate((m) => window.__app.updateSettings((s) => { s.touch.mirrored = m; }), mirrored); await p.waitForTimeout(700);
+      const r = await p.evaluate(async (touch) => {
+        const css = getComputedStyle(document.documentElement), px = (k) => parseFloat(css.getPropertyValue(k)) || 0, out = []; let n = 0;
+        for (const e of document.querySelectorAll('.hud *')) { if ((touch && e.closest('button,.minimap') && !e.matches('.boon,.v-boons')) || e.closest('svg') || !e.getClientRects().length || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+          e.dispatchEvent(touch ? new MouseEvent('click') : new PointerEvent('pointerenter', { pointerType: 'mouse' })); const t = document.querySelector('.tip'); if (!t) continue; n++; const q = t.getBoundingClientRect(), o = e.getBoundingClientRect(), name = `${e.className}: ${t.innerText.replace(/\s+/g, ' ').slice(0, 40)}`;
+          if (q.left < px('--sl') - 0.5 || q.right > innerWidth - px('--sr') + 0.5 || q.top < px('--st') - 0.5 || q.bottom > innerHeight - px('--sb') + 0.5) out.push(`ragt hinaus (${[q.left, q.top, q.right, q.bottom].map(Math.round)}) ${name}`); if (t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1) out.push(`beschnitten ${name}`);
+          const w = Math.min(q.right, o.right) - Math.max(q.left, o.left), h = Math.min(q.bottom, o.bottom) - Math.max(q.top, o.top); if (w > 2 && h > 2 && !t.querySelector('.boon-list') /* die lange Liste darf alles füllen, ein Tipp schließt sie */) out.push(`deckt sein Zeichen zu (${Math.round(w)}×${Math.round(h)}) ${name}`);
+          if (!touch) e.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })); else document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true })); if (document.querySelector('.tip')) out.push(`bleibt stehen ${name}`); }
+        return { n, out };
+      }, v.touch); console.log(`   ${r.n} Kurzinfos${mirrored ? ', gespiegelt' : ''}`); need(r.n >= (v.touch ? 1 : 8), 'Kurzinfos gefunden'); need(!r.out.length, r.out.slice(0, 6).join(' | '));
+    }
+    const long = p.locator(v.touch ? '.v-boons,.boon' : '.boon').last(); if (!v.touch) { await long.hover(); await p.waitForTimeout(250); return; }
+    /* echter Finger: Die Liste der Segen zeigt jeden ganz oder rollt zu ihm, ein Tipp darauf schließt sie */ await long.tap(); await p.locator('.boon-list').waitFor({ timeout: 3000 }); const box = await p.locator('.boon-list').evaluate((e) => ({ over: e.scrollHeight - e.clientHeight, n: e.children.length, roll: getComputedStyle(e).overflowY })); need(box.n === 12 && (box.over <= 1 || box.roll === 'auto'), 'alle Segen erreichbar'); const f = await fingers(p), q = await p.locator('.boon-list').boundingBox(), x = q.x + q.width / 2, y = q.y + q.height * 0.8; if (box.over > 30) { await f.down(1, x, y); await f.move(1, x, y - 90, 8); await f.up(1); await p.waitForTimeout(350); need(await p.locator('.boon-list').evaluate((e) => e.scrollTop) > 20, 'sie rollt unter dem Finger und bleibt offen'); } await p.waitForTimeout(400); await p.touchscreen.tap(x, y); await p.waitForTimeout(250); need(!(await p.locator('.tip').count()), 'ein Tipp schließt sie'); await long.tap(); await p.waitForTimeout(250);
+  },
   hudHub: async (p) => { await play(p, 'hub'); await p.waitForTimeout(5400); },
   /** Zuflucht: neben einem echten Bewohner stehen */
   hudNpc: async (p) => { await play(p, 'hub'); await sim(p, (w, me) => { const n = w.state.interactables.find((i) => i.kind === 'npc') ?? w.state.interactables[0], q = w.freeSpot(n.x + 1.2, n.z + 0.6, 0.5); me.x = me.px = q.x; me.z = me.pz = q.z; }); await p.waitForTimeout(5400); },

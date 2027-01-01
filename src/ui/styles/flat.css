@@ -1,7 +1,7 @@
 /* ==== iPhone in Safari mit Adressleiste: 283 Punkte Höhe, abzüglich Kopf und Home-Leiste bleiben 205 für den Inhalt.
    Hier weichen Schmuck und Luft, nie Zahlen, Namen oder Knöpfe. Die Wurzel trägt dafür `shallow`, gesetzt in UI.measure. ==== */
-/* ---- Händler: Bild links, Name und Gewinn daneben; das Tuch hängt darüber statt davor */
-.shallow.land .stall-awning{height:.85rem;margin-bottom:0}.shallow.land .stall .st-tip{margin-bottom:.35rem}
+/* ---- Händler: Bild links, Name und Gewinn daneben; das Tuch weicht der zweiten Reihe */
+.shallow.land .stall-awning{display:none}
 .shallow.land .stall-shelf{grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:.4rem .7rem;padding:.35rem .5rem .3rem 0}
 .shallow.land .stall-good{display:grid!important;grid-template:auto auto/74px minmax(0,1fr);align-content:center;column-gap:.55rem;padding:0!important;text-align:left}
 .shallow.land .stall-hook{grid-row:1/3;height:66px;margin:0}.shallow.land .stall-hook::before{inset:1px 6px 12px}.shallow.land .stall-hook .ware{inset:3px 6px 12px}.shallow.land .stall-hook>.icon{margin-top:.3rem;width:2.8rem;height:2.8rem}
@@ -20,7 +20,7 @@
 /* ---- Vorräte tauschen: Der Regler steht ohne Rollen da */
 .shallow.land .alms-altar{max-width:6.4rem}.shallow.land .alms-sums{padding:.1rem 0}.shallow.land .alms-sums b{font-size:1.2rem}.shallow.land .at-barter .st-sheet,.shallow.land .at-barter .st-read{gap:.3rem}
 /* ---- Pause: Name und Zusatz stehen ganz in der Kachel */
-.shallow.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.shallow.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.shallow.land .rest-list .rest-entry small{display:block;line-height:1.05}
+.shallow.land .rest-list .rest-entry{gap:.1rem;padding:.1rem .15rem!important}.shallow.land .rest-list .rest-entry .icon{width:1.3rem;height:1.3rem}.shallow.land .rest-list .rest-entry small{line-height:1.05;max-height:2.15em}
 /* ---- Gepäck: kleineres Bild im Blatt; „Mehrere“ zeigt Schwächere und Seltenheiten ohne Rollen */
 .shallow.land .detail-head .cell.big{width:46px;height:46px}.shallow.land .hv .inv-detail .detail-head{padding-bottom:.25rem}
 .shallow.land .hv .multi-sum{gap:.25rem}.shallow.land .hv .multi-head{flex-wrap:nowrap;margin-top:.35rem;min-height:0;height:34px;align-items:flex-end}.shallow.land .hv .multi-sum h3{align-self:flex-start;font-size:1.1rem;white-space:nowrap}.shallow.land .hv .multi-sum .quick{flex-flow:row;align-items:center;justify-content:space-between;gap:2px}.shallow.land .multi-sum .quick>span{min-width:0;font-size:12px;line-height:1.1}.shallow.land .hv .multi-sum .weaker{width:100%;min-width:0}.shallow.land .multi-sum .rar-count{display:none}
@@ -37,7 +37,7 @@
 .dense.land .st-smithy .st-head{height:auto!important}.dense.land .st-smithy .fo-stage{height:auto}.dense.land .st-smithy .fo-view{display:none}.dense.land .st-smithy .fo-title{border-left:0!important}.dense.land .fo-gain{font-size:max(12px,.88rem);gap:.5rem}
 .dense.land .at-craft .bl-cost{display:grid;grid-template-columns:auto auto;gap:.2rem .6rem}.dense.land .at-craft .bl-cost span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .dense.land .station .bl-act .btn{padding-inline:.7rem;letter-spacing:0}.dense.land .st-smithy .bl-act .btn>.icon{display:none}
-.dense.land .stall-awning{display:none}.dense.land .st-market .st-head .cell.big{width:46px;height:46px}.dense.land .st-market .item-head h3{font-size:.95rem}
+.dense.land .st-market .st-head .cell.big{width:46px;height:46px}.dense.land .st-market .item-head h3{font-size:.95rem}
 .dense.land :is(.alms-altar,.st-market .scale){display:none}
 .dense.land .detail-head h3{font-size:.92rem}.dense.land .detail-head p{font-size:12px;line-height:1.1}
 .dense.land .rest-list{grid-auto-rows:minmax(48px,1fr)!important}.dense.land .rest-list .rest-entry{min-height:48px}.dense.land .rest-list .rest-entry small{display:none}
@@ -61,7 +61,7 @@
 /* ---- Portal, wenn die Gruppe schon unterwegs ist: beide Knöpfe nebeneinander, sonst sähe man vom Gebiet nur die Überschrift */
 .shallow.land .rm-foot:has(>.rm-band){display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:.3rem .5rem}.shallow.land .rm-foot:has(>.rm-band)>:not(.rm-band,.rm-band~.btn){grid-column:1/-1}.shallow.land .rm-foot .rm-band{display:grid;gap:.15rem;padding:0;border:0;font-size:12px;line-height:1.12}.shallow.land .rm-foot .rm-band>.icon{display:none}.shallow.land .rm-foot:has(>.rm-band) .btn{padding-inline:.5rem;font-size:max(12px,.88rem);letter-spacing:0}
 /* ---- Pause zu mehreren: Der Satz „Die Welt läuft weiter“ nimmt Höhe, die Kacheln zeigen trotzdem Zeichen und Namen */
-.shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shallow.land .rest-list{grid-auto-rows:minmax(50px,1fr);gap:.3rem}.shallow.land .rest-list .rest-entry{min-height:50px}.shallow.land .rest:has(.rest-note) .rest-entry small{-webkit-line-clamp:1;max-height:1.1em}
 /* ---- Gepäck, Filter: Sie füllen die Spalte und rollen; vorher lag die letzte Zeile unerreichbar unter der Kante */
 .shallow.land .hv .bag-filter.open{flex:1 1 0;min-height:0;gap:.25rem;padding:.2rem .7rem 1rem 0;overflow-y:auto}.shallow.land .bag-filter>*{flex:none}.shallow.land .bag-filter.open~.bag-scroll{display:none}
 /* Archiv und Heiligtum: kleiner Kopf, Kosten und Knopf in einer Zeile; vorher war von der Wirkung nichts zu sehen */
@@ -83,3 +83,11 @@
 .dense.land .sys-veil .ask h3{font-size:1.1rem}.dense.land .sys-veil .row{margin-top:.25rem}.dense.land .sys-choice{font-size:12.5px;line-height:1.2}
 /* ---- „Nicht gesichert“ im Kampf: neben dem Joystick statt auf seinem Rand und der Gruppe */
 .shallow.touch.land.in-game .sys-sign.mark{top:auto;bottom:calc(var(--sb) + 4px);left:calc(var(--sl) + var(--stick-w,150px) + .3rem)}#ui.shallow.touch.mirrored.in-game .sys-sign.mark{left:auto;right:calc(var(--sr) + var(--stick-w,150px) + .3rem)}
+/* ==== Listen: mehr Reihen auf einen Blick. Kleiner werden Bild und Luft, jede Tippfläche behält 44 Punkte ==== */
+/* Hinweis über einer Liste in einer schmalen Zeile */.shallow.land .station .st-tip{padding:.15rem .6rem;margin-bottom:.25rem;font-size:max(12px,.84rem);line-height:1.15}.shallow.land .station .st-tip .icon{width:1.05rem;height:1.05rem}
+/* Gepäck und Verkaufen: sechs Karten je Reihe, zwei Reihen ganz; die Zahlen darunter bleiben */.shallow.land .hv .bag-grid,.shallow.land .stall-cells{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:9px 7px}
+/* Seltenheiten in einer Zeile: Name über der Zahl */.shallow.land .fo-quick{flex-wrap:nowrap;gap:.25rem}.shallow.land .fo-quick .bl-chip{flex:1 1 auto;min-width:44px;flex-direction:column;justify-content:center;gap:0;padding:0 .2rem!important;font-size:12px;line-height:1.15}
+/* Kaufen: zwei Reihen Ware */.shallow.land .stall-hook{height:54px}.shallow.land .stall-shelf{gap:.3rem .7rem;padding-block:.1rem 0}.shallow.land .stall-good{grid-template-columns:64px minmax(0,1fr)}.shallow.land .stall-name{line-height:1.05}.shallow.land .stall-name b{font-size:max(12px,.84rem)}.shallow.land .stall-name small,.shallow.land .stall-gain{margin:0;font-size:12px;line-height:1.1}
+/* Herstellen: Plätze und Waffenarten zusammen im Bild */.shallow.land .fo-forms{margin-bottom:.35rem}.shallow.land .fo-forms button{min-height:46px;padding-block:.1rem}.shallow.land .fo-forms:not(.wide) button{gap:.05rem}.shallow.land .fo-forms .icon{width:1.45rem;height:1.45rem}
+/* Aufträge und andere Reihen: vier ganz */.shallow.land .st-entries{gap:3px}.shallow.land .st-entry{min-height:44px;padding-block:.05rem!important}
+/* Freunde: eine Reihe mehr */.shallow.land .soc-row{min-height:46px;padding:0}.shallow.land .soc-part{margin-top:.5rem}

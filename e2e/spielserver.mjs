@@ -72,9 +72,9 @@ export async function together(l) {
   const [lead, ...others] = l; for (const p of l) await until(p, () => window.__app.social.status === 'online' && !!window.__app.character); for (const p of l) await p.evaluate(() => window.__app.enterHub()); for (const p of l) await inside(p, 'hub'); const code = new URL(await lead.evaluate(() => window.__app.social.inviteLink())).searchParams.get('mit');
   for (const p of others) await p.evaluate((c) => window.__app.social.useLink(c), code); for (const p of l) await until(p, (k) => window.__app.social.party?.members.length === k, l.length); return code;
 }
-/** Aufbruch der ganzen Gruppe: Der Erste wählt das Ziel, die anderen sagen zu. */
-export async function depart(l, region = 'woods') {
-  const [lead, ...others] = l; for (const p of l) await until(p, (k) => window.__app.social.status === 'online' && window.__app.social.party?.members.filter((m) => m.online && m.where === 'hub').length === k, l.length); const r = await lead.evaluate((x) => window.__app.startExpedition(x, 'wanderer'), region); if (!r.ok) throw new Error(r.message);
+/** Aufbruch der ganzen Gruppe: Der Erste wählt das Ziel (`quest`: Auftrag, `free` = ganze Karte mit Bossraum), die anderen sagen zu. */
+export async function depart(l, region = 'woods', quest) {
+  const [lead, ...others] = l; for (const p of l) await until(p, (k) => window.__app.social.status === 'online' && window.__app.social.party?.members.filter((m) => m.online && m.where === 'hub').length === k, l.length); const r = await lead.evaluate(([x, q]) => window.__app.startExpedition(x, 'wanderer', q ?? undefined), [region, quest ?? null]); if (!r.ok) throw new Error(r.message);
   for (const p of others) { await until(p, () => !!window.__app.social.embark); await p.evaluate(() => window.__app.social.answerEmbark(true)); } for (const p of l) await inside(p, region, l.length); await until(lead, () => window.__app.social.party.members.every((m) => m.inRun));
 }
 /** Der Spieler tut in jedem Bild, was `window.__act` sagt. */

@@ -15,7 +15,8 @@ import { engraveUniforms } from './style/engraving';
 
 interface Order { id: ClassId; look: FigureLook; tint: number; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
 /** Drehung des Helden je Klasse; Waffen, die weit zur Seite ragen, drehen ihn so, dass sie mehr nach vorn zeigen und er groß bleibt */
-const TURN: Record<ClassId, number> = { guardian: 0.42, shade: 0.5, arcanist: 0.4, soulcaller: 0.42 }, WEAPON_TURN: Partial<Record<FigureLook['weapon'], number>> = { hammer: -0.1, greatsword: 0.8, daggers: 0.35, soulstaff: 0.66 };
+const TURN: Record<ClassId, number> = { guardian: 0.42, shade: 0.5, arcanist: 0.4, soulcaller: 0.42 }, WEAPON_TURN: Partial<Record<FigureLook['weapon'], number>> = { hammer: -0.1, greatsword: 0.8, daggers: 0.35, soulstaff: 0.66, shadowblades: -0.1 };
+export const stillTurn = (id: ClassId, weapon: FigureLook['weapon']): number => WEAPON_TURN[weaponKin(weapon) as FigureLook['weapon']] ?? TURN[classKin(id)];
 /** Höhe des Ausschnitts in Metern: reicht samt Breite für das ausladendste Stück jeder Klasse. Danach wird auf die Figur zugeschnitten, damit nichts fehlt und nichts leer bleibt. */
 const TALL = 3.4, FEET = 0.09, FOV = 18, /** Luft um die Figur, Bildpunkte */ RIM = 2;
 /** Verkleinert alle vier Koordinaten: gleiches Bild, aber die Entfernung, die Stoffe ins Alpha schreiben (core/viewDepth.ts), bleibt unter 1, und Alpha ist hier Deckung */ const NEARBY = 1e-3;
@@ -57,7 +58,7 @@ export class Stills {
   /** Figur aufstellen und ihre Shader in Auftrag geben */
   private stage(a: Actor, o: Order, q: QualitySettings): Shot {
     const { gl, scene, cam } = this, { w, h } = o; this.light(q); const fig: Shot['fig'] = createFigure(a, { ...q, outline: 'hull' } as QualitySettings);
-    const tall = TALL, mid = tall * (0.5 - FEET); fig.root.rotation.y = WEAPON_TURN[weaponKin(o.look.weapon) as FigureLook['weapon']] ?? TURN[classKin(o.id)]; for (let i = 0; i < REST; i++) fig.tick(1 / 20, a); if (fig.mesh) { fig.mesh.receiveShadow = false; if (fig.model?.solid) fig.mesh.geometry = fig.model.solid; } scene.add(fig.root); fig.root.updateMatrixWorld(true);
+    const tall = TALL, mid = tall * (0.5 - FEET); fig.root.rotation.y = stillTurn(o.id, o.look.weapon); for (let i = 0; i < REST; i++) fig.tick(1 / 20, a); if (fig.mesh) { fig.mesh.receiveShadow = false; if (fig.model?.solid) fig.mesh.geometry = fig.model.solid; } scene.add(fig.root); fig.root.updateMatrixWorld(true);
     const d = tall / 2 / Math.tan((FOV * Math.PI) / 360); cam.aspect = w / h; cam.position.set(0, mid + d * 0.12, d); cam.lookAt(0, mid, 0); cam.updateProjectionMatrix(); cam.projectionMatrix.multiplyScalar(NEARBY); cam.projectionMatrixInverse.multiplyScalar(1 / NEARBY); cam.updateMatrixWorld(true);
     const k = { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, hdr = new THREE.WebGLRenderTarget(w, h, { ...k, type: THREE.HalfFloatType, depthBuffer: true, samples: 4 }), out = new THREE.WebGLRenderTarget(w, h, k), known = new Set<object>(gl.info.programs ?? []), f = (this.flat ??= flat()), was = gl.getRenderTarget();
     try { gl.setRenderTarget(hdr); gl.compile(scene, cam); this.keep(scene); gl.setRenderTarget(out); gl.compile(f.scene, f.cam); } finally { gl.setRenderTarget(was); }

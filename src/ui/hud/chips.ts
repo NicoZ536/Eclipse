@@ -3,7 +3,7 @@ import type { Actor, StatusInstance, BoonRef } from '../../contracts/sim';
 import { Boons, Statuses } from '../../sim/registry';
 import type { Ui } from '../core/ctx';
 import { h, setClass, setScale, setStyle, setText, setVar } from '../core/dom';
-import { num } from '../core/format';
+import { nbsp, num } from '../core/format';
 import { attachTip } from '../core/tip';
 import { ELEMENT_COLOR, engravedSvg, iconSvg } from '../icons/icon';
 import { roman, shownLife } from './logic';
@@ -16,7 +16,7 @@ export class StatusRow {
     let c = this.chips[i]; if (c) return c;
     const icon = h('i.icon'), time = this.o.cls === 'hero' ? h('span.st-t') : null, count = h('b.st-n'), bar = h('i.st-b'); const el = h('div.st', icon, bar, count, time);
     c = this.chips[i] = { el, id: '', icon, time, count, bar, st: null }; const own = c;
-    if (this.o.tips) attachTip(this.ui, el, () => { const s = own.st, d = s && Statuses.find(s.id); return h('div', h('b', d?.name ?? ''), h('p.dim', d?.desc ?? ''), s ? h('p.faint', `Noch ${Math.ceil(s.t)} s${s.stacks > 1 ? ` · ${s.stacks} Stapel` : ''}`) : null); });
+    if (this.o.tips) attachTip(this.ui, el, () => { const s = own.st, d = s && Statuses.find(s.id); return h('div', h('b', d?.name ?? ''), h('p.dim', nbsp(d?.desc ?? '')), s ? h('p.faint', `Noch ${Math.ceil(s.t)}\u00a0s${s.stacks > 1 ? ` · ${s.stacks} Stapel` : ''}`) : null); });
     this.el.append(el); return c;
   }
   /** Liefert die Zahl der sichtbaren Marken; nur sie bestimmt den Platzbedarf der Reihe. */
@@ -32,7 +32,7 @@ export class StatusRow {
 }
 
 /** Inhalt der Kurzinfo eines Segens. */
-export const boonText = (b: BoonRef) => { const d = Boons.find(b.id); return d ? h('div.boon-tip', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b', d.name, d.maxRank > 1 ? ` ${roman(b.rank)}` : ''), h('p.dim', d.desc(b.rank))) : h('div'); };
+export const boonText = (b: BoonRef) => { const d = Boons.find(b.id); return d ? h('div.boon-tip', { style: `--e:${ELEMENT_COLOR[d.element]}` }, h('b', d.name, d.maxRank > 1 ? ` ${roman(b.rank)}` : ''), h('p.dim', nbsp(d.desc(b.rank)))) : h('div'); };
 export class BoonRow {
   readonly el = h('div.boons'); private key = '';
   constructor(private ui: Ui, private max: number) {}

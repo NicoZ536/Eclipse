@@ -5,7 +5,7 @@ import { cutAbove, cutBelow, hiddenSides, rim, ScrollEdges } from '../src/ui/cor
 import { Renderer } from '../src/render/Renderer';
 import { qualityFor } from '../src/render/quality';
 import { canScroll, pickInDirection } from '../src/ui/core/focusnav';
-import { Calm } from '../src/ui/core/guard';
+import { Calm, slipped } from '../src/ui/core/guard';
 import { nbsp as tie } from '../src/ui/core/format';
 
 const N = '\u00a0', tap = (x: number, y: number) => ({ x, y, key: false }), key = { x: 0, y: 0, key: true };
@@ -21,6 +21,12 @@ describe('Ruhe nach einer Aktion', () => {
   it('hält nur dieselbe Stelle zurück', () => { const c = new Calm(); c.start(1000, tap(700, 340)); c.seen(1030); expect(c.blocks(1250, tap(706, 332))).toBe(true); expect(c.blocks(1250, tap(780, 20))).toBe(false); expect(c.blocks(1390, tap(706, 332))).toBe(false); });
   it('wartet auf das Bild, aber nicht ewig', () => { const c = new Calm(); c.start(0, tap(10, 10)); expect(c.blocks(700, tap(10, 10))).toBe(true); expect(c.blocks(950, tap(10, 10))).toBe(false); c.seen(600); expect(c.blocks(800, tap(10, 10))).toBe(true); expect(c.blocks(830, tap(10, 10))).toBe(false); });
   it('trennt Tasten von Fingern und ruht ohne Auslöser nicht', () => { const c = new Calm(); c.start(0, key); expect(c.blocks(100, key)).toBe(true); expect(c.blocks(100, tap(0, 0))).toBe(false); c.start(0, null); expect(c.blocks(100, key)).toBe(false); });
+});
+
+describe('Doppeltipp in Listen', () => {
+  const tip = (x: number, y: number, t: number, id: string) => ({ x, y, t, id });
+  it('gilt nie der Zeile, die nachrückt', () => { expect(slipped(tip(600, 100, 1000, 'ask-p41'), tip(604, 103, 1090, 'ask-p42'))).toBe(true); expect(slipped(tip(600, 100, 1000, 'ask-p41'), tip(604, 103, 1330, 'ask-p42'))).toBe(true); });
+  it('lässt denselben Knopf, spätere und entfernte Tipps durch', () => { const a = tip(600, 100, 1000, 'ask-p41'); expect(slipped(a, tip(600, 100, 1090, 'ask-p41'))).toBe(false); expect(slipped(a, tip(600, 100, 1500, 'ask-p42'))).toBe(false); expect(slipped(a, tip(600, 150, 1090, 'ask-p42'))).toBe(false); expect(slipped(null, a)).toBe(false); });
 });
 
 describe('Rollkanten', () => {
@@ -42,6 +48,12 @@ describe('Rollkanten', () => {
     const css = globSync('src/ui/**/*.css').map((f) => [f, readFileSync(f, 'utf8')] as const), global = new Set(css.flatMap(([, c]) => [...c.matchAll(/:root[^{}]*\{([^}]*)\}/g)].flatMap((m) => [...m[1]!.matchAll(/(--[\w-]+)\s*:/g)].map((v) => v[1]!))));
     expect(global.has('--cut')).toBe(true); const dead = css.filter(([f]) => !f.endsWith('film.css') /* läuft auch ohne die Oberfläche */).flatMap(([f, c]) => [...c.matchAll(/var\((--[\w-]+)\s*,/g)].filter((m) => global.has(m[1]!)).map((m) => `${f}: ${m[1]}`)); expect(dead).toEqual([]);
     const own = /const CUTS = \[([^\]]*)\]/.exec(readFileSync('src/ui/core/edges.ts', 'utf8'))![1]!.match(/--[\w-]+/g)!, base = readFileSync('src/ui/styles/base.css', 'utf8'); expect(own.length).toBe(4); for (const v of own) expect(base).toContain(`var(${v},`);
+  });
+  it('an der Goldlinie schimmert nichts durch: Rahmen und Maske nehmen dasselbe gerundete Maß, in Rastern ist die Maske nie dicker', () => {
+    const set: [string, string][] = [], node = () => ({ style: { cssText: '', setProperty: (k: string, v: string) => void set.push([k, v]) }, append() {}, remove() {}, getBoundingClientRect: () => ({ bottom: 0 }), addEventListener() {} });
+    vi.stubGlobal('document', { createElement: node }); vi.stubGlobal('MutationObserver', class { observe() {} }); vi.stubGlobal('ResizeObserver', class { observe() {} }); vi.stubGlobal('getComputedStyle', () => ({ borderTopWidth: '1.333px' }));
+    try { new ScrollEdges(node() as never); expect(set.filter(([k]) => k === '--lw')).toEqual([['--lw', ''], ['--lw', '1.343px']] /* unverändert zurückgeschrieben, rundeten Browser bei 150 % noch einmal ab, auf einen Bildpunkt */); } finally { vi.unstubAllGlobals(); }
+    const base = readFileSync('src/ui/styles/base.css', 'utf8'); /* ohne -1px bleibt in Firefox an den Kanten ein Haarstrich */ const shadows = [...base.matchAll(/inset [^;{}]*?var\(--(?:lus|lds|ll|lr)\)[^;{}]*?var\(--edge-hi\)/g)].map((m) => m[0]); expect(shadows.length).toBe(6); for (const x of shadows) expect(x).toContain(' -1px var(--edge-hi)'); expect(base).toContain('.ov-d.ov-raster{--ld:max(1px,var(--lw) - .5px)}'); expect(base).toContain('.ov-u.ov-rand:not(.ov-raster){--lu:3px}.ov-d.ov-rand:not(.ov-raster){--ld:3px}');
   });
   it('kennt das Ende', () => { const s = { scrollTop: 0, scrollHeight: 300, clientHeight: 100 }; expect(canScroll(s, 1)).toBe(true); expect(canScroll(s, -1)).toBe(false); expect(canScroll({ ...s, scrollTop: 200 }, 1)).toBe(false); });
 });
