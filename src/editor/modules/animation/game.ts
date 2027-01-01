@@ -106,7 +106,7 @@ export default (kit: Kit): AnimPart => {
   };
   /** Klänge und Effekte des bearbeiteten Clips beim Abspielen */
   const events = (a: number, b: number) => { const d = target?.doc ?? freeDoc; if (!d) return; const pt = part.uOf(a), qt = part.uOf(b), at = d.clock === 'sec' ? [a, b] : [pt, qt]; for (const x of d.events) if (at[1]! >= at[0]! ? x.t > at[0]! && x.t <= at[1]! : x.t > at[0]! || x.t <= at[1]!) part.fire(x); };
-  stage.tick = run; stage.closed = () => { drop(); showing = null; playing = false; motion.hook(false, 'vorschau'); tell('closed'); };
+  stage.tick = run; stage.closed = () => { drop(); showing = null; playing = false; handles.bone = main = null; more.clear(); echo.clear(); freeId = null; freeDoc = null; motion.hook(false, 'vorschau'); /* auch Gelenke und Griffe: Sie schwebten sonst über der nächsten Bühne */ handles.update(); tell('closed'); };
   kit.on('world', () => { if (showing?.where === 'world') { subject = null; showing = null; playing = false; motion.probe = null; motion.hook(false, 'vorschau'); tell('closed'); } });
   kit.on('frame', () => { if (showing?.where === 'world' && subject) { const g = kit.parts.stage?.figs.get(actor); if (g !== subject.fig) { subject = null; showing = null; playing = false; motion.probe = null; tell('closed'); } } if (showing || handles.bone !== null) handles.update(); echo.update(subject && showing ? { fig: subject.fig, reel: reelNow(), doc: target?.doc ?? freeDoc, beats, u: clockNow(), bone: handles.bone, more: [...more], loop: showing.loops } : null); });
 
