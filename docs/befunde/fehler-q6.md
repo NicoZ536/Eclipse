@@ -62,3 +62,15 @@ Gleiche Aufträge, Karten und Startwerte für alle vier Klassen, gestellte Ausr�
 | `src/data/events/*` | Ware geht nach dem ersten Gespräch sofort auf, zwei Meldungen entfallen oder sind vereint | Ablauf und Text |
 
 Alles andere ist Darstellung oder Text. Keine neue Zufallsquelle, keine neue Rechnung mit Gleitkommafunktionen.
+
+## Im Bild geprüft
+
+| Was | Wie | Ergebnis |
+|---|---|---|
+| Sieben Türwärter (Mühle, Archiv, Glockenstuhl, Bad, Bootshaus, Kettenschmiede, Ofen) | Ansage bis Abrechnung, drei Bilder je Angriff; 852 × 283 und 1600 × 900 | Funde 1 bis 4, 9 |
+| Elf Hauptleute, fünf Zwischengegner | wechselnde Klassen und Größen | Funde 4, 11, 12; vereinzelte Angriffsbögen nicht geöffnet |
+| Ereignis-, Händler- und Rätselräume aller Gebiete | mit echten Knöpfen, teils 852 × 283 und Schrift 1,3 | Funde 5 bis 7, 13 bis 16 |
+| Alle Filme, dicht von Anfang bis Ende | 852 × 393; Linns Tür auch 1600 × 900 | Funde 17 bis 21 |
+| Anfang samt erster Mission, Übergänge Film und Spiel | `prolog.mjs` ganz gespielt, `uebergang.mjs` | ohne Fund |
+| Freier Aufstieg | neun Glieder, Frauke und Arnulf; 73 von 230 Bildern angesehen | Funde 23, 24 |
+| Safari-Kern, Boss in zehn Gebieten | `WORLD=1 KERN=webkit node e2e/bossanzeige.mjs` | ohne Fund |
