@@ -2,7 +2,7 @@ import { figureOf } from '../data/npcs/book';
 import * as THREE from 'three';
 import type { GameSession } from '../contracts/app';
 import type { Actor, FigureLook, SimEvent } from '../contracts/sim';
-import { SMITH_IDS, SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
+import { DOOR_IDS, SMITH_IDS, SEA_BOSS_IDS, SOLDIER_IDS, type RegionId } from '../contracts/ids';
 import { hypot, lerp, lerpAngle } from '../core/math';
 import { turns } from '../core/turns';
 import { DOORS } from '../data/doors';
@@ -59,7 +59,8 @@ interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
 function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e = l[i]!; let k = i - 1; for (; k >= 0 && l[k]!.d > e.d; k--) l[k + 1] = l[k]!; l[k + 1] = e; } }
 /** Nahstufen (figures/nearby.ts): so lange je Bild (ms) im Gehen und im Gespräch, wo sonst nichts drängt */ const CLOSE_WALK = 1.5, CLOSE_TALK = 5, /** … solange die Kamera darauf wartet */ CLOSE_WAIT = 14;
-/** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … und für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht */ SPARE = 2;
+/** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … am Titel und für Besucher */ SPARE = 2, /** … für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht, */ LATER_OPEN = 1, /** … und hinter einem Fenster, das alles abdeckt: Dort zeichnet niemand */ LATER_COVERED = 6;
+/** Auf kleinen Geräten entstehen nur so viele Gebiete ungefragt, die übrigen hinter einem Fenster oder sobald man sie am Portal wählt. Alle elf rechneten sonst fast eine Minute lang in jedes Bild hinein. */ const LIKELY = 2;
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
 /** Bewohner, die auf dieser Karte schon stehen */
@@ -69,7 +70,10 @@ const HUB_FOLK = ['npc_brannoc', 'npc_ysolde', 'npc_maera', 'npc_corvin', 'npc_t
 const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state.actors.some((a) => a.kind === 'player' && (!a.setup?.story || boardOpen((f) => a.setup!.story!.includes(f)))));
 /** Gegner und Bosse des Grundspiels: Ihre Pakete kommen gleich nach dem Titel, ihre Baupläne laufen dort zur Probe, einer in jedem so vielten Bild */ const FIRST_FOES = packIds('foes', 'lords'), TRY_EVERY = 6;
 /** So lange wartet das Ladebild auf die Figuren einer Etappe, ms */ const ARRIVE_MS = 45_000; /** … und der Vorbau am Feuer, bevor er weiterzieht */ const AHEAD_MS = 60_000;
-/** Merker, mit denen jemand aus den Etappen in die Zuflucht kommt (sim/world/hub.ts, sea/harbor.ts) */ const MOVED_IN = /^(door_|boss_(light_keeper|fleet_captain|house_steward)$)/;
+/** Wer nach diesem Merker in der Zuflucht wohnt (sim/world/hub.ts, sea/harbor.ts) */
+const MOVED_IN: Record<string, readonly string[]> = { ...Object.fromEntries(DOOR_IDS.map((d) => [`door_${d}`, [`npc_guest_${d}`]])), boss_light_keeper: ['npc_tarik'], boss_fleet_captain: ['npc_swantje', 'npc_onno'], boss_house_steward: ['npc_guest_shepherd'] };
+/** Die Zugezogenen dieses Spielstands. Sie setzen sich erst mit dem ersten Takt der Welt hin; gebaut werden sie vorher, sonst hielten zehn neue Figuren diesen Takt an. */
+function settlers(s: GameSession): string[] { const l = new Set<string>(); for (const a of s.state.actors) for (const f of a.setup?.story ?? []) for (const id of MOVED_IN[f] ?? []) if (hasFigure(id)) l.add(id); return [...l]; }
 /** Wer dort erst unterwegs oder nach dem Boss dazukommt: Seine Dateien holt das Spiel nebenher schon bei der Ankunft */
 const LATER: Partial<Record<RegionId, readonly string[]>> = { undercity: ['npc_osric', 'npc_greta', 'npc_woodcutter', 'npc_woodcutter1', 'npc_woodcutter2', 'npc_kid'], skychain: ['npc_frauke', 'npc_arnulf'], morningland: ['npc_albrecht', 'npc_berta', 'npc_jost', 'npc_lore', 'frost_nurse', 'snow_warden'] };
 /** Alles, was in einem Gebiet auftauchen kann: Gegner, Boss, Beschwörungen, dazu der Schattling, den Rufer und Ereignisse überall holen, und die Soldaten samt den Hauptleuten der Jagd. In der Zuflucht nur die Übungspuppe. */
@@ -114,7 +118,7 @@ export class FigureStage {
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
   idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) return this.run(SPARE); if (++this.idled % TRY_EVERY === 0 && (this.tests || FIRST_FOES.every(packIn))) (this.tests ??= tryPlans(FIRST_FOES, q)).next(); }
   private idled = 0; private tests: Steps | null = null;
-  private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const _ of prewarmFigures(ids, q)) yield; }
+  private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const m of prewarmFigures(ids, q)) { if (m) yield* gauge(m); yield; } }
   /** Stufe, für die das geschah */ private folk = '';
   /** Gleich geht es dorthin: Was schon gerechnet ist und ruht, packt der Helfer nebenher aus */ expect(region: RegionId) { const ids = [...(region === 'hub' ? HUB_FOLK : []), ...castOf(region, this.last)]; if (region === 'hub') fetchFigures(ids); wakeModels(new Set(ids)); }
   /** Für die Dauer des Vorwärmens, siehe `Uploads.stand` */ prop() { return this.uploads.stand(); }
@@ -148,7 +152,7 @@ export class FigureStage {
   *arriving(region: RegionId, s?: GameSession): Steps {
     const ids = new Set<string>(castOf(region, s ?? null)); if (s?.state.spec.early) for (const f of EARLY_FOES) ids.add(f.id); for (const a of s?.state.actors ?? []) ids.add(figureId(a)); if (s) for (const id of questCast(s.state.spec).foes) ids.add(id);
     for (const i of s?.state.interactables ?? []) if (typeof i.data.npc === 'string') ids.add('npc_' + figureOf(i.data.npc));
-    /* Wer in die Zuflucht zog, setzt sich erst mit dem ersten Takt der Welt hin; der Spielstand kennt ihn schon */ if (region === 'hub' && s?.state.actors.some((a) => a.setup?.story?.some((f) => MOVED_IN.test(f)))) ids.add('npc_tarik'); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); wakeModels(ids); yield* packsFor(ids, ARRIVE_MS); fetchFigures([...(LATER[region] ?? []), ...(s ? questCast(s.state.spec).later : [])]);
+    if (region === 'hub' && s) for (const id of settlers(s)) ids.add(id); if (region === 'mistsea') ids.add('npc_swantje'); if (region === 'mistsea') ids.add('npc_onno'); /* am Steg */ const door = s?.state.spec.door; if (door) ids.add(DOORS[door.id].warden); wakeModels(ids); yield* packsFor(ids, ARRIVE_MS); fetchFigures([...(LATER[region] ?? []), ...(s ? questCast(s.state.spec).later : [])]);
   }
   preload(region: RegionId): Figure[] { return finishSteps(this.preloading(region)); }
   *preloading(region: RegionId, early = false, s: GameSession | null = null): Steps<Figure[]> {
@@ -162,8 +166,8 @@ export class FigureStage {
   *trying(s: GameSession): Steps { for (const r of s.reach ?? []) yield* tryPlans(castOf(r, s).filter(packIn), this.q()); }
   /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen: Sonst täte es `sync` beim ersten Bild am Stück. */
   *casting(s: GameSession): Steps {
-    const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather(HUB_FOLK, q); // mit demselben Schattennetz wie hinter dem Titel
-    for (const _ of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) yield;
+    const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather([...HUB_FOLK, ...settlers(s)], q); // mit demselben Schattennetz wie hinter dem Titel
+    for (const m of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) { if (m) yield* gauge(m); yield; }
     this.drafted = true; // ihre Baupläne laufen in den Wartezeiten zur Probe, siehe `trying`; Pakete und Dateien holt `forecast` nach der Ankunft
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */
@@ -216,6 +220,7 @@ export class FigureStage {
     if (!mate) u.uHero2.value.set(1e4, 0, 1e4); if (figs.size !== seen /* nicht actors.length: Wessen Paket noch lädt, hat keine Figur, und ein Verschwundener bliebe stehen */) for (const [id, f] of figs) if (f.seenAt !== frame) { this.scene.remove(f.root); f.dispose(); figs.delete(id); this.stops.delete(id); this.looks.delete(id); }
     buildClose(talk.k > 0 && !talk.ready ? CLOSE_WAIT : talk.who ? CLOSE_TALK : CLOSE_WALK, this.bring, talk.k > 0 || talk.who ? () => { turns.claim('nah'); return true; } : () => turns.ask('nah')); this.thin(s, view); const want = this.guests.sync(s, dt, view); if (want && !this.urgent && !this.arrived(want)) this.easy = true; if (this.uploads.next()) return turns.claim('figuren'); const rest = !!view && view.x === view.px && view.z === view.pz; if (this.urgent || this.wanted.size) { turns.claim('figuren'); return this.run(this.urgent && this.easy ? SPARE : SLICE); } if (this.queue && !this.spare) { if (turns.ask('figuren')) this.run(SLICE); return; }
     if (!rest) return; const goal = s.reach?.[0]; if (this.queue && this.ahead && goal && goal !== this.ahead && !this.scouted.has(goal)) { this.scouted.delete(this.ahead); this.queue = null; } // am Portal gewählt: dieses Gebiet zuerst, Angefangenes geht später weiter
-    if (this.queue) { if (turns.ask('figuren')) this.run(SPARE); return; } this.spare = false; this.ahead = null; if (s.reach) for (const r of s.reach) if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; }
+    if (this.queue) { if (turns.ask('figuren')) this.run(this.uploads.held ? LATER_COVERED : LATER_OPEN); return; } this.spare = false; this.ahead = null; const many = this.uploads.held || this.q().tier === 'high' ? Infinity : LIKELY;
+    if (s.reach) for (let i = 0; i < s.reach.length && i < many; i++) { const r = s.reach[i]!; if (!this.scouted.has(r)) { this.scouted.add(r); this.ahead = r; this.queue = this.forecast(r, this.q()); this.spare = true; break; } }
   }
 }

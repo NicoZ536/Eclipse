@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameSession } from '../src/contracts/app';
 import type { Actor } from '../src/contracts/sim';
 import { createWorldUniforms } from '../src/render/core/world';
-import { createFigure, prewarmFigures } from '../src/render/figures';
+import { createFigure, hasNpc, prewarmFigures } from '../src/render/figures';
 import { Regions } from '../src/sim/registry';
 import type { RiggedFigure } from '../src/render/figures/figure';
 import { qualityFor } from '../src/render/quality';
@@ -53,9 +53,18 @@ describe('Figuren in der Gruppe', () => {
     p.px = p.x; p.pz = p.z; for (let i = 0; i < 3; i++) stage.sync(s, 1 / 60); expect(st.ahead).toBe('sanctum'); s.reach = ['valtheris', 'sanctum']; stage.sync(s, 1 / 60); expect(st.ahead).toBe('valtheris'); expect([...st.scouted]).toEqual(['valtheris']);
     for (let i = 0; i < 8000 && (st.queue || st.scouted.size < 2); i++) stage.sync(s, 1 / 60); expect([...st.scouted]).toEqual(['valtheris', 'sanctum']); expect(st.queue).toBeNull();
   });
+  it('baut auf kleinen Geräten ungefragt nur die zwei wahrscheinlichsten Gebiete vor, die übrigen hinter einem Fenster oder auf Wahl', () => {
+    const { w, p } = world({ region: 'hub', empty: true }), q = { ...qualityFor('low') }, stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, reach: ['sanctum', 'valtheris', 'woods', 'ashlands'] } as unknown as GameSession, st = stage as unknown as { queue: unknown; scouted: Set<string> };
+    p.px = p.x; p.pz = p.z; const settle = () => { for (let i = 0, calm = 0; i < 20000 && calm < 5; i++) { stage.sync(s, 1 / 60); calm = st.queue ? 0 : calm + 1; } }; settle(); expect([...st.scouted]).toEqual(['sanctum', 'valtheris']);
+    s.reach = ['ashlands', 'sanctum', 'valtheris', 'woods']; settle(); expect([...st.scouted]).toEqual(['sanctum', 'valtheris', 'ashlands']); stage.hold(true); settle(); expect([...st.scouted].at(-1)).toBe('woods');
+  });
   it('baut die Bewohner der Zuflucht schon hinter dem Titel, ohne etwas ins Bild zu stellen', () => {
     const q = qualityFor('low'), scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), st = stage as unknown as { queue: unknown }; stage.idle(); expect(st.queue).not.toBeNull(); for (let i = 0; i < 8000 && st.queue; i++) stage.idle();
     expect(st.queue).toBeNull(); expect(scene.children.length).toBe(0); for (const id of ['brannoc', 'ysolde', 'maera', 'corvin', 'talla', 'veyra']) { const steps = prewarmFigures(['npc_' + id], q); expect(steps.next().value).toBeTruthy(); } stage.idle(); expect(st.queue).toBeNull();
+  });
+  it('baut Zugezogene, die erst mit dem ersten Takt der Welt Platz nehmen, vorher in Schritten', () => {
+    const { w, p } = world({ region: 'hub', empty: true }), q = { ...qualityFor('low') }, stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1 } as unknown as GameSession; p.setup!.story = ['door_mill', 'boss_fleet_captain', 'boss_house_steward'];
+    for (const id of ['guest_mill', 'swantje', 'guest_shepherd']) expect(hasNpc(id, q)).toBe(false); let n = 0; for (const _ of stage.casting(s)) n++; expect(n).toBeGreaterThan(20); for (const id of ['guest_mill', 'swantje', 'onno', 'guest_shepherd']) expect(hasNpc(id, q)).toBe(true); expect(hasNpc('guest_kiln', q)).toBe(false);
   });
   it('lässt einen Mitspieler, der unterwegs dazukommt, in Scheiben entstehen und wechselt Kleider erst mit fertigem Modell', () => {
     const { w, p } = world({ region: 'hub', empty: true }), q = { ...qualityFor('low') }, scene = new THREE.Scene(), stage = new FigureStage(scene, createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, role: 'client' } as unknown as GameSession; stage.sync(s, 1 / 60);

@@ -1,0 +1,48 @@
+/**
+ * Vom Aufbruch bis zurück ans Feuer, Bild für Bild: Weg, Bosskampf mit allen Phasen, Tod des Bosses, „Sieg“, Abrechnung, Heimkehr. Nennt je Abschnitt Mittel, p99 und die längsten Bilder mit ihren Teilen und Ereignissen.
+ *   npx vite build --minify false --outDir <bau>;  node e2e/bosskampf.mjs <bau> [andererBau …] [--kern webkit|chromium] [--region woods] [--laeufe 1] [--einzeln 4] [--spaet: Spielstand nach der Geschichte] [--profil ordner (nur webkit)]
+ * Das Spiel läuft unverändert im Takt des Browsers (Ladebild, Helfer, Abrechnung); der Held ist unverwundbar, wird zum Bossraum gesetzt und kämpft, das Leben des Bosses sinkt alle 5 s bis zur nächsten Phase. Zeichenaufrufe sind stillgelegt (hauptfaden/buehne.mjs).
+ * „hinter Ladebild“: Bilder, die niemand sieht; sie zählen getrennt.
+ */
+import { mkdirSync, readdirSync, renameSync } from 'node:fs'; import { join, resolve } from 'node:path';
+import { closeStage, openTitle } from './hauptfaden/buehne.mjs';
+const args = process.argv.slice(2), take = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args.splice(i, 2)[1]; }, flag = (k) => args.includes('--' + k) && !!args.splice(args.indexOf('--' + k), 1);
+const core = take('kern', 'webkit'), region = take('region', 'woods'), runs = +take('laeufe', 1), each = +take('einzeln', 4), profile = take('profil', ''), late = flag('spaet'), builds = args.map((p) => resolve(p));
+const f = (v, n = 1) => v.toFixed(n), q = (l, p) => { const s = [...l].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(s.length * p))]; };
+
+/** Läuft in der Seite: misst jedes Bild, spielt und führt durch die Abschnitte */
+function play(region) {
+  const app = window.__app, r = app.render, log = (window.__bilder = []), notes = []; let cur = {}, inner = 0, n = 0, seen = null; window.__seed(11); r.gov.frame = () => 'none';
+  const timed = (o, name, part) => { const g = o?.[name]; if (!g || g.__mine) return; o[name] = function (...x) { const outer = inner, t = performance.now(); inner = 0; try { return g.apply(this, x); } finally { const d = performance.now() - t; cur[part] = (cur[part] ?? 0) + d - inner; inner = outer + d; } }; o[name].__mine = true; };
+  for (const [o, k, p] of [[r, 'frame', 'bild'], [r, 'handle', 'effekte'], [r, 'warmUp', 'vorwärmen'], [r.stage, 'sync', 'figuren'], [app.audio, 'update', 'ton'], [app.audio, 'handle', 'ton'], [app, 'emit', 'anzeige'], [app.loader, 'tick', 'laden'], [app, 'finishRun', 'abrechnung'], [app, 'save', 'speichern'], [app, 'scout', 'vorausblick']]) timed(o, k, p);
+  app.on('sim', (e) => { if (/boss|phase|death|runEnd|room|dialog/i.test(e.type)) notes.push([n, e.type]); }); if (r.rest) r.rest.tell = (_x, bytes) => { if (app.screen !== 'loading') (window.__eilig ??= []).push(`${section} ${app.screen} Bild ${n}: ${Math.round(bytes / 1024)} KB für ${new Error().stack.split('\n').slice(1, 14).map((l) => l.trim().replace(/@.*|^at /g, '').split(' ')[0]).filter(Boolean).join(' < ')}`); }; let section = '', boss = null, next = 0, t0 = 0;
+  const sample = app.input.sample.bind(app.input); app.input.sample = (a, b) => { const i = sample(a, b), w = a.world, me = w?.actor(a.localId); if (!me || a.state.run.phase !== 'active') return i; let near = null, bd = 1e9; for (const x of a.state.actors) if (x.team === 'foes' && !x.dead) { const d = Math.hypot(x.x - me.x, x.z - me.z); if (d < bd) { bd = d; near = x; } } if (near && bd < 20) { i.aimX = near.x; i.aimZ = near.z; i.targetId = near.id; const l = bd || 1, go = bd > 3 ? 1 : 0; i.mx = ((near.x - me.x) / l) * go + Math.sin(n / 45) * 0.5; i.mz = ((near.z - me.z) / l) * go + Math.cos(n / 45) * 0.5; i.buttons = [1, 1, 0, 16, 1, 32, 0, 64, 1, 128, 256, 4][Math.floor(n / 9) % 12]; } return i; };
+  const direct = (s) => {
+    const w = s.world, me = w.actor(s.localId), run = s.state.run, now = s.state.time; me.hp = me.stats.maxHp; me.downed = false; w.status(me, 'invulnerable', 5);
+    if (!t0) { t0 = now; section = 'Ankunft'; } if (section === 'Ankunft' && now - t0 > 5) { const b = w.map.rooms.find((x) => x.type === 'boss'); if (!b) throw new Error('Diese Karte hat keinen Bossraum'); me.x = me.px = b.x; me.z = me.pz = b.z + b.r * 0.55; section = 'Auftritt'; }
+    boss ??= run.bossId ? w.actor(run.bossId) : null; if (!boss) return; if (section === 'Auftritt' && boss.hp < boss.stats.maxHp) { section = 'Phase 1'; next = now + 5; } if (boss.dead) { if (section !== 'Tod und Sieg') { section = 'Tod und Sieg'; next = now + 6; } else if (now > next) w.endRun(true); /* als wäre er durch das Portal gegangen */ return; }
+    if (section.startsWith('Phase')) { section = `Phase ${boss.boss.phase}`; if (now > next) { next = now + 5; const k = boss.boss.phases, p = boss.boss.phase; w.damage(me, boss, { amount: p >= k ? 1e7 : Math.max(1, boss.hp - boss.stats.maxHp * (0.62 - (p - 1) * 0.33)), flat: true, element: 'arcane', unblockable: true, secondary: true }); } }
+  };
+  const veil = document.querySelector('.load-veil'), frame = app.frame.bind(app); let home = 0, back = 0; window.__fertig = false;
+  app.frame = (dt) => {
+    const s = app.session; if (s?.world && s !== seen) { seen = s; timed(s.world, 'step', 'sim'); } timed(r.env, 'update', 'umgebung'); timed(r.fx, 'update', 'effekte'); timed(r.post, 'render', 'zeichnen');
+    n++; cur = {}; inner = 0; const hidden = !(veil.hidden || veil.classList.contains('load-out')), t = performance.now(); frame(dt); const m = performance.now(); document.body.offsetHeight; document.getElementById('ui')?.getBoundingClientRect(); const e = performance.now(); cur.rest = m - t - inner; cur.stil = e - m;
+    const sec = app.screen === 'film' ? 'Film' : app.screen === 'result' ? 'Abrechnung' : app.screen === 'game' && home ? 'Zuflucht' : section; if (sec) log.push({ n, sec: hidden ? 'hinter Ladebild' : sec, ms: e - t, t, ...cur });
+    try { if (s?.world && app.screen === 'game' && s.state.run.phase === 'active') direct(s); else if (s?.world && s.state.run.phase === 'victory') section = '„Sieg“ im Bild'; } catch (x) { __err.push(String(x)); window.__fertig = true; }
+    if (app.screen === 'result') { home ||= e; if (e - home > 4000 && !back) { back = e; app.returnToHub(); } } if (home && app.screen === 'game' && !hidden) { window.__da ??= e; if (e - window.__da > 6000) window.__fertig = true; }
+  }; window.__notes = notes; app.startExpedition(region, 'wanderer', 'free');
+}
+const all = builds.map(() => ({}));
+for (let run = 0; run < runs; run++) for (const k of run % 2 ? [...builds.keys()].reverse() : builds.keys()) {
+  const b = await openTitle(builds[k], 4, { core, profile, scale: 1, steady: true });
+  try {
+    await b.run(`const app = __app; app.updateSettings((s) => { s.quality = 'medium'; s.showFps = false; }); app.createCharacter('Torvald', 'guardian'); const p = app.profile; p.characters[0].level = 16; for (const f of ['prolog_done', 'film_seen']) p.story.flags[f] = true; p.story.unlockedRegions = ${late ? `['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity', 'morningland']` : `[...new Set(['woods', 'valtheris', args[0]])]`}; const g = app.specOf; app.specOf = (a, d, s, x) => g.call(app, a, d, a === 'hub' ? s : 4711, x); ${profile ? '__enableSamplingProfiler();' : ''} (${play})(args[0]);`, region);
+    await b.until('window.__fertig', 'Ende des Laufs', 100).catch(async (e) => { const at = await b.run(`const s = __app.session, x = s?.state.run; return [__app.screen, x?.phase, x?.bossId, x?.objective, s?.state.time, __bilder.at(-1)?.sec, __bilder.length, document.querySelector('.dialog-veil')?.innerText.slice(0, 80)]`); throw new Error(`${e.message} ${JSON.stringify(at)}`); }); const r = await b.run('return { log: __bilder, notes: __notes, err: [...new Set(__err)] }'), groups = new Map(); for (const x of r.log) { if (!groups.has(x.sec)) groups.set(x.sec, []); groups.get(x.sec).push(x); }
+    console.log(`\n== ${builds[k].split('/').pop()} ${region} ${core}, Lauf ${run + 1}${r.err.length ? ' FEHLER ' + r.err.join(' | ') : ''}`);
+    for (const [sec, l] of groups) { const ms = l.map((x) => x.ms); (all[k][sec] ??= []).push({ mittel: ms.reduce((a, c) => a + c, 0) / ms.length, p99: q(ms, 0.99), max: q(ms, 1) }); console.log(`${sec.padEnd(16)} ${String(l.length).padStart(5)} Bilder  Mittel ${f(ms.reduce((a, c) => a + c, 0) / ms.length)}  p99 ${f(q(ms, 0.99))}  max ${f(q(ms, 1))}`); for (const x of [...l].sort((a, c) => c.ms - a.ms).slice(0, each)) if (x.ms > 8) console.log(`      ${f(x.ms)} ms  ${Object.entries(x).filter(([p, v]) => !/^(n|sec|ms|t)$/.test(p) && v > 1).sort((a, c) => c[1] - a[1]).map(([p, v]) => `${p} ${f(v)}`).join('  ')}  ${[...new Set(r.notes.filter((e) => Math.abs(e[0] - x.n) < 3).map((e) => e[1]))].join(', ')}`); }
+    const hasty = await b.run('return window.__eilig ?? []'); if (hasty.length) console.log(`Ruhende Netze, die auf der Stelle ausgepackt wurden: ${hasty.length}\n      ${[...new Set(hasty)].slice(0, 12).join('\n      ')}`);
+    if (profile) { mkdirSync(profile, { recursive: true }); const old = new Set(readdirSync(profile)); await b.run('__dumpAndClearSamplingProfilerSamples()'); const x = readdirSync(profile).find((y) => !old.has(y)); if (x) renameSync(join(profile, x), join(profile, `boss-${region}-${k}.json`)); }
+  } finally { await b.end(); b.server.close(); }
+}
+if (runs > 1) for (const [k, g] of all.entries()) { console.log(`\n== ${builds[k].split('/').pop()}, Mitte (Spanne) aus ${runs}`); for (const [sec, l] of Object.entries(g)) console.log(`${sec.padEnd(16)} ${['mittel', 'p99', 'max'].map((n) => { const v = l.map((x) => x[n]); return `${n} ${f(q(v, 0.5))} (${f(Math.min(...v))}–${f(Math.max(...v))})`; }).join('  ')}`); }
+await closeStage(); process.exit(0);

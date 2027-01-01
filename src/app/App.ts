@@ -9,7 +9,7 @@ import { StaleSaveError, type SaveStore } from '../meta/save';
 import { NewerSaveError } from '../meta/saving/envelope';
 import { newCharacter } from '../meta/profile';
 import { buildSetup } from '../meta/setup';
-import { FREE, questFor } from '../meta/chapters';
+import { FREE, atOnce, questFor } from '../meta/chapters';
 import { doorFor } from '../meta/doors';
 import { EARLY, earlyOpen } from '../meta/early';
 import { giveCarry, takeCarry } from '../sim/world/tunnel';
@@ -150,6 +150,8 @@ export class App implements AppApi {
   /** Am Portal steht die Wahl auf „Kette des Tages“ */ private daily(r: RegionId) { return r === 'skychain' && this.wanted[r] === DAILY; }
   /** Offene Gebiete, das zuletzt erschlossene zuerst */
   private get open() { return EXPEDITION_REGIONS.filter((r) => this.profile.story.unlockedRegions.includes(r)).reverse(); }
+  /** Dieselben, wohin es am ehesten geht zuerst: das am Portal gewählte, das neueste, das zuletzt besuchte */
+  private get likely() { const l = this.open, was = this.lastRegion; return [...new Set([...(this.goal ? [this.goal] : []), ...l.slice(0, 1), ...(was && l.includes(was) ? [was] : []), ...l])]; }
   /** Lässt die Karten rechnen, die als Nächstes gebraucht werden.  */
   private scout() {
     if (this.screen === 'film' && this.prolog?.going) return; /* Hinter dem Film entsteht die nächste Welt schon und bestellt selbst (`furnished`). Was sie übernommen hat, baute der Helfer hier sonst ein zweites Mal, mitten im Film. */
@@ -198,7 +200,9 @@ export class App implements AppApi {
   private *raise(s: GameSession): LoadSteps {
     if (this.render.prepare) yield* this.render.prepare(); const r = s.map.regionId; const world = theWorld.now; if (world && this.props.rich(r)) world.delivery.now = () => this.props.delivering(r, STOCK_MS); else { if (world) world.delivery.now = null; yield* this.props.settling(r); } if (r === 'hub') this.hubSeen = true; else { this.lastRegion = r; this.goal = null; }
     if (!this.loader.covered) yield* waitFor(() => this.loader.covered, COVER_MS); // ab hier verschwindet die bisherige Welt
-    if (s.state.run.phase === 'hub') s.reach = this.open; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
+    if (this.loader.covered) this.audio.surround?.(s.map);
+    if (this.loader.curtain && s instanceof LocalSession) try { yield* s.foresee(); } catch (e) { console.error('Vorschau der Zuflucht', e); } // ohne sie entsteht alles im ersten Bild
+    if (s.state.run.phase === 'hub') s.reach = this.likely; else charts.stop(); if (this.render.raiseLevel) yield* this.render.raiseLevel(s.map, s); else this.render.setLevel(s.map);
     if (this.draft) try { yield* this.draft(s.map); } catch (e) { console.error('Karte vorzeichnen', e); } // dann zeichnet die Anzeige selbst
     if (this.loader.curtain && s instanceof LocalSession) try { yield* s.rehearse(); } catch (e) { console.error('Probe der Welt', e); } // ohne sie ruckelt nur das erste Bild
   }
@@ -658,7 +662,7 @@ export class App implements AppApi {
   // ---- Bild
   /** Die Welt ruhte seit der Ankunft: Ihr erstes Bild macht einen gewöhnlichen Schritt. Früher holte es die Zeit hinter dem Ladebild nach, bis zu sieben Schritte auf einmal, genau wenn man zum ersten Mal hinsieht. */ private waking = false;
   frame(dt: number) {
-    this.loader.tick(); const s = this.session;
+    this.loader.tick(); const s = this.session; if (this.turned) { this.turned = false; this.touch(); } // vor dem nächsten Schritt der Welt, also rechtzeitig für sie
     if (s && this.screen === 'game') {
       if (!this.held && !((this.paused || this.system.lost || this.system.conflict) && this.alone)) { if (this.arrives(s) || (this.alone && this.loader.veiled)) this.waking = true; else { const c = this.character; if (c) { c.playTime += dt; c.playedAt = Date.now(); } s.update(this.waking ? Math.min(dt, TICK) : dt, this.input.sample(s, this.render)); this.waking = false; } }
       for (const e of s.drain()) this.onSim(e, s);
@@ -667,7 +671,7 @@ export class App implements AppApi {
     }
     this.roomTime(dt); this.watchRun(); if (!this.loader.busy || (this.loader.quiet && this.screen === 'film' && this.prolog?.filming)) { this.render.frame(this.session, dt); this.loader.drawn(this.whole); } // beim Aufbau stünde ein halbes Bild da
     this.audio.lend?.(this.loader.busy); this.audio.update(this.session, this.before ?? this.screen, dt); this.emit('frame', { dt });
-    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ this.scout(); }
+    if (this.saveIn > 0 && (this.saveIn -= dt) <= 0) this.save(); if (this.scoutIn > 0 && (this.scoutIn -= dt) <= 0) { this.scoutIn = 0; /* unter null griffe `||=` nicht mehr */ atOnce(() => this.scout()); }
     if ((this.saveT += dt) > RUN_SAVE) { this.saveT = 0; this.noteRun(); this.save(); }
   }
   /** Zeigt das Bild schon alles? In einer Welt gehört die eigene Figur dazu, allein auch der Klang des ersten Kampfs: Vorher nähme die Welt nichts an. */
@@ -678,11 +682,12 @@ export class App implements AppApi {
     if (e.type === 'dialog') { this.talking = true; const id = this.talkDue(talkFilm(e.dialog.id)), cast = id && this.prolog && partyOf(s); if (id && cast) this.prolog!.ahead(id, cast); /* baut vor, während man noch liest */ } else if (e.type === 'dialogClose') this.talking = false; else if (e.type === 'story' && s.state.run.phase === 'hub' && this.talkDue(TALK_FILM[e.flag]) && this.prolog) { const cast = partyOf(s); if (cast) { this.tale = { id: TALK_FILM[e.flag]!, cast }; this.prolog.ahead(this.tale.id, cast); } }
     if (e.type === 'dialog') this.emit('dialog', e.dialog); else if (e.type === 'panel') this.emit('panel', e.panel); else if (e.type === 'toast') this.emit('toast', e); else if (e.type === 'scene') this.rerun(e.scene);
     // Aus gemeinsamen Expeditionen verbucht der Server die Geschichte, aus der Zuflucht der Browser.
-    else if (e.type === 'story' && s instanceof LocalSession) this.story(e.flag);
+    else if (e.type === 'story' && s instanceof LocalSession) { recordStory(this.profile, e.flag); this.turned = true; }
   }
   private talkDue(id: FilmId | undefined) { return id && filmFresh(id, this.profile.story, this.seen) ? id : undefined; }
   /** Am Feuer gewünscht: den Anfang noch einmal sehen oder spielen */
   private rerun(what: 'film' | 'prolog') { if (!this.prolog?.canWatch) return this.emit('toast', { text: 'Das geht nur, wenn du allein am Feuer sitzt.', tone: 'info' }); if (what === 'film') this.prolog.watch(); else this.prolog.repeat(); }
+  /** Die Geschichte ging weiter: Oberfläche und Welt erfahren es mit dem nächsten Bild und nur einmal. Beim Tod eines Bosses kostete es sonst genau dort bis zu 17 ms */ private turned = false;
   private story(flag: string) { recordStory(this.profile, flag); this.touch(); }
   // ---- Abrechnung solo: je Welt genau einmal, unabhängig vom Bildschirm
   private isSettled(s: GameSession) { return this.settled.has(s); }

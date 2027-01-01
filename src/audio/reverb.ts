@@ -114,25 +114,35 @@ interface Hall { room: RoomClass; send: GainNode; conv: ConvolverNode; out: Gain
 /** Blende zwischen zwei Räumen in s */ const BLEND = 1.5;
 /**
  * Hält die Räume einer Karte bereit. Gerechnet wird neben dem Hauptfaden; nur `convolver.buffer = …` blockiert ihn (je Raum 5 bis 15 ms am Rechner, 2 bis 5 am Handy, siehe SOUNDDESIGN 14).
- * Darum setzt `fit` je Aufruf höchstens einen Raum ein und im Kampf keinen; im Lauf wechseln nur die Zubringer.
+ * Darum entstehen sie samt Einsetzen schon hinter dem Ladebild (`ahead`). Wo keines steht, setzt `fit` je Aufruf höchstens einen Raum ein und im Kampf keinen; im Lauf wechseln nur die Zubringer.
  * Was nicht klingt, wird abgehängt und kostet dann auch den Tonfaden nichts.
  */
 export class Reverb {
   private halls: Hall[] = []; private now: Hall | null = null; private map: LevelMap | null = null; private job = 0; /** fertig gerechnet, noch nicht eingesetzt */ private done: { room: RoomClass; buffer: AudioBuffer }[] = [];
+  /** für die nächste Karte fertig eingesetzt, noch ohne Zubringer */ private spare: Hall[] = []; private coming: { map: LevelMap; done: Promise<void> } | null = null;
   constructor(private ctx: BaseAudioContext, private mixer: Mixer, private mono = false) {}
-  get bytes() { return this.halls.reduce((s, h) => s + h.bytes, 0) + this.done.reduce((s, d) => s + d.buffer.length * d.buffer.numberOfChannels * 4, 0); }
+  /** Diese Karte entsteht gerade hinter dem Ladebild: ihre Räume rechnen und einsetzen, während es niemanden aufhält. Was noch klingt, bleibt bis zu `load` unberührt. */
+  ahead(rooms: RoomMap): void {
+    if (this.coming?.map === rooms.map || this.map === rooms.map || typeof OfflineAudioContext === 'undefined') return; const want = pickHalls(rooms.classes); this.spare = this.spare.filter((h) => want.includes(h.room)); const map = rooms.map, build = async () => {
+      for (const room of want) { await breathe(); if (this.coming?.map !== map) return; if ([...this.halls, ...this.spare].some((h) => h.room === room)) continue; const buffer = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (this.coming?.map !== map) return; if (buffer) this.spare.push(this.make(room, buffer)); }
+    }; this.coming = { map, done: Promise.resolve() }; this.coming.done = build();
+  }
+  get bytes() { return [...this.halls, ...this.spare].reduce((s, h) => s + h.bytes, 0) + this.done.reduce((s, d) => s + d.buffer.length * d.buffer.numberOfChannels * 4, 0); }
   get room() { return this.now?.room ?? null; }
   /** Neue Karte: rechnet ihre Räume nacheinander, den ersten zuerst. Was die alte Karte schon hatte, bleibt. */
   async load(rooms: RoomMap): Promise<void> {
-    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; this.done = []; await breathe(); if (job !== this.job) return; /* nicht im ersten Bild der Karte */ if (typeof OfflineAudioContext === 'undefined') return;
-    const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first)); for (const h of this.halls) if (!want.includes(h.room)) { this.free(h); if (this.now === h) this.now = null; } this.halls = this.halls.filter((h) => want.includes(h.room));
+    if (this.map === rooms.map) return; this.map = rooms.map; const job = ++this.job; this.done = []; await breathe(); /* nicht im ersten Bild der Karte */ if (this.coming?.map === rooms.map) await this.coming.done; if (job !== this.job) return; this.coming = null; const early = this.spare; this.spare = []; if (typeof OfflineAudioContext === 'undefined') return;
+    const want = pickHalls(rooms.classes), first = nearest(rooms.current, want); want.sort((a, b) => +(b === first) - +(a === first)); for (const h of this.halls) if (!want.includes(h.room)) { this.free(h); if (this.now === h) this.now = null; } this.halls = [...this.halls.filter((h) => want.includes(h.room)), ...early.filter((h) => want.includes(h.room))]; for (const h of early) if (!want.includes(h.room)) h.out.disconnect();
     for (const room of want) { if (this.halls.some((h) => h.room === room)) continue; const buffer = await renderRoom(room, this.ctx.sampleRate, this.mono).catch(() => null); if (job !== this.job) return; if (buffer) this.done.push({ room, buffer }); }
     noise = null;
   }
   /** Setzt einen fertigen Raum ein. Nur außerhalb des Kampfes aufrufen. */
   fit(current: RoomClass) {
-    const d = this.done.shift(); if (!d) return; const send = this.ctx.createGain(), conv = this.ctx.createConvolver(), out = this.ctx.createGain(); send.gain.value = 0; conv.normalize = false; if (this.mono) { conv.channelCount = 1; conv.channelCountMode = 'explicit'; } // sonst rechnet der einkanalige Hall doppelt
-    conv.buffer = d.buffer; send.connect(conv).connect(out).connect(this.mixer.hallReturn); this.halls.push({ room: d.room, send, conv, out, bytes: d.buffer.length * d.buffer.numberOfChannels * 4, idle: 0 }); this.enter(current);
+    const d = this.done.shift(); if (d) { this.halls.push(this.make(d.room, d.buffer)); this.enter(current); }
+  }
+  private make(room: RoomClass, buffer: AudioBuffer): Hall {
+    const send = this.ctx.createGain(), conv = this.ctx.createConvolver(), out = this.ctx.createGain(); send.gain.value = 0; conv.normalize = false; if (this.mono) { conv.channelCount = 1; conv.channelCountMode = 'explicit'; } // sonst rechnet der einkanalige Hall doppelt
+    conv.buffer = buffer; send.connect(conv).connect(out).connect(this.mixer.hallReturn); return { room, send, conv, out, bytes: buffer.length * buffer.numberOfChannels * 4, idle: 0 };
   }
   private free(h: Hall) { try { this.mixer.hall.disconnect(h.send); } catch { /* war schon abgehängt */ } h.out.disconnect(); }
   /** Raumwechsel; ohne passenden Hall klingt der ähnlichste. */

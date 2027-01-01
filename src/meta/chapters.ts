@@ -184,7 +184,11 @@ export const climbOpen = (p: World): boolean => chapterView(p, 'skychain')?.done
 export const onGrade = (l: readonly QuestSpec[], difficulty: DifficultyId): QuestSpec[] => (difficulty === 'wanderer' ? [...l] : l.filter((q) => !!pickOf(q.id)));
 /** Alle Aufträge, mit denen man in dieses Gebiet aufbrechen kann: die des eigenen Kapitels, dann die späterer Kapitel (`QuestSpec.chapter`) */
 export const questsIn = (p: World, region: RegionId): QuestSpec[] => { const hunt = huntSpec(p, region); return [...(hunt ? [hunt] : []), ...offersIn(p, region)]; };
-const offersIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r)), 'doors' as const].flatMap((r) => chapterView(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);
+/** Kapitelstände, die `atOnce` schon gelesen hat */ let read: Map<ChapterId, ChapterView | null> | null = null;
+/** Nach den Aufträgen mehrerer Gebiete in einem Zug fragen: Jedes braucht die Stände aller Kapitel, bei elf Gebieten wären das sonst über hundert Abfragen in einem Bild. `f` darf den Spielstand nicht ändern. */
+export function atOnce<T>(f: () => T): T { const before = read; read ??= new Map(); try { return f(); } finally { read = before; } }
+function viewOf(p: World, id: ChapterId): ChapterView | null { if (!read) return chapterView(p, id); let v = read.get(id); if (v === undefined) read.set(id, (v = chapterView(p, id))); return v; }
+const offersIn = (p: World, region: RegionId): QuestSpec[] => [region, ...EXPEDITION_REGIONS.filter((r) => r !== region && p.story.unlockedRegions.includes(r)), 'doors' as const].flatMap((r) => viewOf(p, r)?.offers ?? []).filter((o) => o.region === region).map((o) => o.spec);
 /** Kapitel, für das ein Lauf zählt */
 export const chapterFor = (run: Pick<RunState, 'regionId' | 'quest'>): ChapterId => run.quest?.chapter ?? run.regionId;
 /** Verbucht einen Auftrag. Es zählt nur, was auch im eigenen Kapitel ansteht; Mitreisende auf einer anderen Etappe bekommen allein den Lohn. */

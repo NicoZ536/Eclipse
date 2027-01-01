@@ -2,10 +2,11 @@
  * Arbeit des Hauptfadens in WebKit (JavaScriptCore) und Chromium (V8): derselbe Ablauf, Bild für Bild mit festem Startwert und fester Schrittweite, am gebauten Spiel. Zeichenaufrufe sind stillgelegt, denn hier zeichnet der Prozessor.
  *
  *   npx vite build --minify false --outDir <bau>        (Namen bleiben lesbar)
- *   node e2e/hauptfaden.mjs <bau> [andererBau …] [--kern webkit|chromium] [--szene hub,wald,lauf,gefecht,boss,film] [--bilder 900] [--warm 600] [--stumm zeichnen|alles] [--dichte 1] [--profil ordner] [--json datei] [--protokoll datei] [--zugriffe] [--anfang sekunden [--echt [--titel 1.5]] [--laeufe 3] [--einzeln]]
+ *   node e2e/hauptfaden.mjs <bau> [andererBau …] [--kern webkit|chromium] [--szene hub,spaet,voll,gruppe,wald,lauf,gefecht,boss,film] [--bilder 900] [--warm 600] [--stumm zeichnen|alles] [--dichte 1] [--profil ordner] [--json datei] [--protokoll datei] [--zugriffe] [--anfang sekunden [--echt [--titel 1.5]] [--laeufe 3] [--einzeln]]
  *
  * Mehrere Bauten laufen nebeneinander in eigenen Fenstern und wechseln sich alle 15 Bilder ab; `A B A B` misst jeden doppelt und zeigt damit die Streuung, `A A` einen Stand gegen sich selbst.
  * Teile: sim (Spielkern), figuren, effekte, umgebung, bild (übrige Szene), zeichnen (Three.js samt Aufrufen), anzeige (Oberfläche), ton, rest; danach stil: Stil und Anordnung, durch eine Abfrage erzwungen. Malen und Zusammensetzen fehlen.
+ * Szenen der Zuflucht: hub (neuer Spielstand), spaet (nach der Geschichte, alle Bewohner), voll (dazu 15 Besucher, zusammen 16 Personen), gruppe (dazu die drei Mitspieler).
  * `--stumm alles` lässt auch Werte, Bindungen und Übertragungen aus: Der Unterschied zu `zeichnen` ist der Preis der Aufrufe selbst (auf dem iPhone gehen sie an einen anderen Prozess, hier nicht).
  * WebKit rundet die Uhr auf 1 ms, mit abgeschotteter Seite (COOP/COEP, sendet der Server hier) auf 0,02 ms. `faden` ist die Prozessorzeit des Hauptfadens nach dem Kernel, `nebenan` die der Übersetzer und der Müllabfuhr.
  * `--protokoll`: Meldungen von JavaScriptCore aus den gemessenen Bildern, dazu etwa JSC_reportDFGCompileTimes=1 (welche Funktion wird immer wieder neu übersetzt?) oder JSC_logGC=1 (Müllabfuhr) setzen.

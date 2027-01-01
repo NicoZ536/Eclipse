@@ -32,6 +32,11 @@ const lone = (root: THREE.Object3D) => { const l: THREE.Mesh[] = []; root.traver
 const stacks = (root: THREE.Object3D) => { const l: THREE.BatchedMesh[] = []; root.traverse((o) => { if ((o as THREE.BatchedMesh).isBatchedMesh) l.push(o as THREE.BatchedMesh); }); return l; };
 
 describe('Stapel der Interaktionsobjekte', () => {
+  it('was der erste Schritt hinstellen wird, steht schon vorher und bleibt dasselbe Objekt; kommt es nicht, verschwindet es', () => {
+    const { map, root, ctx } = stage('woods'), mod = createInteractables(ctx, false), at = { x: map.spawn.x, z: map.spawn.z }, mk = (id: number): Interactable => ({ id, kind: 'chest', ...at, rot: 0, radius: 1, state: 0, prompt: 'x', hold: 0, roomId: 0, progress: 0, data: { tier: 1 } }) as unknown as Interactable, list: Interactable[] = [], state = { tick: 0, interactables: list, actors: [], mood: { danger: 0, eclipse: 0, arena: 0 } };
+    const s = { alpha: 1, state, soon: [mk(9001), mk(9002)] } as unknown as GameSession, f = new THREE.Vector3(at.x, 0, at.z), group = root.children.find((o) => o.type === 'Group')!, here = () => [...group.children]; for (const _ of mod.arrive!(f, s)); const early = here(); expect(early.length).toBe(2);
+    mod.update!(1 / 60, f, s, cam); expect(here()).toEqual(early); list.push(mk(9001)); state.tick = 1; mod.update!(1 / 60, f, s, cam); expect(here()).toEqual(early); state.tick = 60; mod.update!(1 / 60, f, s, cam); expect(here()).toEqual([early[0]]); mod.dispose();
+  });
   it('zeichnet auch die Objekte der neuen Gebiete in höchstens zwei Aufrufen samt einem für die Schatten', () => {
     for (const id of ['woods', 'frostcrown', 'morningland'] as const) {
       const { map, root, ctx } = stage(id), mod = createInteractables(ctx), s = { alpha: 1, state: { interactables: map.interactables, actors: [], mood: { danger: 0, eclipse: 0, arena: 0 } } } as unknown as GameSession; let many = 0;

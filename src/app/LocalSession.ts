@@ -1,8 +1,9 @@
 import type { GameSession } from '../contracts/app';
-import type { Actor, GameCommand, LevelMap, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
+import type { Actor, GameCommand, Interactable, LevelMap, MapSpec, PlayerInput, PlayerSetup, SimEvent } from '../contracts/sim';
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
+import { Regions } from '../sim/registry';
 import { chart, settleChart, type Chart } from './chart';
 import { charts } from './charts';
 import { newId } from '../meta/common';
@@ -40,8 +41,22 @@ export class LocalSession implements GameSession {
    * genau wenn sich das Ladebild hob. Die echte Welt merkt davon nichts, ihr erster Schritt bleibt ihr erster.
    */
   *rehearse(): Generator<void, void, void> {
-    if (World.born || LocalSession.prepare) return; const { map, nav, land } = this.chart, setup = structuredClone(this.setup), { rooms, gates, interactables } = structuredClone({ rooms: map.rooms, gates: map.gates, interactables: map.interactables });
+    if (World.born || LocalSession.prepare || this.soon) return; const w = yield* this.trial(REHEARSED); if (!LocalSession.drilled) yield* this.drill(w);
+  }
+  /** Einmal je Sitzung: Der Boss des Gebiets tritt in der Probewelt auf und fällt. Auch hier übersetzt der Browser beim ersten Mal, sonst mitten im Kampf: Auftritt, Tod, Beute und Ausgang. */ static drilled = false;
+  private *drill(w: World): Generator<void, void, void> {
+    const id = Regions.find(this.spec.regionId)?.boss, room = w.map.rooms.find((r) => r.type === 'boss'), me = w.players[0]; if (!id || !room || !me) return; LocalSession.drilled = true;
+    me.x = me.px = room.x; me.z = me.pz = room.z + room.r * 0.5; const boss = w.spawnEnemy(id, room.x, room.z, { roomId: room.id }); w.state.run.bossId = boss.id; w.mem.spawned = { ...w.mem.spawned, [room.id]: true }; yield;
+    for (let n = 0; n < REHEARSED; n++) { w.step(TICK); w.drain(); yield; } w.damage(me, boss, { amount: 1e9, flat: true, element: 'arcane', unblockable: true }); yield; for (let n = 0; n < REHEARSED; n++) { w.step(TICK); w.drain(); yield; }
+  }
+  /** Zuflucht: Bewohner, die zugezogen sind, ihre Ecken, Jagdbrett und Hafen stellt erst der erste Schritt hin. Eine Probewelt sagt sie vorher, dann entstehen ihre Modelle hinter dem Ladebild statt alle im ersten Bild. */
+  *foresee(): Generator<void, void, void> {
+    if (World.born || LocalSession.prepare || this.soon || this.spec.regionId !== 'hub') return; const known = new Set(this.state.interactables.map((i) => i.id)), w = yield* this.trial(1); this.soon = w.state.interactables.filter((i) => !known.has(i.id));
+  }
+  /** was der erste Schritt hinstellen wird */ soon?: readonly Interactable[];
+  private *trial(steps: number): Generator<void, World, void> {
+    const { map, nav, land } = this.chart, setup = structuredClone(this.setup), { rooms, gates, interactables } = structuredClone({ rooms: map.rooms, gates: map.gates, interactables: map.interactables });
     const w = new World(this.spec, settleChart({ map: { ...map, rooms, gates, interactables }, nav, land })); yield; const id = w.addPlayer(setup).id, me = w.actor(id)!; if (this.companion) w.addCompanion(id, this.companion, setup.level); yield;
-    for (let n = 0; n < REHEARSED; n++) { w.inputs.set(id, { seq: n, mx: 0, mz: 1, aimX: me.x, aimZ: me.z + 2, buttons: n % 2, targetId: 0 }); w.step(TICK); w.drain(); yield; }
+    for (let n = 0; n < steps; n++) { w.inputs.set(id, { seq: n, mx: 0, mz: 1, aimX: me.x, aimZ: me.z + 2, buttons: n % 2, targetId: 0 }); w.step(TICK); w.drain(); yield; } return w;
   }
 }

@@ -4,7 +4,7 @@ import type { FilmCast, FilmId, FilmTone } from './film';
 import type { ActionResult, BackupInfo, CharacterSave, MetaAction, ProfileSave, RunSummary, SettingsSave, StorageState } from './meta';
 import type { ApiErrorCode, DeviceInfo, LadderRow, SaveBrief, SaveVersion } from './net';
 import type { SocialApi, Tint } from './social';
-import type { Actor, DialogSpec, FigureLook, GameCommand, LevelMap, PanelId, PlayerInput, SimEvent, Tone, WorldState } from './sim';
+import type { Actor, DialogSpec, FigureLook, GameCommand, Interactable, LevelMap, PanelId, PlayerInput, SimEvent, Tone, WorldState } from './sim';
 
 /** solo: im Browser gerechnet · client: Welt eines Raums, für alle Spieler gleich; host: @deprecated kommt nicht mehr vor */
 export type SessionRole = 'solo' | 'host' | 'client';
@@ -16,6 +16,7 @@ export interface GameSession {
   /** 0..1 zwischen vorigem (px/pz/pf) und aktuellem Tick */ readonly alpha: number;
   /** Nur beim Mitspieler: Sekunden, um die der Server dem gezeigten Bild voraus ist, wenn die jetzige Eingabe dort ankommt. Warnflächen füllen sich um so viel früher. */ readonly ahead?: number;
   /** Gebiete, in die es von hier aus weitergehen kann: Die Darstellung baut deren Figuren vor, solange Ruhe herrscht. */ reach?: RegionId[];
+  /** Dinge, die der erste Schritt der Welt hinstellen wird, mit ihren künftigen Nummern: Die Darstellung baut sie hinter dem Ladebild. */ readonly soon?: readonly Interactable[];
   /** Andere Spieler in der Zuflucht: nur Bild, nie Teil der Simulation. Eigene, negative IDs. */ readonly visitors?: readonly Actor[];
   update(dt: number, input: PlayerInput): void;
   /** Ereignisse seit dem letzten Aufruf */ drain(): SimEvent[];
@@ -204,6 +205,7 @@ export interface AudioApi { unlock(): void; handle(ev: SimEvent, session: GameSe
   /** Oberfläche über dem Spiel: `dim` legt Welt und Musik zurück, `rests` heißt, die Welt steht still. */ focus?(dim: 'window' | 'pause' | null, rests: boolean): void;
   /** Eine Welt lädt: Die laufende Musik holt so lange nur ihren nötigen Vorrat, der Rest der Leitung gehört der Welt */ lend?(on: boolean): void;
   /** Das nächste Gebiet steht fest: Sein erster Kampf lädt ab jetzt zuerst. */ prepare?(region: RegionId): void;
+  /** Diese Karte entsteht gerade hinter dem Ladebild: Nachhall ihrer Räume vorbereiten */ surround?(map: LevelMap): void;
   /** Begrüßung ohne Gespräch: ein kurzer Laut von `who` in der Stimmung der Zeile. */ greet?(who: string, tone: Tone, text: string): void;
   /** Tonspur für Filmszenen */ film?(): FilmTone;
   /** Eine Figur beginnt eine Geste */ stir?(note: StirNote): void;

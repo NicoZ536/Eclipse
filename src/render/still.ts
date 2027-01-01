@@ -11,6 +11,7 @@ import { IDLE_ACTOR, type RiggedFigure } from './figures/figure';
 import type { Steps } from './figures/core/tables';
 import type { FigureModel } from './figures/model';
 import type { QualitySettings } from './quality';
+import { wakeSteps } from './core/rest';
 import { engraveUniforms } from './style/engraving';
 
 interface Order { id: ClassId; look: FigureLook; tint: number; w: number; h: number; done: (c: HTMLCanvasElement | null) => void; steps: Steps<FigureModel> | null }
@@ -30,6 +31,9 @@ const FRAG = `varying vec2 vUv; uniform sampler2D tex;
  #include <tonemapping_pars_fragment>
  void main(){ vec4 s=texture2D(tex,vUv); float a=clamp(s.a,0.,1.); vec3 g=sRGBTransferOETF(vec4(NeutralToneMapping(s.rgb/max(a,.004)),1.)).rgb; float l=dot(g,vec3(.25,.6,.15)); g=mix(g,g*g*(3.-2.*g),.4); g=mix(vec3(l),g,1.06); gl_FragColor=vec4(g,a); }`;
 
+/** Das Modell samt seinem vollen Netz; ruht es gepackt, wird nebenher ausgepackt statt beim Zeichnen */
+function* model(o: Order, q: QualitySettings): Steps<FigureModel> { const m = yield* figureModelSteps(o.id, o.look, stillDetail(q)); yield* wakeSteps([m.solid ?? m.geometry]); return m; }
+
 export class Stills {
   private orders: Order[] = []; private shot: Shot | null = null; private busy = false; private scene = new THREE.Scene(); private cam = new THREE.PerspectiveCamera(FOV, 1, 1, 30); private lights: THREE.Light[] = []; private flat: { scene: THREE.Scene; cam: THREE.Camera; mat: THREE.ShaderMaterial } | null = null;
   /** `keep`: Shader der Szene behalten, wenn die Figur geht. Sonst entstünden sie für jedes Bild neu, und das Wegwerfen wartet selbst auf den Übersetzer. */
@@ -43,7 +47,7 @@ export class Stills {
   work(ms = 4) {
     const { shot } = this; if (shot) { shot.open = shot.open.filter((p) => !(p.isReady?.() ?? true)); if (shot.open.length && performance.now() < shot.until) return; this.shot = null; this.busy = true; void this.draw(shot).catch(() => null).then((c) => { this.busy = false; shot.o.done(c); }); return; }
     const o = this.orders[0]; if (!o || this.busy) return; const t = performance.now(), hero = { ...IDLE_ACTOR, kind: 'player', defId: o.id, look: o.look, tint: o.tint } as unknown as Actor, q = this.q();
-    o.steps ??= figureModelSteps(o.id, o.look, stillDetail(q)); do { const r = o.steps.next(); if (!r.done && r.value === 'wait') return; if (r.done) { this.orders.shift(); try { this.shot = this.stage(hero, o, q); } catch { o.done(null); } return; } } while (performance.now() - t < ms);
+    o.steps ??= model(o, q); do { const r = o.steps.next(); if (!r.done && r.value === 'wait') return; if (r.done) { this.orders.shift(); try { this.shot = this.stage(hero, o, q); } catch { o.done(null); } return; } } while (performance.now() - t < ms);
   }
   /** Verlorener Grafikkontext: Wer wartet, bekommt kein Bild und behält sein altes. */
   drop() { for (const o of this.orders.splice(0)) o.done(null); const { shot } = this; this.shot = null; if (shot) { this.strike(shot); shot.o.done(null); } }
