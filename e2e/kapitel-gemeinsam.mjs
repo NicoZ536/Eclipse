@@ -67,7 +67,7 @@ const elsewhere = (id, k = 0) => { if (pickOf(id)) return huntSave(id, false); c
 const CLS = ['guardian', 'soulcaller', 'arcanist', 'shade'], NAMES = ['Astra', 'Boreas', 'Cyra', 'Doran'], people = []; let stamp = 1, fresh = '';
 async function person(i) {
   if (people[i]) return people[i]; const name = NAMES[i] + fresh, ip = `10.8.${process.pid % 200}.${i + 1 + fresh.length * 10}`, head = { origin: g.origin, 'x-forwarded-for': ip, 'x-save-reads': '9' }, r = await fetch(`${g.url}api/register`, { method: 'POST', headers: { ...head, 'content-type': 'application/json' }, body: JSON.stringify({ name, password: PASSWORD }) }); assert.equal(r.status, 201, await r.clone().text());
-  head.cookie = r.headers.get('set-cookie').split(';')[0]; const p = await d.device(name, '&kapitel', shots ? { width: 852, height: 393, touch: true } : undefined), [k, ...v] = head.cookie.split('='); await p.context().addCookies([{ name: k, value: v.join('='), url: g.url }]); return (people[i] = { name, p, head, cls: CLS[i] });
+  head.cookie = r.headers.get('set-cookie').split(';')[0]; const p = await d.device(name, '&kapitel', falls.includes('sicht') ? SICHT[i] : shots ? { width: 852, height: 393, touch: true } : undefined), [k, ...v] = head.cookie.split('='); await p.context().addCookies([{ name: k, value: v.join('='), url: g.url }]); return (people[i] = { name, p, head, cls: CLS[i] });
 }
 /** Neuer Stand auf dem Server, dann ein frisches Fenster */
 async function dress(x, region, save) {
@@ -124,6 +124,7 @@ async function rejoin(x, region, n) { const own = (await view(x)).me; await x.p.
 const clear = async (x) => { await x.p.evaluate(() => { const a = window.__app; a.quitToTitle(); a.social.leaveParty(); }); await until(x.p, () => window.__app.account.state.sync === 'saved' && !window.__app.account.state.choice, null, 30_000).catch(() => x.p.evaluate(() => window.__app.account.choose('server'))); };
 
 // ------------------------------------------------------------ Fälle
+/** Geräte des Bilderlaufs */ const SICHT = [{ width: 852, height: 393, touch: true, dpr: 1.5 }, { width: 1600, height: 900 }, { width: 852, height: 283, touch: true, dpr: 1.5 }, { width: 852, height: 393, touch: true, dpr: 1.5, schrift: 1.3 }];
 const CASE = {
   async spaet(id) {
     const region = regionOf(id), map = mapOf(id), mine = due(id), other = elsewhere(id), kind = questText(id).kind, boss = kind === 'boss', [A, B] = [await person(0), await person(1)]; await dress(A, region, mine); await dress(B, region, other); // Dunkle Stunde: Nach dem ersten Riss ist der Sieg sicher und die Tür zu, also vorher dazu
@@ -150,6 +151,22 @@ const CASE = {
     await pilot('complete'); for (const x of l) await until(x.p, () => !!document.querySelector('.dialog-veil .talk-row')); await wait(3000); await both(`${name}-gespraech`);
     for (const x of l) { const seen = await x.p.evaluate((who) => window.__app.session.state.interactables.filter((i) => who.includes(i.data.npc)).map((i) => i.data.npc).sort(), cast); assert.deepEqual(seen, cast, `${x.name} sieht alle, die reden`); if (id === 'sea_runa') assert.ok(await x.p.evaluate(() => window.__app.session.state.actors.some((a) => a.defId === 'fleet_captain' && a.deadT < 3 /* sonst ist sie schon verblasst */)), `${x.name} sieht Runa`); }
     await pilot('over'); for (const x of l) await settled(x, id, { won: true, ...after(id, mine) });
+  },
+  /** Nur für die Augen, mit `--shots`: der ganze Auftrag in Bildern aus der Sicht aller Spieler im selben Augenblick. `--zahl 4`, `--spaet`: der Letzte kommt erst nach dem ersten Teil dazu. Jedes Gerät hat eine andere Größe (SICHT). */
+  async sicht(id) {
+    assert.ok(shots, '--shots fehlt'); const region = regionOf(id), map = mapOf(id), mine = due(id), n = +arg('--zahl', 2), late = args.includes('--spaet'), l = []; for (let i = 0; i < n; i++) l.push(await person(i)); let k = 0;
+    const all = async (name, list = l) => { const no = String(++k).padStart(2, '0'); await Promise.all(list.map((x) => x.p.screenshot({ path: `${shots}/${id}-${no}-${name}-${l.indexOf(x) + 1}.png`, timeout: 120_000 }).catch((e) => console.log('kein Bild', name, x.name, e.message.slice(0, 80))))); };
+    for (const x of l) { await dress(x, region, mine); await x.p.evaluate((s) => { window.__alle = true; window.__app.updateSettings((q) => { q.uiScale = s; q.quality = 'medium'; }); }, SICHT[l.indexOf(x)].schrift ?? 1); }
+    const first = late ? l.slice(0, -1) : l; if (first.length > 1) await join(first[0], first.slice(1)); await wait(3000); await all('zuflucht', first);
+    const r = first[0].p.evaluate(([a, b]) => window.__app.startExpedition(a, 'wanderer', b), [map, id]); for (const x of first.slice(1)) await until(x.p, () => !!window.__app.social.embark); await r; if (first.length > 1) { await wait(1500); await all('frage', first); }
+    for (const [i, x] of first.slice(1).entries()) { await x.p.evaluate(() => window.__app.social.answerEmbark(true)); if (!i) { await wait(900); await all('zusage', first); } } for (const x of first) await inside(x.p, map, first.length); await wait(1200); await all('ankunft', first);
+    if (late) { const A = first[0], B = l.at(-1); if (first.length === 1) { await A.p.evaluate(pilotCode); assert.ok(await A.p.evaluate(() => window.__solo(window.__app.session.world, window.__app.session.localId, 1)), 'erster Teil allein'); } await join(A, [B]); await B.p.evaluate(() => { const m = window.__app.social.party.members.find((q) => q.id === window.__app.social.party.you); if (!m.inRun && !m.joining) window.__app.social.joinRun(true); }); await wait(1500); await all('kommt-dazu'); for (const x of l) await inside(x.p, map, n); await wait(1000); await all('dazugekommen'); }
+    await act({ do: 'pilot', until: 'over', watch: true, speed: 4 }); let seen = 0, fell = false; for (const end = Date.now() + 1_200_000; ;) {
+      const q = await act({ do: 'quest' }); if (!q.quest || q.phase !== 'active' || Date.now() > end) break; if (q.sight.n === seen) { await wait(120); continue; } seen = q.sight.n; const name = q.sight.name; await wait(500); await all(name); await wait(1200); await all(`${name}-b`); if (/sturz|segen|ende|auftritt|portal/.test(name)) for (const c of ['c', 'd', 'e']) { await wait(1500); await all(`${name}-${c}`); }
+      if (!fell && /kampf/.test(name) && q.phase === 'active') { fell = true; await act({ do: 'fell', name: l.at(-1).name }); }
+    }
+    for (const x of l) await until(x.p, () => window.__app.screen === 'result' && !!window.__app.summary, null, 120_000); await wait(1500); await all('abrechnung'); await wait(6000); await all('abrechnung-b');
+    for (const x of l) await x.p.evaluate(() => window.__app.enterHub()); for (const x of l) await inside(x.p, 'hub'); await wait(2500); await all('heimkehr');
   },
   async vier(id) {
     const region = regionOf(id), map = mapOf(id), mine = due(id), l = []; for (let i = 0; i < 4; i++) l.push(await person(i)); const saves = [mine, elsewhere(id, 0), elsewhere(id, 1), mine]; for (const [i, x] of l.entries()) await dress(x, region, saves[i]); await join(l[0], l.slice(1)); await embark(l, id); await same(l, 'zu viert aufgebrochen');
