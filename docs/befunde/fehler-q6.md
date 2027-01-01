@@ -16,3 +16,23 @@ Zweig `claude/fehler-q6`, Grundlage Fassung 96. Auf echten Geräten ist nichts g
 | 6 | Wanderhändler, erstes Gespräch | **„Zeig uns deine Ware.“ schloss nur das Fenster**, man musste ihn noch einmal ansprechen | Das Gespräch wusste nichts vom Angebot dahinter | Die letzte Antwort öffnet die Ware (`sim/world/talk.ts`) | `tests/world.events.test.ts` |
 | 7 | Rast der Karawane, Überfall | Erst „Schattenjäger haben euer Lager gefunden!“, danach „Du hast gut geschlafen“ | zwei Meldungen, und Warnungen gehen vor | ein Satz für beides | `tests/world.events.test.ts` |
 | 8 | Seelenrufer | fiel mit knapper Ausrüstung deutlich öfter als die anderen | Werte, siehe unten | 3 % Heilung je eigenem Treffer | Messreihe unten |
+| 9 | Ende jeder Mission | **Das Heimkehrportal war oft nur von der Kante zu sehen** | Es richtete sich beim Entstehen nach dem Ort der Kamera; wer erst hinlief, sah es von der Seite | Es steht immer mit der Front zur Kamera, die sich nie dreht (`objects/kinds.ts`) | `tests/render.hunts.test.ts` |
+| 10 | 28 Briefe und Wachbuchseiten | Die Unterschrift stand im Satz: „… er hält immer sein Wort. Mira, Stadtwache“ | fehlender Umbruch, anders als bei den übrigen Fundstücken | eigene Zeile | `tests/lore.sign.test.ts` |
+
+## Seelenrufer
+
+Gleiche Aufträge, Karten und Startwerte für alle vier Klassen, gestellte Ausrüstung, ein Level über dem Auftrag, allein mit Begleiter. Aschelande, Zitadelle, Frostkrone und Türen, je Klasse 198 Läufe (`tests/klassen.messung.ts`):
+
+| | Niederlagen | Anteil | Dauer eines Siegs |
+|---|---|---|---|
+| Wächter | 48 | 24 % | 8,9 min |
+| Schattenläufer | 39 | 20 % | 6,0 min |
+| Arkanist | 24 | 12 % | 5,9 min |
+| **Seelenrufer vorher** | **69** | **35 %** | 8,2 min |
+| Seelenrufer, Bot spart die Heilung auf, bis jemand verletzt ist | 59 von 179 (vorher 60) | 33 % | wie vorher |
+| Seelenrufer, Geleit 4,5 statt 2,5 % je besiegtem Gegner | 58 | 29 % | 8,4 min |
+| **Seelenrufer nachher, 3 % Heilung je eigenem Treffer** | **41** | **21 %** | 8,5 min |
+
+- **Am Bot liegt es nicht:** Auch mit sinnvoll eingesetzter Heilung fällt er gleich oft.
+- **Am Begleiter auch nicht:** Alle vier spielen mit demselben.
+- **Es liegt an den Werten.** Sein Kampf dauert lange, und Geleit heilt erst, wenn jemand fällt. Schattenläufer und Arkanist bekamen aus demselben Grund früher je 4 % Heilung je Treffer und mehr Leben; er war als Letzter ohne. Schaden und Leben bleiben, also auch das Tempo. Mit erspielter Ausrüstung war schon vorher nichts davon zu sehen.
