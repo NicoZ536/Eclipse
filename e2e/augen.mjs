@@ -15,9 +15,16 @@ const { questText, chapterOf } = await server.ssrLoadModule('/src/data/chapters/
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [];
 /** In der Seite: Bot, Merker für die nächste sehenswerte Stelle */
 async function arm({ fights, per, only, force }) {
-  const app = window.__app, w = app.session.world, me = w.players[0], { act, helm, hearth, huntWay } = await import('/tests/world.bot.ts'), draw = app.frame.bind(app), skip = new Set(), bowls = new Set(), seen = {}, count = (k, max) => (seen[k] = (seen[k] ?? 0) + 1) <= max; let last = -9, steps = 0;
+  const app = window.__app, w = app.session.world, me = w.players[0], { act, helm, hearth, huntWay } = await import('/tests/world.bot.ts'), { steer } = await import('/tests/sea.bot.ts'), { InteractableHandlers } = await import('/src/sim/registry.ts'), draw = app.frame.bind(app), skip = new Set(), bowls = new Set(), seen = {}, count = (k, max) => (seen[k] = (seen[k] ?? 0) + 1) <= max; let last = -9, steps = 0;
   app.frame = () => {}; w.seen = seen; const d = (o) => Math.hypot(o.x - me.x, o.z - me.z), want = (k) => !only.length || only.some((o) => k.startsWith(o));
-  const drive = () => { for (const h of w.heroes) { if (h.downed) h.downed = false; h.stats.power = Math.max(h.stats.power, (h.mem.kraft ??= h.stats.power * force)); w.status(h, 'invulnerable', 2); } if (w.state.run.phase !== 'active') return; if (!helm(w, [me])) act(w, me, true, false, false, skip); if (w.map.scene !== 'prolog') hearth(w, me, [], bowls); huntWay(w, [me]); };
+  /** Freie Seefahrt: Feuer entzünden, zur nächsten dunklen Insel rudern, zuletzt zum Leuchtturm. true = auf dem Wasser */
+  const voyage = () => {
+    const all = w.state.interactables, sea = w.state.run.sea, use = (i) => { const h = InteractableHandlers.get(i.kind); if (h.canUse?.(w, i, me) ?? true) h.use(w, i, me); }, fire = all.find((i) => i.kind === 'signal_fire' && i.state === 1 && d(i) < 3); if (fire) use(fire);
+    const boat = all.find((i) => i.kind === 'boat'), g = w.state.run.goal; if (boat.state === 0) { if (g && Math.hypot(g.x - boat.x, g.z - boat.z) < 0.2 && d(boat) < 9) use(boat); return boat.state === 1; } if (boat.state !== 1) return false;
+    const far = (l) => Math.hypot(l.bx - (g ?? boat).x, l.bz - (g ?? boat).z), next = w.map.sea.landings.map((l, n) => ({ l, n })).filter(({ l }) => (sea.lit.length >= 2 ? l.isle === 'watch' : !['watch', 'pier', ...sea.lit].includes(l.isle))).sort((p, q) => far(p.l) - far(q.l))[0];
+    if (next && steer(w, next.n, [me])) use(all.find((i) => i.kind === 'landing' && i.data.n === next.n)); return true;
+  };
+  const drive = () => { for (const h of w.heroes) { if (h.downed) h.downed = false; h.stats.power = Math.max(h.stats.power, (h.mem.kraft ??= h.stats.power * force)); w.status(h, 'invulnerable', 2); } if (w.state.run.phase !== 'active') return; if (!(w.map.sea && !w.state.run.quest ? voyage() : helm(w, [me]))) act(w, me, true, false, false, skip); if (w.map.scene !== 'prolog') hearth(w, me, [], bowls); huntWay(w, [me]); };
   const sample = app.input.sample.bind(app.input); app.input.sample = (s, r) => { const i = sample(s, r); drive(); return Object.assign(i, w.inputs.get(me.id), { seq: i.seq }); };
   /** Was ist gerade zu sehen? Name des Bilds oder nichts */
   const sight = (ev) => {
