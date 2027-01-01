@@ -15,7 +15,7 @@ const hubs = new WeakMap<Ctx, Hub>();
 /** Gemeinsamer Stand aller Reiter des Audio-Fensters */
 export class Hub {
   readonly bus = new Bus<{ select: string | null; rows: void; tab: Tab; edit: void }>(); readonly section: Section<SoundsData>; readonly store: AssetStore; rows: SoundRow[] = []; dir: Dir | null = null; selected: string | null = null; /** stumm und solo je Bus, nur zum Prüfen */ readonly mute = new Set<string>(); readonly solo = new Set<string>(); private byId = new Map<string, SoundRow>(); private loading = false;
-  constructor(readonly ctx: Ctx) { this.section = soundSection(ctx); this.store = assetStore(ctx); ctx.game.bus.on('ready', () => { this.trial(); this.read(); }); this.section.watch(() => { this.read(); this.bus.emit('edit', undefined); }); }
+  constructor(readonly ctx: Ctx) { this.section = soundSection(ctx); this.store = assetStore(ctx); ctx.game.bus.on('ready', () => { this.trial(); this.read(); }); this.section.watch(() => { this.read(); this.bus.emit('edit', undefined); }); /* Eigene Bosse und Gebiete bringen eigene Klänge mit und können umbenannt werden */ let due = 0; ctx.project.bus.on('section', (e) => { if (!this.loading || !['creatures', 'regions'].includes(e.id)) return; clearTimeout(due); due = window.setTimeout(() => this.read(), 300); }); }
   get part(): AudioPart | null { try { return this.ctx.game.kit?.part<AudioPart>('audio') ?? null; } catch { return null; } }
   need(): AudioPart { return this.ctx.game.need().part<AudioPart>('audio'); }
   /** Beim ersten Öffnen: Verzeichnis und Klangliste */

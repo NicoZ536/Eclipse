@@ -1,6 +1,7 @@
 import type { Command } from '../../core/commands';
 import type { EditorModule } from '../../core/module';
 import { motions } from '../console/commands';
+import { searchSources } from '../../core/search';
 import { Editor } from './editor';
 import { animationPanel } from './panel';
 
@@ -18,5 +19,6 @@ export default { id: 'animation', title: 'Animation', setup(ctx) {
   ];
   // Eine Figur der Szene: ihre Bewegungen aus dem Inspektor heraus öffnen
   ctx.scene.extend('actor', (ref) => { const id = Number(ref.slice(6)), a = ctx.game.kit?.world?.actor(id); if (!a) return []; return [{ kind: 'action', key: 'animation', label: 'Bewegungen bearbeiten …', group: 'Animation', run: async () => { ctx.dock.open('animation'); const f = ctx.game.kit!.parts.stage?.figs.get(id) as { model?: { key: string } } | undefined, figure = f?.model?.key.split('|')[0]; if (!figure || !ed.figure(figure)) throw new Error('Diese Figur hat kein bearbeitbares Skelett.'); await ed.open({ figure, move: a.anim.clip === 'walk' || a.anim.clip === 'run' ? a.anim.clip : 'idle', take: 0, clip: null }); } }]; });
+  searchSources.set('animation', () => Object.entries(ed.section.data.clips).filter(([, d]) => d.target.kind === 'figure').map(([id, d]) => ({ label: d.name, note: 'Bewegung · dein Projekt', icon: 'animation', words: 'animation', lead: 1.5, run: () => void ctx.commands.run('animation.edit', id).catch((e: Error) => ctx.log('error', e.message)) })));
   return { panels: [animationPanel(ed)], commands };
 } } satisfies EditorModule;

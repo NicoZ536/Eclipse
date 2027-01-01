@@ -29,6 +29,7 @@ import type { Cond } from '../../../pack/shape/kit/story';
 import type { OwnRegion } from '../../../pack/shape/regions';
 import { desk } from '../../../pack/sim/story/act';
 import { missing } from '../../../pack/sim/story/book';
+import { wayRooms } from '../../../pack/sim/story/place';
 import { checkStory } from '../../../pack/sim/story/faults';
 import { opened } from '../../../pack/sim/story/people';
 import { jumpTo, questNow } from '../../../pack/sim/story/quest';
@@ -50,6 +51,7 @@ export interface StoryPart {
   lists: { bosses: Choice[]; foes: Choice[]; classes: Choice[]; grades: Choice[]; rarities: Choice[]; resources: Choice[]; bases: Choice[]; figures: Choice[] }; /** Bausteine des Kartenbaus eines Vorbilds, nach Raumart */ modules(base: string): { use: string; name: string }[];
   /** Begehbarkeit der gezeichneten Karte im Halbmeterraster */ reach(r: Pick<OwnRegion, 'base' | 'boss' | 'safe'>, hand: HandLand): { seen: Uint8Array; size: number; lost: Lost[]; stuck: boolean };
   /** Karte, wie sie in diesem Gebiet mit diesem Startwert entsteht */ roll(region: string, seed: number): Preview; /** Karte eines Gebiets als Zeichnung, zum Weiterbauen */ sketch(region: string, seed: number): HandLand; /** Der Raum, in dem der Held steht, als Vorlage */ roomHere(): { r: number; name: string; props: LandProp[] } | null;
+  /** Räume einer gezeichneten Karte beim Namen, in der Reihenfolge des Wegs: `room:1` ist der erste. Leer bei gewürfelten Karten, dort heißen sie jedes Mal anders. */ way(region: string): string[];
   faults(sections: Readonly<Record<string, unknown>>): Finding[];
   /** Führt dem Helden ein Gespräch vor; `step` = ab diesem Satz */ tell(talk: string, npc?: string): boolean; greet(npc: string): void; shop(id: string): void; quest(): { step: string; done: string[]; t: number } | null; jump(step: string): void;
   /** Reisekarte als Bild samt Umrechnung */ realm(): { svg: string; w: number; h: number; at(x: number, y: number): [number, number]; back(x: number, y: number): [number, number]; places: { id: string; x: number; y: number }[] };
@@ -72,6 +74,7 @@ export default (kit: Kit): StoryPart => {
     const twice = new Set(m.interactables.filter((i) => i.kind === 'campfire').map((i) => `${i.x} ${i.z}`)); const props = m.props.filter((p) => !p.hidden && !twice.has(`${p.x} ${p.z}`)).slice(0, 4000).map((p): LandProp => [p.kind, Math.round(p.x * 100) / 100, Math.round(p.z * 100) / 100, Math.round(p.rot * 1000) / 1000, Math.round(p.scale * 100) / 100, p.variant]);
     return { w: m.w, h: m.h, cells: packCells(cells), start: { x: m.spawn.x, z: m.spawn.z, facing: m.spawn.facing ?? 0 }, rooms: m.rooms.map((q) => ({ id: q.id, type: q.type === 'hub' ? 'path' : q.type, x: q.x, z: q.z, r: Math.min(60, q.r), name: q.name.slice(0, 60) })), props, doors: [] };
   };
+  const ways = new WeakMap<object, string[]>();
   const part: StoryPart = {
     visitors: (id) => visitors(id).map((x) => ({ id: x, name: r.Enemies.find(x)?.name ?? x })),
     regions: () => ['hub', ...r.Regions.ids().filter((id) => id !== 'hub')].flatMap((id) => { const d = r.Regions.find(id); if (!d) return []; const t = REGION_TEXT[id as RegionId]; return [{ id, name: d.name, subtitle: d.subtitle, desc: d.desc, rumor: d.rumor ?? '', level: d.level, weather: d.weather, boss: d.boss ?? '', foes: d.enemies.map((e) => ({ id: e.id, w: e.w })), resource: REGION_RESOURCE[id as 'woods'] ?? '', gate: gateOf(id), lines: { ...(t ? { seals: t.seals, sealBroken: t.sealBroken, bossOpen: t.bossOpen, toBoss: t.toBoss, bossDown: t.bossDown, leave: t.leave } : {}), arrive: ARRIVAL[id as RegionId]?.[0]?.text ?? '' }, own: LANDS.has(id), chapter: !!CHAPTERS[id as 'woods'] }]; }),
@@ -87,6 +90,7 @@ export default (kit: Kit): StoryPart => {
     roll(region, seed) { const m = makeLevel(plainSpec(region, seed)), q = reachOf(m); return { w: m.w, h: m.h, solid: m.solid, fill: m.fill, ground: m.ground, rooms: m.rooms.map(({ x, z, r: size, type, name, links, id }) => ({ x, z, r: size, type, name, links, id })), props: m.props.length, start: { x: m.spawn.x, z: m.spawn.z }, lost: q.lost }; },
     sketch: (region, seed) => handOf(makeLevel(plainSpec(region, seed))),
     roomHere() { const { w, hero } = live(), id = w.room(hero.x, hero.z), q = w.map.rooms.find((x) => x.id === id); if (!q) return null; return { r: q.r, name: q.name, props: w.map.props.filter((p) => !p.hidden && Math.hypot(p.x - q.x, p.z - q.z) < q.r + 1.5).slice(0, 160).map((p): LandProp => [p.kind, Math.round((p.x - q.x) * 100) / 100, Math.round((p.z - q.z) * 100) / 100, Math.round(p.rot * 1000) / 1000, Math.round(p.scale * 100) / 100, p.variant]) }; },
+    way(region) { const o = stock.regions.own[region]; if (!o?.hand) return []; let l = ways.get(o.hand); if (!l) { const map = handLevel({ id: 'x_probe' as RegionId, base: o.base, boss: !!o.boss, safe: !!o.safe } as Land, o.hand, 1); ways.set(o.hand, (l = wayRooms({ map }).map((q) => q.name))); } return l; },
     faults: (sections) => [...checkStory(sections, r), ...missing.map((text): Finding => ({ level: 'error', text }))].filter((f, i, l) => l.findIndex((x) => x.text === f.text) === i),
     tell(talk, npc) { const { w, hero } = live(); return startTalk(w, hero.id, talk, npc); }, greet(npc) { const { w, hero } = live(); openTalk(w, hero.id, npc); }, shop(id) { const { w, hero } = live(); desk.shop(w, hero.id, id); },
     quest: () => (kit.world ? questNow(kit.world) : null), jump(step) { jumpTo(live().w, step); },
