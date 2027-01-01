@@ -17,7 +17,7 @@ export async function buildAll(ready, stage) {
 export const stageDirs = (stage) => ({ web: `dist-e2e-${stage}/web`, server: `dist-e2e-${stage}/server`, probe: `dist-e2e-${stage}/probe` });
 /** Dienst auf einem freien Port; der Ordner überdauert Neustarts. */
 export async function game(base = '/', more = {}, stage) {
-  const top = mkdtempSync(join(tmpdir(), 'eclipse-e2e-')), port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), origin = `http://localhost:${port}`; let child = null, n = 0; const open = new Map();
+  const top = mkdtempSync(join(tmpdir(), 'eclipse-e2e-')), port = await new Promise((r) => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), origin = `http://${more.E2E_HOST ?? 'localhost' /* WebKit findet den Dienst nur unter der Zahl */}:${port}`; let child = null, n = 0; const open = new Map();
   const env = { PATH: process.env.PATH, ECLIPSE_HOME: join(top, 'heim'), ECLIPSE_PORT: String(port), ECLIPSE_BASE: base, ECLIPSE_ORIGIN: origin, ECLIPSE_WEB: resolve(stage ? stageDirs(stage).web : 'dist'), ECLIPSE_OLD_WEB: '', ECLIPSE_WORKER: resolve(stage ? stageDirs(stage).server : 'dist-server', 'worker.mjs'), ...(stage ? { VITE_ETAPPEN: String(stage) } : null), ...more };
   const g = {
     origin, url: origin + base, home: env.ECLIPSE_HOME,

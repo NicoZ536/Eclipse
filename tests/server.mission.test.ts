@@ -41,6 +41,12 @@ async function depart(s: Service, a: P, b: P) {
 }
 
 describe('Leitung und Mission im echten Dienst', () => {
+  it('nennt jedem die genaue Karte, sobald sie feststeht: beim Sieg vor dem Gang und beim Wunsch dazuzukommen', async () => {
+    const s = await service(), { a, b } = await pair(s), w = await depart(s, a, b); 
+    w.state.run.onward = 'valtheris'; w.endRun(true); await until(() => a.last('aim') && b.last('aim')); const next = a.last('aim')!.spec!; expect(b.last('aim')!.spec).toEqual(next); expect(next).toMatchObject({ regionId: 'valtheris', tunnel: { from: 'woods' } }); expect([a.all('booked').length, a.all('start').length], 'noch steht der Sieg im Bild').toEqual([0, 1]);
+    await until(() => a.all('start').length === 2 && b.all('start').length === 2); for (const p of [a, b]) expect(p.last('start')!.spec).toEqual(next); expect(s.worlds[0]!.map.seed).toBe(next.seed);
+    b.send({ t: 'leave' }); await until(() => b.last('left')); b.presence('hub'); b.send({ t: 'join', v: true }); await until(() => b.all('aim').length === 2); expect(b.last('aim')!.spec).toMatchObject({ regionId: 'valtheris', seed: next.seed });
+  });
   it('prüft Weg, Ursprung und Anmeldung, bevor die Verbindung steht, mit und ohne Unterpfad', async () => {
     const s = await service(), { b } = await player(s, 'Mira', 'guardian'), ok = { origin: ORIGIN, cookie: b.cookie }; expect(await dial(s, '/Eclipse/api/anders', ok)).toBe(404); expect(await dial(s, '/Eclipse/api/raum', { ...ok, origin: 'https://fremd.example' })).toBe(403); expect(await dial(s, '/Eclipse/api/raum', { cookie: b.cookie })).toBe(403); expect(await dial(s, '/Eclipse/api/raum', { origin: ORIGIN })).toBe(401);
     for (const p of ['/Eclipse/api/raum', '/api/raum']) { const w = (await dial(s, p, ok)) as WebSocket; expect(w).toBeInstanceOf(WebSocket); w.terminate(); }

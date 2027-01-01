@@ -11,6 +11,7 @@ import { box, ico, lathe, Part, rock, tube, type V3 } from '../geo/Part';
 import { Kit } from '../props/kit';
 import { engraveUniforms } from '../style/engraving';
 import { createNightUniforms, type NightUniforms } from './nightGlsl';
+import type { Steps } from '../figures/core/tables';
 import { createSky } from './sky';
 import { flameGeometry, flameMaterial } from './ambience';
 
@@ -51,28 +52,33 @@ function runeRing(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aI', new THREE.Float32BufferAttribute(id, 1)); return g;
 }
 
-function buildGeometry(t: Theme) {
+/** in Schritten: am Stück hielte der Bau der Halle die Seite an */
+function* buildGeometry(t: Theme): Steps<THREE.BufferGeometry> {
   const g = new Geo(21), k = new Kit(g, t, 2024, 0), stone = k.stone({ topAmt: 0.18, vary: 0.16 }), dim = k.stone({ topAmt: 0.1, vary: 0.2, noAo: true });
   // Sockel: drei Stufenringe aus Bogensteinen, innen Scheibe
   for (const [r0, r1, y, h, n] of [[2.15, 2.95, -0.02, 0.24, 15], [1.75, 2.35, 0.2, 0.22, 13]] as const) for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, w = 6.283 / n; if (r1 > 2.9 && i === 9) continue; g.add(arcStone(r0, r1 * k.rnd(0.985, 1.01), a + 0.008, a + w - 0.008, h * k.rnd(0.92, 1.03), 4, 0.045).rough(0.014, 3, i + y * 40).move(0, y, 0), stone); }
   g.add(lathe([[1.86, 0.36], [1.92, 0.42], [1.92, 0.56], [1.86, TOP], [1.78, TOP + 0.004], [0.001, TOP + 0.004]], 56, 0, false), k.stone({ topAmt: 0.05, vary: 0.1 }));
   for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; g.add(box(0.09, 0.09, 0.05, 0.012).rotY(a).move(Math.sin(a) * 1.92, 0.44, Math.cos(a) * 1.92), { c: '#c9a05a', lo: '#3c2a14', vivid: true, surf: SURF.metal, edge: 0.7 }); }
   g.add(lathe([[13, -0.22], [0.01, -0.2]], 24, 0, false), k.rock({ topAmt: 0.3, y0: -1, y1: 0 }));
+  yield;
   // Boden: große Platten im Rund, ausgebrochene Stellen
   for (let q = 0; q < 6; q++) { const r0 = 2.98 + q * 1.5, r1 = r0 + 1.46, n = 14 + q * 4; for (let i = 0; i < n; i++) { const a = ((i + q * 0.5) / n) * 6.283, w = 6.283 / n; if (Math.cos(a) > 0.2 && q > 3) continue; if (noise2(i * 1.7, q * 2.1, 5) < 0.17) { k.debris(3, 0.4, dim, 0.1, 0.24, Math.sin(a + w / 2) * (r0 + 0.7), Math.cos(a + w / 2) * (r0 + 0.7)); continue; } g.add(arcStone(r0, r1, a + 0.006, a + w - 0.006, 0.14, 3, 0.035).rotX(k.rnd(-0.004, 0.004)).move(0, -0.12 + (noise2(i, q) - 0.5) * 0.09, 0), k.stone({ topAmt: 0.22, vary: 0.12, noAo: true, y0: -0.6, y1: 0.05 })); } }
+  yield;
   // Säulenrund, vorn offen; Rückwand mit Bogen
   column(g, k, -3.9, -2.6, 0.46, 6.2, 3, 0, stone); column(g, k, 3.9, -2.6, 0.46, 6.2, 4, 0, stone); column(g, k, -5.6, 0.4, 0.46, 3.0, 5, 1, stone); column(g, k, 5.5, 0.6, 0.46, 1.9, 6, 1, stone); column(g, k, -1.95, -5.4, 0.42, 6.2, 7, 0, dim); column(g, k, 1.95, -5.4, 0.42, 4.0, 8, 0.8, dim);
   g.add(shaft(0.44, 2.6, 15, 0.6).rotZ(1.5).rotY(0.5).move(5.6, 0.42, -0.9), stone); g.add(box(1.4, 0.34, 1.4, 0.06, 2).rough(0.05, 2, 3).rotZ(0.5).rotY(0.8).move(4.5, 0.12, 1.4), stone);
+  yield;
   // Rückwand mit Spitzbogenfenster
   k.masonry(17, 7.4, 0.8, k.stone({ topAmt: 0.12, vary: 0.24, noAo: true }), { z: -8.4, bh: 0.62, bw: 1.25, top: (x) => 6.9 - Math.abs(x) * 0.12 + noise2(x * 0.7, 3) * 1.8 - (x > 3 ? (x - 3) * 0.75 : 0), hole: (x, y) => y > 1.6 && Math.abs(x) < 1.55 * Math.min(1, Math.max(0, (6.3 - y) / 2.6)) ** 0.62 });
   for (const s of [-1, 1]) { const arc: V3[] = []; for (let i = 0; i <= 12; i++) { const y = 1.6 + (i / 12) * 3.95; arc.push([s * 1.85 * Math.max(0, (5.55 - y) / 2.4 > 1 ? 1 : (5.55 - y) / 2.4) ** 0.62, y, -7.92]); } g.add(tube(arc, [0.17], 8), stone); g.add(tube([[s * 0.62, 1.6, -8.2], [s * 0.62, 4.6, -8.2]], [0.07], 6), stone); } g.add(tube([[-1.7, 3.05, -8.2], [1.7, 3.05, -8.2]], [0.07], 6), stone);
   { const c: V3[] = []; for (let i = 0; i <= 20; i++) c.push([Math.sin((i / 20) * 6.283) * 0.55, 4.0 + Math.cos((i / 20) * 6.283) * 0.55, -8.2]); g.add(tube(c, [0.07], 6), stone); }
   brazier(g, -2.95, 0.75, 0.3); brazier(g, 2.95, 0.75, 1.2);
+  yield;
   // Geröll und Fels am Rand
   for (const [x, z, s] of [[-6.9, -3.4, 0.9], [7, -3.2, 1.1], [-7.4, 1.6, 0.8], [7.6, 2, 0.9]] as const) g.add(rock(s * 1.3, s, s, x * 7 | 0, 2).move(x, 0.2, z), k.rock());
   k.debris(26, 4.2, dim, 0.06, 0.2, 0, -3.6);
   for (const [x, z] of [[-2.3, -1.9], [2.4, -1.75], [-2.62, -1.4]] as const) for (let i = 0; i < 4; i++) k.candle(x + k.rnd(-0.2, 0.2), 0.02, z + k.rnd(-0.2, 0.2), k.rnd(0.12, 0.42));
-  return g.build();
+  yield; return g.build();
 }
 /** zwei Banner in Klassenfarbe mit Finsterniszeichen */
 function buildBanners(): THREE.BufferGeometry {
@@ -80,7 +86,8 @@ function buildBanners(): THREE.BufferGeometry {
   for (const s of [-1, 1]) { const x = s * 3.9, z = -2.02, y = 5.3, p = new Part(), nx = 8, ny = 18, H = 3.5, W = 1.25; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) { const u = i / nx, v = j / ny, cut = v === 1 ? Math.abs(u - 0.5) * 0.9 + noise2(i, s) * 0.2 : 0; p.vert((u - 0.5) * W * (1 - 0.06 * Math.sin(v * 3)), -v * H + cut, Math.sin(u * 8 + v * 2.4 + s) * 0.07 * (0.4 + v) + Math.sin(v * 5) * 0.05); } for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; p.quad(a, a + nx + 1, a + nx + 2, a + 1); } g.add(p.autoUV().move(x, y, z), { ...white, move: flutter(y, H, 0, s * 0.19, 0.08) }); k.add(tube([[x - 0.78, y + 0.02, z], [x + 0.78, y + 0.02, z]], [0.045], 6), { c: '#9a7a48', lo: '#2a1d10', surf: SURF.metal }); } return g.build();
 }
 
-export function createStage(d: Omit<EnvDeps, 'scene'>): Stage {
+export function* stageSteps(d: Omit<EnvDeps, 'scene'>): Steps<Stage> {
+  const hall = yield* buildGeometry(THEMES.hub); yield; const banners = buildBanners(); yield;
   const theme: Theme = { ...THEMES.hub, gradeLo: '#0a0e2a', gradeHi: '#ffeeda', sat: 1.05 }, scene = new THREE.Scene(), u = createWorldUniforms(), drop: { dispose(): void }[] = [], own = <T extends { dispose(): void }>(x: T): T => { drop.push(x); return x; }, accent = new THREE.Color('#7fb4ff'), time = u.uTime;
   scene.background = new THREE.Color('#04060d'); const root = new THREE.Group(); scene.add(root);
   // Lichtkarte liegt um (CX, CZ); Welt deshalb dorthin verschoben
@@ -90,7 +97,7 @@ export function createStage(d: Omit<EnvDeps, 'scene'>): Stage {
   const skip = { value: 3 }, mat = own(worldMaterial(u, skip, { side: THREE.DoubleSide })), tint = own(worldMaterial(u, skip, { side: THREE.DoubleSide, head: 'uniform vec3 uTint;', fragColor: `if(sf==5){ alb*=uTint*1.5; vec2 e=vec2(abs(vWPos.x-${CX.toFixed(1)})-3.9,vWPos.y-3.3); float r=length(e),an=atan(e.x,e.y); float m=smoothstep(.02,.0,abs(r-.30)-.022); m=max(m,step(r,.215)); m=max(m,step(.36,r)*step(r,.40+.16*pow(abs(cos(an*4.)),6.))*step(.80,abs(cos(an*4.)))); m=max(m,step(.53,abs(e.x))*step(abs(e.x),.555)); alb=mix(alb,vec3(.92,.78,.50),m); }`, key: 'tint' }));
   const compile = tint.onBeforeCompile; tint.onBeforeCompile = (s, r) => { compile.call(tint, s, r); s.uniforms.uTint = { value: accent }; };
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const me = new THREE.Mesh(own(g), m); me.castShadow = cast; me.receiveShadow = cast; root.add(me); return me; };
-  add(buildGeometry(theme), mat, true); add(buildBanners(), tint, true);
+  add(hall, mat, true); add(banners, tint, true);
   const rune = add(runeRing(), own(new THREE.ShaderMaterial({ uniforms: { uTime: time, uC: { value: accent } }, transparent: true, depthWrite: false, vertexShader: 'attribute float aI; varying float vI; varying vec2 vP; void main(){ vI=aI; vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `varying float vI; varying vec2 vP; uniform float uTime; uniform vec3 uC; void main(){ if(vI<-.5){ gl_FragColor=vec4(.010,.012,.028,.85); return; } float a=atan(vP.x,vP.y); float run=pow(.5+.5*cos(a-uTime*.45),6.); float k=vI<.5?.55+.5*run:.5+1.5*pow(.5+.5*sin(uTime*.8+vI*2.4),3.)+run; gl_FragColor=vec4(mix(uC,vec3(1.),.10*k)*(.95+k*1.0),1.);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

@@ -1,7 +1,7 @@
 /** Vertrag zwischen Browser und Spielserver: Konto-API, Raumnachrichten, Grenzen. Beschreibung in docs/SERVER.md. */
 import type { ClassId, CompanionId, DifficultyId, RegionId, EquipSlot } from './ids';
 import type { RunDeed, RunSummary } from './meta';
-import type { GameCommand, RunPlayerLoot } from './sim';
+import type { MapSpec, GameCommand, RunPlayerLoot } from './sim';
 import type { HostMsg, RunBrief } from '../net/protocol';
 import type { Handover, HandoverReply } from './social';
 
@@ -99,4 +99,4 @@ export type RoomServerMsg =
   /** Der Server hat den Lauf verbucht: diese Fassung laden, bevor wieder gespeichert wird */ | { t: 'booked'; receipt: RunReceipt }
   /** Antwort auf `wear`. ok: angelegt und als Fassung `rev` gesichert · stale: Der Server kennt eine andere Fassung, erst abgleichen */ | { t: 'worn'; uid: string; ok: boolean; rev?: number; stale?: boolean; message?: string }
   | { t: 'notice'; text: string; tone: 'info' | 'good' | 'bad' } | { t: 'draining'; v: boolean } | /** Durch den Gang geht es doch nicht: jetzt die Auswertung zeigen */ { t: 'stay' }
-  /** Dorthin geht es wohl gleich: Der Browser lädt schon, was der erste Kampf braucht. Ohne Folgen für das Spiel. */ | { t: 'aim'; region: RegionId };
+  /** Dorthin geht es wohl gleich: Der Browser lädt schon, was der erste Kampf braucht. Ohne Folgen für das Spiel. */ | { t: 'aim'; region: RegionId; /** genau diese Karte, sobald sie feststeht: Der Browser baut sie samt Requisiten schon vor */ spec?: MapSpec };

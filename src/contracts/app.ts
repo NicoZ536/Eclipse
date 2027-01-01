@@ -156,7 +156,9 @@ export interface RenderApi {
   /** Gleich entsteht dieser Ort: Dateien, die er sicher braucht, schon holen, während die Karte noch rechnet */ expect?(region: RegionId): void;
   /** Vor dem Aufbau: nachgeladene Programmteile abwarten (render/world.ts) */ prepare?(): Generator<void | 'wait', void, void>;
   /** Wie `setLevel`, in Schritten: Zwischen ihnen darf der Browser arbeiten, gezeichnet wird solange nicht. */ raiseLevel?(map: LevelMap, /** Wer gleich zu sehen ist, dessen Figur entsteht mit */ s?: GameSession): Generator<void | 'wait', void, void>;
+  /** Noch läuft der Film davor: das erste Bild dieser fertigen Welt proben, in Schritten, ohne etwas zu zeichnen */ rehearse?(s: GameSession): Generator<void | 'wait', void, void>;
   /** Hintergrund für Menüs, null = Spielwelt */ setBackdrop(b: Backdrop | null): void;
+  /** Hinter dem Ladebild vorbauen, was `setBackdrop` gleich verlangt, in Schritten */ raiseBackdrop?(b: Backdrop): Generator<void | 'wait', void, void>;
   /** Baut eine Filmszene im Hintergrund vor */ prepareFilm?(id: FilmId, cast: FilmCast): void;
   frame(session: GameSession | null, dt: number): void;
   handle(ev: SimEvent, session: GameSession): void; /** Aufstieg des Helden in der Welt zeigen */ levelUp?(actorId: number): void;
