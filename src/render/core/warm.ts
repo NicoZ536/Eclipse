@@ -48,20 +48,23 @@ const drawables = (scene: THREE.Object3D) => { const out: THREE.Object3D[] = [];
 /** Je Kennung ein Vertreter aus der Szene */ export const kindsIn = (scene: THREE.Object3D, only: (o: THREE.Object3D) => boolean = () => true) => samplesOf(drawables(scene).filter(only));
 /** Von jeder Kennung das leichteste Netz */
 function samplesOf(all: THREE.Object3D[]): THREE.Object3D[] { const best = new Map<string, [o: THREE.Object3D, w: number]>(); for (const o of all) { const k = kindOf(o), w = weight(o), b = best.get(k); if (!b || w < b[1]) best.set(k, [o, w]); } return [...best.values()].map((b) => b[0]); }
-/** Wie vorgewärmt wird: `samples` nur je ein Vertreter; `done` merkt sich, was schon an der Reihe war; `first` Größe der ersten Portion; `only` nur diese Netze; `ms` so lange soll eine Portion dauern */
-export interface WarmPlan { samples?: boolean; done?: WeakSet<THREE.Object3D>; first?: number; only?: (o: THREE.Object3D) => boolean; ms?: number }
+/** Wie vorgewärmt wird: `samples` nur je ein Vertreter; `done` merkt sich, was schon an der Reihe war; `first` Größe der ersten Portion; `only` nur diese Netze; `ms` so lange soll eine Portion dauern;
+ * `seen` fragt vor jeder Portion, ob gerade etwas zu sehen ist (siehe `warmSteps`) */
+export interface WarmPlan { samples?: boolean; done?: WeakSet<THREE.Object3D>; first?: number; only?: (o: THREE.Object3D) => boolean; ms?: number; seen?: () => boolean }
 /**
  * Zeichnet alles einmal in einen einzigen Bildpunkt, auch Unsichtbares, Leeres und außerhalb des Bildes Liegendes. Übersetzen allein genügt nicht: Den fertigen
  * Zeichenzustand legen Treiber (Metal, D3D) erst beim ersten Zeichnen an, und auch Puffer und Texturen gehen erst dann hinüber. So geschieht das beim Laden statt im Kampf.
  * In Portionen: Das erste Zeichnen eines Programms wartet auf seine Übersetzung, alle zusammen hielten die Seite spürbar an. Darum kommen je Programm zuerst leichte Vertreter;
  * bis die großen Puffer unterwegs sind, wird die Grafikkarte nichts mehr gefragt. Lichter bleiben immer dabei, denn ihre Zahl bestimmt die Fassung der Programme.
+ * Wie lange eine Portion dauert, sagt die Uhr des Hauptfadens nur, wo er selbst zeichnet. In Safari baut ein anderer Prozess die Zustände: Dort wüchsen die Portionen ungebremst, und ein sichtbarer Film stünde, bis alle fertig sind.
+ * Darum kommt, solange etwas zu sehen ist, ein Vertreter nach dem anderen, und der nächste erst, wenn die Grafikkarte den vorigen bestätigt hat.
  */
-export function* warmSteps(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null, { samples = false, done = new WeakSet(), first = 1, only = () => true, ms: goal = PORTION }: WarmPlan = {}): Steps {
+export function* warmSteps(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null, { samples = false, done = new WeakSet(), first = 1, only = () => true, ms: goal = PORTION, seen = () => false }: WarmPlan = {}): Steps {
   const list = () => drawables(scene), todo = list().filter((o) => !done.has(o) && only(o)), lead = samplesOf(todo), led = new Set(lead), all = samples ? lead : [...lead, ...todo.filter((o) => !led.has(o))];
   for (let at = 0, n = first; at < all.length || !at; ) {
-    const from = performance.now(), known = gl.info?.programs?.length, some = all.slice(at, at + n), turn = new Set(some), rest = list().filter((o) => !turn.has(o)), masks = rest.map((o) => o.layers.mask); for (const o of rest) o.layers.set(ASIDE);
+    const from = performance.now(), known = gl.info?.programs?.length, gentle = at < lead.length && seen(), some = all.slice(at, gentle ? at + 1 : at + n), turn = new Set(some), rest = list().filter((o) => !turn.has(o)), masks = rest.map((o) => o.layers.mask); for (const o of rest) o.layers.set(ASIDE);
     try { portion(gl, scene, cam, target); } finally { rest.forEach((o, i) => { o.layers.mask = masks[i]!; }); } for (const o of some) done.add(o); for (const p of gl.info?.programs ?? []) bound.add(p); // Gezeichnetes ist gebunden, alles Übrige war es vorher
-    at += Math.max(1, some.length); const ms = performance.now() - from; n = ms > goal ? Math.max(1, n >> 1) : ms < goal / 2 ? n * 2 : n; yield; if (at < all.length && gl.info?.programs?.length !== known) yield* settled(gl); // nach der letzten fragt niemand mehr
+    at += Math.max(1, some.length); const ms = performance.now() - from; if (!gentle) n = ms > goal ? Math.max(1, n >> 1) : ms < goal / 2 ? n * 2 : n; yield; if (at < all.length && (gentle || gl.info?.programs?.length !== known)) yield* settled(gl); // nach der letzten fragt niemand mehr
   }
 }
 function portion(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, target: THREE.WebGLRenderTarget | null) {

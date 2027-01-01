@@ -4,10 +4,20 @@
  * „zu früh“ gilt unabhängig vom Rechner: In Safari hält genau das die Seite an, denn dort übersetzt ANGLE in Nebenfäden (DisplayMtl.mm, enableParallelMtlLibraryCompilation).
  * NEBENHER=<ms>: Jedes Programm meldet sich erst so viele ms nach dem Auftrag fertig, in beiden Kernen. So verhält sich Safari am iPhone; WebKitGTK übersetzt im Auftrag selbst und Chromium kennt die Erweiterung hier nicht.
  * Dann zeigt „zu früh“ jede Stelle, an der das iPhone stünde, samt der Wartezeit, die noch offen war.
+ * ZUSTAND=<ms>: stellt den Grafikprozess von Safari nach. Jeder neue Zeichenzustand (Programm, Bildziel, Mischart) beschäftigt ihn so lange; der Hauptfaden merkt davon nichts, bis er etwas fragt, und ein Bild erscheint erst, wenn alles davor
+ * erledigt ist. Gemeldet wird je Ort der längste Abstand zweier Bilder auf dem Schirm. Ein Modell mit frei gewählter Dauer, keine Messung eines Geräts: Es taugt nur zum Vergleich zweier Fassungen.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'; import { join } from 'node:path';
 /** Läuft in der Seite, vor dem Spiel */
-export function clock(beside) {
+export function clock(beside, state) {
+  if (state) {
+    const P = WebGL2RenderingContext.prototype, seen = new Set(), nr = new WeakMap(); let count = 0, busy = 0, prog = 0, frame = 0, blend = false, last = 0; const id = (o) => { if (!o) return 0; let n = nr.get(o); if (!n) nr.set(o, (n = ++count)); return n; }, G = (window.__grafik = { bilder: [], zustaende: [] });
+    const wrap = (o, k, f) => { const g = o[k]; if (typeof g === 'function') o[k] = function (...x) { f(...x); return g.apply(this, x); }; }, wait = () => { while (performance.now() < busy); }, draw = () => { const key = `${prog}|${frame}|${blend}`; if (seen.has(key)) return; seen.add(key); G.zustaende.push(performance.now()); busy = Math.max(busy, performance.now()) + state; };
+    wrap(P, 'useProgram', (p) => { prog = id(p); }); wrap(P, 'bindFramebuffer', (t, f) => { if (t !== 0x8ca8) frame = id(f); }); wrap(P, 'enable', (c) => { if (c === 0xbe2) blend = true; }); wrap(P, 'disable', (c) => { if (c === 0xbe2) blend = false; });
+    for (const k of ['fenceSync', 'getSyncParameter', 'clientWaitSync', 'getProgramParameter', 'getError', 'readPixels', 'checkFramebufferStatus', 'getBufferSubData']) wrap(P, k, wait); for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) wrap(P, k, draw);
+    const ext = P.getExtension, done = new WeakSet(); P.getExtension = function (n) { const e = ext.call(this, n); if (e && n === 'WEBGL_multi_draw' && !done.has(e)) { done.add(e); for (const k of ['multiDrawArraysWEBGL', 'multiDrawElementsWEBGL', 'multiDrawArraysInstancedWEBGL', 'multiDrawElementsInstancedWEBGL']) wrap(e, k, draw); } return e; };
+    (function turn() { requestAnimationFrame(() => { setTimeout(() => { const t = Math.max(performance.now(), busy), a = window.__app, veil = document.querySelector('.load-veil'), dark = (veil && !veil.hidden && !veil.classList.contains('load-out')) || [...document.querySelectorAll('.film > .film-veil')].some((e) => +e.style.opacity >= 0.99); if (last) G.bilder.push([t - last, `${a?.screen ?? 'Start'}${dark ? ' (verdeckt)' : ''}`, t]); last = t; }); turn(); }); })();
+  }
   const P = WebGL2RenderingContext.prototype, U = (window.__uhr = { calls: [], progs: [] }), texts = new WeakMap(), of = new WeakMap(), DONE = 0x91b1, now = () => performance.now();
   if (beside) { const ext = P.getExtension, names = P.getSupportedExtensions; P.getExtension = function (n) { return n === 'KHR_parallel_shader_compile' ? (ext.call(this, n) ?? { COMPLETION_STATUS_KHR: DONE }) : ext.call(this, n); }; P.getSupportedExtensions = function () { const l = names.call(this) ?? []; return l.includes('KHR_parallel_shader_compile') ? l : [...l, 'KHR_parallel_shader_compile']; }; const ask = P.getProgramParameter; P.getProgramParameter = function (p, n) { return n === DONE ? now() - (of.get(p)?.t ?? 0) >= beside : ask.call(this, p, n); }; }
   const trail = (n = 9) => new Error().stack.split('\n').slice(3).map((l) => l.trim().replace(/@.*|^at /g, '').split(' ')[0]).filter((x) => x && x.length > 2 && !/http|^file|^renderObject/.test(x)).slice(0, n).join(' < ');
@@ -23,7 +33,7 @@ export function clock(beside) {
   for (const k of ['getProgramInfoLog', 'getActiveUniform', 'getActiveAttrib', 'getUniformLocation', 'getAttribLocation', 'useProgram']) clocked(k, ([p], _r, _ms, n) => early(prog(p), n));
   for (const k of ['deleteProgram', 'deleteShader', 'getShaderInfoLog', 'getShaderParameter', 'fenceSync', 'getSyncParameter', 'clientWaitSync', 'getError', 'readPixels', 'getBufferSubData', 'checkFramebufferStatus', 'getParameter', 'bufferData', 'texImage2D', 'texSubImage2D', 'texStorage2D', 'texSubImage3D', 'renderbufferStorageMultisample', 'flush', 'finish']) clocked(k);
 }
-export const CLOCK = process.env.UHR ? `(${clock})(${+(process.env.NEBENHER ?? 0)});` : '';
+export const CLOCK = process.env.UHR ? `(${clock})(${+(process.env.NEBENHER ?? 0)}, ${+(process.env.ZUSTAND ?? 0)});` : '';
 /** Auswertung: `b` = Seite; `least`: Aufrufe ab so vielen ms */
 /** `gaps`: [Beginn, Dauer, Name] langer Stillstände; sie werden in ihre Grafikaufrufe zerlegt */
 export async function showClock(b, title = '', { least = 8, gaps = [] } = {}) {
@@ -32,6 +42,7 @@ export async function showClock(b, title = '', { least = 8, gaps = [] } = {}) {
   for (const p of progs.filter((x) => x.ms > least).sort((x, y) => y.ms - x.ms)) console.log(`   #${p.nr} ${f(p.ms)} ms (davon Text ${f(p.front ?? 0)}) ${p.size} Zeichen @${Math.round(p.t)} ${p.wo}: ${p.name.slice(0, 150)}`);
   for (const [t, d, n = ''] of [...gaps].sort((x, y) => y[1] - x[1]).slice(0, 12)) { const sum = new Map(); let gl = 0; for (const c of calls) if (c.t >= t - 1 && c.t < t + d) { const k = `${c.k}${c.nr < 0 ? '' : ` #${c.nr}`}`; sum.set(k, (sum.get(k) ?? 0) + c.ms); gl += c.ms; } console.log(`   Stillstand ${f(d)} ms @${Math.round(t)} ${n}, davon Grafikaufrufe ${f(gl)}: ${[...sum].sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, v]) => `${k} ${f(v)}`).join(', ')}`); }
   const other = calls.filter((c) => c.nr < 0 && c.ms > least); for (const c of other.slice(0, 30)) console.log(`   ${c.k} ${f(c.ms)} ms @${Math.round(c.t)} ${c.wo}`); const hasty = progs.filter((p) => p.early); console.log(`   zu früh gefragt: ${hasty.length}`); for (const p of hasty) console.log(`      #${p.nr} ${p.early}: ${p.name.slice(0, 110)}${process.env.NEBENHER ? `\n         bestellt von ${p.by}` : ''}`);
+  if (process.env.ZUSTAND) { const { bilder, zustaende } = await b.run('return __grafik'), at = new Map(); for (const [d, w] of bilder) { const l = at.get(w) ?? []; l.push(d); at.set(w, l); } console.log(`   nachgestellter Grafikprozess, ${process.env.ZUSTAND} ms je Zustand, ${zustaende.length} Zustände: ${[...at].map(([w, l]) => `${w}: längster Abstand ${Math.round(Math.max(...l))} ms, ${l.filter((d) => d > 50).length}× über 50`).join(' · ')}`); }
   if (process.env.UHR !== '1') { mkdirSync(process.env.UHR, { recursive: true }); for (const p of progs) writeFileSync(join(process.env.UHR, `${title.replace(/\W+/g, '_')}-${String(p.nr).padStart(3, '0')}.glsl`), `// ${p.name}\n// ${p.wo} ${f(p.ms)} ms\n${p.text.join('\n//======== Fragment\n')}`); }
   return { calls, progs };
 }
