@@ -1,7 +1,5 @@
 # E4: Der Editor in Safari und seine letzten Grenzen
 
-@OFFEN@
-
 Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen. Dafür liefen die Editorläufe im Kern von Safari (WebKitGTK, `KERN=webkit`), der sich dabei als Safari am Mac ausgibt: Cmd statt Strg, Wahltaste schreibt Zeichen, Knöpfe bekommen beim Klicken keinen Fokus, Kneifen kommt als Gestenereignis.
 
 ## 1. Funde in Safari
@@ -28,6 +26,11 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | „Spielen“ blieb stumm, bis man ins Bild klickte | Ein Klick im äußeren Fenster gibt in Safari den Ton im Rahmen nicht frei | Umschalten auf „Spielen“ gibt ihn frei |
 | Mitten im Tippen sprang die Eingabe auf „Weiter“ der Anleitung, die Leertaste blätterte sie um | Der nächste Schritt holte sich den Fokus, sobald sein Fenster offen war; auf langsamen Rechnern erst, wenn man schon schrieb | Wer tippt oder auswählt, behält den Fokus, und die Anleitung wartet mit dem Weiterblättern |
 | Das Kärtchen der Anleitung lag über dem Fenster, in dem man arbeitet | Es kannte nur sein Ziel | Es weicht auf eine freie Seite des Ziels aus |
+| Esc beendete „Was ist das?“ nicht, danach fing die Hilfe jeden Klick ab | Kam man aus dem Spielbild, hatte es den Fokus noch, und Esc erreichte das Fenster nicht | `keys.onEscape`, Lauf `editor-mac fokus` |
+| „Steuerung“: Taste anklicken, Taste drücken, nichts geschieht | Nach dem Klick auf den Knopf gehörten die Tasten weiter dem Spielbild | Ein Klick außerhalb nimmt dem Spielbild den Fokus ab, wie in Chrome (`shell/viewport.ts`), Lauf `editor-mac fokus` |
+| ⌘Z nach dem Ziehen aus „Dateien“ nahm das Abgelegte nicht zurück | Der Cursor blieb im Suchfeld, ⌘Z galt dem Suchtext | Wer zu ziehen beginnt, verlässt das Textfeld |
+| Knöpfe am rechten Rand ließen sich nicht treffen | Safaris Rollbalken lag darüber (Projekteinstellungen, Tests, Blaupausen, Konsole) | Abstand am Rand |
+| Ein Klick blieb ohne Wirkung, etwa auf „Verhalten“, gleich nachdem man einen Wert getippt hatte; auch in Chrome | Das Übernehmen zeichnet das Fenster neu, während die Maus noch gedrückt ist. Der Browser verwirft den Klick, auch wenn derselbe Knopf wieder dasteht | `watchPress` erkennt das und holt den Klick genau einmal nach (`ui/press.ts`), Lauf `editor-mac fokus` |
 | „Sammle alle Texte …“ verschwand zu früh | Zustand ging beim Laden verloren | Bleibt stehen, bis die Texte da sind |
 
 ## 2. Geschlossene Grenzen
@@ -38,5 +41,35 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 - **`editor-werkstatt-g3 knochen`** (1,0506°): Die erste Änderung macht aus einer berechneten Bewegung Haltungen, und dazwischen treffen die sie nur auf Bruchteile eines Grads. Der Oberkörper rückte um 0,05°, und der Arm hing daran. Das gezogene Glied gleicht das jetzt aus und dreht genau so weit, wie man will; die Spuren aller anderen Gelenke bleiben unberührt. Die Grenze im Lauf ist unverändert.
 - **`editor-e2 mimik`**: Der Lauf klickte auf die Brust des Händlers; je nach Zeitpunkt stand der Kater davor. Er sucht jetzt ein unverdecktes Gelenk. Am Editor lag es nicht.
 
-## OFFEN-NOTIZEN
-- Filmkachel ohne Bild, wenn man vor dem ersten Vorschaubild speichert und neu lädt; kommt beim nächsten Öffnen.
+## 3. Geprüft
+
+Alles auf einem Linux-Rechner ohne Grafikkarte, mit WebKitGTK statt Safari. Prüfbilder entstehen nur außerhalb des Arbeitsbaums; die Werkzeuge weigern sich, sie hineinzuschreiben.
+
+- **Neuer Lauf `editor-mac`** (`fenster`, `tasten`, `fokus`, `hand`, `dateien`, `speicher`): jedes Fenster einmal, Mac-Kürzel, Fokus, Gesten, Dateien, geräumter Browserspeicher. Regeln, die ohne Browser prüfbar sind, stehen in `tests/editor.mac.test.ts`.
+- **In WebKit bestanden**, jeweils im letzten Stand des Laufs: Bedienung, Wege, Blaupausen und Projekt (`skripte-projekt`), Werkstatt G1 bis G6, E2, Animation, Filme F1 bis F3, Physik und Gegner, Klang (Musik, Raum), Konsole, Messen und Netz, Oberfläche und Material, Spiel, Szene (Dateien, eigene Objekte, Räume, Palette, Gelände, Hierarchie, Werte, Greifen, Auswahl, Karten, Regeln, Figuren, Verlauf und weitere), Abnahmen A2 und K2, H1, H3 und H4 (Editorteil), `einspielen` (Editorteil), `klang-assets-bau`.
+- **Sicherheit in WebKit**: `editor-trennung` (14 Prüfungen) und `editor-zugang` (16) im fertigen Bau hinter dem echten Dienst, dazu Prüfen, Testfassung, Veröffentlichen und Zurücknehmen (`editor-engine-h2 editor test`).
+- **Abnahme K3 in WebKit**: bis auf eine Zeitgrenze bestanden, siehe unten.
+- **Fertiges Spiel** (`editor-e3`, gebaut und ausgeliefert): WebKit `bauen`, `proben`, `ausliefern`, `zurueck`; Chromium dazu `zuzweit`.
+- **Typprüfung, `npm run build`, `npm run server:build`** auf dem Endstand. Alle Tests einmal (14 538 bestanden, 9 wie vorgesehen übersprungen), nach den letzten Änderungen an Klick und Rändern noch einmal alle zu Editor, Paketen, Spiel, Ladegrenzen und Auslieferung (1646).
+- **Chromium als Gegenprobe**: Bedienung, Wege, Abnahmen K2 und K3 (`brueche`), H5 und `szene bauprobe`.
+
+## 4. Offen
+
+**Hier nicht prüfbar**
+- Ein echtes MacBook: Safari selbst, Trackpad, F-Tasten, Retina-Bild, Ton aus den Lautsprechern. Safaris Gesten und das Ziehen mit der Maus sind nachgebildet.
+- Dass Safari örtlichen Speicher nach sieben Tagen löscht. Geprüft ist, dass ein geräumter Speicher nichts kostet.
+
+**In WebKit nicht bestanden** (ohne Grafikkarte 1,5 bis 10 Bilder je Sekunde; in Chromium auf demselben Rechner bestanden)
+- `editor-e3 zuzweit`: Der Spielroboter verläuft sich. Zu zweit in einer Testfassung ist dagegen belegt (`editor-engine-h2 test`).
+- `editor-engine-h5`, Vorlagen `sammeln`, `action`, `lauf`, `raetsel`, und `editor-szene bauprobe`: Der Roboter kommt mit echten Tasten nicht bis zum Sieg.
+- `editor-abnahme-k3 brueche`: 200 Schritte vor und zurück an 3000 Objekten dauern 5 und 8 Sekunden, verlangt sind unter 4. Ob ein Mac das in Safari schafft, ist offen.
+
+**In WebKit nicht gelaufen**
+- Das Einspielen in eine Kopie des Repos samt Bau (zweite Hälfte von H3, H4 und `einspielen`), `editor-engine-h2` mit `spiel`, `angriff`, `umstieg` und `editor-freischaltung`: Sie prüfen vor allem den Dienst, nicht den Browser.
+- Bilder aller Fenster in 1180×720 sind nur teilweise einzeln angesehen, der Händler auf einer gezeichneten Karte gar nicht.
+
+**Bekannte kleine Grenzen**
+- Wer speichert, in derselben Sekunde noch etwas ändert und sofort den Reiter schließt, bekommt diese letzte Änderung nicht zur Rettung angeboten.
+- Eine Filmkachel bleibt ohne Bild, wenn man vor dem ersten Vorschaubild speichert und neu lädt; es kommt beim nächsten Öffnen.
+- Eigene Bodenflächen und Geschosse aus Effekten erscheinen im Spiel, nicht in Filmen.
+- Was das Spiel selbst aus laufendem Zustand zeichnet (etwa eine wandernde Welle), lässt sich nicht in Schichten zerlegen.
