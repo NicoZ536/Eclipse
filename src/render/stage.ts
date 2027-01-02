@@ -199,7 +199,7 @@ export class FigureStage {
    */
   private freed(s: GameSession, first: boolean) {
     const q = this.q(); let ids: string[] | null = null; const want = (who: unknown) => { const id = typeof who === 'string' ? figureOf(who) : ''; if (id && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); }, /* die übrigen baut nach der Ankunft `afterwards`; wer danach erst dazukommt, ist hier dran */ late = !first && s.map?.regionId !== 'hub' && !this.queue && !this.urgent && this.frame % 30 === 0;
-    for (const i of s.state.interactables ?? []) { if (i.kind === 'npc') want(i.data.npc); if (late && !ids) { const id = modelIdOf(i, s.map.interactables); if (id && !isGuest(id.slice(4)) && figureReady(id) && !hasNpc(id.slice(4), q)) ids = [id]; } } if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
+    for (const i of s.state.interactables ?? []) { if (i.kind === 'npc') want(i.data.npc); if (late && !ids) { const id = modelIdOf(i, s.map.interactables); if (id && !isGuest(id.slice(4)) && figureReady(id) && !hasNpc(id.replace(/^npc_/, ''), q)) ids = [id]; } } if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
     if (!ids) return; if (first) finishSteps(this.gather(ids, q)); else this.urgent ??= this.prepare(ids, q);
   }
   /**

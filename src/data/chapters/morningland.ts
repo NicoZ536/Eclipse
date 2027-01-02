@@ -197,10 +197,10 @@ export const morningland: ChapterDef = {
       acts: [
         { call: 'Rund um den ersten Rosenstock wachsen Schlafpilze. Lockt die Gegner hinein und tretet selbst auf keinen!', line: 'Lockt die Gegner in die Schlafpilze' },
         { look: 'thorns', foe: 'shadeling', call: 'In der Hecke sitzen drei Nester voller Schattlinge. Schlagt sie heraus, aber lasst die Rosen stehen!', line: 'Zerschlagt die drei Nester' },
-        { foe: 'shadow_hunter', name: 'Der Rosendieb', look: 'flower_bed', call: 'Da hat schon jemand gegraben! Er rennt mit dem schönsten Rosenstock davon.', line: 'Holt den Rosenstock zurück', done: 'Ihr habt den Rosenstock. Der Dieb hat dafür Dornen an Stellen, an denen man keine haben möchte.' },
+        { foe: 'shadow_hunter', name: 'Der Rosendieb', call: 'Da hat schon jemand gegraben! Er rennt mit dem schönsten Rosenstock davon.', line: 'Holt den Rosenstock zurück', done: 'Ihr habt den Rosenstock. Der Dieb hat dafür Dornen an Stellen, an denen man keine haben möchte.' },
       ],
       why: 'Im Garten des Sommerhauses ist alles vertrocknet. Talla weiß, wo im Wald wilde Rosen wachsen. Sie sagt: Graben ist gutes Training für die Arme!',
-      mark: { look: 'roots', prompt: 'Rosenstock ausgraben', hold: 1.6 },
+      mark: { look: 'bush', form: 0, prompt: 'Rosenstock ausgraben', hold: 1.6 },
       goal: 'Grabt Rosenstöcke aus', found: ['Der erste Rosenstock ist draußen. Er hat Dornen, das merkt ihr sofort.', 'Der zweite auch. Hinter euch knackt ein Ast.', 'Drei Rosenstöcke mit allen Wurzeln! Die Verlorenen hier mögen es nicht, wenn man gräbt.'],
       then: 'Besiegt die Verlorenen', won: 'Drei Rosenstöcke für den Garten. Tallas Arme sind zufrieden, eure weniger.',
     },
@@ -210,7 +210,7 @@ export const morningland: ChapterDef = {
     quest: {
       id: 'morning_nap', kind: 'escort', by: 'maera', name: 'Maera schläft aus', what: 'Schlafplätze', sites: ['q_morning_nap'], beats: ['clues', 'sleepers', 'lull'],
       acts: [
-        { count: 3, look: 'straw_mat', call: 'Vier Strohbetten, aber in dreien liegt schon jemand! Zum freien Bett führen Fußspuren, die auch wieder weggehen.', line: 'Findet das freie Bett', prompt: 'Decke anheben' },
+        { count: 3, look: 'straw_mat', call: 'Vier Strohbetten, aber drei davon sind schon vergeben! Zum freien Bett führen Fußspuren, die auch wieder weggehen.', line: 'Findet das freie Bett', prompt: 'Decke anheben' },
         { foe: 'veil_walker', call: 'Das weiche Rondell ist schon besetzt, und alle schnarchen. Weckt sie nicht, sonst wird Maera böse.', line: 'Schleicht zum weichen Platz', prompt: 'Leise probeliegen' },
         { call: 'Der beste Platz, aber laut! Im Schatten steht hier jeder wieder auf. Lockt sie ins Licht, dann schlafen sie, und es ist Ruhe.', line: 'Lockt sie ins Licht, damit Ruhe ist' },
       ],

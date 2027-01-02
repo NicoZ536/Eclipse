@@ -23,9 +23,9 @@ export function whoIs(i: Shown, others: readonly Shown[]): string | null {
   return (folk ? known(`${id}_${String(folk)}${crew % 3 || ''}`) : null) ?? (crew ? known(id + (crew % 3)) : null) ?? known(id);
 }
 /** Kennung seines Modells im Figurenpaket; null, wenn er keines hat, das die Bühne vorbauen kann */
-export const modelIdOf = (i: Shown, others: readonly Shown[]): string | null => { const who = whoIs(i, others), id = who && 'npc_' + figureOf(who); return id && source!.has(id) ? id : null; };
+export const modelIdOf = (i: Shown, others: readonly Shown[]): string | null => { const who = whoIs(i, others), id = who && figureOf(who); return !id ? null : source!.has('npc_' + id) ? 'npc_' + id : /* ein früherer Gegner */ source!.has(id) ? id : null; };
 /** Stünde er sofort da, oder müsste sein Modell erst entstehen? */
-export const npcReady = (i: Shown, others: readonly Shown[], q: QualitySettings): boolean => { const id = modelIdOf(i, others); return !id || !source?.ready || source.ready(id.slice(4), q); };
+export const npcReady = (i: Shown, others: readonly Shown[], q: QualitySettings): boolean => { const id = modelIdOf(i, others); return !id || !source?.ready || source.ready(id.replace(/^npc_/, ''), q); };
 /** Ihr Modell in Schritten bauen, samt allem, was eine neue Figur daran misst */
 export function* npcSteps(npcId: string, q: QualitySettings, detail?: number): Steps { npcId = figureOf(npcId); if (source?.prepare && source.has(`npc_${npcId}`)) yield* source.prepare(npcId, q, detail); }
 /** Ruhender Akteur, der einer Figur genügt */

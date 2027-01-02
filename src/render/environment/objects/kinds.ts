@@ -53,7 +53,7 @@ class Ease { v = -1; vel = 0; constructor(private rate: number) {} to(t: number,
 type Draw = (i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera) => void;
 export interface Spec { /** Bodenring in dieser Farbe statt Koronagold */ ringTint?: string; /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; heat?: Heat; dispose?: () => void }
 type Builder = (r: Rig, i: Interactable) => Spec;
-/** Eigene Modelle für Ziele mit Spielart (`data.form`) */ const FORMS: Partial<Record<string, string>> = { toy_dog: 'i_toy', urn: 'i_bottle' };
+/** Eigene Modelle für Ziele mit Spielart (`data.form`) */ const FORMS: Partial<Record<string, string>> = { toy_dog: 'i_toy', urn: 'i_bottle', bush: 'i_rose' };
 /** Richtung zur Kamera */ const CAM = Math.PI / 4; /** Dicke des Käfigbodens, m */ const FLOOR = 0.13;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 

@@ -90,6 +90,16 @@ ExtraDefs.i_bottle = { n: 1, build(k: Kit) {
   k.add(t(lathe([[0.27, 0.15], [0.275, 0.3]], 14, 0, false)), { c: '#f0e2c0', lo: '#a98e62', vary: 0.05 }); k.add(t(tube([[-0.09, 0.64, 0.02], [0.09, 0.64, 0.02], [0.14, 0.52, 0.16]], [0.018], 5)), { c: '#c9503c', lo: '#6c241e', vivid: true });
   k.add(lathe([[0.42, -0.02], [0.3, 0.06], [0.001, 0.09]], 12).rough(0.03, 4, 3).move(0.02, 0, 0), { c: '#d9bd86', lo: '#94713f', vary: 0.1, edge: 0.2 });
 } };
+/** Wilder Rosenstock im losen Erdhügel: verzweigte Ranken, Blätter, offene Blüten */
+ExtraDefs.i_rose = { n: 1, build(k: Kit) {
+  const stem = { c: '#5f7040', lo: '#2c3a20', vary: 0.15 }, leaf = { c: '#6f9a4c', lo: '#2f4f2a', vary: 0.25, edge: 0.3 }, petal = (i: number) => (i % 3 ? { c: '#e58aa6', lo: '#9a3f62', vary: 0.1, edge: 0.5, vivid: true } : { c: '#f6dfe2', lo: '#c98a9c', vary: 0.08, edge: 0.5, vivid: true });
+  k.add(lathe([[0.62, -0.03], [0.5, 0.1], [0.24, 0.2], [0.001, 0.22]], 12).rough(0.05, 4, 5), k.rock({ c: '#7a5a42', lo: '#3c281f' }));
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9 + 0.2, far = 0.34 + 0.24 * ((i * 0.618) % 1), h = 0.85 + 0.55 * ((i * 0.381) % 1), x = Math.sin(a) * far, z = Math.cos(a) * far; k.add(tube([[x * 0.12, 0.1, z * 0.12], [x * 0.5, h * 0.55, z * 0.5], [x, h, z]], [0.04, 0.03, 0.016], 5), stem);
+    for (let j = 0; j < 5; j++) { const t = 0.35 + j * 0.14, b = a + j * 2.1, r = far * t; k.add(ico(0.13, 0).scale(1, 0.32, 0.62).rotY(b).rotZ(0.4).move(Math.sin(a) * r + Math.sin(b) * 0.12, h * t, Math.cos(a) * r + Math.cos(b) * 0.12), leaf); }
+    const P = petal(i); k.add(ico(0.075, 1).move(x, h + 0.05, z), { ...P, c: P.lo }); for (let j = 0; j < 5; j++) { const b = j * 1.257 + i; k.add(ico(0.085, 0).scale(1, 0.45, 0.8).rotY(b).move(x + Math.sin(b) * 0.085, h + 0.03, z + Math.cos(b) * 0.085), P); }
+  }
+} };
 /** Feuer im Ofenloch: Diese Modelle kennen nur den kalten Ofen. Höhe und Tiefe der Öffnung, Breite des Feuers, m */
 const MOUTH: Partial<Record<string, readonly [y: number, z: number, wide: number]>> = { bath_stove: [0.44, 0.66, 0.62], hearth: [0.14, 0.22, 1] };
 ExtraDefs.i_oven_fire = { n: 1, build(k: Kit) {

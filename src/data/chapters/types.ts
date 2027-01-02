@@ -26,8 +26,8 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
   /** Nebelmeer: Nebel zieht auf, sicher ist nur, wer an einer brennenden Laterne steht · Das Deck neigt sich, und Fässer rollen in Bahnen darüber */ | 'fog' | 'tilt'
   /** Unterstadt: Die Decke stürzt dorthin, wo es am lautesten ist · Eingesperrte Leute rennen zur Glocke, die läutet, und alles um, was dazwischensteht */ | 'hush' | 'rush'
   /** Land im Morgen: Alle Tücher müssen zugleich offen sein, und Diener hängen sie wieder zu · Wer im Schatten fällt, steht wieder auf, Ruhe gibt es nur im Licht */ | 'daybreak' | 'lull';
-/** Spur am Boden: Schuhe, Kinderschuhe, nasse Schuhe, Große und Kleine nebeneinander, Pfoten, Vogel, Krebs, Schleifspur, Tropfen (Honig, Harz), Mehl, Farbe, Papier, Holzspäne, große Tatzen, Stroh, Eisenkrümel */
-export type TraceKind = 'feet' | 'small' | 'wet' | 'both' | 'paw' | 'bird' | 'crab' | 'drag' | 'drops' | 'flour' | 'paint' | 'paper' | 'chips' | 'beast' | 'straw' | 'iron';
+/** Spur am Boden: Schuhe, Kinderschuhe, nasse Schuhe, Große und Kleine nebeneinander, Pfoten, Vogel, Krebs, Schleifspur, Tropfen (Honig, Harz), Mehl, Farbe, Papier, Holzspäne, große Tatzen, Stroh, Eisenkrümel, Rost, Würste */
+export type TraceKind = 'feet' | 'small' | 'wet' | 'both' | 'paw' | 'bird' | 'crab' | 'drag' | 'drops' | 'flour' | 'paint' | 'paper' | 'chips' | 'beast' | 'straw' | 'iron' | 'rust' | 'sausage';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;

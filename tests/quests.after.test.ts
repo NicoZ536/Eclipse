@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Interactable, QuestSpec } from '../src/contracts/sim';
 import { CHAPTERS, questText, questsOf } from '../src/data/chapters';
+import { HUNT_QUESTS } from '../src/data/hunts/quests';
 import { AFTER_IDS, afterOf } from '../src/data/quests/after';
 import { World } from '../src/sim/World';
 import { bodiesNear, bodyDist, syncLoose } from '../src/sim/colliders';
@@ -10,6 +11,9 @@ import { siteOf } from '../src/sim/world/gen/sites';
 import { beatAt } from '../src/sim/world/quests/beats';
 import { ruinOf, unlit } from '../src/render/environment/objects/aftermath';
 import { propGeometry } from '../src/render/props';
+import { createNpcFigure, hasNpc } from '../src/render/figures';
+import { hasFigure } from '../src/render/figures/packs';
+import { modelIdOf, useNpcs } from '../src/render/environment/objects/npc';
 import { THEMES } from '../src/render/environment/theme';
 import { run, setupFor, spec } from './helpers';
 
@@ -33,8 +37,13 @@ describe('Ziele nach dem Abschluss', () => {
     const bad = ALL.flatMap((q) => (q.beats ?? []).flatMap((b, n) => { if (b !== 'clues') return q.acts?.[n]?.trace ? [`${q.id} ${n}: keine Spur`] : []; const o = q.acts?.[n] ?? {}, text = `${o.call ?? ''} ${o.line ?? ''}`, want = NAMED.find(([re]) => re.test(text))?.[1] ?? 'feet'; return want === (o.trace ?? 'feet') ? [] : [`${q.id} ${n}: ${want}`]; })); expect(bad).toEqual([]);
   });
   it('auch die Spur eines Flüchtenden passt zum Text', () => {
-    const NAMED: [RegExp, string][] = [[/Stroh/, 'straw'], [/Lampenöl/, 'drops'], [/nassen Spur/, 'wet'], [/Krümel/, 'iron'], [/seitwärts/, 'crab']];
-    const bad = ALL.filter((q) => q.kind === 'hunt').flatMap((q) => { const want = NAMED.find(([re]) => re.test(q.found.join(' ')))?.[1]; return want && want !== q.track ? [`${q.id}: ${want}`] : []; }); expect(bad).toEqual([]);
+    const NAMED: [RegExp, string][] = [[/Stroh/, 'straw'], [/Lampenöl/, 'drops'], [/nassen Spur/, 'wet'], [/Krümel/, 'iron'], [/seitwärts/, 'crab'], [/Pfoten/, 'paw'], [/Schleifspur/, 'drag'], [/Rost!/, 'rust'], [/Würste/, 'sausage']];
+    const bad = [...ALL, ...HUNT_QUESTS].filter((q) => q.kind === 'hunt' || q.kind === 'captain').flatMap((q) => { const want = NAMED.find(([re]) => re.test(q.found.join(' ')))?.[1]; return want && want !== q.track ? [`${q.id}: ${want}`] : []; }); expect(bad).toEqual([]);
+  });
+  it('wer abgeholt wird, trägt seine eigene Gestalt, auch wenn er früher ein Gegner war', () => {
+    useNpcs({ has: hasFigure, make: createNpcFigure, ready: hasNpc }); const ids = ALL.flatMap((q) => [...(q.band ?? [])]); expect(ids).toContain('cap_chainer');
+    for (const npc of ids) { const id = modelIdOf({ kind: 'npc', data: { npc, n: 0 } }, []); expect([npc, 'npc_' + npc], npc).toContain(id); expect(hasFigure(id!), npc).toBe(true); }
+    expect(modelIdOf({ kind: 'npc', data: { npc: 'cap_chainer', n: 0 } }, [])).toBe('cap_chainer');
   });
   it('für Zerstörtes gibt es Trümmer', () => { const bare = ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'broken' && !ruinOf(q.mark!.look)).map((q) => `${q.id} ${q.mark!.look}`); expect(bare).toEqual([]); });
   it('was gelöscht ist, leuchtet nirgends mehr', () => {

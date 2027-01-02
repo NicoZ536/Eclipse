@@ -48,8 +48,8 @@ function raise(w: World, at: { x: number; z: number }) { const m = memo(w), p = 
 
 addQuest('dawn', {
   place(s, _m, n) { s.paint(2.6, 1, 0.6); putMark(s, { look: 'cloth_line', prompt: '', hold: 1.2, open: true }, n).data.dusk = true; },
-  setup(w) { // Wer unter dem Tuch sitzt, ist von Anfang an da
-    const who = textOf(w)?.band ?? []; for (const i of [...w.state.interactables]) if (i.kind === 'quest') { i.roomId = -1; w.addInteractable({ kind: 'npc', x: i.x + exact.sin(i.rot) * 1.1, z: i.z + exact.cos(i.rot) * 1.1, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc: who[i.data.n] ?? 'lost_soul', n: i.data.n, caged: true, band: true } }); }
+  setup(w) { // Wer hinter dem Tuch sitzt, ist von Anfang an da; man sieht ihn erst, wenn es fällt
+    const who = textOf(w)?.band ?? []; for (const i of [...w.state.interactables]) if (i.kind === 'quest') { i.roomId = -1; w.addInteractable({ kind: 'npc', x: i.x - exact.sin(i.rot) * 0.55, z: i.z - exact.cos(i.rot) * 0.55, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc: who[i.data.n] ?? 'lost_soul', n: i.data.n, caged: true, band: true } }); }
   },
   update(w, dt) {
     const q = questOf(w), m = memo(w), o = w.map.spawn; if (!w.players.length) return;

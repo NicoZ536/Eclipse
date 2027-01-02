@@ -3,7 +3,7 @@
  * Ziele der Reihe nach: erste Spur, Lager, Versteck. Die zweite Spur liegt im Raum dazwischen. Plan: docs/befunde/kapitel-jagdbrett.md.
  */
 import { CAPTAIN_IDS, type CaptainId, type HuntPick, type RegionId } from '../../contracts/ids';
-import type { BeatId, BeatOpts, QuestText } from '../chapters/types';
+import type { BeatId, BeatOpts, QuestText, TraceKind } from '../chapters/types';
 import { LIGHT_READY } from '../stages';
 import { CAPTAINS } from './captains';
 
@@ -11,8 +11,9 @@ import { CAPTAINS } from './captains';
 export const huntId = (id: HuntPick): string => (id === 'last_camp' ? 'hunt_last' : id.replace('cap_', 'hunt_'));
 /** Merker im Spielstand, sobald der letzte Zettel erledigt ist */ export const LAST_FLAG = 'hunt_last_camp';
 
+/** Was die Flüchtenden hinterlassen, so wie es ihre Meldungen sagen */ const TRACKS: Partial<Record<CaptainId, TraceKind>> = { cap_houndmaster: 'paw', cap_shield: 'drag', cap_ferryman: 'wet', cap_chainer: 'rust', cap_quarter: 'sausage' };
 const hunt = (id: CaptainId, name: string, why: string, beats: BeatId[], acts: (BeatOpts | null)[], goal: string, found: [string, string], then: string, won: string): QuestText => ({
-  id: huntId(id), kind: 'captain', by: 'guest_lodge', name, why, what: 'Stationen', sites: [`q_${huntId(id)}`], beats, acts, foe: id, goal, found: [...found], then, won,
+  id: huntId(id), kind: 'captain', by: 'guest_lodge', name, why, what: 'Stationen', sites: [`q_${huntId(id)}`], beats, acts, foe: id, goal, found: [...found], then, won, ...(TRACKS[id] ? { track: TRACKS[id] } : {}),
 });
 const LIST: Record<CaptainId, QuestText> = {
   cap_houndmaster: hunt('cap_houndmaster', 'Der Mann mit den Hunden', 'Rurik hat mit seinen Hunden jeden gejagt, der von der Kette weglief. Auch Jorids Hund Flocke hat er mitgenommen.', ['sleepers', 'levers', 'lure'],
