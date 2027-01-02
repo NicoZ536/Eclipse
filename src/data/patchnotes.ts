@@ -9,6 +9,11 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 101, date: '2027-01-02', lines: [
+    'Der Grafikchip zeichnet weniger Dreiecke: Große Bäume und Bauten nur noch, wo man sie sieht.',
+    'Schatten von Figuren und Gegenständen kosten nur noch gut die Hälfte.',
+    'In langen Kämpfen kosten erloschene Funken und Splitter kaum noch Leistung.',
+  ] },
   { nr: 100, date: '2027-01-02', lines: [
     'Der Boden wird vorab gezeichnet: Der Grafikchip hat in jedem Bild deutlich weniger zu rechnen.',
     'In Gefechten gehen Funken, Warnflächen und Geschosse sparsamer an den Grafikchip.',
@@ -54,11 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Ein Doppeltipp bei Freunden nimmt nur noch eine Anfrage an.',
     'Namen von Gebieten und Bossen liegen nicht mehr über der Bossleiste.',
     'Tippt ihr im Kampf auf den Stern, seht ihr jetzt alle eure Segen.',
-  ] },
-  { nr: 93, date: '2027-01-01', lines: [
-    'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
-    'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',
-    'Der Spielserver braucht deutlich weniger Speicher.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

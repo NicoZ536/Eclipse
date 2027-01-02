@@ -2,6 +2,11 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 93, date: '2027-01-01', lines: [
+    'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
+    'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',
+    'Der Spielserver braucht deutlich weniger Speicher.',
+  ] },
   { nr: 92, date: '2026-12-31', lines: [
     'Weniger Arbeit für die Grafik: Das Spiel rechnet je Bild rund ein Viertel weniger.',
     'Bodenzonen, Warnflächen und Kuppeln im Kampf brauchen rund ein Drittel weniger Rechenarbeit.',
