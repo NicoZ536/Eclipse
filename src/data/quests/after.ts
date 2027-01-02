@@ -22,13 +22,13 @@ const LEFT = new Map<string, After>([
     sanctum_altars sanctum_crystals sanctum_organ sanctum_market
     ash_links ash_arsenal ash_vents ash_urns ash_bricks ash_runes ash_glass
     cit_anchors cit_crystals cit_poison cit_altars
-    doors_chainforge doors_links sands_chains chain_frauke`),
+    frost_resin doors_chainforge doors_links sands_chains chain_frauke`),
   ...list('open', `woods_letters valtheris_ore valtheris_toys valtheris_post valtheris_corvin ash_bandages ash_hammer ash_treasure cit_treasure cit_coal sands_trail morning_bell`),
   ...list('down', `valtheris_banners sands_marshal`),
   ...list('out', `valtheris_ambush ash_fires doors_kiln sea_lures`),
   ...list('stays', `valtheris_names valtheris_knights
     sanctum_bells sanctum_pearls sanctum_resin sanctum_books sanctum_talla ash_wells ash_telescope cit_iron cit_clocks
-    frost_resin doors_belfry doors_boathouse doors_lodge chain_tracks sea_bells sea_charts sea_hearts
+    doors_belfry doors_boathouse doors_lodge chain_tracks sea_bells sea_charts sea_hearts
     cellar_knocks cellar_hinges cellar_bats cellar_hatches morning_trail morning_looms morning_bells`),
 ]);
 /** Zustand des Ziels `n` danach. Beim Halten gilt er nur für das, was man holt, nicht für das Feuer selbst. */
