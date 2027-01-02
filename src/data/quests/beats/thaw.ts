@@ -22,7 +22,8 @@ addBeat('thaw', {
   place(p) {
     for (const at of spots(p, clamp(p.opts.count ?? 3, 2, 3), { from: 0.46, to: 0.74, gap: 7, mark: 4.6, clear: 1.7 })) p.s.c.thing('firebowl', at.x, at.z, { prompt: 'Feuer entzünden', hold: 1, radius: 0.9, state: 0, roomId: p.room.id, data: { thaw: p.n } });
     // Drei Eiszacken um das Ziel, je Drittel verschwindet einer
-    for (const k of [0, 1, 2]) { const a = Math.PI * (0.62 + k * 0.38), at = p.s.w(exact.sin(a) * 2.4, exact.cos(a) * 2.4); beatThing(p, 'ice', at, { look: 'ice_spire', k, radius: 0.4, scale: 0.75 }); }
+    const goal = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), far = Math.max(2.4, (goal?.radius ?? 0) + 1); // um ein großes Ziel steht das Eis weiter draußen
+    for (const k of [0, 1, 2]) { const a = Math.PI * (0.62 + k * 0.38), at = p.s.w(exact.sin(a) * far, exact.cos(a) * far); beatThing(p, 'ice', at, { look: 'ice_spire', k, radius: 0.4, scale: 0.75 }); }
   },
   start(w, b) { battle(w, b, troops(w, b, 0.75, 0.75)); b.mem.p = b.step / FULL; b.mem.gust = GUST; },
   update(w, b, dt) {

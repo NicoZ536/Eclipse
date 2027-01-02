@@ -29,10 +29,9 @@ import { trim } from './gen/trim';
 import { trodden } from './gen/trodden';
 import { setMaker, touched } from './maker';
 import { questText } from '../../data/chapters';
-import { beatWays, questTrails } from './quests/beatmap';
 import '../../data/events/late';
 import '../../data/quests/late';
-import { openView, placeMark, planQuest, questSite } from './quests/map';
+import { openView, placeMark, planQuest, questSite, beatWays, questTrails } from './quests/map';
 
 /** Karte für ein Gebiet; in alten Gebieten hängt der Ort hinter einer vereisten Tür daran. */
 export const generateLevel = (spec: MapSpec): LevelMap => touched(rawLevel(spec), spec);

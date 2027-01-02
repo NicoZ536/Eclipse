@@ -91,4 +91,5 @@ export class Kit {
 export const drapePh = (x: number, z: number) => x * 0.37 + z * 0.61;
 export interface PropDef { /** Zahl unterschiedlicher Modelle */ n: number; /** kann Figuren verdecken → Sichtfenster */ tall?: boolean; build(k: Kit, v: number): void }
 export const PropDefs = {} as Record<PropKind, PropDef>;
+/** Baupläne für Zusatzmodelle, die mit einem nachgeladenen Teil kommen (./plans); wer sie anmeldet, liegt schon im Programm */ export const lateBuilds: Record<string, (k: Kit) => void> = {};
 export const def = (kind: PropKind, n: number, build: PropDef['build'], tall = false) => { PropDefs[kind] = { n, build, tall }; };

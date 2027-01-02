@@ -5,5 +5,7 @@ import '../sections/morninglandPlans'; // deren Grundrisse stehen in einer eigen
 import { addSite } from '../sites';
 import { dressMark } from '../../quests/dress';
 import { setDress } from '../../quests/map';
+import { beatWays, questTrails } from '../../quests/trails';
+import { afterOf } from '../../../../data/quests/after';
 
-for (const s of SECTIONS) addSite(s); setDress(dressMark); addPart('sections', true);
+for (const s of SECTIONS) addSite(s); setDress(dressMark, afterOf, questTrails, beatWays); addPart('sections', true);

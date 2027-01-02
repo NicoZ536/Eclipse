@@ -15,11 +15,11 @@ export const frostcrown: ChapterDef = {
         id: 'frost_flags', kind: 'traces', by: 'veyra', name: 'Fahnen im Schnee', what: 'Fahnen', sites: ['q_frost_flags'], beats: ['sleepers', 'runner', 'winch'],
         acts: [
           { foe: 'ice_hound', call: 'Ein ganzes Rudel schläft um die erste Fahne herum. Geht langsam, dann bleibt das so!', line: 'Schleicht zur Fahne', prompt: 'Leise aufstellen' },
-          { foe: 'warmth_thief', name: 'Der Fahnendieb', look: 'banner', call: 'Ein Wärmedieb hat sich in die zweite Fahne gewickelt und rennt davon! Holt ihn ein.', line: 'Holt euch die Fahne zurück', done: 'Ihr habt die Fahne wieder. Stellt sie auf!' },
+          { foe: 'warmth_thief', name: 'Der Fahnendieb', call: 'Ein Wärmedieb hat sich in die zweite Fahne gewickelt und rennt davon! Holt ihn ein.', line: 'Holt euch die Fahne zurück', done: 'Ihr habt die Fahne wieder. Stellt sie auf!' },
           { call: 'Der letzte Fahnenmast ist im Schnee versunken. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel', done: 'Der Mast steht. Jetzt fehlt nur noch die Fahne!' },
         ],
         why: 'Reesas Boten haben den Weg zur Burg mit drei Fahnen markiert. Der Schnee hat sie umgeworfen, und ohne sie verläuft sich dort oben jeder.',
-        mark: { look: 'banner_torn', prompt: 'Fahne aufstellen', hold: 1.6, lit: true },
+        mark: { look: 'banner_torn', prompt: 'Fahne aufstellen', hold: 1.6, lit: true, raise: true },
         goal: 'Stellt die Fahnen wieder auf', found: ['Die erste Fahne steht wieder. Man sieht sie bis ins Tal!', 'Die zweite Fahne steht. Hinter euch knirscht der Schnee, und zwar nicht von euch!', 'Die letzte Fahne steht! Aber jetzt wissen auch die Verlorenen, wo ihr seid.'],
         then: 'Beschützt die Fahne', won: 'Alle drei Fahnen stehen. Jetzt findet jeder den Weg hinauf und wieder zurück.',
       },
@@ -45,7 +45,7 @@ export const frostcrown: ChapterDef = {
       perk: { icon: 'fire', name: 'Brannocs Zunder', text: 'Wenn du in die Frostkrone aufbrichst, bist du am Anfang schon aufgewärmt.' },
       story: {
         id: 'frost_gate', kind: 'hunt', by: 'brannoc', name: 'Der Torwächter', what: 'Kämpfe', sites: ['q_frost_gate'], foe: 'gatekeeper', beats: ['clues', 'levers', 'duel'],
-        acts: [null, { look: 'chain_pillar', prompt: 'Schnee lostreten' }, { mode: 'guard' }],
+        acts: [null, { look: 'chain_pillar', prompt: 'Kette am Schneebrett lösen' }, { mode: 'guard' }],
         why: 'Das Burgtor ist abgeschlossen, und Brannoc sagt, das Schloss hält ewig. Den einzigen Schlüssel hat der tote Torwächter am Gürtel.',
         goal: 'Findet den Torwächter', found: ['Er hält den Schlüssel fest und läuft davon! Folgt ihm.', 'Er rutscht auf dem Eis aus, rappelt sich auf und flieht noch einmal!'],
         won: 'Ihr habt den Schlüssel! Das Burgtor geht auf, zum ersten Mal seit hundert Jahren.',
@@ -123,14 +123,14 @@ export const frostcrown: ChapterDef = {
         { look: 'barrel', call: 'Hier stehen Fässer mit altem Branntwein. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Fässern' },
       ],
       why: 'Bald wird es heiß, sagt Corvin, und dann will jeder etwas Kaltes trinken. Im Keller der Burg liegt Eis, und er will der Erste sein, der es verkauft.',
-      mark: { look: 'crate', prompt: 'Eiskiste aufheben', hold: 0.8 }, cart: { look: 'sledge', to: 'Zum Schlitten damit' },
+      mark: { look: 'crate', prompt: 'Eiskiste aufheben', hold: 0.8 }, cart: { look: 'sled', to: 'Zum Schlitten damit' },
       goal: 'Bringt das Eis zum Schlitten', found: ['Die erste Kiste ist verladen. Eure Finger auch, so fühlt es sich an.', 'Die zweite Kiste ist verladen. Eine fehlt noch.', 'Alles Eis ist verladen! Oben im Hof wartet die Burgwache. Sie findet, dass es ihr gehört.'],
       then: 'Verteidigt das Eis', won: 'Corvin hat sein Eis. Jetzt braucht er nur noch einen Sommer.',
     },
     {
       id: 'frost_bells', kind: 'traces', by: 'brannoc', name: 'Schellen für den Schlitten', what: 'Schellen', sites: ['q_frost_bells'], beats: ['clues', 'sleepers', 'duel'],
       acts: [
-        { call: 'Die Hunde haben hier vieles vergraben. Folgt den Spuren zum richtigen Haufen!', line: 'Folgt der Spur zur Schelle', prompt: 'Im Schnee graben' },
+        { trace: 'paw', call: 'Die Hunde haben hier vieles vergraben. Folgt den Spuren zum richtigen Haufen!', line: 'Folgt der Spur zur Schelle', prompt: 'Im Schnee graben' },
         { foe: 'ice_hound', call: 'Pst, die Meute schläft! Geht langsam oder mit erhobener Deckung.', line: 'Schleicht an den Hunden vorbei' },
         { foe: 'ice_hound', name: 'Der Leithund', mode: 'charge', call: 'Der Leithund bewacht die letzte Schelle! Er rennt immer geradeaus. Lockt ihn gegen eine Wand!' },
       ],
@@ -205,7 +205,7 @@ export const frostcrown: ChapterDef = {
       acts: [
         { call: 'Pst! Die Wachen im Lesesaal schlafen. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Regal', prompt: 'Regal durchsuchen' },
         { call: 'Das Regal ist zugefroren. Zündet die Feuerschalen an!', line: 'Taut das Regal auf' },
-        { count: 3, call: 'Vor dem letzten Regal ist ein Gitter. Drei Hebel ziehen es hoch, der leuchtende zuerst!', line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen' },
+        { count: 3, cover: 'grate', call: 'Um das letzte Regal steht ein Gitter. Drei Hebel versenken es im Boden, der leuchtende zuerst!', line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen' },
       ],
       why: 'Im Burgbuch steht jeder Gast, der in die Winterburg kam. Ysolde will wissen, wer damals im Schlitten erwartet wurde, und das Buch selbst holen.',
       mark: { look: 'bookshelf', prompt: '', npc: 'ysolde' },

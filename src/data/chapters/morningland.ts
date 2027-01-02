@@ -45,7 +45,7 @@ export const morningland: ChapterDef = {
       story: {
         id: 'morning_witness', kind: 'free', by: 'ysolde', name: 'Drei, die sich erinnern', what: 'Eingesperrte', sites: ['q_morning_witness'], beats: ['runner', 'nest', 'winch'],
         acts: [
-          { foe: 'bell_footman', name: 'Der Schlüsseldiener', look: 'urn', call: 'Ein Diener hat den Schlüssel zu Bertas Käfig und rennt damit davon! Holt ihn ein.', line: 'Holt den Schlüssel zurück', done: 'Ihr habt den Schlüssel. Berta ruft: „Das wurde auch Zeit!“' },
+          { foe: 'bell_footman', name: 'Der Schlüsseldiener', call: 'Ein Diener hat den Schlüssel zu Bertas Käfig und rennt damit davon! Holt ihn ein.', line: 'Holt den Schlüssel zurück', done: 'Ihr habt den Schlüssel. Berta ruft: „Das wurde auch Zeit!“' },
           { look: 'haystack', foe: 'night_moth', call: 'Im Pferdestall nisten Nachtfalter in drei Heuhaufen, und Henner sitzt mittendrin. Zerschlagt die Haufen!', line: 'Zerschlagt die Heuhaufen mit den Nestern' },
           { call: 'Lore steckt im Speiseaufzug fest, genau zwischen Keller und Küche. Dreht die Kurbel, dann kommt sie hoch!', line: 'Beschützt die Kurbel am Speiseaufzug' },
         ],
@@ -99,7 +99,7 @@ export const morningland: ChapterDef = {
   },
   pool: [
     {
-      id: 'morning_scarecrow', kind: 'hunt', by: 'talla', name: 'Die Vogelscheuche läuft weg', what: 'Kämpfe', sites: ['q_morning_scarecrow'], foe: 'walking_scarecrow', beats: ['lure', 'falling', 'duel'],
+      id: 'morning_scarecrow', kind: 'hunt', track: 'straw', by: 'talla', name: 'Die Vogelscheuche läuft weg', what: 'Kämpfe', sites: ['q_morning_scarecrow'], foe: 'walking_scarecrow', beats: ['lure', 'falling', 'duel'],
       acts: [{ look: 'barrel' }, { mode: 'rockfall' }, { mode: 'charge' }],
       why: 'Eine Vogelscheuche ist von ihrem Feld gestiegen und verjagt jeden, der sich dort hinlegen will. Drei Meter groß! Talla ist ein bisschen neidisch.',
       goal: 'Findet die Vogelscheuche', found: ['Sie läuft davon, mit riesigen Schritten! Folgt der Spur aus Stroh.', 'Ihr ist der Hut heruntergefallen. Sie rennt noch einmal weg, diesmal ohne!'],
@@ -157,7 +157,7 @@ export const morningland: ChapterDef = {
       id: 'morning_names', kind: 'traces', by: 'ysolde', name: 'Die Namen auf den Steinen', what: 'Steine', sites: ['q_morning_names'], beats: ['levers', 'clues', 'ally'],
       acts: [
         { count: 3, look: 'candles', call: 'Im Schatten kann man den ersten Namen nicht lesen. Zündet immer die Kerze an, die gerade glimmt!', line: 'Zündet die glimmende Kerze an', prompt: 'Kerze anzünden' },
-        { count: 3, look: 'gravestone', call: 'Vier Steine, aber drei davon sind noch leer. Zum richtigen führen kleine und große Fußspuren.', line: 'Folgt den Spuren zum richtigen Stein', prompt: 'Stein ansehen' },
+        { count: 3, look: 'gravestone', trace: 'both', call: 'Vier Steine, aber drei davon sind noch leer. Zum richtigen führen kleine und große Fußspuren.', line: 'Folgt den Spuren zum richtigen Stein', prompt: 'Stein ansehen' },
         { npc: 'nameless', name: 'Der Namenlose', call: 'Am letzten Stein wehrt sich ein alter Mann. Er weiß nicht mehr, wie er heißt, aber zuschlagen kann er noch. Helft ihm!', line: 'Helft dem Namenlosen', done: 'Der Namenlose: „Danke. Lest mir doch bitte vor, was da steht. Vielleicht bin ich das.“' },
       ],
       why: 'Wer sich im Tal erinnert, ritzt seinen Namen in einen Stein, bevor er einschläft. Ysolde möchte sie alle in ihr Buch schreiben, damit keiner fehlt.',
@@ -197,10 +197,10 @@ export const morningland: ChapterDef = {
       acts: [
         { call: 'Rund um den ersten Rosenstock wachsen Schlafpilze. Lockt die Gegner hinein und tretet selbst auf keinen!', line: 'Lockt die Gegner in die Schlafpilze' },
         { look: 'thorns', foe: 'shadeling', call: 'In der Hecke sitzen drei Nester voller Schattlinge. Schlagt sie heraus, aber lasst die Rosen stehen!', line: 'Zerschlagt die drei Nester' },
-        { foe: 'shadow_hunter', name: 'Der Rosendieb', look: 'flower_bed', call: 'Da hat schon jemand gegraben! Er rennt mit dem schönsten Rosenstock davon.', line: 'Holt den Rosenstock zurück', done: 'Ihr habt den Rosenstock. Der Dieb hat dafür Dornen an Stellen, an denen man keine haben möchte.' },
+        { foe: 'shadow_hunter', name: 'Der Rosendieb', call: 'Da hat schon jemand gegraben! Er rennt mit dem schönsten Rosenstock davon.', line: 'Holt den Rosenstock zurück', done: 'Ihr habt den Rosenstock. Der Dieb hat dafür Dornen an Stellen, an denen man keine haben möchte.' },
       ],
       why: 'Im Garten des Sommerhauses ist alles vertrocknet. Talla weiß, wo im Wald wilde Rosen wachsen. Sie sagt: Graben ist gutes Training für die Arme!',
-      mark: { look: 'roots', prompt: 'Rosenstock ausgraben', hold: 1.6 },
+      mark: { look: 'bush', form: 0, prompt: 'Rosenstock ausgraben', hold: 1.6 },
       goal: 'Grabt Rosenstöcke aus', found: ['Der erste Rosenstock ist draußen. Er hat Dornen, das merkt ihr sofort.', 'Der zweite auch. Hinter euch knackt ein Ast.', 'Drei Rosenstöcke mit allen Wurzeln! Die Verlorenen hier mögen es nicht, wenn man gräbt.'],
       then: 'Besiegt die Verlorenen', won: 'Drei Rosenstöcke für den Garten. Tallas Arme sind zufrieden, eure weniger.',
     },
@@ -210,7 +210,7 @@ export const morningland: ChapterDef = {
     quest: {
       id: 'morning_nap', kind: 'escort', by: 'maera', name: 'Maera schläft aus', what: 'Schlafplätze', sites: ['q_morning_nap'], beats: ['clues', 'sleepers', 'lull'],
       acts: [
-        { count: 3, look: 'straw_mat', call: 'Vier Strohbetten, aber in dreien liegt schon jemand! Zum freien Bett führen Fußspuren, die auch wieder weggehen.', line: 'Findet das freie Bett', prompt: 'Decke anheben' },
+        { count: 3, look: 'straw_mat', call: 'Vier Strohbetten, aber drei davon sind schon vergeben! Zum freien Bett führen Fußspuren, die auch wieder weggehen.', line: 'Findet das freie Bett', prompt: 'Decke anheben' },
         { foe: 'veil_walker', call: 'Das weiche Rondell ist schon besetzt, und alle schnarchen. Weckt sie nicht, sonst wird Maera böse.', line: 'Schleicht zum weichen Platz', prompt: 'Leise probeliegen' },
         { call: 'Der beste Platz, aber laut! Im Schatten steht hier jeder wieder auf. Lockt sie ins Licht, dann schlafen sie, und es ist Ruhe.', line: 'Lockt sie ins Licht, damit Ruhe ist' },
       ],

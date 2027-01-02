@@ -17,9 +17,12 @@ const nameOf = (kind: string, own: number, theme: string) => { const variant = b
 /** nicht lesbare Dateien: Das bisherige Modell bleibt */
 const broken = new Set<string>();
 
+/** Der Generator setzt seine Modelle mittig in die Maße des Bauplans. Ragt dort etwas nur nach einer Seite (Grabhügel, abgebrochene Trommeln), stünde die Hauptsache neben ihrem Körper: so weit zurück, m */
+const MOVED: Partial<Record<string, readonly [x: number, z: number]>> = { gravestone_0: [0, -0.8], pillar_broken_0: [-0.37, -0.24] };
+
 function build(file: ImportedModel, kind: string, variant: number, theme: Theme, plan: () => Geo, cold: boolean) {
   const blend = blends[kind], t = blend?.dye ? { ...theme, ...blend.dye(theme, variant) } : theme, seed = hashString(kind) % 997, geo = new Geo(seed), kit = new Kit(geo, t, seed + variant * 101, variant), kept = keptOf(file.data), { light, snow } = file.data;
-  const extra = () => { if (kept.length) keepParts(kept.some((k) => !k.what) ? plan().shaded() : plan() /* Leuchtendes und Bewegtes braucht keine Verdeckung */, kept, geo); blend?.extra?.(kit, variant); }, finish = () => { if (light) { relight(kit, light[0]); soften(kit, light[1]); } if (snow && cold) snowed(geo, snow, t.id === 'lightsands' ? SAND : SNOW); }; // was der Bauplan beisteuert, ist schon aufgehellt
+  const extra = () => { if (kept.length) keepParts(kept.some((k) => !k.what) ? plan().shaded() : plan() /* Leuchtendes und Bewegtes braucht keine Verdeckung */, kept, geo); blend?.extra?.(kit, variant); }, finish = () => { const by = MOVED[file.name]; if (by) for (let i = 0; i < geo.pos.length; i += 3) { geo.pos[i] = geo.pos[i]! + by[0]; geo.pos[i + 2] = geo.pos[i + 2]! + by[1]; } if (light) { relight(kit, light[0]); soften(kit, light[1]); } if (snow && cold) snowed(geo, snow, t.id === 'lightsands' ? SAND : SNOW); }; // was der Bauplan beisteuert, ist schon aufgehellt
   return file.make.propMesh(file.data, geo, (x, y, z, size) => void kit.flame(x, y, z, size), t, extra, finish);
 }
 /** Sand der Wüste, wie in Kit.add */

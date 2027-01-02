@@ -1,6 +1,6 @@
 /**
  * Kurbel: Sie hebt Tor, Käfig oder Last. Einmal angestoßen läuft sie von allein, solange kein Gegner an ihr steht; wer selbst dreht, macht sie schneller und lässt sich nicht
- * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab, `mode: 'still'` lässt es stehen.
+ * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab, `mode: 'still'` lässt es stehen, `mode: 'lift'` zieht es vom Boden an den Haken, `mode: 'pool'` holt es aus dem Wasser statt aus einem Schacht.
  */
 import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
@@ -23,24 +23,25 @@ Brains.add('beat_jammer', (w, a) => {
 });
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
 const questKind = (w: World) => w.state.spec.quest?.kind;
-/** So hoch hängt, was heruntergelassen wird; so tief steckt, was heraufkommt (Zehntelmeter). Im Käfig sitzt jemand, sein Kopf soll herausschauen */ const HANGS = 20, DEEP = -17, CAGED = -12;
+/** So hoch hängt, was heruntergelassen wird; so tief steckt, was heraufkommt (Zehntelmeter). Im Käfig sitzt jemand, sein Kopf soll herausschauen */ const HANGS = 20, DEEP = -17, CAGED = -12, /** so hoch hängt am Ende, was vom Boden gehoben wird */ LIFTED = 11;
+/** Hohes steckt tiefer: aus dem Schacht schaut nichts heraus, aus Sand und Schnee noch die Spitze */ const DEPTH: Partial<Record<string, number>> = { cage: CAGED, crystal_blue: -28, rune_stone: -30, cogwheel: -19, rift: -36, banner_torn: -44, blind_mirror: -22 };
 /** Hebt oder senkt diese Kurbel das Ziel selbst? Tor, großer Spiegel der Wüste und Räder, Brunnen oder Boote (`still`) bleiben, wo sie sind */
 const moves = (kind: string | undefined, mode: string | undefined) => mode !== 'gate' && mode !== 'still' && kind !== 'light';
-/** Höhe des Ziels beim Stand `p` der Kurbel, m */ const heightAt = (mode: string | undefined, look: unknown, p: number) => Math.round((1 - p) * (mode === 'lower' ? HANGS : look === 'cage' ? CAGED : DEEP)) / 10;
+/** Höhe des Ziels beim Stand `p` der Kurbel, m */ const heightAt = (mode: string | undefined, look: unknown, p: number) => (mode === 'lift' ? Math.round(p * LIFTED) / 10 : Math.round((1 - p) * (mode === 'lower' ? HANGS : DEPTH[look as string] ?? DEEP)) / 10);
 const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || !moves(questKind(w), b.opts.mode)) return; const y = heightAt(b.opts.mode, t.data.look, b.mem.p ?? 0); if (y) t.data.high = y; else delete t.data.high; };
-/** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const PIT = new Set(['cage', 'crate', 'barrel', 'sacks', 'firewood']);
+/** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const SMALL = new Set(['crate', 'barrel', 'sacks', 'firewood', 'cogwheel']), PIT = new Set([...SMALL, 'cage', 'crystal_blue', 'rune_stone', 'cogwheel', 'rift']); /** Daran zieht kein Seil: nur der Schacht, kein Kran */ const BARE = new Set(['rift']);
 const AROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]] as const;
 /** Schon beim Kartenbau hängt die Last am Kran oder steckt im Schacht: Sonst spränge sie erst hoch, wenn die Helden kommen */
 function rig(p: BeatPlan) {
-  const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = t?.data.look as string | undefined, lower = p.opts.mode === 'lower'; if (!t || !look || !moves(p.kind, p.opts.mode)) return; t.data.high = heightAt(p.opts.mode, look, 0);
-  if (!lower && !PIT.has(look)) return; const small = PIT.has(look) && look !== 'cage', back = HOIST_BACK[small ? 1 : 0]!;
+  const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = t?.data.look as string | undefined, lower = p.opts.mode === 'lower' || p.opts.mode === 'lift' /* beides hängt frei, ohne Schacht */; if (!t || !look || !moves(p.kind, p.opts.mode)) return; const y = heightAt(p.opts.mode, look, 0); if (y) t.data.high = y;
+  if (!lower && !PIT.has(look)) { if (y) t.data.sunk = true; return; } const small = SMALL.has(look), bare = BARE.has(look), back = HOIST_BACK[small ? 1 : 0]!;
   /* der Kran sucht sich die Seite, auf der nichts steht */ const c = p.s.c, all = takenOf(c), post = (rot: number) => ({ x: t.x - exact.sin(rot) * back, z: t.z - exact.cos(rot) * back }), fits = (rot: number, lane: boolean) => { const q = post(rot), s = thingSpot({ ...t, rot, kind: 'beat', data: { role: 'hoist', ...(small ? { small: true } : null) } }); return c.clear(q.x, q.z, 0.3, { lane }) && !!s && !all.hit(s, undefined, true) && (!lane /* dahinter bleibt Platz zum Vorbeigehen */ || AROUND.every(([a, b]) => c.open(q.x + a * 1.3, q.z + b * 1.3))); };
   const rot = HOIST_TURNS.find((a) => fits(a, false)) ?? HOIST_TURNS.find((a) => fits(a, true)) ?? HOIST_TURNS[0]!, foot = post(rot);
   if (!lower) { // was auf dem Rahmen des Schachts stünde, rückt davon ab
     const pit = pitSpot(t.x, t.z, rot, small ? 1 : 0);
     for (const o of c.props) { const far = exact.hypot(o.x - t.x, o.z - t.z); if (o.hidden || far > 3.5 || far < 0.3) continue; const ux = (o.x - t.x) / far, uz = (o.z - t.z) / far; for (let k = 0; k < 14; k++) { const s = propSpot(o); if (!s || !jammed(s, pit) || !c.open(o.x + ux * 0.1, o.z + uz * 0.1)) break; o.x += ux * 0.1; o.z += uz * 0.1; } }
   }
-  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }) } });
+  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }), ...(p.opts.mode === 'pool' ? { wet: true } : null), ...(bare ? { bare: true } : null), ...(look === 'sun_link' ? { sling: true } : null) } }); if (bare) return;
   c.props.push({ kind: 'torch', x: foot.x, z: foot.z, rot: 0, scale: 1, variant: 0, collide: 0.2, hidden: true }); // der Pfosten hält auf. Ohne `prop`: Was danach gewürfelt wird, soll er nicht verschieben
 }
 addBeat('winch', {

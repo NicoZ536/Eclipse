@@ -4,9 +4,9 @@ import type { Actor, Interactable, MapRoom, QuestState } from '../../../contract
 import { questText } from '../../../data/chapters';
 import { giftAmount, giftResource, QUEST_KIND } from '../../../data/chapters/kinds';
 import type { World } from '../../World';
-import { dist } from '../../../core/math';
+import { clamp, dist } from '../../../core/math';
 import { navOf } from '../../ai/nav';
-import { isFree } from '../../movement';
+import { isFree, type Haul } from '../../movement';
 import { raiseFallen, reviveActor } from '../../combat/downed';
 import { rollItem } from '../../loot';
 import { dropForAll, healOrb, offerBoons, spawnChest } from '../api';
@@ -62,6 +62,12 @@ function exitSpot(w: World, x: number, z: number): { x: number; z: number } {
   if (from) for (const [detour, more] of [[1.35, 1.5], [2.2, 4]] as const) for (let d = 0; d < 12; d += 0.7) for (let i = 0; i < (d ? 12 : 1); i++) { const a = (i / 12) * Math.PI * 2 + d, q = { x: x + exact.sin(a) * d, z: z + exact.cos(a) * d }; if (easy(q, detour, more)) return q; }
   return openGround(w, w.freeSpot(x, z, 1.4), 1.1);
 }
+/** Platz für die Lohntruhe: links neben dem Ort, aber nicht an Wagen oder Zugtier, die nach der Bergung dort stehen */
+function chestSpot(w: World, at: { x: number; z: number }): { x: number; z: number } {
+  const haul = (w.mem.haul ?? []) as Haul[], clear = (q: { x: number; z: number }) => haul.every((h) => { const t = clamp(((q.x - h.x) * h.dx + (q.z - h.z) * h.dz) / (h.dx * h.dx + h.dz * h.dz), 0, 1); return dist(q.x, q.z, h.x + h.dx * t, h.z + h.dz * t) > h.r + 1.3; });
+  for (const [x, z] of [[-2.2, 1], [-3.2, 1.6], [2.2, 1], [-1, 3.2], [1, -3.2], [-3.4, -1.6], [3.4, 1.8], [0, 4.4], [0, -4.4], [-5, 0], [5, 0]] as const) { const q = { x: at.x + x, z: at.z + z }; if (clear(q) && isFree(w, q.x, q.z, 1)) return q; }
+  return { x: at.x - 2.2, z: at.z + 1 };
+}
 /** Portal nach Hause. Der Auftrag ist damit noch nicht erfüllt. */
 export function openExit(w: World, x: number, z: number, roomId: number): Interactable {
   const p = exitSpot(w, x, z); return w.addInteractable({ kind: 'exit_portal', x: p.x, z: p.z, rot: 0, radius: 1.1, state: 0, prompt: 'Heimkehren', hold: 1, roomId, data: {} });
@@ -70,7 +76,7 @@ export function openExit(w: World, x: number, z: number, roomId: number): Intera
 export function finishQuest(w: World, at: { x: number; z: number }, roomId: number, o: { /** Das Portal geht hier auf, auch wenn der letzte Raum der Karte woanders liegt */ here?: true } = {}) {
   const q = questOf(w); if (q.complete) return; q.complete = true; q.done = q.need; for (const m of q.marks) m.done = true;
   raiseFallen(w, at); for (const p of w.players) if (p.downed && !p.dead) reviveActor(w, p, 0, 0.4);
-  tell(w, textOf(w)?.won); spawnChest(w, roomId, at.x - 2.2, at.z + 1, 3); healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
+  tell(w, textOf(w)?.won); { const c = chestSpot(w, at); spawnChest(w, roomId, c.x, c.z, 3); } healOrb(w, at.x, at.z + 2, 0.4); gift(w, at);
   if (!w.state.interactables.some((i) => i.kind === 'exit_portal')) { const site = siteOf(q.site), end = endRoom(w), on = site && isSection(site) && end.id !== roomId && !o.here ? end : at; openExit(w, on.x + 2.4, on.z + 1, on === at ? roomId : end.id); }
   w.emit({ type: 'fx', fx: 'seal_break', x: at.x, z: at.z, r: 6, element: 'spirit' });
 }

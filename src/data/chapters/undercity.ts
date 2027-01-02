@@ -30,7 +30,7 @@ export const undercity: ChapterDef = {
       story: {
         id: 'cellar_crier', kind: 'seals', chief: true, by: 'talla', name: 'Der lauteste Mann der Stadt', what: 'Aushänge', sites: ['q_cellar_crier'], beats: ['winch', 'lure', 'guard'],
         acts: [
-          { mode: 'still', call: 'Der erste Aushang ist angekettet. Die Kurbel löst die Kette, aber sie quietscht, und das hört hier jeder!', line: 'Beschützt die quietschende Kurbel' },
+          { mode: 'still', call: 'Der erste Aushang ist festgeklemmt. Die Kurbel löst ihn, aber sie quietscht, und das hört hier jeder!', line: 'Beschützt die quietschende Kurbel' },
           { look: 'barrel', call: 'Vor dem zweiten Aushang stehen Fässer mit Lampenöl. Läutet die Glocken und lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
           null,
         ],
@@ -45,7 +45,7 @@ export const undercity: ChapterDef = {
       level: 31, name: 'Der lange Tisch', perk: { icon: 'sp_soulbell', name: 'Gretas Klöppel', text: 'Glocken, die du in der Unterstadt läutest, klingen drei Sekunden länger.' },
       story: {
         id: 'cellar_bell', kind: 'hunt', by: 'ysolde', name: 'Wer hat die Essensglocke?', what: 'Kämpfe', sites: ['q_cellar_bell'], foe: 'dinner_ringer', beats: ['sleepers', 'lure', 'duel'],
-        acts: [{ call: 'Der Dauerläuter schläft im Stehen und läutet dabei weiter. Schleicht euch an!' }, { look: 'barrel' }, { mode: 'fury' }],
+        acts: [{ mode: 'stand', call: 'Der Dauerläuter schläft im Stehen und läutet dabei weiter. Schleicht euch an!' }, { look: 'barrel' }, { mode: 'fury' }],
         why: 'Wenn Greta zum Essen läutete, kamen alle sechzig Leute. Ihrer Glocke würden sie auch heute folgen, aber der Dauerläuter gibt sie nicht mehr her.',
         goal: 'Findet den Dauerläuter', found: ['Er rennt davon und läutet dabei! Leiser kann er offenbar nicht.', 'Er läuft weiter zum großen Speisesaal. Folgt dem Geläut!'],
         won: 'Ihr habt Gretas Essensglocke! In der Ferne fragt jemand: „Gibt es schon Essen?“',
@@ -110,7 +110,7 @@ export const undercity: ChapterDef = {
       acts: [
         { count: 3, look: 'lectern', call: 'Die erste Kiste gibt es nur mit drei Unterschriften. Unterschreibt immer an dem Pult, das gerade leuchtet!', line: 'Unterschreibt am leuchtenden Pult', prompt: 'Unterschreiben' },
         { look: 'bookshelf', foe: 'cave_bat', call: 'In drei Regalen nisten Fledermäuse, und sie haben die Akten schon angeknabbert. Kippt die Regale um!', line: 'Zerschlagt die Regale mit den Nestern' },
-        { foe: 'cellar_dweller', call: 'Die Nachtwache schläft auf der letzten Kiste. Geht langsam und bleibt auf dem Moos!', line: 'Schleicht zur letzten Kiste' },
+        { foe: 'cellar_dweller', call: 'Die Nachtwache schläft rund um die letzte Kiste. Geht langsam und bleibt auf dem Moos!', line: 'Schleicht zur letzten Kiste' },
       ],
       why: 'Der Rat hat alles aufgeschrieben, sogar, wer wie viele Kekse gegessen hat. Vielleicht steht in den drei Kisten auch, wer unten geblieben ist.',
       mark: { look: 'crate', prompt: 'Akten aufheben', hold: 0.8 },
@@ -151,8 +151,8 @@ export const undercity: ChapterDef = {
     {
       id: 'cellar_family', kind: 'bell', by: 'veyra', name: 'Besuch für Familie Lindner', what: 'Verwandte', sites: ['q_cellar_family'], beats: ['clues', 'runner', 'duel'],
       acts: [
-        { count: 3, look: 'cellar_door', call: 'Vier Türen, und hinter einer flüstern zwei Tanten. Vor ihrer Tür ist der Boden ganz ausgetreten: Folgt den Spuren!', line: 'Folgt den Spuren zur richtigen Tür', prompt: 'An der Tür lauschen' },
-        { foe: 'tunnel_digger', name: 'Der Hutdieb', look: 'sacks', call: 'Ein Gräber rennt mit Großvaters Hutschachtel davon! Ohne den Hut geht Großvater nirgendwohin.', line: 'Holt Großvaters Hut zurück', done: 'Der Hut ist wieder da. Großvater setzt ihn falsch herum auf und ist zufrieden.' },
+        { count: 3, look: 'cellar_door', target: 'cellar_door', call: 'Vier Türen, und hinter einer flüstern zwei Tanten. Vor ihrer Tür ist der Boden ganz ausgetreten: Folgt den Spuren!', line: 'Folgt den Spuren zur richtigen Tür', prompt: 'An der Tür lauschen' },
+        { foe: 'tunnel_digger', name: 'Der Hutdieb', look: 'crate', call: 'Ein Gräber rennt mit Großvaters Hutschachtel davon! Ohne den Hut geht Großvater nirgendwohin.', line: 'Holt Großvaters Hut zurück', done: 'Der Hut ist wieder da. Großvater setzt ihn falsch herum auf und ist zufrieden.' },
         { foe: 'wall_listener', name: 'Die Nachbarin von oben', mode: 'fury', call: 'Die Nachbarin von oben beschwert sich über den Lärm, und zwar mit einem Kochtopf! Holt sie weit aus, dann weicht zurück und schlagt danach zu.', done: 'Die Nachbarin ist still. Die Lindners finden, das hätte schon vor hundert Jahren jemand machen sollen.' },
       ],
       why: 'Familie Lindner hat sich im Dunkeln verloren. Reesa hat oben ihre alte Türglocke gefunden, und der folgen sie. Führt sie wieder zusammen!',
@@ -180,7 +180,7 @@ export const undercity: ChapterDef = {
       acts: [
         { foe: 'thorn_beast', call: 'Auf dem weichsten Moos schlafen Dornenbestien. Geht langsam, dann schnarchen sie weiter!', line: 'Schleicht zum ersten Moossack' },
         { call: 'Rund um den zweiten Sack wachsen Schlafpilze. Lockt die Gegner hinein und tretet selbst auf keinen!', line: 'Lockt die Gegner in die Schlafpilze' },
-        { call: 'Der dritte Sack ist in den Tümpel gerutscht. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel am Tümpel' },
+        { mode: 'pool', call: 'Der dritte Sack ist in den Tümpel gerutscht. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel am Tümpel' },
       ],
       why: 'Auf Moos hört man keinen Schritt. Talla will es allen unter die Schuhe binden, und das weichste wächst im Wald.',
       mark: { look: 'sacks', prompt: 'Moos aufheben', hold: 0.8 },
@@ -190,8 +190,8 @@ export const undercity: ChapterDef = {
     {
       id: 'cellar_hatches', kind: 'traces', by: 'ysolde', name: 'Frische Luft', what: 'Luken', sites: ['q_cellar_hatches'], beats: ['lure', 'winch', 'clues'],
       acts: [
-        { look: 'barrel', call: 'Auf der ersten Luke stehen Fässer mit hundert Jahre altem Schnaps. Lockt die Verlorenen daran vorbei, dann ist die Luke frei!', line: 'Lockt sie zu den Schnapsfässern' },
-        { mode: 'still', call: 'Auf der zweiten Luke liegt eine halbe Mauer. Der alte Kran steht noch, also dreht die Kurbel!', line: 'Beschützt die Kurbel am Kran' },
+        { look: 'barrel', call: 'Vor der ersten Luke stehen Fässer mit hundert Jahre altem Schnaps. Lockt die Verlorenen daran vorbei, dann ist die Luke frei!', line: 'Lockt sie zu den Schnapsfässern' },
+        { mode: 'still', call: 'Die zweite Luke klemmt seit hundert Jahren. Die alte Kurbel daneben zieht sie los, also dreht sie!', line: 'Beschützt die Kurbel' },
         { count: 3, look: 'cellar_door', call: 'Vier Luken hinter Gretas Laden, aber drei führen nur in den Kohlenkeller. Folgt den Fußspuren!', line: 'Folgt den Spuren zur richtigen Luke', prompt: 'An der Luke rütteln' },
       ],
       why: 'In den Straßen von Valtheris gibt es drei alte Kellerluken. Macht sie auf! Dann bekommen die Leute unten nach hundert Jahren endlich frische Luft.',
@@ -207,7 +207,7 @@ export const undercity: ChapterDef = {
       acts: [
         { count: 3, look: 'gearwork', call: 'Das erste Schloss hat drei Riegel. Dreht immer den, der gerade leuchtet! Brannoc hält solange die Zeichnung.', line: 'Dreht den leuchtenden Riegel', prompt: 'Riegel drehen' },
         { call: 'Hinter der Tür mit dem zweiten Schloss drängeln sich Leute. Läutet eine Glocke, dann rennen sie dorthin und jeden um, der im Weg steht!', line: 'Läutet, wenn Verlorene vor der Tür stehen' },
-        { call: 'Das dritte Schloss sitzt so tief in der Wand, dass man es herauskurbeln muss. Beschützt die Kurbel!', line: 'Beschützt die Kurbel am Schloss' },
+        { mode: 'still', call: 'Das dritte Schloss sitzt so tief in der Wand, dass man es herauskurbeln muss. Beschützt die Kurbel!', line: 'Beschützt die Kurbel am Schloss' },
       ],
       why: 'Brannocs Urgroßvater hat dort unten drei Schlösser gebaut. Brannoc will sie nur kurz ansehen, sagt er, und packt den großen Werkzeugkasten ein.',
       mark: { look: 'gearwork', prompt: '', npc: 'brannoc' },

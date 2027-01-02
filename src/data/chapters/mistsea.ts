@@ -14,7 +14,7 @@ export const mistsea: ChapterDef = {
       story: {
         id: 'sea_pilot', kind: 'pilot', by: 'veyra', name: 'Lichter im Nebel', what: 'Boote', sites: ['q_sea_pilot'], beats: ['clues', 'winch', 'fog'],
         acts: [
-          { count: 3, look: 'lantern', call: 'Vier Laternen auf einer Schäre, aber nur an einer sitzen Fischer. Zu ihr führen nasse Stiefelspuren!', line: 'Folgt den Stiefelspuren zu den Fischern', prompt: 'Laterne ansehen' },
+          { count: 3, look: 'lantern', trace: 'wet', call: 'Vier Laternen auf einer Schäre, aber nur an einer sitzen Fischer. Zu ihr führen nasse Stiefelspuren!', line: 'Folgt den Stiefelspuren zu den Fischern', prompt: 'Laterne ansehen' },
           { mode: 'still', call: 'Dieses Boot sitzt auf der Sandbank fest. Dreht die Winde, dann rutscht es ins Wasser!', line: 'Beschützt die Winde' },
           { call: 'Der Nebel kommt! Zündet die Laternen an und kämpft in ihrem Licht. Draußen greifen Hände nach euch.', line: 'Bleibt im Licht der Laternen' },
         ],
@@ -27,7 +27,7 @@ export const mistsea: ChapterDef = {
     {
       level: 30, name: 'Heringsholm', perk: { name: 'Sönkes Messer', text: 'Netze und andere Fesseln halten dich im Nebelmeer nur halb so lange fest.', icon: 'unlock' },
       story: {
-        id: 'sea_net', kind: 'hunt', by: 'swantje', name: 'Der Netzmeister', what: 'Kämpfe', sites: ['q_sea_net'], foe: 'net_master', beats: ['lure', 'bridge', 'nest'],
+        id: 'sea_net', kind: 'hunt', track: 'wet', by: 'swantje', name: 'Der Netzmeister', what: 'Kämpfe', sites: ['q_sea_net'], foe: 'net_master', beats: ['lure', 'bridge', 'nest'],
         acts: [{ look: 'barrel' }, { mode: 'bridge' }, { look: 'net_rack', line: 'Zerschlagt die Netzgestelle' }],
         why: 'Sönke ist lange tot und fängt trotzdem jeden mit dem Netz, der hinausfahren will. Solange er das tut, kommt keiner ans Signalfeuer.',
         how: 'Sönke flieht zweimal durchs Dorf. Bei Ebbe liegt Schlick frei: Rennt er mit dem Schleppnetz hinein, steckt er fest. Im Netzhof schützen ihn zwei Netzgestelle, die müssen zuerst weg.',
@@ -72,12 +72,12 @@ export const mistsea: ChapterDef = {
       story: {
         id: 'sea_beacon', kind: 'hold', by: 'veyra', name: 'Das dritte Feuer', what: 'Holz und Feuer', sites: ['q_sea_beacon'], beats: ['clues', 'fog', 'guard'],
         acts: [
-          { count: 3, look: 'woodpile', call: 'Vier Holzstapel, aber drei hat die Flut durchnässt. Zum trockenen führen Schleifspuren!', line: 'Folgt den Schleifspuren zum trockenen Holz', prompt: 'Holz prüfen' },
+          { count: 3, look: 'firewood', trace: 'drag', call: 'Vier Holzstapel, aber drei hat die Flut durchnässt. Zum trockenen führen Schleifspuren!', line: 'Folgt den Schleifspuren zum trockenen Holz', prompt: 'Holz prüfen' },
           { call: 'In dieser Mulde sammelt sich der Nebel. Zündet die Laternen an, sonst seht ihr die Ertrunkenen zu spät!', line: 'Bleibt im Licht der Laternen' },
           null,
         ],
         why: 'Drei brennende Feuer heißen auf den Inseln: Die Küste ist sicher, alle dürfen heim. Zwei brennen schon, das letzte steht oben auf dem Berg.',
-        mark: { look: 'woodpile', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+        mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
         keep: {
           look: 'brazier', fire: true, stock: 'log', name: 'Das Signalfeuer', short: 'Feuer', bring: 'Bringt das Holz hinauf zum Signalfeuer', start: 'Entzündet das Signalfeuer', prompt: 'Signalfeuer entzünden', seen: 'Das Feuer lockt die Ertrunkenen an. Folgt dem Pfeil, von dort kommen sie!',
           feed: 'Holz nachlegen', fell: 'Das Signalfeuer ist aus. Entzündet es wieder!', again: 'Entzündet das Signalfeuer wieder', retry: 'Signalfeuer wieder entzünden', lost: 'Das Signalfeuer ist endgültig erloschen. Der Auftrag ist gescheitert.', boon: 'Auf den Inseln gehen Lichter an',
@@ -109,12 +109,12 @@ export const mistsea: ChapterDef = {
     {
       id: 'sea_bottles', kind: 'traces', by: 'ysolde', name: 'Flaschenpost', what: 'Flaschen', sites: ['q_sea_bottles'], beats: ['clues', 'tilt', 'runner'],
       acts: [
-        { count: 3, look: 'urn', call: 'Hundert Flaschen am Strand, und fast alle sind leer. Zur vollen führen Möwenspuren!', line: 'Folgt den Möwenspuren zur vollen Flasche', prompt: 'In die Flasche sehen' },
+        { count: 3, look: 'urn', trace: 'bird', call: 'Hundert Flaschen am Strand, und fast alle sind leer. Zur vollen führen Möwenspuren!', line: 'Folgt den Möwenspuren zur vollen Flasche', prompt: 'In die Flasche sehen' },
         { call: 'Die zweite Flasche rollt auf einem halben Schiff herum, und das Schiff kippt! Lauft bergauf dagegen an.', line: 'Bleibt auf dem kippenden Deck' },
         { foe: 'lure_fisher', name: 'Der Briefdieb', look: 'urn', call: 'Ein Irrlichtfischer hat die letzte Flasche geangelt und rennt damit weg! Holt ihn ein.', line: 'Holt euch die Flasche zurück', done: 'Ihr habt die Flasche. Der Korken ist noch drin.' },
       ],
       why: 'Am Strand lag eine Flaschenpost, und die Strömung bringt noch mehr davon. Ysolde will wissen, wer da schreibt. Heute noch, wenn es geht.',
-      mark: { look: 'urn', prompt: 'Flaschenpost lesen', hold: 1.4 },
+      mark: { look: 'urn', form: 0, prompt: 'Flaschenpost lesen', hold: 1.4 },
       goal: 'Sucht die Flaschenpost', found: ['„Ist da draußen noch jemand?“ Zwei Flaschen fehlen noch.', '„Uns geht es gut. Schickt bitte Mehl.“ Eine Flasche fehlt noch.', '„Wer das liest, ist zum Essen eingeladen.“ Das haben auch die Ertrunkenen gehört!'],
       then: 'Besiegt die Ertrunkenen', won: 'Ysolde bekommt ihre drei Briefe. Mehl schickt Reesa gleich mit.',
     },
@@ -132,7 +132,7 @@ export const mistsea: ChapterDef = {
       then: 'Bringt Onno in seine Sommerküche', won: 'Heute gibt es Hering mit Dill. Onno nennt das eine neue Zeit.',
     },
     {
-      id: 'sea_crab', kind: 'hunt', by: 'onno', from: 1, name: 'Der alte Zwicker', what: 'Kämpfe', sites: ['q_sea_crab'], foe: 'old_pincer', beats: ['lure', 'falling', 'duel'],
+      id: 'sea_crab', kind: 'hunt', track: 'crab', by: 'onno', from: 1, name: 'Der alte Zwicker', what: 'Kämpfe', sites: ['q_sea_crab'], foe: 'old_pincer', beats: ['lure', 'falling', 'duel'],
       acts: [{ look: 'crate' }, { mode: 'geyser' }, { mode: 'charge' }],
       why: 'Eine riesige Krabbe frisst jede Reuse leer. Onno hat ihr einen Namen gegeben, und seitdem tut sie ihm leid. Ihr müsst trotzdem hin.',
       goal: 'Findet den alten Zwicker', found: ['Er läuft seitwärts davon! Folgt seiner Spur durchs Watt.', 'Sein Panzer hat Risse, und er läuft noch einmal davon!'],
@@ -154,7 +154,7 @@ export const mistsea: ChapterDef = {
     {
       id: 'sea_lures', kind: 'seals', by: 'swantje', from: 2, name: 'Falsche Laternen', what: 'Laternen', sites: ['q_sea_lures'], beats: ['clues', 'fog', 'lure'],
       acts: [
-        { count: 3, look: 'lantern', call: 'Vier Laternen auf einem Riff. Drei sind nur Köder, an der vierten hängt der Haken. Zu ihr führen Schleifspuren!', line: 'Folgt den Schleifspuren', prompt: 'Laterne ansehen' },
+        { count: 3, look: 'lantern', target: 'lantern', trace: 'drag', call: 'Vier Laternen auf einem Riff. Drei sind nur Köder, an der vierten hängt der Haken. Zu ihr führen Schleifspuren!', line: 'Folgt den Schleifspuren', prompt: 'Laterne ansehen' },
         { call: 'Ohne Licht kommt der Nebel sofort zurück. Zündet eigene Laternen an und kämpft in ihrem Schein!', line: 'Bleibt im Licht der Laternen' },
         { look: 'barrel', call: 'Im Lager der Irrlichtfischer stehen Fässer mit Lampenöl. Lockt sie daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
       ],
@@ -223,7 +223,7 @@ export const mistsea: ChapterDef = {
       id: 'sea_hearts', kind: 'traces', by: 'swantje', name: 'Elskes Herzen', what: 'Galionsfiguren', sites: ['q_sea_hearts'], beats: ['tilt', 'clues', 'winch'],
       acts: [
         { call: 'Auf der „Annegret“ rollt noch immer die Ladung hin und her. Lauft gegen das kippende Deck an!', line: 'Bleibt auf dem kippenden Deck' },
-        { count: 3, look: 'figurehead', call: 'Vier Holzfrauen stehen am Strand, aber Elske hat nur eine davon geschnitzt. Zu ihr führen alte Holzspäne!', line: 'Folgt den Holzspänen zu Elskes Figur', prompt: 'Unter das Kinn sehen' },
+        { count: 3, look: 'figurehead', trace: 'chips', call: 'Vier Holzfrauen stehen am Strand, aber Elske hat nur eine davon geschnitzt. Zu ihr führen alte Holzspäne!', line: 'Folgt den Holzspänen zu Elskes Figur', prompt: 'Unter das Kinn sehen' },
         { call: 'Die letzte Holzfrau steckt bis zur Nase im Sand. Dreht die Kurbel, dann kommt sie hoch!', line: 'Beschützt die Kurbel' },
       ],
       why: 'Swantjes Großmutter Elske hat in jedes Boot, das sie gebaut hat, ein kleines Herz geschnitzt. Drei davon hätte Swantje gern für den neuen Hafen.',

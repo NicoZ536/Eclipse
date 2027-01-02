@@ -154,23 +154,24 @@ export function createPreviewFigure(classId: ClassId, look: FigureLook, q: Quali
 /** Figur eines NPC der Heimatbasis oder der Karte. Mit `tick(dt)` bewegen. */
 /** `detail`: gröberes Netz für Leute im Hintergrund */
 export function createNpcFigure(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return (isGuest(npcId) && !hasNpc(npcId, q)) || !here(npcId, q) ? new Awaited(npcId, q, detail) : npcNow(npcId, q, detail); }
+/** Modell eines Bewohners; frühere Gegner (Bodo, Halvar) tragen ihr eigenes */ const folkModel = (npcId: string): string => { const id = 'npc_' + npcId; return hasFigure(id) ? id : npcId; };
 /** Modell eines Bewohners in Schritten, samt allem, was seine Figur daran misst */
-export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = 'npc_' + npcId; if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* survey(m); }
+export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Steps { const id = folkModel(npcId); if (!figureReady(id)) return; /* kommt nach, sobald sein Paket da ist */ const m = yield* figureModelSteps(id, null, detail); yield* survey(m); }
 /** Gerettete stehen erst im Hof, wenn ihr Ort befreit ist: Ihr Kommen kann mitten ins Spiel fallen. */
 export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */
-export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${folkDetail(npcId, q)}`);
+export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`${folkModel(npcId)}|${folkDetail(npcId, q)}`);
 /** … und ist auch schon alles gemessen, was seine Figur daran braucht? Schattennetz und Maße entstehen nach dem Modell. Fehlen sie, baut sie das Bild, in dem er erscheint (WebKit: 14 bis 70 ms). */
-export const npcMeasured = (npcId: string, q: QualitySettings): boolean => { const m = cache.get(`npc_${npcId}|${folkDetail(npcId, q)}`); return !!m && (!q.shadows || !!m.ghost || !!knownShadow(m.solid ?? m.geometry)) && bulkKnown(m); };
+export const npcMeasured = (npcId: string, q: QualitySettings): boolean => { const m = cache.get(`${folkModel(npcId)}|${folkDetail(npcId, q)}`); return !!m && (!q.shadows || !!m.ghost || !!knownShadow(m.solid ?? m.geometry)) && bulkKnown(m); };
 /** Bauplan und Modelldatei da (oder nicht zu bekommen)? Wer erst mitten im Lauf dazukommt, stünde sonst sekundenlang als grober Bauplan da und wechselte dann sichtbar die Gestalt. */
-const here = (npcId: string, q: QualitySettings): boolean => hasNpc(npcId, q) || (figureReady('npc_' + npcId) && filesOfFigure('npc_' + npcId, DEFAULT_LOOK).every(importedSettled));
+const here = (npcId: string, q: QualitySettings): boolean => hasNpc(npcId, q) || (figureReady(folkModel(npcId)) && filesOfFigure(folkModel(npcId), DEFAULT_LOOK).every(importedSettled));
 /** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
 class Awaited implements Figure {
   readonly root: THREE.Object3D = new Group(); private f: Figure | null = null;
   constructor(private id: string, private q: QualitySettings, private detail: number) {}
   private come(): Figure { const f = (this.f = npcNow(this.id, this.q, this.detail)); this.root.add(f.root); return f; }
   update(a: Actor, dt: number, s: GameSession | null) { const f = this.f ?? (hasNpc(this.id, this.q) || (!isGuest(this.id) && here(this.id, this.q)) ? this.come() : null); f?.update(a, dt, s); }
-  tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady('npc_' + this.id)) (this.f ?? this.come()).tick(dt, a); }
+  tick(dt: number, a?: Partial<Actor>) { if (this.f || figureReady(folkModel(this.id))) (this.f ?? this.come()).tick(dt, a); }
   socket(name: Parameters<Figure['socket']>[0], out: THREE.Vector3) { return this.f ? this.f.socket(name, out) : this.root.getWorldPosition(out); }
   bone(name: string, out: THREE.Vector3) { return this.f?.bone?.(name, out) ?? null; }
   prepare(now?: boolean) { return this.f?.prepare?.(now) ?? true; }
@@ -178,7 +179,7 @@ class Awaited implements Figure {
   face(dir: number | null) { this.f?.face?.(dir); }
   dispose() { this.f?.dispose(); }
 }
-function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { const id = 'npc_' + npcId; return new RiggedFigure(figureModel(hasFigure(id) ? id : npcId, null, detail), q); }
+function npcNow(npcId: string, q: QualitySettings, detail = folkDetail(npcId, q)): Figure { return new RiggedFigure(figureModel(folkModel(npcId), null, detail), q); }
 const stepsOf = (e: string | { id: string; look: FigureLook }, q: QualitySettings) => { const id = typeof e === 'string' ? e : e.id; return figureModelSteps(id, typeof e === 'string' ? null : e.look, id.startsWith('npc_') ? folkDetail(id, q) : detailFor(q, id in BOSS || CLASS_IDS.includes(id as ClassId)), true); };
 /** schon probeweise gezeichnet */ const tried = new Set<string>();
 /**

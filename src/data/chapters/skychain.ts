@@ -15,7 +15,7 @@ export const skychain: ChapterDef = {
         id: 'chain_tracks', kind: 'traces', by: 'veyra', name: 'Wer flickt da oben?', what: 'Glieder', sites: ['q_chain_tracks'], beats: ['lure', 'runner', 'quench'],
         acts: [
           { look: 'barrel', call: 'Am Ende der Kette stehen Fässer mit Schmieröl. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
-          { foe: 'link_mender', name: 'Der eilige Geselle', look: 'chain_link', call: 'Ein Geselle hat euch gesehen und rennt mit seinem Kettenglied davon! Holt ihn ein.', line: 'Holt den Gesellen ein', done: 'Der Geselle lässt das Glied fallen. Seht es euch in Ruhe an.' },
+          { foe: 'link_mender', name: 'Der eilige Geselle', call: 'Ein Geselle hat euch gesehen und rennt mit seinem Kettenglied davon! Holt ihn ein.', line: 'Holt den Gesellen ein', done: 'Der Geselle lässt das Glied fallen. Seht es euch in Ruhe an.' },
           { call: 'Das jüngste Glied ist so frisch, dass es noch glüht! Gießt Wasser darauf.', line: 'Kühlt das Glied ab' },
         ],
         why: 'Die gerissene Kette wächst jede Nacht ein Stück nach, und Reesa hört oben Hämmer. Seht euch die neuen Glieder an.',
@@ -30,7 +30,7 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_frauke', kind: 'seals', by: 'brannoc', name: 'Die Schmiedin am Amboss', what: 'Kettenschlösser', sites: ['q_chain_frauke'], chief: 'chain_daughter', beats: ['levers', 'falling', 'guard'],
         acts: [
-          { count: 3, look: 'bellows', call: 'Drei Blasebälge halten das erste Schloss glühend heiß. Haltet immer den an, der gerade leuchtet!', line: 'Haltet den leuchtenden Blasebalg an', prompt: 'Blasebalg anhalten' },
+          { count: 3, look: 'bellows', cover: 'heat', call: 'Drei Blasebälge halten das erste Schloss glühend heiß. Haltet immer den an, der gerade leuchtet!', line: 'Haltet den leuchtenden Blasebalg an', prompt: 'Blasebalg anhalten' },
           { mode: 'meteor', call: 'Von den Hämmern über euch fliegen glühende Nieten! Bleibt in Bewegung und lockt die Verlorenen darunter.', line: 'Weicht den Nieten aus' },
           null,
         ],
@@ -46,7 +46,7 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_foreman', kind: 'hunt', by: 'talla', name: 'Der Mann mit dem Zettel', what: 'Kämpfe', sites: ['q_chain_foreman'], foe: 'foreman', beats: ['sleepers', 'nest', 'duel'],
         acts: [
-          { call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!', line: 'Schleicht euch an den Vorarbeiter heran' },
+          { mode: 'stand', call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!', line: 'Schleicht euch an den Vorarbeiter heran' },
           { look: 'lectern', line: 'Zerschlagt die Rednerpulte' }, { mode: 'guard' },
         ],
         why: 'Jeden Abend brüllt ein toter Vorarbeiter denselben Zettel herunter: „Ohne Kette fällt die Sonne!“ Talla will den Zettel haben, und ihre Ruhe.',
@@ -60,8 +60,8 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_letters', kind: 'salvage', by: 'ysolde', name: 'Nicht zugestellt', what: 'Postsäcke', sites: ['q_chain_letters'], beats: ['clues', 'bridge', 'ally'],
         acts: [
-          { count: 3, look: 'sacks', call: 'Die meisten Säcke sind voll alter Kohlenrechnungen. Nur einer riecht nach Tinte. Folgt der Papierspur!', line: 'Findet den Sack mit den Briefen', prompt: 'In den Sack schauen' },
-          { mode: 'wall', look: 'chain_pillar', prompt: 'Riegel losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt den Riegel los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
+          { count: 3, look: 'sacks', trace: 'paper', call: 'Die meisten Säcke sind voll alter Kohlenrechnungen. Nur einer riecht nach Tinte. Folgt der Papierspur!', line: 'Findet den Sack mit den Briefen', prompt: 'In den Sack schauen' },
+          { mode: 'wall', look: 'chain_pillar', prompt: 'Kette losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt die Kette los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
           { npc: 'woodcutter', name: 'Der alte Postgeselle', call: 'Ein Geselle bewacht den letzten Sack ganz allein gegen die Aufseher. Helft ihm!', done: 'Der Postgeselle: „Endlich holt sie jemand ab! Ich komme mit, bis sie verladen sind.“' },
         ],
         why: 'Brannocs Urgroßvater hat Arnulf sein Leben lang geschrieben. Kein Brief kam an, sagt Ysolde: Der Vorarbeiter hat alle weggesperrt.',
@@ -109,7 +109,7 @@ export const skychain: ChapterDef = {
     {
       id: 'chain_crew', kind: 'free', by: 'maera', name: 'Drei, die Feierabend wollten', what: 'Gesellen', sites: ['q_chain_crew'], beats: ['levers', 'sleepers', 'winch'],
       acts: [
-        { count: 3, look: 'gearwork', call: 'Der erste Käfig hängt an einem Räderwerk. Löst immer das Rad, das gerade leuchtet!', line: 'Löst das leuchtende Rad', prompt: 'Rad lösen' },
+        { count: 3, look: 'gearwork', call: 'Ein Räderwerk verriegelt den ersten Käfig. Löst immer das Rad, das gerade leuchtet!', line: 'Löst das leuchtende Rad', prompt: 'Rad lösen' },
         { foe: 'war_hound', call: 'Vor dem zweiten Käfig schlafen die Hunde der Aufseher. Geht langsam, dann bleibt das so!', line: 'Schleicht zum Käfig', prompt: 'Leise aufbrechen' },
         { mode: 'lower', call: 'Der dritte Käfig hängt über der Tiefe. Dreht die Kurbel, dann kommt er herunter!', line: 'Beschützt die Kurbel' },
       ],
@@ -143,7 +143,7 @@ export const skychain: ChapterDef = {
       then: 'Verteidigt den Karren', won: 'Die Nieten sind aus Messing. Corvin verkauft sie trotzdem als goldfarben, und das stimmt sogar.',
     },
     {
-      id: 'chain_worm', kind: 'hunt', by: 'brannoc', name: 'Der Ringfresser', what: 'Kämpfe', sites: ['q_chain_worm'], foe: 'ring_eater', beats: ['bridge', 'lure', 'duel'],
+      id: 'chain_worm', kind: 'hunt', track: 'iron', by: 'brannoc', name: 'Der Ringfresser', what: 'Kämpfe', sites: ['q_chain_worm'], foe: 'ring_eater', beats: ['bridge', 'lure', 'duel'],
       acts: [{ mode: 'wall' }, { look: 'barrel' }, { mode: 'charge' }],
       why: 'Ein riesiger Kettenwurm frisst jede Nacht Halteringe, sagt Brannoc. Bald kann sich hier oben niemand mehr festhalten.',
       goal: 'Findet den Ringfresser', found: ['Er hat sich durch die Wand gefressen! Folgt den Krümeln, sie sind aus Eisen.', 'Er kriecht in sein Nest. Dort klappert es wie in einer Besteckschublade.'],
@@ -154,9 +154,9 @@ export const skychain: ChapterDef = {
     {
       id: 'chain_workshop', kind: 'escort', by: 'ysolde', name: 'So breit ist kein Fluss', what: 'Beweise', sites: ['q_chain_workshop'], beats: ['nest', 'clues', 'bridge'],
       acts: [
-        { look: 'coffin', foe: 'shadeling', call: 'Aus drei Kohlenkisten kriechen Schattlinge. Zerschlagt sie, bevor Ysolde niesen muss!', line: 'Zerschlagt die Kohlenkisten' },
-        { count: 3, look: 'drafting_table', call: 'Überall liegen Zeichnungen, aber nur eine zeigt die ganze Kette. Folgt den Tintenflecken!', line: 'Findet die richtige Zeichnung', prompt: 'Zeichnung ansehen' },
-        { mode: 'wall', look: 'chain_pillar', prompt: 'Haken lösen', call: 'Der Durchgang zum Hof ist mit einem Schrank verstellt. Löst den Haken, dann kippt er um!', line: 'Macht den Weg zum Hof frei' },
+        { look: 'crate', foe: 'shadeling', call: 'Aus drei Kohlenkisten kriechen Schattlinge. Zerschlagt sie, bevor Ysolde niesen muss!', line: 'Zerschlagt die Kohlenkisten' },
+        { count: 3, look: 'drafting_table', target: 'drafting_table', call: 'Überall liegen Zeichnungen, aber nur eine zeigt die ganze Kette. Folgt den Tintenflecken!', line: 'Findet die richtige Zeichnung', prompt: 'Zeichnung ansehen' },
+        { mode: 'wall', look: 'chain_pillar', prompt: 'Kette lösen', call: 'Der Durchgang zum Hof ist zugemauert, und nur eine Kette hält die Mauer noch. Löst sie, dann kippt alles um!', line: 'Macht den Weg zum Hof frei' },
       ],
       why: 'Karhaz hat behauptet, die Kette sei für eine Brücke. Brannocs Urgroßvater hat nachgemessen. Seine Rechnung liegt noch in der alten Werkstatt in Valtheris.',
       mark: { look: 'lectern', prompt: '', npc: 'ysolde' },
@@ -172,7 +172,7 @@ export const skychain: ChapterDef = {
       acts: [
         { mode: 'meteor', call: 'Der Wind reißt glühende Nieten los! Bleibt in Bewegung, dann hängt die Laterne trotzdem gleich.', line: 'Hängt die Laterne auf und weicht den Nieten aus' },
         { npc: 'tarik', name: 'Tarik', call: 'Tarik ist mit der zweiten Laterne schon vorgegangen und wehrt sich mit einer Putzbürste. Helft ihm!', done: 'Tarik: „Das Glas ist heil! Mir geht es übrigens auch gut.“' },
-        { count: 3, look: 'chain_pillar', call: 'Der letzte Mast ist festgezurrt. Löst immer das Seil, das gerade leuchtet!', line: 'Löst das leuchtende Seil', prompt: 'Seil lösen' },
+        { count: 3, look: 'chain_pillar', call: 'Der letzte Mast ist festgezurrt. Löst immer die Kette, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
       ],
       why: 'Wer nachts von der Kette herunterkommt, sieht die Stufen nicht. Tarik hat drei Laternen gebaut, die auch im Sturm brennen. Hängt sie ganz oben auf.',
       mark: { look: 'lantern', prompt: 'Laterne aufhängen', hold: 1.4, lit: true },

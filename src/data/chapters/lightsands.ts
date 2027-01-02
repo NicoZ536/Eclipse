@@ -30,7 +30,7 @@ export const lightsands: ChapterDef = {
         id: 'sands_lampers', kind: 'free', by: 'veyra', name: 'Die Lampenmacher', what: 'Lampenmacher', sites: ['q_sands_lampers'], beats: ['winch', 'levers', 'duel'],
         acts: [
           { mode: 'lower', call: 'Der erste Käfig hängt am Kran über dem Hof. Dreht die Kurbel, dann kommt er herunter!', line: 'Beschützt die Kurbel' },
-          { count: 3, look: 'fire_bowl', call: 'Rund um den zweiten Käfig glüht Kohle in drei Schalen. Löscht immer die, die gerade leuchtet!', line: 'Löscht die leuchtende Schale', prompt: 'Glut löschen' },
+          { count: 3, look: 'fire_bowl', mode: 'douse', call: 'Rund um den zweiten Käfig glüht Kohle in drei Schalen. Löscht immer die, die gerade leuchtet!', line: 'Löscht die leuchtende Schale', prompt: 'Glut löschen' },
           { foe: 'sol_shield', name: 'Der Aufseher', mode: 'guard', call: 'Der Aufseher zählt jedes Glas und hat den Schlüssel. Hinter seinem Schild trefft ihr kaum. Wartet, bis der Schein erlischt!', done: 'Der Aufseher ist besiegt, und an seinem Gürtel hängt der Schlüssel.' },
         ],
         why: 'Kasimir hat drei Lampenmacher eingesperrt. Sie sollen ihm Gläser für das Sonnenlicht schleifen. Holt sie raus, bevor sie fertig sind.',
@@ -97,8 +97,8 @@ export const lightsands: ChapterDef = {
       id: 'sands_village', kind: 'light', by: 'maera', name: 'Licht für sieben Dörfer', what: 'Spiegel', sites: ['q_sands_village'], beats: ['guard', 'clues', 'nest'],
       acts: [
         null,
-        { count: 3, look: 'blind_mirror', call: 'Vier Spiegel stehen auf dem Dorfplatz, aber drei sind blind. Zum guten führen kleine Fußspuren. Hier hat sich jemand gern angeschaut!', line: 'Folgt den kleinen Fußspuren', prompt: 'Spiegel ansehen' },
-        { look: 'well', foe: 'shadeling', call: 'Aus drei leeren Brunnen kriechen Schattlinge und stellen sich ins Licht. Schüttet die Brunnen zu!', line: 'Zerschlagt die Brunnen' },
+        { count: 3, look: 'blind_mirror', trace: 'small', call: 'Vier Spiegel stehen auf dem Dorfplatz, aber drei sind blind. Zum guten führen kleine Fußspuren. Hier hat sich jemand gern angeschaut!', line: 'Folgt den kleinen Fußspuren', prompt: 'Spiegel ansehen' },
+        { look: 'well', foe: 'shadeling', call: 'Aus drei alten Brunnen kriechen Schattlinge und stellen sich ins Licht. Schüttet die Brunnen zu!', line: 'Zerschlagt die Brunnen' },
       ],
       why: 'Die Seelen aus sieben Dörfern irren im Dunkeln herum. Maera bittet euch: Füllt drei Spiegel mit Licht, dann finden sie nach Hause.',
       mark: { look: 'blind_mirror', prompt: '', lit: true },
@@ -113,7 +113,7 @@ export const lightsands: ChapterDef = {
         { look: 'urn', call: 'Neben dem letzten Spiegel stehen Krüge mit Putzöl, und das brennt gut. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölkrügen' },
       ],
       why: 'Tarik, der Lampenmacher, will drei Spiegel putzen, die hundert Jahre lang keiner geputzt hat. Passt auf ihn auf! Er schaut dabei nie hoch.',
-      mark: { look: 'blind_mirror', prompt: '', npc: 'tarik' },
+      mark: { look: 'blind_mirror', prompt: '', lit: true, npc: 'tarik' },
       goal: 'Begleitet Tarik zu den Spiegeln', found: ['Der erste Spiegel glänzt und wirft das Licht weit voraus. Tarik hat sich darin gekämmt.', 'Der zweite glänzt auch. Einer fehlt noch.', 'Alle drei glänzen! Tarik möchte jetzt nach Hause, und zwar zügig.'],
       talk: ['„Ein guter Lappen ist wichtiger als ein gutes Schwert. Sagt das bitte nicht Brannoc.“', '„Hundert Jahre Sand! Ich habe schon Schlimmeres gesehen. Die Fenster von Nesrin zum Beispiel.“', '„Habt ihr das gehört? Ach, das war mein Magen.“', '„Wenn die Wüste wieder hell ist, putze ich nur noch, wenn mir danach ist. Also jeden Tag.“'],
       then: 'Bringt Tarik nach Hause', won: 'Tarik ist wieder in seinem Zelt. Seinen Lappen hat er unterwegs verloren, sonst nichts.',
@@ -121,14 +121,14 @@ export const lightsands: ChapterDef = {
     {
       id: 'sands_well', kind: 'hold', by: 'talla', name: 'Wasser für die Reisenden', what: 'Seil, Eimer und Brunnen', sites: ['q_sands_well'], beats: ['runner', 'sleepers', 'guard'],
       acts: [
-        { foe: 'sand_jackal', name: 'Der Seilschakal', look: 'mooring', call: 'Ein Schakal hat das Brunnenseil im Maul und rennt damit davon! Holt ihn ein.', line: 'Holt euch das Seil zurück', done: 'Ihr habt das Seil. Es ist nur ein bisschen angekaut.' },
+        { foe: 'sand_jackal', name: 'Der Seilschakal', look: 'nets', call: 'Ein Schakal hat das Brunnenseil im Maul und rennt damit davon! Holt ihn ein.', line: 'Holt euch das Seil zurück', done: 'Ihr habt das Seil. Es ist nur ein bisschen angekaut.' },
         { foe: 'dune_walker', call: 'Um den Eimer herum schlafen durstige Verlorene. Geht langsam, dann träumen sie weiter vom Wasser.', line: 'Schleicht zum Eimer' },
         null,
       ],
       why: 'Drei Familien ziehen heute durch die Wüste und haben kein Wasser mehr. Macht den alten Brunnen auf und haltet ihn, bis alle getrunken haben.',
       mark: { look: 'crate', prompt: 'Kiste mitnehmen', hold: 1.2 },
       keep: {
-        look: 'well', stock: 'urn', name: 'Der Brunnen', short: 'Brunnen', bring: 'Bringt Seil und Eimer zum Brunnen', start: 'Öffnet den Brunnen', prompt: 'Brunnen öffnen', seen: 'Die Verlorenen haben auch Durst! Folgt dem Pfeil, von dort kommen sie.',
+        buried: true, look: 'well', stock: 'urn', name: 'Der Brunnen', short: 'Brunnen', bring: 'Bringt Seil und Eimer zum Brunnen', start: 'Öffnet den Brunnen', prompt: 'Brunnen öffnen', seen: 'Die Verlorenen haben auch Durst! Folgt dem Pfeil, von dort kommen sie.',
         feed: 'Winde reparieren', fell: 'Die Winde ist gebrochen. Öffnet den Brunnen wieder!', again: 'Öffnet den Brunnen wieder', retry: 'Brunnen wieder öffnen', lost: 'Der Brunnen ist eingestürzt. Der Auftrag ist gescheitert.', boon: 'Kaltes Wasser für alle',
       },
       goal: 'Holt Seil und Eimer', found: ['Das Seil habt ihr. Der Eimer fehlt noch.', 'Der Eimer hat nur ein kleines Loch. Bringt alles zum Brunnen!', 'Alle haben getrunken.'],
@@ -147,7 +147,7 @@ export const lightsands: ChapterDef = {
       then: 'Lauft zum Stadttor', won: 'Am Himmel über der Wüste sieht man jetzt drei Sterne mehr.',
     },
     {
-      id: 'sands_moth', kind: 'hunt', by: 'guest_lodge', name: 'Der Lampenfresser', what: 'Kämpfe', sites: ['q_sands_moth'], foe: 'lamp_eater', beats: ['lure', 'clues', 'duel'],
+      id: 'sands_moth', kind: 'hunt', track: 'drops', by: 'guest_lodge', name: 'Der Lampenfresser', what: 'Kämpfe', sites: ['q_sands_moth'], foe: 'lamp_eater', beats: ['lure', 'clues', 'duel'],
       acts: [{ look: 'urn' }, null, { mode: 'charge' }],
       why: 'Eine riesige Motte trinkt jede Nacht die Lampen am Weg leer, und die Leute verlaufen sich. Jorid nennt sie den Lampenfresser.',
       goal: 'Findet den Lampenfresser', found: ['Er flattert davon! Folgt der Spur aus Lampenöl.', 'Er flattert noch einmal davon, aber schon viel tiefer als vorhin.'],
@@ -185,7 +185,7 @@ export const lightsands: ChapterDef = {
       acts: [
         { call: 'Hier steigt das Wasser im Takt. Rettet euch auf die hellen Podeste, dann holt ihr die Muscheln trocken.', line: 'Übersteht die Flut' },
         { call: 'An der zweiten Bank dreht sich ein Strudel. Stoßt die Ertrunkenen hinein!', line: 'Stoßt die Ertrunkenen in den Strudel' },
-        { count: 3, look: 'shells', call: 'Vier Muschelbänke, drei davon hat schon jemand leer gegessen. Zur vollen führen Krebsspuren!', line: 'Folgt den Spuren zur vollen Bank', prompt: 'Muscheln ansehen' },
+        { count: 3, look: 'shells', trace: 'crab', call: 'Vier Muschelbänke, drei davon hat schon jemand leer gegessen. Zur vollen führen Krebsspuren!', line: 'Folgt den Spuren zur vollen Bank', prompt: 'Muscheln ansehen' },
       ],
       why: 'Hundert Jahre alte Spiegel werden nur mit Muschelpulver wieder blank, steht in Ysoldes Buch. Die besten Muscheln liegen im Heiligtum.',
       mark: { look: 'shells', prompt: 'Muscheln sammeln', hold: 1.6 },
@@ -210,7 +210,7 @@ export const lightsands: ChapterDef = {
     quest: {
       id: 'sands_colors', kind: 'traces', by: 'guest_lodge', name: 'Drei Farben für Jorid', what: 'Farben', sites: ['q_sands_colors'], beats: ['levers', 'clues', 'falling'],
       acts: [
-        { count: 3, look: 'sundial', call: 'Das Gelb liegt in einer verschlossenen Truhe. Dreht immer die Sonnenuhr, die gerade leuchtet!', line: 'Dreht die leuchtende Sonnenuhr', prompt: 'Sonnenuhr drehen' },
+        { count: 3, look: 'sundial', cover: 'grate', call: 'Um den Krug mit dem Gelb steht ein Gitter. Dreht immer die Sonnenuhr, die gerade leuchtet!', line: 'Dreht die leuchtende Sonnenuhr', prompt: 'Sonnenuhr drehen' },
         { count: 3, look: 'urn', call: 'Vier Krüge, aber nur in einem ist noch Türkis. Der Maler hat Fußspuren hinterlassen!', line: 'Folgt den Spuren des Malers', prompt: 'In den Krug sehen' },
         { call: 'Das bemalte Dach bröckelt! Holt das Rot und bleibt dabei in Bewegung.', line: 'Weicht den Steinen aus' },
       ],

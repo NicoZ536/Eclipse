@@ -8,15 +8,15 @@ import type { QuestText } from './types';
 export const valtherisBack: QuestText[] = [
   {
     id: 'valtheris_carpenters', kind: 'free', by: 'veyra', name: 'Balken für den Hof', what: 'Zimmerleute', sites: ['q_valtheris_carpenters'], beats: ['winch', 'levers', 'ally'],
-    acts: [{ mode: 'lower', line: 'Lasst den Käfig herunter', call: 'Der Käfig schwebt am Kran über dem Ufer. Dreht die Kurbel!' }, { line: 'Öffnet die nächste Schleuse', prompt: 'Schleuse öffnen', call: 'Öffnet die Schleusen der Reihe nach. Die leuchtende ist als Nächste dran!' }, { npc: 'woodcutter', name: 'Der Zimmermann' }],
+    acts: [{ mode: 'lower', line: 'Lasst den Käfig herunter', call: 'Der Käfig schwebt am Kran über dem Ufer. Dreht die Kurbel!' }, { line: 'Öffnet die nächste Schleuse', prompt: 'Schleuse öffnen', call: 'Öffnet die Schleusen der Reihe nach. Die leuchtende ist als Nächste dran!' }, { npc: 'woodcutter', name: 'Der Lehrling', line: 'Helft dem Lehrling auf dem Steg' }],
     why: 'Drei Zimmerleute wollten am See Holz für unsere neuen Häuser schlagen. Verlorene haben sie gefangen. Holt sie da raus!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-    goal: 'Befreit die Zimmerleute', found: ['Der Käfig ist unten, und der erste Zimmermann ist frei.', 'Zwei sind frei. Der dritte kämpft draußen auf dem Steg. Helft ihm!', 'Alle drei sind frei. Bringt sie zum Bootshaus!'],
+    goal: 'Befreit die Zimmerleute', found: ['Der Käfig ist unten, und der erste Zimmermann ist frei.', 'Zwei sind frei. Um den dritten kämpft draußen auf dem Steg schon ihr Lehrling!', 'Alle drei sind frei. Bringt sie zum Bootshaus!'],
     then: 'Bringt die Zimmerleute zum Bootshaus', won: 'Die Zimmerleute sind in Sicherheit. Bald steht das erste neue Dach!',
   },
   {
     id: 'valtheris_honey', kind: 'traces', by: 'maera', name: 'Honig gegen Husten', what: 'Honigtöpfe', sites: ['q_valtheris_honey'], beats: ['runner', 'clues', 'swarm'],
-    acts: [{ name: 'Der Honigdieb' }, { line: 'Folgt der Spur zum vollen Topf', call: 'Fast alle Töpfe sind leer. Nur zum vollen führt eine Honigspur!' }, null],
+    acts: [{ name: 'Der Honigdieb' }, { line: 'Folgt der Spur zum vollen Topf', trace: 'drops', call: 'Fast alle Töpfe sind leer. Nur zum vollen führt eine Honigspur!' }, null],
     why: 'Der halbe Hof hustet, und Maera kocht Medizin aus Honig. Ein Imker hat vor seiner Flucht drei Töpfe im Obsthof stehen lassen.',
     mark: { look: 'urn', prompt: 'Honig nehmen', hold: 1.2 },
     goal: 'Holt den Honig', found: ['Ihr habt dem Dieb den ersten Topf abgenommen!', 'Dieser Topf ist noch fast voll. Einer steht noch bei den Bienenkörben.', 'Das war der letzte Topf. Aber jetzt kommen die Verlorenen!'],
@@ -32,10 +32,10 @@ export const valtherisBack: QuestText[] = [
   },
   {
     id: 'valtheris_post', kind: 'traces', by: 'corvin', name: 'Post für den Hof', what: 'Postkisten', sites: ['q_valtheris_post'], beats: ['falling', 'sleepers', 'winch'],
-    acts: [{ call: 'Vom Hang fallen Steine! Weicht aus und greift schnell zu.' }, { line: 'Holt die Kiste, ohne die Räuber zu wecken' }, { line: 'Kurbelt die Kutsche hoch', call: 'Die Kutsche hängt über der Klamm. Dreht die Kurbel!' }],
+    acts: [{ call: 'Vom Hang fallen Steine! Weicht aus und greift schnell zu.' }, { line: 'Holt die Kiste, ohne die Räuber zu wecken' }, { line: 'Kurbelt die Postkiste hoch', call: 'Die dritte Kiste hängt unten in der Klamm. Dreht die Kurbel!' }],
     why: 'Eine Postkutsche ist fast in die Klamm gestürzt. Drei Kisten voller Briefe liegen noch dort. Corvin nimmt nur eine kleine Gebühr. Sagt er.',
     mark: { look: 'crate', prompt: 'Briefe einsammeln', hold: 1.2 },
-    goal: 'Holt die Post', found: ['Die erste Kiste ist voller Briefe.', 'In der zweiten liegt ein Paket für Talla. Die dritte hängt mit der Kutsche über der Klamm!', 'Ihr habt die Kutsche hochgekurbelt. Aber der Lärm hat Verlorene angelockt!'],
+    goal: 'Holt die Post', found: ['Die erste Kiste ist voller Briefe.', 'In der zweiten liegt ein Paket für Talla. Die dritte ist in die Klamm gerutscht!', 'Ihr habt die Kiste hochgekurbelt. Aber der Lärm hat Verlorene angelockt!'],
     then: 'Besiegt die Verlorenen', won: 'Alle Briefe sind gerettet. Corvin verteilt sie nun doch umsonst.',
   },
   {
@@ -50,7 +50,7 @@ export const valtherisBack: QuestText[] = [
 export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_resin', kind: 'traces', by: 'brannoc', name: 'Harz für das Boot', what: 'Harzbäume', sites: ['q_sanctum_resin'], beats: ['nest', 'clues', 'duel'],
-    acts: [{ look: 'roots', line: 'Zerschlagt die Nester in der Rinde' }, { line: 'Folgt der Spur zur richtigen Wurzel', call: 'Nur eine Wurzel tropft noch. Folgt der Harzspur!' }, { foe: 'thorn_beast', name: 'Der Rindenwächter', mode: 'fury' }],
+    acts: [{ look: 'roots', line: 'Zerschlagt die Nester in der Rinde' }, { line: 'Folgt der Spur zur richtigen Wurzel', trace: 'drops', call: 'Nur eine Wurzel tropft noch. Folgt der Harzspur!' }, { foe: 'thorn_beast', name: 'Der Rindenwächter', mode: 'fury' }],
     why: 'Unser größtes Boot hat ein Loch. Brannoc dichtet es mit Harz ab. An einem uralten Riesenbaum gibt es noch genug davon.',
     mark: { look: 'roots', prompt: 'Harz abkratzen', hold: 1.4 },
     goal: 'Sammelt das Harz', found: ['Das erste Harz klebt schon an euren Händen.', 'Zwei Wurzeln sind geschafft. Das beste Harz sitzt innen im Stamm!', 'Das reicht für das Boot! Aber jetzt kommen die Verlorenen.'],
@@ -75,7 +75,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_books', kind: 'traces', by: 'ysolde', name: 'Drei Bücher über Wasser', what: 'Regale', sites: ['q_sanctum_books'],
     beats: ['sleepers', 'falling', 'runner'],
-    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Zwischen den Büchern schlafen Verlorene. Geht langsam!' }, { line: 'Weicht den Balken aus und sucht das Buch', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { foe: 'lost', name: 'Der Bücherwurm', line: 'Holt den Bücherwurm ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
+    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Zwischen den Büchern schlafen Verlorene. Geht langsam!' }, { line: 'Weicht den Steinen aus und sucht das Buch', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { look: 'book_pile', foe: 'lost', name: 'Der Bücherwurm', line: 'Holt den Bücherwurm ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
     why: 'Ysolde sucht drei Bücher über das Heiligtum. Sie stehen noch im Gelehrtenviertel von Valtheris, und dort regnet es durch das Dach. Beeilt euch!',
     mark: { look: 'bookshelf', prompt: 'Buch suchen', hold: 1.4 },
     goal: 'Findet die Bücher', found: ['Das erste Buch ist nur ein bisschen nass.', 'Das zweite Buch habt ihr. Der Lesesaal hatte einmal ein Dach.', 'Das dritte Buch ist trocken! Aber die Verlorenen haben euch entdeckt.'],
@@ -84,7 +84,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_market', kind: 'seals', by: 'veyra', name: 'Gefahr am Marktplatz', what: 'Altäre', sites: ['q_sanctum_market'],
     beats: ['nest', 'falling', 'lure'],
-    acts: [{ look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'In der Werft lässt der Altar immer neue Tote aus drei Särgen steigen!' }, { line: 'Haltet durch, bis alles herunter ist', call: 'Der Altar reißt die Dächer des Fischmarkts herunter. Achtet auf die Kreise am Boden!' }, { look: 'barrel', count: 4, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe stehen Tranfässer, und die brennen gut. Lockt die Toten dicht heran!', done: 'Der Altar rutscht brennend ins Hafenbecken.' }],
+    acts: [{ look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'In der Werft lässt der Altar immer neue Tote aus drei Särgen steigen!' }, { line: 'Haltet durch, bis alles herunter ist', call: 'Der Altar reißt die Dächer des Fischmarkts herunter. Achtet auf die Kreise am Boden!' }, { look: 'barrel', count: 4, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe stehen Tranfässer, und die brennen gut. Lockt die Toten dicht heran!', done: 'Die Fässer reißen den Altar in Stücke.' }],
     why: 'An drei Altären am alten Hafenbecken rufen Verlorene immer mehr Tote herbei. Bald sind es zu viele für unser Portal am Marktplatz.',
     mark: { look: 'altar', prompt: '' },
     goal: 'Zerstört die Altäre', found: ['Der erste Altar ist zerstört. Geht am Kai entlang weiter.', 'Zwei sind zerstört. Der letzte steht auf der Bootsrampe.', 'Alle Altäre sind zerstört! Die Toten sind wütend. Lauft zum Hafentor!'],
@@ -103,7 +103,7 @@ export const ashlandsBack: QuestText[] = [
   },
   {
     id: 'ash_netman', kind: 'hunt', by: 'talla', name: 'Der Netzfischer', what: 'Kämpfe', sites: ['q_ash_netman'], beats: ['falling', 'runner', 'lure'], foe: 'netman',
-    acts: [{ line: 'Weicht den fallenden Netzen aus' }, { line: 'Holt ihn auf dem Fischmarkt ein' }, null],
+    acts: [{ mode: 'fish_net', line: 'Weicht den fallenden Netzen aus' }, { line: 'Holt ihn auf dem Fischmarkt ein' }, null],
     why: 'Ein toter Fischer zieht im alten Pfahldorf Leute mit seinem Netz ins Wasser. Talla sagt: Fangt ihn, bevor er noch jemanden fängt!',
     goal: 'Findet den Netzfischer', found: ['Er springt von Steg zu Steg! Folgt ihm.', 'Sein Netz ist zerrissen, und er flieht in sein Haus!'],
     won: 'Der Netzfischer ist besiegt. Im Pfahldorf ist es wieder sicher.',
@@ -111,7 +111,7 @@ export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_friends', kind: 'free', by: 'brannoc', name: 'Brannocs alte Freunde', what: 'Schmiede', sites: ['q_ash_friends'],
     beats: ['ally', 'winch', 'falling'],
-    acts: [{ npc: 'brannoc', name: 'Ein vierter Schmied', line: 'Helft dem vierten Schmied', call: 'Ein vierter Schmied ist entkommen und haut mit der Zange um sich. Helft ihm!', done: 'Der Schmied: „Brannoc hat gesagt, ihr kommt. Holen wir die anderen!“' }, { line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { line: 'Weicht den Statuen aus und öffnet den Käfig', call: 'Von der oberen Stufe kippen sie Statuen herunter! Bleibt in Bewegung.' }],
+    acts: [{ npc: 'brannoc', name: 'Ein vierter Schmied', line: 'Helft dem vierten Schmied', call: 'Ein vierter Schmied ist entkommen und haut mit der Zange um sich. Helft ihm!', done: 'Der Schmied: „Brannoc hat gesagt, ihr kommt. Holen wir die anderen!“' }, { mode: 'pool', line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { line: 'Weicht den Steinen aus und öffnet den Käfig', call: 'Von der oberen Stufe werfen sie Steinbrocken herunter! Bleibt in Bewegung.' }],
     why: 'Drei Schmiede wollen Brannoc helfen, die Kette zu zerstören. In den Terrassengärten von Valtheris haben Verlorene sie gefangen.',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Schmiede', found: ['Der erste Schmied ist frei. Die Zange behält er.', 'Zwei sind frei. Der dritte ist bei den Wasserspielen.', 'Alle drei sind frei. Geht mit ihnen hinauf zum Belvedere!'],
@@ -138,7 +138,7 @@ export const ashlandsBack: QuestText[] = [
 /** Kapitel 5: noch einmal durch alle früheren Gebiete */
 export const citadelBack: QuestText[] = [
   {
-    id: 'cit_beast', kind: 'hunt', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
+    id: 'cit_beast', kind: 'hunt', track: 'beast', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
     acts: [{ line: 'Schleicht euch an' }, { look: 'barrel', line: 'Lockt sie an die Fässer unter den Rippen' }, null],
     why: 'Eine riesige Bestie schläft in einem alten Gerippe in den Aschelanden. Talla will nicht, dass sie euch in den Rücken fällt. Jagt sie zuerst!',
     goal: 'Findet die Aschebestie', found: ['Sie ist wach und läuft in den Brustkorb! Folgt ihr.', 'Sie blutet und flieht in den Schädel des Urtiers!'],
@@ -146,7 +146,7 @@ export const citadelBack: QuestText[] = [
   },
   {
     id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['q_cit_coal'], beats: ['falling', 'runner', 'lure'],
-    acts: [{ line: 'Weicht den rutschenden Kohlen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
+    acts: [{ mode: 'rockfall', line: 'Weicht den rutschenden Felsen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
     why: 'Brannoc will eure Waffen noch einmal härten. Dafür braucht er die heißeste Kohle. Drei Kisten davon stehen noch auf Karhaz’ Kohlehalden.',
     mark: { look: 'crate', prompt: 'Kohle einpacken', hold: 1.2 },
     goal: 'Holt die Kohle', found: ['Die erste Kiste ist voll. Eure Hände sind schwarz.', 'Zwei Kisten sind leer geräumt. Da kommt jemand!', 'Das ist genug Kohle! Aber jetzt seid ihr umzingelt.'],
@@ -171,7 +171,7 @@ export const citadelBack: QuestText[] = [
   {
     id: 'cit_crest', kind: 'traces', by: 'ysolde', name: 'Bilder für Ysoldes Buch', what: 'Banner', sites: ['q_cit_crest'],
     beats: ['levers', 'duel', 'runner'],
-    acts: [{ count: 3, line: 'Löst die leuchtende Kette', call: 'Das Banner hängt an drei Ketten. Löst immer die, die gerade leuchtet!', prompt: 'Kette lösen' }, { foe: 'cursed_knight', name: 'Der Hauptmann der Nachtwache', mode: 'guard', line: 'Besiegt den Hauptmann der Nachtwache', call: 'Ein toter Hauptmann verbeugt sich: Er will ein Duell. Wartet, bis der Schein um ihn erlischt!', done: 'Er verbeugt sich noch einmal und zerfällt.' }, { foe: 'shadow_hunter', name: 'Der Lakai', line: 'Holt den Lakaien ein', call: 'Ein Lakai will das letzte Banner in Sicherheit bringen. Hinterher!', done: 'Er legt euch das Banner vor die Füße.' }],
+    acts: [{ count: 3, line: 'Legt den leuchtenden Hebel um', call: 'Drei Hebel halten die Ketten am Banner. Legt immer den um, der gerade leuchtet!', prompt: 'Hebel umlegen' }, { foe: 'cursed_knight', name: 'Der Hauptmann der Nachtwache', mode: 'guard', line: 'Besiegt den Hauptmann der Nachtwache', call: 'Ein toter Hauptmann verbeugt sich: Er will ein Duell. Wartet, bis der Schein um ihn erlischt!', done: 'Er verbeugt sich noch einmal und zerfällt.' }, { foe: 'shadow_hunter', name: 'Der Lakai', line: 'Holt den Lakaien ein', call: 'Ein Lakai will das letzte Banner in Sicherheit bringen. Hinterher!', done: 'Er legt euch das Banner vor die Füße.' }],
     why: 'Ysoldes Buch hat noch keine Bilder. Im Königspalast von Valtheris hängen drei Banner mit dem alten Wappen der Stadt.',
     mark: { look: 'banner_torn', prompt: 'Banner abnehmen', hold: 1.2 },
     goal: 'Holt die Banner', found: ['Auf dem ersten Banner ist eine Sonne mit Krone.', 'Das zweite Banner habt ihr. Ab jetzt sucht euch die ganze Nachtwache!', 'Das dritte Banner ist heil! Aber die Wache lässt euch nicht gehen.'],

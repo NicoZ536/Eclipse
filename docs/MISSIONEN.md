@@ -130,7 +130,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_carpenters`: Ein Käfig schwebt am Kran über dem Ufer, und die Zimmerleute nageln im letzten Kampf eine Barrikade.
 - `valtheris_honey`: Umgestoßene Bienenkörbe: Der Schwarm jagt von Gegner zu Gegner.
 - `valtheris_ambush`: Die neuen Leute kommen den Helden mit Fackeln entgegen.
-- `valtheris_post`: Die Postkutsche wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
+- `valtheris_post`: Die letzte Postkiste wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
 - `valtheris_poacher`: Der Wilderer schläft in seiner Höhle, und am Ende beißen ihn seine eigenen Hunde.
 - `sanctum_resin`: Im Inneren eines hohlen Riesenbaums tropft Harz herab, und die Gegner kleben fest.
 - `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
@@ -169,7 +169,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
 - `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
-- `sanctum_market`: Der letzte Altar rutscht brennend ins Hafenbecken.
+- `sanctum_market`: Brennende Tranfässer reißen den letzten Altar in Stücke.
 - `ash_friends`: Statuen stürzen von den Gartenstufen herab.
 - `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
 - `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.
@@ -224,7 +224,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_blessing`: Nach dem dritten Gebet gehen am ganzen Berg die Kerzen an.
 - `ash_dark`: Mit jedem geschlossenen Riss wird es im Schlund heller.
 - `ash_arsenal`: Die letzten Soldaten kommen ohne Schwerter.
-- `ash_vents`: Der letzte Schlot stürzt über die Schlucht und wird zur Brücke.
+- `ash_vents`: Ein angeketteter Schlot stürzt über die Schlucht und wird zur Brücke.
 - `ash_urns`: Die befreiten Seelen fliegen als Lichter voraus und zeigen den Ausgang.
 - `ash_tusk`: Rostzahn rennt eine Mauer ein und öffnet damit selbst den Weg zu seinem Bau.
 - `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.
@@ -430,11 +430,11 @@ Gilt überall: Raum mit 10 bis 14 m Radius, Meldung zu Beginn über `call`, Auft
 | Ablauf | Frei halten | Angaben in `acts` | Beispiel |
 |---|---|---|---|
 | `guard` | nichts | keine, die Auftragsart macht alles | |
-| `sleepers` | 5 m rund um das Ziel | `foe` (sonst gemischter Trupp) | `{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }` |
-| `runner` | freie Runde im äußeren Drittel | `foe`, `name`, `look` = Diebesgut auf seinem Rücken | `{ name: 'Der Elsterich', look: 'urn' }` |
-| `winch` | ein Kreis 1,7 m | `mode: 'gate'` öffnet den Weg nach vorn, `'lower'` lässt das Ziel vom Kran herab, `'still'` lässt es stehen (Räder, Brunnen, Boote, Angekettetes), sonst hebt es sich aus dem Boden, Käfige und Lagergut aus einem Schacht unter dem Kran. Der Kran steht von selbst am Ziel, wer im Käfig sitzt, fährt mit; `look`, `prompt` | `{ mode: 'lower', line: 'Holt den Käfig herunter' }` |
+| `sleepers` | 5 m rund um das Ziel | `foe` (sonst gemischter Trupp); sie liegen und schlafen, `mode: 'stand'` = starr im Stehen, `'pray'` = im Gebet versunken: passend zum Text | `{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }` |
+| `runner` | freie Runde im äußeren Drittel | `foe`, `name`, `look` = Diebesgut auf seinem Rücken | `{ name: 'Der Elsterich', look: 'urn' }`. Ohne `look` trägt er bei Spuren, Feuer, Siegeln und Türen das Ziel selbst auf dem Rücken und lässt es fallen, wo er fällt |
+| `winch` | ein Kreis 1,7 m | `mode: 'gate'` öffnet den Weg nach vorn, `'lower'` lässt das Ziel vom Kran herab, `'still'` lässt es stehen (Räder, Brunnen, Boote, Angekettetes), `'lift'` zieht es an zwei Seilen vom Boden hoch (Kettenglieder), `'pool'` holt es aus dem Wasser (Bach, Teich, Brunnen), sonst hebt es sich aus dem Boden, Käfige und Lagergut aus einem Schacht unter dem Kran. Der Kran steht von selbst am Ziel, wer im Käfig sitzt, fährt mit; `look`, `prompt` | `{ mode: 'lower', line: 'Holt den Käfig herunter' }` |
 | `clues` | drei Kreise 1,3 m | `count` 2–4 falsche, `look` (sonst wie das Ziel), `prompt` | `{ count: 4, call: 'Nur ein Grab ist frisch. Folgt den Schritten.' }` |
-| `levers` | drei Kreise 1,3 m, 7 m Abstand | `count` 2–3, `mode: 'gate'`, `look`, `prompt` | `{ count: 2, mode: 'gate' }` |
+| `levers` | drei Kreise 1,3 m, 7 m Abstand | `count` 2–3, `mode: 'gate'`, `'douse'` (Feuer brennen und werden gelöscht), `look`, `prompt` | `{ count: 2, mode: 'gate' }` |
 | `falling` | offene Mitte | `mode` = Fläche, die herabstürzt (`rockfall`, `meteor`, `geyser` …) | `{ mode: 'geyser' }` |
 | `nest` | drei Kreise 1,6 m, 7 m Abstand | `look` = Brutstelle, `foe` = Brut, `count` 2–4 | `{ look: 'coffin', foe: 'lost' }` |
 | `ally` | Mitte | `npc` (Figur aus `data/npcs`), `name`, `done` = sein Dank | `{ npc: 'talla', name: 'Talla' }` |
@@ -442,10 +442,12 @@ Gilt überall: Raum mit 10 bis 14 m Radius, Meldung zu Beginn über `call`, Auft
 | `lure` | vier Kreise 1,2 m, 5 m Abstand | `look` = Falle, `count` 3–5 | `{ look: 'barrel' }` |
 | `bridge` | ein Kreis 1,3 m, eigener Weg zum nächsten Ziel | `mode` = Bauart der Sperre: `'bridge'`, `'wall'`, `'trunk'`, `'thorns'`, `'portcullis'`, `'fire'`, `'veil'`; `look` und `prompt` für das Ding, das man löst | `{ mode: 'bridge', prompt: 'Seil kappen' }` |
 
+- **Bild und Handlung** gehören zusammen (`docs/befunde/fehler-q9.md`): Was geholt wird, ist danach weg, was zerstört wird, liegt in Trümmern, was gelöscht wird, brennt vorher und raucht nachher. Jeder neue Auftrag der Arten Spuren, Siegel, Feuer, Tür und Dunkle Stunde bekommt dafür einen Eintrag in `data/quests/after.ts`; fehlt er, schlägt `tests/quests.after.test.ts` an. `mark.raise` = liegt am Boden, bis man es aufrichtet. `acts[n].target` = dieses eine Ziel sieht anders aus als `mark.look`. Das Aussehen folgt dem Text: Brennholz ist `firewood`, eine Kiste `crate`, ein Zahnrad `cogwheel`.
+- **Weitere Angaben fürs Bild:** `mark.buried` = von Schutt oder Sand verschüttet, bis man es freilegt. `form` (an `mark` oder `acts[n]`) = Spielart eines Modells, etwa Flasche statt Krug (`urn`), Rosenstock statt Busch (`bush`), Holztiere (`toy_dog`). `acts[n].cover` = was das Ziel versperrt, solange `levers` läuft: `'grate'` Gitter, `'steam'` Dampf, `'heat'` Glut, die mit jedem Hebel nachlässt. `acts[n].trace` (bei `clues`) und `track` (bei Jagden) = Art der Spur: `small`, `both`, `wet`, `paw`, `beast`, `bird`, `crab`, `drag`, `drops`, `flour`, `paint`, `paper`, `chips`, `straw`, `iron`, `rust`, `sausage`; ohne Angabe Schuhe. Bei `clues` müssen Ziel und falsche Dinge gleich aussehen.
 - **Sperren** (`bridge`, `mode: 'gate'`) stehen auf der Verbindung vom Zielraum zum nächsten Ziel, nach dem letzten zum Ende. Diese Verbindung darf nicht zugleich der Weg vom Start her sein, und das Tor darf höchstens 14 m breit werden. Sonst entfällt nur das Tor, der Ablauf bleibt.
 - **Siegel** brechen von selbst, sobald ihr Ablauf vorbei ist. Hat er kein eigenes Ding (`sleepers`, `clues`, `falling`), bekommt das Siegel für die Dauer einen Knopf (`prompt`).
 - **Jagd:** Der Ablauf stellt keine Wellen, die Beute ist der Gegner. `sleepers`: Sie schläft, der erste Treffer sitzt. `levers` und `winch`: Fallen, die man selbst auslöst. `lure`: Fässer. `nest`: Zwei Kerne schützen sie. `clues`: zwei Trugbilder. `duel`: Sie bekommt eine Eigenheit. `bridge`: Sie bricht durch die Sperre. `runner`: Sie flieht früher.
-- **Spuren und Jagd** zeichnen Fußspuren vom Start zum ersten Ziel und danach von Ziel zu Ziel. Dafür ist nichts einzutragen.
+- **Spuren und Jagd** zeichnen eine Spur vom Start zum ersten Ziel und danach von Ziel zu Ziel: Schuhe, oder was `track` sagt.
 - **Dunkle Stunde:** Ein Riss mit Ablauf ruft beim Schließen eine Welle weniger.
 - **Zeiten:** Der Prüfbot braucht je Ablauf 20 bis 110 s. Nachmessen: `BEAT=winch REGION=woods npx vite-node tests/quests.beats.play.ts`. Bilder: `node e2e/ablaeufe.mjs <ordner> --nur winch`.
 

@@ -39,6 +39,11 @@ make('gearwork', 2, (k, v) => {
   // Eis hängt vom Rad und wächst aus dem Gerinne
   for (let i = 0; i < 7; i++) { const a = -1.3 + i * 0.44, x = Math.sin(a) * R * 0.98; icicles(k, [x - 0.14, cy + Math.cos(a) * R * 0.86, 0.36], [x + 0.14, cy + Math.cos(a) * R * 0.86, 0.36], 2, 0.75, 0.07); } for (const [x, h] of [[-1.05, 1.15], [-0.6, 0.7], [0.75, 0.85], [1.15, 1.3], [0.2, 0.5]] as const) shard(k, h, 0.2, ICE, { x, y: 0.25, z: 0.3, tilt: 0.1, dir: x, sides: 6 }); k.add(mound(1.7, 0.2, 0.34, 5, { sides: 12 }).move(0, 0.3, 0.3), snow());
 }, true);
+/** Ein einzelnes Zahnrad, hochkant zwischen zwei Keilen: 0 großes Rad · 1 kleineres, mit eisernem Reif */
+make('cogwheel', 2, (k, v) => {
+  const R = v ? 0.5 : 0.6; cog(k, 0, R + 0.17, 0, R, v ? 10 : 12, 0.24, 0.13, oak(k), steel(k), 0.16); k.add(tube([[0, R + 0.17, -0.22], [0, R + 0.17, 0.26]], [0.085], 7), steel(k));
+  for (const s of [-1, 1]) k.add(beam([s * 0.34, 0.07, -0.26], [s * 0.34, 0.07, 0.26], 0.2, 0.15, 3 + s), oak(k, { c: '#6f5238' }));
+});
 /** Mehlsäcke: 0 Stapel · 1 offener Sack mit Schaufel · 2 umgekippt, das Mehl liegt am Boden */
 make('flour_sacks', 3, (k, v) => {
   if (v === 0) { sack(k, -0.55, 0, 0, 1.25); sack(k, 0.35, 0, -0.1, 1.3); sack(k, 0.02, 0, 0.55, 1.1, 0.12); sack(k, -0.12, 0.62, -0.12, 1.15); sack(k, 0.98, 0, 0.32, 1); }

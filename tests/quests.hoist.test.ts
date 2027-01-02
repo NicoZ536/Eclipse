@@ -13,8 +13,8 @@ describe('Kurbel und Kran', () => {
     for (const { spec, n, t } of cases) {
       const m = generateLevel(spec), goal = m.interactables.find((i) => i.kind === 'quest' && i.data.n === n), h = m.interactables.find((i) => i.data.role === 'hoist'), mode = t.acts?.[n]?.mode, say = (what: string) => bad.push(`${t.id}: ${what}`);
       if (mode === 'still' || mode === 'gate' || t.kind === 'light') { if (h || goal?.data.high !== undefined) say('soll stehen bleiben'); continue; } if (!goal) continue;
-      if (mode === 'lower' ? !(Number(goal.data.high) > 0) : !(Number(goal.data.high) < 0)) say(`Höhe ${goal.data.high}`); if (mode === 'lower' && !h) say('hängt an nichts');
-      if (goal.data.look === 'cage') { cages++; if (!h) say('Käfig ohne Kran'); } if (!h) continue; hoists++;
+      if (mode === 'lift' ? goal.data.high !== undefined : mode === 'lower' ? !(Number(goal.data.high) > 0) : !(Number(goal.data.high) < 0)) say(`Höhe ${goal.data.high}`); if ((mode === 'lower' || mode === 'lift') && !h) say('hängt an nichts');
+      if (goal.data.look === 'cage') { cages++; if (!h) say('Käfig ohne Kran'); } if (!h || h.data.bare) continue; hoists++;
       if (h.data.beat !== n || Math.hypot(h.x - goal.x, h.z - goal.z) > 0.01) say('Kran steht neben der Last');
       const all = new Taken(), spot = thingSpot(h)!; for (const i of m.interactables) { const s = i === h ? null : thingSpot(i); if (s) all.add(s); } for (const p of m.props) { const s = p.hidden ? null : propSpot(p); if (s) all.add(s); } const hit = all.hit(spot); if (hit) say(`Pfosten steckt in ${hit.kind}`);
       const back = HOIST_BACK[h.data.small ? 1 : 0]!; if (m.props.some((p) => p.hidden && p.collide > 0 && Math.hypot(p.x - h.x + Math.sin(h.rot) * back, p.z - h.z + Math.cos(h.rot) * back) < 0.1)) posts++;

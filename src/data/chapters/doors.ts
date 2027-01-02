@@ -18,12 +18,12 @@ export const doors: ChapterDef = {
       story: {
         id: 'doors_mill', kind: 'door', door: 'mill', by: 'veyra', name: 'Licht in der Mühle', what: 'Zahnräder', sites: ['q_doors_mill'], beats: ['clues', 'runner', 'winch'],
         acts: [
-          { count: 3, call: 'Überall liegen alte Zahnräder herum. Nur an einem klebt noch frisches Mehl!', line: 'Folgt der Mehlspur zum richtigen Zahnrad', prompt: 'Zahnrad ansehen' },
-          { foe: 'lost', name: 'Der Geldzähler', look: 'gearwork', call: 'Gunnars Geldzähler rennt mit dem zweiten Zahnrad davon! Holt ihn ein.', line: 'Holt euch das Zahnrad zurück', done: 'Ihr habt das Zahnrad. Er hat euch sogar eine Quittung dagelassen.' },
-          { call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
+          { count: 3, trace: 'flour', call: 'Überall liegen alte Zahnräder herum. Nur an einem klebt noch frisches Mehl!', line: 'Folgt der Mehlspur zum richtigen Zahnrad', prompt: 'Zahnrad ansehen' },
+          { foe: 'lost', name: 'Der Geldzähler', call: 'Gunnars Geldzähler rennt mit dem zweiten Zahnrad davon! Holt ihn ein.', line: 'Holt euch das Zahnrad zurück', done: 'Ihr habt das Zahnrad. Er hat euch sogar eine Quittung dagelassen.' },
+          { mode: 'pool', call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
         ],
         why: 'In der zugefrorenen Mühle brennt Licht. Die Tür hängt am Mahlwerk. Gunnar, ein Eintreiber von Karhaz, hat dort drei Zahnräder herausgerissen.',
-        mark: { look: 'gearwork', prompt: 'Zahnrad mitnehmen', hold: 1 },
+        mark: { look: 'cogwheel', prompt: 'Zahnrad mitnehmen', hold: 1 },
         goal: 'Holt die Zahnräder', found: ['Das erste Zahnrad habt ihr. Es ist schwerer, als es aussieht.', 'Zwei Zahnräder. Das dritte liegt am Mühlteich.', 'Alle drei! Das Mühlrad dreht sich wieder, und der Dreschplatz gleich mit. Haltet euch fest!'],
         then: 'Taut die Tür der Mühle auf', won: 'Bertil und Svea sind frei! Sie ziehen zu euch in die Zuflucht, und Bertil fragt schon nach dem Backofen.',
       },
@@ -35,7 +35,7 @@ export const doors: ChapterDef = {
         id: 'doors_archive', kind: 'door', door: 'archive', by: 'ysolde', name: 'Wer löscht hier das Licht?', what: 'Laternen', sites: ['q_doors_archive'], beats: ['nest', 'levers', 'ally'],
         acts: [
           { look: 'coffin', foe: 'shadeling', call: 'Aus drei Särgen kriechen Schattlinge und pusten jede Flamme aus. Zerschlagt sie!', line: 'Zerschlagt die Särge' },
-          { count: 3, look: 'chain_pillar', call: 'Die Laterne hängt hoch oben an drei Ketten. Löst immer die, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
+          { count: 3, look: 'chain_pillar', call: 'Drei Ketten halten die Klappe der Laterne zu. Löst immer die, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
           { npc: 'ysolde', name: 'Ysolde', call: 'Ysolde ist schon vorgegangen und wehrt sich mit einem dicken Wörterbuch. Helft ihr!', done: 'Ysolde: „Ich konnte nicht warten! Hinter dieser Tür sind Bücher, die niemand gelesen hat!“' },
         ],
         why: 'Im Archivviertel geht jeden Abend jede Laterne aus. Ysolde sagt: Wer solche Angst vor Licht hat, versteckt etwas. Zündet drei wieder an.',
@@ -142,7 +142,7 @@ export const doors: ChapterDef = {
       id: 'doors_dough', kind: 'escort', by: 'guest_mill', needs: 'doors_mill', name: 'Der alte Sauerteig', what: 'Verstecke', sites: ['q_doors_dough'], beats: ['spores', 'sleepers', 'swarm'],
       acts: [
         { call: 'Schlafpilze! Lockt die Verlorenen hinein und bleibt selbst draußen.', line: 'Lockt sie in die Schlafpilze' },
-        { call: 'Im Vorratskeller schlafen Wachen auf den Mehlsäcken. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Vorrat', prompt: 'Vorrat durchsuchen' },
+        { call: 'Im Vorratskeller schlafen Wachen zwischen den Mehlsäcken. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Vorrat', prompt: 'Vorrat durchsuchen' },
         null,
       ],
       why: 'Bertil hat seinen Sauerteig vor hundert Jahren vor Gunnar im Wald versteckt. Er schwört, der lebt noch. Er kommt mit, denn der Teig kennt nur ihn.',
@@ -161,7 +161,7 @@ export const doors: ChapterDef = {
     {
       id: 'doors_books', kind: 'salvage', by: 'guest_archive', needs: 'doors_archive', name: 'Umzug mit Büchern', what: 'Bücherkisten', sites: ['q_doors_books'], beats: ['levers', 'nest', 'falling'],
       acts: [
-        { count: 3, look: 'gearwork', call: 'Der Lesesaal ist mit einem Gitter verschlossen. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
+        { count: 3, cover: 'grate', call: 'Um die Kiste mit den Büchern steht ein Gitter. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
         { look: 'bookshelf', foe: 'shadeling', call: 'Aus drei Regalen kriechen Schattlinge. Es sind leider die Regale mit den Kochbüchern. Zerschlagt sie!', line: 'Zerschlagt die Regale' },
         { call: 'Die Decke gibt nach! Holt die letzte Kiste und bleibt in Bewegung.', line: 'Holt die Kiste und weicht den Steinen aus' },
       ],
@@ -174,7 +174,7 @@ export const doors: ChapterDef = {
       id: 'doors_night', kind: 'dark', by: 'maera', name: 'Die Nacht im Färberviertel', what: 'Risse', sites: ['q_doors_night'], beats: ['clues', 'winch', 'nest'],
       acts: [
         { call: 'Drei Risse, aber zwei davon sind nur auf die Wand gemalt. Aus dem echten zieht es kalt!', line: 'Findet den echten Riss', prompt: 'Riss ansehen' },
-        { call: 'Der Riss steckt unten im Färberbrunnen. Dreht die Kurbel, dann kommt er hoch!', line: 'Beschützt die Kurbel' },
+        { mode: 'pool', call: 'Der Riss steckt unten im Färberbrunnen. Dreht die Kurbel, dann kommt er hoch!', line: 'Beschützt die Kurbel' },
         { look: 'bath_tub', call: 'Aus drei Farbbottichen steigen Schattlinge, und zwar bunte. Zerschlagt sie!', line: 'Zerschlagt die Bottiche' },
       ],
       why: 'Seit ihr Türen auftaut, entkommt auch alte Dunkelheit. Im Färberviertel hängt sie am dichtesten. Maera bittet euch: Schließt wenigstens einen Riss.',
@@ -222,12 +222,12 @@ export const doors: ChapterDef = {
     {
       id: 'doors_toys', kind: 'traces', by: 'guest_kiln', needs: 'doors_kiln', name: 'Finns Holztiere', what: 'Holztiere', sites: ['q_doors_toys'], beats: ['sleepers', 'clues', 'runner'],
       acts: [
-        { call: 'Der Holzbär liegt mitten zwischen schlafenden Bestien. Geht langsam, dann bleibt es ruhig!', line: 'Schleicht zum Holzbären', prompt: 'Holzbär aufheben' },
-        { count: 4, call: 'Hier hat jemand viele Löcher gegraben. Kleine Pfotenspuren führen zum richtigen!', line: 'Folgt den Pfotenspuren', prompt: 'Im Loch nachsehen' },
-        { foe: 'ember_fiend', name: 'Der Glutkobold', look: 'urn', call: 'Ein Glutkobold spielt mit der Holzente und gibt sie nicht her! Holt ihn ein.', line: 'Holt euch die Holzente zurück', done: 'Der Kobold lässt die Ente fallen und schmollt.' },
+        { form: 0, call: 'Der Holzbär steht mitten zwischen schlafenden Bestien. Geht langsam, dann bleibt es ruhig!', line: 'Schleicht zum Holzbären', prompt: 'Holzbär aufheben' },
+        { count: 4, target: 'dug_earth', trace: 'paw', call: 'Hier hat jemand viele Löcher gegraben. Kleine Pfotenspuren führen zum richtigen!', line: 'Folgt den Pfotenspuren', prompt: 'Im Loch nachsehen' },
+        { form: 1, foe: 'ember_fiend', name: 'Der Glutkobold', call: 'Ein Glutkobold spielt mit der Holzente und gibt sie nicht her! Holt ihn ein.', line: 'Holt euch die Holzente zurück', done: 'Der Kobold lässt die Ente fallen und schmollt.' },
       ],
       why: 'Bär, Dachs und Ente lagen draußen, als die Tür der Köhlerhütte zufror. Finn fragt seit dem Aufwachen nach ihnen. Jetzt fragt er stündlich.',
-      mark: { look: 'urn', prompt: 'Holztier aufheben', hold: 1.2 },
+      mark: { look: 'toy_dog', prompt: 'Holztier aufheben', hold: 1.2 },
       goal: 'Sucht Finns Holztiere', found: ['Der Bär ist da. Ein Ohr fehlt, aber das war schon immer so.', 'Der Dachs auch! Jetzt fehlt nur noch die Ente.', 'Alle drei! Aber der Kobold hat seine großen Brüder geholt.'],
       then: 'Beschützt die Holztiere', won: 'Bär, Dachs und Ente sind zu Hause. Finn hat ihnen alles erzählt, und es hat zwei Stunden gedauert.',
     },

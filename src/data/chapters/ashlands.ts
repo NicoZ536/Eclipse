@@ -12,7 +12,7 @@ export const ashlands: ChapterDef = {
       level: 16, name: 'Das alte Zolltor',
       story: {
         id: 'ash_couriers', kind: 'free', by: 'veyra', name: 'Die Boten in der Asche', what: 'Boten', sites: ['q_ash_couriers'], beats: ['sleepers', 'ally', 'winch'],
-        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Ein Bote', line: 'Helft dem Boten im Kranhof' }, { mode: 'gate', line: 'Kurbelt das große Zolltor auf' }],
+        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Der Kutscher der Boten', line: 'Helft dem Kutscher im Kranhof' }, { mode: 'gate', line: 'Kurbelt das große Zolltor auf' }],
         why: 'Die Asche hat alle Wege begraben. Drei Boten von Reesa kennen noch einen, der zu Karhaz führt. Verlorene halten sie am alten Zolltor gefangen.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
         goal: 'Befreit Reesas Boten', found: ['Der erste Bote ist frei. Er kommt mit euch.', 'Der zweite Bote ist frei. Der dritte sitzt im Käfig am großen Tor.', 'Alle drei sind frei! Bringt sie durch das Zolltor.'],
@@ -45,7 +45,7 @@ export const ashlands: ChapterDef = {
       level: 19, name: 'Das Ende der Kette',
       story: {
         id: 'ash_links', kind: 'seals', by: 'brannoc', name: 'Die glühenden Kettenglieder', what: 'Kettenglieder', sites: ['q_ash_links'], beats: ['winch', 'quench', 'falling'],
-        acts: [{ line: 'Kurbelt das Kettenglied vom Boden hoch' }, { line: 'Gießt Wasser auf das Kettenglied' }, { line: 'Weicht der Glut aus' }],
+        acts: [{ mode: 'lift', line: 'Kurbelt das Kettenglied vom Boden hoch' }, { line: 'Gießt Wasser auf das Kettenglied' }, { line: 'Weicht der Glut aus' }],
         why: 'Ein Ende der Kette liegt in den Aschelanden. Es leitet die Hitze der Sonne in Karhaz’ Feuer. Zerschlagt es, jetzt flickt es keiner mehr.',
         mark: { look: 'sun_link', prompt: '' },
         goal: 'Zerschlagt die Kettenglieder', found: ['Das erste Kettenglied ist zerschlagen. Zwei glühen noch.', 'Das zweite ist abgekühlt und zersprungen. Eines glüht noch.', 'Die Kette reißt! Karhaz schickt euch alle hinterher. Lauft nach vorn auf festen Boden!'],
@@ -72,15 +72,15 @@ export const ashlands: ChapterDef = {
   pool: [
     {
       id: 'ash_wells', kind: 'traces', by: 'veyra', name: 'Die verschütteten Brunnen', what: 'Brunnen', sites: ['q_ash_wells'], beats: ['clues', 'winch', 'nest'],
-      acts: [{ look: 'well', line: 'Findet den Brunnen, an dem Moos wächst' }, { mode: 'still', line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
+      acts: [{ look: 'well', prompt: 'In den Brunnen sehen', call: 'Zwei dieser Brunnen sind vertrocknet. Zum richtigen führen Spuren!', line: 'Folgt den Spuren zum richtigen Brunnen' }, { mode: 'still', line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
       why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen an einer verschütteten Straße. Legt sie bitte frei.',
-      mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
+      mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8, buried: true },
       goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],
       then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben wieder Wasser. Niemand muss hier mehr verdursten.',
     },
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
-      acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
+      acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { mode: 'icicle', line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
       why: 'Drei Laternen auf der Hofmauer sind gesprungen, und die Wache sieht nichts. Brannoc macht neue aus Glutglas. Das wächst in einer engen Schlucht.',
       mark: { look: 'obsidian', prompt: 'Glutglas abschlagen', hold: 1.6 },
       goal: 'Schlagt Glutglas ab', found: ['Das reicht für die erste Laterne. Aber das war laut!', 'Das reicht für zwei Laternen.', 'Das reicht für alle drei. Jetzt haben euch die Verlorenen gefunden!'],
@@ -90,7 +90,7 @@ export const ashlands: ChapterDef = {
       id: 'ash_signal', kind: 'hold', by: 'veyra', name: 'Ein Feuer für die Verirrten', what: 'Holz und Feuer', sites: ['q_ash_signal'], beats: ['sleepers', 'runner', 'guard'],
       acts: [{ line: 'Holt Holz, ohne die Bestien zu wecken' }, { line: 'Holt den Dieb mit dem Holz ein' }, null],
       why: 'Eine Familie hat sich in der Asche verlaufen. Zeigt ihr mit einem großen Feuer auf dem Felsen den Weg, und haltet es am Brennen, bis alle da sind.',
-      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es hinaus auf den Felsen!', 'Die Familie hat euer Feuer gesehen.'],
       then: 'Haltet das Feuer am Brennen', won: 'Da kommen sie! Die ganze Familie hat den Weg gefunden.',
     },
@@ -104,7 +104,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_glaziers', kind: 'free', by: 'veyra', name: 'Die Glassucher', what: 'Glassucher', sites: ['q_ash_glaziers'], beats: ['ally', 'clues', 'lure'],
-      acts: [{ npc: 'woodcutter', name: 'Ein Glassucher', line: 'Helft dem Glassucher in der Lehmgrube' }, { look: 'cage', line: 'Findet den Käfig, in dem jemand sitzt' }, { look: 'glass_orbs', line: 'Lockt die Wachen an die heißen Glaskugeln' }],
+      acts: [{ npc: 'woodcutter', name: 'Der Glasbrenner', line: 'Helft dem Glasbrenner in der Lehmgrube' }, { look: 'cage', line: 'Findet den Käfig, in dem jemand sitzt' }, { look: 'glass_orbs', line: 'Lockt die Wachen an die heißen Glaskugeln' }],
       why: 'Drei Glassucher wollten gestern Abend zurück sein. Verlorene haben sie im alten Glasbläserdorf eingesperrt, und ihre Familien warten am Portal.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Glassucher', found: ['Einer der Glassucher ist frei. Er hilft euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie aus dem Dorf!'],
@@ -144,7 +144,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['q_ash_arsenal'], beats: ['levers', 'duel', 'nest'],
-      acts: [{ line: 'Öffnet die Waffenkammer mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
+      acts: [{ cover: 'grate', line: 'Öffnet das Gitter mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
       why: 'Karhaz’ tote Soldaten holen sich in der Kaserne immer neue Schwerter. Talla sagt: Zerstört die Waffenständer, dann bleiben ihnen nur die Fäuste.',
       mark: { look: 'weapon_rack', prompt: '' },
       goal: 'Zerstört die Waffenständer', found: ['Der erste Waffenständer ist Kleinholz. Zwei stehen noch.', 'Zwei sind Kleinholz. Einer steht noch.', 'Alle drei sind Kleinholz! Die Soldaten sind wütend. Lauft zum Hintertor!'],
@@ -152,10 +152,10 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_vents', kind: 'seals', by: 'maera', name: 'Die Ascheschlote', what: 'Schlote', sites: ['q_ash_vents'], beats: ['falling', 'lure', 'bridge'],
-      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { mode: 'bridge', prompt: 'Halteketten lösen', done: 'Der Schlot liegt quer über der Schlucht!' }],
+      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { mode: 'giant', look: 'chain_pillar', prompt: 'Halteketten lösen', call: 'Der hintere Schlot steht dicht an der Schlucht, und nur Ketten halten ihn noch. Löst sie!', done: 'Der Schlot liegt quer über der Schlucht!' }],
       why: 'Drei Schlote blasen so viel Asche in die Luft, dass sie bis in den Hof weht. Maera muss davon husten und kann nicht schlafen.',
       mark: { look: 'chimney', prompt: '' },
-      goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer steht noch an der Schlucht.', 'Der letzte Schlot liegt quer über der Schlucht! Lauft hinüber!'],
+      goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer steht noch an der Schlucht.', 'Der letzte Schlot ist eingestürzt, und sein Nachbar liegt quer über der Schlucht. Lauft hinüber!'],
       then: 'Lauft über die Schlucht', won: 'Die Luft im Hof ist wieder klar. Maera hat aufgehört zu husten.',
     },
     {
@@ -167,8 +167,8 @@ export const ashlands: ChapterDef = {
       then: 'Folgt den Lichtern aus der Höhle', won: 'Die Seelen sind schon auf dem Weg zu Maera.',
     },
     {
-      id: 'ash_tusk', kind: 'hunt', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
-      acts: [{ line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
+      id: 'ash_tusk', kind: 'hunt', track: 'beast', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
+      acts: [{ mode: 'rockfall', line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
       why: 'Eine riesige Bestie rennt in der Knochenschlucht jeden Karren um. Zwei davon gehörten Corvin. Er nennt sie Rostzahn und ist sauer.',
       goal: 'Findet Rostzahn', found: ['Rostzahn läuft tiefer in die Schlucht! Folgt ihm.', 'Er ist durch die Mauer gerannt und flieht in seinen Bau!'],
       won: 'Rostzahn ist besiegt. Die Karren können wieder fahren.',
@@ -182,7 +182,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_giant', kind: 'hunt', by: 'brannoc', name: 'Der Schlackenriese', what: 'Kämpfe', sites: ['q_ash_giant'], beats: ['ore_cart', 'falling', 'duel'], foe: 'slag_giant',
-      acts: [{ line: 'Schickt die Loren in den Riesen' }, { line: 'Weicht den Felsen aus' }, null],
+      acts: [{ line: 'Schickt die Loren in den Riesen' }, { mode: 'rockfall', line: 'Weicht den Felsen aus' }, null],
       why: 'Ein Riese aus Schlacke lässt niemanden mehr in den Tagebau. Brannoc hat nur noch eine Kiste Erz, und die reicht nicht für eure Waffen.',
       goal: 'Findet den Schlackenriesen', found: ['Er stampft tiefer in die Grube! Folgt ihm.', 'Er bröckelt schon und stampft bis ganz nach unten!'],
       won: 'Der Schlackenriese ist zerfallen. Er war voller Erz, und Brannoc bekommt die Hälfte.',
@@ -195,13 +195,13 @@ export const ashlands: ChapterDef = {
       won: 'Der Hofnarr verbeugt sich ein letztes Mal. Reesa klatscht, als ihr davon erzählt.',
     },
     {
-      id: 'ash_treasure', kind: 'escort', by: 'corvin', name: 'Corvins Schatzkarte', what: 'Truhen', sites: ['q_ash_treasure'], beats: ['clues', 'bridge', 'duel'],
-      acts: [{ look: 'crate', line: 'Findet die Truhe von der Karte' }, { mode: 'thorns', look: 'gearwork', prompt: 'Heckentor aufkurbeln', line: 'Öffnet das Heckentor', call: 'Die Hecke ist zugewachsen. Daneben steht eine Kurbel!' }, { name: 'Der tote Gärtner', mode: 'fury' }],
-      why: 'Corvin hat eine Karte gekauft. Im Schlosspark von Karhaz sollen drei Truhen stehen. Er kommt selbst mit, damit keine Münze verloren geht.',
+      id: 'ash_treasure', kind: 'escort', by: 'corvin', name: 'Corvins Schatzkarte', what: 'Kisten', sites: ['q_ash_treasure'], beats: ['clues', 'bridge', 'duel'],
+      acts: [{ look: 'crate', line: 'Findet die Kiste von der Karte' }, { mode: 'thorns', look: 'gearwork', prompt: 'Heckentor aufkurbeln', line: 'Öffnet das Heckentor', call: 'Die Hecke ist zugewachsen. Daneben steht eine Kurbel!' }, { name: 'Der tote Gärtner', mode: 'fury' }],
+      why: 'Corvin hat eine Karte gekauft. Im Schlosspark von Karhaz sollen drei Kisten stehen. Er kommt selbst mit, damit keine Münze verloren geht.',
       mark: { look: 'crate', prompt: '', npc: 'corvin' },
-      goal: 'Begleitet Corvin zu den Truhen', found: ['In der Truhe liegt ein Zettel: „Gut gemacht, Linn! Die nächste steht am Springbrunnen.“', 'In der zweiten liegt ein Holzpferd. Daran hängt noch ein Zettel: „Fast geschafft!“', 'Lauter Blechmünzen und ein Zettel: „Alles Gute zum Geburtstag, Linn. Dein Vater.“'],
+      goal: 'Begleitet Corvin zu den Kisten', found: ['In der Kiste liegt ein Zettel: „Gut gemacht, Linn! Die nächste steht am Springbrunnen.“', 'In der zweiten liegt ein Holzpferd. Daran hängt noch ein Zettel: „Fast geschafft!“', 'Lauter Blechmünzen und ein Zettel: „Alles Gute zum Geburtstag, Linn. Dein Vater.“'],
       then: 'Bringt Corvin zum Ausgang am Teich', won: 'Kein Gold, nur die Schatzsuche, die Karhaz für seine Tochter versteckt hat. Corvin steckt eine Blechmünze ein und sagt lange nichts.',
-      talk: ['Drei Truhen, drei Kreuze! Die Karte hat mich zwölf Gold gekostet, das haben wir gleich wieder drin.', 'Linn? Das war doch die Tochter von Karhaz. Dann muss der Rest ja ein Vermögen sein!', 'Ein Holzpferd kann ich verkaufen. Vielleicht. Die letzte Truhe steht bei der Laube des Gärtners.', 'Blech. Alles Blech. Kommt, wir gehen. Und erzählt Talla nichts davon!'],
+      talk: ['Drei Kisten, drei Kreuze! Die Karte hat mich zwölf Gold gekostet, das haben wir gleich wieder drin.', 'Linn? Das war doch die Tochter von Karhaz. Dann muss der Rest ja ein Vermögen sein!', 'Ein Holzpferd kann ich verkaufen. Vielleicht. Die letzte Kiste steht bei der Laube des Gärtners.', 'Blech. Alles Blech. Kommt, wir gehen. Und erzählt Talla nichts davon!'],
     },
     {
       id: 'ash_cellar', kind: 'salvage', by: 'maera', name: 'Wein für die Wunden', what: 'Fässer', sites: ['q_ash_cellar'], beats: ['nest', 'winch', 'clues'],

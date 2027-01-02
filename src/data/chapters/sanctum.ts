@@ -10,7 +10,7 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ mode: 'still', look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
+        acts: [{ mode: 'still', line: 'Dreht die Kurbel der ersten Schleuse' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'portcullis', line: 'Haltet durch, bis das große Tor aufgeht', prompt: 'Kette lösen' }],
         why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -21,7 +21,7 @@ export const sanctum: ChapterDef = {
       level: 13, name: 'Die große Treppe',
       story: {
         id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['q_sanctum_brother'], beats: ['clues', 'sleepers', 'guard'],
-        acts: [{ look: 'lantern', line: 'Findet den echten roten Faden' }, { foe: 'drowned', line: 'Geht leise an den Schlafenden vorbei' }, null],
+        acts: [{ look: 'lantern', line: 'Findet die Laterne mit dem echten roten Faden' }, { foe: 'drowned', line: 'Geht leise an den Schlafenden vorbei' }, null],
         talk: ['Er ist diese Treppe hinuntergegangen. Bleibt dicht bei mir.', 'Dort unten schlafen viele Ertrunkene. Geht bitte langsam.', 'Ich höre ihn singen. Er sitzt gleich da vorn!'],
         why: 'Maeras toter Bruder Joren sitzt irgendwo auf der großen Treppe. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm hinunter.',
         mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
@@ -42,11 +42,11 @@ export const sanctum: ChapterDef = {
     {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
-        id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Truhen', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
-        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'In den Betten der Schüler schlafen jetzt Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Truhe mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Truhe ein' }],
-        why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in drei Truhen im Kreuzgang.',
-        mark: { look: 'crate', prompt: 'Truhe hochheben', hold: 0.8 },
-        goal: 'Bringt die Truhen zum Wagen', found: ['Die erste Truhe ist auf dem Wagen. „Elin“ steht auf dem Deckel!', 'Die zweite Truhe ist auf dem Wagen. Die letzte steht in Elins Kammer.', 'Alle Truhen sind verladen. Bringt den Wagen in den Hof!'],
+        id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Kisten', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
+        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'Zwischen den Betten schlafen Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Kiste mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Kiste ein' }],
+        why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in drei Kisten im Kreuzgang.',
+        mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
+        goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. „Elin“ steht auf dem Deckel!', 'Die zweite Kiste ist auf dem Wagen. Die letzte steht in Elins Kammer.', 'Alle Kisten sind verladen. Bringt den Wagen in den Hof!'],
         then: 'Verteidigt den Wagen im Hof', won: 'Elins Hefte sind in Sicherheit. Bringt sie Ysolde!',
       },
     },
@@ -54,7 +54,7 @@ export const sanctum: ChapterDef = {
       level: 16, name: 'Das Tor des Orakels',
       story: {
         id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['q_sanctum_bells'], beats: ['levers', 'nest', 'falling'],
-        acts: [{ look: 'bell_rope', line: 'Zieht die Glockenseile in der richtigen Reihenfolge', prompt: 'Am Seil ziehen' }, { look: 'coral', line: 'Zerschlagt die Brutstellen an der Glocke' }, { line: 'Weicht den Steinen aus und haltet durch', call: 'Der Glockenstuhl bricht! Achtet auf die Flächen am Boden.' }],
+        acts: [{ look: 'bell_rope', line: 'Zieht die Glockenseile in der richtigen Reihenfolge', prompt: 'Am Seil ziehen' }, { look: 'coral', line: 'Zerschlagt die Brutstellen an der Glocke' }, { mode: 'rockfall', line: 'Weicht den Steinen aus und haltet durch', call: 'Der Glockenstuhl bricht! Achtet auf die Flächen am Boden.' }],
         why: 'Früher läuteten drei Glocken, und das Tor des Orakels ging auf. So steht es in Elins Heften. Läutet sie noch einmal, Insel für Insel!',
         mark: { look: 'arch', prompt: '' },
         goal: 'Läutet die Glocken', found: ['Die helle Glocke läutet. Zwei fehlen noch.', 'Die raue Glocke läutet. Eine fehlt noch.', 'Alle drei läuten! Das hören auch die Ertrunkenen. Lauft weiter zum Portal!'],
@@ -78,7 +78,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_water', kind: 'traces', by: 'maera', name: 'Wasser für die Toten', what: 'Krüge', sites: ['q_sanctum_water'], beats: ['sleepers', 'falling', 'guard'],
-      acts: [{ foe: 'drowned', line: 'Schleicht an den Schlafenden vorbei zum Krug' }, { line: 'Weicht den Steinen aus und holt den Krug', call: 'Die Decke der Zisterne bröckelt! Achtet auf die Flächen am Boden.' }, null],
+      acts: [{ foe: 'drowned', line: 'Schleicht an den Schlafenden vorbei zum Krug' }, { mode: 'rockfall', line: 'Weicht den Steinen aus und holt den Krug', call: 'Die Decke der Zisterne bröckelt! Achtet auf die Flächen am Boden.' }, null],
       why: 'Für ihre Gebete braucht Maera Wasser aus dem Heiligtum. Den letzten Krug hat sie zu Tee gekocht. In der alten Zisterne stehen noch drei.',
       mark: { look: 'urn', prompt: 'Krug mitnehmen', hold: 1.2 },
       goal: 'Holt die Wasserkrüge', found: ['Der erste Krug ist voll und dicht.', 'Der zweite Krug hat zum Glück keinen Stein abbekommen.', 'Der dritte Krug! Er tropft, und das lockt Verlorene an!'],
@@ -86,10 +86,10 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['q_sanctum_fishers'], beats: ['lure', 'winch', 'ally'],
-      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der dritte Fischer', line: 'Helft dem Fischer am Bug' }],
+      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der Nachbar der Fischer', line: 'Helft dem Nachbarn am Bug' }],
       why: 'Ein leeres Fischerboot ist angetrieben. Ertrunkene haben die drei Fischer in ein gesunkenes Schiff verschleppt, und ihre Kinder warten.',
       mark: CAGE,
-      goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Der dritte wehrt sich vorn am Bug!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
+      goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Um den dritten kämpft am Bug schon ein Nachbar!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
       then: 'Bringt die Fischer zum Boot vor dem Bug', won: 'Die Fischer sind in Sicherheit. Heute Abend gibt es Fisch!',
     },
     {
@@ -102,7 +102,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['q_sanctum_painters'], beats: ['clues', 'duel', 'levers'],
-      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
+      acts: [{ look: 'easel', prompt: 'Bild ansehen', trace: 'paint', call: 'Überall stehen Bilder, und eine Spur aus Farbe führt zum ersten Zeichner!', line: 'Folgt der Farbspur zum Zeichner' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
       why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der alten Galerie abmalen. Keiner ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Dem Ritter wollten sie nur kurz die Nase zeichnen.', 'Alle drei sind frei. Bringt sie zum Ausgang der Galerie!'],
@@ -118,14 +118,14 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['q_sanctum_crystals'], beats: ['falling', 'lure', 'duel'],
-      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
+      acts: [{ mode: 'icicle', line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
       why: 'In der Blauen Kluft machen drei Kristalle das Wasser eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
       mark: { look: 'crystal_blue', prompt: '' },
       goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Der größte steht im Herz der Kluft.', 'Der letzte Kristall zerspringt! Lauft weiter zum Ausstieg!'],
       then: 'Lauft zum Portal', won: 'Das Wasser wird wärmer. Baden würde Brannoc darin trotzdem nicht.',
     },
     {
-      id: 'sanctum_ferryman', kind: 'hunt', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
+      id: 'sanctum_ferryman', kind: 'hunt', track: 'wet', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
       acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { mode: 'bridge', line: 'Lasst die Planke zum Floß herunter' }, null],
       why: 'Ein ertrunkener Fährmann bietet Reisenden an, sie überzusetzen. In der Mitte des Stroms versenkt er dann sein Boot. Talla will, dass das aufhört.',
       goal: 'Findet den Fährmann', found: ['Er flieht den Kai entlang! Folgt der nassen Spur.', 'Er ist verletzt und springt auf sein Floß! Hinterher!'],
@@ -140,7 +140,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_shell', kind: 'hunt', by: 'veyra', name: 'Der Muschelriese', what: 'Kämpfe', sites: ['q_sanctum_shell'], beats: ['sleepers', 'falling', 'whirl'], foe: 'shellback',
-      acts: [{ foe: 'drowned' }, { line: 'Weicht den fallenden Muscheln aus' }, null],
+      acts: [{ foe: 'drowned' }, { mode: 'rockfall', line: 'Weicht den fallenden Steinen aus' }, null],
       why: 'Ein Koloss voller Muscheln schläft auf der Muschelbank und versperrt mit seinem Bauch den Weg. Weckt ihn auf, damit er aufsteht!',
       goal: 'Findet den Muschelriesen', found: ['Er sucht sich einen anderen Schlafplatz! Folgt ihm über die Bank.', 'Er bröckelt schon und stapft in die Rinne am Riff!'],
       won: 'Der Muschelriese ist besiegt, und der Weg ist wieder breit genug.',
@@ -158,13 +158,13 @@ export const sanctum: ChapterDef = {
       id: 'sanctum_boat', kind: 'hold', by: 'corvin', name: 'Corvins Lieferung', what: 'Holzstapel', sites: ['q_sanctum_boat'], beats: ['runner', 'nest', 'guard'],
       acts: [{ line: 'Holt den Dieb mit dem Brennholz ein' }, { look: 'kelp', line: 'Zerschlagt die Nester am Wrack' }, null],
       why: 'Ein Boot bringt Ware für Corvin und findet im Dunkeln das Ufer nicht. Macht ihm auf der Landzunge ein Feuer! Was es bringt, verrät er nicht.',
-      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das Brennholz ist wieder da und halbwegs trocken. Einen Stapel braucht ihr noch.', 'Das reicht. Zündet an der Spitze das Feuer an!', 'Das Feuer brennt!'],
       then: 'Haltet das Feuer am Brennen', won: 'Das Boot ist da. Geladen hat es drei Säcke Zwiebeln.',
     },
     {
       id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['q_sanctum_copper'], beats: ['winch', 'falling', 'lure'],
-      acts: [{ mode: 'still', look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
+      acts: [{ line: 'Zieht die Kiste aus dem Keller', call: 'Die erste Kiste liegt unten im Keller. Dreht die Kurbel!' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
       why: 'Bei Brannoc regnet es durch das Dach in die Glut. Unter dem eingestürzten Tempeldach liegen drei Kisten mit Kupferplatten. Die hätte er gern.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Wagen. Die letzte liegt am alten Schmelzofen.', 'Alle Kisten sind verladen. Bringt den Wagen zur Rampe!'],
@@ -180,7 +180,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_wedding', kind: 'free', by: 'veyra', name: 'Ein Paar für die Kapelle', what: 'Gäste', sites: ['q_sanctum_wedding'], beats: ['ally', 'runner', 'duel'],
-      acts: [{ npc: 'woodcutter', name: 'Der Brautvater', line: 'Helft dem Brautvater', call: 'Der Brautvater hat sich allein befreit und haut mit einer Gartenbank um sich!', done: 'Der Brautvater: „Heute wird geheiratet! Ich komme mit.“' }, { foe: 'drowned', name: 'Der Ringdieb', look: 'crate', line: 'Holt den Ringdieb ein', call: 'Der da hat die Ringe und den Käfigschlüssel! Hinterher!', done: 'Beide Ringe sind noch da.' }, { foe: 'drowned', name: 'Der tote Küster', mode: 'fury', line: 'Besiegt den toten Küster', call: 'Der tote Küster hat etwas gegen die Hochzeit! Holt er weit aus, dann weicht zurück.' }],
+      acts: [{ npc: 'woodcutter', name: 'Der Brautvater', line: 'Helft dem Brautvater', call: 'Der Brautvater hat sich allein befreit und haut mit einer Gartenbank um sich!', done: 'Der Brautvater: „Heute wird geheiratet! Ich komme mit.“' }, { foe: 'drowned', name: 'Der Ringdieb', line: 'Holt den Ringdieb ein', call: 'Der da hat die Ringe und den Käfigschlüssel! Hinterher!', done: 'Beide Ringe sind noch da.' }, { foe: 'drowned', name: 'Der tote Küster', mode: 'fury', line: 'Besiegt den toten Küster', call: 'Der tote Küster hat etwas gegen die Hochzeit! Holt er weit aus, dann weicht zurück.' }],
       why: 'Zwei von uns wollten in der Kapelle heiraten, in der schon ihre Urgroßeltern getraut wurden. Jetzt sitzen sie mit dem Trauzeugen in Käfigen.',
       mark: CAGE,
       goal: 'Befreit die Hochzeitsgesellschaft', found: ['Der Trauzeuge ist frei. Seine Rede hat er noch in der Tasche.', 'Der Bräutigam ist frei! Die Braut sitzt beim Küster im Käfig.', 'Die Braut ist frei. Bringt alle zum Traualtar!'],
@@ -196,7 +196,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_blankets', kind: 'salvage', by: 'talla', name: 'Decken für die Neuen', what: 'Deckenbündel', sites: ['q_sanctum_blankets'], beats: ['runner', 'sleepers', 'winch'],
-      acts: [{ foe: 'drowned', name: 'Der Frierende', line: 'Holt den Frierenden mit den Decken ein', call: 'Ein Ertrunkener friert und rennt mit unseren Decken davon!' }, { foe: 'drowned', line: 'Holt die Decken, ohne jemanden zu wecken', call: 'Im Schlafsaal liegen Ertrunkene in den Betten. Geht langsam, dann wachen sie nicht auf.' }, { mode: 'lower', line: 'Lasst die Decken vom Dachboden herunter', call: 'Die letzten Decken liegen auf dem Dachboden. Lasst sie mit der Kurbel herunter!' }],
+      acts: [{ foe: 'drowned', name: 'Der Frierende', line: 'Holt den Frierenden mit den Decken ein', call: 'Ein Ertrunkener friert und rennt mit unseren Decken davon!' }, { foe: 'drowned', line: 'Holt die Decken, ohne jemanden zu wecken', call: 'Im Schlafsaal liegen Ertrunkene zwischen den Betten. Geht langsam, dann wachen sie nicht auf.' }, { mode: 'lower', line: 'Lasst die Decken vom Dachboden herunter', call: 'Die letzten Decken liegen auf dem Dachboden. Lasst sie mit der Kurbel herunter!' }],
       why: 'Die Neuen schlafen auf dem blanken Boden, und dann jammern sie beim Üben. In der alten Pilgerherberge liegen noch trockene Decken. Holt sie!',
       mark: { look: 'sacks', prompt: 'Decken hochheben', hold: 0.8 },
       goal: 'Bringt die Decken zum Wagen', found: ['Das erste Bündel ist auf dem Wagen. Es riecht nur ein bisschen nach Fisch.', 'Zwei Bündel sind auf dem Wagen. Das letzte liegt auf dem Dachboden der Waschküche.', 'Alle Decken sind verladen. Bringt den Wagen auf den Trockenplatz!'],
@@ -247,7 +247,7 @@ export const sanctum: ChapterDef = {
   back: sanctumBack,
   wish: { from: 1, quest: {
     id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['q_sanctum_talla'], beats: ['duel', 'lure', 'ally'],
-    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
+    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'lost_soul', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
     why: 'Drei frühere Schüler von Talla sind im Heiligtum an drei Barrikaden gestorben. Holt ihre Waffen! Talla will sie im Hof aufhängen.',
     mark: { look: 'weapon_rack', prompt: 'Waffe mitnehmen', hold: 1.4 },
     goal: 'Sucht die Waffen der Schüler', found: ['Das Schwert von Jonna. Es ist noch immer scharf.', 'Der Bogen von Pell. Seine Fässer haben ihm gute Dienste geleistet.', 'Die Axt von Oda. Und da kommen die, gegen die sie gekämpft hat!'],

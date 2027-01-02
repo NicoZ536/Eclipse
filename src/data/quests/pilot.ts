@@ -18,6 +18,7 @@ import { follow, type Walkers } from './free';
 
 /** Abstand der Boote am Seil und der Punkte der Spur, m */ const GAP = 5, STEP = 0.4; /** Tempo beim Aufschließen und wenn eine Mannschaft allein rudert, m/s */ const HAUL = 9.5, ALONE = 5.2;
 /** Ab so vielen verlorenen Planken reißt das Seil, aber nicht so nah an einem Anleger, m */ const HARD = 9, HARBOR = 14; /** So nah am letzten Boot wird wieder festgemacht, m; frühestens nach so vielen Sekunden */ const PICK = 8, FRAY = 3;
+/** Hier warten sie an der Laterne: links und rechts davor. Dahinter verdeckte sie der Pfahl, denn die Kamera blickt immer aus +x und +z */ const AROUND = [[-0.55, 1.5], [1.5, -0.35]] as const;
 /** Im Hafen wartet der letzte Angriff so lange auf Nachzügler, s */ const WAIT = 14;
 interface Pilot { /** Spur des eigenen Boots */ trail: { x: number; z: number }[]; walk: Walkers; /** Planken beim letzten Blick */ hull: number; /** Boote am Seil der Reihe nach */ order: number[]; /** Zeit, ab der ein losgerissenes Boot wieder ans Seil darf */ free: number; /** angelegt im Hafen seit, s */ in: number; last: boolean }
 const memo = (w: World): Pilot => (w.mem.pilot ??= { trail: [], walk: { trail: [], lead: 0 }, hull: 100, order: [], free: 0, in: 0, last: false });
@@ -54,7 +55,7 @@ addQuest('pilot', {
     const q = questOf(w), L = w.map.sea!.landings, Q = w.map.sea!.quest!, npc = textOf(w)?.mark?.npc ?? 'woodcutter', home = q.have ?? 0;
     markRooms(w).forEach((r, n) => {
       const k = Q.rooms.indexOf(r.id), p = mooring(w, k, [{ x: L[k]!.bx, z: L[k]!.bz }]), i = markThing(w, n); w.mem.spawned[r.id] = false;
-      w.addInteractable({ kind: 'convoy', x: p.x, z: p.z, rot: L[k]!.rot, radius: 1.6, state: 0, prompt: '', hold: 0, roomId: -1, data: { n, on: false } }); if (i && n >= home) w.addInteractable({ kind: 'npc', x: i.x + exact.sin(i.rot) * -1.2, z: i.z + exact.cos(i.rot) * -1.2, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { npc, n, caged: true } });
+      w.addInteractable({ kind: 'convoy', x: p.x, z: p.z, rot: L[k]!.rot, radius: 1.6, state: 0, prompt: '', hold: 0, roomId: -1, data: { n, on: false } }); if (i && n >= home) AROUND.forEach(([dx, dz], k) => { const at = w.freeSpot(i.x + dx, i.z + dz, 0.45); w.addInteractable({ kind: 'npc', x: at.x, z: at.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: i.roomId, data: { npc, n, who: n + k, caged: true } }); });
     });
     w.mem.spawned[endRoom(w).id] = true; // im Hafen wartet erst der letzte Angriff
   },
@@ -89,6 +90,6 @@ addQuest('pilot', {
 QUEST_USE.pilot = {
   use(w, i) {
     const n = i.data.n as number; fx(w, i, 'cleanse', 'spirit', 3); i.prompt = ''; markDone(w, n, { boon: 'Dank der Mannschaft' });
-    const who = w.state.interactables.find((o) => o.kind === 'npc' && o.data.caged && o.data.n === n); if (who) { delete who.data.caged; who.data.freed = true; who.data.place = 0; const p = w.freeSpot(i.x + exact.sin(i.rot) * 1.8, i.z + exact.cos(i.rot) * 1.8, 0.5); who.x = p.x; who.z = p.z; }
+    w.state.interactables.filter((o) => o.kind === 'npc' && o.data.caged && o.data.n === n).forEach((who, k) => { delete who.data.caged; who.data.freed = true; who.data.place = k; });
   },
 };

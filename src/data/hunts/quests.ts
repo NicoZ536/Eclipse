@@ -3,7 +3,7 @@
  * Ziele der Reihe nach: erste Spur, Lager, Versteck. Die zweite Spur liegt im Raum dazwischen. Plan: docs/befunde/kapitel-jagdbrett.md.
  */
 import { CAPTAIN_IDS, type CaptainId, type HuntPick, type RegionId } from '../../contracts/ids';
-import type { BeatId, BeatOpts, QuestText } from '../chapters/types';
+import type { BeatId, BeatOpts, QuestText, TraceKind } from '../chapters/types';
 import { LIGHT_READY } from '../stages';
 import { CAPTAINS } from './captains';
 
@@ -11,15 +11,16 @@ import { CAPTAINS } from './captains';
 export const huntId = (id: HuntPick): string => (id === 'last_camp' ? 'hunt_last' : id.replace('cap_', 'hunt_'));
 /** Merker im Spielstand, sobald der letzte Zettel erledigt ist */ export const LAST_FLAG = 'hunt_last_camp';
 
+/** Was die Flüchtenden hinterlassen, so wie es ihre Meldungen sagen */ const TRACKS: Partial<Record<CaptainId, TraceKind>> = { cap_houndmaster: 'paw', cap_shield: 'drag', cap_ferryman: 'wet', cap_chainer: 'rust', cap_quarter: 'sausage' };
 const hunt = (id: CaptainId, name: string, why: string, beats: BeatId[], acts: (BeatOpts | null)[], goal: string, found: [string, string], then: string, won: string): QuestText => ({
-  id: huntId(id), kind: 'captain', by: 'guest_lodge', name, why, what: 'Stationen', sites: [`q_${huntId(id)}`], beats, acts, foe: id, goal, found: [...found], then, won,
+  id: huntId(id), kind: 'captain', by: 'guest_lodge', name, why, what: 'Stationen', sites: [`q_${huntId(id)}`], beats, acts, foe: id, goal, found: [...found], then, won, ...(TRACKS[id] ? { track: TRACKS[id] } : {}),
 });
 const LIST: Record<CaptainId, QuestText> = {
   cap_houndmaster: hunt('cap_houndmaster', 'Der Mann mit den Hunden', 'Rurik hat mit seinen Hunden jeden gejagt, der von der Kette weglief. Auch Jorids Hund Flocke hat er mitgenommen.', ['sleepers', 'levers', 'lure'],
     [{ foe: 'war_hound', call: 'Hier schläft die halbe Meute! Geht langsam, die Spur liegt mitten zwischen den Hunden.', line: 'Schleicht zur Spur' }, { look: 'cage', prompt: 'Zwinger zuschlagen' }, { look: 'barrel' }],
     'Schleicht zu Ruriks Spur', ['Ruriks Meute frisst an diesem Platz. Folgt den Pfoten!', 'Rurik flieht mit der Meute. Folgt den Hunden!'], 'Stellt Rurik in der Wolfsgrube', 'Rurik ist besiegt, und seine Hunde laufen frei. Einer hat graue Schlappohren.'),
   cap_banner: hunt('cap_banner', 'Jubeln auf Befehl', 'Unter Gerlinds Fahne mussten die Leute Karhaz zujubeln, während man ihnen das Brennholz wegnahm.', ['clues', 'bridge', 'falling'],
-    [{ look: 'banner_torn', count: 3, call: 'Vier Fahnen stehen hier, aber nur eine hat Gerlind heute berührt. Folgt den Fußspuren!', line: 'Findet die frische Fahne', prompt: 'Fahne untersuchen' }, { mode: 'trunk' }, { mode: 'pennant_drop' }],
+    [{ look: 'banner_torn', target: 'banner_torn', count: 3, call: 'Vier Fahnen stehen hier, aber nur eine hat Gerlind heute berührt. Folgt den Fußspuren!', line: 'Findet die frische Fahne', prompt: 'Fahne untersuchen' }, { mode: 'trunk' }, { mode: 'pennant_drop' }],
     'Findet Gerlinds frische Fahne', ['An der Stange klebt noch nasse Erde. Gerlind ist den Hügel hinauf!', 'Gerlind nimmt ihre Fahne und läuft davon. Hinterher!'], 'Stellt Gerlind am großen Mast', 'Gerlind ist besiegt. Aus der großen Fahne werden warme Decken.'),
   cap_shield: hunt('cap_shield', 'Ein Tor als Schild', 'Baldur hat das Stadttor von Valtheris aus den Angeln gerissen und sich dahinter versteckt. Bis heute kommt niemand an ihm vorbei.', ['winch', 'lure', 'levers'],
     [{ mode: 'gate', call: 'Baldur hat das Fallgitter hinter sich heruntergelassen. Die Kurbel daneben geht noch!', line: 'Beschützt die Kurbel', done: 'Das Gitter ist oben. Darunter sieht man die Schleifspur.' }, { look: 'barrel' }, { look: 'gearwork', prompt: 'Torkette lösen' }],
@@ -40,14 +41,14 @@ const LIST: Record<CaptainId, QuestText> = {
     [{ foe: 'sol_crossbow', name: 'Selmas Späher', look: 'lantern', call: 'Selmas Späher hat euch gesehen und rennt los! Holt ihn ein, bevor er sie warnt.', line: 'Fangt den Späher', done: 'Der Späher ist gefasst. Seht nach, was er verloren hat!' }, { mode: 'portcullis' }, { mode: 'rockfall' }],
     'Fangt Selmas Späher', ['Durch dieses Fernrohr hat sie euch schon den ganzen Weg beobachtet.', 'Selma wechselt die Stellung. Bleibt in Deckung und folgt ihr!'], 'Stellt Selma am letzten Turm', 'Selma ist besiegt. Durch ihr Fernrohr sieht man bis nach Hause.'),
   cap_surgeon: hunt('cap_surgeon', 'Der Doktor lässt niemanden schlafen', 'Doktor Veit hat den Arbeitern Tränke gegeben, von denen sie nicht mehr müde wurden, bis sie umfielen.', ['clues', 'levers', 'spores'],
-    [{ look: 'urn', count: 3, call: 'Veit hat seine Notizen in einem dieser Krüge versteckt. Folgt den Fußspuren!', line: 'Findet den richtigen Krug', prompt: 'In den Krug sehen' }, { look: 'bookshelf', prompt: 'Arzneiregal umstoßen' }, null],
+    [{ look: 'urn', target: 'urn', count: 3, call: 'Veit hat seine Notizen in einem dieser Krüge versteckt. Folgt den Fußspuren!', line: 'Findet den richtigen Krug', prompt: 'In den Krug sehen' }, { look: 'bookshelf', prompt: 'Arzneiregal umstoßen' }, null],
     'Findet Veits Notizen', ['Er hat jeden Patienten aufgeschrieben, aber keinen einzigen Namen. Weiter!', 'Veit verbindet sich im Laufen. Holt ihn ein, bevor er wieder gesund ist!'], 'Stellt Veit im Schlafsaal', 'Doktor Veit ist besiegt. Im Lazarett dürfen alle endlich schlafen.'),
   cap_twins: hunt('cap_twins', 'Wer lügt am schönsten?', 'Hanno hat ganz Valtheris erzählt, die Kette sei für eine Brücke. Er kam als Bote des Königs, und alle haben ihm geglaubt.', ['ally', 'bridge', 'levers'],
-    [{ npc: 'woodcutter_courier', name: 'Der echte Bote', call: 'Dort kämpft der echte Bote des Königs! Hanno hat ihm vor hundert Jahren den Mantel gestohlen.', line: 'Helft dem echten Boten', done: 'Der echte Bote kommt mit euch. Er möchte seinen Mantel zurück.' }, { mode: 'veil' }, { look: 'crystal_violet', prompt: 'Spiegel zerbrechen' }],
+    [{ npc: 'woodcutter_courier', name: 'Der echte Bote', call: 'Dort kämpft der echte Bote des Königs! Hanno hat ihm vor hundert Jahren den Mantel gestohlen.', line: 'Helft dem echten Boten', done: 'Der echte Bote kommt mit euch. Er möchte seinen Mantel zurück.' }, { mode: 'veil' }, { look: 'crystal_violet', prompt: 'Kristall zerbrechen' }],
     'Helft dem echten Boten', ['Eine Scherbe von Hannos Spiegel. Darin winkt euch jemand zu!', 'Drei Hannos laufen in drei Richtungen. Nur einer hinterlässt Fußspuren!'], 'Stellt Hanno im Spiegelsaal', 'Hanno ist besiegt, und der echte Bote hat seinen Mantel wieder.'),
   cap_quarter: hunt('cap_quarter', 'Angeblich leer', 'Ottmar hat Pelze und Brennholz verwaltet. Den Arbeitern hat er gesagt, es sei nichts mehr da, und selbst drei Pelze getragen.', ['thaw', 'winch', 'lure'],
-    [{ call: 'Die Tür zur Vorratskammer ist zugefroren. Zündet die Feuerschalen an!', line: 'Taut die Spur auf' }, { look: 'gearwork', prompt: 'Lastenaufzug lösen' }, { look: 'barrel' }],
-    'Taut die Tür zu Ottmars Vorräten auf', ['Butterbrot, frisch angebissen. Von wegen, es sei nichts mehr da!', 'Ottmar rennt, und aus seinen Taschen fallen Würste. Einfach hinterher!'], 'Stellt Ottmar in Kammer drei', 'Ottmar ist besiegt. Kammer drei war bis unter die Decke voll.'),
+    [{ call: 'Ottmars Spur steckt mitten im Eis. Zündet die Feuerschalen an!', line: 'Taut die Spur auf' }, { look: 'gearwork', prompt: 'Lastenaufzug lösen' }, { look: 'barrel' }],
+    'Taut Ottmars Spur auf', ['Butterbrot, frisch angebissen. Von wegen, es sei nichts mehr da!', 'Ottmar rennt, und aus seinen Taschen fallen Würste. Einfach hinterher!'], 'Stellt Ottmar in Kammer drei', 'Ottmar ist besiegt. Kammer drei war bis unter die Decke voll.'),
 };
 /** Der letzte Zettel: Jorid geht selbst mit. Von Kasimir steht hier erst etwas, wenn die Wüste offen ist. */
 const LAST: QuestText = {
@@ -55,9 +56,9 @@ const LAST: QuestText = {
   why: 'Am Waldrand hat Jorid gesehen, wie die Kette hinaufgezogen wurde. Dort sammeln sich die letzten Soldaten, und diesmal will sie nicht wieder wegsehen.',
   mark: { look: 'rune_stone', prompt: '', npc: 'guest_lodge' },
   acts: [
-    { look: 'gravestone', count: 3, call: 'Jorid sucht ihren alten Unterstand. Welcher Stein ist es?', line: 'Findet Jorids Stein', prompt: 'Stein ansehen' },
-    { look: 'gearwork', prompt: 'Winde drehen', line: 'Beschützt die Winde', call: 'Mit dieser Winde haben sie die Kette hochgezogen. Dreht sie zurück!' },
-    { foe: 'last_sergeant', name: 'Der letzte Feldwebel', mode: 'guard', call: 'Der letzte Feldwebel! Hinter seiner Deckung trefft ihr kaum. Wartet, bis der Schein um ihn erlischt.' },
+    { count: 3, call: 'Jorid sucht ihren alten Unterstand. Welcher Stein ist es?', line: 'Findet Jorids Stein', prompt: 'Stein ansehen' },
+    { look: 'gearwork', target: 'chain_link', mode: 'still', prompt: 'Winde drehen', line: 'Beschützt die Winde', call: 'Mit dieser Winde haben sie die Kette hochgezogen. Dreht sie zurück!' },
+    { foe: 'last_sergeant', target: 'banner', name: 'Der letzte Feldwebel', mode: 'guard', call: 'Der letzte Feldwebel! Hinter seiner Deckung trefft ihr kaum. Wartet, bis der Schein um ihn erlischt.' },
   ],
   talk: ['Hier entlang. Ich bin den Weg hundert Jahre lang im Kopf gegangen.', 'Dort drüben haben sie gezogen, zweitausend Leute. Und ich saß im Gebüsch.', 'Sie haben mich damals gefunden, weil mein Hund gebellt hat. Dann war da nur noch Eis.', LIGHT_READY ? 'Da vorn ist Kasimirs Zelt. Er hat die anderen elf angeführt.' : 'Da vorn ist ihr letztes Lager. Diesmal bleibe ich stehen.'],
   goal: 'Begleitet Jorid zum Waldrand', found: ['Das ist mein Stein. Ich habe damals für jeden Hauptmann einen Strich hineingeritzt.', 'Die Winde dreht sich nie wieder. Danke. Jetzt zu ihrem Lager!', 'Der Feldwebel ist besiegt. Kommt, wir sehen in das Zelt!'], then: 'Bringt Jorid ins letzte Lager',

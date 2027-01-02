@@ -56,7 +56,7 @@ export const woods: ChapterDef = {
   pool: [
     {
       id: 'woods_letters', kind: 'traces', by: 'corvin', name: 'Der verlorene Postsack', what: 'Briefe', sites: ['q_woods_letters'], beats: ['ally', 'sleepers', 'runner'],
-    acts: [{ npc: 'merchant', name: 'Der Bote' }, { line: 'Holt den Brief, ohne sie zu wecken' }, { name: 'Der Briefdieb', look: 'sacks' }],
+    acts: [{ npc: 'merchant', name: 'Der Bote' }, { line: 'Holt den Brief, ohne sie zu wecken' }, { name: 'Der Briefdieb' }],
       why: 'Ein Bote ist mit drei Briefen durch den Totenbach geflohen und hat sie alle verloren. Einer ist für Corvin, und er fragt jeden Tag danach.',
       mark: { look: 'crate', prompt: 'Nach Briefen suchen', hold: 1.2 },
       goal: 'Sucht die verlorenen Briefe', found: ['Der erste Brief! Er ist an Brannoc.', 'Der zweite ist an Maera, und niemand ist aufgewacht.', 'Ihr habt den Dieb erwischt! Der Brief ist an Corvin.'],
@@ -86,7 +86,7 @@ export const woods: ChapterDef = {
     },
     {
       id: 'woods_flour', kind: 'salvage', by: 'corvin', name: 'Mehl für den Hof', what: 'Mehlkisten', sites: ['q_woods_flour'], beats: ['winch', 'nest', 'lure'],
-    acts: [{ line: 'Kurbelt die Kiste aus dem Bach', call: 'Die Kiste liegt im Bach. Dreht die Kurbel und haltet die Gegner fern!' }, { look: 'flour_sacks', line: 'Zerschlagt die Nester im Mehl' }, { look: 'flour_sacks', line: 'Lockt die Gegner an die Mehlsäcke', call: 'Mehlstaub brennt wie Zunder! Lockt die Gegner an die Säcke!' }],
+    acts: [{ mode: 'pool', line: 'Kurbelt die Kiste aus dem Bach', call: 'Die Kiste liegt im Bach. Dreht die Kurbel und haltet die Gegner fern!' }, { look: 'flour_sacks', line: 'Zerschlagt die Nester im Mehl' }, { look: 'flour_sacks', line: 'Lockt die Gegner an die Mehlsäcke', call: 'Mehlstaub brennt wie Zunder! Lockt die Gegner an die Säcke!' }],
       why: 'An der Mühle liegen drei Kisten Mehl, und Corvin hat sie schon bezahlt. Ein Karren fährt mit euch mit. Die Kisten sind schwer!',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt das Mehl zum Karren', found: ['Die erste Kiste ist aus dem Bach und auf dem Karren.', 'Zwei Kisten sind auf dem Karren. Eine steht noch in der Scheune.', 'Das Mehl ist verladen. Aber jetzt greifen Verlorene den Karren an!'],
@@ -94,30 +94,30 @@ export const woods: ChapterDef = {
     },
     {
       id: 'woods_scouts', kind: 'free', by: 'talla', name: 'Tallas Späher', what: 'Späher', sites: ['q_woods_scouts'], beats: ['levers', 'falling', 'ally'],
-    acts: [{ look: 'brazier', line: 'Entzündet das nächste Signalfeuer', prompt: 'Signalfeuer entzünden', call: 'Entzündet die Signalfeuer der Reihe nach. Das leuchtende ist als Nächstes dran!' }, { call: 'Sie werfen Steine vom Turm! Lauft durch die Bresche!' }, { npc: 'woodcutter', name: 'Tallas Späher' }],
+    acts: [{ look: 'brazier', line: 'Entzündet das nächste Signalfeuer', prompt: 'Signalfeuer entzünden', call: 'Entzündet die Signalfeuer der Reihe nach. Das leuchtende ist als Nächstes dran!' }, { call: 'Sie werfen Steine vom Turm! Lauft durch die Bresche!' }, { npc: 'woodcutter', name: 'Tallas bester Späher', line: 'Helft dem Späher am Turm' }],
       why: 'Talla hat drei Späher zum alten Grenzwall geschickt, und keiner kam zurück. Verlorene halten sie dort gefangen.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-      goal: 'Befreit die Späher', found: ['Der erste Späher ist frei. Er kommt mit euch.', 'Zwei sind frei. Der dritte wehrt sich oben am Turm. Helft ihm!', 'Alle drei sind frei. Bringt sie zum letzten Turm!'],
+      goal: 'Befreit die Späher', found: ['Der erste Späher ist frei. Er kommt mit euch.', 'Zwei sind frei. Um den dritten kämpft oben am Turm schon Tallas bester Späher!', 'Alle drei sind frei. Bringt sie zum letzten Turm!'],
       then: 'Bringt die Späher zum letzten Turm', won: 'Alle Späher sind in Sicherheit. Talla wird jubeln!',
     },
     {
       id: 'woods_graves', kind: 'hold', by: 'maera', name: 'Unruhige Gräber', what: 'Holzstapel', sites: ['q_woods_graves'], beats: ['sleepers', 'clues', 'nest'],
     acts: [{ line: 'Holt das Holz, ohne die Toten zu wecken' }, { line: 'Folgt der Spur zum trockenen Holz', call: 'Nur ein Holzstapel ist trocken. Folgt der Spur dorthin!' }, null],
       why: 'Aus drei Grabhügeln steigen jede Nacht neue Verlorene. Ein Feuer mit Glut aus unserem Hof gibt den Toten Ruhe, wenn es lange genug brennt.',
-      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das Holz ist trocken, und die Toten schlafen weiter. Einen Stapel braucht ihr noch.', 'Das reicht. Bringt das Holz hinauf zu den Grabhügeln!', 'Das Feuer brennt!'],
       then: 'Haltet das Feuer am Brennen', won: 'Aus diesen Gräbern steht niemand mehr auf.',
     },
     {
       id: 'woods_roots', kind: 'seals', by: 'veyra', name: 'Faule Wurzeln', what: 'Wurzeln', sites: ['q_woods_roots'], beats: ['falling', 'nest', 'winch'],
-    acts: [{ call: 'Von den kranken Bäumen brechen faule Äste! Weicht aus und zerschlagt dabei die Wächter.' }, { look: 'roots', line: 'Zerschlagt die Brutwurzeln' }, { line: 'Kurbelt das alte Wehr hoch', prompt: 'Wehr hochkurbeln', call: 'Die Wurzel sitzt tief im Wasser. Kurbelt das Wehr hoch!', done: 'Das Wasser sinkt, und die Wurzel liegt frei!' }],
+    acts: [{ call: 'Die kranken Wurzeln sprengen den Hang, und Steine fallen herunter! Weicht aus und zerschlagt dabei die Wächter.' }, { look: 'roots', line: 'Zerschlagt die Brutwurzeln' }, { mode: 'still', line: 'Kurbelt das alte Wehr hoch', prompt: 'Wehr hochkurbeln', call: 'Die Wurzel sitzt tief im Wasser. Kurbelt das Wehr hoch!', done: 'Das Wasser sinkt, und die Wurzel liegt frei!' }],
       why: 'Drei kranke Wurzeln vergiften den Bach, aus dem der Hof sein Wasser holt. Folgt ihm bis zur Quelle!',
       mark: { look: 'roots', prompt: '' },
       goal: 'Zerstört die kranken Wurzeln', found: ['Die erste Wurzel ist zerstört. Zwei fehlen noch.', 'Zwei sind zerstört. Die letzte sitzt am alten Wehr.', 'Alle Wurzeln sind zerstört! Der Wald wehrt sich. Lauft zur Quelle!'],
       then: 'Lauft zur Quelle', won: 'Der Bach wird wieder klar.',
     },
     {
-      id: 'woods_greymaw', kind: 'hunt', by: 'brannoc', name: 'Graumähne', what: 'Kämpfe', sites: ['q_woods_greymaw'], beats: ['bridge', 'lure', 'duel'],
+      id: 'woods_greymaw', kind: 'hunt', track: 'beast', by: 'brannoc', name: 'Graumähne', what: 'Kämpfe', sites: ['q_woods_greymaw'], beats: ['bridge', 'lure', 'duel'],
     acts: [{ mode: 'wall', call: 'Graumähne ist mitten durch die Scheunenwand gerannt!' }, { look: 'haystack', line: 'Lockt sie an die Heuhaufen', call: 'In den Heuhaufen stecken Heugabeln. Lockt sie hinein!' }, { mode: 'charge' }], foe: 'greymaw',
       why: 'Eine riesige Dornenbestie rennt auf den Weiden Zäune um. Brannoc will sie weghaben, bevor sie den Hof findet.',
       goal: 'Findet Graumähne', found: ['Sie läuft davon! Geht durch das Loch in der Scheune hinterher.', 'Sie blutet und läuft auf die letzte Weide!'],

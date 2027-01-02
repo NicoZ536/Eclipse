@@ -288,14 +288,14 @@ const VIGNETTES: Record<string, Vignette> = {
   sea_amber: set([G.dirt, 2.7], [['barrel', -2, -0.9], ['driftwood', 1.9, -1.1, 0.5], ['sacks', 2.5, 0], ['anchor', -0.4, -2.2, 0.3, 0.8]]),
   sea_dark: (s) => { s.paint(3, G.corrupted, 1.2, 0, -0.2); arc(s, 'rock', 4, 2.4, { scale: 0.7 }); s.put('kelp', -1.6, 1); s.put('bones', 1.4, 1); },
   /** Stapellauf ohne Schiff: Hobelbank und Späne um die Galionsfigur */
-  sea_hearts: set([G.wood, 2.8], [['driftwood', -2, -0.9, 0.4], ['woodpile', 2.4, -1.2, -0.2], ['table', -2.7, 0.3, 0.9, 0.8], ['shells', 1.5, 0.7]], ['candles', 1.4, 0.2]),
+  sea_hearts: set([G.wood, 2.8], [['driftwood', -2, -0.9, 0.4], ['woodpile', 2.4, -1.2, -0.2], ['table', -2.7, 0.3, 0.9, 0.8], ['shells', 1.5, 0.7]], ['candles', -1.5, 1]),
   sea_sailmakers: set([G.stone, 3], [['table', -2.6, -0.9, 0.4], ['laundry', 0, -2.6, 0, 0.8], ['sacks', 2.4, -0.9], ['crate', 3, 0, 0.4, 0.9]]),
   sea_charts: set([G.tile, 2.7], [['bookshelf', -2.4, -1.2, 0.3], ['table', 2.4, -0.8, -0.3], ['urn', -1.6, 0.6]], ['candles', 1.5, 0.4]),
   // ------------------------------------------------------------ Frostkrone
   /** Rastplatz der Boten: Kiste und Laterne sind noch da, die Fahne liegt */
   frost_flags: set([G.dirt, 2.6], [['snow_drift', -2.3, -1, 0.5, 1.1], ['crate', 2, -1.1, 0.4, 0.9], ['log', 2.4, 0.1, 1.2, 0.7, 0], ['snow_drift', 0.4, -2.3, 1.2, 1.2]], ['lantern', -1.6, 0.4]),
   /** Halvar hat gründlich geschoben: ein Wall quer, dahinter ein halb begrabener Wagen */
-  frost_pass: (s, n) => { s.paint(3.4, G.stone, 0.6, 0, 0.8); for (const [x, z, r] of [[-3.1, -0.4, 0.3], [-1.6, -1.5, 0.1], [1.6, -1.5, -0.1], [3.1, -0.4, -0.3]] as const) s.put('snow_drift', x, z, r, { scale: 1.5 }); if (n === 1) s.put('cart', 0.2, -3.1, 0.5, { scale: 0.9 }); else s.put('fence', -0.4, -2.9, 0.1, { scale: 0.9 }); s.put('torch', 2.5, 0.9); },
+  frost_pass: (s, n) => { s.paint(3.4, G.stone, 0.6, 0, 0.8); for (const [x, z, r] of [[-3.1, -0.4, 0.3], [3.1, -0.4, -0.3]] as const) s.put('snow_drift', x, z, r, { scale: 1.5 }); if (n === 1) s.put('cart', 0.2, -3.1, 0.5, { scale: 0.9 }); else s.put('fence', -0.4, -2.9, 0.1, { scale: 0.9 }); s.put('torch', 2.5, 0.9); },
   /** Seine Wachstube: Waffen, Tisch, ein kaltes Feuer */
   frost_gate: set([G.stone, 2.8], [['weapon_rack', 0, -1.6], ['table', -2.2, -0.8, 0.4, 0.9], ['barrel', 2.1, -0.9], ['banner', 1.5, -2, -0.1], ['firewood', 2.6, 0.2, 0.4, 0.8]]),
   /** Gepackt, aber nie abgeholt */
@@ -437,7 +437,7 @@ const VIGNETTES: Record<string, Vignette> = {
   cellar_beams: set([G.dirt, 3.2], [['prop_beam', -3, -1.6, 0.3], ['rubble', 2.4, -1.6, 0.5, 1.2], ['rubble', -1.2, -2.4, 1.2], ['log', 1.6, 0.9, 0.5, 0.9, 0], ['log', 2.6, 0.2, 0.7, 0.8, 0], ['rock', 3.4, -0.6, 0.3, 0.9]]),
   cellar_dark: (s) => { s.paint(3.1, G.corrupted, 1.2, 0, -0.2); arc(s, 'candle_wall', 4, 2.9, { scale: 0.85 }); s.put('gravestone', 2, 0.9, 0.2, { scale: 0.8 }); },
   // Gute Stube im Keller
-  cellar_family: (s, n) => { s.paint(2.9, G.wood, 0.4, 0, -0.2); s.put('table', 2.3, -0.9, 0.3, { scale: 0.85, variant: 0 }); s.put(n === 1 ? 'child_bed' : 'bunk', -2.6, -1.5, 0.3, { scale: 0.95 }); s.put('stump', 1.6, 0.6, 0, { scale: 0.65 }); s.put('urn', -2.1, 0.5, 0, { scale: 0.8 }); },
+  cellar_family: (s, n) => { s.paint(2.9, G.wood, 0.4, 0, -0.2); s.put('table', 2.3, -0.9, 0.3, { scale: 0.85, variant: 0 }); s.put(n === 1 ? 'child_bed' : 'bunk', -2.6, -1.5, 0.3, { scale: 0.95 }); const door = n === 0; /* vor der breiten Tür bleibt mehr frei */ s.put('stump', door ? 2.5 : 1.6, door ? 0.9 : 0.6, 0, { scale: 0.65 }); s.put('urn', -2.1, 0.5, 0, { scale: 0.8 }); },
   // Unter jeder Glocke liegt, was Fledermäuse so liegen lassen
   cellar_bats: set([G.stone, 3], [['bones', 1.9, 0.9, 0.5, 0.7], ['bones', -2, 0.8, 1.6, 0.7], ['rubble', -2.8, -0.9, 0.3, 0.8]], ['lantern', -2.9, 0.2]),
   cellar_locks: set([G.tile, 2.9], [['gearwork', -2.8, -1.1, 0.4, 0.75], ['crate', 2.8, -0.9, 0.3, 0.85], ['table', 2.9, 0.3, 1.4, 0.8]], ['lantern', -2.3, 0.7]),
