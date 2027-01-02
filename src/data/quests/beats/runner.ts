@@ -46,7 +46,7 @@ addBeat('runner', {
     a.name = b.opts.name ?? 'Der Dieb'; a.stats.maxHp = Math.round(a.stats.maxHp * 4.5); a.hp = a.stats.maxHp; a.stats.moveSpeed = team * 0.94; a.mem.brain = 'beat_runner'; a.mem.course = { x: b.room.x, z: b.room.z, r: b.room.r }; b.mem.id = a.id; b.mem.hp = a.hp;
     const goal = targetOf(w, b), own = takes(w, b, goal); if (own) { b.mem.own = true; goal.data.stolen = true; }
     const swag = own ? goal.data.look : b.opts.look ?? (w.state.spec.quest?.kind === 'free' ? 'i_keys' : 'sacks');
-    if (!portable(w)) b.mem.loot = w.addInteractable({ kind: 'beat', x: a.x, z: a.z, rot: 0, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: b.room.id, data: { beat: b.n, role: 'loot', k: 0, look: swag, scale: slung(swag), back: a.id } }).id; // das Diebesgut auf dem Rücken: So findet man ihn im Getümmel
+    if (!portable(w)) b.mem.loot = w.addInteractable({ kind: 'beat', x: a.x, z: a.z, rot: 0, radius: 0.4, state: 0, prompt: '', hold: 0, roomId: b.room.id, data: { beat: b.n, role: 'loot', k: 0, look: swag, ...(own && goal.data.form !== undefined ? { form: goal.data.form } : null), scale: slung(swag), back: a.id } }).id; // das Diebesgut auf dem Rücken: So findet man ihn im Getümmel
     battle(w, b, troops(w, b, 0.6)); if (!b.opts.call || b.quarry) say(w, b.opts.call ?? `${a.name} rennt mit der Beute davon! Holt ihn ein.`, 'bad'); /* sonst sagt es schon `startBeat` */ fx(w, t, 'captain_flee', 'physical', 2);
   },
   update(w, b) {

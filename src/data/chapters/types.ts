@@ -29,7 +29,7 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;
-  /** Gegner: Schläfer, Dieb, Brut oder der Benannte im Duell (auch Kennung aus sim/world/quests/named) */ foe?: EnemyId | (string & {}); /** Name über seinem Kopf */ name?: string; /** Aussehen des Ziels selbst, wo es vom übrigen Auftrag abweicht */ target?: PropKind; /** was das Ziel versperrt, solange der Ablauf läuft: Gitter rundum oder heißer Dampf */ cover?: 'grate' | 'steam'; /** Verbündeter: Figur aus data/npcs */ npc?: string;
+  /** Gegner: Schläfer, Dieb, Brut oder der Benannte im Duell (auch Kennung aus sim/world/quests/named) */ foe?: EnemyId | (string & {}); /** Name über seinem Kopf */ name?: string; /** Aussehen des Ziels selbst, wo es vom übrigen Auftrag abweicht */ target?: PropKind; /** Spielart des Ziels, wo es verschiedene gibt (Finns Holztiere) */ form?: number; /** was das Ziel versperrt, solange der Ablauf läuft: Gitter rundum oder heißer Dampf */ cover?: 'grate' | 'steam'; /** Verbündeter: Figur aus data/npcs */ npc?: string;
   /** Auftragszeile, solange der Ablauf läuft */ line?: string; /** Meldung zu Beginn */ call?: string; /** Meldung danach */ done?: string; /** Knopf am Ding */ prompt?: string;
   /** Spielart des Ablaufs, siehe Anleitung am Ende von docs/MISSIONEN.md */ mode?: string;
 }

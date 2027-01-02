@@ -222,9 +222,9 @@ export const doors: ChapterDef = {
     {
       id: 'doors_toys', kind: 'traces', by: 'guest_kiln', needs: 'doors_kiln', name: 'Finns Holztiere', what: 'Holztiere', sites: ['q_doors_toys'], beats: ['sleepers', 'clues', 'runner'],
       acts: [
-        { call: 'Der Holzbär liegt mitten zwischen schlafenden Bestien. Geht langsam, dann bleibt es ruhig!', line: 'Schleicht zum Holzbären', prompt: 'Holzbär aufheben' },
+        { form: 0, call: 'Der Holzbär steht mitten zwischen schlafenden Bestien. Geht langsam, dann bleibt es ruhig!', line: 'Schleicht zum Holzbären', prompt: 'Holzbär aufheben' },
         { count: 4, target: 'dug_earth', call: 'Hier hat jemand viele Löcher gegraben. Kleine Pfotenspuren führen zum richtigen!', line: 'Folgt den Pfotenspuren', prompt: 'Im Loch nachsehen' },
-        { foe: 'ember_fiend', name: 'Der Glutkobold', call: 'Ein Glutkobold spielt mit der Holzente und gibt sie nicht her! Holt ihn ein.', line: 'Holt euch die Holzente zurück', done: 'Der Kobold lässt die Ente fallen und schmollt.' },
+        { form: 1, foe: 'ember_fiend', name: 'Der Glutkobold', call: 'Ein Glutkobold spielt mit der Holzente und gibt sie nicht her! Holt ihn ein.', line: 'Holt euch die Holzente zurück', done: 'Der Kobold lässt die Ente fallen und schmollt.' },
       ],
       why: 'Bär, Dachs und Ente lagen draußen, als die Tür der Köhlerhütte zufror. Finn fragt seit dem Aufwachen nach ihnen. Jetzt fragt er stündlich.',
       mark: { look: 'toy_dog', prompt: 'Holztier aufheben', hold: 1.2 },

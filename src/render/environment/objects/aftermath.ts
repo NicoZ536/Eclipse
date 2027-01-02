@@ -1,7 +1,7 @@
 /** Was von einem Auftragsziel oder Ding eines Ablaufs zu sehen bleibt, wenn es erledigt ist (`data.after`, siehe data/quests/after): Trümmer, offene Kiste, kalte Feuerschale, umgeworfene Fahne. */
 import * as THREE from 'three';
 import { ExtraDefs, propGeometry, propStages } from '../../props';
-import { box, lathe, rock, tube, type V3 } from '../../geo/Part';
+import { box, ico, lathe, rock, tube, type V3 } from '../../geo/Part';
 import { MOVE } from '../../core/move';
 import type { Kit } from '../../props/kit';
 import type { Interactable } from '../../../contracts/sim';
@@ -68,6 +68,14 @@ ExtraDefs.i_buried = { n: 1, build(k: Kit) {
 ExtraDefs.i_sunk = { n: 1, build(k: Kit) {
   const [c, lo] = k.t.id === 'frostcrown' ? ['#e9eef6', '#9fb0cc'] : ['lightsands', 'mistsea'].includes(k.t.id) ? ['#dab77a', '#94713f'] : ['#8a6a4a', '#4a3628'];
   k.add(lathe([[1.55, -0.05], [1.35, 0.14], [1.02, 0.34], [0.66, 0.5], [0.3, 0.44], [0.001, 0.4]], 16).rough(0.07, 3, 4), { c, lo, surf: 0, vary: 0.12, edge: 0.2 });
+} };
+/** Finns Holztiere auf Rollbrettern, so gebaut wie der Holzhund (`toy_dog`): 0 Bär, dem ein Ohr fehlt · 1 Ente. Nach vorn (+x), der Kamera zugewandt */
+ExtraDefs.i_toy = { n: 2, build(k: Kit, v: number) {
+  const B = k.wood({ c: '#7a5840', lo: '#3c2a24' }), W = k.wood(v ? { c: '#d8b25c', lo: '#7d5a2c', vary: 0.08 } : { c: '#a8713f', lo: '#553421', vary: 0.08 }), R = { c: '#4f8a94', lo: '#2c5560', vivid: true }, EYE = { c: '#2a2028', lo: '#2a2028', vary: 0, edge: 0 }, ball = (x: number, y: number, z: number, a: number, b: number, c: number, m: Parameters<Kit['add']>[1], n = 2) => k.add(ico(1, n).scale(a, b, c).move(x, y, z), m);
+  k.add(box(0.98, 0.09, 0.5, 0.03).move(0, 0.15, 0), B); for (const x of [-0.34, 0.34]) for (const z of [-0.29, 0.29]) k.add(lathe([[0.14, -0.045], [0.15, 0], [0.14, 0.045], [0.001, 0.05]], 12, 0, false).rotX(Math.PI / 2).move(x, 0.14, z), R);
+  if (v) { ball(-0.06, 0.48, 0, 0.44, 0.27, 0.26, W); k.add(box(0.3, 0.14, 0.2, 0.05).rotZ(-0.5).move(-0.46, 0.62, 0), W); k.add(tube([[0.24, 0.56, 0], [0.34, 0.78, 0]], [0.13, 0.11], 9), W); ball(0.4, 0.94, 0, 0.21, 0.2, 0.19, W); k.add(box(0.26, 0.07, 0.2, 0.03).move(0.66, 0.9, 0), { c: '#d9762c', lo: '#7c3c16', vary: 0.05 }); for (const s of [-1, 1]) { ball(-0.1, 0.52, s * 0.25, 0.24, 0.13, 0.05, B); ball(0.5, 1, s * 0.16, 0.03, 0.03, 0.03, EYE, 0); } return; }
+  ball(-0.08, 0.56, 0, 0.42, 0.3, 0.27, W); for (const x of [-0.3, 0.16]) for (const z of [-0.14, 0.14]) k.add(box(0.19, 0.28, 0.17, 0.05).move(x, 0.31, z), W); ball(0.38, 0.82, 0, 0.25, 0.23, 0.23, W); ball(0.6, 0.76, 0, 0.13, 0.1, 0.12, { c: '#d3a878', lo: '#7b5a3c', vary: 0.05 }, 1); ball(0.72, 0.8, 0, 0.045, 0.04, 0.05, EYE, 1);
+  for (const s of [-1, 1]) ball(0.54, 0.92, s * 0.13, 0.03, 0.03, 0.03, EYE, 0); ball(0.3, 1.04, 0.17, 0.055, 0.09, 0.085, B, 1); k.add(lathe([[0.2, -0.03], [0.22, 0], [0.2, 0.04]], 11, 0, false).rotZ(-0.9).move(0.18, 0.72, 0), R); ball(-0.5, 0.64, 0, 0.07, 0.07, 0.07, B, 1);
 } };
 /** Feuer im Ofenloch: Diese Modelle kennen nur den kalten Ofen. Höhe und Tiefe der Öffnung, Breite des Feuers, m */
 const MOUTH: Partial<Record<string, readonly [y: number, z: number, wide: number]>> = { bath_stove: [0.44, 0.66, 0.62], hearth: [0.14, 0.22, 1] };
