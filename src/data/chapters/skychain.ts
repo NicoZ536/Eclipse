@@ -60,7 +60,7 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_letters', kind: 'salvage', by: 'ysolde', name: 'Nicht zugestellt', what: 'Postsäcke', sites: ['q_chain_letters'], beats: ['clues', 'bridge', 'ally'],
         acts: [
-          { count: 3, look: 'sacks', call: 'Die meisten Säcke sind voll alter Kohlenrechnungen. Nur einer riecht nach Tinte. Folgt der Papierspur!', line: 'Findet den Sack mit den Briefen', prompt: 'In den Sack schauen' },
+          { count: 3, look: 'sacks', trace: 'paper', call: 'Die meisten Säcke sind voll alter Kohlenrechnungen. Nur einer riecht nach Tinte. Folgt der Papierspur!', line: 'Findet den Sack mit den Briefen', prompt: 'In den Sack schauen' },
           { mode: 'wall', look: 'chain_pillar', prompt: 'Kette losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt die Kette los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
           { npc: 'woodcutter', name: 'Der alte Postgeselle', call: 'Ein Geselle bewacht den letzten Sack ganz allein gegen die Aufseher. Helft ihm!', done: 'Der Postgeselle: „Endlich holt sie jemand ab! Ich komme mit, bis sie verladen sind.“' },
         ],

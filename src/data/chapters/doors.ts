@@ -18,7 +18,7 @@ export const doors: ChapterDef = {
       story: {
         id: 'doors_mill', kind: 'door', door: 'mill', by: 'veyra', name: 'Licht in der Mühle', what: 'Zahnräder', sites: ['q_doors_mill'], beats: ['clues', 'runner', 'winch'],
         acts: [
-          { count: 3, call: 'Überall liegen alte Zahnräder herum. Nur an einem klebt noch frisches Mehl!', line: 'Folgt der Mehlspur zum richtigen Zahnrad', prompt: 'Zahnrad ansehen' },
+          { count: 3, trace: 'flour', call: 'Überall liegen alte Zahnräder herum. Nur an einem klebt noch frisches Mehl!', line: 'Folgt der Mehlspur zum richtigen Zahnrad', prompt: 'Zahnrad ansehen' },
           { foe: 'lost', name: 'Der Geldzähler', call: 'Gunnars Geldzähler rennt mit dem zweiten Zahnrad davon! Holt ihn ein.', line: 'Holt euch das Zahnrad zurück', done: 'Ihr habt das Zahnrad. Er hat euch sogar eine Quittung dagelassen.' },
           { mode: 'pool', call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
         ],
@@ -223,7 +223,7 @@ export const doors: ChapterDef = {
       id: 'doors_toys', kind: 'traces', by: 'guest_kiln', needs: 'doors_kiln', name: 'Finns Holztiere', what: 'Holztiere', sites: ['q_doors_toys'], beats: ['sleepers', 'clues', 'runner'],
       acts: [
         { form: 0, call: 'Der Holzbär steht mitten zwischen schlafenden Bestien. Geht langsam, dann bleibt es ruhig!', line: 'Schleicht zum Holzbären', prompt: 'Holzbär aufheben' },
-        { count: 4, target: 'dug_earth', call: 'Hier hat jemand viele Löcher gegraben. Kleine Pfotenspuren führen zum richtigen!', line: 'Folgt den Pfotenspuren', prompt: 'Im Loch nachsehen' },
+        { count: 4, target: 'dug_earth', trace: 'paw', call: 'Hier hat jemand viele Löcher gegraben. Kleine Pfotenspuren führen zum richtigen!', line: 'Folgt den Pfotenspuren', prompt: 'Im Loch nachsehen' },
         { form: 1, foe: 'ember_fiend', name: 'Der Glutkobold', call: 'Ein Glutkobold spielt mit der Holzente und gibt sie nicht her! Holt ihn ein.', line: 'Holt euch die Holzente zurück', done: 'Der Kobold lässt die Ente fallen und schmollt.' },
       ],
       why: 'Bär, Dachs und Ente lagen draußen, als die Tür der Köhlerhütte zufror. Finn fragt seit dem Aufwachen nach ihnen. Jetzt fragt er stündlich.',

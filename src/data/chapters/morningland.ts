@@ -157,7 +157,7 @@ export const morningland: ChapterDef = {
       id: 'morning_names', kind: 'traces', by: 'ysolde', name: 'Die Namen auf den Steinen', what: 'Steine', sites: ['q_morning_names'], beats: ['levers', 'clues', 'ally'],
       acts: [
         { count: 3, look: 'candles', call: 'Im Schatten kann man den ersten Namen nicht lesen. Zündet immer die Kerze an, die gerade glimmt!', line: 'Zündet die glimmende Kerze an', prompt: 'Kerze anzünden' },
-        { count: 3, look: 'gravestone', call: 'Vier Steine, aber drei davon sind noch leer. Zum richtigen führen kleine und große Fußspuren.', line: 'Folgt den Spuren zum richtigen Stein', prompt: 'Stein ansehen' },
+        { count: 3, look: 'gravestone', trace: 'both', call: 'Vier Steine, aber drei davon sind noch leer. Zum richtigen führen kleine und große Fußspuren.', line: 'Folgt den Spuren zum richtigen Stein', prompt: 'Stein ansehen' },
         { npc: 'nameless', name: 'Der Namenlose', call: 'Am letzten Stein wehrt sich ein alter Mann. Er weiß nicht mehr, wie er heißt, aber zuschlagen kann er noch. Helft ihm!', line: 'Helft dem Namenlosen', done: 'Der Namenlose: „Danke. Lest mir doch bitte vor, was da steht. Vielleicht bin ich das.“' },
       ],
       why: 'Wer sich im Tal erinnert, ritzt seinen Namen in einen Stein, bevor er einschläft. Ysolde möchte sie alle in ihr Buch schreiben, damit keiner fehlt.',

@@ -4,6 +4,7 @@ import type { PropKind } from '../../../contracts/ids';
 import type { QuestSpec } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';
 import { looksOf } from '../../../data/quests/beats/looks';
+import type { TraceKind } from '../../../data/chapters/types';
 import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
 import type { Stage } from '../gen/stage';
@@ -40,8 +41,8 @@ export function spots(p: BeatPlan, n: number, o: { /** Abstand zur Raummitte als
   return out;
 }
 /** Sichtbare Spur am Boden entlang der Stützpunkte. `look`: Schritte, Blut oder Glut. Reines Bild, ein einziges Ding, gleich wie lang sie ist. */
-export function trail(p: Pick<BeatPlan, 's' | 'n' | 'room'>, pts: { x: number; z: number }[], look: 'steps' | 'glow' = 'steps') {
-  const first = pts[0]!; p.s.c.interactables.push({ kind: 'beat', x: first.x, z: first.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: p.room.id, data: { beat: p.n, role: 'trail', k: 0, look: '', trail: look, pts: pts.flatMap((q) => [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10]) } });
+export function trail(p: Pick<BeatPlan, 's' | 'n' | 'room'>, pts: { x: number; z: number }[], look: 'steps' | 'glow' = 'steps', trace?: TraceKind) {
+  const first = pts[0]!; p.s.c.interactables.push({ kind: 'beat', x: first.x, z: first.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: p.room.id, data: { beat: p.n, role: 'trail', k: 0, look: '', trail: look, ...(trace ? { trace } : {}), pts: pts.flatMap((q) => [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10]) } });
 }
 /** So lang ist ein Stück einer langen Spur in Stützpunkten; jedes ist ein eigenes Ding, damit nur gezeichnet wird, was in der Nähe liegt */ const PIECE = 9;
 /** Spurensuche und Jagd: Fußspuren vom Start zum ersten Ziel und von Ziel zu Ziel. `after` = Nummer des Ziels, nach dem dieses Stück erscheint (-1 = von Anfang an). */

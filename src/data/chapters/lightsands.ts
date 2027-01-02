@@ -97,7 +97,7 @@ export const lightsands: ChapterDef = {
       id: 'sands_village', kind: 'light', by: 'maera', name: 'Licht für sieben Dörfer', what: 'Spiegel', sites: ['q_sands_village'], beats: ['guard', 'clues', 'nest'],
       acts: [
         null,
-        { count: 3, look: 'blind_mirror', call: 'Vier Spiegel stehen auf dem Dorfplatz, aber drei sind blind. Zum guten führen kleine Fußspuren. Hier hat sich jemand gern angeschaut!', line: 'Folgt den kleinen Fußspuren', prompt: 'Spiegel ansehen' },
+        { count: 3, look: 'blind_mirror', trace: 'small', call: 'Vier Spiegel stehen auf dem Dorfplatz, aber drei sind blind. Zum guten führen kleine Fußspuren. Hier hat sich jemand gern angeschaut!', line: 'Folgt den kleinen Fußspuren', prompt: 'Spiegel ansehen' },
         { look: 'well', foe: 'shadeling', call: 'Aus drei alten Brunnen kriechen Schattlinge und stellen sich ins Licht. Schüttet die Brunnen zu!', line: 'Zerschlagt die Brunnen' },
       ],
       why: 'Die Seelen aus sieben Dörfern irren im Dunkeln herum. Maera bittet euch: Füllt drei Spiegel mit Licht, dann finden sie nach Hause.',
@@ -185,7 +185,7 @@ export const lightsands: ChapterDef = {
       acts: [
         { call: 'Hier steigt das Wasser im Takt. Rettet euch auf die hellen Podeste, dann holt ihr die Muscheln trocken.', line: 'Übersteht die Flut' },
         { call: 'An der zweiten Bank dreht sich ein Strudel. Stoßt die Ertrunkenen hinein!', line: 'Stoßt die Ertrunkenen in den Strudel' },
-        { count: 3, look: 'shells', call: 'Vier Muschelbänke, drei davon hat schon jemand leer gegessen. Zur vollen führen Krebsspuren!', line: 'Folgt den Spuren zur vollen Bank', prompt: 'Muscheln ansehen' },
+        { count: 3, look: 'shells', trace: 'crab', call: 'Vier Muschelbänke, drei davon hat schon jemand leer gegessen. Zur vollen führen Krebsspuren!', line: 'Folgt den Spuren zur vollen Bank', prompt: 'Muscheln ansehen' },
       ],
       why: 'Hundert Jahre alte Spiegel werden nur mit Muschelpulver wieder blank, steht in Ysoldes Buch. Die besten Muscheln liegen im Heiligtum.',
       mark: { look: 'shells', prompt: 'Muscheln sammeln', hold: 1.6 },

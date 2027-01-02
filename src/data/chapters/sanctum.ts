@@ -102,7 +102,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['q_sanctum_painters'], beats: ['clues', 'duel', 'levers'],
-      acts: [{ look: 'easel', prompt: 'Bild ansehen', call: 'Überall stehen Bilder, und eine Spur aus Farbe führt zum ersten Zeichner!', line: 'Folgt der Farbspur zum Zeichner' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
+      acts: [{ look: 'easel', prompt: 'Bild ansehen', trace: 'paint', call: 'Überall stehen Bilder, und eine Spur aus Farbe führt zum ersten Zeichner!', line: 'Folgt der Farbspur zum Zeichner' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
       why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der alten Galerie abmalen. Keiner ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Dem Ritter wollten sie nur kurz die Nase zeichnen.', 'Alle drei sind frei. Bringt sie zum Ausgang der Galerie!'],

@@ -130,7 +130,7 @@ export const frostcrown: ChapterDef = {
     {
       id: 'frost_bells', kind: 'traces', by: 'brannoc', name: 'Schellen für den Schlitten', what: 'Schellen', sites: ['q_frost_bells'], beats: ['clues', 'sleepers', 'duel'],
       acts: [
-        { call: 'Die Hunde haben hier vieles vergraben. Folgt den Spuren zum richtigen Haufen!', line: 'Folgt der Spur zur Schelle', prompt: 'Im Schnee graben' },
+        { trace: 'paw', call: 'Die Hunde haben hier vieles vergraben. Folgt den Spuren zum richtigen Haufen!', line: 'Folgt der Spur zur Schelle', prompt: 'Im Schnee graben' },
         { foe: 'ice_hound', call: 'Pst, die Meute schläft! Geht langsam oder mit erhobener Deckung.', line: 'Schleicht an den Hunden vorbei' },
         { foe: 'ice_hound', name: 'Der Leithund', mode: 'charge', call: 'Der Leithund bewacht die letzte Schelle! Er rennt immer geradeaus. Lockt ihn gegen eine Wand!' },
       ],

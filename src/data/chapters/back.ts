@@ -16,7 +16,7 @@ export const valtherisBack: QuestText[] = [
   },
   {
     id: 'valtheris_honey', kind: 'traces', by: 'maera', name: 'Honig gegen Husten', what: 'Honigtöpfe', sites: ['q_valtheris_honey'], beats: ['runner', 'clues', 'swarm'],
-    acts: [{ name: 'Der Honigdieb' }, { line: 'Folgt der Spur zum vollen Topf', call: 'Fast alle Töpfe sind leer. Nur zum vollen führt eine Honigspur!' }, null],
+    acts: [{ name: 'Der Honigdieb' }, { line: 'Folgt der Spur zum vollen Topf', trace: 'drops', call: 'Fast alle Töpfe sind leer. Nur zum vollen führt eine Honigspur!' }, null],
     why: 'Der halbe Hof hustet, und Maera kocht Medizin aus Honig. Ein Imker hat vor seiner Flucht drei Töpfe im Obsthof stehen lassen.',
     mark: { look: 'urn', prompt: 'Honig nehmen', hold: 1.2 },
     goal: 'Holt den Honig', found: ['Ihr habt dem Dieb den ersten Topf abgenommen!', 'Dieser Topf ist noch fast voll. Einer steht noch bei den Bienenkörben.', 'Das war der letzte Topf. Aber jetzt kommen die Verlorenen!'],
@@ -50,7 +50,7 @@ export const valtherisBack: QuestText[] = [
 export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_resin', kind: 'traces', by: 'brannoc', name: 'Harz für das Boot', what: 'Harzbäume', sites: ['q_sanctum_resin'], beats: ['nest', 'clues', 'duel'],
-    acts: [{ look: 'roots', line: 'Zerschlagt die Nester in der Rinde' }, { line: 'Folgt der Spur zur richtigen Wurzel', call: 'Nur eine Wurzel tropft noch. Folgt der Harzspur!' }, { foe: 'thorn_beast', name: 'Der Rindenwächter', mode: 'fury' }],
+    acts: [{ look: 'roots', line: 'Zerschlagt die Nester in der Rinde' }, { line: 'Folgt der Spur zur richtigen Wurzel', trace: 'drops', call: 'Nur eine Wurzel tropft noch. Folgt der Harzspur!' }, { foe: 'thorn_beast', name: 'Der Rindenwächter', mode: 'fury' }],
     why: 'Unser größtes Boot hat ein Loch. Brannoc dichtet es mit Harz ab. An einem uralten Riesenbaum gibt es noch genug davon.',
     mark: { look: 'roots', prompt: 'Harz abkratzen', hold: 1.4 },
     goal: 'Sammelt das Harz', found: ['Das erste Harz klebt schon an euren Händen.', 'Zwei Wurzeln sind geschafft. Das beste Harz sitzt innen im Stamm!', 'Das reicht für das Boot! Aber jetzt kommen die Verlorenen.'],
