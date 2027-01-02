@@ -18,6 +18,15 @@ export const shareOf = (regionId: string, early: boolean): number => (regionId =
 /** Stand der Sonne → Helligkeit 0..1. Die harten Lichtstufen springen früh um, darum steigt sie anfangs langsamer: Bei halbem Stand soll das Bild auch halb hell wirken */
 export const dawnCurve = (sun: number | undefined): number => clamp(sun ?? 0, 0, 1) ** 1.35;
 export const sunHeight = (k: number): number => lerp(LOW, HIGH, clamp(k, 0, 1));
+/** Richtungen zur Sonne, zwischen denen sie in diesem Gebiet wandert; meist ist es nur eine (index.ts, `aim`) */
+export function sunPath(map: Pick<LevelMap, 'regionId' | 'early'>, theme: Theme): THREE.Vector3[] {
+  const at = (el: number) => { const e = (el / 180) * Math.PI, z = ((theme.sunAz ?? 0) / 180) * Math.PI; return new THREE.Vector3(-Math.cos(e) * Math.cos(z), Math.sin(e), Math.cos(e) * Math.sin(z)); };
+  if (theme.sunEl !== undefined || !shareOf(map.regionId, !!map.early)) return [at(theme.sunEl ?? HIGH)]; return Array.from({ length: PATH }, (_, i) => at(lerp(LOW, HIGH, i / (PATH - 1))));
+}
+/** Stellungen auf dem Weg, rund 3° auseinander */ const PATH = 7;
+/** Steht die Sonne auf diesem Weg? */
+export const onPath = (path: readonly THREE.Vector3[], sun: THREE.Vector3): boolean => path.some((p) => p.dot(sun) > ON);
+/** Kosinus von 2° */ const ON = 0.99939;
 const mixHex = (a: THREE.Color, b: THREE.Color, t: number, out: THREE.Color) => `#${out.copy(a).lerp(b, t).getHexString()}`;
 
 export interface Sky { u: WorldUniforms; moon: THREE.DirectionalLight; hemi: THREE.HemisphereLight; scene: THREE.Scene; /** Richtung zur Sonne neu setzen */ aim(elevation: number): void; /** Anteil der Finsternis 0..1, sie überdeckt den Morgen */ gloom: number }

@@ -74,6 +74,13 @@ export function addGrades(mesh: THREE.BatchedMesh, id: number, i: StageInfo): In
   for (let q = 0; q < 6; q++) { const s = q >> 1, start = first + i.from[s]!, count = i.count[s]! + (q & 1 ? i.under[s]! : 0); if (!q) { base.start = start; base.count = count; out[0] = id; } else { out[q] = b._geometryInfo.length; b._geometryInfo.push({ ...base, start, count }); b._geometryCount = b._geometryInfo.length; } } return out;
 }
 
+/** Weitere Dreieckslisten über den Punkten des Modells `id` ans Ende der Liste eines Stapels hängen, je Aufruf eine: `tris` sind Nummern von Dreiecken des Modells. Der Platz dafür muss beim Anlegen schon eingerechnet sein. */
+export function addList(mesh: THREE.BatchedMesh, id: number, g: THREE.BufferGeometry, tris: Int32Array): number {
+  const b = mesh as unknown as { _geometryInfo: { start: number; count: number; vertexStart: number }[]; _geometryCount: number; _nextIndexStart: number }, base = b._geometryInfo[id]!, to = mesh.geometry.index!.array, from = g.index!.array, start = b._nextIndexStart; let o = start;
+  for (let i = 0; i < tris.length; i++) for (let t = tris[i]! * 3, k = 0; k < 3; k++) to[o++] = from[t + k]! + base.vertexStart; b._nextIndexStart = o; mesh.geometry.index!.needsUpdate = true;
+  const made = b._geometryInfo.length; b._geometryInfo.push({ ...base, start, count: tris.length * 3 }); b._geometryCount = made + 1; return made;
+}
+
 const round = Math.round, loose = (k: number) => k >= MOVE.smoke && k < MOVE.shine, spins = (k: number) => k === MOVE.turn || k === MOVE.whirl, rigid = (k: number) => k > 0 && k <= MOVE.hover;
 /** Nummer zu mehreren Zahlen (je unter 2^20): eine Tabelle je Stelle */
 class Keys { private a: KeyTable; private b: KeyTable; constructor(n: number) { this.a = borrowTable(n); this.b = borrowTable(n); } get size() { return this.b.size; } id(x: number, y: number, z: number) { return this.b.id(this.a.id(x * 1048576 + y) * 1048576 + z); } free() { returnTable(this.a); returnTable(this.b); } }

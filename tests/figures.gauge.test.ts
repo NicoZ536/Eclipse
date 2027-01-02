@@ -16,7 +16,7 @@ import { qualityFor } from '../src/render/quality';
 const q = qualityFor('medium');
 it('nach dem Vermessen entsteht jede weitere Figur, ohne ein Feld ihres Modells zu lesen', () => {
   for (const id of ['shadow_hunter', 'mist_witch', 'thorn_beast', 'hollow_stag']) {
-    const m = finishSteps(figureModelSteps(id, null, 0.65)); shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34); new RiggedFigure(m, q).dispose(); m.worn = 0; dropSolid(m); expect(m.solid, id).toBeUndefined(); finishSteps(regainSolid(m)); /* so kommt ein Gegner aus dem Vorrat der Zuflucht zurück */ expect(m.solid, id).toBeDefined();
+    const m = finishSteps(figureModelSteps(id, null, 0.65)); shadowGeometry(m.solid ?? m.geometry, m.height); new RiggedFigure(m, q).dispose(); m.worn = 0; dropSolid(m); expect(m.solid, id).toBeUndefined(); finishSteps(regainSolid(m)); /* so kommt ein Gegner aus dem Vorrat der Zuflucht zurück */ expect(m.solid, id).toBeDefined();
     const read: string[] = [], spy = () => { for (const [n, g] of [['Spielnetz', m.geometry], ['volles Netz', m.solid!]] as const) for (const [k, a] of Object.entries(g.attributes)) { const own = (a as THREE.BufferAttribute).array; Object.defineProperty(a, 'array', { configurable: true, get: () => { read.push(`${id}: ${n}, ${k}`); return own; } }); } };
     finishSteps(gauge(m)); spy(); new RiggedFigure(m, q).dispose(); expect(read).toEqual([]);
   }
