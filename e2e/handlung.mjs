@@ -1,0 +1,59 @@
+/**
+ * Entwicklerwerkzeug: Passt das Bild zur Handlung? Ein Bot spielt jeden Auftrag im echten Spiel durch; an jedem Ziel entstehen Bilder in allen Zuständen, zusammen auf einem Bogen je Auftrag.
+ * node e2e/handlung.mjs <ordner> alle | woods,ash_salt,winch [--nur fertig (nur Aufträge ohne Bogen im Ordner)] [--zoom 0.62] [--kachel 312x250] [--startwert 7]
+ *   Gebiet, Auftrag, Auftragsart (free, hold …) oder Ablauf (winch, runner …), mit Komma getrennt.
+ * Spalten: an = vor dem ersten Kampf · läuft = Ablauf am Ziel · Ding = Dieb, Schalter, Falle, Verbündeter … · fertig = gleich nach dem Abschluss · danach = 3 s später. Letzte Zeile: Ende des Auftrags und die Ziele, wie sie zurückbleiben.
+ */
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chromium } from './browser.mjs';
+import { createServer } from 'vite';
+process.env.VITE_ETAPPEN ??= 'alle';
+const a = process.argv.slice(2), opt = (n, d) => { const i = a.indexOf('--' + n); return i < 0 ? d : a[i + 1]; }, dir = a[0], want = new Set((a[1] ?? 'alle').split(',')), [tw, th] = opt('kachel', '312x250').split('x').map(Number), errors = []; mkdirSync(dir, { recursive: true });
+const server = await createServer({ server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, cacheDir: process.env.CACHE ?? 'node_modules/.vite', logLevel: 'error', plugins: [{ name: 'ohne-dienst', configureServer: (s) => { s.middlewares.use('/api', (_q, r) => { r.statusCode = 503; r.end(); }); } }] }); await server.listen();
+const { CHAPTERS, questsOf } = await server.ssrLoadModule('/src/data/chapters/index.ts'), { HUNT_QUESTS } = await server.ssrLoadModule('/src/data/hunts/quests.ts'), { siteOf } = await server.ssrLoadModule('/src/sim/world/gen/sites.ts');
+const all = [...Object.values(CHAPTERS).flatMap((c) => questsOf(c).map((t) => ({ t, chapter: c.region, level: c.stages[1]?.level ?? 10 }))), ...HUNT_QUESTS.map((t) => ({ t, chapter: 'jagd', level: 20 }))].filter((q, i, l) => l.findIndex((o) => o.t.id === q.t.id) === i);
+const jobs = all.filter(({ t, chapter }) => (want.has('alle') || want.has(chapter) || want.has(t.id) || want.has(t.kind) || t.beats?.some((b) => want.has(b))) && !(a.includes('--nur') && existsSync(`${dir}/${t.id}.jpg`)));
+const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+
+/** Läuft in der Seite: spielt den Auftrag und gibt den Bogen zurück */
+async function play([tw, th, zoom]) {
+  const { act, helm } = await import('/tests/world.bot.ts'), { emptyInput } = await import('/src/sim/World.ts'), { isLeg } = await import('/src/sim/world/sea/legs.ts'), app = window.__app, r = app.render, s = app.session, w = s.world, me = w.actor(s.localId), q = w.state.run.quest, nap = (t = 0) => new Promise((ok) => setTimeout(ok, t)), d = (p, o) => Math.hypot(p.x - o.x, p.z - o.z), skip = new Set(), power = me.stats.power, log = [];
+  r.rig.zoom = zoom; const pos = r.rig.pos; let look = null; r.rig.pos = function (x, al, o) { return look && x === me ? o.set(look.x, look.z) : pos.call(this, x, al, o); };
+  /* Zeiten für die Ausgabe */ const cols = 5, rows = q.marks.length + 1, sheet = document.createElement('canvas'), g = sheet.getContext('2d'), gl = r.gl.domElement; sheet.width = cols * tw; sheet.height = rows * th; g.fillStyle = '#222'; g.fillRect(0, 0, sheet.width, sheet.height); g.font = '13px sans-serif';
+  const pump = () => { for (const e of s.drain()) r.handle(e, s); }, tick = (bot) => { for (const h of w.heroes) { if (h.kind === 'summon') continue; h.hp = Math.max(h.hp, h.stats.maxHp * 0.7); h.downed = false; } me.stats.power = power * 3; const afloat = bot && isLeg(w) && helm(w, [me]); if (!afloat) { if (bot) act(w, me, true, false, false, skip); else w.inputs.set(me.id, { ...emptyInput() }); } w.step(); s.collect(); for (const e of w.drain()) if (e.type !== 'x') s.out.push(e);
+    for (const e of s.out) if (e.type === 'dialog') w.command(e.playerId, { cmd: 'dialog', dialogId: e.dialog.id, option: e.dialog.kind === 'boon' ? e.dialog.options[0].id : q.kind === 'door' && e.dialog.id.startsWith('door_') && !e.dialog.options[0].disabled ? 'enter' : 'close' }); pump(); };
+  const things = (at) => w.state.interactables.filter((i) => d(i, at) < 5 && i.data.role !== 'path' && i.data.role !== 'trail').map((i) => `${i.kind}${i.data.role ? ':' + i.data.role : ''}${i.data.look ? '/' + i.data.look : ''}${i.data.npc ? '/' + i.data.npc : ''}=${i.state}${i.data.high ? '^' + i.data.high : ''}${i.data.wait ? 'w' : ''}@${(i.x - at.x).toFixed(1)},${(i.z - at.z).toFixed(1)}`);
+  /** ein Bild der Stelle; `frames` Bilder Vorlauf ohne Weltzeit, damit Nachgeladenes da ist */
+  const shot = async (row, col, name, at, frames = 8) => { const t0 = performance.now(); look = { x: at.x, z: at.z }; r.rig.snap(at.x, at.z); for (let i = 0; i < frames; i++) { r.frame(s, 1 / 60); if (i % 3 === 0) await nap(i ? 12 : 0); } r.frame(s, 1 / 60); g.drawImage(gl, 0, 0, gl.width, gl.height, col * tw + 1, row * th + 1, tw - 2, th - 2); g.fillStyle = 'rgba(0,0,0,.62)'; const text = `${name} · ${w.state.run.objective}`; g.fillRect(col * tw, row * th, tw, 17); g.fillStyle = '#ffe'; g.fillText(text.slice(0, Math.floor(tw / 6.1)), col * tw + 4, row * th + 13); log.push(`${row + 1} ${name}: ${things(at).join(' ')}`); look = null; clock.bild += performance.now() - t0; };
+  const thing = (n) => w.state.interactables.find((i) => i.kind === 'quest' && i.data.n === n), spot = (n) => { const t = thing(n); return t ? { x: t.x, z: t.z } : { x: q.marks[n].x, z: q.marks[n].z }; }, beats = () => w.mem.beats ?? [];
+  /** Das Ding, um das es beim Ablauf gerade geht */
+  const busy = (b) => { const ids = [b.mem.id, b.quarry, ...(b.mem.ids ?? []), ...(b.mem.cores ?? []).map((c) => c.id)], foe = ids.map((i) => i && w.actor(i)).filter((x) => x && !x.dead).sort((x, y) => d(x, me) - d(y, me))[0]; if (foe) return foe; return w.state.interactables.filter((i) => (i.kind === 'beat' && i.data.beat === b.n && i.data.look && i.data.role !== 'hoist') || (i.roomId === b.room.id && ['stand_mirror', 'firebowl', 'chime', 'sun_cloth', 'sun_shutter'].includes(i.kind))).sort((x, y) => (y.state === 1) - (x.state === 1) || d(x, me) - d(y, me))[0]; };
+  const clock = { start: performance.now(), bild: 0 }; for (let i = 0; i < 30; i++) tick(false); await nap(300); const done = q.marks.map(() => 0), ran = q.marks.map(() => ({})), places = q.marks.map((_, n) => spot(n)); let end = 0, endStep = 0, n = 0;
+  for (let k = 0; k < q.marks.length; k++) await shot(k, 0, 'an', places[k], k ? 10 : 30);
+  for (; n < 60_000 && w.state.run.phase === 'active'; n++) {
+    tick(true); if (n % 240 === 0) await nap();
+    for (let k = 0; k < q.marks.length; k++) {
+      const b = beats()[k], m = ran[k], near = d(me, spot(k)) < 16;
+      if (!q.marks[k].done) places[k] = spot(k);
+      if (!m.run && !q.marks[k].done && near && (b ? b.phase === 'run' && b.t > 2.5 && (b.id !== 'winch' || b.mem.p > 0.35 || b.t > 40) && (b.id !== 'levers' || b.step > 0 || b.t > 30) && (b.id !== 'quench' || b.step > 0 || b.t > 30) : d(me, spot(k)) < 8)) { m.run = true; await shot(k, 1, 'läuft', spot(k)); const at = b && busy(b); if (at) await shot(k, 2, 'Ding', at); }
+      if (q.marks[k].done && !done[k]) { done[k] = n; await shot(k, 3, 'fertig', places[k], 3); }
+      if (done[k] && n < done[k] + 181 && (n - done[k]) % 6 === 0) { look = places[k]; r.frame(s, 1 / 10); look = null; if (n === done[k] + 180) await shot(k, 4, 'danach', places[k], 2); }
+    }
+    if (q.complete && !end) { end = n; await shot(rows - 1, 0, 'Ende', me, 4); } if (end && n === end + 150) { const gate = w.state.interactables.find((i) => i.kind === 'exit_portal'); await shot(rows - 1, 1, 'Ende +2,5 s', gate ?? me, 10); for (let k = 0; k < Math.min(3, q.marks.length); k++) await shot(rows - 1, 2 + k, `Ziel ${k + 1} zuletzt`, thing(k) ?? places[k], 12); break; }
+  }
+  r.rig.pos = pos; return { image: sheet.toDataURL('image/jpeg', 0.9), state: `${w.state.run.phase} ${q.done}/${q.need} ${q.complete ? 'erfüllt' : 'OFFEN: ' + w.state.run.objective} ${(n / 3600).toFixed(1)} min · Spiel ${Math.round((performance.now() - clock.start - clock.bild) / 1000)} s, Bilder ${Math.round(clock.bild / 1000)} s`, log };
+}
+let browser = await launch(); const began = Date.now(); let count = 0;
+for (const { t, level, chapter } of jobs) {
+  const site = t.sites[0], region = siteOf(site)?.region ?? t.at; if (!region) { errors.push(`${t.id}: kein Gebiet`); continue; } const page = await browser.newPage({ viewport: { width: tw * 2, height: th * 2 }, deviceScaleFactor: 1 }); page.on('pageerror', (e) => errors.push(`${t.id}: ${e.message}`)); const t0 = Date.now();
+  try {
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/?debug&kapitel`); await page.waitForFunction(() => window.__app?.screen === 'title', null, { timeout: 120_000 });
+    await page.evaluate(async ([region, quest]) => { const app = window.__app, { gainXp, xpForLevel } = await import('/src/meta/progress.ts'); app.updateSettings((s) => { s.quality = 'medium'; s.seenHints = ['tip_turn', 'tip_keep']; }); const c = app.createCharacter('Test', 'guardian'); while (c.level < quest.level) gainXp(app.profile, c, xpForLevel(c.level) - c.xp); app.profile.story.unlockedRegions = ['woods', 'valtheris', 'sanctum', 'ashlands', 'citadel', 'frostcrown', 'lightsands', 'skychain', 'mistsea', 'undercity', 'morningland']; app.questOf = () => quest; app.startExpedition(region, 'wanderer'); }, [region, { id: t.id, kind: t.kind, step: 'free', stage: 0, level, site, ...(t.foe ? { foe: t.foe } : {}) }]);
+    await page.waitForFunction(() => window.__app.session?.world?.state.run.quest && window.__app.screen === 'game' && !window.__app.curtain?.up && !window.__app.loader?.busy, null, { timeout: 150_000 });
+    await page.evaluate(() => { const app = window.__app, r = app.render; app.frame = () => {}; r.gov.frame = r.gov.idle = () => 'none'; r.gov.scale = 1; r.resize(); });
+    const got = await Promise.race([page.evaluate(play, [tw, th, +opt('zoom', '0.62')]), new Promise((_, no) => setTimeout(() => no(new Error('Zeit um')), 420_000))]);
+    writeFileSync(`${dir}/${t.id}.jpg`, Buffer.from(got.image.split(',')[1], 'base64')); writeFileSync(`${dir}/${t.id}.txt`, `${t.id} (${chapter}, ${t.kind}, ${site}) ${t.name}\n${got.state}\n${got.log.join('\n')}\n`); console.log(`${++count}/${jobs.length}`, t.id, got.state, `${Math.round((Date.now() - t0) / 1000)} s, gesamt ${Math.round((Date.now() - began) / 60000)} min`);
+  } catch (e) { errors.push(`${t.id}: ${e.message.slice(0, 200)}`); console.log('FEHLER', t.id, e.message.slice(0, 200)); }
+  await page.close().catch(() => {}); if (count % 25 === 24) { await browser.close(); browser = await launch(); }
+}
+console.log('Fehler:', JSON.stringify([...new Set(errors)])); await browser.close(); await server.close(); process.exit(errors.length ? 1 : 0);
