@@ -7,7 +7,7 @@ import { arenaWorld, hero } from './ai.bot';
 
 /** Mit Grund ohne fliegenden Körper */
 const OHNE: Record<string, string> = {
-  bw_bucket: 'die Welle läuft vom Eimer aus über den Boden', sm_wax: 'das Wachs schießt als Fontäne hoch', ap_crackers: 'die Knallfrösche streuen als Funken aus der Hand', cm_shackle: 'die Fessel wächst aus dem Boden',
+  bw_bucket: 'die Welle läuft vom Eimer aus über den Boden', sm_wax: 'das Wachs schießt als Fontäne hoch', ap_crackers: 'die Knallfrösche streuen als Funken aus der Hand', oc_throw: 'den Krug zeichnet die Fläche am Ziel (zonesLight.ts)', cm_shackle: 'die Fessel wächst aus dem Boden',
 };
 const cases = Enemies.all().flatMap((e) => e.abilities.map((id) => [e.id, id] as const)).filter(([, id]) => ['bow', 'throw'].includes(Abilities.get(id).anim));
 describe('Würfe und Schüsse', () => {

@@ -27,7 +27,7 @@ export function puddle(w: World, a: Actor, x: number, z: number): Zone {
   return w.spawnZone({ look: 'oil_puddle', element: 'physical', team: a.team, ownerId: a.id, x, z, rot: (a.id * 2.4) % 6.28, shape: { k: 'circle', r: OIL.r }, life: OIL.life, tags: ['mark', 'oil'], mem: { power: a.stats.power, onTick: soak } });
 }
 reg(Abilities,
-  foe('oc_throw', 'Öl werfen', 9.5, 0.8, 4, { anim: 'throw', aim: 'point', telegraph: null, move: 0, recover: 0.8, onActive: ({ w, a, aimX, aimZ }) => { w.emit({ type: 'fx', fx: 'oil_throw', x: a.x, z: a.z, r: 0.5, element: 'physical', x2: aimX, z2: aimZ }); area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 1.9 }, look: 'oil_splash', element: 'physical', arm: 0.9, dmg: 0.9, status: [{ id: 'slow', dur: 2 }], mem: { onArm: (w2: World, z: Zone) => { puddle(w2, a, z.x, z.z); } } }); } }),
+  foe('oc_throw', 'Öl werfen', 9.5, 0.8, 4, { anim: 'throw', aim: 'point', telegraph: null, move: 0, recover: 0.8, onActive: ({ w, a, aimX, aimZ }) => { area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 1.9 }, look: 'oil_splash', element: 'physical', arm: 0.9, dmg: 0.9, status: [{ id: 'slow', dur: 2 }], mem: { onArm: (w2: World, z: Zone) => { puddle(w2, a, z.x, z.z); } } }); } }),
   foe('oc_ladle', 'Schöpfkelle', 2.2, 0.6, 2, { recover: 0.6, hits: [cone(2.6, 1.8, 0.95, { knockback: 1.4 })] }),
 );
 enemy('oil_carrier', 'Ölträger', 'Er bringt seit hundert Jahren Lampenöl zum Turm. Geh aus seinen Öllachen heraus, bevor das Turmlicht kommt, denn dann brennen sie.', 'lost', 'ranged', { hp: 404, power: 29, speed: 2.7, radius: 0.55, scale: 1.08, poise: 46, xp: 22, abilities: ['oc_ladle', 'oc_throw'], sense: 14, keep: 6.5, cost: 3, resist: res({ poison: 0.3, fire: -0.5 }) });
