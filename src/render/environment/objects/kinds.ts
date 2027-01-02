@@ -16,7 +16,7 @@ import { CURSE, MOON } from './models';
 import './models2';
 import { HUB, glide, rolling } from './wagonView';
 import { loadFor, loadOf, ringWidth, ropeEnd } from './hoist';
-import { buried, capped, coldModel, cover, ruinOf, sunk } from './aftermath';
+import { buried, capped, coldModel, cover, ovenFire, ruinOf, sunk } from './aftermath';
 import type { After } from '../../../data/quests/after';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
 import { LIGHT_KINDS } from './lightKinds';
@@ -122,7 +122,7 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
       if (how === 'gone') { const thin = look === 'rift', flat = look === 'snow_drift'; p.visible = k < 0.97; p.scale.set(size * (flat ? 1 + 0.15 * k : 1 - k), size * (thin ? 1 - 0.3 * k : 1 - k), size * (flat ? 1 + 0.15 * k : 1 - k)); p.position.y = thin || flat ? 0 : 0.5 * k; return; }
       if (wreck) { p.geometry = now ? wreck : shut; const pop = now ? 0.7 + 0.3 * k : 1, s = now ? size * ruin![2] * pop : size * (1 - 0.3 * k); p.scale.set(s, now ? s * (1 + 0.5 * (1 - k)) : s, s); } else p.scale.set(size * (1 + 0.12 * k), size * (1 - 0.78 * k), size * (1 + 0.12 * k)); // sackt zusammen
     };
-    const guard = i.data?.cover ? cover(r, i, shut, size) : i.data?.buried ? buried(r, size) : i.data?.sunk ? sunk(r, Math.min(1.3, size)) : look === 'charcoal_kiln' && after() === 'out' ? capped(r, shut, size) : null;
+    const guard = i.data?.cover ? cover(r, i, shut, size) : i.data?.buried ? buried(r, size) : i.data?.sunk ? sunk(r, Math.min(1.3, size)) : look === 'charcoal_kiln' && after() === 'out' ? capped(r, shut, size) : lit ? ovenFire(r, look, size) : null;
     /* Glühendes, auf das erst Wasser muss (Ablauf `quench`): Glutlicht und Flammen, die mit jedem Guss kleiner werden */ const hot = i.data?.hot !== undefined ? [r.fx('flame', '#ff9a2c', '#e23c0e', 1.9, 1.5, 0.05), r.fx('rays', '#ffd08a', '#ff6a14', 3, 1.7, 0.2)] : null, heat = new Ease(3);
     const at = glide(i), load = i.kind === 'quest' && i.data?.n !== undefined ? loadFor(r.ctx, i.data.n as number) : null, peak = load ? ropeEnd(shut, cage) * size : 0; if (load && look === 'sun_link') { load.wide = ringWidth(shut) * size; load.rot = i.rot; }
     return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed || goal ? 1.9 : 1.35, ...(i.data?.lift ? { usable: (q: Interactable) => q.state === 0 && !!q.prompt && !q.data?.wait } : goal ? { usable: (q: Interactable) => q.state < 2 } : sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 && !q.data?.out } : {}), draw(q, dt, t) {

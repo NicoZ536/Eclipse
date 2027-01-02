@@ -69,6 +69,16 @@ ExtraDefs.i_sunk = { n: 1, build(k: Kit) {
   const [c, lo] = k.t.id === 'frostcrown' ? ['#e9eef6', '#9fb0cc'] : ['lightsands', 'mistsea'].includes(k.t.id) ? ['#dab77a', '#94713f'] : ['#8a6a4a', '#4a3628'];
   k.add(lathe([[1.55, -0.05], [1.35, 0.14], [1.02, 0.34], [0.66, 0.5], [0.3, 0.44], [0.001, 0.4]], 16).rough(0.07, 3, 4), { c, lo, surf: 0, vary: 0.12, edge: 0.2 });
 } };
+/** Feuer im Ofenloch: Diese Modelle kennen nur den kalten Ofen. Höhe und Tiefe der Öffnung, Breite des Feuers, m */
+const MOUTH: Partial<Record<string, readonly [y: number, z: number, wide: number]>> = { bath_stove: [0.44, 0.66, 0.62], hearth: [0.14, 0.22, 1] };
+ExtraDefs.i_oven_fire = { n: 1, build(k: Kit) {
+  for (const [x, y, z, s, n] of [[-0.3, 0.05, 0, 0.17, 2], [0.02, 0.07, 0.06, 0.2, 3], [0.32, 0.05, 0, 0.17, 4], [-0.14, 0.15, -0.04, 0.14, 5], [0.18, 0.16, -0.04, 0.14, 6]] as const) k.add(rock(s, s * 0.7, s, n, 1, 4).move(x, y, z), k.glow(n % 2 ? '#ff8a2c' : '#e2501c', 0.8, { flicker: true }));
+  for (const [x, s] of [[-0.24, 0.42], [0.04, 0.6], [0.28, 0.4]] as const) k.flame(x, 0.16, 0.04, s);
+} };
+export function ovenFire(r: Rig, look: string, size: number): ((q: Interactable, dt: number) => void) | null {
+  const m = MOUTH[look]; if (!m) return null; const p = r.part('i_oven_fire', 0, r.solid()); p.castShadow = false; p.position.set(0, m[0] * size, m[1] * size); let k = -1;
+  return (q, dt) => { const want = q.state >= 2 ? 1 : 0; k = k < 0 ? want : damp(k, want, 4, dt); p.visible = k > 0.03; p.scale.setScalar(size * m[2] * (0.3 + 0.7 * k)); };
+}
 /** Erde und Grassoden auf dem Rauchloch eines zugedeckten Meilers */
 ExtraDefs.i_kiln_cap = { n: 1, build(k: Kit) { k.add(lathe([[0.52, -0.16], [0.5, 0.02], [0.36, 0.14], [0.16, 0.2], [0.001, 0.21]], 12).rough(0.05, 3, 7), { c: '#6b5138', lo: '#35261c', vary: 0.2, edge: 0.3 }); for (const [x, z, n] of [[0.24, 0.1, 2], [-0.2, 0.18, 3], [0.02, -0.26, 5]] as const) k.add(rock(0.13, 0.07, 0.11, n, 1, 4).move(x, 0.13, z), k.stone()); } };
 /** Der Deckel liegt auf, sobald der Meiler zugedeckt ist; er sitzt auf dem höchsten Ring des Modells */
