@@ -3,11 +3,12 @@ import type { Actor, GameCommand, Interactable, LevelMap, MapSpec, PlayerInput, 
 import { TICK } from '../contracts/sim';
 import type { CompanionId, RegionId } from '../contracts/ids';
 import { World } from '../sim/World';
+import { prepareFooting } from '../sim/world/footing';
 import { chart, settleChart, type Chart } from './chart';
 import { charts } from './charts';
 import { newId } from '../meta/common';
 
-/** Schritte der Probe */ const REHEARSED = 4;
+/** Schritte der Probe */ const REHEARSED = 4, /** … eines Kampfbeginns */ FOUGHT = 8;
 /** Lokal simulierte Welt: Solo mit KI-Begleiter. */
 export class LocalSession implements GameSession {
   /** Nur für den Editor (src/editor): letzter Griff an die fertige Karte, bevor die Welt daraus entsteht. Im Spiel immer null. */ static prepare: ((map: LevelMap, spec: MapSpec) => LevelMap) | null = null;
@@ -40,7 +41,13 @@ export class LocalSession implements GameSession {
    * genau wenn sich das Ladebild hob. Die echte Welt merkt davon nichts, ihr erster Schritt bleibt ihr erster.
    */
   *rehearse(): Generator<void, void, void> {
-    if (World.born || LocalSession.prepare || this.soon) return; yield* this.trial(REHEARSED);
+    prepareFooting(this.map); yield; if (World.born || LocalSession.prepare || this.soon) return; const w = yield* this.trial(REHEARSED); yield* this.skirmish(w);
+  }
+  /** Im ersten Kampf einer Sitzung übersetzte der Browser dessen ganzen Programmtext in einem Bild, zusammen mit den Gegnern, die darin entstehen. Darum beginnt in der Probewelt schon einer; am liebsten einer hinter Toren, der holt auch Nachzügler herein. */
+  private static fought = false;
+  private *skirmish(w: World): Generator<void, void, void> {
+    const { rooms } = w.map, { early, regionId } = this.spec, room = rooms.find((r) => r.type === 'combat' && r.tags.includes('lock')) ?? rooms.find((r) => r.type === 'combat'), me = w.players[0]; if (LocalSession.fought || early || regionId === 'hub' || !room || !me) return; LocalSession.fought = true;
+    for (const a of w.state.actors) { a.x = a.px = room.x; a.z = a.pz = room.z; } for (let n = 0; n < FOUGHT; n++) { w.step(TICK); w.drain(); yield; }
   }
   /** Zuflucht: Bewohner, die zugezogen sind, ihre Ecken, Jagdbrett und Hafen stellt erst der erste Schritt hin. Eine Probewelt sagt sie vorher, dann entstehen ihre Modelle hinter dem Ladebild statt alle im ersten Bild. */
   *foresee(): Generator<void, void, void> {

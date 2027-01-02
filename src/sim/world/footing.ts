@@ -31,6 +31,7 @@ const firm = (p: LevelMap['props'][number]) => p.collide > 0 || p.kind === 'mush
 /** Umrisse dieser Requisiten, einmal je Karte */
 const props = new WeakMap<LevelMap, Taken>();
 const propsOf = (m: LevelMap) => { let t = props.get(m); if (!t) props.set(m, (t = takenOf({ props: m.props.filter(firm), interactables: [], gates: [], lights: [] }))); return t; };
+/** Rechnet die Umrisse vorab, etwa hinter dem Ladebild: Sonst entstehen sie im ersten Takt des ersten Kampfes */ export const prepareFooting = (m: LevelMap): void => { if (hasOutlines()) propsOf(m); };
 /** Umriss eines Stehenden bis Kopfhöhe: Unter Baumkronen und Bögen darf er stehen */
 const bodies = new Map<number, Shape>();
 function bodyOf(r: number): Shape { let s = bodies.get(r); if (!s) { const full = slab(r * 2, r * 2, true); bodies.set(r, (s = { ...full, bits: full.bits.map((v) => v & 7), grid: full.grid.map((v) => v & 7) })); } return s; }
