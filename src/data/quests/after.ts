@@ -23,7 +23,7 @@ const LEFT = new Map<string, After>([
     ash_links ash_arsenal ash_vents ash_urns ash_bricks ash_runes ash_glass
     cit_anchors cit_crystals cit_poison cit_altars
     doors_chainforge doors_links sands_chains chain_frauke`),
-  ...list('open', `woods_letters valtheris_ore valtheris_toys valtheris_post valtheris_corvin ash_bandages ash_hammer cit_coal sands_trail morning_bell`),
+  ...list('open', `woods_letters valtheris_ore valtheris_toys valtheris_post valtheris_corvin ash_bandages ash_hammer ash_treasure cit_treasure cit_coal sands_trail morning_bell`),
   ...list('down', `valtheris_banners sands_marshal`),
   ...list('out', `valtheris_ambush ash_fires doors_kiln sea_lures`),
   ...list('stays', `valtheris_names valtheris_knights

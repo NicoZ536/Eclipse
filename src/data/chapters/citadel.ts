@@ -293,14 +293,14 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_treasure', kind: 'escort', by: 'corvin', name: 'Zweihundert Eheringe', what: 'Kammern', sites: ['q_cit_treasure'],
       beats: ['levers', 'runner', 'duel'], acts: [
-        { line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen', call: 'Drei Hebel verriegeln die Truhen. Der leuchtende ist als Nächster dran!' },
+        { line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen', call: 'Drei Hebel verriegeln die erste Kiste. Der leuchtende ist als Nächster dran!' },
         { look: 'sacks', name: 'Der Taschendieb', line: 'Holt den Sack mit den Eheringen zurück', call: 'Ein Dieb rennt mit den Eheringen davon! Holt ihn ein!' },
         { foe: 'colossus', name: 'Der Kassenwart', mode: 'charge', call: 'Der Kassenwart gibt nichts heraus! Er stürmt immer geradeaus. Lockt ihn gegen eine Wand!' },
       ],
       why: 'Karhaz hat den Leuten im Tal für seine Kette Gold und Eheringe weggenommen. Corvin will ihnen alles zurückbringen, und zwar umsonst.',
-      mark: { look: 'table', prompt: '', npc: 'corvin' },
+      mark: { look: 'crate', prompt: '', npc: 'corvin' },
       talk: ['Bleibt dicht bei mir! Es geht mir nicht um mich, sondern um das Gold. Gut, ein bisschen auch um mich.', 'Nebenan liegen die Eheringe. Wer nimmt den Leuten denn ihre Eheringe weg?', 'Ich habe noch nichts eingesteckt! Bitte erzählt das den anderen, mir glaubt es ja keiner.', 'So viel Gold, und nichts davon gehört mir. Mir ist ein bisschen schlecht.'],
-      goal: 'Begleitet Corvin zu den Truhen', found: ['Corvin schreibt auf: vierzig Taschenuhren und ein silberner Löffel.', 'Corvin hat die Eheringe gezählt. Es sind zweihundert, und er ist auf einmal ganz still.', 'Corvin hat alles eingepackt. Bringt ihn schnell hinaus!'],
+      goal: 'Begleitet Corvin zu den Kisten', found: ['Corvin schreibt auf: vierzig Taschenuhren und ein silberner Löffel.', 'Corvin hat die Eheringe gezählt. Es sind zweihundert, und er ist auf einmal ganz still.', 'Corvin hat alles eingepackt. Bringt ihn schnell hinaus!'],
       then: 'Bringt Corvin zur Hintertreppe', won: 'Alle Ringe sind wieder bei ihren Familien. Den Löffel wollte niemand, den darf Corvin behalten.',
     },
     {
