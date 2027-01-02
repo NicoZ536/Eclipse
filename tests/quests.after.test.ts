@@ -40,4 +40,9 @@ describe('Ziele nach dem Abschluss', () => {
   it('wer schläft, liegt; wer im Stehen schläft oder betet, tut das', () => {
     for (const [id, n, clip] of [['valtheris_names', 0, 'downed'], ['valtheris_knights', 0, 'stun'], ['cit_altars', 0, 'channel']] as const) { const { w, b } = arrive(id, n); const l = (b.mem.ids as number[]).map((i) => w.actor(i)!.anim.clip); expect(l.length, id).toBeGreaterThan(2); if (!b.mem.awake) expect(new Set(l), id).toEqual(new Set([clip])); else expect.fail(`${id}: gleich aufgewacht`); }
   });
+  it('wer liegt, liegt auf freiem Boden: nicht in Kisten, Wänden oder auf der Last', () => {
+    for (const [id, n] of [['valtheris_chronicle', 1], ['sanctum_pilgrims', 0], ['valtheris_wine', 2], ['woods_graves', 0], ['cit_blankets', 1]] as const) { const { w, b } = arrive(id, n), t = goal(w.state.interactables, n); let hidden = 0, points = 0;
+      for (const i of (b.mem.ids ?? []) as number[]) { const a = w.actor(i)!; for (const d of [-1.3, -0.7, 0.7, 1.3]) { const at = { x: a.x + Math.sin(a.facing) * d, z: a.z + Math.cos(a.facing) * d }; points++; if (near(w, at) < 0.1 || Math.hypot(at.x - t.x, at.z - t.z) < 0.7) hidden++; } }
+      expect(hidden / Math.max(1, points), id).toBeLessThan(0.1); }
+  });
 });

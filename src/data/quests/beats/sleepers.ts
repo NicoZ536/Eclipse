@@ -8,9 +8,10 @@ import type { Actor } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
 import { playAnim } from '../../../sim/combat/actions';
 import { bodiesNear, bodyDist } from '../../../sim/colliders';
-import { solidAt } from '../../../sim/movement';
+import { isFree, solidAt } from '../../../sim/movement';
 import type { World } from '../../../sim/World';
 import { giveXp } from '../../../sim/world/api';
+import { inRoom } from '../../../sim/world/encounters';
 import { DIN, dinOf, isStill } from '../../../sim/world/noise';
 import { addBeat, endBeat, targetOf, type Beat } from '../../../sim/world/quests/beats';
 import { crew } from '../crew';
@@ -22,7 +23,13 @@ const sleepers = (w: World, b: Beat): Actor[] => ((b.mem.ids ?? []) as number[])
 /** Haltung der Schlafenden: Sie liegen, außer der Auftrag erzählt etwas anderes (`mode`): im Stehen eingenickt oder ins Gebet versunken */
 const POSE = { stand: 'stun', pray: 'channel' } as const, pose = (b: Beat): AnimClip => POSE[b.opts.mode as keyof typeof POSE] ?? 'downed';
 /** Wer liegt, braucht Platz der Länge nach: Er dreht sich so, dass weder Kopf noch Beine in Kiste oder Wand stecken */
-function settle(w: World, b: Beat, a: Actor) { const t = b.quarry ? undefined : targetOf(w, b) /* Lasten haben keinen Körper */, free = (rot: number) => [-2, -1.3, -0.7, 0.7, 1.3, 2].filter((d) => { const x = a.x + exact.sin(rot) * d, z = a.z + exact.cos(rot) * d; return !solidAt(w.map, x, z) && !bodiesNear(w.map, x, z).some((o) => bodyDist(o, x, z) < 0.25) && !(t && dist(t.x, t.z, x, z) < 1); }).length; let best = a.facing, most = free(best); for (let k = 1; k < 8 && most < 6; k++) { const rot = a.facing + (k * TAU) / 8, n = free(rot); if (n > most) { most = n; best = rot; } } a.facing = best; a.intent.face = best; }
+/** An dieser Stelle: Wie viele Punkte entlang des Körpers frei sind (höchstens 6) und in welcher Drehung am meisten */
+function room(w: World, b: Beat, x: number, z: number, facing: number): { free: number; rot: number } {
+  const t = b.quarry ? undefined : targetOf(w, b); // Lasten haben keinen Körper, liegen soll trotzdem niemand auf ihnen
+  const clear = (px: number, pz: number) => !solidAt(w.map, px, pz) && !bodiesNear(w.map, px, pz).some((o) => bodyDist(o, px, pz) < 0.3) && !(t && dist(t.x, t.z, px, pz) < 1);
+  let best = { free: -1, rot: facing }; for (let k = 0; k < 8 && best.free < 6; k++) { const rot = facing + (k * TAU) / 8, free = [-2, -1.3, -0.7, 0.7, 1.3, 2].filter((d) => clear(x + exact.sin(rot) * d, z + exact.cos(rot) * d)).length; if (free > best.free) best = { free, rot }; } return best;
+}
+function settle(w: World, b: Beat, a: Actor) { a.facing = a.intent.face = room(w, b, a.x, a.z, a.facing).rot; }
 const lull = (w: World, b: Beat, a: Actor) => { a.mem.brain = 'beat_sleep'; a.mem.alert = false; a.mem.ear01 = 0; if (pose(b) === 'downed') settle(w, b, a); playAnim(a, pose(b)); };
 /** Wie weit ist dieser Held zu hören? */
 const noise = (w: World, a: Actor) => isStill(w) ? (((a.mem.din as number | undefined) ?? 0) <= DIN.sneak + 0.1 ? Math.min(SNEAK, (a.mem.din as number | undefined) ?? 0) : a.mem.din) /* Unterstadt: Dort zählt wie überall der Boden, und den Ring zeichnet sim/world/noise */ : (a.action && a.action.id !== 'interact' ? Math.max(DIN.dodge, dinOf(w, a)) : hypot(a.vx, a.vz) < 0.4 ? 0 : a.guarding || hypot(a.vx, a.vz) < SLOW ? SNEAK : RUN);
@@ -35,7 +42,9 @@ addBeat('sleepers', {
   start(w, b) {
     if (b.quarry) { const a = w.actor(b.quarry); b.mem.ids = [b.quarry]; if (a) { lull(w, b, a); a.mem.sleepHp = a.hp; } return; }
     const t = targetOf(w, b) ?? b.room, list = crew(w, b.room.depth, 0.95).concat(crew(w, b.room.depth, 0.45)), ids: number[] = [], base = w.rng.range(0, TAU);
-    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, x = t.x + exact.sin(an) * d, z = t.z + exact.cos(an) * d, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(w, b, a); ids.push(a.id); });
+    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, spot = (turn: number, out: number) => { const x = t.x + exact.sin(an + turn) * (d + out), z = t.z + exact.cos(an + turn) * (d + out); return { x, z, free: pose(b) !== 'downed' ? 6 : room(w, b, x, z, an).free - (ids.some((id) => { const o = w.actor(id); return !!o && dist(o.x, o.z, x, z) < 1.6; }) ? 3 : 0) }; };
+      let at = spot(0, 0); for (const [turn, out] of [[0.35, 0], [-0.35, 0], [0, 1.1], [0.6, 0.6], [-0.6, 0.6], [0, 2]] as const) if (at.free < 6) { const o = spot(turn, out); if (o.free > at.free && inRoom(b.room, o, -1) && isFree(w, o.x, o.z, 0.5)) at = o; }
+      const { x, z } = at, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(w, b, a); ids.push(a.id); });
     b.mem.ids = ids;
   },
   update(w, b, dt) {

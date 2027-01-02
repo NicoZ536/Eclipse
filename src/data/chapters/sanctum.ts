@@ -247,7 +247,7 @@ export const sanctum: ChapterDef = {
   back: sanctumBack,
   wish: { from: 1, quest: {
     id: 'sanctum_talla', kind: 'traces', by: 'talla', name: 'Tallas alte Schüler', what: 'Waffen', sites: ['q_sanctum_talla'], beats: ['duel', 'lure', 'ally'],
-    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'talla', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
+    acts: [{ foe: 'cursed_knight', name: 'Jonnas letzter Gegner', mode: 'fury', line: 'Besiegt den Ritter, gegen den Jonna gekämpft hat' }, { look: 'barrel', line: 'Lockt die Gegner an Pells Fässer' }, { npc: 'lost_soul', name: 'Odas Seele', line: 'Helft Odas Seele an der letzten Barrikade' }],
     why: 'Drei frühere Schüler von Talla sind im Heiligtum an drei Barrikaden gestorben. Holt ihre Waffen! Talla will sie im Hof aufhängen.',
     mark: { look: 'weapon_rack', prompt: 'Waffe mitnehmen', hold: 1.4 },
     goal: 'Sucht die Waffen der Schüler', found: ['Das Schwert von Jonna. Es ist noch immer scharf.', 'Der Bogen von Pell. Seine Fässer haben ihm gute Dienste geleistet.', 'Die Axt von Oda. Und da kommen die, gegen die sie gekämpft hat!'],
