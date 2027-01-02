@@ -34,7 +34,7 @@ const AROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], 
 /** Schon beim Kartenbau hängt die Last am Kran oder steckt im Schacht: Sonst spränge sie erst hoch, wenn die Helden kommen */
 function rig(p: BeatPlan) {
   const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = t?.data.look as string | undefined, lower = p.opts.mode === 'lower' || p.opts.mode === 'lift' /* beides hängt frei, ohne Schacht */; if (!t || !look || !moves(p.kind, p.opts.mode)) return; const y = heightAt(p.opts.mode, look, 0); if (y) t.data.high = y;
-  if (!lower && !PIT.has(look)) return; const small = SMALL.has(look), bare = BARE.has(look), back = HOIST_BACK[small ? 1 : 0]!;
+  if (!lower && !PIT.has(look)) { if (y) t.data.sunk = true; return; } const small = SMALL.has(look), bare = BARE.has(look), back = HOIST_BACK[small ? 1 : 0]!;
   /* der Kran sucht sich die Seite, auf der nichts steht */ const c = p.s.c, all = takenOf(c), post = (rot: number) => ({ x: t.x - exact.sin(rot) * back, z: t.z - exact.cos(rot) * back }), fits = (rot: number, lane: boolean) => { const q = post(rot), s = thingSpot({ ...t, rot, kind: 'beat', data: { role: 'hoist', ...(small ? { small: true } : null) } }); return c.clear(q.x, q.z, 0.3, { lane }) && !!s && !all.hit(s, undefined, true) && (!lane /* dahinter bleibt Platz zum Vorbeigehen */ || AROUND.every(([a, b]) => c.open(q.x + a * 1.3, q.z + b * 1.3))); };
   const rot = HOIST_TURNS.find((a) => fits(a, false)) ?? HOIST_TURNS.find((a) => fits(a, true)) ?? HOIST_TURNS[0]!, foot = post(rot);
   if (!lower) { // was auf dem Rahmen des Schachts stünde, rückt davon ab

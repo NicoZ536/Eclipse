@@ -45,7 +45,7 @@ export const frostcrown: ChapterDef = {
       perk: { icon: 'fire', name: 'Brannocs Zunder', text: 'Wenn du in die Frostkrone aufbrichst, bist du am Anfang schon aufgewärmt.' },
       story: {
         id: 'frost_gate', kind: 'hunt', by: 'brannoc', name: 'Der Torwächter', what: 'Kämpfe', sites: ['q_frost_gate'], foe: 'gatekeeper', beats: ['clues', 'levers', 'duel'],
-        acts: [null, { look: 'chain_pillar', prompt: 'Schnee lostreten' }, { mode: 'guard' }],
+        acts: [null, { look: 'chain_pillar', prompt: 'Kette am Schneebrett lösen' }, { mode: 'guard' }],
         why: 'Das Burgtor ist abgeschlossen, und Brannoc sagt, das Schloss hält ewig. Den einzigen Schlüssel hat der tote Torwächter am Gürtel.',
         goal: 'Findet den Torwächter', found: ['Er hält den Schlüssel fest und läuft davon! Folgt ihm.', 'Er rutscht auf dem Eis aus, rappelt sich auf und flieht noch einmal!'],
         won: 'Ihr habt den Schlüssel! Das Burgtor geht auf, zum ersten Mal seit hundert Jahren.',
