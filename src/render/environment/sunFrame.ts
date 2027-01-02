@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** Auf diesen Höhen wird der sichtbare Boden vermessen: Spielfläche und die tieferen Ufer ringsum, m */ const LEVELS = [0, -1], /** weiter reicht kein Blick */ FAR = 70;
+/** Auf diesen Höhen wird das Bild vermessen: Spielfläche, die tieferen Ufer ringsum und Baumkronen. Am unteren Bildrand ragen sie ins Bild, obwohl ihr Fuß darunter steht; ohne sie wanderte dort eine Schattenkante durchs Laub, m */ const LEVELS = [0, -1, 8], /** weiter reicht kein Blick */ FAR = 70;
 /** Rand ringsum: Beben, Rückstoß und der weiche Schattenrand, m */ const SPARE = 0.9, /** Zuschlag beim Fassen, damit beim Zoomen nicht jedes Bild neu gefasst wird */ ROOM = 1.03, /** erst wenn der Ausschnitt um so viel zu groß ist, schrumpft er */ LOOSE = 1.12;
 /** größte halbe Kantenlänge, m: Dahinter wären die Schatten zu grob */ const MOST = 36;
 const P = new THREE.Vector3(), CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
