@@ -190,7 +190,7 @@ export const undercity: ChapterDef = {
     {
       id: 'cellar_hatches', kind: 'traces', by: 'ysolde', name: 'Frische Luft', what: 'Luken', sites: ['q_cellar_hatches'], beats: ['lure', 'winch', 'clues'],
       acts: [
-        { look: 'barrel', call: 'Auf der ersten Luke stehen Fässer mit hundert Jahre altem Schnaps. Lockt die Verlorenen daran vorbei, dann ist die Luke frei!', line: 'Lockt sie zu den Schnapsfässern' },
+        { look: 'barrel', call: 'Vor der ersten Luke stehen Fässer mit hundert Jahre altem Schnaps. Lockt die Verlorenen daran vorbei, dann ist die Luke frei!', line: 'Lockt sie zu den Schnapsfässern' },
         { mode: 'still', call: 'Die zweite Luke klemmt seit hundert Jahren. Die alte Kurbel daneben zieht sie los, also dreht sie!', line: 'Beschützt die Kurbel' },
         { count: 3, look: 'cellar_door', call: 'Vier Luken hinter Gretas Laden, aber drei führen nur in den Kohlenkeller. Folgt den Fußspuren!', line: 'Folgt den Spuren zur richtigen Luke', prompt: 'An der Luke rütteln' },
       ],

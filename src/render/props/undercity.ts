@@ -2,7 +2,7 @@
 import { SURF, type Paint } from '../geo/Geo';
 import { box, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { iron, sack, taper } from './campGear';
-import { def, type Kit } from './kit';
+import { def, PropDefs, type Kit, type PropDef } from './kit';
 import { beam, heap, mix, relight, rope, timber, voussoirs, wall } from './stonework';
 
 const TAU = Math.PI * 2;
@@ -15,11 +15,18 @@ const stroke = (pts: V3[], r = 0.013): Part => tube(pts, [r], 3);
 const mound = (rx: number, h: number, rz: number, seed: number) => lathe([[1, -0.04], [0.94, 0.14], [0.74, 0.45], [0.42, 0.78], [0.16, 0.95], [0.001, 1]], 12, 0.05).map((x, y, z) => [x * rx, y * h, z * rz]).rough(0.05, 3, seed);
 
 /** Bohlentür mit Eisenbändern, Unterkante y0, Mitte cx */
-function leaf(k: Kit, cx: number, w: number, h: number, z: number, arch: (x: number) => number, planks: number, dir: 1 | -1) {
-  const W = timber(k, { c: '#8a6644', lo: '#3e2a20' }), s = w / planks;
-  for (let i = 0; i < planks; i++) { const x = cx - w / 2 + s * (i + 0.5), top = Math.min(h, arch(x)); k.add(box(s - 0.025, top, 0.13, 0.02).move(x, 0.02, z + k.rnd(-0.012, 0.012)), k.wood({ c: mix('#8a6644', '#5e4430', k.rnd(0, 0.7)), lo: '#33221a' })); }
-  void W; for (const y of [0.42, h * 0.62]) { k.add(box(w - 0.06, 0.13, 0.05, 0.015).move(cx, y, z + 0.075), iron(k)); for (let i = 0; i < 4; i++) k.add(lathe([[0.042, 0], [0.03, 0.03], [0.001, 0.045]], 6).rotX(Math.PI / 2).move(cx - w * 0.4 + (i * w * 0.8) / 3, y + 0.065, z + 0.1), k.metal({ edge: 1 })); }
+function leaf(k: Kit, cx: number, w: number, h: number, z: number, arch: (x: number) => number, planks: number, dir: 1 | -1, /** steht offen: dreht sich in der Angel */ open = (p: Part) => p) {
+  const s = w / planks;
+  for (let i = 0; i < planks; i++) { const x = cx - w / 2 + s * (i + 0.5), top = Math.min(h, arch(x)); k.add(open(box(s - 0.025, top, 0.13, 0.02).move(x, 0.02, z + k.rnd(-0.012, 0.012))), k.wood({ c: mix('#8a6644', '#5e4430', k.rnd(0, 0.7)), lo: '#33221a' })); }
+  for (const y of [0.42, h * 0.62]) { k.add(open(box(w - 0.06, 0.13, 0.05, 0.015).move(cx, y, z + 0.075)), iron(k)); for (let i = 0; i < 4; i++) k.add(open(lathe([[0.042, 0], [0.03, 0.03], [0.001, 0.045]], 6).rotX(Math.PI / 2).move(cx - w * 0.4 + (i * w * 0.8) / 3, y + 0.065, z + 0.1)), k.metal({ edge: 1 })); }
   void dir;
+}
+/** Die große Kellertür: gemauerter Bogen; gibt die lichte Höhe zurück */
+function vault(k: Kit) {
+  const R = 1.28, spring = 1.62, inner = (x: number) => (Math.abs(x) < R ? spring + Math.sqrt(Math.max(0, R * R - x * x)) : 0);
+  wall(k, 4.1, 3.75, 0.62, { bh: 0.34, bw: 0.66, hole: (x, y) => Math.abs(x) < R + 0.18 && y < inner(Math.min(R, Math.abs(x) * 0.88)) + 0.3, top: (x) => 3.75 - 0.35 * Math.abs(Math.sin(x * 2.1)) - 0.09 * x * x }, brick(k));
+  k.add(voussoirs(k, R + 0.02, R + 0.4, 0.78, 11, { cy: spring, key: true }), k.stone({ c: mix(k.t.stone, '#ffffff', 0.16) })); for (const s of [-1, 1]) { for (let j = 0; j < 4; j++) k.add(box(0.44, 0.39, 0.78, 0.04).rough(0.012, 3, j + s).move(s * (R + 0.21), j * 0.405, 0), k.stone({ c: mix(k.t.stone, '#ffffff', 0.16) })); }
+  return inner;
 }
 cellar('cellar_door', 2, (k, v) => {
   if (v === 1) { // Haustür einer Kellerkammer: schmal, Sturz aus Holz, Nummer mit Kreide
@@ -27,10 +34,7 @@ cellar('cellar_door', 2, (k, v) => {
     leaf(k, 0, 1.2, 2.42, -0.02, () => 9, 5, 1); k.add(box(1.5, 0.12, 0.62, 0.03).move(0, 0, 0.24), k.stone()); k.add(tube(Array.from({ length: 9 }, (_, i): V3 => [0.4 + Math.sin((i / 8) * TAU) * 0.075, 1.2 + Math.cos((i / 8) * TAU) * 0.075, 0.12]), [0.016], 4), iron(k));
     for (let i = 0; i < 4; i++) k.add(stroke([[-0.3 + i * 0.085, 1.94, 0.062], [-0.31 + i * 0.085, 1.68, 0.062]]), CHALK); k.add(stroke([[-0.36, 1.72, 0.064], [0.02, 1.9, 0.064]]), CHALK); taper(k, -1.0, 0, 0.44, 0.24); taper(k, -0.82, 0, 0.5, 0.15, 0.045); return;
   }
-  // Die große Kellertür: gemauerter Bogen, zwei Flügel, Querbalken, Kette und Schloss
-  const R = 1.28, spring = 1.62, inner = (x: number) => (Math.abs(x) < R ? spring + Math.sqrt(Math.max(0, R * R - x * x)) : 0);
-  wall(k, 4.1, 3.75, 0.62, { bh: 0.34, bw: 0.66, hole: (x, y) => Math.abs(x) < R + 0.18 && y < inner(Math.min(R, Math.abs(x) * 0.88)) + 0.3, top: (x) => 3.75 - 0.35 * Math.abs(Math.sin(x * 2.1)) - 0.09 * x * x }, brick(k));
-  k.add(voussoirs(k, R + 0.02, R + 0.4, 0.78, 11, { cy: spring, key: true }), k.stone({ c: mix(k.t.stone, '#ffffff', 0.16) })); for (const s of [-1, 1]) { for (let j = 0; j < 4; j++) k.add(box(0.44, 0.39, 0.78, 0.04).rough(0.012, 3, j + s).move(s * (R + 0.21), j * 0.405, 0), k.stone({ c: mix(k.t.stone, '#ffffff', 0.16) })); }
+  const inner = vault(k); // dazu zwei Flügel, Querbalken, Kette und Schloss
   leaf(k, -0.64, 1.24, 2.86, 0.04, inner, 4, -1); leaf(k, 0.64, 1.24, 2.86, 0.04, inner, 4, 1);
   k.add(beam([-1.5, 1.25, 0.3], [1.5, 1.3, 0.3], 0.22, 0.17, 5), timber(k, { c: '#9a7650' })); for (const s of [-1, 1]) k.add(box(0.12, 0.42, 0.34, 0.02).move(s * 0.98, 1.08, 0.24), iron(k));
   k.chain([-0.9, 2.1, 0.22], [0.02, 1.7, 0.42], 0.12); k.chain([0.9, 2.1, 0.22], [-0.02, 1.7, 0.42], 0.12); k.chain([-0.85, 0.7, 0.22], [0, 1.62, 0.44], 0.05); k.chain([0.85, 0.7, 0.22], [0, 1.62, 0.44], 0.05);
@@ -101,3 +105,11 @@ cellar('dug_earth', 3, (k, v) => {
     k.add(tube([[-0.1, 0.03, 0.86], [0.12, 0.05, 0.92]], [0.014], 4), k.metal({ c: '#c0bcb0' })); k.add(lathe([[0.05, 0], [0.04, 0.02], [0.001, 0.025]], 8).map((x, y, z) => [x * 1.4, y, z]).move(0.17, 0.035, 0.935), k.metal({ c: '#c0bcb0' }));
   } else { for (let i = 0; i < 5; i++) k.add(tube([[-0.5 + i * 0.25, 0.3, -0.2], [-0.42 + i * 0.22, 0.52 + (i % 2) * 0.1, 0.05], [-0.55 + i * 0.3, 0.2, 0.4 + (i % 2) * 0.15]], [0.035, 0.025, 0.012], 5, 0.1, i), k.bark({ topAmt: 0 })); } // durchgehackte Wurzeln
 });
+/** Dieselbe Tür aufgestemmt: Flügel stehen nach vorn, dahinter geht eine Treppe ins Dunkle, Balken und Schloss liegen daneben. Hier statt in ExtraDefs, damit es mit der Tür zusammen nachgeladen wird */
+(PropDefs as Record<string, PropDef>).i_cellar_open = { n: 1, tall: true, build(k) {
+  const inner = vault(k), dark: Paint = { c: '#1d1622', lo: '#0d0a12', vary: 0.05, edge: 0, noAo: true };
+  for (const s of [-1, 1] as const) leaf(k, s * 0.64, 1.24, 2.86, 0.04, inner, 4, s, (p) => p.move(-s * 1.26, 0, -0.04).rotY(s * 1.95).move(s * 1.3, 0, 0.3));
+  for (let i = 0; i < 9; i++) { const x = -1.12 + i * 0.28; k.add(box(0.285, inner(x), 0.04, 0).move(x, 0, -0.24), dark); } for (let i = 0; i < 3; i++) k.add(box(2.4, 0.14 - i * 0.04, 0.17, 0.02).move(0, 0, 0.16 - i * 0.16), k.stone({ c: mix('#6a5a66', '#1d1622', i * 0.4) }));
+  k.add(beam([-1.0, 0.1, 1.5], [1.35, 0.1, 1.15], 0.2, 0.17, 5), timber(k, { c: '#9a7650' })); k.chain([0.3, 0.04, 1.75], [1.1, 0.04, 1.55], 0.02); k.add(box(0.36, 0.16, 0.38, 0.04).move(0.1, 0, 1.85), k.metal({ c: '#c89a4a', lo: '#5a4020', edge: 1 }));
+  k.add(box(3.1, 0.15, 0.8, 0.04).move(0, -0.02, 0.36), k.stone()); relight(k, 2.3);
+} };

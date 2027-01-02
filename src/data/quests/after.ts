@@ -23,13 +23,13 @@ const LEFT = new Map<string, After>([
     ash_links ash_arsenal ash_vents ash_urns ash_bricks ash_runes ash_glass
     cit_anchors cit_crystals cit_poison cit_altars
     frost_resin doors_chainforge doors_links sands_chains chain_frauke`),
-  ...list('open', `woods_letters valtheris_ore valtheris_toys valtheris_post valtheris_corvin ash_bandages ash_hammer ash_treasure cit_treasure cit_coal sands_trail morning_bell`),
+  ...list('open', `woods_letters valtheris_ore valtheris_toys valtheris_post valtheris_corvin ash_bandages ash_hammer ash_treasure cit_treasure cit_coal sands_trail morning_bell cellar_hatches`),
   ...list('down', `valtheris_banners sands_marshal`),
   ...list('out', `valtheris_ambush ash_fires doors_kiln sea_lures`),
   ...list('stays', `valtheris_names valtheris_knights
     sanctum_bells sanctum_pearls sanctum_resin sanctum_books sanctum_talla ash_wells ash_telescope cit_iron cit_clocks
     doors_belfry doors_boathouse doors_lodge chain_tracks sea_bells sea_charts sea_hearts
-    cellar_knocks cellar_hinges cellar_bats cellar_hatches morning_trail morning_looms morning_bells`),
+    cellar_knocks cellar_hinges cellar_bats morning_trail morning_looms morning_bells`),
 ]);
 /** Zustand des Ziels `n` danach. Beim Halten gilt er nur für das, was man holt, nicht für das Feuer selbst. */
 export const afterOf = (quest: string, kind: string, n: number): After | undefined => (kind === 'hold' && n > 1 ? undefined : LEFT.get(quest));

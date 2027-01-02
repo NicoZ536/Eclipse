@@ -54,8 +54,8 @@ addQuest('bell', {
     m.bell = w.addInteractable({ kind: 'quest', x: p.x, z: p.z, rot: o.facing, radius: 1.1, state: 0, prompt: '', hold: 0.3, roomId: -1, data: { n: -1, look: 'handbell', bell: true, holder: 0 } }).id;
     for (let n = 0; n < questOf(w).need; n++) {
       const i = markThing(w, n); if (!i) continue; i.roomId = -1; const sin = exact.sin(i.rot), cos = exact.cos(i.rot);
-      FOLK[n % 3]!.forEach((npc, k) => { // vor der Kerzenwand; ohne Ausgangspunkt, denn der läge in ihrem Körper
-        const side = k ? 1 : -1, q = w.freeSpot(i.x + cos * side * 0.95 + sin * 1.7, i.z - sin * side * 0.95 + cos * 1.7, 0.4);
+      FOLK[n % 3]!.forEach((npc, k) => { // vor der Kerzenwand, aber hinter einer Tür, bis sie aufgeht; ohne Ausgangspunkt, denn der läge in ihrem Körper
+        const [wide, deep] = i.data.look === 'cellar_door' ? [0.5, -1.3] : [0.95, 1.7], side = k ? wide : -wide, q = w.freeSpot(i.x + cos * side + sin * deep, i.z - sin * side + cos * deep, 0.4);
         w.addInteractable({ kind: 'npc', x: q.x, z: q.z, rot: i.rot, radius: 0.5, state: 0, prompt: '', hold: 0, roomId: -1, data: { npc, n: (n + k + 1) % 3, g: n, caged: true } });
       });
     }
