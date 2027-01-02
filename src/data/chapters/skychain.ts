@@ -30,7 +30,7 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_frauke', kind: 'seals', by: 'brannoc', name: 'Die Schmiedin am Amboss', what: 'Kettenschlösser', sites: ['q_chain_frauke'], chief: 'chain_daughter', beats: ['levers', 'falling', 'guard'],
         acts: [
-          { count: 3, look: 'bellows', call: 'Drei Blasebälge halten das erste Schloss glühend heiß. Haltet immer den an, der gerade leuchtet!', line: 'Haltet den leuchtenden Blasebalg an', prompt: 'Blasebalg anhalten' },
+          { count: 3, look: 'bellows', cover: 'heat', call: 'Drei Blasebälge halten das erste Schloss glühend heiß. Haltet immer den an, der gerade leuchtet!', line: 'Haltet den leuchtenden Blasebalg an', prompt: 'Blasebalg anhalten' },
           { mode: 'meteor', call: 'Von den Hämmern über euch fliegen glühende Nieten! Bleibt in Bewegung und lockt die Verlorenen darunter.', line: 'Weicht den Nieten aus' },
           null,
         ],

@@ -210,7 +210,7 @@ export const lightsands: ChapterDef = {
     quest: {
       id: 'sands_colors', kind: 'traces', by: 'guest_lodge', name: 'Drei Farben für Jorid', what: 'Farben', sites: ['q_sands_colors'], beats: ['levers', 'clues', 'falling'],
       acts: [
-        { count: 3, look: 'sundial', call: 'Das Gelb liegt in einer verschlossenen Truhe. Dreht immer die Sonnenuhr, die gerade leuchtet!', line: 'Dreht die leuchtende Sonnenuhr', prompt: 'Sonnenuhr drehen' },
+        { count: 3, look: 'sundial', cover: 'grate', call: 'Um den Krug mit dem Gelb steht ein Gitter. Dreht immer die Sonnenuhr, die gerade leuchtet!', line: 'Dreht die leuchtende Sonnenuhr', prompt: 'Sonnenuhr drehen' },
         { count: 3, look: 'urn', call: 'Vier Krüge, aber nur in einem ist noch Türkis. Der Maler hat Fußspuren hinterlassen!', line: 'Folgt den Spuren des Malers', prompt: 'In den Krug sehen' },
         { call: 'Das bemalte Dach bröckelt! Holt das Rot und bleibt dabei in Bewegung.', line: 'Weicht den Steinen aus' },
       ],
