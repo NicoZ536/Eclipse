@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ExtraDefs, propGeometry, propStages } from '../../props';
 import { box, ico, lathe, rock, tube, type V3 } from '../../geo/Part';
 import { MOVE } from '../../core/move';
-import type { Kit } from '../../props/kit';
+import { lateBuilds, type Kit } from '../../props/kit';
 import type { Interactable } from '../../../contracts/sim';
 import { damp } from '../../../core/math';
 import type { Rig } from './kinds';
@@ -83,6 +83,8 @@ ExtraDefs.i_toy = { n: 2, build(k: Kit, v: number) {
   ball(-0.08, 0.56, 0, 0.42, 0.3, 0.27, W); for (const x of [-0.3, 0.16]) for (const z of [-0.14, 0.14]) k.add(box(0.19, 0.28, 0.17, 0.05).move(x, 0.31, z), W); ball(0.38, 0.82, 0, 0.25, 0.23, 0.23, W); ball(0.6, 0.76, 0, 0.13, 0.1, 0.12, { c: '#d3a878', lo: '#7b5a3c', vary: 0.05 }, 1); ball(0.72, 0.8, 0, 0.045, 0.04, 0.05, EYE, 1);
   for (const s of [-1, 1]) ball(0.54, 0.92, s * 0.13, 0.03, 0.03, 0.03, EYE, 0); ball(0.3, 1.04, 0.17, 0.055, 0.09, 0.085, B, 1); k.add(lathe([[0.2, -0.03], [0.22, 0], [0.2, 0.04]], 11, 0, false).rotZ(-0.9).move(0.18, 0.72, 0), R); ball(-0.5, 0.64, 0, 0.07, 0.07, 0.07, B, 1);
 } };
+/** Aufgestemmte Kellertür: Ihr Bauplan kommt zusammen mit der Tür (props/undercity) */
+ExtraDefs.i_cellar_open = { n: 1, tall: true, build(k: Kit) { lateBuilds.i_cellar_open!(k); } };
 /** Flaschenpost: bauchige Flasche, schräg im Sand, mit Korken und eingerolltem Brief */
 ExtraDefs.i_bottle = { n: 1, build(k: Kit) {
   const glass = { c: '#5fa392', lo: '#25534f', vary: 0.1, edge: 0.8, gloss: 0.8, vivid: true }, t = (p: ReturnType<typeof box>) => p.rotZ(-0.42).move(-0.1, 0.02, 0);

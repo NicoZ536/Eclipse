@@ -2,7 +2,7 @@
 import { SURF, type Paint } from '../geo/Geo';
 import { box, lathe, Part, plate, rock, tube, type V3 } from '../geo/Part';
 import { iron, sack, taper } from './campGear';
-import { def, PropDefs, type Kit, type PropDef } from './kit';
+import { def, lateBuilds, type Kit } from './kit';
 import { beam, heap, mix, relight, rope, timber, voussoirs, wall } from './stonework';
 
 const TAU = Math.PI * 2;
@@ -105,11 +105,11 @@ cellar('dug_earth', 3, (k, v) => {
     k.add(tube([[-0.1, 0.03, 0.86], [0.12, 0.05, 0.92]], [0.014], 4), k.metal({ c: '#c0bcb0' })); k.add(lathe([[0.05, 0], [0.04, 0.02], [0.001, 0.025]], 8).map((x, y, z) => [x * 1.4, y, z]).move(0.17, 0.035, 0.935), k.metal({ c: '#c0bcb0' }));
   } else { for (let i = 0; i < 5; i++) k.add(tube([[-0.5 + i * 0.25, 0.3, -0.2], [-0.42 + i * 0.22, 0.52 + (i % 2) * 0.1, 0.05], [-0.55 + i * 0.3, 0.2, 0.4 + (i % 2) * 0.15]], [0.035, 0.025, 0.012], 5, 0.1, i), k.bark({ topAmt: 0 })); } // durchgehackte Wurzeln
 });
-/** Dieselbe Tür aufgestemmt: Flügel stehen nach vorn, dahinter geht eine Treppe ins Dunkle, Balken und Schloss liegen daneben. Hier statt in ExtraDefs, damit es mit der Tür zusammen nachgeladen wird */
-(PropDefs as Record<string, PropDef>).i_cellar_open = { n: 1, tall: true, build(k) {
+/** Dieselbe Tür aufgestemmt: Flügel stehen nach vorn, dahinter geht eine Treppe ins Dunkle, Balken und Schloss liegen daneben. Angemeldet in environment/objects/aftermath */
+lateBuilds.i_cellar_open = (k) => {
   const inner = vault(k), dark: Paint = { c: '#1d1622', lo: '#0d0a12', vary: 0.05, edge: 0, noAo: true };
   for (const s of [-1, 1] as const) leaf(k, s * 0.64, 1.24, 2.86, 0.04, inner, 4, s, (p) => p.move(-s * 1.26, 0, -0.04).rotY(s * 1.95).move(s * 1.3, 0, 0.3));
   for (let i = 0; i < 9; i++) { const x = -1.12 + i * 0.28; k.add(box(0.285, inner(x), 0.04, 0).move(x, 0, -0.24), dark); } for (let i = 0; i < 3; i++) k.add(box(2.4, 0.14 - i * 0.04, 0.17, 0.02).move(0, 0, 0.16 - i * 0.16), k.stone({ c: mix('#6a5a66', '#1d1622', i * 0.4) }));
   k.add(beam([-1.0, 0.1, 1.5], [1.35, 0.1, 1.15], 0.2, 0.17, 5), timber(k, { c: '#9a7650' })); k.chain([0.3, 0.04, 1.75], [1.1, 0.04, 1.55], 0.02); k.add(box(0.36, 0.16, 0.38, 0.04).move(0.1, 0, 1.85), k.metal({ c: '#c89a4a', lo: '#5a4020', edge: 1 }));
   k.add(box(3.1, 0.15, 0.8, 0.04).move(0, -0.02, 0.36), k.stone()); relight(k, 2.3);
-} };
+};
