@@ -44,7 +44,7 @@ export class Pacer {
   }
   /** Messung ruhen lassen, etwa nach dem Laden */ rest(sec: number) { this.hold = Math.max(this.hold, sec); this.clear(); this.marks.length = this.gaps.length = 0; this.span = 0; }
   /** Entscheidet die Grafikzeit gerade über den Takt? Nur dann lohnt es, sie zu messen */ get asks() { return this.steady && !this.settled && !this.saving && this.most > 1; }
-  /** Gemessene Grafikzeit eines Bildes in ms, siehe reserve.ts */ drawn(ms: number, fight: boolean, calls: number) { if (this.asks) this.reserve.drawn(ms, fight, calls); }
+  /** Gemessene Grafikzeit eines Bildes in ms, siehe reserve.ts */ drawn(ms: number, fight: boolean, calls: number, least = ms, /** Zeitgeber kommen anhaltend zu spät (meter.ts): warm oder Stromsparmodus */ coarse = false) { if (!this.asks) return; if (coarse) this.settled = true; else this.reserve.drawn(ms, fight, calls, least); }
   /** Neue Karte, neue Last: wieder mit dem vollen Takt beginnen */ onLevel(mission = false) {
     if (this.tried) this.skip = this.doubt = this.settled ? Math.min(8, Math.max(1, this.doubt * 2)) : 0; this.settled = mission && this.skip > 0; if (this.settled) this.skip--; this.tried = mission && !this.settled; this.reserve.clear();
     this.every = 1; this.trial = false; this.pause = WAIT; this.fights = 0; this.freeAt = this.time; this.rest(1); }
@@ -73,7 +73,7 @@ export class Pacer {
   }
   /** gröbster erlaubter Teiler */ private get most() { return !this.tick ? 1 : Math.max(1, Math.floor(COARSEST / this.tick)); }
   private judge(ticks: number, raw: number, cpu: number) {
-    const late = Math.min(3, Math.max(0, ticks - this.every)); /* ein Hänger zählt wie ein langsames Bild */ this.taken += this.every + late; this.missed += late; this.cost.push(cpu); if ((this.judged += raw / 1000) < WINDOW) return;
+    const late = Math.min(1, Math.max(0, ticks - this.every)); /* Es zählt, wie viele Bilder zu spät kommen, nicht wie sehr: Last verspätet viele, ein Aussetzer eines */ this.taken += this.every + late; this.missed += late; this.cost.push(cpu); if ((this.judged += raw / 1000) < WINDOW) return;
     const share = this.missed / this.taken, mean = (this.judged * 1000) / this.cost.length, load = this.cost.sort((a, b) => a - b)[this.cost.length >> 1]!; this.taken = this.missed = this.judged = this.cost.length = 0;
     const bad = share > MISS_BAD ? 2 : share > MISS ? 1 : 0; this.points = bad ? Math.min(POINTS, this.points + bad) : Math.max(0, this.points - 1); /* gedeckelt: Sonst dauerte die Erholung so lange wie der Kampf davor */
     if (this.every < this.most && this.points >= (this.trial ? 1 : POINTS)) return this.lock(mean);
