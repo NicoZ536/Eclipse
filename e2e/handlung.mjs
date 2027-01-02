@@ -40,7 +40,7 @@ async function play([tw, th, zoom]) {
     for (let k = 0; k < q.marks.length; k++) {
       const b = beats()[k], m = ran[k], near = d(me, spot(k)) < 16 || (['hunt', 'captain'].includes(q.kind) && b?.phase === 'run');
       if (!q.marks[k].done) places[k] = spot(k);
-      if (!m.run && !q.marks[k].done && near && (b ? b.phase === 'run' && b.t > 2.5 && (b.id !== 'winch' || b.mem.p > 0.35 || b.t > 40) && (b.id !== 'levers' || b.step > 0 || b.t > 30) && (b.id !== 'quench' || b.step > 0 || b.t > 30) : d(me, spot(k)) < 8)) { m.run = true; await shot(k, 1, 'läuft', spot(k)); const at = b && busy(b); if (at) await shot(k, 2, 'Ding', at); }
+      if (!m.run && !q.marks[k].done && near && (b ? b.phase === 'run' && b.t > 2.5 && (b.id !== 'winch' || b.mem.p > 0.35 || b.t > 40) && (b.id !== 'levers' || b.step > 0 || b.t > 30) && (b.id !== 'quench' || b.step > 0 || b.t > 30) : d(me, spot(k)) < 8)) { m.run = true; await nap(150); await shot(k, 1, 'läuft', spot(k), 20); const at = b && busy(b); if (at) { await nap(100); await shot(k, 2, 'Ding', at, 20); } } // der Bot spielt viel schneller als ein Mensch: Modelle, die nebenher entstehen, brauchen die Pause
       if (q.marks[k].done && !done[k]) { done[k] = n; await shot(k, 3, 'fertig', places[k], 3); }
       if (done[k] && n < done[k] + 145 && (n - done[k]) % 6 === 0) { look = places[k]; blind(1 / 10); look = null; if (n === done[k] + 144) await shot(k, 4, 'danach', places[k], 2); }
     }

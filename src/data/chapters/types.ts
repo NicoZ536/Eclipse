@@ -5,7 +5,7 @@ import type { QuestKind } from '../../contracts/sim';
 /** Was an einem Zielort steht und was man dort tut. */
 export interface QuestMark {
   look: PropKind; prompt: string; /** Haltezeit in Sekunden */ hold?: number;
-  /** leuchtet, sobald es benutzt ist */ lit?: boolean; /** weicht zur Seite, sobald es benutzt ist */ open?: boolean; /** liegt am Boden, bis man es aufrichtet */ raise?: boolean;
+  /** leuchtet, sobald es benutzt ist */ lit?: boolean; /** weicht zur Seite, sobald es benutzt ist */ open?: boolean; /** liegt am Boden, bis man es aufrichtet */ raise?: boolean; /** voll Asche, Sand oder Schutt, bis man es freilegt (Brunnen) */ buried?: boolean;
   /** wer dort wartet (Figur, siehe figures/models) */ npc?: string; /** nur `escort`: Name des Schützlings, sonst nach der Figur */ name?: string;
 }
 /** Feuer halten: was statt des Feuers verteidigt wird, z. B. ein Portal. Alle Texte stehen so im Spiel. */

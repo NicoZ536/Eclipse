@@ -72,9 +72,9 @@ export const ashlands: ChapterDef = {
   pool: [
     {
       id: 'ash_wells', kind: 'traces', by: 'veyra', name: 'Die verschütteten Brunnen', what: 'Brunnen', sites: ['q_ash_wells'], beats: ['clues', 'winch', 'nest'],
-      acts: [{ look: 'well', line: 'Findet den Brunnen, an dem Moos wächst' }, { mode: 'still', line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
+      acts: [{ look: 'well', prompt: 'In den Brunnen sehen', call: 'Zwei dieser Brunnen sind vertrocknet. Zum richtigen führen Spuren!', line: 'Folgt den Spuren zum richtigen Brunnen' }, { mode: 'still', line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
       why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen an einer verschütteten Straße. Legt sie bitte frei.',
-      mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
+      mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8, buried: true },
       goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],
       then: 'Verteidigt den Brunnen', won: 'Alle drei Brunnen haben wieder Wasser. Niemand muss hier mehr verdursten.',
     },
@@ -144,7 +144,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_arsenal', kind: 'seals', by: 'talla', name: 'Schwerter für die Toten', what: 'Waffenständer', sites: ['q_ash_arsenal'], beats: ['levers', 'duel', 'nest'],
-      acts: [{ line: 'Öffnet die Waffenkammer mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
+      acts: [{ cover: 'grate', line: 'Öffnet das Gitter mit den Schaltern' }, null, { line: 'Zerschlagt die Nester im Fahnenhof' }],
       why: 'Karhaz’ tote Soldaten holen sich in der Kaserne immer neue Schwerter. Talla sagt: Zerstört die Waffenständer, dann bleiben ihnen nur die Fäuste.',
       mark: { look: 'weapon_rack', prompt: '' },
       goal: 'Zerstört die Waffenständer', found: ['Der erste Waffenständer ist Kleinholz. Zwei stehen noch.', 'Zwei sind Kleinholz. Einer steht noch.', 'Alle drei sind Kleinholz! Die Soldaten sind wütend. Lauft zum Hintertor!'],
@@ -152,10 +152,10 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_vents', kind: 'seals', by: 'maera', name: 'Die Ascheschlote', what: 'Schlote', sites: ['q_ash_vents'], beats: ['falling', 'lure', 'bridge'],
-      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { mode: 'bridge', prompt: 'Halteketten lösen', done: 'Der Schlot liegt quer über der Schlucht!' }],
+      acts: [{ line: 'Weicht den Brocken aus dem Schlot aus' }, { line: 'Lockt die Gegner an die Fässer' }, { mode: 'giant', look: 'chain_pillar', prompt: 'Halteketten lösen', call: 'Der hintere Schlot steht dicht an der Schlucht, und nur Ketten halten ihn noch. Löst sie!', done: 'Der Schlot liegt quer über der Schlucht!' }],
       why: 'Drei Schlote blasen so viel Asche in die Luft, dass sie bis in den Hof weht. Maera muss davon husten und kann nicht schlafen.',
       mark: { look: 'chimney', prompt: '' },
-      goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer steht noch an der Schlucht.', 'Der letzte Schlot liegt quer über der Schlucht! Lauft hinüber!'],
+      goal: 'Bringt die Schlote zum Einsturz', found: ['Der erste Schlot ist eingestürzt. Zwei fehlen noch.', 'Zwei sind eingestürzt. Einer steht noch an der Schlucht.', 'Der letzte Schlot ist eingestürzt, und sein Nachbar liegt quer über der Schlucht. Lauft hinüber!'],
       then: 'Lauft über die Schlucht', won: 'Die Luft im Hof ist wieder klar. Maera hat aufgehört zu husten.',
     },
     {

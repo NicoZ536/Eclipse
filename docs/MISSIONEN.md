@@ -224,7 +224,7 @@ Eigene Abläufe: `ore_cart` (volle Lore anstoßen, sie überrollt alles auf dem 
 - `ash_blessing`: Nach dem dritten Gebet gehen am ganzen Berg die Kerzen an.
 - `ash_dark`: Mit jedem geschlossenen Riss wird es im Schlund heller.
 - `ash_arsenal`: Die letzten Soldaten kommen ohne Schwerter.
-- `ash_vents`: Der letzte Schlot stürzt über die Schlucht und wird zur Brücke.
+- `ash_vents`: Ein angeketteter Schlot stürzt über die Schlucht und wird zur Brücke.
 - `ash_urns`: Die befreiten Seelen fliegen als Lichter voraus und zeigen den Ausgang.
 - `ash_tusk`: Rostzahn rennt eine Mauer ein und öffnet damit selbst den Weg zu seinem Bau.
 - `ash_caller`: Drei Rufer stehen im Rauch, zwei davon platzen beim ersten Treffer.

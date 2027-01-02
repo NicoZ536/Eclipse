@@ -58,6 +58,16 @@ ExtraDefs.i_grate = { n: 1, build(k: Kit) {
   const m = k.metal({ c: '#6d7382', edge: 0.9 }); for (const y of [0.22, 1.12]) k.add(box(1.04, 0.06, 0.05, 0.01).move(0, y, 0), m);
   for (let i = 0; i < 5; i++) k.add(lathe([[0.028, 0], [0.028, 1.28], [0.055, 1.32], [0.001, 1.5]], 6).move(-0.5 + i * 0.25, 0, 0), m);
 } };
+/** Schutthügel, der einen Brunnen füllt: oben im Ring und was daneben liegt */
+ExtraDefs.i_buried = { n: 1, build(k: Kit) {
+  const ash = k.stone({ c: '#8d8078', lo: '#4a4048', topAmt: 0 }); k.add(lathe([[0.74, 0.5], [0.72, 0.84], [0.56, 1.02], [0.3, 1.15], [0.001, 1.2]], 13).rough(0.05, 3, 5), ash);
+  for (const [x, z, s, n] of [[0.95, 0.75, 0.34, 2], [-1.0, 0.6, 0.28, 3], [0.35, 1.15, 0.24, 4], [-0.45, 1.1, 0.3, 6]] as const) k.add(rock(s * 1.5, s * 0.62, s * 1.2, n, 1, 4).move(x, 0.03, z), ash);
+  for (const [x, y, z, s, n] of [[0.28, 1.08, 0.22, 0.17, 7], [-0.3, 1.02, -0.1, 0.2, 8], [0.05, 1.14, -0.32, 0.13, 9]] as const) k.add(rock(s, s * 0.8, s, n, 1, 5).move(x, y, z), k.rock());
+} };
+/** Der Hügel sinkt, während man gräbt, und ist danach weg */
+export function buried(r: Rig, size: number): (q: Interactable, dt: number) => void {
+  const p = r.part('i_buried', 0, r.solid()); let k = -1; return (q, dt) => { const want = q.state >= 2 ? 0 : 1 - 0.5 * q.progress; k = k < 0 ? want : damp(k, want, 5, dt); p.visible = k > 0.03; p.scale.set(size * (0.6 + 0.4 * k), size * (0.35 + 0.65 * k), size * (0.6 + 0.4 * k)); p.position.y = -0.75 * size * (1 - k); };
+}
 /** Was ein Ziel versperrt, solange sein Ablauf läuft (`data.wait`): ein Gitter rundum, das danach im Boden versinkt, oder heißer Dampf, der verfliegt */
 export function cover(r: Rig, i: Interactable, g: THREE.BufferGeometry, size: number): (q: Interactable, dt: number, t: number) => void {
   const b = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), hx = Math.max(0.6, Math.max(-b.min.x, b.max.x) * size + 0.28), hz = Math.max(0.6, Math.max(-b.min.z, b.max.z) * size + 0.28); let k = -1; const ease = (q: Interactable, dt: number) => (k = k < 0 ? (q.data?.wait ? 1 : 0) : damp(k, q.data?.wait ? 1 : 0, 2.6, dt));
