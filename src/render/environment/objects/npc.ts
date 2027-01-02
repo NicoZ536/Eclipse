@@ -19,7 +19,7 @@ type Shown = { kind: string; data?: Record<string, unknown> };
 const known = (id: string): string | null => { const who = figureOf(id); return source && (source.has(who) || source.has(`npc_${who}`)) ? id : null; };
 /** Gestalt eines Ansässigen: Gefangene tragen die Kleidung ihres Gewerbes (es steht am Käfig), mehrere davon verschiedene. null = niemand, für den es ein Modell gibt. `others` = benutzbare Dinge der Karte */
 export function whoIs(i: Shown, others: readonly Shown[]): string | null {
-  const id = nameOf(i); if (id === null) return null; const n = i.data?.n, crew = typeof n === 'number' ? n : 0, folk = id === 'woodcutter' ? others.find((q) => q.kind === 'quest' && q.data?.folk)?.data!.folk : undefined;
+  const id = nameOf(i); if (id === null) return null; const n = i.data?.who ?? i.data?.n, crew = typeof n === 'number' ? n : 0, folk = id === 'woodcutter' ? others.find((q) => q.kind === 'quest' && q.data?.folk)?.data!.folk : undefined;
   return (folk ? known(`${id}_${String(folk)}${crew % 3 || ''}`) : null) ?? (crew ? known(id + (crew % 3)) : null) ?? known(id);
 }
 /** Kennung seines Modells im Figurenpaket; null, wenn er keines hat, das die Bühne vorbauen kann */
