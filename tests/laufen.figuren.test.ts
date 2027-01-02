@@ -16,9 +16,10 @@ import { world } from './helpers';
 const stand = () => { const { w, p } = world({ empty: true }), q = qualityFor('low'), stage = new FigureStage(new THREE.Scene(), createWorldUniforms(), () => q), s = { localId: p.id, state: w.state, map: w.map, alpha: 1, role: 'solo' } as unknown as GameSession; return { w, p, q, stage, s, step: () => { w.state.tick++; stage.sync(s, 1 / 60); } }; };
 describe('Figuren beim Laufen', () => {
   it('eine neue Gruppe Gegner bekommt ihre Figuren nacheinander, alle binnen weniger Bilder, und keine geht verloren', () => {
-    const { w, p, stage, step } = stand(); step(); const before = stage.figs.size, ids = [0, 1, 2, 3].map((i) => w.spawnEnemy('lost', p.x + 4 + i, p.z, { level: 3, roomId: -1 }).id), got = () => ids.filter((id) => stage.figs.has(id)).length, seen: number[] = [];
+    const { w, p, stage, step } = stand(); w.state.tick = 100; step(); const before = stage.figs.size, ids = [0, 1, 2, 3].map((i) => w.spawnEnemy('lost', p.x + 4 + i, p.z, { level: 3, roomId: -1 }).id), got = () => ids.filter((id) => stage.figs.has(id)).length, seen: number[] = [];
     for (let n = 0; n < 7; n++) { step(); seen.push(got()); } expect(seen).toEqual([0, 1, 2, 3, 4, 4, 4]); w.state.actors.splice(w.state.actors.findIndex((a) => a.id === ids[1]), 1); step(); expect(got()).toBe(3); expect(stage.figs.size).toBe(before + 3);
   });
+  it('was die ersten Schritte der Welt hinstellen, steht sofort, noch hinter dem Ladebild', () => { const { w, p, stage, step } = stand(); step(); const ids = [0, 1, 2].map((i) => w.spawnEnemy('lost', p.x + 4 + i, p.z, { level: 3, roomId: -1 }).id); step(); for (const id of ids) expect(stage.figs.has(id)).toBe(true); });
   it('wechselt die Welt unter dem Bild, stehen alle sofort wieder da', () => {
     const { w, p, stage, s, step } = stand(); w.spawnEnemy('lost', p.x + 4, p.z, { level: 3, roomId: -1 }); step(); step(); const moved = { ...s, state: { ...w.state, actors: w.state.actors.map((a) => (a.id === p.id ? a : { ...a, id: a.id + 500 })) } } as unknown as GameSession; stage.sync(moved, 1 / 60); for (const a of moved.state.actors) expect(stage.figs.has(a.id)).toBe(true);
   });
