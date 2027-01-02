@@ -114,7 +114,7 @@ export const mistsea: ChapterDef = {
         { foe: 'lure_fisher', name: 'Der Briefdieb', look: 'urn', call: 'Ein Irrlichtfischer hat die letzte Flasche geangelt und rennt damit weg! Holt ihn ein.', line: 'Holt euch die Flasche zurück', done: 'Ihr habt die Flasche. Der Korken ist noch drin.' },
       ],
       why: 'Am Strand lag eine Flaschenpost, und die Strömung bringt noch mehr davon. Ysolde will wissen, wer da schreibt. Heute noch, wenn es geht.',
-      mark: { look: 'urn', prompt: 'Flaschenpost lesen', hold: 1.4 },
+      mark: { look: 'urn', form: 0, prompt: 'Flaschenpost lesen', hold: 1.4 },
       goal: 'Sucht die Flaschenpost', found: ['„Ist da draußen noch jemand?“ Zwei Flaschen fehlen noch.', '„Uns geht es gut. Schickt bitte Mehl.“ Eine Flasche fehlt noch.', '„Wer das liest, ist zum Essen eingeladen.“ Das haben auch die Ertrunkenen gehört!'],
       then: 'Besiegt die Ertrunkenen', won: 'Ysolde bekommt ihre drei Briefe. Mehl schickt Reesa gleich mit.',
     },
