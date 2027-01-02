@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 100, date: '2027-01-02', lines: [
+    'Der Boden wird vorab gezeichnet: Der Grafikchip hat in jedem Bild deutlich weniger zu rechnen.',
+    'In Gefechten gehen Funken, Warnflächen und Geschosse sparsamer an den Grafikchip.',
+    'Einzelne Aussetzer machen das Bild nicht mehr unschärfer, und der Bildtakt bleibt ruhiger.',
+    'Beim Herumlaufen entstehen Personen und Gefangene auf der Karte ohne kurzes Anhalten.',
+  ] },
   { nr: 99, date: '2027-01-01', lines: [
     'Beim Laufen wartet das Spiel auf iPhones nicht mehr mitten im Bild auf den Grafikchip.',
     'Die Heldenwahl stockt beim ersten Öffnen weniger.',
@@ -53,11 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
     'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',
     'Der Spielserver braucht deutlich weniger Speicher.',
-  ] },
-  { nr: 92, date: '2026-12-31', lines: [
-    'Weniger Arbeit für die Grafik: Das Spiel rechnet je Bild rund ein Viertel weniger.',
-    'Bodenzonen, Warnflächen und Kuppeln im Kampf brauchen rund ein Drittel weniger Rechenarbeit.',
-    'Das Bild bleibt dabei, wie es war.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
