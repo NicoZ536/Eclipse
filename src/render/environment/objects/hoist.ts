@@ -10,7 +10,7 @@ import type { Rig, Spec } from './kinds';
 
 /** Je Spielart (0 für Käfige und hohe Lasten, 1 für Kisten und Fässer): Abstand des Pfostens hinter der Last, Höhe der Seilrolle, halbe Breite des Schachts, m */
 const SIZE = [{ back: HOIST_BACK[0], top: 5.5, pit: HOIST_PIT[0] }, { back: HOIST_BACK[1], top: 4.3, pit: HOIST_PIT[1] }] as const;
-/** So viel Seil hängt noch herunter, wenn nichts mehr daran hängt, m */ const SLACK = 1.1;
+/** So hoch über einem offenen Ding teilt sich das Seil, m */ const HOOK = 1.3; /** So viel Seil hängt noch herunter, wenn nichts mehr daran hängt, m */ const SLACK = 1.1;
 
 ExtraDefs.i_hoist = { n: 2, tall: true, build(k, v) {
   const { back, top } = SIZE[v as 0 | 1], w = k.wood({ c: '#a8814f' }), dark = k.wood({ c: '#7c5c3a' }), iron = k.metal({ c: '#6d7382', edge: 0.9 }), beam = top + 0.16;
@@ -29,8 +29,11 @@ ExtraDefs.i_hoist_pit = { n: 2, build(k, v) {
   for (const s of [-1, 1]) { k.add(box(a * 2 + 0.5, 0.15, 0.22, 0.03, 2).move(0, 0, s * a), k.wood()); k.add(box(0.22, 0.12, a * 2 + 0.3, 0.03, 2).move(s * a, 0, 0), k.wood({ c: '#5d4630' })); }
 } };
 
+/** Deckel aus Bohlen: Ist die Last geholt, schließt er den Schacht, sonst liefe man über das Loch */
+ExtraDefs.i_hoist_lid = { n: 2, build(k, v) { const a = SIZE[v as 0 | 1].pit, n = v ? 5 : 7, w = (a * 2) / n; for (let i = 0; i < n; i++) k.add(box(w - 0.02, 0.055, a * 2 - 0.08, 0.012).move(-a + (i + 0.5) * w, 0.115 + (i % 2) * 0.008, 0), k.wood()); for (const s of [-1, 1]) k.add(box(a * 2 - 0.12, 0.05, 0.16, 0.012).move(0, 0.16, s * a * 0.6), k.wood({ c: '#5d4630' })); } };
+
 /** Was ein Auftragsziel gerade über seine Lage sagt: Höhe des Bodens darin, Oberkante, und ob es noch an seinem Platz ist */
-export interface Load { /** Standhöhe für den, der darin sitzt */ floor: number; top: number; x: number; z: number }
+export interface Load { /** Standhöhe für den, der darin sitzt */ floor: number; top: number; x: number; z: number; /** in der Mitte offen (Kettenglied): So weit links und rechts davon setzen die beiden Seile an, und so ist es gedreht */ wide?: number; rot?: number }
 const LOADS = new WeakMap<EnvCtx, Map<number, Load>>();
 /** Lage des Ziels `n`; das Ziel schreibt sie in jedem Bild, Kran und Gefangener lesen sie */
 export function loadOf(ctx: EnvCtx, n: number): Load | undefined { return LOADS.get(ctx)?.get(n); }
@@ -45,13 +48,17 @@ export function ropeEnd(g: THREE.BufferGeometry, ring: boolean): number {
   }
   return best > 0 ? best : peak;
 }
+/** Ist das Ding in der Mitte offen, griffe ein einzelnes Seil ins Leere: Abstand der Seiten, sonst 0 */
+export const ringWidth = (g: THREE.BufferGeometry): number => { const b = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getZ(i)) < Math.min(b.max.x, b.max.z) * 0.35) return 0; return Math.min(b.max.x, b.max.z) * 0.78; };
 export function loadFor(ctx: EnvCtx, n: number): Load { let m = LOADS.get(ctx); if (!m) LOADS.set(ctx, (m = new Map())); let l = m.get(n); if (!l) m.set(n, (l = { floor: 0, top: 0, x: 0, z: 0 })); return l; }
 
-/** `data`: `beat` = Ziel, `small` = Spielart 1, `pit` = die Last kommt von unten, `bare` = nur der Schacht, kein Kran */
+/** `data`: `beat` = Ziel, `small` = Spielart 1, `pit` = die Last kommt von unten, `bare` = nur der Schacht, kein Kran, `sling` = die Last ist in der Mitte offen und hängt an zwei Seilen */
 export function hoist(r: Rig, i: Interactable): Spec {
   const v = i.data.small ? 1 : 0, { top } = SIZE[v], m = r.solid({ tall: true }), body = new THREE.Group(), n = i.data.beat as number; r.root.add(body);
-  const bare = !!i.data.bare, rope = bare ? null : r.part('i_hoist_rope', 0, m, body); if (rope) { r.part('i_hoist', v, m, body); rope.position.y = top; } if (i.data.pit) r.part('i_hoist_pit', v, r.solid(), body); let long = -1;
+  const bare = !!i.data.bare, rope = bare ? null : r.part('i_hoist_rope', 0, m, body); if (rope) { r.part('i_hoist', v, m, body); rope.position.y = top; } if (i.data.pit) r.part('i_hoist_pit', v, r.solid(), body); const lid = i.data.pit ? r.part('i_hoist_lid', v, r.solid(), body) : null, half = HOIST_PIT[v]; let long = -1, shut = -1; /** zwei Seile vom Haken zu den Seiten */ const sling = i.data.sling ? new THREE.Group() : null, legs = sling ? [-1, 1].map((s) => ({ s, p: r.part('i_hoist_rope', 0, m, sling) })) : []; if (sling) body.add(sling);
   return { tint: '#ffd58a', ring: 0, usable: () => false, draw(q, dt) {
-    if (!rope) return; const l = loadOf(r.ctx, n), held = !!l && Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.4, want = held ? Math.max(0.2, top - l.top) : SLACK; long = long < 0 || held ? want : damp(long, want, 3, dt); rope.scale.y = long;
+    const l = loadOf(r.ctx, n), held = !!l && Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.4; if (lid) { const k = (shut = shut < 0 ? (held || !l ? 0 : 1) : damp(shut, held ? 0 : 1, 4, dt)); lid.visible = k > 0.02; lid.scale.x = Math.max(0.001, k); lid.position.x = -half * (1 - k); }
+    if (!rope) return; const wide = held ? l!.wide ?? 0 : 0, want = held ? Math.max(0.2, top - l!.top - (wide ? HOOK : 0)) : SLACK;
+    if (sling) { sling.visible = !!wide; for (const { s, p } of legs) { p.scale.y = Math.hypot(wide, HOOK); p.rotation.z = s * Math.atan2(wide, HOOK); } sling.position.y = top - want; sling.rotation.y = (l?.rot ?? q.rot) - q.rot; } long = long < 0 || held ? want : damp(long, want, 3, dt); rope.scale.y = long;
   } };
 }

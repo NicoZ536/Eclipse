@@ -39,7 +39,7 @@ export const COLLIDE: Partial<Record<PropKind, number>> = {
   ore_cart: 0.95, crane: 0.9, chimney: 1.25, glass_kiln: 2.15, glass_orbs: 0.95, coal_heap: 1.75, toll_bar: 0.6, roof_buried: 2.3, sun_link: 1.7, trip_hammer: 1.4, giant_skull: 2.8, fire_bowl: 2, telescope: 1.4, cask: 1.6,
   ice_spire: 0.6, snow_drift: 0.8, sledge: 1.1, frozen_traveler: 0.45, frozen_fountain: 2.2, firewood: 0.8, child_bed: 0.9,
   lighthouse: 3.2, wind_stone: 1.2, dune_tent: 1.4, blind_mirror: 0.6, buried_colossus: 2.2, brass_lamp: 0.25, drafting_table: 0.8, sand_drift: 0.8, dead_palm: 0.4,
-  millstone: 1.3, gearwork: 1, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
+  millstone: 1.3, gearwork: 1, cogwheel: 0.5, flour_sacks: 0.9, pelt_rack: 0.9, hearth: 1.2, archive_shelf: 0.8, lectern: 0.5, book_pile: 0.7, bell_frame: 1.6, bell_rope: 0.6, bath_stove: 1.1, pipes: 0.8, bath_tub: 0.95,
   boat_wreck: 1.4, net_rack: 0.9, mooring: 0.4, chain_link: 1, drop_hammer: 1.5, cold_forge: 1.3, charcoal_kiln: 1.7, bellows: 0.8,
   ship_rib: 0.7, mast: 0.5, ship_stern: 3, figurehead: 0.8, anchor: 0.8, stilt_hut: 2.6, fish_rack: 0.9, smoke_hut: 1.8, buoy: 0.6, driftwood: 0.7, giant_clam: 0.95, sea_stack: 1.5, bell_tower: 2.4, sail_tent: 1.4,
   /* Land im Morgen; durch Weizen und Beete geht man hindurch */ cloth_line: 1, haystack: 1.1, apple_tree: 0.35, farmhouse: 3.3, garden_bench: 0.7, loom: 1, long_table: 1.3, greenhouse_wall: 1.2, sundial: 0.55, swing: 0.3, beehive: 0.45,

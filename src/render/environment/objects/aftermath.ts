@@ -18,6 +18,12 @@ ExtraDefs.i_shards = { n: 4, build(k: Kit, v: number) {
   const c = ['#5f9fd0', '#8f62c8', '#3b3346', '#a9cbe0'][v]!, lo = ['#234a72', '#3e2266', '#120e18', '#4c7199'][v]!; k.add(rock(0.62, 0.3, 0.55, 4, 1).move(0, 0.06, 0), k.rock());
   for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 0.18 + (i % 4) * 0.19, l = 0.24 + ((i * 7) % 5) * 0.075, lean = i < 3 ? 0.35 : 1.3; k.add(lathe([[0.001, 0], [0.1, l * 0.18], [0.085, l * 0.75], [0.001, l]], 5, 0.1).rotX(lean).rotY(a).move(Math.sin(a) * d, 0.05, Math.cos(a) * d), { c, lo, vary: 0.18, edge: 0.7, vivid: true }); }
 } };
+/** Zerhackte Wurzel: Stümpfe in der Erde, dazwischen abgeschlagene Stücke */
+ExtraDefs.i_root_cut = { n: 1, build(k: Kit) {
+  const b = k.bark({ topAmt: 0.15 }), cut = k.wood({ c: '#c9a878', lo: '#7a5a3a', vary: 0.1 }), piece = (x: number, y: number, z: number, yaw: number, l: number, r: number, lean = 0) => { k.add(tube([[0, 0, -l / 2], [0.04, 0.03, 0], [0, 0, l / 2]], [r, r * 0.95, r * 0.85], 7, 0.15, yaw).rotX(lean).rotY(yaw).move(x, y, z), b); for (const s of [-1, 1]) k.add(lathe([[r * (s < 0 ? 0.9 : 0.76), 0], [0.001, 0.015]], 7, 0.05, false).rotX((s * Math.PI) / 2).move(0, 0, (s * l) / 2).rotX(lean).rotY(yaw).move(x, y, z), cut); };
+  for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; piece(Math.sin(a) * 0.52, 0.07, Math.cos(a) * 0.52, a, 0.42, 0.1, -0.25); } for (let i = 0; i < 6; i++) { const a = i * 2.1 + 0.9, d = 0.35 + (i % 3) * 0.27; piece(Math.sin(a) * d, 0.08, Math.cos(a) * d, i * 1.7, 0.34 + (i % 2) * 0.16, 0.075); }
+  for (let i = 0; i < 9; i++) { const a = i * 0.77, d = 0.3 + ((i * 5) % 7) * 0.1; k.add(box(0.13, 0.02, 0.05, 0).rotY(a * 3).move(Math.sin(a) * d, 0.03, Math.cos(a) * d), cut); }
+} };
 /** Schlüsselbund eines Kerkermeisters: groß, damit man ihn über dem Dieb erkennt */
 ExtraDefs.i_keys = { n: 1, build(k: Kit) {
   const m = k.metal({ c: '#c9a45a', lo: '#5a3f1c', vivid: true, edge: 0.9 }), ring: V3[] = []; for (let i = 0; i <= 16; i++) ring.push([Math.sin((i / 16) * 6.283) * 0.42, 0.95 + Math.cos((i / 16) * 6.283) * 0.42, 0]); k.add(tube(ring, [0.055], 6), m);
@@ -31,7 +37,7 @@ const RUINS: Partial<Record<string, Ruin>> = {
   altar: ['rubble', 0, 1.75], rune_stone: ['rubble', 1, 0.95], gravestone: ['rubble', 1, 0.7], chimney: ['rubble', 2, 2.1], glass_kiln: ['rubble', 0, 3.1], chain_pillar: ['rubble', 1, 1.4], pillar: ['rubble', 2, 1.1], statue: ['rubble', 2, 1.3], well: ['rubble', 0, 1.7], coffin: ['rubble', 1, 1.2], charcoal_kiln: ['rubble', 2, 2.2], cold_forge: ['rubble', 0, 2], hearth: ['rubble', 0, 1.8], rubble: ['rubble', 3, 0.55],
   crystal_blue: ['i_shards', 0, 1], crystal_violet: ['i_shards', 1, 1], obsidian: ['i_shards', 2, 1], ice_spire: ['i_shards', 3, 1.1], glass_orbs: ['i_shards', 0, 1.3],
   urn: ['i_break_x', 0, 1], brass_lamp: ['i_break_x', 0, 1], barrel: ['barrel', 3, 1], crate: ['crate', 3, 1], sun_link: ['sun_link', 1, 1], chain_link: ['i_break_x', 2, 1.1],
-  weapon_rack: ['i_break_x', 2, 1.5], lectern: WOOD, bookshelf: ['i_break_x', 1, 1.6], bellows: ['i_break_x', 2, 1.5], loom: ['i_break_x', 1, 1.7], table: WOOD, easel: WOOD, tree_dead: ['stump', 0, 0.8], dead_palm: ['stump', 1, 0.7], net_rack: WOOD, bath_tub: ['i_break_x', 2, 1.6], firewood: WOOD, woodpile: ['i_break_x', 1, 1.5], bell_frame: ['i_break_x', 2, 1.8], arch: STONE, brazier: ['i_break_x', 2, 0.9],
+  roots: ['i_root_cut', 0, 0.75], weapon_rack: ['i_break_x', 2, 1.5], lectern: WOOD, bookshelf: ['i_break_x', 1, 1.6], bellows: ['i_break_x', 2, 1.5], loom: ['i_break_x', 1, 1.7], table: WOOD, easel: WOOD, tree_dead: ['stump', 0, 0.8], dead_palm: ['stump', 1, 0.7], net_rack: WOOD, bath_tub: ['i_break_x', 2, 1.6], firewood: WOOD, woodpile: ['i_break_x', 1, 1.5], bell_frame: ['i_break_x', 2, 1.8], arch: STONE, brazier: ['i_break_x', 2, 0.9],
 };
 export const ruinOf = (look: string): Ruin | null => RUINS[look] ?? null;
 

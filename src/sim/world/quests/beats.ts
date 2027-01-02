@@ -83,8 +83,10 @@ export function initBeats(w: World) {
   w.mem.beats = q.marks.map((_, n): Beat | null => { const id = beatId(q, n), room = rooms.find((r) => r.tags.includes(`mark:${n}`)); return id && room ? { id, n, opts: optsOf(q, n), looks, room, phase: 'wait', t: 0, step: 0, quarry: 0, mem: {} } : null; });
   settleBeats(w);
 }
+/** Kein Ziel mehr offen? Die Dunkle Stunde gilt schon nach dem ersten Riss als erfüllt; wer bleibt, findet an den übrigen ihre Abläufe vor */
+const closed = (q: QuestState): boolean => q.complete && (q.kind !== 'dark' || q.done >= q.need);
 /** Ziele, die schon erledigt sind (frühere Versuche, Umzug), brauchen keinen Ablauf mehr. */
-function settleBeats(w: World) { const q = questOf(w); for (const b of memo(w)) { if (!b) continue; if (b.phase !== 'done' && (q.complete || q.marks[b.n]?.done)) endBeat(w, b, true); const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
+function settleBeats(w: World) { const q = questOf(w); for (const b of memo(w)) { if (!b) continue; if (b.phase !== 'done' && (closed(q) || q.marks[b.n]?.done)) endBeat(w, b, true); const t = targetOf(w, b); if (t) lockTarget(w, b, t); } }
 /** Steht an diesem Ziel die Beute? Dann gestaltet der Ablauf nur das Gelände und beginnt mit ihr. Bei einem Hauptmann liegt am ersten Ziel nur eine Spur */
 export const preyAt = (kind: string, n: number): boolean => kind === 'hunt' || (kind === 'captain' && n > 0);
 /** Auftragsarten, deren Ziel von sich aus niemand benutzt */ const TOUCHED = new Set<string>(['seals', 'escort', 'light', 'bell', 'dawn']);
@@ -109,7 +111,7 @@ function lockTarget(w: World, b: Beat, t: Interactable) { const wait = !targetOp
 /** Vor der Auftragsart: Abläufe beginnen, weiterführen und beenden */
 export function updateBeats(w: World, dt: number) {
   const q = questOf(w); for (const b of memo(w)) {
-    if (!b) continue; if (b.phase === 'done') { defOf(b).after?.(w, b, dt); continue; } if (q.complete || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
+    if (!b) continue; if (b.phase === 'done') { defOf(b).after?.(w, b, dt); continue; } if (closed(q) || q.marks[b.n]?.done) { endBeat(w, b, true); continue; }
     if (b.phase === 'wait') { fromBehind(w, b); if (!preyAt(q.kind, b.n) && w.players.some((p) => w.isAlive(p) && inRoom(b.room, p, defOf(b).near ?? -1))) startBeat(w, b); continue; }
     tickBeat(w, b, dt);
   }

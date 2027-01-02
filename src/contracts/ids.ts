@@ -221,7 +221,7 @@ export type PropKind =
   // Wüste am Leuchtturm
   | 'lighthouse' | 'wind_stone' | 'dune_tent' | 'blind_mirror' | 'buried_colossus' | 'brass_lamp' | 'drafting_table' | /** Sandwehe, man läuft hindurch */ 'sand_drift' | /** kahle, windschiefe Palme */ 'dead_palm'
   // Orte hinter vereisten Türen
-  | 'millstone' | 'gearwork' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
+  | 'millstone' | 'gearwork' | /** einzelnes Zahnrad, das man tragen kann */ 'cogwheel' | 'flour_sacks' | 'pelt_rack' | 'hearth' | 'fur_rug' | 'archive_shelf' | 'lectern' | 'book_pile' | 'bell_frame' | 'bell_rope' | 'straw_mat' | 'plinth' | 'bath_stove' | 'pipes' | 'bath_tub' | 'boat_wreck' | 'net_rack' | 'mooring' | 'chain_link' | 'drop_hammer' | 'hammer_pad' | 'cold_forge' | 'charcoal_kiln' | 'bellows'
   // Nebelmeer
   | 'ship_rib' | 'mast' | 'ship_stern' | 'figurehead' | 'anchor' | 'stilt_hut' | 'fish_rack' | 'smoke_hut' | 'buoy' | 'kelp' | 'shells' | /** offene Riesenmuschel mit Perle */ 'giant_clam' | 'driftwood' | 'sea_stack' | 'bell_tower' | 'jetty' | 'sail_tent'
   // Unterstadt

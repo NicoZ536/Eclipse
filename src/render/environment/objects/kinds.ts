@@ -15,7 +15,7 @@ import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type S
 import { CURSE, MOON } from './models';
 import './models2';
 import { HUB, glide, rolling } from './wagonView';
-import { loadFor, loadOf, ropeEnd } from './hoist';
+import { loadFor, loadOf, ringWidth, ropeEnd } from './hoist';
 import { coldModel, ruinOf } from './aftermath';
 import type { After } from '../../../data/quests/after';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
@@ -122,14 +122,15 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
       if (how === 'gone') { const thin = look === 'rift', flat = look === 'snow_drift'; p.visible = k < 0.97; p.scale.set(size * (flat ? 1 + 0.15 * k : 1 - k), size * (thin ? 1 - 0.3 * k : 1 - k), size * (flat ? 1 + 0.15 * k : 1 - k)); p.position.y = thin || flat ? 0 : 0.5 * k; return; }
       if (wreck) { p.geometry = now ? wreck : shut; const pop = now ? 0.7 + 0.3 * k : 1, s = now ? size * ruin![2] * pop : size * (1 - 0.3 * k); p.scale.set(s, now ? s * (1 + 0.5 * (1 - k)) : s, s); } else p.scale.set(size * (1 + 0.12 * k), size * (1 - 0.78 * k), size * (1 + 0.12 * k)); // sackt zusammen
     };
-    const at = glide(i), load = i.kind === 'quest' && i.data?.n !== undefined ? loadFor(r.ctx, i.data.n as number) : null, peak = load ? ropeEnd(shut, cage) * size : 0;
+    /* Glühendes, auf das erst Wasser muss (Ablauf `quench`): Glutlicht und Flammen, die mit jedem Guss kleiner werden */ const hot = i.data?.hot !== undefined ? [r.fx('flame', '#ff9a2c', '#e23c0e', 1.9, 1.5, 0.05), r.fx('rays', '#ffd08a', '#ff6a14', 3, 1.7, 0.2)] : null, heat = new Ease(3);
+    const at = glide(i), load = i.kind === 'quest' && i.data?.n !== undefined ? loadFor(r.ctx, i.data.n as number) : null, peak = load ? ropeEnd(shut, cage) * size : 0; if (load && look === 'sun_link') { load.wide = ringWidth(shut) * size; load.rot = i.rot; }
     return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed || goal ? 1.9 : 1.35, ...(i.data?.lift ? { usable: (q: Interactable) => q.state === 0 && !!q.prompt && !q.data?.wait } : goal ? { usable: (q: Interactable) => q.state < 2 } : sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 && !q.data?.out } : {}), draw(q, dt, t) {
-      const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= r.model('i_cage', 1);
-      if (q.data?.stolen) { r.root.visible = false; return; } settle(q, dt); if (i.data?.shovel) p.scale.set(size * (1 - 0.2 * o), size * Math.max(0.02, 1 - 0.45 * q.progress) * (1 - 0.9 * o), size * (1 - 0.2 * o)); // wird Schaufel für Schaufel flacher
+      const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && (role !== 'decoy' || q.data?.after) /* falsche Käfige nur, wenn sie jemand geöffnet hat */ && p.geometry === shut) p.geometry = broken ??= r.model('i_cage', 1);
+      if (q.data?.stolen) { r.root.visible = false; return; } settle(q, dt); if (hot) { const k = heat.to(Number(q.data?.hot ?? 0) / 3, dt); hot[0]!.f.k.x = 0.9 * k; hot[0]!.q.scale.set(1.9 * (0.6 + 0.4 * k), 0.4 + 1.1 * k, 1); hot[1]!.f.k.x = 0.9 * k * (0.9 + 0.1 * Math.sin(t * 7)); for (const h of hot) h.q.visible = k > 0.03; } if (i.data?.shovel) p.scale.set(size * (1 - 0.2 * o), size * Math.max(0.02, 1 - 0.45 * q.progress) * (1 - 0.9 * o), size * (1 - 0.2 * o)); // wird Schaufel für Schaufel flacher
       const glow = fire ? (fire === 'lit' ? Math.min(1, q.state) : 1 - Math.min(1, q.state)) : 0; m.k.x = fire ? 0.12 + 0.88 * glow + burst * 0.5 : lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
-      if (q.data?.y) { at.to(q, dt); p.position.y = Number(q.data.y) + HUB; p.scale.setScalar(size * 0.7); at.put(r); /* verladen: liegt oben auf und fährt mit */ } else { at.at(q); if (high || q.data?.high) { high = damp(high, Number(q.data?.high ?? 0), 6, dt); if (Math.abs(high) < 0.005) high = 0; p.position.y = high; } } // eine Kurbel hebt es herauf oder lässt es herab
+      if (q.data?.y) { at.to(q, dt); p.position.y = Number(q.data.y) + HUB; p.scale.setScalar(size * 0.7); at.put(r); /* verladen: liegt oben auf und fährt mit */ } else { at.at(q); if (high || q.data?.high) { high = damp(high, q.state >= 2 && after() === 'broken' ? 0 /* fällt herunter */ : Number(q.data?.high ?? 0), 6, dt); if (Math.abs(high) < 0.005) high = 0; p.position.y = high; } } // eine Kurbel hebt es herauf oder lässt es herab
       if (i.data?.high !== undefined) ray.q.position.y = 0.3 + high;
-      if (load) { load.floor = high + (cage ? FLOOR * size : 0); load.top = p.position.y + peak; load.x = q.x; load.z = q.z; }
+      if (load) { load.floor = high + (cage ? FLOOR * size : 0); load.top = p.position.y + peak; load.x = q.state >= 2 && (after() === 'gone' || after() === 'broken') ? Infinity /* mitgenommen oder zersprungen: Das Seil ist frei */ : q.x; load.z = q.z; }
       // Galopp: setzt im Takt auf, hebt mit der Nase voran ab und kommt vorn herunter. `high` ist dafür zu träge geglättet, das Pferd schwebte
       if (look === 'i_horse') { const g = t * 9 + i.id; p.position.y = 0.42 * Math.abs(Math.sin(g)) - 0.3; p.rotation.x = -0.13 * Math.sin(2 * g); }
       const a = goal ? (q.state >= 2 ? 0 : q.data?.call ? 0.8 : 0.3) : lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };

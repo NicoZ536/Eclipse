@@ -8,6 +8,7 @@ import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
 import type { Stage } from '../gen/stage';
 import { bars } from '../shared';
+import { facing } from './facing';
 import { flood, gateOn, reached, stampGates, walkMask } from '../gen/walk';
 import { QuestBeats, beatId, optsOf, preyAt, type BeatPlan } from './beats';
 
@@ -20,6 +21,7 @@ export function placeBeat(q: QuestSpec, region: string, s: Stage, n: number, tow
 }
 /** Ding des Ablaufs. `body` setzt einen festen Körper unter das Bild; ohne ihn läuft man hindurch. */
 export function beatThing(p: BeatPlan, role: string, at: { x: number; z: number; rot?: number }, o: { look: PropKind; k?: number; prompt?: string; hold?: number; radius?: number; scale?: number; state?: number; body?: boolean; /** Körper einer anderen Requisite, wenn das Bild keine eigene ist */ like?: PropKind; data?: Record<string, unknown> }) {
+  at = { ...at, rot: role === 'door' ? at.rot : facing(o.look, at.rot ?? p.s.rot) };
   const c = p.s.c, scale = o.scale ?? 1, kind = o.like ?? o.look, solid = o.body ? (COLLIDE[kind] ?? 0) * scale : 0;
   if (o.body) c.prop(kind, at.x, at.z, { rot: at.rot ?? p.s.rot, scale, tall: true, onLane: true, light: false, hidden: true, variant: 0 });
   return c.thing('beat', at.x, at.z, { rot: at.rot ?? p.s.rot, roomId: p.room.id, radius: o.radius ?? Math.max(0.9, solid + 0.4), prompt: o.prompt ?? '', hold: o.hold ?? 0, state: o.state ?? 0, data: { beat: p.n, role, k: o.k ?? 0, look: o.look, ...(scale !== 1 ? { scale } : null), ...o.data } });

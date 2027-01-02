@@ -24,12 +24,12 @@ Brains.add('beat_jammer', (w, a) => {
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
 const questKind = (w: World) => w.state.spec.quest?.kind;
 /** So hoch hängt, was heruntergelassen wird; so tief steckt, was heraufkommt (Zehntelmeter). Im Käfig sitzt jemand, sein Kopf soll herausschauen */ const HANGS = 20, DEEP = -17, CAGED = -12, /** so hoch hängt am Ende, was vom Boden gehoben wird */ LIFTED = 11;
-/** Hohes steckt tiefer: aus dem Schacht schaut nichts heraus, aus Sand und Schnee noch die Spitze */ const DEPTH: Partial<Record<string, number>> = { cage: CAGED, crystal_blue: -28, rune_stone: -30, gearwork: -26, rift: -36, banner_torn: -44, blind_mirror: -22 };
+/** Hohes steckt tiefer: aus dem Schacht schaut nichts heraus, aus Sand und Schnee noch die Spitze */ const DEPTH: Partial<Record<string, number>> = { cage: CAGED, crystal_blue: -28, rune_stone: -30, cogwheel: -19, rift: -36, banner_torn: -44, blind_mirror: -22 };
 /** Hebt oder senkt diese Kurbel das Ziel selbst? Tor, großer Spiegel der Wüste und Räder, Brunnen oder Boote (`still`) bleiben, wo sie sind */
 const moves = (kind: string | undefined, mode: string | undefined) => mode !== 'gate' && mode !== 'still' && kind !== 'light';
 /** Höhe des Ziels beim Stand `p` der Kurbel, m */ const heightAt = (mode: string | undefined, look: unknown, p: number) => (mode === 'lift' ? Math.round(p * LIFTED) / 10 : Math.round((1 - p) * (mode === 'lower' ? HANGS : DEPTH[look as string] ?? DEEP)) / 10);
 const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || !moves(questKind(w), b.opts.mode)) return; const y = heightAt(b.opts.mode, t.data.look, b.mem.p ?? 0); if (y) t.data.high = y; else delete t.data.high; };
-/** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const SMALL = new Set(['crate', 'barrel', 'sacks', 'firewood']), PIT = new Set([...SMALL, 'cage', 'crystal_blue', 'rune_stone', 'gearwork', 'rift']); /** Daran zieht kein Seil: nur der Schacht, kein Kran */ const BARE = new Set(['rift']);
+/** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const SMALL = new Set(['crate', 'barrel', 'sacks', 'firewood', 'cogwheel']), PIT = new Set([...SMALL, 'cage', 'crystal_blue', 'rune_stone', 'cogwheel', 'rift']); /** Daran zieht kein Seil: nur der Schacht, kein Kran */ const BARE = new Set(['rift']);
 const AROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]] as const;
 /** Schon beim Kartenbau hängt die Last am Kran oder steckt im Schacht: Sonst spränge sie erst hoch, wenn die Helden kommen */
 function rig(p: BeatPlan) {
@@ -41,7 +41,7 @@ function rig(p: BeatPlan) {
     const pit = pitSpot(t.x, t.z, rot, small ? 1 : 0);
     for (const o of c.props) { const far = exact.hypot(o.x - t.x, o.z - t.z); if (o.hidden || far > 3.5 || far < 0.3) continue; const ux = (o.x - t.x) / far, uz = (o.z - t.z) / far; for (let k = 0; k < 14; k++) { const s = propSpot(o); if (!s || !jammed(s, pit) || !c.open(o.x + ux * 0.1, o.z + uz * 0.1)) break; o.x += ux * 0.1; o.z += uz * 0.1; } }
   }
-  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }), ...(bare ? { bare: true } : null) } }); if (bare) return;
+  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }), ...(bare ? { bare: true } : null), ...(look === 'sun_link' ? { sling: true } : null) } }); if (bare) return;
   c.props.push({ kind: 'torch', x: foot.x, z: foot.z, rot: 0, scale: 1, variant: 0, collide: 0.2, hidden: true }); // der Pfosten hält auf. Ohne `prop`: Was danach gewürfelt wird, soll er nicht verschieben
 }
 addBeat('winch', {

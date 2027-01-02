@@ -1,0 +1,43 @@
+/** Was mit einem Ziel geschieht, sieht man ihm danach an: Jeder Auftrag sagt, was bleibt; Mitgenommenes steht niemandem im Weg; der Dieb trägt, was fehlt; wer schläft, liegt. */
+import { describe, expect, it } from 'vitest';
+import type { Interactable, QuestSpec } from '../src/contracts/sim';
+import { CHAPTERS, questText, questsOf } from '../src/data/chapters';
+import { AFTER_IDS, afterOf } from '../src/data/quests/after';
+import { World } from '../src/sim/World';
+import { bodiesNear, bodyDist, syncLoose } from '../src/sim/colliders';
+import { generateLevel } from '../src/sim/world/generator';
+import { siteOf } from '../src/sim/world/gen/sites';
+import { beatAt } from '../src/sim/world/quests/beats';
+import { ruinOf } from '../src/render/environment/objects/aftermath';
+import { run, setupFor, spec } from './helpers';
+
+const ALL = Object.values(CHAPTERS).flatMap(questsOf), at = (id: string, n: number): QuestSpec => { const t = questText(id)!; return { id, kind: t.kind, step: 'free', stage: 0, level: 10, site: t.sites[0]!, have: n } as QuestSpec; };
+const level = (id: string) => ({ ...spec(siteOf(questText(id)!.sites[0]!)!.region, 11), quest: at(id, 0) });
+const goal = (l: readonly Interactable[], n: number) => l.find((i) => i.kind === 'quest' && i.data.n === n)!;
+const near = (w: World, i: { x: number; z: number }) => Math.min(99, ...bodiesNear(w.map, i.x, i.z).map((b) => bodyDist(b, i.x, i.z)));
+/** Welt, in der die Helden am Ziel `n` stehen und der Ablauf läuft */
+function arrive(id: string, n: number) { const w = new World(level(id)), p = w.addPlayer(setupFor('guardian')); run(w, 0.2); const r = beatAt(w, n)!.room, s = w.freeSpot(r.x, r.z, 0.5); for (const h of [p]) { h.stats.maxHp = h.hp = 1e7; h.x = h.px = s.x; h.z = h.pz = s.z; } run(w, 0.5); return { w, b: beatAt(w, n)! }; }
+
+describe('Ziele nach dem Abschluss', () => {
+  it('jeder Auftrag, bei dem man etwas nimmt, zerstört oder löscht, sagt, was bleibt', () => {
+    const open = ALL.filter((q) => ['traces', 'seals', 'hold', 'dark', 'door'].includes(q.kind) && q.mark && !q.mark.lit && !AFTER_IDS.has(q.id)).map((q) => q.id); expect(open).toEqual([]);
+    expect([...AFTER_IDS].filter((id) => !questText(id))).toEqual([]);
+  });
+  it('was „Kiste“ oder „Holz“ heißt, sieht auch so aus', () => {
+    const bad = ALL.flatMap((q) => { const p = q.mark?.prompt ?? '', look = q.mark?.look; return (/Brennholz|Holz mit/.test(p) && !/^(firewood|woodpile)$/.test(look!)) || (/Kiste/.test(p) && look !== 'crate') || (/Fass/.test(p) && look !== 'barrel') || (/Truhe/.test(p) && look === 'crate') ? [`${q.id}: ${p} / ${look}`] : []; }); expect(bad).toEqual([]);
+  });
+  it('für Zerstörtes gibt es Trümmer', () => { const bare = ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'broken' && !ruinOf(q.mark!.look)).map((q) => `${q.id} ${q.mark!.look}`); expect(bare).toEqual([]); });
+  it('Mitgenommenes hält niemanden mehr auf, und ein neuer Lauf auf derselben Karte findet es wieder vor', () => {
+    const map = generateLevel(level('sanctum_water')), w = new World(level('sanctum_water'), map), i = goal(w.state.interactables, 0); expect(i.data.after).toBe('gone'); expect(near(w, i)).toBeLessThan(0);
+    i.state = 2; syncLoose(w.map, w.state.interactables); expect(near(w, i)).toBeGreaterThan(0); i.state = 0; syncLoose(w.map, w.state.interactables); expect(near(w, i)).toBeLessThan(0);
+  });
+  it('der Dieb trägt das Ziel fort und lässt es fallen, wo er stürzt', () => {
+    const { w, b } = arrive('sanctum_pearls', 1), t = goal(w.state.interactables, 1), home = { x: t.x, z: t.z }, loot = w.state.interactables.find((i) => i.data.role === 'loot')!, a = w.actor(b.mem.id)!;
+    expect(t.data.stolen).toBe(true); expect(loot.data.look).toBe(t.data.look); expect(loot.data.back).toBe(a.id); run(w, 2); const d = { x: a.x, z: a.z }; w.damage(null, a, { amount: 1e9, flat: true, element: 'physical' }); run(w, 0.1);
+    expect(t.data.stolen).toBeUndefined(); expect(w.state.interactables.some((i) => i.data.role === 'loot')).toBe(false); expect(Math.hypot(t.x - d.x, t.z - d.z)).toBeLessThan(2.5); expect(w.state.run.quest!.marks[1]).toMatchObject({ x: t.x, z: t.z });
+    if (Math.hypot(t.x - home.x, t.z - home.z) > 2) expect(near(w, home)).toBeGreaterThan(0);
+  });
+  it('wer schläft, liegt; wer im Stehen schläft oder betet, tut das', () => {
+    for (const [id, n, clip] of [['valtheris_names', 0, 'downed'], ['valtheris_knights', 0, 'stun'], ['cit_altars', 0, 'channel']] as const) { const { w, b } = arrive(id, n); const l = (b.mem.ids as number[]).map((i) => w.actor(i)!.anim.clip); expect(l.length, id).toBeGreaterThan(2); if (!b.mem.awake) expect(new Set(l), id).toEqual(new Set([clip])); else expect.fail(`${id}: gleich aufgewacht`); }
+  });
+});
