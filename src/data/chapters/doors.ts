@@ -35,7 +35,7 @@ export const doors: ChapterDef = {
         id: 'doors_archive', kind: 'door', door: 'archive', by: 'ysolde', name: 'Wer löscht hier das Licht?', what: 'Laternen', sites: ['q_doors_archive'], beats: ['nest', 'levers', 'ally'],
         acts: [
           { look: 'coffin', foe: 'shadeling', call: 'Aus drei Särgen kriechen Schattlinge und pusten jede Flamme aus. Zerschlagt sie!', line: 'Zerschlagt die Särge' },
-          { count: 3, look: 'chain_pillar', call: 'Die Laterne hängt hoch oben an drei Ketten. Löst immer die, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
+          { count: 3, look: 'chain_pillar', call: 'Drei Ketten halten die Klappe der Laterne zu. Löst immer die, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
           { npc: 'ysolde', name: 'Ysolde', call: 'Ysolde ist schon vorgegangen und wehrt sich mit einem dicken Wörterbuch. Helft ihr!', done: 'Ysolde: „Ich konnte nicht warten! Hinter dieser Tür sind Bücher, die niemand gelesen hat!“' },
         ],
         why: 'Im Archivviertel geht jeden Abend jede Laterne aus. Ysolde sagt: Wer solche Angst vor Licht hat, versteckt etwas. Zündet drei wieder an.',
