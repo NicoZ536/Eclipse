@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 96, date: '2027-01-01', lines: [
+    'Fällt der letzte Held im selben Moment wie der Boss, zählt das jetzt als Sieg.',
+    'Nach dem Sieg kann euch auf dem Heimweg nichts mehr verletzen.',
+    'Ist euer Gepäck übervoll, sagt euch das Spiel jetzt zuverlässig Bescheid.',
+    'In kleinen Fenstern am PC überlappen Pause und Gepäck nicht mehr.',
+  ] },
   { nr: 95, date: '2027-01-01', lines: [
     'Durch den Gang hinter einem Boss seid ihr schneller im nächsten Gebiet.',
     'Der Anfangsfilm läuft flüssiger.',

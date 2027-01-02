@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 104, date: '2027-01-02', lines: [
+    'Kurze Hänger beim Laufen, nach der Ankunft und zu Beginn eines Kampfes sind deutlich kleiner.',
+    'Was ihr in Aufträgen zerstört, öffnet, mitnehmt oder löscht, sieht danach auch so aus.',
+    'Diebe tragen ihre Beute sichtbar auf dem Rücken, und schlafende Wächter liegen wirklich.',
+    'In vielen Aufträgen passen Ding und Text jetzt zusammen, vom Zahnrad bis zum Eisschlitten.',
+    'In der Dunklen Stunde geschieht nun an jedem Riss etwas Eigenes, nicht nur am ersten.',
+  ] },
   { nr: 103, date: '2027-01-02', lines: [
     'Gefangene im Käfig hängen jetzt mit an einem Kran, statt dass der Käfig über ihnen schwebt.',
     'Kisten, Fässer und Säcke kommen sichtbar am Seil herunter oder aus einem Schacht herauf.',
@@ -53,12 +60,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Der Wanderhändler zeigt euch seine Ware gleich nach dem Gespräch.',
     'In der Zuflucht stockt es nach dem Laden und nach einem Boss deutlich weniger.',
     '„Alle Gegner besiegt“ erscheint nicht mehr mitten im Kampf.',
-  ] },
-  { nr: 96, date: '2027-01-01', lines: [
-    'Fällt der letzte Held im selben Moment wie der Boss, zählt das jetzt als Sieg.',
-    'Nach dem Sieg kann euch auf dem Heimweg nichts mehr verletzen.',
-    'Ist euer Gepäck übervoll, sagt euch das Spiel jetzt zuverlässig Bescheid.',
-    'In kleinen Fenstern am PC überlappen Pause und Gepäck nicht mehr.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);
