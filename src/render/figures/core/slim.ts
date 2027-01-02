@@ -11,7 +11,7 @@
  * | aMat, skinIndex | 4 × 8 Bit | unverändert |
  *
  * Felder mit drei schmalen Zahlen gibt es nicht: ANGLE wandelt sie unter Metal in solche mit vieren um (mtl_format_table_autogen.mm, VertexArrayMtl.mm). Zwei und vier liest die Grafikeinheit unmittelbar.
- * Wer `getX` und seinesgleichen ruft, bekommt die gewohnten Werte; `.array` enthält die engen. Ganze Felder in Gleitkomma liefert `wide`. Den Shader dazu stellt `SLIM_GLSL`.
+ * Wer `getX` und seinesgleichen ruft, bekommt die gewohnten Werte; `.array` enthält die engen. Ganze Felder in Gleitkomma liefert `wide` (../wide.ts). Den Shader dazu stellt `SLIM_GLSL`.
  */
 import * as THREE from 'three';
 import { finishSteps, type Steps } from './tables';
@@ -26,7 +26,7 @@ const { abs, max, min, round, sqrt } = Math;
 
 /** Ein Punkt auf dem Weg ins enge Format */ const SPOT = new Float64Array(3);
 /** Feld, dessen Zahlen anders liegen, als man sie liest */
-abstract class Coded extends THREE.BufferAttribute {
+export abstract class Coded extends THREE.BufferAttribute {
   protected abstract read(i: number, k: number): number;
   override getComponent(i: number, k: number): number { return this.read(i, k); }
   override getX(i: number): number { return this.read(i, 0); }
@@ -104,15 +104,6 @@ export function* slimSteps(g: THREE.BufferGeometry): Steps {
   if (weight) put('skinWeight', weight, new THREE.BufferAttribute(yield* pack(weight, new Uint8Array(weight.count * 4), weights), 4, true));
 }
 /** … am Stück */ export const slim = (g: THREE.BufferGeometry): THREE.BufferGeometry => { finishSteps(slimSteps(g)); return g; };
-/** Felder eines Netzes wieder in Gleitkomma, für alle, die `.array` lesen oder ändern. Das Netz selbst bleibt; Position, Stoff, Knochen und Index teilen sich beide */
-export function wide(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  const out = new THREE.BufferGeometry(); out.userData = g.userData; out.setIndex(g.index); out.boundingBox = g.boundingBox; out.boundingSphere = g.boundingSphere;
-  for (const [name, x] of Object.entries(g.attributes)) {
-    const a = x as Attr, size = a instanceof Coded ? 3 : a.itemSize; if (!(a instanceof Coded) && name !== 'skinWeight') { out.setAttribute(name, a); continue; }
-    if (a.array instanceof Float32Array) { out.setAttribute(name, a); continue; } const f = new Float32Array(a.count * size); for (let i = 0, o = 0; i < a.count; i++) for (let k = 0; k < size; k++) f[o++] = a.getComponent(i, k); out.setAttribute(name, new THREE.BufferAttribute(f, size));
-  } return out;
-}
-
 /** Liest die engen Felder im Eckpunkt: `slimNormal()`, `slimColor()`, `slimHatch()` */
 export const SLIM_GLSL = /* glsl */ `
 vec3 slimNormal() { vec3 n = vec3(normal.xy, 1. - abs(normal.x) - abs(normal.y)); float t = max(-n.z, 0.); n.xy += vec2(n.x >= 0. ? -t : t, n.y >= 0. ? -t : t); return normalize(n); }

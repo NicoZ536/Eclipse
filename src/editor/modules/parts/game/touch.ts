@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { PartRig } from '../../../../pack/motion/parts/play';
 import { cutFor } from '../../../../pack/motion/parts/dress';
 import { FlatMesh } from '../../../../render/figures/core/bonePalette';
-import { wide } from '../../../../render/figures/core/slim';
+import { wide } from '../../../../render/figures/wide';
 import type { RiggedFigure } from '../../../../render/figures/figure';
 import type { Kit } from '../../../game/kit';
 

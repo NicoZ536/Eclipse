@@ -8,7 +8,7 @@ import { lerp } from '../core/math';
 import { turns } from '../core/turns';
 import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
-import { trimming } from './environment/clumps';
+import { trimming } from './environment/trimming';
 import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps, type WorldParts } from './world';
 import { createBackdrop, selectSteps, type BackdropScene } from './backdrop';

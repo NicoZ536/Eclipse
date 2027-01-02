@@ -4,7 +4,7 @@
  */
 import type * as THREE from 'three';
 import type { Rig } from '../../../render/figures/core/rig';
-import { wide } from '../../../render/figures/core/slim';
+import { wide } from '../../../render/figures/wide';
 import type { FigureModel } from '../../../render/figures/model';
 import { untouchable } from '../../shape/parts';
 

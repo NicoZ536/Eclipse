@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Steps } from '../../figures/core/tables';
 import type { FigureModel } from '../../figures/model';
 import { named } from '../sets/common';
-import { wide } from '../../figures/core/slim';
+import { wide } from '../../figures/wide';
 import { reindex } from './trim';
 
 /** Knochen, an dem im Film der Hut hängt; im Kampf leuchtet dort der Stern */ export const HAT_BONE = 'x_stern';

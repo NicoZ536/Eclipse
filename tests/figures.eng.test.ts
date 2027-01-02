@@ -5,7 +5,8 @@ import { figureModel } from '../src/render/figures';
 import { createFigureMaterial } from '../src/render/figures/core/material';
 import { FlatMesh } from '../src/render/figures/core/bonePalette';
 import { shadowGeometry } from '../src/render/figures/core/shadow';
-import { slim, SlimColor, SlimHatch, SlimNormal, wide } from '../src/render/figures/core/slim';
+import { slim, SlimColor, SlimHatch, SlimNormal } from '../src/render/figures/core/slim';
+import { wide } from '../src/render/figures/wide';
 
 type Attr = THREE.BufferAttribute;
 /** Punkte mit Werten, wie Figuren sie tragen: Richtungen rundum, Farben etwas über 1, Hülle, Innenseiten und alle Flächenarten */

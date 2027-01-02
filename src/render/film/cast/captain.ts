@@ -9,7 +9,7 @@ import type { ExtraCtx, FigureModel } from '../../figures/model';
 import { cloth, metal } from '../../figures/parts/body';
 import { throat } from '../../figures/parts/face';
 import { faceBones, fineFace, setMien, type FineFace } from '../../figures/parts/fineface';
-import { wide } from '../../figures/core/slim';
+import { wide } from '../../figures/wide';
 import { fullBeard, headPoint, moustache } from '../../figures/parts/character';
 
 /** Kopfhöhe im Maß des Modells, passend zum breiten Panzer; so viel tiefer als der Schädel sitzt das Kinn, damit der Hals kurz bleibt */ const HEAD = 0.345, LOW = 0.085;

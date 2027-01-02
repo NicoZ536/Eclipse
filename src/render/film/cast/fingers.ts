@@ -8,7 +8,7 @@ import { ARM_OUT, type V3 } from '../../figures/core/rig';
 import type { FigureModel } from '../../figures/model';
 import type { FilmStage } from '../stage';
 import { boneAt, filmOnly, reindex } from './trim';
-import { wide } from '../../figures/core/slim';
+import { wide } from '../../figures/wide';
 import type { Side } from './touch';
 
 export interface Hold {
