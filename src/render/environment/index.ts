@@ -40,10 +40,10 @@ import { lootAhead } from '../questCast';
 import { SunFrame } from './sunFrame';
 import { Sunrise } from './sunrise';
 import type { EnvCtx, EnvModule, Placed } from './types';
-import { createNpcFigure, hasNpc, npcModelSteps } from '../figures';
+import { createNpcFigure, npcMeasured, npcModelSteps } from '../figures';
 import { hasFigure } from '../figures/packs';
 import { useNpcs } from './objects/npc';
-useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps, ready: hasNpc });
+useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps, ready: npcMeasured });
 
 /** Verfinsterte Sonne: links oben im Bild, 50° hoch. Die Kamera dreht sich nie, daher fest in Weltkoordinaten. */
 export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.sin((50 / 180) * Math.PI), 0);

@@ -8,6 +8,7 @@ export interface Bulk { /** umhüllende Kapsel dessen, was jede Hand hält: Anfa
   /** äußerste Punkte dessen, was die Hand hält, gemessen vom Griff (x, y, z) */ ends: { R: Float64Array; L: Float64Array }; /** dasselbe rundum und fein, erst bei Bedarf ermittelt: für Sperriges, das flach liegen soll (flat.ts) */ hull?(right: boolean): Float64Array }
 const known = new WeakMap<object, Bulk>();
 export const bulkOf = (m: FigureModel): Bulk => known.get(m.geometry) ?? finishSteps(bulkSteps(m));
+/** schon gemessen? */ export const bulkKnown = (m: FigureModel): boolean => known.has(m.geometry);
 /** Dasselbe in Schritten: Am Stück hielt es beim Vorbauen ein Bild 5 bis 18 ms an (WebKit) */
 export function* bulkSteps(m: FigureModel): Steps<Bulk> {
   const g = m.geometry, had = known.get(g); if (had) return had; const o: Bulk = { x: 0, y: 0, z: 0, r: 0, fist: 0, tail: 0, wide: 0, ends: { R: new Float64Array(0), L: new Float64Array(0) } }, done = () => { const first = known.get(g); if (first) return first; known.set(g, o); return o; }; /* ein anderer kann dazwischen fertig geworden sein */
