@@ -288,7 +288,7 @@ const VIGNETTES: Record<string, Vignette> = {
   sea_amber: set([G.dirt, 2.7], [['barrel', -2, -0.9], ['driftwood', 1.9, -1.1, 0.5], ['sacks', 2.5, 0], ['anchor', -0.4, -2.2, 0.3, 0.8]]),
   sea_dark: (s) => { s.paint(3, G.corrupted, 1.2, 0, -0.2); arc(s, 'rock', 4, 2.4, { scale: 0.7 }); s.put('kelp', -1.6, 1); s.put('bones', 1.4, 1); },
   /** Stapellauf ohne Schiff: Hobelbank und Späne um die Galionsfigur */
-  sea_hearts: set([G.wood, 2.8], [['driftwood', -2, -0.9, 0.4], ['woodpile', 2.4, -1.2, -0.2], ['table', -2.7, 0.3, 0.9, 0.8], ['shells', 1.5, 0.7]], ['candles', 1.4, 0.2]),
+  sea_hearts: set([G.wood, 2.8], [['driftwood', -2, -0.9, 0.4], ['woodpile', 2.4, -1.2, -0.2], ['table', -2.7, 0.3, 0.9, 0.8], ['shells', 1.5, 0.7]], ['candles', -1.5, 1]),
   sea_sailmakers: set([G.stone, 3], [['table', -2.6, -0.9, 0.4], ['laundry', 0, -2.6, 0, 0.8], ['sacks', 2.4, -0.9], ['crate', 3, 0, 0.4, 0.9]]),
   sea_charts: set([G.tile, 2.7], [['bookshelf', -2.4, -1.2, 0.3], ['table', 2.4, -0.8, -0.3], ['urn', -1.6, 0.6]], ['candles', 1.5, 0.4]),
   // ------------------------------------------------------------ Frostkrone
