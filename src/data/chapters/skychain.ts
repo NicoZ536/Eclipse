@@ -109,7 +109,7 @@ export const skychain: ChapterDef = {
     {
       id: 'chain_crew', kind: 'free', by: 'maera', name: 'Drei, die Feierabend wollten', what: 'Gesellen', sites: ['q_chain_crew'], beats: ['levers', 'sleepers', 'winch'],
       acts: [
-        { count: 3, look: 'gearwork', call: 'Der erste Käfig hängt an einem Räderwerk. Löst immer das Rad, das gerade leuchtet!', line: 'Löst das leuchtende Rad', prompt: 'Rad lösen' },
+        { count: 3, look: 'gearwork', call: 'Ein Räderwerk verriegelt den ersten Käfig. Löst immer das Rad, das gerade leuchtet!', line: 'Löst das leuchtende Rad', prompt: 'Rad lösen' },
         { foe: 'war_hound', call: 'Vor dem zweiten Käfig schlafen die Hunde der Aufseher. Geht langsam, dann bleibt das so!', line: 'Schleicht zum Käfig', prompt: 'Leise aufbrechen' },
         { mode: 'lower', call: 'Der dritte Käfig hängt über der Tiefe. Dreht die Kurbel, dann kommt er herunter!', line: 'Beschützt die Kurbel' },
       ],
