@@ -11,7 +11,7 @@ const LEFT = new Map<string, After>([
   ...list('gone', `woods_graves
     valtheris_market valtheris_rifts valtheris_gate valtheris_beacon valtheris_aqueduct valtheris_honey
     sanctum_water sanctum_boat sanctum_blackwater sanctum_salt sanctum_stars
-    ash_signal ash_dark ash_caravan ash_telescope ash_corals
+    ash_signal ash_dark ash_caravan ash_corals
     cit_beacon cit_dark cit_mirrors cit_bread cit_forest cit_crest
     frost_pass frost_shovels frost_bells frost_dark
     doors_mill doors_bath doors_night doors_stove doors_toys
@@ -27,7 +27,7 @@ const LEFT = new Map<string, After>([
   ...list('down', `valtheris_banners sands_marshal`),
   ...list('out', `valtheris_ambush ash_fires doors_kiln sea_lures`),
   ...list('stays', `valtheris_names valtheris_knights
-    sanctum_bells sanctum_pearls sanctum_resin sanctum_books sanctum_talla ash_wells cit_iron cit_clocks
+    sanctum_bells sanctum_pearls sanctum_resin sanctum_books sanctum_talla ash_wells ash_telescope cit_iron cit_clocks
     frost_resin doors_belfry doors_boathouse doors_lodge chain_tracks sea_bells sea_charts sea_hearts
     cellar_knocks cellar_hinges cellar_bats cellar_hatches morning_trail morning_looms morning_bells`),
 ]);
