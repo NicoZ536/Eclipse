@@ -6,7 +6,7 @@ import { Clumps } from './clumps';
 import { gradeOf, type Stage, type StageInfo, type StagePlan } from '../geo/stages';
 import type { Steps } from '../figures/core/tables';
 
-const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), LIGHT = new THREE.Vector3();
+const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), LIGHT = new THREE.Vector3(), BOX = new THREE.Box3();
 /** Wind (WIND_GLSL) schiebt bei stärkster Böe um so viele Meter je Einheit von aMat.y */ const GALE = 8.5, /** Bewegung (moveVert) um das Mehrfache ihres Ausschlags */ SWAY = 4;
 /**
  * Sichtprüfung für einen Stapel ruhender Dinge. Three.js prüft jedes Ding in jedem Bild neu und lädt danach die ganze Liste hoch. Hier liegen die Hüllkugeln
@@ -16,8 +16,8 @@ const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(
 export class Sieve {
   /** in Reichweite, einzeln gezeichnet (offenes Sichtfenster), gerade sichtbar */ private near: Uint8Array; private out: Uint8Array; private seen: Uint8Array; private balls: Float64Array; private last = new Float64Array(32); private stale = true; private shifted = false; /** was überhaupt in Frage kommt: nur dies wird bei neuer Kameralage geprüft */ private live: number[] = [];
   /** Ausschnitt, für den gezeichnet wird, und bei Schatten dazu das Bild */ private gate: Gate; private sky: Gate | null; private clouds: Cloud[] = [];
-  constructor(readonly mesh: THREE.BatchedMesh, readonly cap: number, cast = false, /** Die Dinge bleiben stehen: Es lohnt, sie genau zu vermessen */ still = false) {
-    this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); this.now = new Uint8Array(cap); mesh.userData.sieve = this; const make = () => new Gate(cap, mesh, this.balls, still ? this.cloudOf : null); this.gate = make(); this.sky = cast ? make() : null; mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
+  constructor(readonly mesh: THREE.BatchedMesh, readonly cap: number, cast = false, /** Die Dinge bleiben stehen: Es lohnt, sie genau zu vermessen */ still = false, /** bei Schatten: tiefster Boden auf dem Weg des Schattens, für Mitte, Höhe der Spitze und Halbmesser eines Dings */ floor: ((x: number, top: number, z: number, r: number) => number) | null = null) {
+    this.near = new Uint8Array(cap); this.out = new Uint8Array(cap); this.seen = new Uint8Array(cap); this.balls = new Float64Array(cap * 4); this.now = new Uint8Array(cap); mesh.userData.sieve = this; const make = (f: ((id: number) => number) | null = null) => new Gate(cap, mesh, this.balls, still ? this.cloudOf : null, f); this.gate = make(); this.sky = cast ? make(floor && ((id) => { const o = id * 4, b = this.balls; mesh.getMatrixAt(id, M); const top = mesh.getBoundingBoxAt((this.models[id] ??= mesh.getGeometryIdAt(id)), BOX)!.applyMatrix4(M).max.y; return floor(b[o]!, top, b[o + 2]!, b[o + 3]!); })) : null; mesh.sortObjects = mesh.perObjectFrustumCulled = mesh.frustumCulled = false;
     mesh.onBeforeRender = (gl, _scene, cam) => { this.look(cam); writeList(mesh, gl, cam); };
     mesh.onBeforeShadow = (gl, _scene, cam, light) => { this.look(light, cam); writeList(mesh, gl, light); };
   }

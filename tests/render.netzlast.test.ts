@@ -114,3 +114,19 @@ describe('Erloschene Effekte', () => {
     } expect(lived / drawn).toBeGreaterThan(0.75);
   });
 });
+
+describe('Auswahl der Schattenwerfer', () => {
+  it('kein Ding fehlt, dessen Schatten im Bild auf den Boden fällt', () => {
+    const { map, u, mod, dark } = world('woods'), f = new THREE.Vector3(), M = new THREE.Matrix4(), sieve = dark.userData.sieve as Sieve, down = u.uMoon.value.clone().negate(), q = new THREE.Vector3(), P = dark.geometry.attributes.position!.array, ix = dark.geometry.index!.array; let needed = 0, drawn = 0;
+    // Eine Lampe, die alles ringsum erfasst: Übrig bleibt die Frage nach dem Bild
+    const lamp = new THREE.OrthographicCamera(-60, 60, 60, -60, 1, 120);
+    for (const r of map.rooms.slice(0, 6)) for (let i = 0; i < 5; i++) {
+      f.set(r.x + i * 1.3, 0, r.z - i * 0.9); const cam = look(f.x, f.z); mod.update!(0.016, f, null, cam); lamp.position.copy(f).addScaledVector(down, -60); lamp.lookAt(f); lamp.updateMatrixWorld(); sieve.look(lamp, cam);
+      for (let id = 0; id < dark.instanceCount; id++) {
+        const on = dark.getVisibleAt(id); if (on) drawn++; const b = (sieve as unknown as { balls: Float64Array; near: Uint8Array }); if (on || !b.near[id]) continue; dark.getMatrixAt(id, M); const { start, count } = whole(dark, id);
+        for (let t = start; t < start + count; t += 3) { const v = ix[t]! * 3; q.set(P[v]!, P[v + 1]!, P[v + 2]!).applyMatrix4(M); if (q.y < 0) continue; q.addScaledVector(down, q.y / -down.y).project(cam); if (Math.abs(q.x) < 1 && Math.abs(q.y) < 1) { needed++; break; } }
+      }
+    }
+    expect(needed).toBe(0); expect(drawn).toBeGreaterThan(200); mod.dispose();
+  });
+});
