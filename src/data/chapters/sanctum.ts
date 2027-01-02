@@ -43,7 +43,7 @@ export const sanctum: ChapterDef = {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
         id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Kisten', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
-        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'Zwischen den Betten der Schüler schlafen jetzt Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Kiste mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Kiste ein' }],
+        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'Zwischen den Betten schlafen Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Kiste mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Kiste ein' }],
         why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in drei Kisten im Kreuzgang.',
         mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
         goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. „Elin“ steht auf dem Deckel!', 'Die zweite Kiste ist auf dem Wagen. Die letzte steht in Elins Kammer.', 'Alle Kisten sind verladen. Bringt den Wagen in den Hof!'],
@@ -102,7 +102,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_painters', kind: 'free', by: 'ysolde', name: 'Ysoldes Zeichner', what: 'Zeichner', sites: ['q_sanctum_painters'], beats: ['clues', 'duel', 'levers'],
-      acts: [{ look: 'easel', line: 'Findet das Bild, an dem die Farbe noch nass ist' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
+      acts: [{ look: 'easel', prompt: 'Bild ansehen', call: 'Überall stehen Bilder, und eine Spur aus Farbe führt zum ersten Zeichner!', line: 'Folgt der Farbspur zum Zeichner' }, { foe: 'cursed_knight', name: 'Der gemalte Ritter', mode: 'guard', line: 'Besiegt den gemalten Ritter', call: 'Ein gemalter Ritter steigt aus seinem Bild!' }, { mode: 'gate', line: 'Legt die Schalter im Saal der Letzten Sonne um' }],
       why: 'Drei Zeichner wollten für Ysoldes Buch die Bilder in der alten Galerie abmalen. Keiner ist zurück, und Ysolde macht sich große Vorwürfe.',
       mark: CAGE,
       goal: 'Befreit die Zeichner', found: ['Der erste Zeichner ist frei. Sein Papier ist leider nass.', 'Zwei sind frei. Dem Ritter wollten sie nur kurz die Nase zeichnen.', 'Alle drei sind frei. Bringt sie zum Ausgang der Galerie!'],
@@ -164,7 +164,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['q_sanctum_copper'], beats: ['winch', 'falling', 'lure'],
-      acts: [{ mode: 'still', line: 'Hebt mit der Kurbel den Balken von der Kiste' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
+      acts: [{ line: 'Zieht die Kiste aus dem Keller', call: 'Die erste Kiste liegt unten im Keller. Dreht die Kurbel!' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
       why: 'Bei Brannoc regnet es durch das Dach in die Glut. Unter dem eingestürzten Tempeldach liegen drei Kisten mit Kupferplatten. Die hätte er gern.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Wagen. Die letzte liegt am alten Schmelzofen.', 'Alle Kisten sind verladen. Bringt den Wagen zur Rampe!'],

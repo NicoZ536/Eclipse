@@ -169,7 +169,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_corvin`: Ein Dieb flieht mit einer Kiste voller Socken.
 - `sanctum_gravedigger`: Aus drei Särgen steigen drei Totengräber, aber nur einer ist echt.
 - `sanctum_books`: Das Dach des runden Lesesaals kommt herunter.
-- `sanctum_market`: Der letzte Altar rutscht brennend ins Hafenbecken.
+- `sanctum_market`: Brennende Tranfässer reißen den letzten Altar in Stücke.
 - `ash_friends`: Statuen stürzen von den Gartenstufen herab.
 - `ash_runes`: Drei rote Steine über dem Abgrund, nur einer ist echt.
 - `cit_crest`: Ein toter Hauptmann bittet im Ballsaal zum Duell.

@@ -84,7 +84,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_market', kind: 'seals', by: 'veyra', name: 'Gefahr am Marktplatz', what: 'Altäre', sites: ['q_sanctum_market'],
     beats: ['nest', 'falling', 'lure'],
-    acts: [{ look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'In der Werft lässt der Altar immer neue Tote aus drei Särgen steigen!' }, { line: 'Haltet durch, bis alles herunter ist', call: 'Der Altar reißt die Dächer des Fischmarkts herunter. Achtet auf die Kreise am Boden!' }, { look: 'barrel', count: 4, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe stehen Tranfässer, und die brennen gut. Lockt die Toten dicht heran!', done: 'Der Altar rutscht brennend ins Hafenbecken.' }],
+    acts: [{ look: 'coffin', count: 3, line: 'Zerschlagt die leuchtenden Kerne in den Särgen', call: 'In der Werft lässt der Altar immer neue Tote aus drei Särgen steigen!' }, { line: 'Haltet durch, bis alles herunter ist', call: 'Der Altar reißt die Dächer des Fischmarkts herunter. Achtet auf die Kreise am Boden!' }, { look: 'barrel', count: 4, line: 'Lockt die Toten zu den Tranfässern', call: 'Auf der Bootsrampe stehen Tranfässer, und die brennen gut. Lockt die Toten dicht heran!', done: 'Die Fässer reißen den Altar in Stücke.' }],
     why: 'An drei Altären am alten Hafenbecken rufen Verlorene immer mehr Tote herbei. Bald sind es zu viele für unser Portal am Marktplatz.',
     mark: { look: 'altar', prompt: '' },
     goal: 'Zerstört die Altäre', found: ['Der erste Altar ist zerstört. Geht am Kai entlang weiter.', 'Zwei sind zerstört. Der letzte steht auf der Bootsrampe.', 'Alle Altäre sind zerstört! Die Toten sind wütend. Lauft zum Hafentor!'],
