@@ -160,7 +160,7 @@ const NAMED: Record<string, Draw> = {
   slam, forge_slam: slam, totem_slam: slam, king_shockwave: slam, epicenter: slam, iron_answer: slam, judgement_leap: slam, aftershock: slam, earthsplitter: slam, wrath_wave: slam, forge_strike: slam, shockwave: slam, quake: slam, ground_wave: slam,
   wall_crash(st, e) { ground(st, e.x, e.z, e.r, 'physical', true); chips(st.k, e.x, e.z, 1.2, 12, 6); }, wall_crumble(st, e) { dust(st.k, e.x, e.z, 1.2, 14, 1); chips(st.k, e.x, e.z, 1.6, 18, 6); },
   thorn_snare: thorns('#a9c46a', '#2c3d16'), thorn_burst: thorns('#7a4ab8', '#150a26'), thorns: thorns('#c9d2e0', '#2a2d36'),
-  shield_bash: bash(1), shield_crush: bash(1.6), boulder(st, e) { dust(st.k, e.x, e.z, 0.6, 6, 0.7); }, // Flug: projectiles.ts, Einschlag: Zone „boulder"
+  shield_bash: bash(1), shield_crush: bash(1.6), boulder(st, e) { dust(st.k, e.x, e.z, 0.6, 6, 0.7); }, arrow_flight() {}, bolt_up() {}, oil_throw() {}, wax_throw() {}, // Flug: projectiles.ts, Einschlag: Zone „boulder"
   iron_charge(st, e) { const k = st.k, d = e.dir ?? 0; for (let i = 0; i < 6; i++) st.later(i * 0.055, () => dust(k, e.x + Math.sin(d) * i * 1.1, e.z + Math.cos(d) * i * 1.1, 0.5, 4, 0.7, TINT.dust, d + Math.PI, 0.9)); k.decal({ sprite: SPR.fissure, x: e.x + Math.sin(d) * 3.4, z: e.z + Math.cos(d) * 3.4, r: 3.4, rot: -d, form: 0.16, color: '#e8a050', life: 1.3, hdr: 1.2, from: 1 }); },
   pass_through(st, e) { st.k.lance(e.x - Math.sin(e.dir ?? 0) * 1.6, 1, e.z - Math.cos(e.dir ?? 0) * 1.6, e.dir ?? 0, 3.6, 0.22, '#dfe6f4', 0.22, 1.5); },
   // Klingen

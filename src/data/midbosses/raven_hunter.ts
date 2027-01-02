@@ -22,7 +22,7 @@ function snap(w: World, z: Zone) {
   }
 }
 function snares(w: World, a: Actor) {
-  const n = SNARES + w.heroes.length - 1, old = w.state.zones.filter((z) => z.ownerId === a.id && z.look === 'iron_snare'), put = (x: number, z: number) => { if (navOf(w).fits(x, z, 0.6)) area(w, a, { x, z, shape: { k: 'circle', r: 1.15 }, look: 'iron_snare', element: 'physical', arm: 1, life: 11, tags: ['danger', 'snare'], mem: { bite: 0.7 * a.stats.power, onTick: snap } }); };
+  const n = SNARES + w.heroes.length - 1, old = w.state.zones.filter((z) => z.ownerId === a.id && z.look === 'iron_snare'), put = (x: number, z: number) => { if (!navOf(w).fits(x, z, 0.6)) return; w.emit({ type: 'fx', fx: 'trap_toss', x: a.x, z: a.z, r: 0.9, element: 'physical', x2: x, z2: z }); area(w, a, { x, z, shape: { k: 'circle', r: 1.15 }, look: 'iron_snare', element: 'physical', arm: 1, life: 11, tags: ['danger', 'snare'], mem: { bite: 0.7 * a.stats.power, onTick: snap } }); };
   for (const h of inTurn(a, 'snare', visibleHeroes(w, a), 3)) { const back = angleTo(a.x, a.z, h.x, h.z); put(h.x, h.z); for (const s of w.players.length > 1 ? [1] : [1, -1]) put(h.x + Math.sin(back + s * 1.25) * 2.9, h.z + Math.cos(back + s * 1.25) * 2.9); }
   const over = old.length + 3 - n; for (const z of old.slice(0, Math.max(0, over))) z.mem.done = true;
 }

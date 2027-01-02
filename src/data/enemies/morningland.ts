@@ -31,7 +31,7 @@ reg(Abilities,
   // ---------------------------------------------------------------- Kerzenlöscher
   foe('ks_pole', 'Lange Stange', 5.2, 0.75, 2.4, { anim: 'thrust', move: 0, turn: 2.4, recover: 0.7, hits: [{ at: 0, shape: { k: 'rect', l: 5.8, w: 0.9 }, damage: 1.1, knockback: 1.6 }] }),
   foe('ks_smoke', 'Rauchkugeln', 11, 0.85, 4.5, { ...spell, onActive: ({ w, a, aim, target }) => { fan(w, a, 2, 0.7, { look: 'smoke_ball', element: 'shadow', dir: aim, speed: 6.5, dmg: 0.7, radius: 0.42, life: 2.6, homing: 0.9, targetId: target?.id, status: [slow(1.4)] }); } }),
-  foe('ks_wax', 'Heißes Wachs', 9, 0.6, 9, { ...spell, element: 'fire', anim: 'castGround', aim: 'point', onActive: ({ w, a, aimX, aimZ }) => { area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 2.1 }, look: 'wax_pool', element: 'fire', arm: 0.95, life: 3.5, every: 0.6, dmg: 0.35, status: [slow(0.8)] }); } }),
+  foe('ks_wax', 'Heißes Wachs', 9, 0.6, 9, { ...spell, element: 'fire', anim: 'castGround', aim: 'point', onActive: ({ w, a, aimX, aimZ }) => { w.emit({ type: 'fx', fx: 'wax_throw', x: a.x, z: a.z, r: 0.5, element: 'fire', x2: aimX, z2: aimZ }); area(w, a, { x: aimX, z: aimZ, shape: { k: 'circle', r: 2.1 }, look: 'wax_pool', element: 'fire', arm: 0.95, life: 3.5, every: 0.6, dmg: 0.35, status: [slow(0.8)] }); } }),
   // Hängt einen hellen Platz zu. Wer ihn dabei ins Taumeln bringt, behält das Licht. Nie in der Arena eines Bosses.
   foe('ks_snuff', 'Licht löschen', 24, SNUFF_TIME, 10, { ...spell, anim: 'castGround', aim: 'point', active: 0.1, tags: ['snuff'],
     onStart: ({ w, a }) => { const i = litCover(w, { x: a.action!.aimX, z: a.action!.aimZ }, 1); if (i) foretell(w, a, i, SNUFF_TIME + 0.05); },
