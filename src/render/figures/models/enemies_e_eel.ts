@@ -43,15 +43,16 @@ class Trail {
     const S = c.S, m = this.of(c), p = this.p, yaw = -Math.atan2(c.view.x, c.view.z), h = c.speed * 5 * c.dt, dt = Math.min(0.05, c.dt); m.beat += dt * (1.3 + 11 * c.speed);
     // Kopf bis Boden: Hermite-Bogen, der am Hals der Kopfrichtung folgt und flach nach hinten ausläuft
     const head = S.p[B.head]!, hq = S.q[B.head]!, hip = S.p[B.hips]!, chest = S.p[B.chest]!, up = P[C.fL]!; this.a.set(0, 0.0, -1).applyQuaternion(hq); this.b.copy(chest).lerp(hip, 0.5); let d = 0, i = 1; p[0]!.copy(head).addScaledVector(this.a, 0.02);
-    const G = this.t.set(hip.x * 0.4, 0.17, hip.z - 0.34 + 0.3 * up), Q = this.x, prev = this.y.copy(p[0]!), K = 60, col = up > 0.5; let end = 0;
-    for (let k = 1; k <= K && i < N; k++) { const t = k / K, u = 1 - t; Q.set(0, 0, 0).addScaledVector(p[0]!, u * u * u).addScaledVector(this.a.set(0, col ? -1 : -0.35, col ? -0.05 : -0.9).applyQuaternion(hq).multiplyScalar(0.28).add(p[0]!), 3 * u * u * t).addScaledVector(this.b, 3 * u * t * t).addScaledVector(G, t * t * t); d += Q.distanceTo(prev); prev.copy(Q); while (i < N && d >= i * GAP) p[i++]!.copy(Q); end = d; }
-    const first = i, gx = G.x, gz = G.z, gy = G.y; void end;
+    const G = this.t.set(hip.x * 0.4, 0.17, hip.z - 0.34 + 0.3 * up), Q = this.x, prev = this.y.copy(p[0]!), K = 60, col = up > 0.5;
+    for (let k = 1; k <= K && i < N; k++) { const t = k / K, u = 1 - t; Q.set(0, 0, 0).addScaledVector(p[0]!, u * u * u).addScaledVector(this.a.set(0, col ? -1 : -0.35, col ? -0.05 : -0.9).applyQuaternion(hq).multiplyScalar(0.28).add(p[0]!), 3 * u * u * t).addScaledVector(this.b, 3 * u * t * t).addScaledVector(G, t * t * t); const way = Q.distanceTo(prev); while (i < N && d + way >= i * GAP) p[i]!.copy(prev).lerp(Q, (i++ * GAP - d) / way); d += way; prev.copy(Q); }
+    // Die Schnur setzt dort an, wo der Bogen aufhört, auch mitten in einem Glied: Sonst spränge der ganze Leib um ein Glied, sobald der Hals eines mehr oder weniger fasst
+    const first = i, over = d / GAP, gx = G.x, gz = G.z, gy = G.y;
     // Schnur: Weltlage der hinteren Glieder relativ zum Fußpunkt, gedreht mit der Wendung, geschoben um den Weg
     if (Number.isNaN(m.yaw)) m.yaw = yaw; let turn = yaw - m.yaw; m.yaw = yaw; if (turn > PI) turn -= 2 * PI; if (turn < -PI) turn += 2 * PI; if (Math.abs(turn) > 1.2) turn = 0; const cs = Math.cos(-turn), sn = Math.sin(-turn);
     let px = gx, pz = gz, dx = 0, dz = -1; const amp = (0.1 + 0.08 * Math.min(1, c.speed * 3)) * (1 - 0.8 * up), dead = c.clip === 'death' ? Math.min(1, c.u * 1.3) : 0;
     for (let j = first; j < N; j++) {
-      let x = m.x[j]! * cs + m.z[j]! * sn, z = -m.x[j]! * sn + m.z[j]! * cs - h; let vx = x - px, vz = z - pz, l = Math.hypot(vx, vz) || 1e-6; vx /= l; vz /= l; const dot = vx * dx + vz * dz; if (dot < 0.86) { const cr = Math.sign(dx * vz - dz * vx) || 1, a = 0.53 * cr; vx = dx * Math.cos(a) - dz * Math.sin(a); vz = dx * Math.sin(a) + dz * Math.cos(a); }
-      x = px + vx * GAP; z = pz + vz * GAP; m.x[j] = x; m.z[j] = z; const f = (j - first + 1) / N, w = Math.sin(m.beat - j * 0.75) * amp * (0.5 + 1.8 * f) + dead * 0.16 * Math.sin(j * 1.1), q = Math.max(0, 1 - (j - first) / 3), r = girth(j / (N - 1)); p[j]!.set(x - vz * w, lerp(r * 0.96, gy, q * q), z + vx * w); px = x; pz = z; dx = vx; dz = vz;
+      let x = m.x[j]! * cs + m.z[j]! * sn, z = -m.x[j]! * sn + m.z[j]! * cs - h; let vx = x - px, vz = z - pz, l = Math.hypot(vx, vz) || 1e-6; vx /= l; vz /= l; const s = j - over, part = j === first ? Math.min(1, s) : 1; if (part < 1) { vx = dx + (vx - dx) * part; vz = dz + (vz - dz) * part; l = Math.hypot(vx, vz) || 1e-6; vx /= l; vz /= l; } const dot = vx * dx + vz * dz; if (dot < 0.86) { const cr = Math.sign(dx * vz - dz * vx) || 1, a = 0.53 * cr; vx = dx * Math.cos(a) - dz * Math.sin(a); vz = dx * Math.sin(a) + dz * Math.cos(a); }
+      x = px + vx * GAP * part; z = pz + vz * GAP * part; m.x[j] = x; m.z[j] = z; const f = s / N, w = Math.sin(m.beat - j * 0.75) * amp * (0.5 + 1.8 * f) + dead * 0.16 * Math.sin(j * 1.1), q = Math.max(0, 1 - s / 3), r = girth(j / (N - 1)); p[j]!.set(x - vz * w, lerp(r * 0.96, gy, q * q), z + vx * w); px = x; pz = z; dx = vx; dz = vz;
     }
     for (let j = 1; j < first; j++) { m.x[j] = p[j]!.x; m.z[j] = p[j]!.z; }
     // Ausrichtung: Rücken nach oben, im aufgerichteten Teil nach hinten

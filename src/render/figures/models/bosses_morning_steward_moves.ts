@@ -2,6 +2,7 @@
  * Bewegungen des Haushofmeisters. Phase 1: gemessen und gerade, jede Geste ist eine Anweisung. Phase 2: weit ausholend, vornübergebeugt. Phase 3: die linke Hand liegt vor den Augen, der rechte Arm schlägt blind.
  * Die Schlüssel sind für alle Phasen gleich, damit jeder Angriff wiederzuerkennen bleibt; `stewardLife` legt die Haltung der Phase darüber.
  */
+import { turning } from '../anim/turning';
 import type { V3 } from '../core/rig';
 import type { ClipSet, MoveSet, StanceOverride } from '../anim/clips';
 import { C, type ClipOpt, type Key, type Pose } from '../anim/pose';
@@ -12,6 +13,7 @@ import { phases } from './bosses_b_parts';
 import { gesture } from './bosses_gesture';
 import { lean as W } from './enemies_c_bits';
 import { ease } from './morning_kit';
+const angle = turning();
 
 const PI2 = Math.PI * 2, strike = (heft: number, o: ClipOpt = {}): ClipOpt => ({ strike: true, heft, gaze: 0.6, blend: 0.18, follow: 0.18, swing: 0.11, ...o }), hold = (dur: number, o: ClipOpt = {}): ClipOpt => ({ phased: false, dur, blend: 0.24, ...o });
 export const STANCE: StanceOverride = { hip: [0, 0, 0], hipR: [0, -0.08, 0], spine: [0.02, 0.02, 0], chest: [-0.02, 0.03, 0], head: [-0.02, 0.04, 0.02], R: [-0.66, -0.4, 0.4], dR: [-0.16, 1, 0.04], L: [-0.3, -0.61, 0.42], dL: [-1, 0.1, 0.2], fR: [0, 0, -0.02], fL: [0, 0, 0.06] };
@@ -191,7 +193,7 @@ export function stewardLife(c: ExtraCtx) {
   let e = eyes.get(c.S) ?? 0; e += ((dead ? (c.u < 0.2 ? b : 0) : FREE.has(c.clip) ? 0.15 * b : b) - e) * (1 - Math.exp(-(dead ? 5 : 9) * c.dt)); eyes.set(c.S, e);
   if (e > 0.01) { const to = (i: number, v: number) => { P[i]! += (v - P[i]!) * e; }, bow = P[C.spine]! + P[C.chest]! + P[C.head]!, q = 0.4 + 0.25 * bow; to(C.L, -0.2); to(C.L + 1, 0.4 - 0.14 * bow); to(C.L + 2, q); to(C.dL, -0.85); to(C.dL + 1, 0.5); to(C.dL + 2, 0.1); P[C.two]! *= 1 - e; P[C.head + 2]! += 0.12 * e; P[C.chest + 1]! -= 0.12 * e * idle; }
   P[C.hip]! += 0.06 * Math.sin(t * 1.3) * b * idle; P[C.hipR + 2]! += 0.05 * Math.sin(t * 1.3 + 0.5) * b * idle; P[C.chest + 2]! -= 0.06 * Math.sin(t * 1.3 + 0.2) * b * idle; P[C.head + 1]! += 0.22 * Math.sin(t * 0.9) * b * idle; P[C.R]! -= 0.06 * b * idle; P[C.R + 1]! -= 0.08 * b * idle; P[C.dR]! -= 0.5 * b * idle; P[C.dR + 2]! += 0.2 * b * idle;
-  if (!dead) { const w = Math.sin(t * (1.3 + 0.9 * m.a)); P[C.chest]! -= 0.018 * w * (1 + m.a); P[C.R + 1]! += 0.012 * w; P[C.head]! += 0.014 * Math.sin(t * 1.3 - 0.8); }
+  if (!dead) { const w = Math.sin(angle(c, 'atem', 1.3 + 0.9 * m.a)); P[C.chest]! -= 0.018 * w * (1 + m.a); P[C.R + 1]! += 0.012 * w; P[C.head]! += 0.014 * Math.sin(t * 1.3 - 0.8); }
   const g = gesture(c, 5.4, 2.4), k = g.k * (1 - m.b), u = g.u * PI2; if (k < 0.001) return;
   if (g.n % 2) { P[C.L]! += (-0.02 - P[C.L]!) * k; P[C.L + 1]! += (-0.06 + 0.03 * Math.sin(u * 2) - P[C.L + 1]!) * k; P[C.L + 2]! += (0.5 - P[C.L + 2]!) * k; P[C.head]! -= 0.12 * k; P[C.head + 1]! += 0.12 * Math.sin(u) * k; } // rückt die Fliege zurecht
   else { P[C.head]! += 0.16 * k; P[C.head + 1]! += 0.5 * k; P[C.L]! += 0.55 * k; P[C.L + 1]! += (-0.3 + 0.05 * Math.sin(u * 3)) * k; P[C.chest]! += 0.04 * k; } // zählt die Schlüssel am Bund

@@ -14,6 +14,7 @@ import { belt, cape, capeChains, skirt, skirtChains, starMark, sunMark } from '.
 import { type Fitted, BUILDS, draw, fitting, outfit, stow, wearBack, wearBoots, wearChest, wearCrest, wearGloves, wearLegs, wearShoulders, wield } from '../gear/wear';
 import { MOON, arcStaff, bellSleeve, moonCradle, pelerine, runeDisc, runeSlab, shardCrystal, sleeveChains } from './arcanist_gear';
 import { hairChains, moonHead, wingCollar } from './arcanist_head';
+import { gliding } from '../anim/turning';
 import { live } from '../parts/character';
 import { faceBones } from '../parts/fineface';
 import type { Builder } from './index';
@@ -27,7 +28,7 @@ const PROPPED: ClipSet = { stun: STUN_STAFF, death: rehanded(DEATHS, (q) => ({ R
 /** Mitternachtsblau je Stufe: ausgewaschen → tief */
 const ROBE: [string, string][] = [['#6f7496', '#525774'], ['#6a74a2', '#4c5480'], ['#6473ae', '#465090'], ['#6072b8', '#424e96'], ['#5c6cbc', '#3e4898'], ['#5866c0', '#3a429a']];
 const VIOLET_IN: [string, string][] = [['#a79db8', '#7c7092'], ['#b3a5cc', '#8474a4'], ['#c0aedd', '#8c78b4'], ['#ccb8ea', '#947cc2'], ['#d6c2f2', '#9c82cc'], ['#e0cdfa', '#a48ad6']];
-const qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), basis = new THREE.Matrix4();
+const glide = gliding(), qa = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), AX = new THREE.Vector3(1, 0, 0), vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3(), basis = new THREE.Matrix4();
 
 /** Taille: Mieder mit Schnürung, breite Schärpe mit Knoten, daran drei Mondphasen an einer Kette */
 function waist(s: Sculpt, y: number, coat: Paint, tr: Paint, gl: Paint) {
@@ -92,12 +93,13 @@ function arcanist(look: FigureLook, detail: number): FigureModel {
   const extra = (x: ExtraCtx) => {
     const { S, P, t: T, clip, u, view } = x; live(x, CALM);
     keepUpright(S, P, back, false); keepUpright(S, P, crown);
-    const c = S.p[2]!, off = clip === 'death' ? Math.max(0, 1 - u * 1.3) : 1, cast = clip.startsWith('cast') || clip === 'channel' || clip === 'summon' || clip.startsWith('attack') || clip === 'heavy' ? Math.max(0, 1 - Math.abs(u - 1.2) / 0.9) : 0;
+    const c = S.p[2]!, off = clip === 'death' ? Math.max(0, 1 - u * 1.3) : 1, cast = glide(x, 'cast', clip.startsWith('cast') || clip === 'channel' || clip === 'summon' || clip.startsWith('attack') || clip === 'heavy' ? Math.max(0, 1 - Math.abs(u - 1.2) / 0.9) : 0, 9);
     // Tafeln schweben im Bogen über Rücken und freier Seite (gegenüber der Fokushand) und wenden ihr Zeichen dem Betrachter zu
     vz.copy(view); vx.crossVectors(UP, vz).normalize(); vy.crossVectors(vz, vx); basis.makeBasis(vx, vy, vz);
+    const cl = Math.cos(x.lag), sl = Math.sin(x.lag);
     runes.forEach((b, i) => {
       const a = (beside ? -1.55 : free < 0 ? -1.35 : -0.9) + (i / (nRunes - 1) - 0.5) * (beside ? 2.5 : 3.1) + 0.22 * Math.sin(T * 0.45 + i * 0.4), r = 0.64 - 0.08 * cast + (moon >= 0 ? 0.08 : 0);
-      S.p[b]!.set(c.x + free * Math.cos(a) * r, c.y + 0.2 + 0.12 * Math.sin(i * 2.4) + 0.05 * Math.sin(T * 1.5 + i * 2.1) + 0.22 * cast, c.z + Math.sin(a) * r - 0.02); S.q[b]!.setFromRotationMatrix(basis).multiply(qa.setFromAxisAngle(UP, 0.4 * Math.sin(T * 0.8 + i * 1.9))); S.s[b] = off * (1 + 0.25 * cast);
+      { const rx = free * Math.cos(a) * r, rz = Math.sin(a) * r - 0.02; /* mit dem Leib, nicht mit der Blickrichtung */ S.p[b]!.set(c.x + rx * cl + rz * sl, c.y + 0.2 + 0.12 * Math.sin(i * 2.4) + 0.05 * Math.sin(T * 1.5 + i * 2.1) + 0.22 * cast, c.z + rz * cl - rx * sl); } S.q[b]!.setFromRotationMatrix(basis).multiply(qa.setFromAxisAngle(UP, 0.4 * Math.sin(T * 0.8 + i * 1.9))); S.s[b] = off * (1 + 0.25 * cast);
     });
     if (moon >= 0) { S.p[moon]!.y += 0.014 * Math.sin(T * 1.1); S.q[moon]!.multiply(qa.setFromAxisAngle(AX, 0.42 + 0.03 * Math.sin(T * 0.9))).multiply(qa.setFromAxisAngle(UP, 0.08 * Math.sin(T * 0.6))); S.s[moon] = off; }
     foc.forEach((b, i) => {

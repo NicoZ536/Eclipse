@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ORDER, type EnvCtx, type EnvModule, type Placed } from './types';
+import { FLOOR } from '../core/shadowPass';
 import { shadowOnly } from '../core/shadowOnly';
 import { shareFields, uploadBatch, uploadEarly } from '../core/uploads';
 import { primerGeometry, STAGED } from '../geo/primer';
@@ -12,7 +13,7 @@ import { onPath, sunPath } from './sunrise';
 import { gridOf } from './grid';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
-const TILE = 8;
+const TILE = 8; /** bis hier gilt der Boden als eben, m */ const FLAT = -1.5;
 interface Batch { sieve: Sieve; tiles: Map<number, number[]>; /** Kacheln in Reichweite; `next` ist ihr Wechselplatz */ on: Set<number>; next: Set<number>; shadow: boolean }
 /** Der Schattendurchgang braucht nur die Tiefe */ const SHADOW_MAT = shadowOnly(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), SHADOW_DEPTH = new THREE.MeshDepthMaterial();
 /** Kleinere Schattennetze bleiben ganz, und weniger als diesen Anteil zu sparen lohnt keine eigene Liste */ const SMALL = 48, FEW = 0.15;
@@ -35,6 +36,11 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
   const met = new Set<THREE.BufferGeometry>(), dark = new Set<THREE.BufferGeometry>(); for (const p of known) { const g = geoOf(p); if (!met.has(g)) { met.add(g); yield; const l = shown(p); yield; if (findDef(p.kind)!.tall) gridOf(l); yield; } if (ctx.q.shadows && !dark.has(g) && casts(p)) { dark.add(g); coarse(p); yield; } }
 
   /** Richtungen der Sonne, für die die Schattenlisten gelten, und die Dinge, die sie benutzen */ const suns = sunPath(ctx.map, ctx.theme); let trimmed: { mesh: THREE.BatchedMesh; id: number; whole: number }[] = [];
+  /** Tiefster Boden auf dem Weg des Schattens, für ein Ding mit dieser Mitte, Spitze und Breite. Zuerst gilt ebener Grund; liegt auf diesem Weg etwas tiefer, zählt der ganze Weg in den Abgrund */
+  const floor = (x: number, top: number, z: number, r: number): number => {
+    for (const most of [FLAT, FLOOR]) { let low = Infinity; for (const d of suns) { const n = Math.hypot(d.x, d.z) || 1, dx = -d.x / n, dz = -d.z / n, far = ((top - most) * n) / Math.max(0.2, d.y) + r; for (let t = -r; t <= far + 2; t += 2) for (const q of [-1, 0, 1]) { const h = ctx.field.heightAt(x + dx * t - dz * q * r, z + dz * t + dx * q * r); if (h < low) low = h; } } if (low >= most + 0.3) return low - 0.3; }
+    return FLOOR;
+  };
   const build = function* (list: Placed[], geo: (p: Placed) => THREE.BufferGeometry, mode: 'low' | 'tall' | 'shadow'): Steps {
     if (!list.length) return; const geos = new Map<THREE.BufferGeometry, number>(); let nv = 0, ni = 0;
     for (const p of list) { const g = geo(p); if (geos.has(g) || !g.index!.count) continue; geos.set(g, -1); nv += g.attributes.position!.count; ni += g.index!.count; } if (!geos.size) return;
@@ -47,7 +53,7 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
     }
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat), kinds: string[] = (mesh.userData.kinds = []); /* Art je Platz, nur für Werkzeuge */ mesh.name = mode === 'shadow' ? 'Requisiten, Schatten' : mode === 'tall' ? 'Requisiten, hoch' : 'Requisiten, niedrig';
     if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; } shareFields(mesh, geos); for (const l of lit.values()) if (l.tris) l.id = addList(mesh, geos.get(l.g)!, l.g, l.tris);
-    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow', true), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); yield* sieve.clump([...geos].filter(([, id]) => id >= 0).map(([g, id]) => [id, stageInfo(g)!] as const)); } mesh.matrixAutoUpdate = false;
+    const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow', true, mode === 'shadow' ? floor : null), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); yield* sieve.clump([...geos].filter(([, id]) => id >= 0).map(([g, id]) => [id, stageInfo(g)!] as const)); } mesh.matrixAutoUpdate = false;
     for (const [nr, p] of list.entries()) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));

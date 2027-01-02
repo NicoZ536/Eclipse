@@ -17,6 +17,26 @@ function contour(z: number, n: number[], f: number[], sun: number, stand: number
   const lap = Math.max(Math.abs(j[0]! + j[1]!), Math.abs(j[2]! + j[3]!), ...mid) * stand, line = Math.max(smooth(0.006, 0.022, lap / z), smooth(0.9, 1.6, Math.max(...f) - z)); return { line, gold: sun > 0.36 ? 1 - line : 0 };
 }
 
+/** Was die Kontur aus einem Feld von Entfernungen macht, samt der Regel für einzelne Treffer; die Zahlen dafür stehen im Shader */
+function inked(at: (x: number, y: number) => number, x: number, y: number): number {
+  const least = num(FINAL, /float least=([\d.]+)\*z/) * at(x, y), half = num(FINAL, /lim=([\d.]+)\*abs\(v-z\)/), wide = num(FINAL, /if\(top-z>([\d.]+)\)\{/), alone = num(FINAL, /return c<([\d.]+); \}/); expect(FINAL).toContain('float far=lone?0.:');
+  const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, z = at(x, y), ring = (r: number) => ways.map(([a, b]) => at(x + r * a, y + r * b)), n = ring(1), f = ring(2), high = Math.max(...n), low = Math.min(...n), skin = high - z > z - low ? high : low;
+  const solo = (i: number, j: number, v: number, w: number) => { let c = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if ((a || b) && Math.sign(v - w) * (at(i + a, j + b) - w) >= half * Math.abs(v - w)) c++; return c < alone; };
+  if (Math.abs(skin - z) > least && solo(x, y, z, skin)) return 0; const prick = (i: number, r: number, v: number, on: number) => Math.abs(v - z) > least && Math.sign(v - z) * (on - z) < 0.5 * Math.abs(v - z) && solo(x + r * ways[i]![0], y + r * ways[i]![1], v, z);
+  return contour(z, n.map((v, i) => (prick(i, 1, v, f[i]!) ? z : v)), f.map((v, i) => (Math.max(...f) - z > wide && v - z > wide && prick(i, 2, v, n[i]!) ? z : v)), 0, 1).line;
+}
+/** Zahl der Punkte mit Linie im Umkreis, mit der Regel und ohne */
+const count = (line: (x: number, y: number) => number) => { let c = 0; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (line(x, y) > 0) c++; return c; };
+const drawn = (at: (x: number, y: number) => number) => count((x, y) => inked(at, x, y)), plain = (at: (x: number, y: number) => number) => count((x, y) => { const W = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const; return contour(at(x, y), W.map(([a, b]) => at(x + a, y + b)), W.map(([a, b]) => at(x + 2 * a, y + 2 * b)), 0, 1).line; });
+
+describe('Kontur: Ein einzelner Treffer zwischen zwei Bildpunkten blitzt beim Gehen nicht auf', () => {
+  it('Ein Punkt davor oder dahinter trägt keine Linie, zwei höchstens an ihren Enden', () => { for (const d of [-3, -1, -0.5, 0.5, 0.8, 1.5, 6]) for (const slope of [0, 0.02]) for (const long of [1, 2]) { const at = (x: number, y: number) => 20 + slope * y + (x === 0 && y >= 0 && y < long ? d : 0); expect(plain(at), `${d} ${slope} ${long}`).toBeGreaterThan(3); expect(drawn(at), `${d} ${slope} ${long}`).toBeLessThanOrEqual(long === 1 ? 0 : d > 0.9 ? 4 : 2); } });
+  it('Fugen, Kanten, Ecken und Halme behalten ihre Linie Punkt für Punkt', () => {
+    const shapes: ((x: number, y: number) => number)[] = [(x) => (x ? 20 : 20.6), (x) => (x ? 20 : 24), (x) => (x < 0 ? 20 : 20.6), (x) => (x < 0 ? 20 : 24), (x) => (x ? 20 : 19), (x, y) => (x >= 0 && y >= 0 ? 19 : 20), (x) => (x < 0 || x > 1 ? 20 : 21), (x, y) => (x === y ? 19 : 20)];
+    for (const at of shapes) { expect(plain(at)).toBeGreaterThan(6); expect(drawn(at)).toBe(plain(at)); }
+  });
+});
+
 describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
   it('Schlussbild: Auf ruhiger Fläche stünde weder Linie noch Goldrand', () => {
     const lap = /if\(([\d.]+)\*max\(max\(gap\.x,gap\.y\),max\(gap\.z,gap\.w\)\)\*stand>([\d.]+)\*z\|\|top-z>([\d.]+)\|\|sun-z>([\d.]+)\|\|sight\)/.exec(FINAL)!.slice(1).map(Number) as [number, number, number, number]; let quiet = 0, seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;

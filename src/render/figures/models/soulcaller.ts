@@ -20,6 +20,7 @@ import { FAN, boneMask, charm, fanHalf, ribPlate, soulLight, spineRidge } from '
 import { ragHood, scapula, thornRag } from './soulcaller_garb';
 import { HOLLOW, PI, SOUL, banner, bannerChain, bellSleeve, lerp, robe, tatters, trimMetal } from './soulcaller_parts';
 import { boneWand, cursedBook, soulGlow, soulstaff, totem } from './soulcaller_weapons';
+import { gliding } from '../anim/turning';
 
 /** Unterrobe je Stufe: Sackleinen, Grau, Grauschwarz, zuletzt blaugraue Schwere */
 const ROBE: [string, string][] = [['#6a6660', '#4c4948'], ['#66666a', '#48484e'], ['#626870', '#444a54'], ['#5e6a76', '#404a58'], ['#5a6c7a', '#3c4a5a'], ['#566e7e', '#384a5c']];
@@ -111,21 +112,21 @@ function soulcaller(look: FigureLook, detail: number): FigureModel {
   const hand: StanceOverride = style === 'staff' ? { R: [-0.74, -0.18, 0.42], dR: [-0.2, 0.82, -0.52] } : style === 'focus' ? { L: [0.14, -0.4, 0.62], dL: [0.1, 0.05, 1], R: [-0.42, -0.78, 0.44] } : { R: [-0.66, -0.48, 0.5], dR: [-0.5, 0.84, -0.12] };
   return { key: `soulcaller|${w}|${t}|${wt}`, dye: { '#6c6a78': ROBE[t]![0], '#4a4a58': ROBE[t]![1] }, geometry: s.finish(), rig, capsules: bipedCaps(rig, 0.12), style, height: 1.95, size: 1.1, tip: [0, 0, tip], clips: w === 'soulstaff' ? PROPPED : w === 'totem' ? TOTEM : BOOK, stance: { ...STANCE, ...hand }, gait: { swing: 0.55, swingR: w === 'soulstaff' ? 0.1 : w === 'cursedbook' ? 0.2 : 0.4, sway: 1.35, bob: 0.55, lift: 0.7, stride: 0.95, lean: 0.8 }, opts: { handL: w === 'cursedbook' ? 'up' : 'grip', wide: -0.005, reach: tip + (style === 'staff' ? 0.9 : style === 'totem' ? 0.14 : 0) }, extra: (x) => haunt(x, id) };
 }
-const q = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+const glide = gliding(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const CASTS = new Set(['cast', 'castUp', 'castGround', 'channel', 'summon', 'shout', 'heavy', 'attack1', 'attack2', 'attack3']);
 /** Fächer atmet und spreizt sich beim Zaubern, die drei Seelen treiben träge um den Leib und fahren beim Wirken nach vorn. */
 function haunt(x: ExtraCtx, id: { fanL: number; fanR: number; soul: number; book: number; hang: number; /** Drehung des liegenden Stabs, damit der Käfig oben bleibt */ lay: number }) {
-  const { S, t: T } = x, act = CASTS.has(x.clip) ? Math.max(0, 1 - Math.abs(x.u - 1.3) / 0.8) : 0, fold = x.clip === 'dodge' || x.clip === 'downed' || x.clip === 'death' ? Math.min(1, x.u * 6) : 0;
-  const roll = x.clip === 'dodge' ? Math.max(0, Math.min(1, x.u * 7, (1 - x.u) * 5)) : 0; // in der Rolle ziehen sich Fächer und Seelen zusammen
+  const { S, t: T } = x, act = glide(x, 'act', CASTS.has(x.clip) ? Math.max(0, 1 - Math.abs(x.u - 1.3) / 0.8) : 0, 9), fold = x.clip === 'dodge' || x.clip === 'downed' || x.clip === 'death' ? Math.min(1, x.u * 6) : 0;
+  const roll = glide(x, 'roll', x.clip === 'dodge' ? Math.max(0, Math.min(1, x.u * 7, (1 - x.u) * 5)) : 0, 18); // in der Rolle ziehen sich Fächer und Seelen zusammen
   S.s[id.fanL]! *= 1 - 0.55 * roll; S.s[id.fanR]! *= 1 - 0.55 * roll;
   const open = 0.03 * Math.sin(T * 1.5) + 0.16 * act - 0.3 * fold - 0.05 * x.speed, back = 0.1 * act + 0.12 * x.speed;
   S.q[id.fanL]!.multiply(q.setFromAxisAngle(Z, -open)).multiply(q.setFromAxisAngle(X, -back)); S.q[id.fanR]!.multiply(q.setFromAxisAngle(Z, open + 0.02 * Math.sin(T * 1.5 + 1))).multiply(q.setFromAxisAngle(X, -back));
   const lie = x.clip === 'dodge' ? 0 : x.clip === 'slam' ? Math.max(0, Math.min(1, (x.u - 0.6) * 3, (2.8 - x.u) * 2)) : fold; if (id.lay && lie) S.q[B.wpnR]!.multiply(q.setFromAxisAngle(Z, id.lay * lie));
   if (id.book >= 0) S.p[id.book]!.y += 0.018 * Math.sin(T * 2.1) + 0.04 * act;
   S.q[id.hang]!.slerp(S.q[B.hips]!, 0.85); // Mantel hängt lotrecht statt dem gebeugten Rücken zu folgen
-  const c = S.p[B.chest]!, gone = x.clip === 'death' ? Math.max(0, 1 - x.u * 1.4) : 1;
+  const c = S.p[B.chest]!, gone = x.clip === 'death' ? Math.max(0, 1 - x.u * 1.4) : 1, turn = q2.setFromAxisAngle(Y, x.lag);
   for (let i = 0; i < 3; i++) { const [p, k] = SOULS[i]!, b = id.soul + i, w = T * (0.8 + i * 0.17) + i * 2.1, pull = act * (0.6 - i * 0.12);
-    S.p[b]!.set(c.x + lerp(p[0], p[0] * 0.55, Math.max(pull, roll)) + 0.07 * Math.sin(w), c.y + p[1] * (1 - 0.7 * roll) + 0.06 * Math.sin(w * 1.7) - 0.22 * pull + (1 - gone) * 0.8, c.z + p[2] + 0.07 * Math.cos(w * 0.9) + 0.75 * pull - 0.22 * x.speed);
-    S.q[b]!.setFromAxisAngle(X, -0.9 * x.speed).multiply(q.setFromAxisAngle(Y, T * 0.7 + k)); S.s[b] = gone * (1 + 0.35 * act) * (1 - 0.6 * roll); }
+    S.p[b]!.set(lerp(p[0], p[0] * 0.55, Math.max(pull, roll)) + 0.07 * Math.sin(w), p[1] * (1 - 0.7 * roll) + 0.06 * Math.sin(w * 1.7) - 0.22 * pull + (1 - gone) * 0.8, p[2] + 0.07 * Math.cos(w * 0.9) + 0.75 * pull - 0.22 * x.speed).applyQuaternion(turn).add(c);
+    S.q[b]!.copy(turn).multiply(q.setFromAxisAngle(X, -0.9 * x.speed)).multiply(q.setFromAxisAngle(Y, T * 0.7 + k)); S.s[b] = gone * (1 + 0.35 * act) * (1 - 0.6 * roll); }
 }
 export const SOULCALLER: Record<string, Builder> = { soulcaller };

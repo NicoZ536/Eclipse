@@ -7,17 +7,18 @@ import * as THREE from 'three';
 import { uploadBatch } from './uploads';
 
 const PV = new THREE.Matrix4(), DIR = new THREE.Vector3(), TIP = new THREE.Vector3();
-/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ export const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5;
+/** Tiefer liegt kein sichtbarer Boden (Grund der Abgründe, dort deckt der Nebel) */ export const FLOOR = -20, /** Zuschlag für Wind und weichen Schattenrand in Metern */ SLACK = 0.5, /** so tief unter den Füßen kann der Boden daneben liegen: Stufen, Ufer */ STEP = 1.5;
 
 /** Ausschnitt der Lampe, dazu die Frage, ob der Schatten der Kugel bis zum Boden das Bild streift */
 export class CastFrustum extends THREE.Frustum {
+  /** Figuren und benutzbare Dinge stehen auf dem Boden: Ihr Schatten endet spätestens so weit unter ihren Füßen. Für das Gelände selbst gilt der Grund der Abgründe */ constructor(private standing = false) { super(); }
   private view = new THREE.Frustum(); private dir = new THREE.Vector3(); private on = false;
   /** Vor jedem Durchgang: Blick der Kamera und Richtung des Lichts. Steht das Licht zu flach, gilt nur der Ausschnitt */
   aim(cam: THREE.Camera, dir: THREE.Vector3) { this.on = dir.y < -0.2; this.dir.copy(dir); this.view.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth); }
   override intersectsSphere(s: THREE.Sphere) { return super.intersectsSphere(s) && this.reaches(s); }
   /** Kugel samt Schattenweg: verworfen nur, wenn beide Enden hinter derselben Bildebene liegen */
   reaches({ center, radius }: THREE.Sphere) {
-    if (!this.on) return true; const far = -radius - SLACK, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - FLOOR) / -this.dir.y));
+    if (!this.on) return true; const far = -radius - SLACK, floor = this.standing ? Math.max(FLOOR, Math.min(0, center.y - radius) - STEP) : FLOOR, tip = TIP.copy(center).addScaledVector(this.dir, Math.max(0, (center.y + radius - floor) / -this.dir.y));
     for (const p of this.view.planes) if (p.distanceToPoint(center) < far && p.distanceToPoint(tip) < far) return false; return true;
   }
 }
@@ -43,7 +44,7 @@ export function installShadowPass(gl: THREE.WebGLRenderer) {
     if (this.enabled) for (const l of lights) {
       const light = l as THREE.DirectionalLight, s = light.shadow; if (!light.isDirectionalLight || !s) continue; const own = s as unknown as { _frustum: THREE.Frustum };
       if (!s.map && gl.shadowMap.type === THREE.PCFShadowMap) { s.map = makeMap(s.mapSize, light.name); s.camera.updateProjectionMatrix(); } if (s.map) bare(s.map as THREE.WebGLRenderTarget);
-      if (!(own._frustum instanceof CastFrustum)) own._frustum = new CastFrustum(); (own._frustum as CastFrustum).aim(cam, DIR.setFromMatrixPosition(light.target.matrixWorld).sub(TIP.setFromMatrixPosition(light.matrixWorld)).normalize());
+      if (!(own._frustum instanceof CastFrustum)) own._frustum = new CastFrustum(true); (own._frustum as CastFrustum).aim(cam, DIR.setFromMatrixPosition(light.target.matrixWorld).sub(TIP.setFromMatrixPosition(light.matrixWorld)).normalize());
       s.updateMatrices(light); for (const o of scene.children) { (o as Partial<Gatherer>).gather?.(gl, s.camera, own._frustum); early(o, scene, cam, s.camera); for (const c of o.children) early(c, scene, cam, s.camera); }
     }
     render.call(this, lights, scene, cam); for (const o of scene.children) (o as Partial<Gatherer>).scatter?.();

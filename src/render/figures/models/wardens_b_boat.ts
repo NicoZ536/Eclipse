@@ -1,4 +1,5 @@
 /** Hakon, der Harpunier: sehniger alter Seemann im ockergelben Ölzeug, Südwester mit langem Nackenschirm, dicke Taue quer über der Brust, auf dem Rücken ein Netz mit gläsernen Schwimmern. Die Harpune hängt an der Leine, die er in der Linken aufgeschossen hält. In der zweiten Phase reißt es ihm den Hut weg, und die Gischt friert an ihm und an der Harpune fest. */
+import { turning } from '../anim/turning';
 import * as THREE from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, curve, type Skin } from '../core/sculpt';
@@ -14,6 +15,7 @@ import { beard, sleeve, trouser } from './npcs_parts';
 import { icicle, shard, sway } from './enemies_d_glacier';
 import { ICE, Strand, change, coil, cord, drawTrunk, hanging, ramp, raw, ring, size, trunkOf, type Row } from './wardens_b_kit';
 import { HAKON, BOAT_CLIPS, BOAT_MOVES, SUNK, away, netHeld, slideOf } from './wardens_b_boat_clips';
+const angle = turning();
 
 const OIL = cloth('#b8964a', '#9a7a3e', { ...raw, noise: 0.2 }), OILD = cloth('#87693a', '#6d5534', raw), OILL = cloth('#d6bd7a', undefined, raw), WOOL = cloth('#50737c', '#3d5a65', raw), WOOLL = cloth('#8fabae', undefined, raw), HIDE = leather('#6b5648', '#4e4039', raw), ROPE = leather('#c3aa7c', '#a08558', { ...raw, noise: 0.35 }), WOOD = leather('#9a7a58', '#755a42', { ...raw, noise: 0.35 }), STEEL = metal('#9fb0bb', '#74848f', { ...raw, metal: 0.45 }), STEELD = metal('#5f707c', '#475560', { ...raw, metal: 0.35 }), BRASS = metal('#a88f5c', '#806a44', { ...raw, metal: 0.45 });
 const HAIR = cloth('#c4c1b4', '#a19f98', { raw: true, noise: 0.14 }), GLASS = glow('#58cfd0', 0.8, '#b4f0ea'), GLASSD = glow('#3f8f94', 0.35, '#79c4c2'), NET = leather('#8a8f7a', '#6d7364', raw);
@@ -113,7 +115,7 @@ export function boatWarden(detail: number): FigureModel {
     const far = away(c.act, c.clip, c.u), h0 = S.p[harp]!; S.q[harp]!.copy(wq); if (far > 0.01) { a.set(0, -0.03, 1).normalize(); S.q[harp]!.premultiply(turned.setFromUnitVectors(z, a)); z.copy(a); } /* fliegt geradeaus, auch wenn der Arm nachschwingt */ h0.copy(wp).addScaledVector(z, slideOf(c.clip, c.act, c.u) + far * 5.5); /* und biegt aus der Faust in die angekündigte Bahn ein, in der das Geschoss weiterfliegt */ if (far > 0.01) h0.x *= Math.max(0, 1 - far / 0.45); if (z.y > 0.5) h0.addScaledVector(z, Math.max(0, (0.05 - h0.y - z.y * (BUTT - 0.1)) / z.y)); if (far > 0.55) tuck(S, harp, B.chest); /* im Leib versteckt, draußen bliebe ihr Umriss als schwarzer Punkt stehen */ else S.s[harp] = 1;
     // Bund in der Linken, pendelt; Leine läuft vom Schaftende durch die Faust in den Bund
     a.copy(wl); hang(c, bund, a, 0.5); P[0]!.copy(h0).addScaledVector(z, BUTT - 0.06); if (far > 0) P[0]!.copy(wp).addScaledVector(z, Math.min(0.9, far * 5.5 + BUTT) /* den Rest zeichnet das Geschoss */); P[3]!.copy(wl); P[3]!.y -= 0.03; const d = P[0]!.distanceTo(P[3]!), sag = (far > 0 ? 0.06 : Math.max(0.12, 0.62 - 0.35 * d)) + 0.03 * Math.sin(c.t * 2.1); P[1]!.copy(P[0]!).lerp(P[3]!, 0.3); P[1]!.y -= sag; P[1]!.addScaledVector(z, far > 0 ? 0 : -0.24); P[2]!.copy(P[0]!).lerp(P[3]!, 0.75); P[2]!.y -= sag * 0.9; line.lay(S, true);
-    const nk = netHeld(c.act, c.u); if (nk < 0.05) tuck(S, wurf, B.wpnL); else { hang(c, wurf, a, c.t * (nk > 0.9 ? 0.6 : 0)); S.s[wurf] = nk; tuck(S, bund, B.wpnL); }
+    const nk = netHeld(c.act, c.u); if (nk < 0.05) tuck(S, wurf, B.wpnL); else { hang(c, wurf, a, angle(c, 'netz', nk > 0.9 ? 0.6 : 0)); S.s[wurf] = nk; tuck(S, bund, B.wpnL); }
     size(S, haar, c.phase < 2 || (c.act === 'phase' && c.at < 1.3) ? 0 : 1, B.head);
     // Hut: der Wind nimmt ihn mit
     const t = c.phase < 2 ? 0 : (c.act === 'phase' ? c.at : c.pt) - 1.3; if (t > 1) tuck(S, hut, B.head); else if (t > 0) { pose(S, hut, 1.1 * t + 0.3 * Math.sin(t * 7), 1.7 * t - 0.5 * t * t, -2.8 * t, -5 * t, 3 * t, 4 * t, 1 - 0.8 * t * t); } else { const w = bend(c); pose(S, hut, 0, 0, 0, w.x * 0.4, 0, w.z * 0.4); }

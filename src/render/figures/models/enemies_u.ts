@@ -1,4 +1,6 @@
 /** Unterstadt: Leute, die hundert Jahre im Dunkeln gelebt haben. Augen verbunden oder unter Lumpen, große Ohren, Hände voraus; Erde, Kerzenwachs und Messing. Dazu die Stollenfledermaus. */
+import { turning } from '../anim/turning';
+import { soft } from './bosses_b_parts';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
 import type { ClipSet } from '../anim/clips';
@@ -10,6 +12,7 @@ import type { Builder } from './index';
 import { pose } from './bosses_b_parts';
 import { PI, VOID, bump, clawHand, lerp, profile, surface, type Surf } from './enemies_a_util';
 import { CAPSULES, cap, headed } from './soldiers_kit';
+/** Ausschlag und Winkel der Glocken: gehen beim Läuten fließend hoch statt in einem Bild */ const swell = soft(), angle = turning();
 
 const raw = { raw: true, noise: 0.24 };
 export const UND = {
@@ -114,7 +117,7 @@ function bellman(detail: number): FigureModel {
   const ids = xs.flatMap((_, i) => (['L', 'R'] as const).map((S) => rig.id(`x_bell${i}${S}`)));
   return { ...FIX, key: 'bell_bearer', geometry: s.finish(), rig, style: 'staff', bound: 2.5, tip: [0, 0, 0.36], opts: { wide: 0.02 }, stance: { hip: [0, -0.04, 0], hipR: [0, -0.1, 0], spine: [0.08, 0.04, 0], chest: [0.06, 0.05, 0], head: [-0.04, 0.1, 0.08], R: [-0.34, -0.36, 0.36], dR: [-0.1, 0.9, 0.35], L: [0.38, 0.0, 0.1] }, gait: { sway: 0.6, bob: 0.7, swing: 0.1, swingR: 0.2 },
     // Die Glocken schwingen mit jedem Schritt und schlagen beim Läuten weit aus
-    extra: (c: ExtraCtx) => { const ring = c.clip === 'cast' || c.clip === 'castGround' || c.clip === 'channel', amp = ring ? 0.75 : 0.14, f0 = ring ? 11 : 3.1; ids.forEach((b, i) => pose(c.S, b, 0, 0, 0, Math.sin(c.t * f0 + i * 1.7) * amp, 0, Math.cos(c.t * f0 * 0.8 + i) * amp * 0.35)); } };
+    extra: (c: ExtraCtx) => { const ring = c.clip === 'cast' || c.clip === 'castGround' || c.clip === 'channel', amp = swell(c, 'weit', ring ? 0.75 : 0.14, 12, 5), w = angle(c, 'laeuten', ring ? 11 : 3.1); ids.forEach((b, i) => pose(c.S, b, 0, 0, 0, Math.sin(w + i * 1.7) * amp, 0, Math.cos(w * 0.8 + i) * amp * 0.35)); } };
 }
 // ---------------------------------------------------------------- Balkenträger
 function carrier(detail: number): FigureModel {

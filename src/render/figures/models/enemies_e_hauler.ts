@@ -16,11 +16,11 @@ import { PI, SEA, barnacle, clam, hawser, kelp, lerp, pallid, plank, ramp } from
 const RAW = { raw: true, noise: 0.3 }, HUDE = stone('#71877f', '#93a698', RAW), HUDL = stone('#a9b8a6', '#bfc8b2', RAW), RUST = stone('#6e6153', '#857562', { raw: true, noise: 0.5 });
 /** Länge des Ankers vom Ring bis zum Kreuz, Glieder der Kette und ihr Abstand in Ruhe */ const SHANK = 0.98, LINKS = 15, GAP = 0.15;
 /** Der Anker ist fort: vom Loslassen des Wurfs bis zum Heranreißen. Dazwischen kann ein Atemzug ohne Handlung liegen. */
-interface Load { out: number; idle: number }
+interface Load { out: number; idle: number; /** so weit liegt der Anker weg, zuletzt gemeldet */ at: number }
 const loads = new WeakMap<object, Load>();
 function anchorOut(c: ExtraCtx): number {
-  let l = loads.get(c.S); if (!l) loads.set(c.S, (l = { out: 0, idle: 9 }));
-  if (c.act === 'ah_throw') { l.out = ramp(c.u, 1.0, 1.12); l.idle = 0; } else if (c.act === 'ah_drag') { l.out = 1 - ramp(c.u, 1.02, 1.3); l.idle = 0; } else { l.idle += c.dt; if (c.act || c.clip === 'death' || c.sig === 0 || l.idle > 1.2) l.out = Math.max(0, l.out - c.dt * 5); }
+  let l = loads.get(c.S); if (!l) loads.set(c.S, (l = { out: 0, idle: 9, at: 4.2 }));
+  if (c.act === 'ah_throw') { l.out = ramp(c.u, 1.0, 1.12); l.idle = 0; } else if (c.act === 'ah_drag') { /* Er fliegt so lange zurück wie sein Bild in fx/projectiles.ts (anchor_haul) */ l.out = c.u < 1.02 ? Math.min(1, l.out + c.dt * 6) : Math.max(0, l.out - c.dt / 0.42); l.idle = 0; } else if (c.sig < 20 && c.clip !== 'death') l.out = Math.min(1, l.out + c.dt * 6); else { l.idle += c.dt; if (c.act || c.clip === 'death' || c.sig === 0 || l.idle > 1.2) l.out = Math.max(0, l.out - c.dt * 5); }
   return l.out;
 }
 const G = { fullBody: true, blend: 0.2 } as const, REST: V3 = [-0.12, 0.62, -0.78];
@@ -81,22 +81,24 @@ export function anchorHauler(detail: number): FigureModel {
   s.keep(() => {
     cord(s, ids.map((_, i) => 'x_kette' + i), L0, GAP, 0.016, SEA.iron); for (let i = 0; i < LINKS; i++) s.at([L0[0], L0[1], L0[2] + i * GAP], [0, 0, i % 2 ? PI / 2 : 0], 1, () => s.tube(Array.from({ length: 7 }, (_, k): V3 => { const a = (k / 6) * 2 * PI; return [Math.sin(a) * 0.055, 0, Math.cos(a) * 0.105]; }), 0.022, i % 2 ? SEA.ironL : SEA.iron, { skin: 'x_kette' + i, seg: 4, steps: 6, caps: false, noOcc: true, crease: 30 }));
   });
-  const line = new Strand(ids, GAP, 0.05), z = new THREE.Vector3(), lag = sway(22, 3, 0.2), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
+  const line = new Strand(ids, GAP, 0.05), z = new THREE.Vector3(), end = new THREE.Vector3(), mid = new THREE.Vector3(), lag = sway(22, 3, 0.2), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
   const extra = (c: ExtraCtx) => {
     const S = c.S, wp = S.p[B.wpnR]!, wl = S.p[B.wpnL]!, Q = line.P, far = anchorOut(c), an = S.p[anker]!; z.set(0, 0, 1).applyQuaternion(S.q[B.wpnR]!);
     // Beim Schwung läuft der Anker an kurzer Kette aus, beim Wurf fliegt er ganz davon
     const reach = c.clip === 'sweep' && c.act !== 'ah_drag' ? 0.5 * ramp(c.u, 0.7, 1.0) * (1 - ramp(c.u, 1.7, 2.3)) : 0; an.addScaledVector(z, reach + far * 2.4); if (!c.clip) { const w = lag(c); S.q[anker]!.multiply(q.setFromAxisAngle(X, 0.5 * w.x)); }
-    if (far > 0.55) tuck(S, anker, B.wpnR); else S.s[anker] = 1; const taut = Math.min(1, far * 1.4);
-    if (taut > 0.02) { // gespannt: aus der Linken durch die Rechte nach vorn zum Boden, wo der Anker steckt
-      const d = c.sig > 0 && c.sig < 20 ? c.sig : 4.2; Q[0]!.copy(wl); Q[1]!.copy(wp); Q[3]!.set(wp.x * 0.3, lerp(wp.y, 0.06, ramp(c.act === 'ah_throw' ? c.u : 3, 1.1, 1.5)), Math.max(wp.z + 0.4, lerp(wp.z, d, taut))); Q[2]!.copy(wp).lerp(Q[3]!, 0.55); Q[2]!.y -= 0.2 * (c.act === 'ah_drag' && c.u > 0.5 ? 0.1 : 1);
-    } else { // lose: vom Ring am Schaftende im Bogen zur linken Faust
-      Q[0]!.copy(an).addScaledVector(z, -0.2); Q[3]!.copy(wl); const g = Q[0]!.distanceTo(wl), sag = Math.max(0.05, 1.5 - g) * 0.7; Q[1]!.copy(Q[0]!).lerp(wl, 0.25); Q[1]!.y -= sag; Q[1]!.z += 0.34; Q[2]!.copy(Q[0]!).lerp(wl, 0.8); Q[2]!.y -= sag; Q[2]!.z += 0.22;
+    if (far > 0.08) tuck(S, anker, B.wpnR); /* fliegt er, zeigt ihn das Geschoss */ else S.s[anker] = 1; const taut = Math.min(1, far * 1.4);
+    { // lose: von der linken Faust im Bogen zum Ring am Schaftende
+      Q[0]!.copy(wl); Q[3]!.copy(an).addScaledVector(z, -0.2); const g = Q[3]!.distanceTo(wl), sag = Math.max(0.05, 1.5 - g) * 0.7; Q[2]!.copy(Q[3]!).lerp(wl, 0.25); Q[2]!.y -= sag; Q[2]!.z += 0.34; Q[1]!.copy(Q[3]!).lerp(wl, 0.8); Q[1]!.y -= sag; Q[1]!.z += 0.22;
+    }
+    if (taut > 0) { // gespannt: aus der Linken durch die Rechte nach vorn zum Boden, wo der Anker steckt. Der Bogen geht darin auf, statt umzuspringen
+      const load = loads.get(S)!, k = ramp(taut, 0, 0.45); if (c.sig > 0 && c.sig < 20) load.at = c.sig; const d = load.at;
+      end.set(wp.x * 0.3, lerp(wp.y, 0.06, ramp(c.act === 'ah_throw' ? c.u : 3, 1.1, 1.5)), Math.max(wp.z + 0.4, lerp(wp.z, d, taut))); mid.copy(wp).lerp(end, 0.55); mid.y -= 0.2 * (c.act === 'ah_drag' && c.u > 0.5 ? 0.1 : 1); Q[1]!.lerp(wp, k); Q[2]!.lerp(mid, k); Q[3]!.lerp(end, k);
     }
     line.lay(S, true);
   };
   return {
     key: 'anchor_hauler', geometry: s.finish(), rig, style: 'claw', height: 2.05, clips: CLIPS, moves: { ah_drag: DRAG }, dissolve: '#9fc9b8', bound: 4.2, tip: [0, 0, SHANK - 0.05], extra,
-    sense: (a, w) => { const f = w.state.zones.find((k) => k.look === 'anchor_fall' && k.ownerId === a.id); return f ? Math.hypot(f.x - a.x, f.z - a.z) / (a.scale || 1) : Infinity; },
+    sense: (a, w) => { const f = w.state.zones.find((k) => k.look === 'anchor_fall' && k.ownerId === a.id) ?? (a.mem.anchor as { x: number; z: number } | null | undefined); /* nach dem Wurf steckt er, wo er einschlug: Bis er zurückgerissen wird, bleibt die Kette dort */ return f ? Math.hypot(f.x - a.x, f.z - a.z) / (a.scale || 1) : Infinity; },
     stance: { hip: [0, -0.07, -0.02], hipR: [0.04, 0.08, 0.02], spine: [0.1, 0.03, 0.03], chest: [0.1, 0, 0.04], head: [-0.16, 0.02, -0.06], R: [-0.4, -0.2, 0.5], dR: REST, L: [0.3, -0.74, 0.36], dL: [-0.2, 0, 1], fR: [-0.06, 0, -0.08], fL: [0.05, 0, 0.12] },
     gait: { swing: 0.35, swingR: 0.06, sway: 2, bob: 1.7, stride: 0.88, lift: 0.85, lean: 0.6 }, opts: { wide: 0.06, toeOut: 0.24, reach: 0, hang: ['x_anker'] },
   };

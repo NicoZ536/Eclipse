@@ -2,6 +2,7 @@
  * Bewegungen der Amme: Phase 1 sparsam und freundlich, Phase 2 weit und vom Sturm getragen, Phase 3 über die Decke gekrümmt, der rechte Arm schlägt allein.
  * Grundfassung sind die Clips der ersten Phase; `shift` mischt die Fassungen der späteren Phasen darüber. Hände in Armlängen ab Schulter (rechts = -X), Blick nach links = +.
  */
+import { turning } from '../anim/turning';
 import * as THREE from 'three';
 import type { ClipSet, MoveSet, StanceOverride } from '../anim/clips';
 import { stancePose } from '../anim/clips';
@@ -10,6 +11,7 @@ import type { ExtraCtx } from '../model';
 import type { V3 } from '../core/rig';
 import { gesture } from './bosses_gesture';
 import { shop, type Work } from './wardens_craft';
+const angle = turning();
 
 /** Weltnahe Richtung oder Lage ins Brustsystem, p = Summe der Nickwinkel von Hüfte, Rücken, Brust */
 const W = (p: number, x: number, y: number, z: number): V3 => [x, y * Math.cos(p) + z * Math.sin(p), z * Math.cos(p) - y * Math.sin(p)];
@@ -224,7 +226,7 @@ function shift(c: ExtraCtx, m: Mood) {
 export function nurseLife(c: ExtraCtx) {
   const m = mood(c), P = c.P, t = c.t, S = c.S; if (m.at !== c.t) { m.at = c.t; const up = c.phase > 1, last = c.phase > 2, on = c.pt > 20 ? 1 : ease(c.pt, 0.85, 1.7); m.a = Math.max(up ? (last ? 1 : on) : 0, up ? m.a : 0); m.b = last ? Math.max(m.b, on) : 0; }
   let i = 0; for (const h of c.rig.chains) if (h.name.startsWith('gown')) { const k = h.first + h.count - 1, p = S.p[k]!, q = S.q[k]!; m.hem.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], i * 7); i++; }
-  shift(c, m); const idle = c.clip ? 0 : 1, still = idle * Math.max(0, 1 - c.speed * 5), storm = m.a * (1 - m.b), breath = Math.sin(t * (1.5 + 0.7 * m.b));
+  shift(c, m); const idle = c.clip ? 0 : 1, still = idle * Math.max(0, 1 - c.speed * 5), storm = m.a * (1 - m.b), breath = Math.sin(angle(c, 'atem', 1.5 + 0.7 * m.b));
   if (c.clip !== 'death' && c.clip !== 'channel') { P[C.chest]! -= 0.022 * breath * (1 + m.b); P[C.R + 1]! += 0.018 * breath; P[C.L + 1]! += 0.02 * Math.sin(t * 1.5 - 0.6); P[C.head]! += 0.02 * Math.sin(t * 1.5 - 0.9); }
   P[C.hip]! += 0.03 * Math.sin(t * 0.7) * still * (1 - m.a); P[C.hipR + 2]! += 0.025 * Math.sin(t * 0.7) * still; P[C.chest + 2]! -= 0.025 * Math.sin(t * 0.7 - 0.4) * still;
   // Gleiten: die Füße ruhen unter dem Rock, der Leib legt sich gegen den Wind und schwankt mit ihm

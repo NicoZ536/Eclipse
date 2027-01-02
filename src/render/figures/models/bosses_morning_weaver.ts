@@ -2,6 +2,7 @@
  * Mechthild, die Weberin: alte, krumme Frau im gestreiften Webrock. Auf dem Rücken trägt sie ein Gestell mit vier Armen aus Webstuhlholz, dazwischen spannt sich ein halbfertiges dunkles Tuch wie zwei Flügel; rechts sind es erst blanke Kettfäden.
  * In der Hand das Weberschiffchen, darin die Spule mit Morgenfaden, ihr einziges Licht. In der zweiten Phase reißt es ihr das Kopftuch fort, die Arme stehen hoch und goldene Fäden schießen durch das ganze Tuch.
  */
+import { turning } from '../anim/turning';
 import * as THREE from 'three';
 import { B, bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, curve, type Paint, type Skin } from '../core/sculpt';
@@ -18,6 +19,7 @@ import { LOOMS, REST_LOOM, WEAVER_CLIPS, WEAVER_MOVES, WEAVER_STANCE, type Loom 
 import { MORNING as M, ease, slow } from './morning_kit';
 import { hoop, lathe, sleeve } from './npcs_parts';
 import { gowned } from './force_kit';
+const angle = turning();
 
 const raw = { raw: true, noise: 0.18 };
 const GOWN = cloth('#7a6788', '#58496c', raw), GOWNL = cloth('#a897b0', undefined, raw), DARK = cloth('#54486c', '#3b3352', { raw: true, noise: 0.22 }), DARKL = cloth('#7f7196', '#64577e', raw), DOVE = cloth('#8b9ab4', '#6b7a98', raw), HAIR = cloth('#ece8dd', '#cbc4bd', { raw: true, noise: 0.1, glow: 0.18 }), WOOL = cloth('#efe6d0', '#d4c8ac', { raw: true, noise: 0.15, glow: 0.12 });
@@ -106,7 +108,7 @@ export function clothWeaver(detail: number): FigureModel {
   const bend = sway(36, 4, 0.18), mem = new WeakMap<object, Float32Array>(), lit = slow(9), tilt = slow(18, 0.78), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), head = rig.id('head'), GONE: V3 = [1.4, 1.2, -2.4];
   const extra = (x: ExtraCtx) => {
     const S = x.S, p = phases(x), w = bend(x), key = x.act === 'phase' || x.act === 'intro' ? x.act : x.clip, keys = LOOMS[key], t = x.t; pose(S, frame, 0, 0, 0, w.x * 0.5 - tilt(x, (0.78 - 0.36 * p.a) * (1 - (FORTH[key] ?? 0) * ease(x.u, 0.86, 1.06) * (1 - ease(x.u, 1.7, 2.6)))), w.y * 0.4, w.z * 0.5); let m = mem.get(S); if (!m) mem.set(S, (m = new Float32Array(16).fill(NaN)));
-    const base = (i: number, j: number) => lerp(REST_LOOM[0]![i]![j]!, REST_LOOM[1]![i]![j]!, p.a) + (j < 2 ? 0.045 : 0.06) * Math.sin(t * (1.15 + 0.5 * p.a) + i * 1.3 + j * 0.9) - (j === 1 ? 0.35 * x.speed : 0), rate = 1 - Math.exp(-(keys && x.u > 0.8 && x.u < 1.4 && x.clip !== 'death' ? 40 : 13) * x.dt);
+    const base = (i: number, j: number) => lerp(REST_LOOM[0]![i]![j]!, REST_LOOM[1]![i]![j]!, p.a) + (j < 2 ? 0.045 : 0.06) * Math.sin(angle(x, 'rahmen', 1.15 + 0.5 * p.a) + i * 1.3 + j * 0.9) - (j === 1 ? 0.35 * x.speed : 0), rate = 1 - Math.exp(-(keys && x.u > 0.8 && x.u < 1.4 && x.clip !== 'death' ? 40 : 13) * x.dt);
     let a: Loom | null = null, b: Loom | null = null, f = 0; if (keys) { const last = keys[keys.length - 1]!, end = x.clip === 'death' ? 9 : last[0] + (key === 'phase' || key === 'intro' || key === 'stagger' || key === 'spawn' ? 0.12 : 0.6); if (x.u < keys[0]![0]) { b = keys[0]![1]; f = ease(x.u, 0, keys[0]![0]); } else if (x.u >= last[0]) { a = last[1]; f = ease(x.u, last[0], end); } else for (let i = 0; i + 1 < keys.length; i++) if (x.u < keys[i + 1]![0]) { a = keys[i]![1]; b = keys[i + 1]![1]; f = ease(x.u, keys[i]![0], keys[i + 1]![0]); break; } }
     const tremor = key === 'roar' || key === 'summon' || key === 'castUp' ? 0.05 * ease(x.u, 1, 1.1) * (1 - ease(x.u, 2, 2.3)) : 0;
     for (let i = 0; i < 4; i++) { const g = i % 2 ? -1 : 1; for (let j = 0; j < 4; j++) { const r = base(i, j); let v = keys ? lerp(a ? a[i]![j]! : r, b ? b[i]![j]! : r, f) : r; if (key === 'channel') { const k = ease(x.u, 0.5, 0.9) * (1 - ease(x.u, 2.1, 2.6)); v += k * (j === 1 ? 0.42 : j === 0 ? 0.2 : 0) * Math.sin(t * 5.6 + (i % 2 ? PI : 0) + (i > 1 ? PI / 2 : 0)); } v += tremor * Math.sin(t * 38 + i * 2 + j); const n = i * 4 + j; m[n] = Number.isNaN(m[n]!) ? v : m[n]! + (v - m[n]!) * rate; }
@@ -121,7 +123,7 @@ export function clothWeaver(detail: number): FigureModel {
   };
   const life = (x: ExtraCtx) => {
     const P = x.P, t = x.t, p = phases(x), k = x.clip ? 0 : 1, a = p.a * k; P[C.spine]! -= 0.16 * a; P[C.chest]! -= 0.2 * a; P[C.head]! += 0.22 * a; P[C.L]! += 0.26 * a; P[C.L + 1]! += 0.22 * a; P[C.R]! -= 0.2 * a; P[C.R + 1]! += 0.1 * a; P[C.hip + 1]! += 0.02 * a;
-    if (x.clip !== 'death') { const b = Math.sin(t * (1.5 + 0.8 * p.a)); P[C.chest]! -= 0.022 * b; P[C.head]! += 0.018 * Math.sin(t * 1.5 - 0.8); P[C.hip]! += 0.02 * Math.sin(t * 0.7) * k; }
+    if (x.clip !== 'death') { const b = Math.sin(angle(x, 'atem', 1.5 + 0.8 * p.a)); P[C.chest]! -= 0.022 * b; P[C.head]! += 0.018 * Math.sin(t * 1.5 - 0.8); P[C.hip]! += 0.02 * Math.sin(t * 0.7) * k; }
     const g = gesture(x, 5.2, 2.4), q = g.k, u = g.u * PI * 2; if (q < 0.001) return;
     if (g.n % 2) { P[C.L]! -= 0.16 * q; P[C.L + 1]! += (0.2 + 0.06 * Math.sin(u * 2)) * q; P[C.R]! += 0.2 * q; P[C.R + 1]! += (0.16 - 0.06 * Math.sin(u * 2)) * q; P[C.head]! += 0.36 * q; P[C.chest]! += 0.06 * q; } // zupft am Faden und prüft ihn dicht vor der Brille
     else { P[C.head + 1]! += (g.n % 4 ? 0.8 : -0.8) * q; P[C.head]! -= 0.1 * q; P[C.chest + 1]! += (g.n % 4 ? 0.24 : -0.24) * q; P[C.L + 1]! += 0.14 * q; } // sieht über die Schulter nach ihrem Tuch

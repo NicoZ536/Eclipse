@@ -1,4 +1,5 @@
 /** Nebelsängerin: schmale Gestalt in einem Kleid aus Segelresten, das am Saum zu Nebel wird. Ihr Haupt steckt in einem großen Schneckenhaus, aus dessen Mündung das Lied kommt; daran hängt der Schleier bis auf den Boden. */
+import { turning } from '../anim/turning';
 import * as THREE from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, curve, type Ring, type Skin } from '../core/sculpt';
@@ -10,6 +11,7 @@ import { surface } from './enemies_a_util';
 import { hand, sleeve } from './enemies_b_bits';
 import { tuck } from './bosses_b_parts';
 import { PI, SEA, barnacle, hawser, kelp, lerp, pallid, ramp } from './enemies_e_bits';
+const angle = turning();
 
 const RAW = { raw: true, noise: 0.25 };
 const ROBE = cloth('#5f7671', '#a9bdb2', RAW), VEIL = cloth('#a7bab1', '#dfe8df', { ...RAW, noise: 0.15 }), DEEP = cloth('#435853', '#5a706a', RAW), CONCH = bone('#e2d2b0', '#b99f7c', RAW), LIP = bone('#ecdcc0', '#cdb491', { raw: true, noise: 0.12 }), WISPS = 5;
@@ -39,7 +41,7 @@ export function fogSinger(detail: number): FigureModel {
     clips: { channel: { k: song, o: { blend: 0.25, add: swayed } }, cast: { k: breath, o: { blend: 0.18 } }, castUp: { k: lift, o: { blend: 0.2 } }, attack1: { k: breath, o: { blend: 0.18 } } },
     extra: (c) => { // beim Lied steigen die Schwaden auf und umkreisen sie weit
       const S = c.S, sing = c.clip === 'channel' ? ramp(c.u, 0.3, 1) * (1 - ramp(c.u, 2.1, 2.7)) : c.clip === 'castUp' ? 0.7 * ramp(c.u, 0.4, 1) * (1 - ramp(c.u, 1.6, 2.4)) : 0; let g = ease.get(S) ?? 0; g += (sing - g) * (1 - Math.exp(-6 * c.dt)); ease.set(S, g); const dead = c.clip === 'death', at = S.p[0]!;
-      mist.forEach((b, i) => { if (dead && c.u > 0.6) { tuck(S, b, 0); return; } const a = c.t * (0.5 + 1.1 * g) + (i / WISPS) * 2 * PI + 0.4 * Math.sin(i * 7), r = 0.36 + 0.34 * g + 0.05 * Math.sin(c.t * 1.7 + i * 2), y = 0.16 + 0.07 * Math.sin(c.t * 1.2 + i * 1.9) + g * (0.25 + 0.85 * (((i * 0.37 + c.t * 0.22) % 1 + 1) % 1)); S.p[b]!.set(at.x + Math.sin(a) * r, y, at.z - 0.05 + Math.cos(a) * r); S.q[b]!.copy(q.setFromAxisAngle(Yax, a)); S.s[b] = (0.75 + 0.2 * Math.sin(c.t * 0.9 + i * 2.4)) * (1 + 0.35 * g); });
+      mist.forEach((b, i) => { if (dead && c.u > 0.6) { tuck(S, b, 0); return; } const a = angle(c, 'dunst', 0.5 + 1.1 * g) + (i / WISPS) * 2 * PI + 0.4 * Math.sin(i * 7), r = 0.36 + 0.34 * g + 0.05 * Math.sin(c.t * 1.7 + i * 2), way = (i * 0.37 + c.t * 0.22) % 1, y = 0.16 + 0.07 * Math.sin(c.t * 1.2 + i * 1.9) + g * (0.25 + 0.85 * way), thin = 1 - g * (1 - ramp(way, 0, 0.18) * (1 - ramp(way, 0.8, 1))); /* oben löst sich der Schwaden auf, unten entsteht er neu */ S.p[b]!.set(at.x + Math.sin(a) * r, y, at.z - 0.05 + Math.cos(a) * r); S.q[b]!.copy(q.setFromAxisAngle(Yax, a)); S.s[b] = (0.75 + 0.2 * Math.sin(c.t * 0.9 + i * 2.4)) * (1 + 0.35 * g) * thin; });
     },
   };
 }

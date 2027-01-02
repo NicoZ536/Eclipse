@@ -1,4 +1,5 @@
 /** Das Herz der Eclipse: schwarze Sonne mit goldenem Strahlenkranz, davor eine schwebende Gestalt aus schwarzem Glas mit Goldnähten, Porzellanmaske und schlagendem Kristallherz. */
+import { turning } from '../anim/turning';
 import { type BufferGeometry, Quaternion, Vector3 } from 'three';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint, type Skin } from '../core/sculpt';
@@ -13,6 +14,7 @@ import { HEART_CLIPS, HEART_MOVES } from './bosses_b_heart_clips';
 import { about } from './enemies_b_bits';
 import { DEEP, EDGE, GLASS, GOLD, SEAM, VOID, blackSun, crystalHeart, facelessMask, glassArm, shard } from './bosses_b_heart_parts';
 import { PI, hash, jag, lerp, onto, phases, pose, relic, soft, swell, tuck, type Fn } from './bosses_b_parts';
+const angle = turning();
 
 const ROBE = cloth('#54477c', '#33294e', { raw: true, noise: 0.2 }), VEIL = cloth('#b3a2cc', '#6c5890', { raw: true, noise: 0.2 }), RIFT: Paint = { c: '#c0b2da', raw: true, metal: 0.4, noise: 0.2 }, GILT: Paint = { c: '#dcae5c', raw: true, noise: 0.3 };
 
@@ -128,7 +130,7 @@ export function eclipseHeart(detail: number): FigureModel {
   const life = (c: ExtraCtx) => {
     const P = c.P, t = c.t, d = turnOf(c); if (c.clip === 'death') return; if (d.on > 0.01) P[C.root]! += d.yaw * d.on;
     if (c.clip) return; const br = Math.sin(t * 1.5), w = Math.min(1, c.speed * 2.2); P[C.root + 3]! += 0.09 * br; P[C.root + 2]! += 0.05 * Math.sin(t * 0.7); P[C.hipR]! += 0.3 * w; /* an der Hüfte statt an der Wurzel: So bleibt die Vorlage beim Umdrehen am Leib */ P[C.root + 3]! += 0.07 * w * Math.sin(t * 4.2); P[C.hipR + 2]! += 0.15 * w * Math.sin(t * 2.1); P[C.chest + 1]! += 0.22 * w * Math.sin(t * 2.1 + 0.5); P[C.head]! -= 0.22 * w; P[C.chest]! -= 0.08 * br; P[C.head]! += 0.06 * Math.sin(t * 1.5 - 0.9); P[C.head + 2]! += 0.1 * Math.sin(t * 0.6);
-    if (c.phase > 1) { const f = 1 - 0.7 * w, late = c.phase > 2, a = Math.sin(t * (late ? 1.7 : 0.9)), jerk = Math.max(0, Math.sin(t * 2.3)) ** 24; // Phase 2: die Linke hält die Rechte fest, die Kette ruckt; Phase 3: beide zerren nach außen
+    if (c.phase > 1) { const f = 1 - 0.7 * w, late = c.phase > 2, a = Math.sin(angle(c, 'zug', late ? 1.7 : 0.9)), jerk = Math.max(0, Math.sin(t * 2.3)) ** 24; // Phase 2: die Linke hält die Rechte fest, die Kette ruckt; Phase 3: beide zerren nach außen
       if (late) { P[C.R]! -= (0.24 + 0.1 * a) * f; P[C.L]! += (0.26 - 0.1 * a) * f; P[C.R + 1]! += (0.6 - 0.35 * a) * f; P[C.L + 1]! += (0.66 + 0.35 * a) * f; P[C.R + 2]! -= 0.3 * f; P[C.L + 2]! -= 0.3 * f; P[C.root + 2]! += 0.18 * a * f; P[C.chest + 2]! -= 0.14 * Math.sin(t * 1.7 - 0.7) * f; P[C.head + 2]! += 0.26 * Math.sin(t * 1.7 - 1.1) * f; P[C.root + 3]! += 0.1; }
       else { P[C.L]! -= 0.92 * f; P[C.L + 1]! += 0.4 * f; P[C.L + 2]! += 0.24 * f; P[C.R + 1]! += 0.26 * f; P[C.chest + 1]! -= 0.24 * f; P[C.head + 1]! += 0.3 * f; P[C.root + 2]! += (0.06 * a - 0.2 * jerk) * f; P[C.chest + 1]! += 0.2 * jerk * f; } }
     P[C.R + 1]! += 0.16 * Math.sin(t * 1.5 - 0.8); P[C.L + 1]! += 0.16 * Math.sin(t * 1.5 - 1.3); P[C.R]! -= 0.08 * br; P[C.L]! += 0.08 * br; P[C.R + 2]! -= w * (0.55 + 0.3 * Math.sin(t * 2.1)); P[C.L + 2]! -= w * (0.55 - 0.3 * Math.sin(t * 2.1));
