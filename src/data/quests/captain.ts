@@ -27,6 +27,7 @@ import { FLIGHTS } from '../hunts/flights';
 import { HUNT_PERKS } from '../hunts/perks';
 import { GUARD_FLOOR, HUNT } from '../stages';
 import { footing } from '../../sim/world/footing';
+import { putMark } from '../../sim/world/quests/mark';
 
 /** s nach dem Übergang bei halbem Leben, bis er losrennt */ const LEAVE = 0.6; /** m/s auf der Flucht */ const PACE = 6.3; /** So weit läuft er höchstens voraus, dann wartet er und dreht sich um */ const LEAD = 15;
 /** Näher als so viele Meter läuft er immer weiter: Sonst bliebe er stehen, wenn ihn jemand von hinten um die Ecke beschießt */ const NEAR = 11;
@@ -52,7 +53,8 @@ Brains.add('captain_flee', (w, a) => { a.mem.alert = true; const to = a.mem.flee
 addQuest('captain', {
   plan(marks) { marks[1]!.lock = marks[2]!.lock = true; },
   place(s, _mark, n, text) {
-    if (n === 0) s.thing('quest', 0, 0, { radius: 0.9, prompt: 'Spur lesen', hold: 0.6, data: { n, look: 'bones', captain: text!.foe, k: 0 } });
+    const look = text!.acts?.[n]?.target; // Steht die Spur zwischen falschen, sieht sie aus wie diese
+    if (n === 0 && look) putMark(s, { look, prompt: 'Spur lesen', hold: 0.6 }, n); else if (n === 0) s.thing('quest', 0, 0, { radius: 0.9, prompt: 'Spur lesen', hold: 0.6, data: { n, look: 'bones', captain: text!.foe, k: 0 } });
     if (n === 1) { s.thing('hunt_camp', 0, 0, { radius: 1.6, data: { captain: text!.foe } }); }
   },
   setup(w) {
