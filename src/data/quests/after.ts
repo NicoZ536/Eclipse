@@ -37,4 +37,4 @@ export const AFTER_IDS: ReadonlySet<string> = new Set(LEFT.keys());
 /** Was man holt und trägt: Liegt es am Boden, hat es nach dem Mitnehmen auch keinen Körper mehr */ export const VANISHES: ReadonlySet<After> = new Set(['gone', 'down']);
 
 /** Trugbilder und falsche Dinge der Spurensuche, sobald man sie geprüft hat: Kisten stehen offen, Risse verschwinden, anderes bleibt als Fehlgriff stehen */
-export const falseAfter = (look: PropKind): After => (look === 'crate' ? 'open' : look === 'rift' ? 'gone' : 'stays');
+export const falseAfter = (prop: PropKind): After => (prop === 'crate' ? 'open' : prop === 'rift' ? 'gone' : 'stays');
