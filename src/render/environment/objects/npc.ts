@@ -14,10 +14,18 @@ export function npcFigure(npcId: string, q: QualitySettings, /** Feinheit des Ne
   npcId = figureOf(npcId); if (!source || !(source.has(npcId) || source.has(`npc_${npcId}`))) return null; try { return source.make(npcId, q, detail); } catch (e) { console.info('NPC-Figur nicht verfügbar:', npcId, e); return null; }
 }
 /** Leute ohne eigenen Namen */ const NAMELESS: Partial<Record<string, string>> = { npc: 'villager', merchant: 'merchant', lost_soul: 'lost_soul' };
-/** Wen ein benutzbares Ding zeigt; null = niemanden, für den es ein Modell gibt */
-export function whoIs(i: { kind: string; data?: Record<string, unknown> }): string | null { const id = NAMELESS[i.kind]; if (id === undefined) return null; const who = figureOf(String(i.data?.npc ?? id)); return source?.has(`npc_${who}`) ? who : null; }
+type Shown = { kind: string; data?: Record<string, unknown> };
+/** Kennung des Ansässigen; null = das Ding ist keiner */ export const nameOf = (i: Shown): string | null => { const base = NAMELESS[i.kind]; return base === undefined ? null : String(i.data?.npc ?? base); };
+const known = (id: string): string | null => { const who = figureOf(id); return source && (source.has(who) || source.has(`npc_${who}`)) ? id : null; };
+/** Gestalt eines Ansässigen: Gefangene tragen die Kleidung ihres Gewerbes (es steht am Käfig), mehrere davon verschiedene. null = niemand, für den es ein Modell gibt. `others` = benutzbare Dinge der Karte */
+export function whoIs(i: Shown, others: readonly Shown[]): string | null {
+  const id = nameOf(i); if (id === null) return null; const n = i.data?.n, crew = typeof n === 'number' ? n : 0, folk = id === 'woodcutter' ? others.find((q) => q.kind === 'quest' && q.data?.folk)?.data!.folk : undefined;
+  return (folk ? known(`${id}_${String(folk)}${crew % 3 || ''}`) : null) ?? (crew ? known(id + (crew % 3)) : null) ?? known(id);
+}
+/** Kennung seines Modells im Figurenpaket; null, wenn er keines hat, das die Bühne vorbauen kann */
+export const modelIdOf = (i: Shown, others: readonly Shown[]): string | null => { const who = whoIs(i, others), id = who && 'npc_' + figureOf(who); return id && source!.has(id) ? id : null; };
 /** Stünde er sofort da, oder müsste sein Modell erst entstehen? */
-export const npcReady = (i: { kind: string; data?: Record<string, unknown> }, q: QualitySettings): boolean => { const who = whoIs(i); return !who || !source?.ready || source.ready(who, q); };
+export const npcReady = (i: Shown, others: readonly Shown[], q: QualitySettings): boolean => { const id = modelIdOf(i, others); return !id || !source?.ready || source.ready(id.slice(4), q); };
 /** Ihr Modell in Schritten bauen, samt allem, was eine neue Figur daran misst */
 export function* npcSteps(npcId: string, q: QualitySettings, detail?: number): Steps { npcId = figureOf(npcId); if (source?.prepare && source.has(`npc_${npcId}`)) yield* source.prepare(npcId, q, detail); }
 /** Ruhender Akteur, der einer Figur genügt */
