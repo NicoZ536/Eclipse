@@ -5,6 +5,7 @@
  */
 import type * as THREE from 'three';
 import type { WorldUniforms } from '../core/world';
+import { finishSteps, type Steps } from '../figures/core/tables';
 import { PILE, type Fine, type Piles } from '../sightCut';
 
 /** Ungenauigkeit der Ecken in Metern: Detailstufen ziehen Punkte bis zu 0,11 m weit (geo/stages.ts) */ const LOOSE = 0.16;
@@ -16,18 +17,22 @@ const { sin, cos, sqrt, min, max, abs } = Math, DIRECT = (a: THREE.BufferAttribu
 interface Boxes { mid: Float32Array; step: number; half: Float32Array; soft: Float32Array; calm: Float32Array }
 const pairsOf = new WeakMap<Piles, Boxes>();
 /** Quader je Paar; entsteht beim ersten genauen Blick auf ein Modell */
-function pairs(p: Piles, geo: THREE.BufferGeometry): Boxes {
-  const known = pairsOf.get(p); if (known) return known; const { index } = p, n = p.n * PAIRS, pos = geo.attributes.position!, mat = geo.attributes.aMat, b: Boxes = { mid: new Float32Array(n * 3), step: 3, half: new Float32Array(n * 3), soft: new Float32Array(n), calm: new Float32Array(n) };
+const pairs = (p: Piles, geo: THREE.BufferGeometry): Boxes => pairsOf.get(p) ?? (finishSteps(pairSteps(p, geo)), pairsOf.get(p)!);
+/** dasselbe in Schritten */
+export function* pairSteps(p: Piles, geo: THREE.BufferGeometry): Steps {
+  if (pairsOf.has(p)) return; const { index } = p, n = p.n * PAIRS, pos = geo.attributes.position!, mat = geo.attributes.aMat, b: Boxes = { mid: new Float32Array(n * 3), step: 3, half: new Float32Array(n * 3), soft: new Float32Array(n), calm: new Float32Array(n) };
   for (let i = 0; i * PAIR * 3 < index.length; i++) {
+    if (i % 500 === 499) yield;
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, most = 0, least = mat ? Infinity : 0;
     for (let k = i * PAIR * 3, to = min(index.length, k + PAIR * 3); k < to; k++) { const v = index[k]!, x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v); x0 = min(x0, x); x1 = max(x1, x); y0 = min(y0, y); y1 = max(y1, y); z0 = min(z0, z); z1 = max(z1, z); if (mat) { const s = mat.getY(v); most = max(most, s); least = min(least, s); } }
     b.mid[i * 3] = (x0 + x1) / 2; b.mid[i * 3 + 1] = (y0 + y1) / 2; b.mid[i * 3 + 2] = (z0 + z1) / 2; b.half[i * 3] = (x1 - x0) / 2; b.half[i * 3 + 1] = (y1 - y0) / 2; b.half[i * 3 + 2] = (z1 - z0) / 2; b.soft[i] = most; b.calm[i] = least;
-  } pairsOf.set(p, b); return b;
+  } pairsOf.set(p, b);
 }
 interface Target { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }
 
 export class Reach implements Fine {
   wind = 0; private hits = new WeakMap<Target, number>(); private s!: Target; private moving = false; private cam!: THREE.Camera; /** Zeit, Stärke, Bö und die beiden Ausschläge des Winds an diesem Ding */ private t = 0; private storm = 0; private gust = 0; private big = 0; private small = 0; /** größter gemeinsamer Ausschlag je Einheit Nachgiebigkeit, ohne Sturm */ private push = 0; /** … und der Ausschlag in z, der für alle Ecken gleich ist */ private wander = 0; private scale = 1; /** vom Ding in den Kameraraum */ private view = new Float64Array(12); private ph = 0;
+  ready(p: Piles) { return pairsOf.has(p); }
   get last() { return this.hits.get(this.s) ?? -1; } set last(i: number) { this.hits.set(this.s, i); }
   /** Auf ein Ding richten; `moving` = bewegtes Netz, dessen Wind einen anderen Anker hat */
   aim(u: Pick<WorldUniforms, 'uMood' | 'uTime' | 'uMotion'>, cam: THREE.Camera, s: Target, moving: boolean): this {
