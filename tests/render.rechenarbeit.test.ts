@@ -17,6 +17,27 @@ function contour(z: number, n: number[], f: number[], sun: number, stand: number
   const lap = Math.max(Math.abs(j[0]! + j[1]!), Math.abs(j[2]! + j[3]!), ...mid) * stand, line = Math.max(smooth(0.006, 0.022, lap / z), smooth(0.9, 1.6, Math.max(...f) - z)); return { line, gold: sun > 0.36 ? 1 - line : 0 };
 }
 
+/** Was die Kontur aus einem Feld von Entfernungen macht, samt der Regel für Einzelpunkte und Haarfugen; die Zahlen dafür stehen im Shader */
+function inked(at: (x: number, y: number) => number, x: number, y: number): number {
+  const least = num(FINAL, /\(z-near\)\*stand>([\d.]+)\*z/), share = num(FINAL, /float lim=z-([\d.]+)\*\(z-near\)/), gap = num(FINAL, /step\(f-z,([\d.]+)\*\(n-z\)\)/); expect(num(FINAL, /max\(deep,rise\)\*stand>([\d.]+)\*z/)).toBe(least); expect(FINAL).toContain('float far=lone?0.:');
+  const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, z = at(x, y), n = ways.map(([a, b]) => at(x + a, y + b)), f = ways.map(([a, b]) => at(x + 2 * a, y + 2 * b)), high = Math.max(...n), low = Math.min(...n), off = Math.max(z - high, low - z);
+  if (off > least * z && high - low < 0.5 * off) return 0;
+  ways.forEach(([a, b], i) => { if (n[i]! - z >= least * z && f[i]! - z <= gap * (n[i]! - z)) n[i] = z; const lim = z - share * (z - n[i]!); if (z - n[i]! > least * z && f[i]! > lim && at(x + a + b, y + b + a) > lim && at(x + a - b, y + b - a) > lim) n[i] = z; });
+  const far = num(FINAL, /step\(vec4\(([\d.]+)\),f-z\)\*step\(max\(n,g\)-z,\.5/), g = ways.map(([a, b]) => at(x + 3 * a, y + 3 * b)); f.forEach((v, i) => { if (v - z >= far && Math.max(n[i]!, g[i]!) - z <= 0.5 * (v - z)) f[i] = z; });
+  return contour(z, n, f, 0, 1).line;
+}
+/** Zahl der Punkte mit Linie im Umkreis */
+const drawn = (at: (x: number, y: number) => number) => { let c = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (inked(at, x, y) > 0) c++; return c; };
+
+describe('Kontur: Was schmaler ist als ein Bildpunkt, blitzt beim Gehen nicht auf', () => {
+  it('Ein einzelner Punkt davor oder dahinter trägt keine Linie', () => { for (const d of [-3, -1, -0.5, 0.5, 0.8, 1.5, 6]) for (const slope of [0, 0.02]) expect(drawn((x, y) => 20 + slope * y + (x || y ? 0 : d))).toBe(0); });
+  it('Eine Fuge von einem Punkt Breite trägt nur ihre eigene Linie, nicht drei', () => { for (const d of [0.6, 2, 9]) expect(drawn((x) => (x ? 20 : 20 + d))).toBe(7); });
+  it('Kanten, Ecken und Halme behalten ihre Linie', () => {
+    const plain = (at: (x: number, y: number) => number) => { let c = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const z = at(x, y), W = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const; if (contour(z, W.map(([a, b]) => at(x + a, y + b)), W.map(([a, b]) => at(x + 2 * a, y + 2 * b)), 0, 1).line > 0) c++; } return c; };
+    for (const at of [(x: number) => (x < 0 ? 20 : 20.6), (x: number) => (x < 0 ? 20 : 24), (x: number) => (x ? 20 : 19) /* Halm */, (x: number, y: number) => (x >= 0 && y >= 0 ? 19 : 20), (x: number) => (x < 0 ? 20 : x < 2 ? 21 : 20) /* Spalt von zwei Punkten */]) { expect(plain(at)).toBeGreaterThan(6); expect(drawn(at)).toBe(plain(at)); }
+  });
+});
+
 describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
   it('Schlussbild: Auf ruhiger Fläche stünde weder Linie noch Goldrand', () => {
     const lap = /if\(([\d.]+)\*max\(max\(gap\.x,gap\.y\),max\(gap\.z,gap\.w\)\)\*stand>([\d.]+)\*z\|\|top-z>([\d.]+)\|\|sun-z>([\d.]+)\|\|sight\)/.exec(FINAL)!.slice(1).map(Number) as [number, number, number, number]; let quiet = 0, seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
