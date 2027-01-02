@@ -19,6 +19,8 @@ import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
 import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, tryPlans, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
 import { thinSteps } from './figures/core/lod';
+import { slimSteps } from './figures/core/slim';
+import { wideSteps } from './figures/wide';
 import { Herd } from './figures/core/herd';
 import { GHOST } from './figures/core/stages';
 import { shadowGeometry } from './figures/core/shadow';
@@ -46,9 +48,9 @@ export function viewActor(s: GameSession): Actor | undefined {
 /** Geister (Schattenbild, Seelenwächter, Spiegelbilder) zeichnen Tiefe, Körper und Umriss und kämen sonst ungekürzt: zu viert stehen bis zu neun davon im Bild */
 const slimmed = new WeakSet<FigureModel>();
 function* slimGhost(m: FigureModel): Steps {
-  if (slimmed.has(m)) return; const full = m.geometry, fine = new Set([m.rig.id('head')]), g = yield* thinSteps(full, { body: GHOST.near, keep: 0.66, hull: m.height / 14, fine }); yield;
+  if (slimmed.has(m)) return; const full = yield* wideSteps(m.geometry), fine = new Set([m.rig.id('head')]), g = yield* thinSteps(full, { body: GHOST.near, keep: 0.66, hull: m.height / 14, fine }); yield;
   // Jedes Netz zählt dreifach: In der Spielansicht genügt das Raster, das dort auch Helden haben
-  const mist = yield* thinSteps(full, { body: GHOST.far, keep: FAR.hero.keep, least: FAR.hero.least, hull: m.height / 12, fine }); if (slimmed.has(m)) return; slimmed.add(m); m.geometry = g; m.mist = mist; layDown([mist]);
+  const mist = yield* thinSteps(full, { body: GHOST.far, keep: FAR.hero.keep, least: FAR.hero.least, hull: m.height / 12, fine }); yield* slimSteps(g); yield* slimSteps(mist); if (slimmed.has(m)) return; slimmed.add(m); m.geometry = g; m.mist = mist; layDown([mist]);
 } // einmal je Modell
 type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow' | 'lend'>>;
 export function makeFigure(a: Actor, q: QualitySettings): Rig {
@@ -59,7 +61,7 @@ export function makeFigure(a: Actor, q: QualitySettings): Rig {
 export const FINE_PARTY = 2;
 /** Netz der Übrigen: Körper wie in der Ferne, die Hülle (nur für farbige Umrisse) gröber. Entsteht nur in der Gruppe; bis es fertig ist, vertritt es das Netz der Ferne. */
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
-function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); yield* wakeSteps([m.solid ?? m.far!]); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); layDown([g]); groupMesh.set(m, g); }
+function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); yield* wakeSteps([m.solid ?? m.far!]); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); yield* slimSteps(g); layDown([g]); groupMesh.set(m, g); }
 
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */

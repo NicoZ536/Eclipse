@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { madeOrder } from './order';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
+import { wideSteps } from '../wide';
 
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number>; /** Auftrag in Metern: So weit rückt die Oberfläche nach außen, dünne Teile um mehr, breite um weniger. Die Kontur der Nachbearbeitung frisst am Rand zwei Bildpunkte, dünne Glieder und Klingen wären sonst nur noch Tusche. */ swell?: number; /** Teile mit kleinerem mittleren Halbmesser verlieren die Umrisshülle: Auf Horn, Stab und Klinge deckte sie im Spielbild die ganze Farbe zu, der Tuscherand der Nachbearbeitung genügt dort */ bare?: number; /** Feiner als dieser Anteil der Rasterweite wird kein kurzes Teil gerastert, auch wenn es dabei Fläche verliert; 0 = notfalls unverändert */ least?: number }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
@@ -133,7 +134,7 @@ class Section {
 function root(up: Int32Array, s: number): number { while (up[s] !== s) s = up[s] = up[up[s]!]!; return s; }
 
 export function* thinSteps(g: THREE.BufferGeometry, o: ThinOpts): Steps<THREE.BufferGeometry> {
-  const t = new Thinner(g); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
+  /* Verglichen werden Richtungen, Farben und Lagen in Gleitkomma; eng gepackt sähe Gleiches verschieden aus und bliebe doppelt stehen */ const t = new Thinner(yield* wideSteps(g)); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
   yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine, o.swell ?? 0, 0, o.least).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine, o.swell ?? 0, o.bare, o.least).steps(); return t.result(nb);
 }
 /** Neues Attribut aus den Punkten from[0..n) */

@@ -5,6 +5,7 @@ import { figureModel } from '../src/render/figures';
 import { createFigureMaterial } from '../src/render/figures/core/material';
 import { FlatMesh } from '../src/render/figures/core/bonePalette';
 import { shadowGeometry } from '../src/render/figures/core/shadow';
+import { thinGeometry } from '../src/render/figures/core/lod';
 import { slim, SlimColor, SlimHatch, SlimNormal } from '../src/render/figures/core/slim';
 import { wide } from '../src/render/figures/wide';
 
@@ -44,6 +45,12 @@ describe('enges Format der Figurennetze', () => {
     for (const id of ['husk', 'guardian', 'npc_cat_kuschel']) {
       const m = figureModel(id, null, 0.65); for (const g of [m.geometry, m.far, m.solid]) if (g) { expect(bytes(g)).toBe(40); for (const a of Object.values(g.attributes)) { expect((a.itemSize * (a as Attr).array.BYTES_PER_ELEMENT) % 4).toBe(0); expect(a.count).toBe(g.getAttribute('position').count); } }
       expect(bytes(shadowGeometry(m.solid ?? m.geometry, m.height))).toBe(20);
+    }
+  });
+  it('wird gepackt genauso weit ausgedünnt wie in Gleitkomma (Gruppennetze, Geister)', () => {
+    for (const id of ['husk', 'guardian']) {
+      const m = figureModel(id, null, 0.65), g = m.solid ?? m.geometry, o = { body: 0.08, keep: 0.5, hull: 0.15 }, packed = thinGeometry(g, o), loose = thinGeometry(wide(g), o);
+      expect(packed.getAttribute('position').count).toBe(loose.getAttribute('position').count); expect(packed.index!.count).toBe(loose.index!.count);
     }
   });
   it('bringt jedes Netz ins enge Format, das eine Figur trägt', () => { const g = sample(30), m = new FlatMesh(g, createFigureMaterial().material); expect(m.geometry).toBe(g); expect(g.getAttribute('color')).toBeInstanceOf(SlimColor); expect(g.getAttribute('hatchDir')).toBeInstanceOf(SlimHatch); });
