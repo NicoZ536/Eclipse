@@ -32,6 +32,7 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 | „Steuerung“: Taste anklicken, Taste drücken, nichts geschieht | Nach dem Klick auf den Knopf gehörten die Tasten weiter dem Spielbild | Ein Klick außerhalb nimmt dem Spielbild den Fokus ab, wie in Chrome (`shell/viewport.ts`), Lauf `editor-mac fokus` |
 | ⌘Z nach dem Ziehen aus „Dateien“ nahm das Abgelegte nicht zurück | Der Cursor blieb im Suchfeld, ⌘Z galt dem Suchtext | Wer zu ziehen beginnt, verlässt das Textfeld |
 | Knöpfe am rechten Rand ließen sich nicht treffen | Safaris Rollbalken lag darüber (Projekteinstellungen, Tests, Blaupausen, Konsole) | Abstand am Rand |
+| Ein Klick blieb ohne Wirkung, etwa auf „Verhalten“, gleich nachdem man einen Wert getippt hatte; auch in Chrome | Das Übernehmen zeichnet das Fenster neu, während die Maus noch gedrückt ist. Der Browser verwirft den Klick, auch wenn derselbe Knopf wieder dasteht | `watchPress` erkennt das und holt den Klick genau einmal nach (`ui/press.ts`), Lauf `editor-mac fokus` |
 | „Sammle alle Texte …“ verschwand zu früh | Zustand ging beim Laden verloren | Bleibt stehen, bis die Texte da sind |
 
 ## 2. Geschlossene Grenzen
@@ -47,7 +48,8 @@ Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen.
 Alles auf einem Linux-Rechner ohne Grafikkarte, mit WebKitGTK statt Safari. Prüfbilder entstehen nur außerhalb des Arbeitsbaums; die Werkzeuge weigern sich, sie hineinzuschreiben.
 
 - **Neuer Lauf `editor-mac`** (`fenster`, `tasten`, `fokus`, `hand`, `dateien`, `speicher`): jedes Fenster einmal, Mac-Kürzel, Fokus, Gesten, Dateien, geräumter Browserspeicher. Regeln, die ohne Browser prüfbar sind, stehen in `tests/editor.mac.test.ts`.
-- **In WebKit bestanden**, jeweils im letzten Stand des Laufs: Bedienung, Wege, Blaupausen und Projekt (`skripte-projekt`), Werkstatt G1 bis G6, E2, Animation, Filme F1 bis F3, Physik und Gegner, Klang (Musik, Raum), Konsole, Messen und Netz, Oberfläche und Material, Spiel, Szene (Dateien, eigene Objekte, Räume, Palette, Gelände, Hierarchie, Werte, Greifen, Auswahl, Karten), Abnahmen A2 und K2, H1.
+- **In WebKit bestanden**, jeweils im letzten Stand des Laufs: Bedienung, Wege, Blaupausen und Projekt (`skripte-projekt`), Werkstatt G1 bis G6, E2, Animation, Filme F1 bis F3, Physik und Gegner, Klang (Musik, Raum), Konsole, Messen und Netz, Oberfläche und Material, Spiel, Szene (Dateien, eigene Objekte, Räume, Palette, Gelände, Hierarchie, Werte, Greifen, Auswahl, Karten, Regeln, Figuren, Verlauf und weitere), Abnahmen A2 und K2, H1, H3 und H4 (Editorteil), `einspielen` (Editorteil), `klang-assets-bau`.
+- **Sicherheit in WebKit**: `editor-trennung` (14 Prüfungen) und `editor-zugang` (16) im fertigen Bau hinter dem echten Dienst, dazu Prüfen, Testfassung, Veröffentlichen und Zurücknehmen (`editor-engine-h2 editor test`).
 - **Abnahme K3 in WebKit**: bis auf eine Zeitgrenze bestanden, siehe unten.
 - **Fertiges Spiel** (`editor-e3`, gebaut und ausgeliefert): WebKit `bauen`, `proben`, `ausliefern`, `zurueck`; Chromium dazu `zuzweit`.
 - Typprüfung, alle Tests, `npm run build` und `npm run server:build`.
@@ -58,13 +60,13 @@ Alles auf einem Linux-Rechner ohne Grafikkarte, mit WebKitGTK statt Safari. Prü
 - Ein echtes MacBook: Safari selbst, Trackpad, F-Tasten, Retina-Bild, Ton aus den Lautsprechern. Safaris Gesten und das Ziehen mit der Maus sind nachgebildet.
 - Dass Safari örtlichen Speicher nach sieben Tagen löscht. Geprüft ist, dass ein geräumter Speicher nichts kostet.
 
-**In WebKit nicht bestanden, vermutlich wegen der fehlenden Grafikkarte** (1,5 bis 10 Bilder je Sekunde; in Chromium bestanden)
-- `editor-e3 zuzweit`: Der Spielroboter verläuft sich. Zu zweit spielen ist in WebKit damit nicht belegt.
-- `editor-engine-h5`, Vorlagen `sammeln`, `action`, `lauf`, `raetsel`: Der Roboter kommt mit echten Tasten nicht bis zum Sieg.
-- `editor-abnahme-k3 brueche`: 200 Schritte vor und zurück an 3000 Objekten dauern 5 und 8 Sekunden statt der verlangten Zeit.
+**In WebKit nicht bestanden** (ohne Grafikkarte 1,5 bis 10 Bilder je Sekunde; in Chromium auf demselben Rechner bestanden)
+- `editor-e3 zuzweit`: Der Spielroboter verläuft sich. Zu zweit in einer Testfassung ist dagegen belegt (`editor-engine-h2 test`).
+- `editor-engine-h5`, Vorlagen `sammeln`, `action`, `lauf`, `raetsel`, und `editor-szene bauprobe`: Der Roboter kommt mit echten Tasten nicht bis zum Sieg.
+- `editor-abnahme-k3 brueche`: 200 Schritte vor und zurück an 3000 Objekten dauern 5 und 8 Sekunden, verlangt sind unter 4. Ob ein Mac das in Safari schafft, ist offen.
 
 **In WebKit nicht gelaufen**
-- H2, H3, H4, `trennung`, `zugang`, `einspielen`, `freischaltung`, `klang-assets-bau` und von `editor-szene` die Teile `luft`, `regeln`, `neustart`, `figuren`, `verlauf`, `felder`, `affe`, `bruch`, `ausprobieren`, `anzeigen`, `bauprobe`.
+- Das Einspielen in eine Kopie des Repos samt Bau (zweite Hälfte von H3, H4 und `einspielen`), `editor-engine-h2` mit `spiel`, `angriff`, `umstieg` und `editor-freischaltung`: Sie prüfen vor allem den Dienst, nicht den Browser.
 - Bilder aller Fenster in 1180×720 sind nur teilweise einzeln angesehen, der Händler auf einer gezeichneten Karte gar nicht.
 
 **Bekannte kleine Grenzen**
