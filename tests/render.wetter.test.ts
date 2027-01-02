@@ -22,4 +22,8 @@ describe('Wetter', () => {
   it('Kein Weg rechnet Laufzeit mal Windstärke', () => {
     for (const m of sky('ashlands').mats) { const src = m.vertexShader.replace(/\/\*[\s\S]*?\*\//g, ''); expect(src).not.toMatch(/\b(?:t|k|uTime)\*[^,;+]*(?:\bw\b(?!\.)|uMood)/); expect(src).not.toMatch(/\bt\*v\.[xz]/); }
   });
+  it('Ein Teilchen blendet als Ganzes aus: Keine Ecke bleibt zurück und zieht es zu einem Strahl quer durchs Bild', () => {
+    const src = sky('ashlands').mats.map((m) => m.vertexShader.replace(/\/\*[\s\S]*?\*\//g, '')).find((v) => v.includes('-99.'))!, body = src.slice(src.indexOf('void main'));
+    /* c ist die Mitte, für alle vier Ecken gleich: Was von der Ecke q abhängt, steht nur in off */ expect(body).not.toMatch(/\bc(?:\.[xyz]+)?\s*\+?=[^;]*\bq\b/); expect(body).not.toMatch(/\bvA\s*\*?=[^;]*\bq\b/); expect(body).toMatch(/if\(vA<\.02\)\{ c=vec3\(0\.,-99\.,0\.\); off=vec3\(0\.\); \}/); expect(body).toContain('vec4(c+off,1.)');
+  });
 });
