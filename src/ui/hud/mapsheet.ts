@@ -47,6 +47,11 @@ export type Work = Generator<void, void, void>;
 /** Führt Arbeit höchstens `ms` lang weiter; true = fertig. */
 export function advance(w: Work, ms: number): boolean { const end = performance.now() + ms; do { if (w.next().done) return true; } while (performance.now() < end); return false; }
 
+/**
+ * Leinwand, in die Bildpunkte geschrieben werden. Ohne den Hinweis liegt sie bei der Grafikeinheit, und WebKit wartet beim Hineinschreiben, bis dort alles Frühere fertig ist: Im Prüfbrowser stand das Bild rund eine Sekunde nach
+ * dem Loslaufen dafür 85 bis 106 ms still, einmal je Karte. So liegt sie im Hauptspeicher, und erst das fertige Blatt nimmt sie auf.
+ */
+const written = (c: HTMLCanvasElement) => c.getContext('2d', { willReadFrequently: true })!;
 const tap = document.createElement('canvas'); tap.width = tap.height = 1;
 /** Browser merken sich Zeichenbefehle und führen sie erst beim ersten Gebrauch aus, dann alle auf einmal. Ein abgegriffener Punkt löst das schrittweise aus.
  * Danach muss die Abnahme leer sein: Hielte sie das Blatt noch fest, würde es vor dem nächsten Strich jedes Mal ganz kopiert. Zurücklesen gliche dasselbe aus, wartet in Safari aber auf den Grafikprozess.
@@ -136,7 +141,7 @@ export class MapSheet {
     } }
   }
   private *paintWash(dist: Float32Array): Work {
-    const { w, h, ground, solid, fill } = this.map, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d')!, d = g.createImageData(w, h), o = d.data;
+    const { w, h, ground, solid, fill } = this.map, c = document.createElement('canvas'); c.width = w; c.height = h; const g = written(c), d = g.createImageData(w, h), o = d.data;
     for (let i = 0; i < w * h; i++) { if (i % 6000 === 0) yield; const t = solid[i] ? RIM_WASH[fill[i]!] : WASH[ground[i]!]; if (!t) continue; const fade = solid[i] ? Math.max(0, 1 - dist[i]! / 9) : 0.85 + hash(i % w, (i / w) | 0, 5) * 0.3; o[i * 4] = t[0]; o[i * 4 + 1] = t[1]; o[i * 4 + 2] = t[2]; o[i * 4 + 3] = t[3] * fade * 255; }
     g.putImageData(d, 0, 0); this.wash = c;
   }
@@ -148,7 +153,7 @@ export class MapSheet {
   /** Nebelmaske, deren Rand in schräge Strichlagen ausfranst. */
   private mask(): HTMLCanvasElement {
     if (this.veil && this.veilAt === this.fog.version) return this.veil; this.veilAt = this.fog.version;
-    const { w, h } = this.map, W = w * GRAIN, H = h * GRAIN, c = (this.veil ??= document.createElement('canvas')); if (c.width !== W) { c.width = W; c.height = H; } const g = c.getContext('2d')!, d = g.createImageData(W, H), a = new Uint32Array(d.data.buffer), f = this.fog.cells, grain = this.grain;
+    const { w, h } = this.map, W = w * GRAIN, H = h * GRAIN, c = (this.veil ??= document.createElement('canvas')); if (c.width !== W) { c.width = W; c.height = H; } const g = written(c), d = g.createImageData(W, H), a = new Uint32Array(d.data.buffer), f = this.fog.cells, grain = this.grain;
     for (let z = 0, i = 0; z < H; z++) { const row = ((z / GRAIN) | 0) * w; for (let x = 0; x < W; x++, i++) if (f[row + ((x / GRAIN) | 0)]! > grain[i]!) a[i] = 0xff000000; }
     g.putImageData(d, 0, 0); return c;
   }

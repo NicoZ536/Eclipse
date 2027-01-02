@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { turns } from '../core/turns';
 import { even, frontPacked } from './core/context';
+import { letGo, type Home } from './geo/home';
 import { SIGHT_MAX, type WorldUniforms } from './core/world';
 import { finishSteps, type Steps } from './figures/core/tables';
 import { stageInfo, stageList, stageNow, type Stage } from './geo/stages';
@@ -12,7 +13,7 @@ import { stageInfo, stageList, stageNow, type Stage } from './geo/stages';
 /** Dreiecke je Häufchen */ export const PILE = 12; const /** Zuschlag in Metern: Linienbreite, Beben der Kamera */ SLACK = 0.3;
 /** Mitte und Halbmesser je Häufchen, halbe Kanten seines Quaders, größte und kleinste Nachgiebigkeit im Wind und größter Ausschlag der eigenen Bewegung (core/move.ts) */
 export interface Piles { index: Uint32Array; balls: Float32Array; half: Float32Array; soft: Float32Array; calm: Float32Array; sway: Float32Array; n: number }
-interface Cut { geo: THREE.BufferGeometry; index: THREE.BufferAttribute; on: Uint8Array; /** Dreiecksliste, aus der er gerade schöpft, -1 = noch keine */ stage: number; /** weg damit */ end: () => void }
+interface Cut { geo: THREE.BufferGeometry; index: THREE.BufferAttribute; on: Uint8Array; /** Dreiecksliste, aus der er gerade schöpft, -1 = noch keine, -2 = das ganze Modell in der Stufe `all` */ stage: number; all: number; /** weg damit */ end: () => void }
 /** Rand um die Ellipse eines Fensters: Die Maske der Kontur verwirft unter -0,25; die Ausdünnung (sightKeep) ändert unter -0,3 keinen Bildpunkt mehr: Dort bleibt m samt Zacken unter 0,06, und so weit sind alle Striche noch zu */ const MASK = 0.25, THIN = 0.31, /** Was schon aufgeschnitten ist, bleibt es ein Stück länger: Im Wind wechselte es sonst hin und her */ KEEP = 0.41;
 const MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
 
@@ -20,8 +21,8 @@ const MV = new THREE.Matrix4(), WIN = new Float64Array(SIGHT_MAX * 8);
 /** So weit kann ein Punkt höchstens von seiner Ruhelage weg: Drehendes um den doppelten Achsabstand, sonst das Vierfache des Ausschlags */
 const reachOf = (mv: Attr, uv: Attr | undefined, v: number) => { const k = Math.round(mv.getX(v) * 255), a = mv.getY(v) ** 2; return k < 1 || k > 7 ? 0 : 4 * a + (k > 5 && uv ? 64 * Math.hypot(uv.getX(v), uv.getY(v)) : 0); };
 /** Genaue Prüfung (environment/sightReach.ts). `wind`: so viele Meter schiebt er gerade je Einheit Nachgiebigkeit; `last`: Häufchen, das zuletzt traf, -1 = keines; `test`: Häufchen und seine Nummer, Rand um die Fenster, offene Fenster (siehe `windows`) und ihre Zahl */
-export interface Fine { wind: number; last: number; test(p: Piles, i: number, rim: number, win: Float64Array, wins: number): boolean }
-type Near = readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]; /** Vorausbauen: so lange je Bild, ms */ const AHEAD = 1.5; /** Ab dieser Höhe (m) verdeckt etwas oft und wechselt dabei die Detailstufe */ const TALL = 2, ALL: readonly Stage[] = [0, 1, 2];
+export interface Fine { /** Ist schon alles vermessen, was `test` braucht? */ ready?(p: Piles): boolean; wind: number; last: number; test(p: Piles, i: number, rim: number, win: Float64Array, wins: number): boolean }
+type Near = readonly { geo: THREE.BufferGeometry; matrix: THREE.Matrix4 }[]; /** Vorausbauen: so lange je Bild, ms */ const AHEAD = 1.5; /** So kleine Modelle (Dreiecke) sind im Nu vermessen */ const LITTLE = 300; /** Ab dieser Höhe (m) verdeckt etwas oft und wechselt dabei die Detailstufe */ const TALL = 2, ALL: readonly Stage[] = [0, 1, 2];
 type Attr = THREE.BufferAttribute | THREE.InterleavedBufferAttribute;
 
 /** `stage`: aus welcher Dreiecksliste. Die Form zieht der Shader zurecht (geo/stages.ts), hier zählen nur die Ecken */
@@ -54,17 +55,25 @@ function* pileSteps(g: THREE.BufferGeometry, stage: Stage): Steps<Piles> {
 }
 
 export class SightCut {
-  private piles = new WeakMap<THREE.BufferGeometry, (Piles | undefined)[]>(); /** Häufchen eines Modells in einer Stufe */ private pile(g: THREE.BufferGeometry, s: Stage): Piles { let l = this.piles.get(g); if (!l) this.piles.set(g, (l = [])); return (l[s] ??= pilesOf(g, s)); } /** je Modell so viele Ausschnitte, wie es gleichzeitig vorkommt */ private cuts = new Map<THREE.BufferGeometry, Cut[]>(); private used = new Map<THREE.BufferGeometry, number>();
+  private piles = new WeakMap<THREE.BufferGeometry, (Piles | undefined)[]>(); /** Häufchen eines Modells in einer Stufe */ private pile(g: THREE.BufferGeometry, s: Stage): Piles { let l = this.piles.get(g); if (!l) this.piles.set(g, (l = [])); return (l[s] ??= pilesOf(g, s)); } /** je Modell so viele Ausschnitte, wie es gleichzeitig vorkommt */ private cuts = new Map<THREE.BufferGeometry | Home, Cut[]>(); private used = new Map<THREE.BufferGeometry | Home, number>();
+  /**
+   * Im Spiel: Was noch nicht vermessen ist, hält das Bild nicht an. Es gilt so lange als getroffen und seine Kontur nimmt das ganze Modell: dasselbe Bild mit etwas mehr Arbeit für die Grafikkarte, und gemessen wird es in den nächsten Bildern (`ahead`).
+   * Kurz nach der Ankunft und in neuem Gelände entstand sonst alles in dem Augenblick, in dem ein Fenster aufging, im Wald 6 bis 20 ms.
+   */
+  patient = false; private rush: { g: THREE.BufferGeometry; s: Stage }[] = []; /** was die genaue Prüfung zusätzlich braucht */ extra: ((p: Piles, g: THREE.BufferGeometry) => Steps) | null = null; /** War die letzte Antwort von `touches` gemessen oder nur angenommen? */ sure = true;
+  private known(g: THREE.BufferGeometry, s: Stage, fine?: Fine): boolean { if (!this.patient || stageList(g, s)[1] <= LITTLE * 3) return true; const p = this.piles.get(g)?.[s]; if (p && (!fine?.ready || fine.ready(p))) return true; if (!this.rush.some((r) => r.g === g && r.s === s)) this.rush.push({ g, s }); return false; }
   constructor(private u: Pick<WorldUniforms, 'uWinA' | 'uWinB' | 'uMood'>) {}
   /** Häufchen der Dinge ringsum voraus bauen: Sonst entstünden sie alle in dem Augenblick, in dem das erste Fenster aufgeht */
-  *readying(near: Near): Steps { for (const { geo, matrix } of near) if (geo.index) for (const s of stageInfo(geo) && geo.boundingBox!.max.y > TALL ? ALL : new Set<Stage>([0, stageNow(geo, matrix)])) { if (this.piles.get(geo)?.[s]) continue; const p = yield* pileSteps(geo, s); let l = this.piles.get(geo); if (!l) this.piles.set(geo, (l = [])); l[s] ??= p; yield; } }
-  /** … im Spiel nebenher, sobald sich die Umgebung ändert; eine Stelle je Bild (core/turns.ts) */ ahead(near: Near) { if (near !== this.met) { this.met = near; this.job = this.readying(near); } if (this.job && turns.ask('sicht')) for (const end = performance.now() + AHEAD; performance.now() < end; ) if (this.job.next().done) { this.job = null; return; } }
-  private met: Near | null = null; private job: Steps | null = null;
+  *readying(near: Near): Steps { for (const { geo, matrix } of near) if (geo.index) for (const s of stageInfo(geo) && geo.boundingBox!.max.y > TALL ? ALL : new Set<Stage>([0, stageNow(geo, matrix)])) { if (this.piles.get(geo)?.[s]) continue; yield* this.learn(geo, s); yield; } }
+  private *learn(g: THREE.BufferGeometry, s: Stage): Steps { let p = this.piles.get(g)?.[s]; if (!p) { const made = yield* pileSteps(g, s); let l = this.piles.get(g); if (!l) this.piles.set(g, (l = [])); p = l[s] ??= made; } if (!s && this.extra) yield* this.extra(p, g); }
+  /** Worauf schon ein Fenster wartet, zuerst */ private *hurry(): Steps { for (let r = this.rush[0]; r; r = this.rush[0]) { yield* this.learn(r.g, r.s); this.rush.shift(); yield; } }
+  /** … im Spiel nebenher, sobald sich die Umgebung ändert; eine Stelle je Bild (core/turns.ts) */ ahead(near: Near) { if (near !== this.met) { this.met = near; this.job = this.readying(near); } if (!this.haste && this.rush.length) this.haste = this.hurry(); if ((this.haste || this.job) && turns.ask('sicht')) for (const end = performance.now() + AHEAD; performance.now() < end; ) if (this.haste) { if (this.haste.next().done) { this.haste = null; return; } } else if (!this.job || this.job.next().done) { this.job = null; return; } }
+  private met: Near | null = null; private job: Steps | null = null; private haste: Steps | null = null;
   /** Vor den Dingen eines Bildes */ begin() { this.used.clear(); }
-  private make(g: THREE.BufferGeometry): Cut {
-    const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(frontPacked(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1]))), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
+  private make(g: THREE.BufferGeometry, home?: Home): Cut {
+    const geo = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(home?.attributes ?? g.attributes)) geo.setAttribute(n, a); geo.boundingSphere = g.boundingSphere; geo.boundingBox = g.boundingBox; const big = (home?.first ?? 0) + g.attributes.position!.count > 65535, index = new THREE.BufferAttribute(frontPacked(big ? new Uint32Array(stageList(g, 0)[1]) : new Uint16Array(even(stageList(g, 0)[1]))), 1).setUsage(THREE.DynamicDrawUsage); geo.setIndex(index); geo.setDrawRange(0, 0);
     // Punkte gehören dem Modell: Hier geht nur die eigene Liste. Gibt das Modell seine Punkte frei, muss auch der Ausschnitt gehen, sonst zeigte er auf gelöschte Puffer
-    const end = () => { g.removeEventListener('dispose', end); for (const n of Object.keys(geo.attributes)) geo.deleteAttribute(n); geo.dispose(); const l = this.cuts.get(g); if (l) { l.splice(l.indexOf(cut), 1); if (!l.length) this.cuts.delete(g); } }, cut: Cut = { geo, index, on: new Uint8Array(this.pile(g, 0).n), stage: -1, end }; g.addEventListener('dispose', end); return cut;
+    const end = () => { g.removeEventListener('dispose', end); letGo(geo); geo.dispose(); const l = this.cuts.get(home ?? g); if (l) { l.splice(l.indexOf(cut), 1); if (!l.length) this.cuts.delete(home ?? g); } }, cut: Cut = { geo, index, on: new Uint8Array(Math.ceil(stageList(g, 0)[1] / 3 / PILE)), stage: -1, all: -1, end }; g.addEventListener('dispose', end); return cut;
   }
   /** Welche Häufchen reichen in ein Fenster? `each` bekommt Nummer und Antwort; true beendet die Suche. Läuft im Gefecht tausendfach je Bild, darum mit flachen Zahlen und ohne `Math.hypot` */
   private scan(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, rim: number, stage: Stage, each: (i: number, on: boolean) => boolean | void, wind = 0) {
@@ -83,16 +92,19 @@ export class SightCut {
   private wins = 0; private windows(): number { const { uWinA, uWinB } = this.u; let n = 0; for (const b of uWinB.value) { if (b.w <= 0) break; const a = uWinA.value[n]!, q = n++ * 8; WIN[q] = a.x; WIN[q + 1] = a.y; WIN[q + 2] = a.z; WIN[q + 3] = a.w; WIN[q + 4] = Math.max(a.z, a.w); WIN[q + 5] = b.x; WIN[q + 6] = b.y; WIN[q + 7] = b.z; } return (this.wins = n); }
   /** Wird das Ding in einem Fenster ausgedünnt? Wenn nicht, sieht es mit und ohne Fenstermaterial gleich aus */
   touches(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, /** ist es gerade aufgeschnitten? */ open = false, /** prüft Dreieck für Dreieck, was die Kugel nicht ausschließt */ fine?: Fine): boolean {
-    if (!g.index) return true; let hit = false; const rim = open ? KEEP : THIN, p = this.pile(g, 0), test = (i: number) => fine!.test(p, i, rim, WIN, this.wins);
+    this.sure = true; if (!g.index) return true; if (!this.known(g, 0, fine)) { this.sure = false; return true; } let hit = false; const rim = open ? KEEP : THIN, p = this.pile(g, 0), test = (i: number) => fine!.test(p, i, rim, WIN, this.wins);
     if (fine && fine.last >= 0 && fine.last < p.n && this.windows() && test(fine.last)) return true; /* meist trifft wieder dasselbe */
     this.scan(g, matrix, cam, rim, 0, (i, on) => { if (!on || (fine && !test(i))) return; if (fine) fine.last = i; return (hit = true); }, fine?.wind); return hit;
   }
   /** Der Teil des Modells, der die Kontur berühren kann; null = nichts davon */
-  of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera): THREE.BufferGeometry | null {
-    if (!g.index) return g; const stage = stageNow(g, matrix); let l = this.cuts.get(g); if (!l) this.cuts.set(g, (l = [])); const k = this.used.get(g) ?? 0; this.used.set(g, k + 1); const cut = (l[k] ??= this.make(g)); let changed = cut.stage !== stage, any = false; cut.stage = stage; if (changed) cut.on.fill(0);
+  of(g: THREE.BufferGeometry, matrix: THREE.Matrix4, cam: THREE.Camera, /** seine Punkte im Stapel */ home?: Home): THREE.BufferGeometry | null {
+    if (!g.index) return g; const stage = stageNow(g, matrix); const key = home ?? g, base = home?.first ?? 0; let l = this.cuts.get(key); if (!l) this.cuts.set(key, (l = [])); const k = this.used.get(key) ?? 0; this.used.set(key, k + 1); const cut = (l[k] ??= this.make(g, home));
+    if (!this.known(g, stage)) { if (cut.stage !== -2 || cut.all !== stage) { cut.stage = -2; cut.all = stage; const [first, count] = stageList(g, stage), from = g.index.array, to = cut.index.array; for (let i = 0; i < count; i++) to[i] = from[first + i]! + base; this.sent(cut, count); } return cut.geo; }
+    let changed = cut.stage !== stage, any = false; cut.stage = stage; if (changed) cut.on.fill(0);
     this.scan(g, matrix, cam, MASK, stage, (i, hit) => { const on = hit ? 1 : 0; if (on) any = true; if (cut.on[i] !== on) { cut.on[i] = on; changed = true; } });
-    if (changed) { const { index: from, n: piles } = this.pile(g, stage), to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) for (let k = i * PILE * 3, end = Math.min(from.length, k + PILE * 3); k < end; k++) to[n++] = from[k]!; cut.geo.setDrawRange(0, n); cut.index.clearUpdateRanges(); cut.index.addUpdateRange(0, n); cut.index.needsUpdate = true; }
+    if (changed) { const { index: from, n: piles } = this.pile(g, stage), to = cut.index.array; let n = 0; for (let i = 0; i < piles; i++) if (cut.on[i]) for (let k = i * PILE * 3, end = Math.min(from.length, k + PILE * 3); k < end; k++) to[n++] = from[k]! + base; this.sent(cut, n); }
     return any ? cut.geo : null;
   }
-  /** Karte zu Ende */ clear() { this.met = this.job = null; for (const l of [...this.cuts.values()]) for (const c of [...l]) c.end(); this.used.clear(); }
+  private sent({ geo, index }: Cut, n: number) { geo.setDrawRange(0, n); index.clearUpdateRanges(); index.addUpdateRange(0, n); index.needsUpdate = true; }
+  /** Karte zu Ende */ clear() { this.met = this.job = this.haste = null; this.rush.length = 0; for (const l of [...this.cuts.values()]) for (const c of [...l]) c.end(); this.used.clear(); }
 }

@@ -28,11 +28,18 @@ function interior(w: World, roomId: number): Uint8Array {
   const r = w.map.rooms.find((o) => o.id === roomId)!, all = reachable(w), from = nearest(w, all, r, r.r * 0.9) ?? r;
   return (cache[roomId] = flood(stampGates(terrain(w).mask.slice(), w.map, 0.45, w.state.gates.filter((g) => bars(g, roomId) || g.look === 'hidden')), w.map.w, from.x, from.z));
 }
-/** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz. */
+/** Zellen der letzten Suche und ihr Abstand. Flach und gemeinsam benutzt: Je Zelle ein Objekt waren es bei einem Raum Tausende, mitten im ersten Takt eines Kampfes */
+let cells = new Int32Array(1 << 14), away = new Float64Array(1 << 14); /** So viele der nächsten Zellen werden einzeln herausgesucht, bevor sich das Sortieren lohnt */ const PICKS = 24;
+/** Nächste Zelle einer Fläche; `ok` filtert, z. B. auf freien Platz, und darf selbst keine Zelle suchen. Bei gleichem Abstand gilt die zuerst gefundene. */
 function nearest(w: World, area: Uint8Array, a: P, reach: number, ok: (x: number, z: number) => boolean = () => true): P | null {
-  const W = w.map.w * 2, list: (P & { d: number })[] = [];
-  for (let j = Math.max(0, Math.floor((a.z - reach) * 2)); j <= Math.min(w.map.h * 2 - 1, (a.z + reach) * 2); j++) for (let i = Math.max(0, Math.floor((a.x - reach) * 2)); i <= Math.min(W - 1, (a.x + reach) * 2); i++) if (area[j * W + i]) { const x = (i + 0.5) / 2, z = (j + 0.5) / 2; list.push({ x, z, d: hypot(x - a.x, z - a.z) }); }
-  return list.sort((p, q) => p.d - q.d).find((p) => ok(p.x, p.z)) ?? null;
+  const W = w.map.w * 2; let n = 0;
+  for (let j = Math.max(0, Math.floor((a.z - reach) * 2)); j <= Math.min(w.map.h * 2 - 1, (a.z + reach) * 2); j++) for (let i = Math.max(0, Math.floor((a.x - reach) * 2)); i <= Math.min(W - 1, (a.x + reach) * 2); i++) if (area[j * W + i]) {
+    if (n === cells.length) { const c = new Int32Array(n * 2), d = new Float64Array(n * 2); c.set(cells); d.set(away); cells = c; away = d; } cells[n] = j * W + i; away[n++] = hypot((i + 0.5) / 2 - a.x, (j + 0.5) / 2 - a.z);
+  }
+  const at = (k: number): P => ({ x: ((cells[k]! % W) + 0.5) / 2, z: (Math.floor(cells[k]! / W) + 0.5) / 2 });
+  // Fast immer passt schon eine der ersten
+  for (let pick = 0; pick < PICKS; pick++) { let best = -1, d = Infinity; for (let k = 0; k < n; k++) if (away[k]! < d) { d = away[k]!; best = k; } if (best < 0) return null; away[best] = Infinity; const p = at(best); if (ok(p.x, p.z)) return p; }
+  const rest: number[] = []; for (let k = 0; k < n; k++) if (away[k]! < Infinity) rest.push(k); rest.sort((p, q) => away[p]! - away[q]!); for (const k of rest) { const p = at(k); if (ok(p.x, p.z)) return p; } return null;
 }
 
 /** Platz für etwas, das jeder erreichen muss (Heimportal): `p` selbst oder die nächste Stelle auf breitem Grund. Freier Boden allein genügt nicht, er kann zugestellt sein. */

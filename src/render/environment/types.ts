@@ -1,6 +1,6 @@
 import type { Steps } from '../figures/core/tables';
 import type * as THREE from 'three';
-import type { LevelMap, LightPlacement } from '../../contracts/sim';
+import type { Interactable, LevelMap, LightPlacement } from '../../contracts/sim';
 import type { GameSession } from '../../contracts/app';
 import type { QualitySettings } from '../quality';
 import type { WorldMatOpts, WorldUniforms } from '../core/world';
@@ -17,6 +17,7 @@ export interface EnvCtx {
   /** Modell für die Stapel anmelden – nur während des Aufbaus */ place(p: Placed): void;
   /** Modell, das der Aufbau zum Vergleichen gebaut hat, ohne es aufzustellen */ probe?(p: Placed): void;
   /** auf die Modelldateien dieser Dinge warten; fehlt im Helfer und in Werkzeugen */ files?(items: Iterable<Placed>): Steps;
+  /** was ein Auftrag erst unterwegs hinstellt (questCast.ts); fehlt im Helfer, der keine Regeln kennt */ loot?(s: GameSession): Pick<Interactable, 'kind' | 'data'>[];
   /** statisches Licht in die Lichtkarte legen – nur während des Aufbaus */ light(l: LightPlacement): void;
 }
 /**

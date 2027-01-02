@@ -96,8 +96,8 @@ float inkDots=0.; /* 1 = punktieren statt schraffieren */
 float leafK=0.; /* 1 = Laub: Blattbögen statt Strichlage */
 float rimR=-1.; /* Randabstand aus uEdgeMap, falls ihn der Stoff schon gelesen hat (Boden) */
 /** Eine Lage kurzer, hängender Blattbögen im Raster von einem Bogen je Zelle; c in Zellen, w = halbe Strichbreite, px = Bildpunkt, beides in Zellen; keep = Anteil gezeichneter Bögen */
-float leafArcs(vec2 c,float w,float px,float keep){ c.x+=.5*mod(floor(c.y),2.); vec2 id=floor(c),g=fract(c)-.5; vec3 h=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453);
- if(h.z>keep) return 0.; g+=(h.xy-.5)*.24; float a=(h.x-.5)*1.5; g=vec2(g.x*cos(a)-g.y*sin(a),g.x*sin(a)+g.y*cos(a)); float u=1.-g.x*g.x*9.; if(u<=0.) return 0.;
+float leafArcs(vec2 c,float w,float px,float keep){ c.x+=.5*mod(floor(c.y),2.); vec2 id=floor(c),g=fract(c)-.5; if(fract(sin(dot(id,vec2(419.2,371.9)))*43758.5453)>keep) return 0.; /* hier steht kein Bogen: etwa die Hälfte der Zellen */
+ vec2 h=fract(sin(vec2(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3))))*43758.5453); g+=(h-.5)*.24; float a=(h.x-.5)*1.5; g=vec2(g.x*cos(a)-g.y*sin(a),g.x*sin(a)+g.y*cos(a)); float u=1.-g.x*g.x*9.; if(u<=0.) return 0.;
  return clamp((w*u-abs(g.y+.13-1.9*g.x*g.x)/sqrt(1.+14.4*g.x*g.x))/px+.5,0.,1.); }
 /** Binnenzeichnung des Laubs, fest am Objekt: im Licht einzelne Bögen, im Halbton viele, im Schatten zwei Lagen. x = Tusche, y = Gruppe des helleren Laubtons. d = Bildpunkt in Metern. */
 vec2 leafInk(vec3 p,vec3 n,float tone,float d){

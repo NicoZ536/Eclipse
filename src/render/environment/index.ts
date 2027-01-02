@@ -36,13 +36,14 @@ import { themeOf, type Theme } from './theme';
 import { folkSteps } from './folk';
 import { Occluders } from './occluders';
 import { closeUp } from '../closeup';
+import { lootAhead } from '../questCast';
 import { SunFrame } from './sunFrame';
 import { Sunrise } from './sunrise';
 import type { EnvCtx, EnvModule, Placed } from './types';
-import { createNpcFigure, hasNpc, npcModelSteps } from '../figures';
+import { createNpcFigure, npcMeasured, npcModelSteps } from '../figures';
 import { hasFigure } from '../figures/packs';
 import { useNpcs } from './objects/npc';
-useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps, ready: hasNpc });
+useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps, ready: npcMeasured });
 
 /** Verfinsterte Sonne: links oben im Bild, 50° hoch. Die Kamera dreht sich nie, daher fest in Weltkoordinaten. */
 export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.sin((50 / 180) * Math.PI), 0);
@@ -69,7 +70,7 @@ const filesOf = (map: LevelMap, theme: Theme): Steps[] => itemsOf(map, theme).ma
 function* raise(d: EnvDeps, map: LevelMap, undo: (() => void)[]): Steps<Environment> {
   yield* planSteps(plansFor(map));
   const { scene, u, q } = d, theme = themeOf(map), root = new THREE.Group(), mats = d.mats, placed: Placed[] = [], lights: LightPlacement[] = map.lights.slice(), occluders = new Occluders(); scene.add(root); clearPropCache([map.regionId, 'hub']); undo.push(() => { scene.remove(root); occluders.dispose(); }); const field = yield* fieldSteps(map); yield* accept(); yield* settleProps(map.regionId); yield;
-  const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, files: (l) => propFiles(l, theme.id), place: (p) => placed.push(p), light: (l) => lights.push(l),
+  const ctx: EnvCtx = { root, map, field, theme, q, u, tex: d.tex, occluders, files: (l) => propFiles(l, theme.id), loot: (s) => lootAhead(s.state.spec), place: (p) => placed.push(p), light: (l) => lights.push(l),
     material(w: WorldMatOpts = {}) { const o: WorldMatOpts = { ...w, dim: !beamRegion(map.regionId), ...(w.hole ? { smooth: q.tier !== 'low' } : {}) }, k = JSON.stringify([o.dim, o.hole, o.firm, o.side, o.key, o.transparent, o.local, o.hatch]); let m = mats.get(k); if (!m) mats.set(k, (m = worldMaterial(u, d.lights.skip, o))); return m; } };
   for (const p of map.props) { if (p.hidden) continue; placed.push({ kind: p.kind, variant: p.variant, x: p.x, z: p.z, rot: p.rot, scale: p.scale, y: propY(field, p) }); if (p.kind.startsWith('b_')) for (const b of buildingLights(p.kind, p.variant)) { const sn = Math.sin(p.rot), cs = Math.cos(p.rot); lights.push({ x: p.x + (b.dx * cs + b.dz * sn) * p.scale, z: p.z + (b.dz * cs - b.dx * sn) * p.scale, y: b.y * p.scale, color: b.color, intensity: b.intensity, range: b.range, flicker: b.flicker }); }
     const l = propLight(p, theme); if (l && !lights.some((o) => Math.hypot(o.x - p.x, o.z - p.z) < 1.8)) lights.push(l); }

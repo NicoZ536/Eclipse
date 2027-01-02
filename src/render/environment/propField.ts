@@ -7,6 +7,7 @@ import { primerGeometry, STAGED } from '../geo/primer';
 import { findDef, propGeometry, propShadow, propStages } from '../props';
 import { worldView } from '../core/size';
 import { addGrades, addList, stageInfo, stageOnDraw, stagePlan } from '../geo/stages';
+import type { Home } from '../geo/home';
 import { litTriangles } from '../geo/lit';
 import { Sieve } from './sieve';
 import { onPath, sunPath } from './sunrise';
@@ -52,12 +53,12 @@ export function* propFieldSteps(ctx: EnvCtx, items: Placed[]): Steps<EnvModule> 
       const tris = litTriangles(g, dirs), worth = tris.length < n * (1 - FEW); lit.set(key, { g, tris: worth ? tris : null, id: -1 }); if (worth) ni += tris.length * 3; if (++looked % 16 === 0) yield;
     }
     const mat = mode === 'shadow' ? SHADOW_MAT : ctx.material({ firm: mode === 'tall', side: THREE.DoubleSide }), mesh = new THREE.BatchedMesh(list.length, nv, ni, mat), kinds: string[] = (mesh.userData.kinds = []); /* Art je Platz, nur für Werkzeuge */ mesh.name = mode === 'shadow' ? 'Requisiten, Schatten' : mode === 'tall' ? 'Requisiten, hoch' : 'Requisiten, niedrig';
-    if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; } shareFields(mesh, geos); for (const l of lit.values()) if (l.tris) l.id = addList(mesh, geos.get(l.g)!, l.g, l.tris);
+    if (mode === 'shadow') { mesh.castShadow = true; mesh.customDepthMaterial = SHADOW_DEPTH; } mesh.receiveShadow = mode !== 'shadow'; for (const g of geos.keys()) { geos.set(g, mesh.addGeometry(g)); yield; } shareFields(mesh, geos); const homes = new Map<number, Home>(); if (mode === 'tall') for (const id of geos.values()) if (id >= 0) homes.set(id, { attributes: mesh.geometry.attributes, first: (mesh.getGeometryRangeAt(id) as unknown as { vertexStart: number }).vertexStart }); for (const l of lit.values()) if (l.tris) l.id = addList(mesh, geos.get(l.g)!, l.g, l.tris);
     const tiles = new Map<number, number[]>(), sieve = new Sieve(mesh, list.length, mode === 'shadow', true, mode === 'shadow' ? floor : null), grades = new Map<number, Int32Array>(); if (mode !== 'shadow') { sieve.stages(worldView, plan); for (const [g, id] of geos) if (id >= 0) grades.set(id, addGrades(mesh, id, stageInfo(g)!)); yield* sieve.clump([...geos].filter(([, id]) => id >= 0).map(([g, id]) => [id, stageInfo(g)!] as const)); } mesh.matrixAutoUpdate = false;
     for (const [nr, p] of list.entries()) {
       const g = geo(p), gid = geos.get(g); if (gid === undefined) continue; const k = Math.floor(p.x / TILE) + 4 + (Math.floor(p.z / TILE) + 4) * 256, id = mesh.addInstance(gid), s = p.scale ?? 1, sy = p.sy ?? s;
       Q.setFromEuler(E.set(p.tx ?? 0, p.rot, p.tz ?? 0, 'YXZ')); mesh.setMatrixAt(id, M.compose(P.set(p.x, p.y ?? ctx.field.heightAt(p.x, p.z) - 0.03, p.z), Q, S.set(s, sy, s)));
-      if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out));
+      if (mode === 'tall') ctx.occluders.add(g, M, p.kind, (out) => sieve.lift(id, out), homes.get(gid));
       kinds[id] = p.kind; sieve.add(id, gid); const own = grades.get(gid); if (own) sieve.grade(id, stageInfo(g)!, own); const l = turned[nr] ? lit.get(turned[nr]!)! : null; if (l && l.id >= 0) { mesh.setGeometryIdAt(id, l.id); trimmed.push({ mesh, id, whole: gid }); } let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(id); if (id % 64 === 63) yield;
     }
     if (mode !== 'shadow') mesh.renderOrder = ORDER[mode]; ctx.root.add(mesh); batches.push({ sieve, tiles, on: new Set(), next: new Set(), shadow: mode === 'shadow' });

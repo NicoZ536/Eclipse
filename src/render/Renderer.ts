@@ -243,8 +243,9 @@ export class Renderer implements RenderApi {
   /** Im Menü: was gleich nach dem Titel gebraucht wird, der Reihe nach */
   private ahead() {
     if (this.tiles && ++this.shownFor > SETTLE) { if (this.lost) { this.tiles.return(); this.tiles = this.floor(); } else if (this.tiles.next().done) this.tiles = null; return; }
-    this.stage.idle(); const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.stage.building || this.lifting || (this.fx !== NO_FX && !this.simmer)) return;
-    const steps = (this.simmer ??= this.simmering(world)); for (const end = performance.now() + SIMMER; performance.now() < end; ) if (steps.next().done) { this.simmer = null; return; }
+    const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.lifting || (this.fx !== NO_FX && !this.simmer)) return this.stage.idle();
+    /* Effekte vor den Bewohnern: Ihre Shader braucht jedes Ziel, die Bewohner nur die Zuflucht. Wartet ein Shader, geht es solange bei denen weiter */
+    const steps = (this.simmer ??= this.simmering(world)); for (const end = performance.now() + SIMMER; performance.now() < end; ) { const r = steps.next(); if (r.done) { this.simmer = null; return; } if (r.value === 'wait') return this.stage.idle(); }
   }
   private simmer: Steps | null = null;
   /**

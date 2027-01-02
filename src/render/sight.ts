@@ -22,8 +22,8 @@ const byRank = (a: Win, b: Win) => a.rank - b.rank - (a.open > 0 ? STAY : 0) + (
  * werden. Hier entsteht nur, wo und wie weit; das Muster steckt im Weltmaterial, der Konturpass liest dieselben Werte.
  */
 export class SightWindows {
-  private wins = new Map<number, Win>(); private tick = 0; private o = new THREE.Vector3(); private d = new THREE.Vector3(); private v = new THREE.Vector3(); private list: Win[] = []; private turn = 0; private shapes: Shape[] = []; private cuts: Shape[] = []; private contour: SightContour;
-  constructor(scene: THREE.Scene, private u: WorldUniforms) { this.contour = new SightContour(scene, u); }
+  private wins = new Map<number, Win>(); private tick = 0; private o = new THREE.Vector3(); private d = new THREE.Vector3(); private v = new THREE.Vector3(); private list: Win[] = []; private turn = 0; private shapes: Shape[] = []; private cuts: Shape[] = []; /** noch nicht vermessen */ private maybe: Shape[] = []; private contour: SightContour;
+  constructor(scene: THREE.Scene, private u: WorldUniforms) { this.contour = new SightContour(scene, u); this.contour.cut.patient = true; }
   clear() { this.wins.clear(); this.shapes.length = this.cuts.length = 0; this.contour.clear(); this.u.uWinB.value.forEach((b) => b.set(0, 0, 0, 0)); }
   private probe(w: Win, cam: THREE.Camera, occ: Occluders) {
     let n = 0, wide = 0; const c = cam.position, dx = c.x - w.x, dz = c.z - w.z, l = Math.sqrt(dx * dx + dz * dz) || 1; occ.aim(w.x, w.z, this.d.set(dx, 0, dz), w.r + 0.2);
@@ -62,7 +62,7 @@ export class SightWindows {
     // Alles, was in den Bildbereich eines Fensters ragen kann, bekommt das Material mit Ausdünnung
     cuts.length = 0; for (const w of list) { const wide = (w.r + 1.65) * w.big + 0.4; this.sightLine(w, cam, occ, wide); occ.along(this.o, this.d, wide, cuts, 40, true); }
     // Davon bleibt übrig, was wirklich hineinragt: Alles andere sähe gleich aus und zeichnete sich nur unnötig einzeln
-    let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), occ.fine(this.u, cam, c))) cuts[m++] = c; } cuts.length = m; occ.cut(cuts, cam);
+    this.contour.cut.extra = occ.survey; const { maybe } = this; maybe.length = 0; let m = 0; for (const c of cuts) { (c as Shape & { mesh?: THREE.Mesh }).mesh?.updateWorldMatrix(true, false); if (this.contour.cut.touches(c.geo, c.matrix, cam, occ.isCut(c), occ.fine(this.u, cam, c))) { if (this.contour.cut.sure) cuts[m++] = c; else maybe.push(c); } } for (const c of maybe) cuts[m++] = c; /* hinten an: Die Plätze gehören zuerst dem, was sicher verdeckt */ cuts.length = m; occ.cut(cuts, cam);
   }
   /** Generalprobe hinter dem Ladebild: Einmal geht ein Fenster hinter dem nächsten hohen Ding auf. Sonst übersetzte der Browser all das erst beim ersten verdeckten Gegner, 10 bis 30 ms mitten im Kampf. Was ringsum steht, vermessen danach die ersten Bilder (`ahead`) */
   *rehearse(cam: THREE.PerspectiveCamera, occ: Occluders): Steps {

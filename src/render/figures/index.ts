@@ -22,6 +22,7 @@ import { limitsFor } from './core/stages';
 import { finishSteps, inBits, waitFor, type Steps } from './core/tables';
 import type { Act } from './anim/stir';
 import { survey, RiggedFigure, unlearn } from './figure';
+import { bulkKnown } from './anim/bulk';
 import { twinImage } from './twin';
 import { HERO_MODELS, MODELS } from './models';
 import { figureReady, hasFigure, packFailed, patienceFor } from './packs';
@@ -159,6 +160,8 @@ export function* npcModelSteps(npcId: string, q: QualitySettings, detail = folkD
 export const isGuest = (npcId: string) => npcId.startsWith('guest_') && hasFigure('npc_' + npcId);
 /** Steht das Modell dieses Bewohners bereit? */
 export const hasNpc = (npcId: string, q: QualitySettings): boolean => cache.has(`npc_${npcId}|${folkDetail(npcId, q)}`);
+/** … und ist auch schon alles gemessen, was seine Figur daran braucht? Schattennetz und Maße entstehen nach dem Modell. Fehlen sie, baut sie das Bild, in dem er erscheint (WebKit: 14 bis 70 ms). */
+export const npcMeasured = (npcId: string, q: QualitySettings): boolean => { const m = cache.get(`npc_${npcId}|${folkDetail(npcId, q)}`); return !!m && (!q.shadows || !!m.ghost || !!knownShadow(m.solid ?? m.geometry)) && bulkKnown(m); };
 /** Bauplan und Modelldatei da (oder nicht zu bekommen)? Wer erst mitten im Lauf dazukommt, stünde sonst sekundenlang als grober Bauplan da und wechselte dann sichtbar die Gestalt. */
 const here = (npcId: string, q: QualitySettings): boolean => hasNpc(npcId, q) || (figureReady('npc_' + npcId) && filesOfFigure('npc_' + npcId, DEFAULT_LOOK).every(importedSettled));
 /** Platzhalter ohne Bild für einen Geretteten, dessen Modell noch entsteht (Bühne, in Scheiben). Sobald es steht, erscheint die Figur; am Stück gebaut hielte sie das Bild an. Menüs (`tick`) warten nicht. */
