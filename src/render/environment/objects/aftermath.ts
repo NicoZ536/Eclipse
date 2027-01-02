@@ -44,11 +44,17 @@ const RUINS: Partial<Record<string, Ruin>> = {
 export const ruinOf = (look: string): Ruin | null => RUINS[look] ?? null;
 
 const COLD = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(), HEATED: ReadonlySet<number> = new Set([MOVE.flame, MOVE.smoke, MOVE.spark]);
-/** Dasselbe Modell ohne Flammen, Funken und Rauch; ohne Feuer darin das Modell selbst */
-function unlit(g: THREE.BufferGeometry): THREE.BufferGeometry {
+/** Was leuchtete, ist ohne Feuer nur noch dunkles, rußiges Glas */
+function douse(g: THREE.BufferGeometry): boolean {
+  const mat = g.getAttribute('aMat').clone(), col = g.getAttribute('aCol').clone(); let any = false;
+  for (let i = 0; i < mat.count; i++) if (mat.getX(i) > 0.5) { const r = col.getX(i), q = col.getY(i), b = col.getZ(i), grey = (r + q + b) * 0.11 + 0.04; any = true; mat.setX(i, 0); col.setXYZ(i, grey + r * 0.2, grey + q * 0.2, grey + b * 0.22); }
+  if (any) { g.setAttribute('aMat', mat); g.setAttribute('aCol', col); } return any;
+}
+/** Dasselbe Modell ohne Flammen, Funken, Rauch und Leuchten; ohne Feuer darin das Modell selbst */
+export function unlit(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const had = COLD.get(g); if (had) return had; const move = g.getAttribute('aMove'), ix = g.index!, keep: number[] = []; for (let i = 0; i + 2 < ix.count; i += 3) if (!HEATED.has(Math.round(move.getX(ix.getX(i)) * 255))) keep.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
-  let out = g; if (keep.length < ix.count) { out = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a); out.setIndex(keep); out.computeBoundingSphere(); out.boundingBox = g.boundingBox?.clone() ?? null; }
-  COLD.set(g, out); return out;
+  const out = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a); out.setIndex(keep); const dark = douse(out); if (!dark && keep.length === ix.count) { COLD.set(g, g); return g; }
+  out.computeBoundingSphere(); out.boundingBox = g.boundingBox?.clone() ?? null; COLD.set(g, out); return out;
 }
 /** Kaltes Gegenstück eines Dings, das brennen kann; `null`, wenn nichts daran brennt */
 export function coldModel(r: Rig, kind: string, v: number): THREE.BufferGeometry | null { const plain = propGeometry(kind, v, r.ctx.theme), cold = unlit(plain); if (cold === plain) return null; const g = propStages(cold, r.ctx.q.tier); r.spare.push(g); return g; }

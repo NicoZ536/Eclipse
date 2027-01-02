@@ -8,7 +8,9 @@ import { bodiesNear, bodyDist, syncLoose } from '../src/sim/colliders';
 import { generateLevel } from '../src/sim/world/generator';
 import { siteOf } from '../src/sim/world/gen/sites';
 import { beatAt } from '../src/sim/world/quests/beats';
-import { ruinOf } from '../src/render/environment/objects/aftermath';
+import { ruinOf, unlit } from '../src/render/environment/objects/aftermath';
+import { propGeometry } from '../src/render/props';
+import { THEMES } from '../src/render/environment/theme';
 import { run, setupFor, spec } from './helpers';
 
 const ALL = Object.values(CHAPTERS).flatMap(questsOf), at = (id: string, n: number): QuestSpec => { const t = questText(id)!; return { id, kind: t.kind, step: 'free', stage: 0, level: 10, site: t.sites[0]!, have: n } as QuestSpec; };
@@ -27,6 +29,10 @@ describe('Ziele nach dem Abschluss', () => {
     const bad = ALL.flatMap((q) => { const p = q.mark?.prompt ?? '', look = q.mark?.look; return (/Brennholz|Holz mit/.test(p) && !/^(firewood|woodpile)$/.test(look!)) || (/Kiste/.test(p) && look !== 'crate') || (/Fass/.test(p) && look !== 'barrel') || (/Truhe/.test(p) && look === 'crate') ? [`${q.id}: ${p} / ${look}`] : []; }); expect(bad).toEqual([]);
   });
   it('für Zerstörtes gibt es Trümmer', () => { const bare = ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'broken' && !ruinOf(q.mark!.look)).map((q) => `${q.id} ${q.mark!.look}`); expect(bare).toEqual([]); });
+  it('was gelöscht ist, leuchtet nirgends mehr', () => {
+    const looks = new Set(ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'out').map((q) => q.mark!.look)); expect(looks.size).toBeGreaterThan(2);
+    for (const look of looks) { const hot = propGeometry(look, 0, THEMES.mistsea), cold = unlit(hot), m = cold.getAttribute('aMat'); expect(cold, look).not.toBe(hot); for (const i of cold.index!.array) expect(m.getX(i), look).toBeLessThanOrEqual(0.5); }
+  });
   it('Mitgenommenes hält niemanden mehr auf, und ein neuer Lauf auf derselben Karte findet es wieder vor', () => {
     const map = generateLevel(level('sanctum_water')), w = new World(level('sanctum_water'), map), i = goal(w.state.interactables, 0); expect(i.data.after).toBe('gone'); expect(near(w, i)).toBeLessThan(0);
     i.state = 2; syncLoose(w.map, w.state.interactables); expect(near(w, i)).toBeGreaterThan(0); i.state = 0; syncLoose(w.map, w.state.interactables); expect(near(w, i)).toBeLessThan(0);

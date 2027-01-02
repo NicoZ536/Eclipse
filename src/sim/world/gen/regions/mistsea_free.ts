@@ -96,7 +96,7 @@ export const FREE: Record<string, SeaLook> = {
       A: spot('Das Riff der vier Laternen', 'Do 0 0 6 5|Bo 8 -1 2.8 3', '@wreck -4 6|lantern 3 5.4|lantern 5.4 4|lantern -7 2|bones 4 7|skull_pile 7 3|~driftwood 8 -1 .4|sea_stack 1 8.6 0 1.1', [0, 4.8]),
       C: spot('Wo der Nebel wohnt', 'To 0 0 7 5|Bo -8 -1 2.8 3|So 7 -3 3 2', 'sea_stack -5 7 0 1.6|sea_stack 6 6.6 0 1.3|monolith 1 8.4 0 1.1|~chain_pillar -8 2.4 0 1|lantern 8 1|kelp 7 -3 0 1.3|candles 3 5', [-.4, 5]),
       // Ein Lager voller Laternen, und keine davon meint es gut
-      E: spot('Das Lager der Irrlichtfischer', 'Ho 0 0 9 7|So 7.6 -3 3 2.4', 'sail_tent -4 6.4 .2 1.3|sail_tent 5 7 -.2 1.1|lantern -1 6|lantern 2.4 6.4|lantern -7 3|lantern 7.6 3.4|lamp_line 1 7.6|net_rack -8 0 .8|bones 6 1|@cargo -7 -3', [.4, 4.8]),
+      E: spot('Das Lager der Irrlichtfischer', 'Ho 0 0 9 7|So 7.6 -3 3 2.4', 'sail_tent -4 6.4 .2 1.3|sail_tent 5 7 -.2 1.1|lantern -1 6|lantern 2.4 6.4|lantern -7 3|lantern 7.6 3.4|laundry 1 7.6|net_rack -8 0 .8|bones 6 1|@cargo -7 -3', [.4, 4.8]),
       X: spot('Das Haus mit dem Licht im Fenster', 'Eo 0 0 9 7|Wo 0 6 5 2|Bc 0 0 3 2.8', '~well 0 0 0 2.2|~stilt_hut 0 9.6 0 1.15|@green -6 4.6|flower_bed 5 5.4|flower_bed 7 4 -.4|garden_bench 4 7 -.1|well 8 0 0 .9|fence -8 1 .9|laundry -7 -2 .9'),
     },
     wayside: lamps(3), rims: [[SOLID.cliff, ['rock', 'kelp'], 0.24], [SOLID.forest, ['reeds', 'bush'], 0.4], [SOLID.ruin, ['driftwood', 'rock'], 0.22]], crumbs: beach,
