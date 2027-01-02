@@ -26,7 +26,7 @@ import { CAT_KINDS } from './catKinds';
 import { KEEPSAKE_KINDS } from './keepsakeKinds';
 import { PATH_KINDS } from './pathKinds';
 import { beatSpec } from './beatKinds';
-import { idleActor, npcFigure } from './npc';
+import { idleActor, nameOf, npcFigure, whoIs } from './npc';
 import type { Part } from './stock';
 
 /** Darstellung eines Interaktionsobjekts. */
@@ -117,7 +117,7 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
       if (look === 'i_horse') { const g = t * 9 + i.id; p.position.y = 0.42 * Math.abs(Math.sin(g)) - 0.3; p.rotation.x = -0.13 * Math.sin(2 * g); }
       const a = goal ? (q.state >= 2 ? 0 : q.data?.call ? 0.8 : 0.3) : lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
   },
-  npc: (r, i) => person(r, i, 0, String(i.data?.npc ?? 'villager')), merchant: (r, i) => person(r, i, 1, String(i.data?.npc ?? 'merchant')), lost_soul: (r, i) => person(r, i, 2, String(i.data?.npc ?? 'lost_soul')),
+  npc: (r, i) => person(r, i, 0), merchant: (r, i) => person(r, i, 1), lost_soul: (r, i) => person(r, i, 2),
 };
 /** Handglocke: liegt am Boden oder hängt am Gürtel dessen, der sie trägt, und schwingt, solange er läuft */
 function handBell(r: Rig, i: Interactable): Spec {
@@ -151,9 +151,8 @@ function floatingSeal(r: Rig): Spec {
 /** Der eigene Held steht so nah, dass er bald sprechen könnte: Zeit, die Nahstufe zu bauen */
 const heroNear = (i: Interactable, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(me.x - i.x, me.z - i.z) < 8; };
 /** Ansässige: echte Figur, falls vorhanden, sonst verhüllte Gestalt; Händler mit Auslage, Seele schwebend */
-function person(r: Rig, i: Interactable, v: number, id: string): Spec {
-  // Gefangene tragen die Kleidung ihres Gewerbes; es steht am Käfig
-  const crew = num(i.data?.n, 0), folk = id === 'woodcutter' ? r.ctx.map.interactables.find((q) => q.kind === 'quest' && q.data.folk)?.data.folk : undefined, fig = (folk ? npcFigure(`${id}_${folk}${crew % 3 || ''}`, r.ctx.q) : null) ?? (crew ? npcFigure(id + (crew % 3), r.ctx.q) : null) ?? npcFigure(id, r.ctx.q), walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(id) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot, /** im Gespräch dem Helden zugewandt */ lean = 0, /** Licht von vorn im Gespräch, damit das Gesicht auch nachts zu lesen ist */ lit = 0; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
+function person(r: Rig, i: Interactable, v: number): Spec {
+  const who = whoIs(i, r.ctx.map.interactables), fig = who ? npcFigure(who, r.ctx.q) : null, walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(nameOf(i)!) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot, /** im Gespräch dem Helden zugewandt */ lean = 0, /** Licht von vorn im Gespräch, damit das Gesicht auch nachts zu lesen ist */ lit = 0; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
   if (v === 1) { const st = r.part('i_stall', 0, r.solid({ tall: true })); st.position.set(0.25, 0, -1.55); }
   return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2 && !q.data?.pull /* das Zugtier spricht nicht */ && q.data?.g === undefined /* in der Schlange der Unterstadt lädt niemand zum Benutzen ein */, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
     if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const meets = s ? faceFor(q, s) : null, rest = q.data?.caged ? CAM : q.rot, look = rest + (lean = damp(lean, meets === null ? 0 : angleDiff(rest, meets), 4, dt)); if (!walks) body.rotation.y = lean; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)

@@ -12,7 +12,7 @@ import { tunnelsFrom } from '../data/tunnels';
 import { Companions, Enemies, Regions, Summons } from '../sim/registry';
 import { wardenAhead } from '../sim/world/doors/ahead';
 import type { WorldUniforms } from './core/world';
-import { whoIs } from './environment/objects/npc';
+import { modelIdOf } from './environment/objects/npc';
 import { speech, spoken } from './figures/anim/stir';
 import { closeUp } from './closeup';
 import { gazeFor, hear, talk } from './talkcam';
@@ -75,7 +75,7 @@ const hunted = (s: GameSession | null): boolean => HUNTS_READY && (!s || s.state
 const MOVED_IN: Record<string, readonly string[]> = { ...Object.fromEntries(DOOR_IDS.map((d) => [`door_${d}`, [`npc_guest_${d}`]])), boss_light_keeper: ['npc_tarik'], boss_fleet_captain: ['npc_swantje', 'npc_onno'], boss_house_steward: ['npc_guest_shepherd'] };
 /** Die Zugezogenen dieses Spielstands. Sie setzen sich erst mit dem ersten Takt der Welt hin; gebaut werden sie vorher, sonst hielten zehn neue Figuren diesen Takt an. */
 /** Leute, die auf der Karte stehen: Ihr Modell entsteht gleich nach der Ankunft in Scheiben. Sonst baute es das Bild am Stück (30 bis 45 ms), sobald man auf 40 m herankommt */
-function standing(s: GameSession | null): string[] { const l = new Set<string>(); for (const i of s?.state.interactables ?? []) { const who = whoIs(i); if (who && !isGuest(who)) l.add('npc_' + who); } return [...l]; }
+function standing(s: GameSession | null): string[] { const l = new Set<string>(); for (const i of s?.state.interactables ?? []) { const id = modelIdOf(i, s!.map.interactables); if (id && !isGuest(id.slice(4))) l.add(id); } return [...l]; }
 function settlers(s: GameSession): string[] { const l = new Set<string>(); for (const a of s.state.actors) for (const f of a.setup?.story ?? []) for (const id of MOVED_IN[f] ?? []) if (hasFigure(id)) l.add(id); return [...l]; }
 /** Wer dort erst unterwegs oder nach dem Boss dazukommt: Seine Dateien holt das Spiel nebenher schon bei der Ankunft */
 const LATER: Partial<Record<RegionId, readonly string[]>> = { undercity: ['npc_osric', 'npc_greta', 'npc_woodcutter', 'npc_woodcutter1', 'npc_woodcutter2', 'npc_kid'], skychain: ['npc_frauke', 'npc_arnulf'], morningland: ['npc_albrecht', 'npc_berta', 'npc_jost', 'npc_lore', 'frost_nurse', 'snow_warden'] };
@@ -193,7 +193,7 @@ export class FigureStage {
    */
   private freed(s: GameSession, first: boolean) {
     const q = this.q(); let ids: string[] | null = null; const want = (who: unknown) => { const id = typeof who === 'string' ? figureOf(who) : ''; if (id && isGuest(id) && !hasNpc(id, q)) (ids ??= []).push('npc_' + id); }, /* die übrigen baut nach der Ankunft `afterwards`; wer danach erst dazukommt, ist hier dran */ late = !first && s.map?.regionId !== 'hub' && !this.queue && !this.urgent && this.frame % 30 === 0;
-    for (const i of s.state.interactables ?? []) { if (i.kind === 'npc') want(i.data.npc); if (late && !ids) { const who = whoIs(i); if (who && !isGuest(who) && figureReady('npc_' + who) && !hasNpc(who, q)) ids = ['npc_' + who]; } } if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
+    for (const i of s.state.interactables ?? []) { if (i.kind === 'npc') want(i.data.npc); if (late && !ids) { const id = modelIdOf(i, s.map.interactables); if (id && !isGuest(id.slice(4)) && figureReady(id) && !hasNpc(id.slice(4), q)) ids = [id]; } } if (first && s.map?.regionId === 'hub') for (const a of s.state.actors) for (const f of a.setup?.story ?? []) { if (f.startsWith('door_')) want('guest_' + f.slice(5)); if (f === 'boss_house_steward') want('guest_shepherd'); }
     if (!ids) return; if (first) finishSteps(this.gather(ids, q)); else this.urgent ??= this.prepare(ids, q);
   }
   /**
