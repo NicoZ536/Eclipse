@@ -8,15 +8,15 @@
 import { blame, skipped, Spread, throttle } from './motion';
 import { middle } from './trial';
 
-export type Part = 'stehen' | 'laufen' | 'karte' | 'anzeige' | 'uploads' | 'schatten' | 'punkte' | 'regler' | 'finger';
+export type Part = 'stehen' | 'laufen' | 'karte' | 'anzeige' | 'uploads' | 'schatten' | 'boden' | 'punkte' | 'regler' | 'finger';
 /** Name im Bericht und wie das Gemessene im Ergebnissatz heißt */
 export const PARTS: Record<Part, readonly [string, string]> = {
   laufen: ['laufen wie im Spiel', ''], stehen: ['stehen', ''], karte: ['laufen, kleine Karte malt nicht neu', 'das Neumalen der kleinen Karte'], anzeige: ['laufen, Oberfläche ruht ganz', 'die Oberfläche (Anzeigen samt kleiner Karte)'],
-  uploads: ['laufen, ohne neue Uploads', 'das Hochladen geänderter Puffer und Texturen'], schatten: ['laufen, ohne Schattenneubau', 'der Neubau der Schattenkarte'], punkte: ['laufen, halb so viele Bildpunkte', 'die Zahl der Bildpunkte (Grafikeinheit)'],
+  uploads: ['laufen, ohne neue Uploads', 'das Hochladen geänderter Puffer und Texturen'], schatten: ['laufen, ohne Schattenneubau', 'der Neubau der Schattenkarte'], boden: ['laufen, Boden ohne Vorabdruck', 'der Vorabdruck des Bodens'], punkte: ['laufen, halb so viele Bildpunkte', 'die Zahl der Bildpunkte (Grafikeinheit)'],
   regler: ['laufen, Regler ruhen', 'die Regler für Schärfe und Takt'], finger: ['laufen, Finger auf dem Joystick', 'der Finger auf dem Bildschirm'],
 };
-const ORDER: readonly Part[] = ['laufen', 'karte', 'anzeige', 'stehen', 'uploads', 'laufen', 'schatten', 'punkte', 'regler'], ROUNDS = 3, TURN = 4;
-/** Sekunden je Abschnitt; die ersten davon zählen nicht (Umstellen, Anlaufen) */ const HOLD = 2.2, SETTLE = 0.6;
+const ORDER: readonly Part[] = ['laufen', 'karte', 'anzeige', 'stehen', 'uploads', 'laufen', 'schatten', 'boden', 'punkte', 'regler'], ROUNDS = 3, TURN = 4;
+/** Sekunden je Abschnitt; die ersten davon zählen nicht (Umstellen, Anlaufen) */ const HOLD = 2, SETTLE = 0.6; /** Anlauf vor dem ersten Abschnitt */ const LEAD = 2.2;
 /** Mit Finger: länger, damit man ihn auflegen und wegnehmen kann */ const HOLD_FINGER = 3, SETTLE_FINGER = 1.3, FINGER_ROUND: readonly Part[] = ['laufen', 'finger', 'laufen', 'finger'];
 /** So viele Bilder braucht ein Abschnitt, so viele Abschnitte ein Teil */ const FRAMES = 5, ENOUGH = 2;
 /** So viele Berührungsereignisse je Sekunde gelten als bewegter Finger */ const TOUCHING = 4;
@@ -25,7 +25,7 @@ const ORDER: readonly Part[] = ['laufen', 'karte', 'anzeige', 'stehen', 'uploads
 export interface Leg { part: Part; round: number; from: number; to: number; /** ab hier zählen Bilder */ counts: number }
 /** Abschnitte der Reihe nach, Zeiten in Sekunden. Davor läuft die Figur die Strecke einmal ab, damit nichts zum ersten Mal entsteht. `touch`: am Ende noch Finger gegen ohne */
 export function legs(touch: boolean): Leg[] {
-  const out: Leg[] = []; let t = HOLD; const add = (part: Part, round: number, hold: number, settle: number) => { out.push({ part, round, from: t, to: t + hold, counts: t + settle }); t += hold; };
+  const out: Leg[] = []; let t = LEAD; const add = (part: Part, round: number, hold: number, settle: number) => { out.push({ part, round, from: t, to: t + hold, counts: t + settle }); t += hold; };
   for (let r = 0; r < ROUNDS; r++) { const list = ORDER.map((_, i) => ORDER[(i + r * TURN) % ORDER.length]!); if (r % 2) list.reverse(); for (const p of list) add(p, r, HOLD, SETTLE); }
   if (touch) for (const p of FINGER_ROUND) add(p, ROUNDS, HOLD_FINGER, SETTLE_FINGER); return out;
 }
@@ -50,7 +50,7 @@ export class Tally {
 
 /** Zweiseitige t-Verteilung nach Cornish und Fisher, `z` = Wert der Normalverteilung */
 const student = (z: number, free: number) => z + (z ** 3 + z) / (4 * free) + (5 * z ** 5 + 16 * z ** 3 + 3 * z) / (96 * free ** 2);
-/** 95 % für alle acht Vergleiche zusammen (Bonferroni): Sonst fände sich unter acht gleichen Teilen in jeder dritten Probe ein scheinbar teurer */ const Z = 2.734;
+/** 95 % für alle neun Vergleiche zusammen (Bonferroni): Sonst fände sich unter neun gleichen Teilen in jeder dritten Probe ein scheinbar teurer */ const Z = 2.773;
 
 /** Unterschied eines Teils zum normalen Laufen in ms je Bild, mit Unsicherheit. Negativ = ohne ihn geht es schneller */
 export interface Effect { diff: number; err: number; n: number }
@@ -74,6 +74,15 @@ function costs(of: ReadonlyMap<Part, Effect>) {
   // Ruht die Oberfläche, malt auch die kleine Karte nicht, und bei halber Bildpunktzahl ruhen auch die Regler: Erklärt das Enthaltene allein schon alles, ist es gemeint
   for (const [part, whole] of [['karte', 'anzeige'], ['regler', 'punkte']] as const) { const inner = list.find((c) => c.part === part), outer = list.find((c) => c.part === whole); if (inner && outer && outer.cost - inner.cost <= outer.err) list.splice(list.indexOf(outer), 1); }
   return list;
+}
+
+/** Hilft oder schadet der Vorabdruck des Bodens? Anders als bei den übrigen Teilen zählen beide Vorzeichen. Es entscheidet der Bildabstand; hängt er am Takt der Anzeige, die Grafikzeit, dann die Rechenzeit */
+export function groundVerdict(tallies: readonly Tally[]): string {
+  const all = (['bild', 'grafik', 'rechnen'] as const).flatMap((metric) => { const e = effects(tallies, metric).get('boden'); return e ? [{ ...e, metric }] : []; }), say = (e: (typeof all)[number]) => `${signed(e.diff).replace('.', ',')} ± ${n1c(e.err)} ${LABEL[e.metric]}`;
+  if (!all.length) return 'Boden ohne Vorabdruck: zu wenige Messungen.'; const sure = all.filter((e) => Math.abs(e.diff) > e.err), [first] = sure;
+  if (!first) return `Boden ohne Vorabdruck: weder schneller noch langsamer belegt (je Bild ${all.map(say).join(', ')}).`;
+  const slower = first.diff > 0, rest = sure.slice(1), only = first.metric === 'bild' ? '' : ' An der Bildrate ändert das hier nichts Belegbares.';
+  return `Boden ohne Vorabdruck ${slower ? 'langsamer' : 'schneller'}: je Bild ${say(first)}${rest.length ? `, dazu ${rest.map(say).join(', ')}` : ''}. Der Vorabdruck ${slower ? 'hilft' : 'schadet'} hier beim Laufen.${only}`;
 }
 
 /** Was kostet am meisten? Genannt wird es nur, wenn der Unterschied größer als die Streuung ist */
@@ -102,7 +111,7 @@ export function walkText(tallies: readonly Tally[], notes: readonly string[] = [
   const raw = new Spread(), run = full.filter((t) => t.leg.part === 'laufen'); for (const t of run) t.raw.into(raw); const slow = throttle(raw, middle(run.map((t) => t.value('rechnen'))), middle(run.map((t) => t.value('grafik')).filter(Number.isFinite))), reasons = new Map<string, number>(); for (const t of run) for (const r of t.reasons) reasons.set(r, (reasons.get(r) ?? 0) + 1);
   const ratio = (p: Part) => { const l = full.filter((t) => t.leg.part === p); return l.reduce((a, t) => a + t.px, 0) / l.reduce((a, t) => a + t.frames, 0); }, kept = (ratio('punkte') / ratio('laufen')) ** 2;
   const held = tallies.filter((t) => t.leg.part !== 'finger' && t.touches / (t.leg.to - t.leg.counts) > TOUCHING).length;
-  return ['Laufprobe: dieselbe Strecke, je Abschnitt ruht ein Teil', ...(stopped ? [stopped] : []), ...verdict(full), ...(slow ? [`Beim Laufen: ${slow}`] : []), ...(held ? [`In ${held} Abschnitten ohne Fingerprobe lag ein bewegter Finger auf dem Bildschirm.`] : []), ...(kept > 0.6 ? [`Die Bildpunkte ließen sich nur auf ${Math.round(kept * 100)} % senken, nicht auf die Hälfte: Das Bild ist schon fast so grob wie erlaubt.`] : []), ...notes,
+  return ['Laufprobe: dieselbe Strecke, je Abschnitt ruht ein Teil', ...(stopped ? [stopped] : []), ...verdict(full), ...(full.some((t) => t.leg.part === 'boden') ? [groundVerdict(full)] : []), ...(slow ? [`Beim Laufen: ${slow}`] : []), ...(held ? [`In ${held} Abschnitten ohne Fingerprobe lag ein bewegter Finger auf dem Bildschirm.`] : []), ...(kept > 0.6 ? [`Die Bildpunkte ließen sich nur auf ${Math.round(kept * 100)} % senken, nicht auf die Hälfte: Das Bild ist schon fast so grob wie erlaubt.`] : []), ...notes,
     ['Abschnitt', 'Bilder/s', 'ausgelassen', 'Bildabstand ms', '95 %', 'Grafik ms', 'Rechnen ms', 'Bildabstand gegen normal', 'Grafik gegen normal', 'Rechnen gegen normal', 'Schärfe', 'Pixel/Punkt', 'hochgeladen kB/Bild', 'Strecke m', 'Hänger', 'Abschnitte'].join('\t'), ...rows,
     '± = rund 95 % für alle Vergleiche zusammen. „−“ heißt: Ohne diesen Teil ist das Bild schneller. Ein langer Hänger zählt im Bildabstand höchstens vier Takte oder das Dreifache des üblichen.',
     ...(reasons.size ? [`Hänger beim normalen Laufen: ${[...reasons].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${n}× ${k}`).join(' · ')}`] : []),

@@ -62,11 +62,11 @@ const PAUSED = '#ui *,#ui *::before,#ui *::after{animation-play-state:paused!imp
 
 /** Ein Lauf der Probe. Alles Verstellte stellt `end` zurück, gleich auf welchem Weg sie endet */
 export class WalkTrial {
-  readonly course: Course; private pace: Pace; private session: GameSession; private uploads: UploadHold | null = null; private still = false; private ended = false; private sheet: HTMLStyleElement | null = null; private tools: ReturnType<NonNullable<RenderApi['bench']>>; private shots: { governor: ReturnType<typeof snapshot>; pacer: ReturnType<typeof snapshot> }; private every: number; private shadow: boolean; private sample: InputApi['sample']; private emit: App['emit']; private own: { sample: boolean; emit: boolean }; private hp: number; private walked = { x: 0, z: 0 }; private over = 0; private px = 0;
+  readonly course: Course; private pace: Pace; private session: GameSession; private uploads: UploadHold | null = null; private still = false; private ended = false; private sheet: HTMLStyleElement | null = null; private tools: ReturnType<NonNullable<RenderApi['bench']>>; private shots: { governor: ReturnType<typeof snapshot>; pacer: ReturnType<typeof snapshot> }; private every: number; private shadow: boolean; /** war der Vorabdruck des Bodens schon aus? */ private bare: boolean; private sample: InputApi['sample']; private emit: App['emit']; private own: { sample: boolean; emit: boolean }; private hp: number; private walked = { x: 0, z: 0 }; private over = 0; private px = 0;
   /** `tell` einmal je Bild: Restzeit und Ansage; `done` genau einmal, danach ist alles wie zuvor */
   constructor(private gear: Gear, path: Path, touch: boolean, private done: (stopped: string) => void, private tell: (left: number, say: string) => void = () => {}, private clock = () => performance.now() / 1000) {
     this.began = clock(); const { app, render, input } = gear, s = (this.session = app.session!), me = hero(s)!, gl = gear.gl(); this.pace = new Pace(path); this.hp = me.hp; this.walked = { x: me.x, z: me.z };
-    this.tools = render.bench!({}); this.shots = { governor: snapshot(this.tools.governor), pacer: snapshot(this.tools.pacer) }; this.every = this.tools.meter.every; this.tools.meter.every = ASK; this.shadow = gl.shadowMap.autoUpdate; this.uploads = new UploadHold(gl.getContext() as WebGL2RenderingContext);
+    this.tools = render.bench!({}); this.shots = { governor: snapshot(this.tools.governor), pacer: snapshot(this.tools.pacer) }; this.every = this.tools.meter.every; this.tools.meter.every = ASK; this.shadow = gl.shadowMap.autoUpdate; this.bare = !!this.tools.print?.off; this.uploads = new UploadHold(gl.getContext() as WebGL2RenderingContext);
     this.own = { sample: Object.hasOwn(input, 'sample'), emit: Object.hasOwn(app, 'emit') }; this.sample = input.sample; this.emit = app.emit; const sample = input.sample.bind(input), emit = app.emit.bind(app);
     input.sample = (g, r): PlayerInput => { const p = sample(g, r); if (this.ended || g !== this.session) return p; const at = hero(g), to = at ? this.pace.steer(this.clock(), at) : { x: 0, z: 0 }; return { ...p, mx: to.x, mz: to.z, buttons: 0, targetId: 0 }; };
     app.emit = ((type: Parameters<App['emit']>[0], e: never) => { if (!(this.still && type === 'frame')) emit(type, e); }) as App['emit'];
@@ -75,11 +75,11 @@ export class WalkTrial {
   /** Ein Abschnitt beginnt: gleiche Reglerstände für alle, dann ruht höchstens ein Teil */
   private enter(leg: Leg) {
     this.release(); const { part } = leg, gl = this.gear.gl(); this.pace.begin(this.clock(), leg.to - leg.from, part === 'stehen'); this.gear.map.hold = part === 'karte'; this.still = part === 'anzeige'; if (this.still) { this.sheet = document.createElement('style'); this.sheet.textContent = PAUSED; document.head.append(this.sheet); }
-    if (part === 'schatten') gl.shadowMap.autoUpdate = false; if (part === 'uploads') this.uploads!.set(true); restore(this.tools.governor, this.shots.governor); restore(this.tools.pacer, this.shots.pacer);
+    if (part === 'schatten') gl.shadowMap.autoUpdate = false; if (part === 'boden' && this.tools.print) this.tools.print.off = true; if (part === 'uploads') this.uploads!.set(true); restore(this.tools.governor, this.shots.governor); restore(this.tools.pacer, this.shots.pacer);
     const mode: BenchMode = part === 'punkte' ? { pixels: Math.SQRT1_2, still: true } : part === 'regler' ? { still: true } : {}; this.gear.render.bench!(mode);
   }
   /** Nichts ruht mehr */
-  private release() { const { shadowMap } = this.gear.gl(); this.gear.map.hold = false; this.still = false; this.sheet?.remove(); this.sheet = null; shadowMap.autoUpdate = this.shadow; this.uploads?.set(false); }
+  private release() { const { shadowMap } = this.gear.gl(); this.gear.map.hold = false; this.still = false; this.sheet?.remove(); this.sheet = null; shadowMap.autoUpdate = this.shadow; if (this.tools.print) this.tools.print.off = this.bare; this.uploads?.set(false); }
   /** Vor jedem Bild */
   before() {
     if (this.ended) return; const { app } = this.gear, s = this.session, me = hero(s), now = this.clock(); if (app.session !== s) return this.end('Ortswechsel'); if (!me || me.dead || me.downed) return this.end('Figur am Boden'); if (danger(s, this.pace.path) || s.state.mood.danger > 0.3) return this.end('Gegner in der Nähe'); if (me.hp < this.hp - 1) return this.end('Figur getroffen'); this.hp = me.hp;
@@ -95,9 +95,9 @@ export class WalkTrial {
     if (this.ended) return; this.ended = true; this.stoppedAt = this.clock(); const { app, render, input } = this.gear, gl = this.gear.gl(); this.release(); this.uploads!.end(); this.uploads = null;
     if (this.own.sample) input.sample = this.sample; else delete (input as Partial<InputApi>).sample; if (this.own.emit) app.emit = this.emit; else delete (app as Partial<Pick<App, 'emit'>>).emit;
     const live = render.bench!({}); this.tools.meter.every = this.every; restore(live.governor, this.shots.governor); restore(live.pacer, this.shots.pacer); render.bench!(null);
-    const fine = same(snapshot(live.governor), this.shots.governor) && same(snapshot(live.pacer), this.shots.pacer) && gl.shadowMap.autoUpdate === this.shadow && !this.gear.map.hold && this.tools.meter.every === this.every;
+    const fine = same(snapshot(live.governor), this.shots.governor) && same(snapshot(live.pacer), this.shots.pacer) && gl.shadowMap.autoUpdate === this.shadow && (!live.print || (live.print.off === this.bare && (this.bare || !live.print.missing))) && !this.gear.map.hold && this.tools.meter.every === this.every;
     dispatchEvent(new Event('resize')); // die kleine Karte und die Anzeigen messen und malen sich einmal neu
-    this.check = fine ? 'Danach geprüft: Regler, Schatten, Uploads, Oberfläche und Eingabe sind wieder wie vor der Probe.' : 'Achtung: Nach der Probe war nicht alles wie zuvor. Seite neu laden.'; this.done(stopped);
+    this.check = fine ? 'Danach geprüft: Regler, Schatten, Boden, Uploads, Oberfläche und Eingabe sind wieder wie vor der Probe.' : 'Achtung: Nach der Probe war nicht alles wie zuvor. Seite neu laden.'; this.done(stopped);
   }
   private check = '';
   /** Der Bericht, auch nach einem Abbruch */
