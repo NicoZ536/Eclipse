@@ -37,14 +37,17 @@ export function stampGates(b: Uint8Array, m: { w: number; h: number }, r: number
   for (const g of gates) { const ux = exact.cos(g.rot), uz = -exact.sin(g.rot); stamp(b, m, g.x, g.z, g.len / 2 + 1, (x, z) => { const dx = x - g.x, dz = z - g.z, a = dx * ux + dz * uz; return Math.abs(a) <= g.len / 2 + r && Math.abs(dx * uz - dz * ux) < 0.3 + r; }); }
   return b;
 }
+/** Gemeinsamer Stapel: Je Aufruf ein eigenes Megabyte kostete mehr als das Füllen selbst, und geschlossen wird ein Raum mitten im Kampf */ let pile = new Int32Array(0);
 export function flood(mask: Uint8Array, W: number, x: number, z: number): Uint8Array {
   const seen = new Uint8Array(mask.length); let s = Math.floor(z * RES) * W * RES + Math.floor(x * RES); const row = W * RES;
   if (mask[s]) for (let r = 1; r < 6 && mask[s]; r++) for (const o of [r, -r, r * row, -r * row]) if (!mask[s + o]) { s += o; break; }
   if (mask[s]) return seen;
   // Jedes Feld kommt höchstens einmal auf den Stapel
-  const stack = new Int32Array(mask.length), end = mask.length; let top = 0; stack[top++] = s; seen[s] = 1;
-  const visit = (n: number) => { if (n >= 0 && n < end && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; } };
-  while (top) { const i = stack[--top]!; visit(i - 1); visit(i + 1); visit(i - row); visit(i + row); }
+  const end = mask.length; if (pile.length < end) pile = new Int32Array(end); const stack = pile; let top = 0; stack[top++] = s; seen[s] = 1;
+  while (top) {
+    const i = stack[--top]!; let n = i - 1; if (n >= 0 && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; } n = i + 1; if (n < end && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; }
+    n = i - row; if (n >= 0 && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; } n = i + row; if (n < end && !seen[n] && !mask[n]) { seen[n] = 1; stack[top++] = n; }
+  }
   return seen;
 }
 /** Liegt im Umkreis d ein erreichter Punkt? */
