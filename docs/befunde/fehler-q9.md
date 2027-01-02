@@ -1,7 +1,5 @@
 # Passt das Bild zur Handlung? (Paket Q9)
 
-@OFFEN@
-
 Zweig `claude/fehlersuche-q9`, Ausgangsstand `659a2e2` (Fassung 103). Anlass: Ein Käfig schwebte ohne Halt über dem Holzfäller (`winch`, mit Fassung 103 behoben). Gesucht wurde dieselbe Fehlerart überall: technisch richtig, aber das Bild passt nicht zu dem, was gerade geschieht.
 
 ## Werkzeug
@@ -23,29 +21,29 @@ Grenzen: Der Bot ist stark und unverwundbar, damit auch späte Kapitel fertig we
 
 | Nr. | Was zu sehen war | Ursache | Korrektur | Commit |
 |---|---|---|---|---|
-| 1 | Zerstörte Altäre, Siegel, Öfen, Kristalle standen danach unversehrt da | Das Ziel kannte nur „benutzt“, kein Ergebnis | `data/quests/after.ts` sagt je Auftrag, was bleibt; `objects/aftermath.ts` zeichnet Trümmer und Scherben | b3d60c6 | b3d60c6 |
-| 2 | Mitgenommenes blieb liegen, aufgebrochene Kisten blieben zu, heruntergerissene Banner hingen weiter, gelöschte Feuer brannten | wie 1 | weg, offen und leer, am Boden, kalt. Was weg ist, hält auch niemanden mehr auf (`sim/colliders.ts`) | b3d60c6 | b3d60c6 |
-| 3 | Der Dieb rannte mit leeren Händen, die Beute stand noch an ihrem Platz | Die Beute war ein unsichtbar hohes Beiding | Er trägt das Ziel auf dem Rücken und lässt es fallen, wo er fällt (`beats/runner.ts`) | b3d60c6 | b3d60c6 |
-| 4 | Feuer, die man erst anzünden soll, brannten schon; angezündete gingen aus | Schalter hatten nur einen Zustand | Feuer unter den Schaltern kennen „anzünden“ und „löschen“ (`mode: 'douse'`) | b3d60c6 | b3d60c6 |
-| 5 | Schlafende Wächter standen | Die Haltung war „benommen“ | Sie liegen und atmen; wo der Text es sagt, stehen sie starr oder beten. Wer liegt, dreht sich so, dass er nicht durch Kiste oder Wand ragt | b3d60c6, 3138f20 | b3d60c6, 3138f20 |
-| 6 | Kettenglieder und Masten steckten beim Kurbeln im Boden oder hingen an nichts | Alles benutzte denselben Schacht | eigene Spielarten: Kettenglied an zwei Seilen, Mast aus dem Schnee, Riss nur aus dem Schacht | b3d60c6 | b3d60c6 |
-| 7 | Nach dem Kurbeln blieb ein schwarzes Loch offen, geöffnete Kisten standen darüber | Der Schacht blieb, wie er war | Bohlen schließen ihn, sobald die Last oben ist | 447d498, 4b9094b | 447d498, 4b9094b |
-| 8 | „Kiste aus dem Bach“, „Käfig im Kanal“, „Sack im Tümpel“: trockener Holzschacht an Land | wie 6 | Wasserstelle mit Steinen (`mode: 'pool'`) | 4b9094b | 4b9094b |
-| 9 | Ausgelöste Fallen und zerschlagene Nester standen unversehrt da | Dinge der Abläufe hatten kein Ende | Trümmer wie bei 1 | b3d60c6 | b3d60c6 |
-| 10 | Fahnen, die man aufstellen soll, standen schon | kein Zustand „liegt“ | `mark.raise`: liegt, bis man sie aufrichtet | b3d60c6 | b3d60c6 |
-| 11 | Gegenstand und Text widersprachen sich: Brennholz war eine Kiste, das Zahnrad ein vier Meter hohes Räderwerk, das Holztier eine Urne, die Uhr ein Obelisk, „Kette“ ein Hebel, „Hebel“ ein Seilpoller, „Kohlenkiste“ ein Sarg, „Schlüssel“ eine Kiste | Ersatzmodelle aus der Anfangszeit, Vorgaben des Gebiets ungeprüft übernommen | richtige Modelle (neu: `cogwheel`, Schlüsselbund) oder Text angepasst | 447d498, 4b9094b, 2599cb7 | 447d498, 4b9094b, 2599cb7 |
-| 12 | Kerzenwände, Pulte, Regale, Steine zeigten der Kamera den Rücken | Drehung des Raums übernommen | `sim/world/quests/facing.ts` wendet Schauseiten zur Kamera | 447d498, 91f5a7f | 447d498, 91f5a7f |
-| 13 | Die Perle blieb in der Muschel, obwohl man sie nahm | wie 1 | Muschel leer | b3d60c6 | b3d60c6 |
-| 14 | „Glüht noch“ war nicht zu sehen | kein Zustand | Glut, die mit jedem Guss abnimmt (`quench`) | b3d60c6 | b3d60c6 |
-| 15 | Schnee auf Dingen außerhalb der Frostkrone | Modell immer verschneit | getaute Fassung auch für Ziele | b3d60c6 | b3d60c6 |
-| 16 | Falsche Käfige und Kisten öffneten sich von selbst | Endzustand galt für alle | nur, wenn jemand nachgesehen hat | ff58465 | ff58465 |
-| 17 | Dunkle Stunde: An Riss 2 und 3 lief kein Ablauf. Ein Riss ließ sich schließen, während er noch im Schacht steckte | Nach dem ersten Riss gilt der Auftrag als erfüllt, und das beendete alle Abläufe | Abläufe enden erst, wenn alle Risse zu sind (`sim/world/quests/beats.ts`) | 447d498, 76c3d2d | 447d498, 76c3d2d |
-| 18 | „Ein Gitter sperrt die Kiste ab“, „Heißer Dampf versperrt die Kiste“: Nichts davon war da | Der Text beschrieb etwas, das niemand gebaut hatte | `acts.cover`: Gitter, das im Boden versinkt, oder Dampf, der verfliegt | 2599cb7 | 2599cb7 |
-| 19 | „Mauer lockern“ an einem Kettenpfeiler, „Stamm lösen“ ohne Seil | eine Vorgabe für alle Sperren | je Sperre das passende Ding: Seil, lose Steine, Kristall, Kette | 4b9094b, 2599cb7 | 4b9094b, 2599cb7 |
-| 20 | Lohntruhe dicht an offener Kiste, ihre Ecke steckte darin | zu kleiner Freiraum | so viel Platz, wie die Truhe lang ist | 6544b7f | 6544b7f |
-| 21 | Der große Grabstein stand 0,8 m (als Ziel 1,4 m) vor seinem eigenen Körper, das Licht zum Lesen leuchtete ins Leere; ebenso der Säulenstumpf (0,45 m) | Das gelieferte Modell ist mittig in die Maße des alten gesetzt, die nach einer Seite weiter reichen | `props/imported.ts` rückt beide zurück; alle 100 gelieferten Requisiten nachgemessen | 54b5562 | 54b5562 |
-| 22 | „Die Decke bröckelt“, „Das Dach gibt nach“, „Der Glockenstuhl bricht“: Wassersäulen schossen aus dem Boden. Herabfallende Netze waren Wasser, rutschende Kohlen und Felsen Glut | Vorgabe des Gebiets | je Auftrag das Richtige: Steine, Zapfen, Netze; Kronleuchter, Masten, Statuen und Äste, für die es kein Bild gibt, heißen jetzt Steine | 54b5562 | 54b5562 |
-| 23 | Jagdfallen: Aus Falltür, Käfig und Säule schlug Feuer oder ein Felsbrocken | ein Effekt für alles | Bretter splittern, Schloss schnappt zu, Glut aus dem Ofen (`SPRUNG` in `beats/kit.ts`) | 54b5562 | 54b5562 |
+| 1 | Zerstörte Altäre, Siegel, Öfen, Kristalle standen danach unversehrt da | Das Ziel kannte nur „benutzt“, kein Ergebnis | `data/quests/after.ts` sagt je Auftrag, was bleibt; `objects/aftermath.ts` zeichnet Trümmer und Scherben | b3d60c6 | b3d60c6 | b3d60c6 |
+| 2 | Mitgenommenes blieb liegen, aufgebrochene Kisten blieben zu, heruntergerissene Banner hingen weiter, gelöschte Feuer brannten | wie 1 | weg, offen und leer, am Boden, kalt. Was weg ist, hält auch niemanden mehr auf (`sim/colliders.ts`) | b3d60c6 | b3d60c6 | b3d60c6 |
+| 3 | Der Dieb rannte mit leeren Händen, die Beute stand noch an ihrem Platz | Die Beute war ein unsichtbar hohes Beiding | Er trägt das Ziel auf dem Rücken und lässt es fallen, wo er fällt (`beats/runner.ts`) | b3d60c6 | b3d60c6 | b3d60c6 |
+| 4 | Feuer, die man erst anzünden soll, brannten schon; angezündete gingen aus | Schalter hatten nur einen Zustand | Feuer unter den Schaltern kennen „anzünden“ und „löschen“ (`mode: 'douse'`) | b3d60c6 | b3d60c6 | b3d60c6 |
+| 5 | Schlafende Wächter standen | Die Haltung war „benommen“ | Sie liegen und atmen; wo der Text es sagt, stehen sie starr oder beten. Wer liegt, dreht sich so, dass er nicht durch Kiste oder Wand ragt | b3d60c6, 3138f20 | b3d60c6, 3138f20 | b3d60c6, 3138f20 |
+| 6 | Kettenglieder und Masten steckten beim Kurbeln im Boden oder hingen an nichts | Alles benutzte denselben Schacht | eigene Spielarten: Kettenglied an zwei Seilen, Mast aus dem Schnee, Riss nur aus dem Schacht | b3d60c6 | b3d60c6 | b3d60c6 |
+| 7 | Nach dem Kurbeln blieb ein schwarzes Loch offen, geöffnete Kisten standen darüber | Der Schacht blieb, wie er war | Bohlen schließen ihn, sobald die Last oben ist | 447d498, 4b9094b | 447d498, 4b9094b | 447d498, 4b9094b |
+| 8 | „Kiste aus dem Bach“, „Käfig im Kanal“, „Sack im Tümpel“: trockener Holzschacht an Land | wie 6 | Wasserstelle mit Steinen (`mode: 'pool'`) | 4b9094b | 4b9094b | 4b9094b |
+| 9 | Ausgelöste Fallen und zerschlagene Nester standen unversehrt da | Dinge der Abläufe hatten kein Ende | Trümmer wie bei 1 | b3d60c6 | b3d60c6 | b3d60c6 |
+| 10 | Fahnen, die man aufstellen soll, standen schon | kein Zustand „liegt“ | `mark.raise`: liegt, bis man sie aufrichtet | b3d60c6 | b3d60c6 | b3d60c6 |
+| 11 | Gegenstand und Text widersprachen sich: Brennholz war eine Kiste, das Zahnrad ein vier Meter hohes Räderwerk, das Holztier eine Urne, die Uhr ein Obelisk, „Kette“ ein Hebel, „Hebel“ ein Seilpoller, „Kohlenkiste“ ein Sarg, „Schlüssel“ eine Kiste | Ersatzmodelle aus der Anfangszeit, Vorgaben des Gebiets ungeprüft übernommen | richtige Modelle (neu: `cogwheel`, Schlüsselbund) oder Text angepasst | 447d498, 4b9094b, 2599cb7 | 447d498, 4b9094b, 2599cb7 | 447d498, 4b9094b, 2599cb7 |
+| 12 | Kerzenwände, Pulte, Regale, Steine zeigten der Kamera den Rücken | Drehung des Raums übernommen | `sim/world/quests/facing.ts` wendet Schauseiten zur Kamera | 447d498, 91f5a7f | 447d498, 91f5a7f | 447d498, 91f5a7f |
+| 13 | Die Perle blieb in der Muschel, obwohl man sie nahm | wie 1 | Muschel leer | b3d60c6 | b3d60c6 | b3d60c6 |
+| 14 | „Glüht noch“ war nicht zu sehen | kein Zustand | Glut, die mit jedem Guss abnimmt (`quench`) | b3d60c6 | b3d60c6 | b3d60c6 |
+| 15 | Schnee auf Dingen außerhalb der Frostkrone | Modell immer verschneit | getaute Fassung auch für Ziele | b3d60c6 | b3d60c6 | b3d60c6 |
+| 16 | Falsche Käfige und Kisten öffneten sich von selbst | Endzustand galt für alle | nur, wenn jemand nachgesehen hat | ff58465 | ff58465 | ff58465 |
+| 17 | Dunkle Stunde: An Riss 2 und 3 lief kein Ablauf. Ein Riss ließ sich schließen, während er noch im Schacht steckte | Nach dem ersten Riss gilt der Auftrag als erfüllt, und das beendete alle Abläufe | Abläufe enden erst, wenn alle Risse zu sind (`sim/world/quests/beats.ts`) | 447d498, 76c3d2d | 447d498, 76c3d2d | 447d498, 76c3d2d |
+| 18 | „Ein Gitter sperrt die Kiste ab“, „Heißer Dampf versperrt die Kiste“: Nichts davon war da | Der Text beschrieb etwas, das niemand gebaut hatte | `acts.cover`: Gitter, das im Boden versinkt, oder Dampf, der verfliegt | 2599cb7 | 2599cb7 | 2599cb7 |
+| 19 | „Mauer lockern“ an einem Kettenpfeiler, „Stamm lösen“ ohne Seil | eine Vorgabe für alle Sperren | je Sperre das passende Ding: Seil, lose Steine, Kristall, Kette | 4b9094b, 2599cb7 | 4b9094b, 2599cb7 | 4b9094b, 2599cb7 |
+| 20 | Lohntruhe dicht an offener Kiste, ihre Ecke steckte darin | zu kleiner Freiraum | so viel Platz, wie die Truhe lang ist | 6544b7f | 6544b7f | 6544b7f |
+| 21 | Der große Grabstein stand 0,8 m (als Ziel 1,4 m) vor seinem eigenen Körper, das Licht zum Lesen leuchtete ins Leere; ebenso der Säulenstumpf (0,45 m) | Das gelieferte Modell ist mittig in die Maße des alten gesetzt, die nach einer Seite weiter reichen | `props/imported.ts` rückt beide zurück; alle 100 gelieferten Requisiten nachgemessen | 54b5562 | 54b5562 | 54b5562 |
+| 22 | „Die Decke bröckelt“, „Das Dach gibt nach“, „Der Glockenstuhl bricht“: Wassersäulen schossen aus dem Boden. Herabfallende Netze waren Wasser, rutschende Kohlen und Felsen Glut | Vorgabe des Gebiets | je Auftrag das Richtige: Steine, Zapfen, Netze; Kronleuchter, Masten, Statuen und Äste, für die es kein Bild gibt, heißen jetzt Steine | 54b5562 | 54b5562 | 54b5562 |
+| 23 | Jagdfallen: Aus Falltür, Käfig und Säule schlug Feuer oder ein Felsbrocken | ein Effekt für alles | Bretter splittern, Schloss schnappt zu, Glut aus dem Ofen (`SPRUNG` in `beats/kit.ts`) | 54b5562 | 54b5562 | 54b5562 |
 | 24 | Wäscheleinen und Laternenketten liefen quer durch Ziele | Schmuck des Gebiets lag auf dem Platz des Ziels | Leinen versetzt (`gen/regions`); `tests/quests.lines.test.ts` prüft alle Karten | 897ee68 |
 | 25 | Die Lohntruhe stand im Wagen oder im Zugtier | Ihr Platz kannte Wagen nicht | `chestSpot` weicht aus | 6544b7f |
 | 26 | „Der Schlot kippt als Brücke“, es fiel aber eine Zugbrücke | ein Modell für alle Brücken in den Aschelanden | Schlot als Brücke (`gateModels.ts`) | 6544b7f |
@@ -76,7 +74,7 @@ Grenzen: Der Bot ist stark und unverwundbar, damit auch späte Kapitel fertig we
 | 51 | Bodo, Egil und Wenzel waren dreimal derselbe kleine Wicht | Für frühere Gegner suchte das Spiel nur `npc_…`, fand nichts, wartete nicht auf ihr Figurenpaket und nahm den Ersatz | `folkModel` und `modelIdOf` kennen auch Gegnerfiguren; Test | 5cfb964 |
 | 52 | Wer „unter dem Tuch“ sitzt, stand sichtbar davor | Platz vor statt hinter dem Ziel | hinter dem Tuch und unsichtbar, bis es fällt | 5cfb964, 3644a22 |
 | 53 | Rosenstöcke waren zwei Meter breite Baumwurzeln | Ersatzmodell | Rosenstock; auch der Dieb trägt ihn | 5cfb964 |
-| 54 | „Tür zur Vorratskammer zugefroren“, es gibt keine Tür; „Spiegel zerbrechen“ an Kristallen | wie 44 | Text und Ding angepasst | 8712b09 |
+| 54 | „Tür zur Vorratskammer zugefroren“, es gibt keine Tür; „Spiegel zerbrechen“ an Kristallen | wie 44 | Wortlaut angepasst | 8712b09 |
 | 55 | Großen Zielen fehlte der Körper (Schneewall, Kellertür), Eis und Kerzen steckten in ihnen | Ihr Platz war schon vergeben, als sie gesetzt wurden. Gefunden durch die Kartentests nach Fund 33 | mehr freier Raum darum; Eiszapfen richten sich nach der Größe des Ziels | 3a6fd3d, ff06ccc, bd1d0e7 |
 | 56 | Der dritte Gefangene kämpfte draußen und saß zugleich im Käfig | Helfer und Gefangener trugen denselben Namen | Helfer heißen Nachbar, Lehrling, Kutscher, Glasbrenner, bester Späher | ab8d4e9 |
 
@@ -85,6 +83,14 @@ Grenzen: Der Bot ist stark und unverwundbar, damit auch späte Kapitel fertig we
 - `tests/quests.after.test.ts`: Jeder Auftrag, bei dem etwas genommen, zerstört oder gelöscht wird, sagt, was bleibt. Für Zerstörtes gibt es Trümmer, Gelöschtes leuchtet nicht, Kiste und Brennholz sehen so aus, Spuren passen zum Text, Echtes gleicht dem Falschen daneben, Abgeholte haben ihre eigene Gestalt, der Dieb trägt die Beute, Schlafende liegen.
 - `tests/quests.lines.test.ts`: Keine Leine läuft durch ein Ziel, die Lohntruhe steht frei.
 - `tests/quests.hoist.test.ts`: Lasten, Schächte und Wasserstellen.
+
+## Prüfstand
+
+Typprüfung und Build fehlerfrei. Alle Testdateien mit allen Kapiteln (`VITE_ETAPPEN=alle`) gelaufen: 14 738 bestanden. Zwei Fehlschläge bei den Hauptmannsjagden, beide behoben und einzeln nachgeprüft. Ein neuer Stand von `main` lag nicht vor (`659a2e2`).
+
+## Nebenbei
+
+Der Kartenhelfer lag durch die neuen Tabellen 1,1 kB über seiner Grenze (`tests/laden.test.ts`, 185 kB). Spuren, Tore und Endzustände der Ziele kommen jetzt mit dem Teil der Abschnitte (`sim/world/quests/trails.ts`, `gen/parts/map_sections.ts`); die Grenze blieb, wie sie war.
 
 ## Offen und nicht geprüft
 
