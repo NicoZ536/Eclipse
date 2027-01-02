@@ -8,7 +8,6 @@ import { itemIcon } from '../../core/format';
 import { engraved } from '../../icons/icon';
 import { whenSettled } from '../../icons/outline';
 import { hasMotif, motif } from './draw';
-import { flatPicture } from './flat';
 
 const PX = 264, known = new Map<string, boolean>(); let sheet: CSSStyleSheet | null = null;
 const css = (v: string) => `url("${v}")`;
@@ -22,8 +21,8 @@ const done: [CSSStyleRule, string][] = [], BATCH = 16; let pending = 0;
 function swap() { for (const [rule, url] of done.splice(0)) { const old = /blob:[^"')]+/.exec(rule.style.backgroundImage)?.[0]; rule.style.backgroundImage = css(url); if (old) URL.revokeObjectURL(old); } }
 async function flatten(rule: CSSStyleRule, src: string) {
   try {
-    const img = new Image(PX, PX); img.src = src; await img.decode(); const from = performance.now(), packing = flatPicture(img, PX); mark(from);
-    const blob = await packing; if (blob) { const url = URL.createObjectURL(blob), ready = new Image(); ready.src = url; await ready.decode(); done.push([rule, url]); }
+    const img = new Image(PX, PX); img.src = src; await img.decode(); const from = performance.now(), c = document.createElement('canvas'); c.width = c.height = PX; c.getContext('2d')!.drawImage(img, 0, 0, PX, PX); mark(from);
+    const blob = await new Promise<Blob | null>((go) => c.toBlob(go)); if (blob) { const url = URL.createObjectURL(blob), ready = new Image(); ready.src = url; await ready.decode(); done.push([rule, url]); }
   } catch { /* dann bleibt das SVG stehen */ }
   if (--pending === 0 || done.length >= BATCH) swap();
 }
