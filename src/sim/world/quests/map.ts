@@ -2,12 +2,14 @@
 import type { QuestSpec } from '../../../contracts/sim';
 import { questText, rootQuest } from '../../../data/chapters';
 import { tradeOf } from '../../../data/chapters/folk';
+import { afterOf } from '../../../data/quests/after';
 import { sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenRoom, Plan } from '../gen/plan';
 import { endKey, siteOf, type Site } from '../gen/sites';
 import type { Stage } from '../gen/stage';
 import { placeBeat } from './beatmap';
 import { putMark } from './mark';
+import { optsOf } from './beats';
 import { QuestKinds } from './registry';
 
 /** Szenen an den Zielen (./dress). Sie wiegen 10 kB und zählen nur beim Kartenbau: `../gen/parts/map_sections` meldet sie an, der Titel lädt sie nicht mit (siehe ../maker). */
@@ -22,7 +24,8 @@ export function planQuest(q: QuestSpec, p: Plan, s: Site): GenRoom[] {
 }
 export function placeMark(q: QuestSpec, s: Stage, n: number, /** Der Raum bringt seine Szene um das Ziel selbst mit */ drawn = false) {
   if (!drawn) { if (!dress) throw new Error('Die Szenen der Ziele sind nicht geladen (sim/world/gen/parts/map_sections).'); dress(rootQuest(q.id), s, n); } // zuerst die Szene: Sie lässt die Mitte frei, das Ziel findet immer Platz
-  const text = questText(q.id), m = text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
+  const text = questText(q.id), own = optsOf(q, n).target, m = text?.mark && own ? { ...text.mark, look: own } : text?.mark, d = QuestKinds.get(q.kind); if (d.place) d.place(s, m, n, text); else if (m) putMark(s, m, n);
+  const after = m?.lit || own ? undefined : afterOf(rootQuest(q.id), q.kind, n); if (after) for (const i of s.c.interactables) if (i.kind === 'quest' && i.data.n === n) i.data.after = after;
   const folk = tradeOf(rootQuest(q.id)); if (folk) for (const i of s.c.interactables) if (i.kind === 'quest') i.data.folk = folk;
   const site = siteOf(q.site)!; placeBeat(q, site.region, s, n, site.layout?.tower); s.c.keep(sdCircle(s.x, s.z, 2.6), s, 4, 2); // was der Raum danach aufstellt, rückt dem Ziel nicht auf den Leib
 }

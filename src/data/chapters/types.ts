@@ -5,7 +5,7 @@ import type { QuestKind } from '../../contracts/sim';
 /** Was an einem Zielort steht und was man dort tut. */
 export interface QuestMark {
   look: PropKind; prompt: string; /** Haltezeit in Sekunden */ hold?: number;
-  /** leuchtet, sobald es benutzt ist */ lit?: boolean; /** weicht zur Seite, sobald es benutzt ist */ open?: boolean;
+  /** leuchtet, sobald es benutzt ist */ lit?: boolean; /** weicht zur Seite, sobald es benutzt ist */ open?: boolean; /** liegt am Boden, bis man es aufrichtet */ raise?: boolean;
   /** wer dort wartet (Figur, siehe figures/models) */ npc?: string; /** nur `escort`: Name des Schützlings, sonst nach der Figur */ name?: string;
 }
 /** Feuer halten: was statt des Feuers verteidigt wird, z. B. ein Portal. Alle Texte stehen so im Spiel. */
@@ -29,7 +29,7 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;
-  /** Gegner: Schläfer, Dieb, Brut oder der Benannte im Duell (auch Kennung aus sim/world/quests/named) */ foe?: EnemyId | (string & {}); /** Name über seinem Kopf */ name?: string; /** Verbündeter: Figur aus data/npcs */ npc?: string;
+  /** Gegner: Schläfer, Dieb, Brut oder der Benannte im Duell (auch Kennung aus sim/world/quests/named) */ foe?: EnemyId | (string & {}); /** Name über seinem Kopf */ name?: string; /** Aussehen des Ziels selbst, wo es vom übrigen Auftrag abweicht */ target?: PropKind; /** Verbündeter: Figur aus data/npcs */ npc?: string;
   /** Auftragszeile, solange der Ablauf läuft */ line?: string; /** Meldung zu Beginn */ call?: string; /** Meldung danach */ done?: string; /** Knopf am Ding */ prompt?: string;
   /** Spielart des Ablaufs, siehe Anleitung am Ende von docs/MISSIONEN.md */ mode?: string;
 }

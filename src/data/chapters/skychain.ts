@@ -15,7 +15,7 @@ export const skychain: ChapterDef = {
         id: 'chain_tracks', kind: 'traces', by: 'veyra', name: 'Wer flickt da oben?', what: 'Glieder', sites: ['q_chain_tracks'], beats: ['lure', 'runner', 'quench'],
         acts: [
           { look: 'barrel', call: 'Am Ende der Kette stehen Fässer mit Schmieröl. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
-          { foe: 'link_mender', name: 'Der eilige Geselle', look: 'chain_link', call: 'Ein Geselle hat euch gesehen und rennt mit seinem Kettenglied davon! Holt ihn ein.', line: 'Holt den Gesellen ein', done: 'Der Geselle lässt das Glied fallen. Seht es euch in Ruhe an.' },
+          { foe: 'link_mender', name: 'Der eilige Geselle', call: 'Ein Geselle hat euch gesehen und rennt mit seinem Kettenglied davon! Holt ihn ein.', line: 'Holt den Gesellen ein', done: 'Der Geselle lässt das Glied fallen. Seht es euch in Ruhe an.' },
           { call: 'Das jüngste Glied ist so frisch, dass es noch glüht! Gießt Wasser darauf.', line: 'Kühlt das Glied ab' },
         ],
         why: 'Die gerissene Kette wächst jede Nacht ein Stück nach, und Reesa hört oben Hämmer. Seht euch die neuen Glieder an.',
@@ -46,7 +46,7 @@ export const skychain: ChapterDef = {
       story: {
         id: 'chain_foreman', kind: 'hunt', by: 'talla', name: 'Der Mann mit dem Zettel', what: 'Kämpfe', sites: ['q_chain_foreman'], foe: 'foreman', beats: ['sleepers', 'nest', 'duel'],
         acts: [
-          { call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!', line: 'Schleicht euch an den Vorarbeiter heran' },
+          { mode: 'stand', call: 'Der Vorarbeiter schläft im Stehen, mit dem Zettel vor dem Gesicht. Der erste Schlag sitzt!', line: 'Schleicht euch an den Vorarbeiter heran' },
           { look: 'lectern', line: 'Zerschlagt die Rednerpulte' }, { mode: 'guard' },
         ],
         why: 'Jeden Abend brüllt ein toter Vorarbeiter denselben Zettel herunter: „Ohne Kette fällt die Sonne!“ Talla will den Zettel haben, und ihre Ruhe.',

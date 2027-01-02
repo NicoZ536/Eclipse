@@ -112,7 +112,7 @@ export const citadel: ChapterDef = {
       id: 'cit_iron', kind: 'traces', by: 'brannoc', name: 'Eisen aus der Kette', what: 'Kettenstücke', sites: ['q_cit_iron'],
       beats: ['falling', 'winch', 'duel'], acts: [
         { mode: 'chain_link', line: 'Weicht den Kettengliedern aus', call: 'Über euch lösen sich Kettenglieder! Achtet auf den Boden!' },
-        { line: 'Kurbelt das glühende Glied hoch', call: 'Das nächste Glied glüht noch und hängt zu tief. Dreht die Kurbel!' },
+        { mode: 'lift', target: 'sun_link', line: 'Kurbelt das glühende Glied hoch', call: 'Das nächste Glied glüht noch und hängt zu tief. Dreht die Kurbel!' },
         { foe: 'cursed_knight', name: 'Der Eisenwächter', mode: 'charge' },
       ],
       why: 'Nur Eisen aus der Kette ist so hart wie die Kette selbst. Über dem Abgrund hängt ein Stück davon. Brannoc braucht drei Teile für eure Waffen.',
@@ -164,7 +164,7 @@ export const citadel: ChapterDef = {
         null,
       ],
       why: 'Im Tal glaubt niemand, dass ihr oben in der Zitadelle kämpft. Talla sagt: Macht auf dem Signalturm ein Feuer, das alle sehen!',
-      mark: { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+      mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
       goal: 'Holt Brennholz', found: ['Das erste Holz habt ihr. Eine Ladung fehlt noch.', 'Das reicht. Bringt es zum Signalturm!', 'Das ganze Tal weiß jetzt, dass ihr hier oben kämpft.'],
       then: 'Haltet das Feuer am Brennen', won: 'Unten im Tal zünden sie jetzt auch Feuer an. Sie haben euch gesehen!',
     },
@@ -207,7 +207,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_altars', kind: 'seals', by: 'maera', name: 'Gebete um die Nacht', what: 'Altäre', sites: ['q_cit_altars'],
       beats: ['sleepers', 'clues', 'ally'], acts: [
-        { foe: 'eclipse_acolyte', line: 'Schleicht an den Betenden vorbei', call: 'Die Akolythen beten mit geschlossenen Augen. Geht langsam und schlagt nicht zu!' },
+        { foe: 'eclipse_acolyte', mode: 'pray', line: 'Schleicht an den Betenden vorbei', call: 'Die Akolythen beten mit geschlossenen Augen. Geht langsam und schlagt nicht zu!' },
         { look: 'altar', line: 'Findet den Altar, an dem gebetet wird', call: 'Hier stehen mehrere Altäre, aber nur an einem wird gebetet. Folgt den Fußspuren!' },
         { npc: 'lost_soul', name: 'Die alte Küsterin', line: 'Helft der Küsterin', call: 'Die Seele der Küsterin verteidigt ihre Kapelle ganz allein. Helft ihr!', done: 'Die Küsterin kämpft jetzt an eurer Seite.' },
       ],

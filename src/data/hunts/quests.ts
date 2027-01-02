@@ -56,7 +56,7 @@ const LAST: QuestText = {
   mark: { look: 'rune_stone', prompt: '', npc: 'guest_lodge' },
   acts: [
     { look: 'gravestone', count: 3, call: 'Jorid sucht ihren alten Unterstand. Welcher Stein ist es?', line: 'Findet Jorids Stein', prompt: 'Stein ansehen' },
-    { look: 'gearwork', prompt: 'Winde drehen', line: 'Beschützt die Winde', call: 'Mit dieser Winde haben sie die Kette hochgezogen. Dreht sie zurück!' },
+    { look: 'gearwork', mode: 'still', prompt: 'Winde drehen', line: 'Beschützt die Winde', call: 'Mit dieser Winde haben sie die Kette hochgezogen. Dreht sie zurück!' },
     { foe: 'last_sergeant', name: 'Der letzte Feldwebel', mode: 'guard', call: 'Der letzte Feldwebel! Hinter seiner Deckung trefft ihr kaum. Wartet, bis der Schein um ihn erlischt.' },
   ],
   talk: ['Hier entlang. Ich bin den Weg hundert Jahre lang im Kopf gegangen.', 'Dort drüben haben sie gezogen, zweitausend Leute. Und ich saß im Gebüsch.', 'Sie haben mich damals gefunden, weil mein Hund gebellt hat. Dann war da nur noch Eis.', LIGHT_READY ? 'Da vorn ist Kasimirs Zelt. Er hat die anderen elf angeführt.' : 'Da vorn ist ihr letztes Lager. Diesmal bleibe ich stehen.'],

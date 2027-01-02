@@ -1,0 +1,46 @@
+/** Was von einem Auftragsziel oder Ding eines Ablaufs zu sehen bleibt, wenn es erledigt ist (`data.after`, siehe data/quests/after): Trümmer, offene Kiste, kalte Feuerschale, umgeworfene Fahne. */
+import * as THREE from 'three';
+import { ExtraDefs, propGeometry, propStages } from '../../props';
+import { box, lathe, rock, tube, type V3 } from '../../geo/Part';
+import { MOVE } from '../../core/move';
+import type { Kit } from '../../props/kit';
+import type { Rig } from './kinds';
+
+/** Offene, leere Kiste in der Größe der Requisite `crate`, der Deckel lehnt daneben */
+ExtraDefs.i_crate_open = { n: 1, build(k: Kit) {
+  const w = k.wood(), dark = k.wood({ c: '#3a2a22', lo: '#17100f', vary: 0.1 }), W = 0.95, H = 0.78, D = 0.85;
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { k.add(box(W, H / 3 - 0.012, 0.05, 0.01).move(0, (i + 0.5) * (H / 3), (s * D) / 2), w); k.add(box(0.05, H / 3 - 0.012, D - 0.05, 0.01).move((s * W) / 2, (i + 0.5) * (H / 3), 0), w); }
+  for (const x of [-1, 1]) for (const z of [-1, 1]) k.add(box(0.09, H + 0.03, 0.09, 0.012).move((x * W) / 2, H / 2, (z * D) / 2), w); k.add(box(W - 0.06, 0.04, D - 0.06, 0).move(0, 0.07, 0), dark);
+  const lid: V3 = [0.72, 0.36, 0.1]; for (let i = 0; i < 4; i++) k.add(box(0.045, 0.86, 0.2, 0.01).move(0, 0, -0.32 + i * 0.213).rotZ(0.42).move(...lid), w); for (const y of [-0.28, 0.28]) k.add(box(0.05, 0.09, 0.84, 0.01).move(0.045, y, 0).rotZ(0.42).move(...lid), w);
+} };
+/** Bruchstücke eines Kristalls, je Farbe (0 blau, 1 violett, 2 schwarzes Glas, 3 Eis) */
+ExtraDefs.i_shards = { n: 4, build(k: Kit, v: number) {
+  const c = ['#5f9fd0', '#8f62c8', '#3b3346', '#a9cbe0'][v]!, lo = ['#234a72', '#3e2266', '#120e18', '#4c7199'][v]!; k.add(rock(0.62, 0.3, 0.55, 4, 1).move(0, 0.06, 0), k.rock());
+  for (let i = 0; i < 11; i++) { const a = i * 2.4, d = 0.18 + (i % 4) * 0.19, l = 0.24 + ((i * 7) % 5) * 0.075, lean = i < 3 ? 0.35 : 1.3; k.add(lathe([[0.001, 0], [0.1, l * 0.18], [0.085, l * 0.75], [0.001, l]], 5, 0.1).rotX(lean).rotY(a).move(Math.sin(a) * d, 0.05, Math.cos(a) * d), { c, lo, vary: 0.18, edge: 0.7, vivid: true }); }
+} };
+/** Schlüsselbund eines Kerkermeisters: groß, damit man ihn über dem Dieb erkennt */
+ExtraDefs.i_keys = { n: 1, build(k: Kit) {
+  const m = k.metal({ c: '#c9a45a', lo: '#5a3f1c', vivid: true, edge: 0.9 }), ring: V3[] = []; for (let i = 0; i <= 16; i++) ring.push([Math.sin((i / 16) * 6.283) * 0.42, 0.95 + Math.cos((i / 16) * 6.283) * 0.42, 0]); k.add(tube(ring, [0.055], 6), m);
+  for (const [n, a] of [-0.5, 0, 0.5].entries()) { const at = (p: ReturnType<typeof box>) => p.rotZ(a).move(Math.sin(a) * 0.42, 0.95 - Math.cos(a) * 0.42, (n - 1) * 0.06); k.add(at(tube([[0, 0, 0], [0, -0.72, 0]], [0.05], 6)), m); k.add(at(lathe([[0.1, -0.03], [0.15, 0], [0.1, 0.03]], 10, 0, true).rotX(Math.PI / 2).move(0, -0.06, 0)), m); for (const y of [-0.6, -0.46]) k.add(at(box(0.2, 0.08, 0.06, 0.01).move(0.1, y, 0)), m); }
+} };
+
+/** Trümmer: Bauplan, Spielart, Größe im Verhältnis zum Ding. Was hier fehlt, sackt flach zusammen (Hecken, Heu, Tang, Zelte) */
+type Ruin = readonly [kind: string, v: number, k: number];
+const WOOD: Ruin = ['i_break_x', 1, 1.25], STONE: Ruin = ['rubble', 0, 1.2];
+const RUINS: Partial<Record<string, Ruin>> = {
+  altar: ['rubble', 0, 1.75], rune_stone: ['rubble', 1, 0.95], gravestone: ['rubble', 1, 0.7], chimney: ['rubble', 2, 2.1], glass_kiln: ['rubble', 0, 3.1], chain_pillar: ['rubble', 1, 1.4], pillar: ['rubble', 2, 1.1], statue: ['rubble', 2, 1.3], well: ['rubble', 0, 1.7], coffin: ['rubble', 1, 1.2], charcoal_kiln: ['rubble', 2, 2.2], cold_forge: ['rubble', 0, 2], hearth: ['rubble', 0, 1.8], rubble: ['rubble', 3, 0.55],
+  crystal_blue: ['i_shards', 0, 1], crystal_violet: ['i_shards', 1, 1], obsidian: ['i_shards', 2, 1], ice_spire: ['i_shards', 3, 1.1], glass_orbs: ['i_shards', 0, 1.3],
+  urn: ['i_break_x', 0, 1], brass_lamp: ['i_break_x', 0, 1], barrel: ['barrel', 3, 1], crate: ['crate', 3, 1], sun_link: ['sun_link', 1, 1], chain_link: ['i_break_x', 2, 1.1],
+  weapon_rack: ['i_break_x', 2, 1.5], lectern: WOOD, bookshelf: ['i_break_x', 1, 1.6], bellows: ['i_break_x', 2, 1.5], loom: ['i_break_x', 1, 1.7], table: WOOD, easel: WOOD, tree_dead: ['stump', 0, 0.8], dead_palm: ['stump', 1, 0.7], net_rack: WOOD, bath_tub: ['i_break_x', 2, 1.6], firewood: WOOD, woodpile: ['i_break_x', 1, 1.5], bell_frame: ['i_break_x', 2, 1.8], arch: STONE, brazier: ['i_break_x', 2, 0.9],
+};
+export const ruinOf = (look: string): Ruin | null => RUINS[look] ?? null;
+
+const COLD = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>(), HEATED: ReadonlySet<number> = new Set([MOVE.flame, MOVE.smoke, MOVE.spark]);
+/** Dasselbe Modell ohne Flammen, Funken und Rauch; ohne Feuer darin das Modell selbst */
+function unlit(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const had = COLD.get(g); if (had) return had; const move = g.getAttribute('aMove'), ix = g.index!, keep: number[] = []; for (let i = 0; i + 2 < ix.count; i += 3) if (!HEATED.has(Math.round(move.getX(ix.getX(i)) * 255))) keep.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2));
+  let out = g; if (keep.length < ix.count) { out = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a); out.setIndex(keep); out.computeBoundingSphere(); out.boundingBox = g.boundingBox?.clone() ?? null; }
+  COLD.set(g, out); return out;
+}
+/** Kaltes Gegenstück eines Dings, das brennen kann; `null`, wenn nichts daran brennt */
+export function coldModel(r: Rig, kind: string, v: number): THREE.BufferGeometry | null { const plain = propGeometry(kind, v, r.ctx.theme), cold = unlit(plain); if (cold === plain) return null; const g = propStages(cold, r.ctx.q.tier); r.spare.push(g); return g; }

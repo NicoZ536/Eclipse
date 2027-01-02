@@ -47,11 +47,11 @@ export function ropeEnd(g: THREE.BufferGeometry, ring: boolean): number {
 }
 export function loadFor(ctx: EnvCtx, n: number): Load { let m = LOADS.get(ctx); if (!m) LOADS.set(ctx, (m = new Map())); let l = m.get(n); if (!l) m.set(n, (l = { floor: 0, top: 0, x: 0, z: 0 })); return l; }
 
-/** `data`: `beat` = Ziel, `small` = Spielart 1, `pit` = die Last kommt von unten */
+/** `data`: `beat` = Ziel, `small` = Spielart 1, `pit` = die Last kommt von unten, `bare` = nur der Schacht, kein Kran */
 export function hoist(r: Rig, i: Interactable): Spec {
   const v = i.data.small ? 1 : 0, { top } = SIZE[v], m = r.solid({ tall: true }), body = new THREE.Group(), n = i.data.beat as number; r.root.add(body);
-  r.part('i_hoist', v, m, body); const rope = r.part('i_hoist_rope', 0, m, body); rope.position.y = top; if (i.data.pit) r.part('i_hoist_pit', v, r.solid(), body); let long = -1;
+  const bare = !!i.data.bare, rope = bare ? null : r.part('i_hoist_rope', 0, m, body); if (rope) { r.part('i_hoist', v, m, body); rope.position.y = top; } if (i.data.pit) r.part('i_hoist_pit', v, r.solid(), body); let long = -1;
   return { tint: '#ffd58a', ring: 0, usable: () => false, draw(q, dt) {
-    const l = loadOf(r.ctx, n), held = !!l && Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.4, want = held ? Math.max(0.2, top - l.top) : SLACK; long = long < 0 || held ? want : damp(long, want, 3, dt); rope.scale.y = long;
+    if (!rope) return; const l = loadOf(r.ctx, n), held = !!l && Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.4, want = held ? Math.max(0.2, top - l.top) : SLACK; long = long < 0 || held ? want : damp(long, want, 3, dt); rope.scale.y = long;
   } };
 }

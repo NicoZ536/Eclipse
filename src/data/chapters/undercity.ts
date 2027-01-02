@@ -45,7 +45,7 @@ export const undercity: ChapterDef = {
       level: 31, name: 'Der lange Tisch', perk: { icon: 'sp_soulbell', name: 'Gretas Klöppel', text: 'Glocken, die du in der Unterstadt läutest, klingen drei Sekunden länger.' },
       story: {
         id: 'cellar_bell', kind: 'hunt', by: 'ysolde', name: 'Wer hat die Essensglocke?', what: 'Kämpfe', sites: ['q_cellar_bell'], foe: 'dinner_ringer', beats: ['sleepers', 'lure', 'duel'],
-        acts: [{ call: 'Der Dauerläuter schläft im Stehen und läutet dabei weiter. Schleicht euch an!' }, { look: 'barrel' }, { mode: 'fury' }],
+        acts: [{ mode: 'stand', call: 'Der Dauerläuter schläft im Stehen und läutet dabei weiter. Schleicht euch an!' }, { look: 'barrel' }, { mode: 'fury' }],
         why: 'Wenn Greta zum Essen läutete, kamen alle sechzig Leute. Ihrer Glocke würden sie auch heute folgen, aber der Dauerläuter gibt sie nicht mehr her.',
         goal: 'Findet den Dauerläuter', found: ['Er rennt davon und läutet dabei! Leiser kann er offenbar nicht.', 'Er läuft weiter zum großen Speisesaal. Folgt dem Geläut!'],
         won: 'Ihr habt Gretas Essensglocke! In der Ferne fragt jemand: „Gibt es schon Essen?“',
@@ -207,7 +207,7 @@ export const undercity: ChapterDef = {
       acts: [
         { count: 3, look: 'gearwork', call: 'Das erste Schloss hat drei Riegel. Dreht immer den, der gerade leuchtet! Brannoc hält solange die Zeichnung.', line: 'Dreht den leuchtenden Riegel', prompt: 'Riegel drehen' },
         { call: 'Hinter der Tür mit dem zweiten Schloss drängeln sich Leute. Läutet eine Glocke, dann rennen sie dorthin und jeden um, der im Weg steht!', line: 'Läutet, wenn Verlorene vor der Tür stehen' },
-        { call: 'Das dritte Schloss sitzt so tief in der Wand, dass man es herauskurbeln muss. Beschützt die Kurbel!', line: 'Beschützt die Kurbel am Schloss' },
+        { mode: 'still', call: 'Das dritte Schloss sitzt so tief in der Wand, dass man es herauskurbeln muss. Beschützt die Kurbel!', line: 'Beschützt die Kurbel am Schloss' },
       ],
       why: 'Brannocs Urgroßvater hat dort unten drei Schlösser gebaut. Brannoc will sie nur kurz ansehen, sagt er, und packt den großen Werkzeugkasten ein.',
       mark: { look: 'gearwork', prompt: '', npc: 'brannoc' },

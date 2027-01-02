@@ -30,7 +30,7 @@ export const lightsands: ChapterDef = {
         id: 'sands_lampers', kind: 'free', by: 'veyra', name: 'Die Lampenmacher', what: 'Lampenmacher', sites: ['q_sands_lampers'], beats: ['winch', 'levers', 'duel'],
         acts: [
           { mode: 'lower', call: 'Der erste Käfig hängt am Kran über dem Hof. Dreht die Kurbel, dann kommt er herunter!', line: 'Beschützt die Kurbel' },
-          { count: 3, look: 'fire_bowl', call: 'Rund um den zweiten Käfig glüht Kohle in drei Schalen. Löscht immer die, die gerade leuchtet!', line: 'Löscht die leuchtende Schale', prompt: 'Glut löschen' },
+          { count: 3, look: 'fire_bowl', mode: 'douse', call: 'Rund um den zweiten Käfig glüht Kohle in drei Schalen. Löscht immer die, die gerade leuchtet!', line: 'Löscht die leuchtende Schale', prompt: 'Glut löschen' },
           { foe: 'sol_shield', name: 'Der Aufseher', mode: 'guard', call: 'Der Aufseher zählt jedes Glas und hat den Schlüssel. Hinter seinem Schild trefft ihr kaum. Wartet, bis der Schein erlischt!', done: 'Der Aufseher ist besiegt, und an seinem Gürtel hängt der Schlüssel.' },
         ],
         why: 'Kasimir hat drei Lampenmacher eingesperrt. Sie sollen ihm Gläser für das Sonnenlicht schleifen. Holt sie raus, bevor sie fertig sind.',

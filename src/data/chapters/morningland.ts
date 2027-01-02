@@ -45,7 +45,7 @@ export const morningland: ChapterDef = {
       story: {
         id: 'morning_witness', kind: 'free', by: 'ysolde', name: 'Drei, die sich erinnern', what: 'Eingesperrte', sites: ['q_morning_witness'], beats: ['runner', 'nest', 'winch'],
         acts: [
-          { foe: 'bell_footman', name: 'Der Schlüsseldiener', look: 'urn', call: 'Ein Diener hat den Schlüssel zu Bertas Käfig und rennt damit davon! Holt ihn ein.', line: 'Holt den Schlüssel zurück', done: 'Ihr habt den Schlüssel. Berta ruft: „Das wurde auch Zeit!“' },
+          { foe: 'bell_footman', name: 'Der Schlüsseldiener', call: 'Ein Diener hat den Schlüssel zu Bertas Käfig und rennt damit davon! Holt ihn ein.', line: 'Holt den Schlüssel zurück', done: 'Ihr habt den Schlüssel. Berta ruft: „Das wurde auch Zeit!“' },
           { look: 'haystack', foe: 'night_moth', call: 'Im Pferdestall nisten Nachtfalter in drei Heuhaufen, und Henner sitzt mittendrin. Zerschlagt die Haufen!', line: 'Zerschlagt die Heuhaufen mit den Nestern' },
           { call: 'Lore steckt im Speiseaufzug fest, genau zwischen Keller und Küche. Dreht die Kurbel, dann kommt sie hoch!', line: 'Beschützt die Kurbel am Speiseaufzug' },
         ],

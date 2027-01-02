@@ -3,7 +3,7 @@
  * ein Schritt zu viel ist noch kein Kampf. Wacht einer auf, wachen alle auf.
  */
 import { exact } from '../../../core/exact';
-import type { EnemyId } from '../../../contracts/ids';
+import type { AnimClip, EnemyId } from '../../../contracts/ids';
 import type { Actor } from '../../../contracts/sim';
 import { TAU, dist, hypot } from '../../../core/math';
 import { playAnim } from '../../../sim/combat/actions';
@@ -17,7 +17,9 @@ import { crush, running, rouse, say } from './kit';
 
 /** Schnell gehen hört man so weit, schleichen nur aus der Nähe */ const RUN = 6.5, SNEAK = 1.5, SLOW = 2.7; /** So lange muss einer Lärm hören, bis er aufwacht, s */ const WAKE = 0.9;
 const sleepers = (w: World, b: Beat): Actor[] => ((b.mem.ids ?? []) as number[]).flatMap((id) => { const a = w.actor(id); return a && !a.dead ? [a] : []; });
-const lull = (a: Actor) => { a.mem.brain = 'beat_sleep'; a.mem.alert = false; a.mem.ear01 = 0; playAnim(a, 'downed'); };
+/** Haltung der Schlafenden: Sie liegen, außer der Auftrag erzählt etwas anderes (`mode`): im Stehen eingenickt oder ins Gebet versunken */
+const POSE = { stand: 'stun', pray: 'channel' } as const, pose = (b: Beat): AnimClip => POSE[b.opts.mode as keyof typeof POSE] ?? 'downed';
+const lull = (b: Beat, a: Actor) => { a.mem.brain = 'beat_sleep'; a.mem.alert = false; a.mem.ear01 = 0; playAnim(a, pose(b)); };
 /** Wie weit ist dieser Held zu hören? */
 const noise = (w: World, a: Actor) => isStill(w) ? (((a.mem.din as number | undefined) ?? 0) <= DIN.sneak + 0.1 ? Math.min(SNEAK, (a.mem.din as number | undefined) ?? 0) : a.mem.din) /* Unterstadt: Dort zählt wie überall der Boden, und den Ring zeichnet sim/world/noise */ : (a.action && a.action.id !== 'interact' ? Math.max(DIN.dodge, dinOf(w, a)) : hypot(a.vx, a.vz) < 0.4 ? 0 : a.guarding || hypot(a.vx, a.vz) < SLOW ? SNEAK : RUN);
 function wake(w: World, b: Beat, by?: Actor) {
@@ -27,9 +29,9 @@ function wake(w: World, b: Beat, by?: Actor) {
 addBeat('sleepers', {
   near: 13, call: 'Sie schlafen! Geht langsam oder mit erhobener Deckung. Lärm weckt sie.',
   start(w, b) {
-    if (b.quarry) { const a = w.actor(b.quarry); b.mem.ids = [b.quarry]; if (a) { lull(a); a.mem.sleepHp = a.hp; } return; }
+    if (b.quarry) { const a = w.actor(b.quarry); b.mem.ids = [b.quarry]; if (a) { lull(b, a); a.mem.sleepHp = a.hp; } return; }
     const t = targetOf(w, b) ?? b.room, list = crew(w, b.room.depth, 0.95).concat(crew(w, b.room.depth, 0.45)), ids: number[] = [], base = w.rng.range(0, TAU);
-    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, x = t.x + exact.sin(an) * d, z = t.z + exact.cos(an) * d, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(a); ids.push(a.id); });
+    list.forEach((s, k) => { const an = base + (k / list.length) * TAU, d = 3 + (k % 3) * 1.7, x = t.x + exact.sin(an) * d, z = t.z + exact.cos(an) * d, a = w.spawnEnemy((b.opts.foe as EnemyId) ?? s.id, x, z, { level: w.mem.level, elite: s.elite, roomId: b.room.id }); lull(b, a); ids.push(a.id); });
     b.mem.ids = ids;
   },
   update(w, b, dt) {
@@ -40,7 +42,7 @@ addBeat('sleepers', {
       if (isStill(w)) { /* den Zustand führt das Gebiet selbst */ } else if (!close || !stage) { if (cur) w.clearStatus(h, 'loud'); } else if (!cur || cur.stacks !== stage) { w.clearStatus(h, 'loud'); w.status(h, 'loud', 3, { stacks: stage }); }
       for (const a of l) if (dist(a.x, a.z, h.x, h.z) < r + a.radius) { a.mem.ear01 += (dt / WAKE) * (r > RUN ? 4 : r > SNEAK ? 1 : 0.45); a.mem.heard = w.state.time; if (a.mem.ear01 >= 1) return hurtOr(w, b, a, h); }
     }
-    for (const a of l) { if (a.hp < a.stats.maxHp - 1 && a.hp < (a.mem.sleepHp ?? a.stats.maxHp) - 1) return hurtOr(w, b, a); if (a.anim.clip !== 'downed') playAnim(a, 'downed'); if (w.state.time - (a.mem.heard ?? -9) > 0.6) a.mem.ear01 = Math.max(0, a.mem.ear01 - dt * 0.5); }
+    for (const a of l) { if (a.hp < a.stats.maxHp - 1 && a.hp < (a.mem.sleepHp ?? a.stats.maxHp) - 1) return hurtOr(w, b, a); if (a.anim.clip !== pose(b)) playAnim(a, pose(b)); if (w.state.time - (a.mem.heard ?? -9) > 0.6) a.mem.ear01 = Math.max(0, a.mem.ear01 - dt * 0.5); }
     b.mem.loud = Math.max(loud, ...l.map((a) => (a.mem.ear01 > 0.4 ? 2 : 0))); if ((b.mem.snore = (b.mem.snore ?? 0) - dt) <= 0) { b.mem.snore = 1.6; const a = w.rng.pick(l); fx(w, a, 'lullaby_note', 'spirit', 1); }
   },
   open: (w, b) => !b.mem.awake || !running(w, b),

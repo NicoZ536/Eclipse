@@ -8,5 +8,5 @@ const SIZE: Partial<Record<QuestMark['look'], number>> = { bread_oven: 1.3, rune
 /** Das Objekt eines Ziels samt freiem Platz davor. Sein Bild zeichnet das Objekt selbst, die Karte trägt nur den Körper. */
 export function putMark(s: Stage, m: QuestMark, n: number, lx = 0, lz = 0) {
   const scale = SIZE[m.look] ?? 1; s.put(m.look, lx, lz, 0, { tall: true, onLane: true, inSolid: true, light: false, hidden: true, variant: 0, scale });
-  return s.thing('quest', lx, lz, { radius: Math.max(m.look === 'cage' ? 1.4 : 0.9, (COLLIDE[m.look] ?? 0) * scale + 0.4) /* bis vor den Körper, sonst gälte ein großes Ziel als versperrt und der Raum würde leergeräumt */, prompt: m.prompt, hold: m.hold ?? 1, data: { n, look: m.look, ...(scale !== 1 ? { scale } : {}), ...(m.lit ? { lit: true } : {}), ...(m.open ? { open: true } : {}) } });
+  return s.thing('quest', lx, lz, { radius: Math.max(m.look === 'cage' ? 1.4 : 0.9, (COLLIDE[m.look] ?? 0) * scale + 0.4) /* bis vor den Körper, sonst gälte ein großes Ziel als versperrt und der Raum würde leergeräumt */, prompt: m.prompt, hold: m.hold ?? 1, data: { n, look: m.look, ...(scale !== 1 ? { scale } : {}), ...(m.lit ? { lit: true } : {}), ...(m.open ? { open: true } : {}), ...(m.raise ? { raise: true } : {}) } });
 }

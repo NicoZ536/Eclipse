@@ -15,11 +15,11 @@ export const frostcrown: ChapterDef = {
         id: 'frost_flags', kind: 'traces', by: 'veyra', name: 'Fahnen im Schnee', what: 'Fahnen', sites: ['q_frost_flags'], beats: ['sleepers', 'runner', 'winch'],
         acts: [
           { foe: 'ice_hound', call: 'Ein ganzes Rudel schläft um die erste Fahne herum. Geht langsam, dann bleibt das so!', line: 'Schleicht zur Fahne', prompt: 'Leise aufstellen' },
-          { foe: 'warmth_thief', name: 'Der Fahnendieb', look: 'banner', call: 'Ein Wärmedieb hat sich in die zweite Fahne gewickelt und rennt davon! Holt ihn ein.', line: 'Holt euch die Fahne zurück', done: 'Ihr habt die Fahne wieder. Stellt sie auf!' },
+          { foe: 'warmth_thief', name: 'Der Fahnendieb', call: 'Ein Wärmedieb hat sich in die zweite Fahne gewickelt und rennt davon! Holt ihn ein.', line: 'Holt euch die Fahne zurück', done: 'Ihr habt die Fahne wieder. Stellt sie auf!' },
           { call: 'Der letzte Fahnenmast ist im Schnee versunken. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel', done: 'Der Mast steht. Jetzt fehlt nur noch die Fahne!' },
         ],
         why: 'Reesas Boten haben den Weg zur Burg mit drei Fahnen markiert. Der Schnee hat sie umgeworfen, und ohne sie verläuft sich dort oben jeder.',
-        mark: { look: 'banner_torn', prompt: 'Fahne aufstellen', hold: 1.6, lit: true },
+        mark: { look: 'banner_torn', prompt: 'Fahne aufstellen', hold: 1.6, lit: true, raise: true },
         goal: 'Stellt die Fahnen wieder auf', found: ['Die erste Fahne steht wieder. Man sieht sie bis ins Tal!', 'Die zweite Fahne steht. Hinter euch knirscht der Schnee, und zwar nicht von euch!', 'Die letzte Fahne steht! Aber jetzt wissen auch die Verlorenen, wo ihr seid.'],
         then: 'Beschützt die Fahne', won: 'Alle drei Fahnen stehen. Jetzt findet jeder den Weg hinauf und wieder zurück.',
       },

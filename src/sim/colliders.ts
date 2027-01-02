@@ -37,7 +37,7 @@ export const bodyDist = (b: Body, x: number, z: number) => { const t = bodyAt(b,
 
 const BUCKET = 4, /** größter Akteur plus Reserve */ REACH = 1.5, NONE: Body[] = [];
 /** `cells` ist ein lückenloses Raster ab (ox, oz); außerhalb liegt nichts */
-interface Index { /** Körper, die vergehen können */ loose: Body[]; looseKey: string; all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
+interface Index { /** Körper, die vergehen können */ loose: Body[]; looseKey: string; /** weggenommene Auftragsziele, deren Körper gerade nicht gilt, mit ihrem Halbmesser */ away: Map<Body, number>; awayKey: string; all: Body[]; lintels: Body[]; cells: Body[][]; ox: number; oz: number; w: number; h: number }
 const index = new WeakMap<LevelMap, Index>();
 function indexOf(map: LevelMap): Index { return index.get(map) ?? build(map); }
 /**
@@ -54,7 +54,7 @@ function build(map: LevelMap): Index {
     for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) { const k = (cx + 2048) * 4096 + cz + 2048, l = cells.get(k); if (l) l.push(b); else cells.set(k, [b]); }
     ox = Math.min(ox, x0); oz = Math.min(oz, z0); ex = Math.max(ex, x1); ez = Math.max(ez, z1);
   }
-  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { loose: NONE, looseKey: '', all, lintels: map.props.map(lintelOf).filter((b): b is Body => !!b), cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
+  const w = all.length ? ex - ox + 1 : 0, h = all.length ? ez - oz + 1 : 0, i: Index = { loose: NONE, looseKey: '', away: new Map(), awayKey: '', all, lintels: map.props.map(lintelOf).filter((b): b is Body => !!b), cells: Array.from({ length: w * h }, () => NONE), ox, oz, w, h };
   for (const [k, l] of cells) i.cells[((k % 4096) - 2048 - oz) * w + Math.floor(k / 4096) - 2048 - ox] = l;
   index.set(map, i); return i;
 }
@@ -72,7 +72,14 @@ export function looseOf(map: LevelMap): Body[] { if (map !== recent) { recentInd
 export const looseKey = (map: LevelMap): string => { looseOf(map); return recentIndex!.looseKey; };
 /** Gleicht sie mit den Dingen der Welt ab, einmal je Schritt; auch die Vorhersage im Browser ruft dies. Zerbrochene haben keinen Körper. */
 export function syncLoose(map: LevelMap, things: readonly Interactable[]) {
-  let key = ''; for (const i of things) if (i.kind === 'wind_stone' && i.state !== 2) key += `${i.id}:${i.x}:${i.z};`; looseOf(map); const x = recentIndex!; if (x.looseKey === key) return; x.looseKey = key;
+  let key = '', gone = ''; for (const i of things) if (i.kind === 'wind_stone' && i.state !== 2) key += `${i.id}:${i.x}:${i.z};`; else if (i.kind === 'quest' && lifted(i)) gone += `${i.id};`; looseOf(map); const x = recentIndex!; if (x.awayKey !== gone) { x.awayKey = gone; lift(x, things); } if (x.looseKey === key) return; x.looseKey = key;
   x.loose = things.filter((i) => i.kind === 'wind_stone' && i.state !== 2).map((i) => { const r = (i.data.r as number | undefined) ?? i.radius; return { x: i.x, z: i.z, dx: 0, dz: 0, q: 0, r, cover: true, prop: { kind: 'wind_stone', x: i.x, z: i.z, rot: i.rot, scale: 1, variant: 0, collide: r } }; });
+}
+/** Ist dieses Auftragsziel weggenommen, gestohlen oder umgeworfen (data/quests/after)? Dann stößt dort niemand mehr an. */
+const lifted = (i: Interactable): boolean => !!i.data.stolen || !!i.data.stood || (i.state === 2 && (i.data.after === 'gone' || i.data.after === 'down'));
+/** Weit genug im Minus, dass kein Abstand mehr zählt. Das Wegenetz bleibt, wie es ist: Es führt nur weiter um die Stelle herum. */ const NO_BODY = -99;
+function lift(x: Index, things: readonly Interactable[]) {
+  for (const [b, r] of x.away) b.r = r; x.away.clear();
+  for (const i of things) if (i.kind === 'quest' && lifted(i)) { const [sx, sz] = (i.data.stood as [number, number] | undefined) ?? [i.x, i.z]; for (const b of x.all) if (b.prop.hidden && b.prop.kind === i.data.look && Math.abs(b.prop.x - sx) + Math.abs(b.prop.z - sz) < 0.02 && !x.away.has(b)) { x.away.set(b, b.r); b.r = NO_BODY; } }
 }
 export const allBodies = (map: LevelMap): Body[] => indexOf(map).all;
