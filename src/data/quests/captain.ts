@@ -54,7 +54,7 @@ addQuest('captain', {
   plan(marks) { marks[1]!.lock = marks[2]!.lock = true; },
   place(s, _mark, n, text) {
     const look = text!.acts?.[n]?.target; // Steht die Spur zwischen falschen, sieht sie aus wie diese
-    if (n === 0 && look) putMark(s, { look, prompt: 'Spur lesen', hold: 0.6 }, n); else if (n === 0) s.thing('quest', 0, 0, { radius: 0.9, prompt: 'Spur lesen', hold: 0.6, data: { n, look: 'bones', captain: text!.foe, k: 0 } });
+    if (n === 0 && look) Object.assign(putMark(s, { look, prompt: 'Spur lesen', hold: 0.6 }, n).data, { captain: text!.foe, k: 0 }); else if (n === 0) s.thing('quest', 0, 0, { radius: 0.9, prompt: 'Spur lesen', hold: 0.6, data: { n, look: 'bones', captain: text!.foe, k: 0 } });
     if (n === 1) { s.thing('hunt_camp', 0, 0, { radius: 1.6, data: { captain: text!.foe } }); }
   },
   setup(w) {
