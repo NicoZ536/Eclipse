@@ -1,7 +1,5 @@
 # E4: Der Editor in Safari und seine letzten Grenzen
 
-@OFFEN@
-
 Ziel: Am MacBook in Safari allein entwickeln, ohne Code und ohne Stolperstellen. Dafür liefen die Editorläufe im Kern von Safari (WebKitGTK, `KERN=webkit`), der sich dabei als Safari am Mac ausgibt: Cmd statt Strg, Wahltaste schreibt Zeichen, Knöpfe bekommen beim Klicken keinen Fokus, Kneifen kommt als Gestenereignis.
 
 ## 1. Funde in Safari
@@ -52,7 +50,8 @@ Alles auf einem Linux-Rechner ohne Grafikkarte, mit WebKitGTK statt Safari. Prü
 - **Sicherheit in WebKit**: `editor-trennung` (14 Prüfungen) und `editor-zugang` (16) im fertigen Bau hinter dem echten Dienst, dazu Prüfen, Testfassung, Veröffentlichen und Zurücknehmen (`editor-engine-h2 editor test`).
 - **Abnahme K3 in WebKit**: bis auf eine Zeitgrenze bestanden, siehe unten.
 - **Fertiges Spiel** (`editor-e3`, gebaut und ausgeliefert): WebKit `bauen`, `proben`, `ausliefern`, `zurueck`; Chromium dazu `zuzweit`.
-- Typprüfung, alle Tests, `npm run build` und `npm run server:build`.
+- **Typprüfung, `npm run build`, `npm run server:build`** auf dem Endstand. Alle Tests einmal (14 538 bestanden, 9 wie vorgesehen übersprungen), nach den letzten Änderungen an Klick und Rändern noch einmal alle zu Editor, Paketen, Spiel, Ladegrenzen und Auslieferung (1646).
+- **Chromium als Gegenprobe**: Bedienung, Wege, Abnahmen K2 und K3 (`brueche`), H5 und `szene bauprobe`.
 
 ## 4. Offen
 
@@ -70,6 +69,7 @@ Alles auf einem Linux-Rechner ohne Grafikkarte, mit WebKitGTK statt Safari. Prü
 - Bilder aller Fenster in 1180×720 sind nur teilweise einzeln angesehen, der Händler auf einer gezeichneten Karte gar nicht.
 
 **Bekannte kleine Grenzen**
+- Wer speichert, in derselben Sekunde noch etwas ändert und sofort den Reiter schließt, bekommt diese letzte Änderung nicht zur Rettung angeboten.
 - Eine Filmkachel bleibt ohne Bild, wenn man vor dem ersten Vorschaubild speichert und neu lädt; es kommt beim nächsten Öffnen.
 - Eigene Bodenflächen und Geschosse aus Effekten erscheinen im Spiel, nicht in Filmen.
 - Was das Spiel selbst aus laufendem Zustand zeichnet (etwa eine wandernde Welle), lässt sich nicht in Schichten zerlegen.
