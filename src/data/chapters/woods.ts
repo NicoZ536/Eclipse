@@ -110,7 +110,7 @@ export const woods: ChapterDef = {
     },
     {
       id: 'woods_roots', kind: 'seals', by: 'veyra', name: 'Faule Wurzeln', what: 'Wurzeln', sites: ['q_woods_roots'], beats: ['falling', 'nest', 'winch'],
-    acts: [{ call: 'Von den kranken Bäumen brechen faule Äste! Weicht aus und zerschlagt dabei die Wächter.' }, { look: 'roots', line: 'Zerschlagt die Brutwurzeln' }, { mode: 'still', line: 'Kurbelt das alte Wehr hoch', prompt: 'Wehr hochkurbeln', call: 'Die Wurzel sitzt tief im Wasser. Kurbelt das Wehr hoch!', done: 'Das Wasser sinkt, und die Wurzel liegt frei!' }],
+    acts: [{ call: 'Die kranken Wurzeln sprengen den Hang, und Steine fallen herunter! Weicht aus und zerschlagt dabei die Wächter.' }, { look: 'roots', line: 'Zerschlagt die Brutwurzeln' }, { mode: 'still', line: 'Kurbelt das alte Wehr hoch', prompt: 'Wehr hochkurbeln', call: 'Die Wurzel sitzt tief im Wasser. Kurbelt das Wehr hoch!', done: 'Das Wasser sinkt, und die Wurzel liegt frei!' }],
       why: 'Drei kranke Wurzeln vergiften den Bach, aus dem der Hof sein Wasser holt. Folgt ihm bis zur Quelle!',
       mark: { look: 'roots', prompt: '' },
       goal: 'Zerstört die kranken Wurzeln', found: ['Die erste Wurzel ist zerstört. Zwei fehlen noch.', 'Zwei sind zerstört. Die letzte sitzt am alten Wehr.', 'Alle Wurzeln sind zerstört! Der Wald wehrt sich. Lauft zur Quelle!'],

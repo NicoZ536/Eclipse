@@ -75,7 +75,7 @@ export const sanctumBack: QuestText[] = [
   {
     id: 'sanctum_books', kind: 'traces', by: 'ysolde', name: 'Drei Bücher über Wasser', what: 'Regale', sites: ['q_sanctum_books'],
     beats: ['sleepers', 'falling', 'runner'],
-    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Zwischen den Büchern schlafen Verlorene. Geht langsam!' }, { line: 'Weicht den Balken aus und sucht das Buch', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { look: 'book_pile', foe: 'lost', name: 'Der Bücherwurm', line: 'Holt den Bücherwurm ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
+    acts: [{ line: 'Seid leise im Haus der Sprachen', call: 'Zwischen den Büchern schlafen Verlorene. Geht langsam!' }, { line: 'Weicht den Steinen aus und sucht das Buch', call: 'Der Regen hat das Dach aufgeweicht. Der Lesesaal stürzt ein!' }, { look: 'book_pile', foe: 'lost', name: 'Der Bücherwurm', line: 'Holt den Bücherwurm ein', call: 'Ein Verlorener liest gerade euer Buch. Jetzt rennt er damit weg!', done: 'Er gibt das Buch her. Ein Eselsohr hat es trotzdem.' }],
     why: 'Ysolde sucht drei Bücher über das Heiligtum. Sie stehen noch im Gelehrtenviertel von Valtheris, und dort regnet es durch das Dach. Beeilt euch!',
     mark: { look: 'bookshelf', prompt: 'Buch suchen', hold: 1.4 },
     goal: 'Findet die Bücher', found: ['Das erste Buch ist nur ein bisschen nass.', 'Das zweite Buch habt ihr. Der Lesesaal hatte einmal ein Dach.', 'Das dritte Buch ist trocken! Aber die Verlorenen haben euch entdeckt.'],
@@ -103,7 +103,7 @@ export const ashlandsBack: QuestText[] = [
   },
   {
     id: 'ash_netman', kind: 'hunt', by: 'talla', name: 'Der Netzfischer', what: 'Kämpfe', sites: ['q_ash_netman'], beats: ['falling', 'runner', 'lure'], foe: 'netman',
-    acts: [{ line: 'Weicht den fallenden Netzen aus' }, { line: 'Holt ihn auf dem Fischmarkt ein' }, null],
+    acts: [{ mode: 'fish_net', line: 'Weicht den fallenden Netzen aus' }, { line: 'Holt ihn auf dem Fischmarkt ein' }, null],
     why: 'Ein toter Fischer zieht im alten Pfahldorf Leute mit seinem Netz ins Wasser. Talla sagt: Fangt ihn, bevor er noch jemanden fängt!',
     goal: 'Findet den Netzfischer', found: ['Er springt von Steg zu Steg! Folgt ihm.', 'Sein Netz ist zerrissen, und er flieht in sein Haus!'],
     won: 'Der Netzfischer ist besiegt. Im Pfahldorf ist es wieder sicher.',
@@ -111,7 +111,7 @@ export const ashlandsBack: QuestText[] = [
   {
     id: 'ash_friends', kind: 'free', by: 'brannoc', name: 'Brannocs alte Freunde', what: 'Schmiede', sites: ['q_ash_friends'],
     beats: ['ally', 'winch', 'falling'],
-    acts: [{ npc: 'brannoc', name: 'Ein vierter Schmied', line: 'Helft dem vierten Schmied', call: 'Ein vierter Schmied ist entkommen und haut mit der Zange um sich. Helft ihm!', done: 'Der Schmied: „Brannoc hat gesagt, ihr kommt. Holen wir die anderen!“' }, { mode: 'pool', line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { line: 'Weicht den Statuen aus und öffnet den Käfig', call: 'Von der oberen Stufe kippen sie Statuen herunter! Bleibt in Bewegung.' }],
+    acts: [{ npc: 'brannoc', name: 'Ein vierter Schmied', line: 'Helft dem vierten Schmied', call: 'Ein vierter Schmied ist entkommen und haut mit der Zange um sich. Helft ihm!', done: 'Der Schmied: „Brannoc hat gesagt, ihr kommt. Holen wir die anderen!“' }, { mode: 'pool', line: 'Zieht den Käfig aus dem Brunnen', call: 'Sie haben den Käfig in den Gartenbrunnen gehängt. Dreht die Kurbel!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { line: 'Weicht den Steinen aus und öffnet den Käfig', call: 'Von der oberen Stufe werfen sie Steinbrocken herunter! Bleibt in Bewegung.' }],
     why: 'Drei Schmiede wollen Brannoc helfen, die Kette zu zerstören. In den Terrassengärten von Valtheris haben Verlorene sie gefangen.',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
     goal: 'Befreit die Schmiede', found: ['Der erste Schmied ist frei. Die Zange behält er.', 'Zwei sind frei. Der dritte ist bei den Wasserspielen.', 'Alle drei sind frei. Geht mit ihnen hinauf zum Belvedere!'],
@@ -146,7 +146,7 @@ export const citadelBack: QuestText[] = [
   },
   {
     id: 'cit_coal', kind: 'traces', by: 'brannoc', name: 'Die heißeste Kohle', what: 'Kohlekisten', sites: ['q_cit_coal'], beats: ['falling', 'runner', 'lure'],
-    acts: [{ line: 'Weicht den rutschenden Kohlen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
+    acts: [{ mode: 'rockfall', line: 'Weicht den rutschenden Kohlen aus' }, { line: 'Holt den Dieb mit der Kohle ein' }, { look: 'barrel', line: 'Lockt die Gegner an die Fässer am Kohleturm' }],
     why: 'Brannoc will eure Waffen noch einmal härten. Dafür braucht er die heißeste Kohle. Drei Kisten davon stehen noch auf Karhaz’ Kohlehalden.',
     mark: { look: 'crate', prompt: 'Kohle einpacken', hold: 1.2 },
     goal: 'Holt die Kohle', found: ['Die erste Kiste ist voll. Eure Hände sind schwarz.', 'Zwei Kisten sind leer geräumt. Da kommt jemand!', 'Das ist genug Kohle! Aber jetzt seid ihr umzingelt.'],

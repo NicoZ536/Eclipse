@@ -54,7 +54,7 @@ export const sanctum: ChapterDef = {
       level: 16, name: 'Das Tor des Orakels',
       story: {
         id: 'sanctum_bells', kind: 'seals', by: 'ysolde', name: 'Die drei Glocken', what: 'Glocken', sites: ['q_sanctum_bells'], beats: ['levers', 'nest', 'falling'],
-        acts: [{ look: 'bell_rope', line: 'Zieht die Glockenseile in der richtigen Reihenfolge', prompt: 'Am Seil ziehen' }, { look: 'coral', line: 'Zerschlagt die Brutstellen an der Glocke' }, { line: 'Weicht den Steinen aus und haltet durch', call: 'Der Glockenstuhl bricht! Achtet auf die Flächen am Boden.' }],
+        acts: [{ look: 'bell_rope', line: 'Zieht die Glockenseile in der richtigen Reihenfolge', prompt: 'Am Seil ziehen' }, { look: 'coral', line: 'Zerschlagt die Brutstellen an der Glocke' }, { mode: 'rockfall', line: 'Weicht den Steinen aus und haltet durch', call: 'Der Glockenstuhl bricht! Achtet auf die Flächen am Boden.' }],
         why: 'Früher läuteten drei Glocken, und das Tor des Orakels ging auf. So steht es in Elins Heften. Läutet sie noch einmal, Insel für Insel!',
         mark: { look: 'arch', prompt: '' },
         goal: 'Läutet die Glocken', found: ['Die helle Glocke läutet. Zwei fehlen noch.', 'Die raue Glocke läutet. Eine fehlt noch.', 'Alle drei läuten! Das hören auch die Ertrunkenen. Lauft weiter zum Portal!'],
@@ -78,7 +78,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_water', kind: 'traces', by: 'maera', name: 'Wasser für die Toten', what: 'Krüge', sites: ['q_sanctum_water'], beats: ['sleepers', 'falling', 'guard'],
-      acts: [{ foe: 'drowned', line: 'Schleicht an den Schlafenden vorbei zum Krug' }, { line: 'Weicht den Steinen aus und holt den Krug', call: 'Die Decke der Zisterne bröckelt! Achtet auf die Flächen am Boden.' }, null],
+      acts: [{ foe: 'drowned', line: 'Schleicht an den Schlafenden vorbei zum Krug' }, { mode: 'rockfall', line: 'Weicht den Steinen aus und holt den Krug', call: 'Die Decke der Zisterne bröckelt! Achtet auf die Flächen am Boden.' }, null],
       why: 'Für ihre Gebete braucht Maera Wasser aus dem Heiligtum. Den letzten Krug hat sie zu Tee gekocht. In der alten Zisterne stehen noch drei.',
       mark: { look: 'urn', prompt: 'Krug mitnehmen', hold: 1.2 },
       goal: 'Holt die Wasserkrüge', found: ['Der erste Krug ist voll und dicht.', 'Der zweite Krug hat zum Glück keinen Stein abbekommen.', 'Der dritte Krug! Er tropft, und das lockt Verlorene an!'],
@@ -118,7 +118,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_crystals', kind: 'seals', by: 'brannoc', name: 'Eiskalte Kristalle', what: 'Kristalle', sites: ['q_sanctum_crystals'], beats: ['falling', 'lure', 'duel'],
-      acts: [{ line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
+      acts: [{ mode: 'icicle', line: 'Weicht den Zapfen aus', call: 'Von oben fallen Zapfen! Achtet auf die Flächen am Boden.' }, { look: 'crystal_blue', line: 'Lockt die Gegner an die kleinen Kristalle' }, { foe: 'cursed_knight', name: 'Der Gefrorene', mode: 'charge', line: 'Besiegt den Gefrorenen' }],
       why: 'In der Blauen Kluft machen drei Kristalle das Wasser eiskalt. Davon wird Metall spröde, sagt Brannoc, und dann brechen eure Waffen. Zerschlagt sie!',
       mark: { look: 'crystal_blue', prompt: '' },
       goal: 'Zerschlagt die Kristalle', found: ['Ein Kristall ist zersprungen. Zwei fehlen noch.', 'Zwei sind zersprungen. Der größte steht im Herz der Kluft.', 'Der letzte Kristall zerspringt! Lauft weiter zum Ausstieg!'],
@@ -140,7 +140,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_shell', kind: 'hunt', by: 'veyra', name: 'Der Muschelriese', what: 'Kämpfe', sites: ['q_sanctum_shell'], beats: ['sleepers', 'falling', 'whirl'], foe: 'shellback',
-      acts: [{ foe: 'drowned' }, { line: 'Weicht den fallenden Muscheln aus' }, null],
+      acts: [{ foe: 'drowned' }, { mode: 'rockfall', line: 'Weicht den fallenden Steinen aus' }, null],
       why: 'Ein Koloss voller Muscheln schläft auf der Muschelbank und versperrt mit seinem Bauch den Weg. Weckt ihn auf, damit er aufsteht!',
       goal: 'Findet den Muschelriesen', found: ['Er sucht sich einen anderen Schlafplatz! Folgt ihm über die Bank.', 'Er bröckelt schon und stapft in die Rinne am Riff!'],
       won: 'Der Muschelriese ist besiegt, und der Weg ist wieder breit genug.',
@@ -164,7 +164,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['q_sanctum_copper'], beats: ['winch', 'falling', 'lure'],
-      acts: [{ mode: 'still', look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
+      acts: [{ mode: 'still', look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
       why: 'Bei Brannoc regnet es durch das Dach in die Glut. Unter dem eingestürzten Tempeldach liegen drei Kisten mit Kupferplatten. Die hätte er gern.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Wagen. Die letzte liegt am alten Schmelzofen.', 'Alle Kisten sind verladen. Bringt den Wagen zur Rampe!'],

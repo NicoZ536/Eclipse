@@ -63,7 +63,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_seals', kind: 'seals', by: 'ysolde', name: 'Die Torsiegel', what: 'Torsiegel', sites: ['q_valtheris_seals'],
         beats: ['levers', 'falling', 'duel'],
-        acts: [{ count: 3, line: 'Legt den leuchtenden Hebel um', call: 'Drei Hebel verriegeln das erste Siegel. Legt immer den um, der gerade leuchtet!', prompt: 'Hebel umlegen' }, { line: 'Haltet durch, bis die Masten gefallen sind', call: 'Die Stadtwache lässt die Fahnenmasten fallen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', mode: 'guard', line: 'Besiegt den Schwurritter', call: 'Der Schwurritter bewacht das Siegel des Wächters. Wartet, bis der Schein um ihn erlischt!' }],
+        acts: [{ count: 3, line: 'Legt den leuchtenden Hebel um', call: 'Drei Hebel verriegeln das erste Siegel. Legt immer den um, der gerade leuchtet!', prompt: 'Hebel umlegen' }, { line: 'Haltet durch, bis sie keine Steine mehr haben', call: 'Die Stadtwache wirft Steine von den Zinnen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', mode: 'guard', line: 'Besiegt den Schwurritter', call: 'Der Schwurritter bewacht das Siegel des Wächters. Wartet, bis der Schein um ihn erlischt!' }],
         why: 'Drei Siegel halten das Königstor zu. Zwei sind von der Stadtwache, das dritte hat der Wächter selbst gesetzt, als er schon tot war.',
         mark: { look: 'altar', prompt: '' },
         goal: 'Brecht die Torsiegel', found: ['Ein Torsiegel ist gebrochen. Geht die Königsstraße weiter hinauf!', 'Zwei sind gebrochen. Das letzte hat der Wächter gesetzt.', 'Alle Siegel sind gebrochen! Die ganze Stadt hat es gehört. Lauft zum Königstor!'],
@@ -98,7 +98,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_theatre', kind: 'hunt', by: 'ysolde', name: 'Die letzte Vorstellung', what: 'Akte', sites: ['q_valtheris_theatre'], foe: 'stage_star',
       beats: ['falling', 'clues', 'levers'],
-      acts: [{ call: 'Der Hofschauspieler schneidet die Seile der Kronleuchter durch! Achtet auf die Kreise am Boden.' }, { call: 'Er hat zwei Doppelgänger verkleidet! Die falschen halten nur wenige Treffer aus.' }, { look: 'chain_pillar', count: 3, prompt: 'Kulisse fallen lassen', call: 'Neben der Bühne hängen Kulissen an Seilen. Lockt ihn darunter und löst sie aus!' }],
+      acts: [{ call: 'Der Hofschauspieler lässt die Decke über der Bühne herunterkrachen! Achtet auf die Kreise am Boden.' }, { call: 'Er hat zwei Doppelgänger verkleidet! Die falschen halten nur wenige Treffer aus.' }, { look: 'chain_pillar', count: 3, prompt: 'Kulisse fallen lassen', call: 'Neben der Bühne hängen Kulissen an Seilen. Lockt ihn darunter und löst sie aus!' }],
       why: 'Im Theater spielt ein toter Schauspieler jede Nacht dasselbe Stück und lässt keinen Zuschauer hinaus. Ysolde sagt, es ist nicht einmal gut.',
       goal: 'Findet den Hofschauspieler', found: ['Der erste Akt ist vorbei. Er rennt durch den Logengang zu den Kostümen!', 'Der zweite Akt ist vorbei. Er flieht auf die große Bühne!'],
       won: 'Der Hofschauspieler ist besiegt. Alle Zuschauer dürfen endlich nach Hause.',
@@ -115,7 +115,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_masons', kind: 'free', by: 'veyra', name: 'Steine für die Hofmauer', what: 'Maurer', sites: ['q_valtheris_masons'],
       beats: ['falling', 'levers', 'bridge'],
-      acts: [{ line: 'Weicht dem Gerüst aus und öffnet den Käfig', call: 'Das alte Gerüst im Querhaus bricht zusammen. Bleibt nicht stehen!' }, { look: 'candle_wall', count: 3, line: 'Zündet die leuchtende Kerzenwand an', call: 'Drei Kerzenwände entriegeln den Käfig. Zündet immer die an, die gerade leuchtet!', prompt: 'Kerzen anzünden' }, { mode: 'wall', line: 'Lockert die Wand, wie es die Maurer sagen', call: 'Die Tür ist verschüttet. Die Maurer zeigen euch die Stelle, an der die Wand nachgibt!' }],
+      acts: [{ line: 'Weicht den Steinen aus und öffnet den Käfig', call: 'Die Decke im Querhaus bricht ein. Bleibt nicht stehen!' }, { look: 'candle_wall', count: 3, line: 'Zündet die leuchtende Kerzenwand an', call: 'Drei Kerzenwände entriegeln den Käfig. Zündet immer die an, die gerade leuchtet!', prompt: 'Kerzen anzünden' }, { mode: 'wall', line: 'Lockert die Wand, wie es die Maurer sagen', call: 'Die Tür ist verschüttet. Die Maurer zeigen euch die Stelle, an der die Wand nachgibt!' }],
       why: 'Reesa hat drei Maurer in die alte Kathedrale geschickt, denn unsere Hofmauer braucht neue Steine. Verlorene haben sie eingesperrt.',
       mark: CAGE,
       goal: 'Befreit die Maurer', found: ['Der erste Maurer ist frei. Er schimpft über das schlechte Gerüst.', 'Zwei sind frei. Der dritte ist in der Halle unter den Türmen.', 'Alle drei sind frei. Geht mit ihnen zur Bauhütte!'],
@@ -170,7 +170,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_jailer', kind: 'hunt', by: 'talla', name: 'Der Kerkermeister', what: 'Kämpfe', sites: ['q_valtheris_jailer'], foe: 'jailer',
       beats: ['levers', 'ally', 'duel'],
-      acts: [{ look: 'cage', count: 3, prompt: 'Käfig fallen lassen', call: 'Über dem Hof hängen seine eigenen Käfige. Lockt ihn darunter und löst sie aus!' }, { npc: 'woodcutter', name: 'Der Ausbrecher', call: 'Ein Gefangener ist ausgebrochen und geht auf seinen Wärter los. Helft ihm!', done: 'Der Ausbrecher: „Den Schlüssel hole ich mir. Los, weiter!“' }, { mode: 'charge', call: 'Aus dem Kerkerturm kommt er nicht heraus. Er stürmt geradeaus. Lockt ihn gegen die Wand!' }],
+      acts: [{ look: 'cage', count: 3, prompt: 'Käfigfalle auslösen', call: 'Auf dem Hof stehen seine eigenen Fallen. Lockt ihn dicht daran und löst sie aus!' }, { npc: 'woodcutter', name: 'Der Ausbrecher', call: 'Ein Gefangener ist ausgebrochen und geht auf seinen Wärter los. Helft ihm!', done: 'Der Ausbrecher: „Den Schlüssel hole ich mir. Los, weiter!“' }, { mode: 'charge', call: 'Aus dem Kerkerturm kommt er nicht heraus. Er stürmt geradeaus. Lockt ihn gegen die Wand!' }],
       why: 'Ein toter Kerkermeister sperrt jeden ein, den er in Valtheris erwischt. Talla hat genug davon, ständig Leute aus Käfigen zu holen.',
       goal: 'Findet den Kerkermeister', found: ['Er läuft davon! Folgt ihm durch den Zellengang.', 'Er blutet und schließt sich im Kerkerturm ein!'],
       won: 'Der Kerkermeister ist besiegt. Er sperrt niemanden mehr ein.',

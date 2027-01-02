@@ -343,7 +343,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_puppets', kind: 'hunt', by: 'talla', name: 'Die falsche Talla', what: 'Kämpfe', sites: ['q_cit_puppets'],
       beats: ['levers', 'nest', 'clues'], acts: [
-        { look: 'mooring', prompt: 'Falltür öffnen', call: 'In der Bühne sind Falltüren. Öffnet eine, wenn er danebensteht!' },
+        { look: 'mooring', prompt: 'Seil der Falltür lösen', call: 'In der Bühne sind Falltüren. Löst ein Seil, wenn er danebensteht!' },
         { look: 'loom', call: 'Zwei Webstühle machen ihm neue Fäden. Zerschlagt zuerst ihre Kerne!' },
         { call: 'Auf der Bühne steht er auf einmal dreimal da!' },
       ], foe: 'puppeteer',

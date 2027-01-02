@@ -34,7 +34,7 @@ Grenzen: Der Bot ist stark und unverwundbar, damit auch späte Kapitel fertig we
 | 9 | Ausgelöste Fallen und zerschlagene Nester standen unversehrt da | Dinge der Abläufe hatten kein Ende | Trümmer wie bei 1 |
 | 10 | Fahnen, die man aufstellen soll, standen schon | kein Zustand „liegt“ | `mark.raise`: liegt, bis man sie aufrichtet |
 | 11 | Gegenstand und Text widersprachen sich: Brennholz war eine Kiste, das Zahnrad ein vier Meter hohes Räderwerk, das Holztier eine Urne, die Uhr ein Obelisk, „Kette“ ein Hebel, „Hebel“ ein Seilpoller, „Kohlenkiste“ ein Sarg, „Schlüssel“ eine Kiste | Ersatzmodelle aus der Anfangszeit, Vorgaben des Gebiets ungeprüft übernommen | richtige Modelle (neu: `cogwheel`, Schlüsselbund) oder Text angepasst |
-| 12 | Kerzenwände, Pulte, Regale, Steine zeigten der Kamera den Rücken; Inschriften lagen im Schatten | Drehung des Raums übernommen | `sim/world/quests/facing.ts` wendet Schauseiten zur Kamera, Grabsteine zusätzlich zum Licht |
+| 12 | Kerzenwände, Pulte, Regale, Steine zeigten der Kamera den Rücken | Drehung des Raums übernommen | `sim/world/quests/facing.ts` wendet Schauseiten zur Kamera |
 | 13 | Die Perle blieb in der Muschel, obwohl man sie nahm | wie 1 | Muschel leer |
 | 14 | „Glüht noch“ war nicht zu sehen | kein Zustand | Glut, die mit jedem Guss abnimmt (`quench`) |
 | 15 | Schnee auf Dingen außerhalb der Frostkrone | Modell immer verschneit | getaute Fassung auch für Ziele |
@@ -43,3 +43,6 @@ Grenzen: Der Bot ist stark und unverwundbar, damit auch späte Kapitel fertig we
 | 18 | „Ein Gitter sperrt die Kiste ab“, „Heißer Dampf versperrt die Kiste“: Nichts davon war da | Der Text beschrieb etwas, das niemand gebaut hatte | `acts.cover`: Gitter, das im Boden versinkt, oder Dampf, der verfliegt |
 | 19 | „Mauer lockern“ an einem Kettenpfeiler, „Stamm lösen“ ohne Seil | eine Vorgabe für alle Sperren | je Sperre das passende Ding: Seil, lose Steine, Kristall, Kette |
 | 20 | Lohntruhe dicht an offener Kiste, ihre Ecke steckte darin | zu kleiner Freiraum | so viel Platz, wie die Truhe lang ist |
+| 21 | Der große Grabstein stand 0,8 m (als Ziel 1,4 m) vor seinem eigenen Körper, das Licht zum Lesen leuchtete ins Leere; ebenso der Säulenstumpf (0,45 m) | Das gelieferte Modell ist mittig in die Maße des alten gesetzt, die nach einer Seite weiter reichen | `props/imported.ts` rückt beide zurück; alle 100 gelieferten Requisiten nachgemessen |
+| 22 | „Die Decke bröckelt“, „Das Dach gibt nach“, „Der Glockenstuhl bricht“: Wassersäulen schossen aus dem Boden. Herabfallende Netze waren Wasser, rutschende Kohlen und Felsen Glut | Vorgabe des Gebiets | je Auftrag das Richtige: Steine, Zapfen, Netze; Kronleuchter, Masten, Statuen und Äste, für die es kein Bild gibt, heißen jetzt Steine |
+| 23 | Jagdfallen: Aus Falltür, Käfig und Säule schlug Feuer oder ein Felsbrocken | ein Effekt für alles | Bretter splittern, Schloss schnappt zu, Glut aus dem Ofen (`SPRUNG` in `beats/kit.ts`) |

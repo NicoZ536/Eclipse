@@ -80,7 +80,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_glass', kind: 'traces', by: 'brannoc', name: 'Glas für die Laternen', what: 'Glutglas', sites: ['q_ash_glass'], beats: ['sleepers', 'falling', 'runner'],
-      acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
+      acts: [{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }, { mode: 'icicle', line: 'Weicht den Glasscherben aus' }, { line: 'Holt den Dieb mit dem Glutglas ein' }],
       why: 'Drei Laternen auf der Hofmauer sind gesprungen, und die Wache sieht nichts. Brannoc macht neue aus Glutglas. Das wächst in einer engen Schlucht.',
       mark: { look: 'obsidian', prompt: 'Glutglas abschlagen', hold: 1.6 },
       goal: 'Schlagt Glutglas ab', found: ['Das reicht für die erste Laterne. Aber das war laut!', 'Das reicht für zwei Laternen.', 'Das reicht für alle drei. Jetzt haben euch die Verlorenen gefunden!'],
@@ -168,7 +168,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_tusk', kind: 'hunt', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
-      acts: [{ line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
+      acts: [{ mode: 'rockfall', line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
       why: 'Eine riesige Bestie rennt in der Knochenschlucht jeden Karren um. Zwei davon gehörten Corvin. Er nennt sie Rostzahn und ist sauer.',
       goal: 'Findet Rostzahn', found: ['Rostzahn läuft tiefer in die Schlucht! Folgt ihm.', 'Er ist durch die Mauer gerannt und flieht in seinen Bau!'],
       won: 'Rostzahn ist besiegt. Die Karren können wieder fahren.',
@@ -182,7 +182,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_giant', kind: 'hunt', by: 'brannoc', name: 'Der Schlackenriese', what: 'Kämpfe', sites: ['q_ash_giant'], beats: ['ore_cart', 'falling', 'duel'], foe: 'slag_giant',
-      acts: [{ line: 'Schickt die Loren in den Riesen' }, { line: 'Weicht den Felsen aus' }, null],
+      acts: [{ line: 'Schickt die Loren in den Riesen' }, { mode: 'rockfall', line: 'Weicht den Felsen aus' }, null],
       why: 'Ein Riese aus Schlacke lässt niemanden mehr in den Tagebau. Brannoc hat nur noch eine Kiste Erz, und die reicht nicht für eure Waffen.',
       goal: 'Findet den Schlackenriesen', found: ['Er stampft tiefer in die Grube! Folgt ihm.', 'Er bröckelt schon und stampft bis ganz nach unten!'],
       won: 'Der Schlackenriese ist zerfallen. Er war voller Erz, und Brannoc bekommt die Hälfte.',
