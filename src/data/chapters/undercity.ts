@@ -151,7 +151,7 @@ export const undercity: ChapterDef = {
     {
       id: 'cellar_family', kind: 'bell', by: 'veyra', name: 'Besuch für Familie Lindner', what: 'Verwandte', sites: ['q_cellar_family'], beats: ['clues', 'runner', 'duel'],
       acts: [
-        { count: 3, look: 'cellar_door', call: 'Vier Türen, und hinter einer flüstern zwei Tanten. Vor ihrer Tür ist der Boden ganz ausgetreten: Folgt den Spuren!', line: 'Folgt den Spuren zur richtigen Tür', prompt: 'An der Tür lauschen' },
+        { count: 3, look: 'cellar_door', target: 'cellar_door', call: 'Vier Türen, und hinter einer flüstern zwei Tanten. Vor ihrer Tür ist der Boden ganz ausgetreten: Folgt den Spuren!', line: 'Folgt den Spuren zur richtigen Tür', prompt: 'An der Tür lauschen' },
         { foe: 'tunnel_digger', name: 'Der Hutdieb', look: 'crate', call: 'Ein Gräber rennt mit Großvaters Hutschachtel davon! Ohne den Hut geht Großvater nirgendwohin.', line: 'Holt Großvaters Hut zurück', done: 'Der Hut ist wieder da. Großvater setzt ihn falsch herum auf und ist zufrieden.' },
         { foe: 'wall_listener', name: 'Die Nachbarin von oben', mode: 'fury', call: 'Die Nachbarin von oben beschwert sich über den Lärm, und zwar mit einem Kochtopf! Holt sie weit aus, dann weicht zurück und schlagt danach zu.', done: 'Die Nachbarin ist still. Die Lindners finden, das hätte schon vor hundert Jahren jemand machen sollen.' },
       ],

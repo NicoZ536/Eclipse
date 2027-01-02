@@ -154,7 +154,7 @@ export const mistsea: ChapterDef = {
     {
       id: 'sea_lures', kind: 'seals', by: 'swantje', from: 2, name: 'Falsche Laternen', what: 'Laternen', sites: ['q_sea_lures'], beats: ['clues', 'fog', 'lure'],
       acts: [
-        { count: 3, look: 'lantern', call: 'Vier Laternen auf einem Riff. Drei sind nur Köder, an der vierten hängt der Haken. Zu ihr führen Schleifspuren!', line: 'Folgt den Schleifspuren', prompt: 'Laterne ansehen' },
+        { count: 3, look: 'lantern', target: 'lantern', call: 'Vier Laternen auf einem Riff. Drei sind nur Köder, an der vierten hängt der Haken. Zu ihr führen Schleifspuren!', line: 'Folgt den Schleifspuren', prompt: 'Laterne ansehen' },
         { call: 'Ohne Licht kommt der Nebel sofort zurück. Zündet eigene Laternen an und kämpft in ihrem Schein!', line: 'Bleibt im Licht der Laternen' },
         { look: 'barrel', call: 'Im Lager der Irrlichtfischer stehen Fässer mit Lampenöl. Lockt sie daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
       ],

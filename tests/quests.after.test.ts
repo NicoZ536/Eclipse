@@ -45,4 +45,7 @@ describe('Ziele nach dem Abschluss', () => {
       for (const i of (b.mem.ids ?? []) as number[]) { const a = w.actor(i)!; for (const d of [-1.3, -0.7, 0.7, 1.3]) { const at = { x: a.x + Math.sin(a.facing) * d, z: a.z + Math.cos(a.facing) * d }; points++; if (near(w, at) < 0.1 || Math.hypot(at.x - t.x, at.z - t.z) < 0.7) hidden++; } }
       expect(hidden / Math.max(1, points), id).toBeLessThan(0.1); }
   });
+  it('bei der Spurensuche sieht das Echte aus wie das Falsche', () => {
+    const bad = ALL.flatMap((t) => (t.beats ?? []).flatMap((b, n) => { const a = t.acts?.[n], real = a?.target ?? t.mark?.look; return b === 'clues' && real && real !== 'cage' && a?.look && a.look !== real ? [`${t.id} ${n + 1}: ${real} unter lauter ${a.look}`] : []; })); expect(bad).toEqual([]);
+  });
 });

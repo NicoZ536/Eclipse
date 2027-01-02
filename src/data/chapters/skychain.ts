@@ -155,7 +155,7 @@ export const skychain: ChapterDef = {
       id: 'chain_workshop', kind: 'escort', by: 'ysolde', name: 'So breit ist kein Fluss', what: 'Beweise', sites: ['q_chain_workshop'], beats: ['nest', 'clues', 'bridge'],
       acts: [
         { look: 'crate', foe: 'shadeling', call: 'Aus drei Kohlenkisten kriechen Schattlinge. Zerschlagt sie, bevor Ysolde niesen muss!', line: 'Zerschlagt die Kohlenkisten' },
-        { count: 3, look: 'drafting_table', call: 'Überall liegen Zeichnungen, aber nur eine zeigt die ganze Kette. Folgt den Tintenflecken!', line: 'Findet die richtige Zeichnung', prompt: 'Zeichnung ansehen' },
+        { count: 3, look: 'drafting_table', target: 'drafting_table', call: 'Überall liegen Zeichnungen, aber nur eine zeigt die ganze Kette. Folgt den Tintenflecken!', line: 'Findet die richtige Zeichnung', prompt: 'Zeichnung ansehen' },
         { mode: 'wall', look: 'chain_pillar', prompt: 'Kette lösen', call: 'Der Durchgang zum Hof ist zugemauert, und nur eine Kette hält die Mauer noch. Löst sie, dann kippt alles um!', line: 'Macht den Weg zum Hof frei' },
       ],
       why: 'Karhaz hat behauptet, die Kette sei für eine Brücke. Brannocs Urgroßvater hat nachgemessen. Seine Rechnung liegt noch in der alten Werkstatt in Valtheris.',
