@@ -53,7 +53,7 @@ export function brassLantern(k: Kit, x: number, y: number, z: number, s: number,
 }
 /** bunt gestreifte Bodenmatte */
 export function rug(k: Kit, w: number, d: number, x: number, z: number, ry: number) {
-  const n = 7; for (let i = 0; i < n; i++) k.add(box(w, 0.035, d / n, 0).move(0, 0, (i - (n - 1) / 2) * (d / n)).rotY(ry).move(x, 0.01, z), i % 3 === 1 ? teal(k, { surf: SURF.cloth }) : i % 3 === 2 ? k.cloth({ c: '#c69a5a', lo: '#7a5a38', vivid: false, noAo: true }) : linen(k)); const f = new Part(); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) stroke(f, (i / 8 - 0.5) * w, s * (d / 2), (i / 8 - 0.5) * w + 0.02, s * (d / 2 + 0.1), 0.02, 0); k.add(f.rotX(-1.571).move(0, 0.03, 0).rotY(ry).move(x, 0, z), linen(k));
+  const n = 7; for (let i = 0; i < n; i++) k.add(box(w, 0.035, d / n, 0).move(0, 0, (i - (n - 1) / 2) * (d / n)).rotY(ry).move(x, 0.04, z), i % 3 === 1 ? teal(k, { surf: SURF.cloth }) : i % 3 === 2 ? k.cloth({ c: '#c69a5a', lo: '#7a5a38', vivid: false, noAo: true }) : linen(k)); const f = new Part(); for (let i = 0; i < 9; i++) for (const s of [-1, 1]) stroke(f, (i / 8 - 0.5) * w, s * (d / 2), (i / 8 - 0.5) * w + 0.02, s * (d / 2 + 0.1), 0.02, 0); k.add(f.rotX(-1.571).move(0, 0.06, 0).rotY(ry).move(x, 0, z), linen(k));
 }
 /** bauchiger Tonkrug */
 export const jar = (k: Kit, x: number, z: number, s: number, seed = 1) => k.add(lathe([[0.1, 0], [0.2, 0.12], [0.24, 0.28], [0.17, 0.44], [0.08, 0.52], [0.09, 0.58], [0.13, 0.62], [0.08, 0.61]], 9).scale(s).rotY(seed).move(x, -0.02, z), sandy({ c: mix('#b98858', '#8a6a5a', (seed % 3) / 3), lo: '#5c4038', surf: SURF.stone, vary: 0.1, edge: 0.4 }, 0.3));
