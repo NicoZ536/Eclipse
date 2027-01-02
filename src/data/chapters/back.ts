@@ -138,7 +138,7 @@ export const ashlandsBack: QuestText[] = [
 /** Kapitel 5: noch einmal durch alle früheren Gebiete */
 export const citadelBack: QuestText[] = [
   {
-    id: 'cit_beast', kind: 'hunt', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
+    id: 'cit_beast', kind: 'hunt', track: 'beast', by: 'talla', name: 'Die Aschebestie', what: 'Kämpfe', sites: ['q_cit_beast'], beats: ['sleepers', 'lure', 'duel'], foe: 'ash_beast',
     acts: [{ line: 'Schleicht euch an' }, { look: 'barrel', line: 'Lockt sie an die Fässer unter den Rippen' }, null],
     why: 'Eine riesige Bestie schläft in einem alten Gerippe in den Aschelanden. Talla will nicht, dass sie euch in den Rücken fällt. Jagt sie zuerst!',
     goal: 'Findet die Aschebestie', found: ['Sie ist wach und läuft in den Brustkorb! Folgt ihr.', 'Sie blutet und flieht in den Schädel des Urtiers!'],

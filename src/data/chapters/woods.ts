@@ -117,7 +117,7 @@ export const woods: ChapterDef = {
       then: 'Lauft zur Quelle', won: 'Der Bach wird wieder klar.',
     },
     {
-      id: 'woods_greymaw', kind: 'hunt', by: 'brannoc', name: 'Graumähne', what: 'Kämpfe', sites: ['q_woods_greymaw'], beats: ['bridge', 'lure', 'duel'],
+      id: 'woods_greymaw', kind: 'hunt', track: 'beast', by: 'brannoc', name: 'Graumähne', what: 'Kämpfe', sites: ['q_woods_greymaw'], beats: ['bridge', 'lure', 'duel'],
     acts: [{ mode: 'wall', call: 'Graumähne ist mitten durch die Scheunenwand gerannt!' }, { look: 'haystack', line: 'Lockt sie an die Heuhaufen', call: 'In den Heuhaufen stecken Heugabeln. Lockt sie hinein!' }, { mode: 'charge' }], foe: 'greymaw',
       why: 'Eine riesige Dornenbestie rennt auf den Weiden Zäune um. Brannoc will sie weghaben, bevor sie den Hof findet.',
       goal: 'Findet Graumähne', found: ['Sie läuft davon! Geht durch das Loch in der Scheune hinterher.', 'Sie blutet und läuft auf die letzte Weide!'],

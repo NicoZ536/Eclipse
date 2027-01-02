@@ -125,7 +125,7 @@ export const sanctum: ChapterDef = {
       then: 'Lauft zum Portal', won: 'Das Wasser wird wärmer. Baden würde Brannoc darin trotzdem nicht.',
     },
     {
-      id: 'sanctum_ferryman', kind: 'hunt', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
+      id: 'sanctum_ferryman', kind: 'hunt', track: 'wet', by: 'talla', name: 'Der Fährmann', what: 'Kämpfe', sites: ['q_sanctum_ferryman'], beats: ['lure', 'bridge', 'flood'], foe: 'ferryman',
       acts: [{ look: 'barrel', line: 'Lockt ihn an die Ölfässer' }, { mode: 'bridge', line: 'Lasst die Planke zum Floß herunter' }, null],
       why: 'Ein ertrunkener Fährmann bietet Reisenden an, sie überzusetzen. In der Mitte des Stroms versenkt er dann sein Boot. Talla will, dass das aufhört.',
       goal: 'Findet den Fährmann', found: ['Er flieht den Kai entlang! Folgt der nassen Spur.', 'Er ist verletzt und springt auf sein Floß! Hinterher!'],

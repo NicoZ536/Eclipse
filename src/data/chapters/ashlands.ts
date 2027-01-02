@@ -167,7 +167,7 @@ export const ashlands: ChapterDef = {
       then: 'Folgt den Lichtern aus der Höhle', won: 'Die Seelen sind schon auf dem Weg zu Maera.',
     },
     {
-      id: 'ash_tusk', kind: 'hunt', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
+      id: 'ash_tusk', kind: 'hunt', track: 'beast', by: 'corvin', name: 'Rostzahn', what: 'Kämpfe', sites: ['q_ash_tusk'], beats: ['falling', 'bridge', 'lure'], foe: 'rusttusk',
       acts: [{ mode: 'rockfall', line: 'Weicht den Steinen aus, die er losrennt' }, { mode: 'wall' }, { look: 'barrel', line: 'Lockt Rostzahn an die Fässer' }],
       why: 'Eine riesige Bestie rennt in der Knochenschlucht jeden Karren um. Zwei davon gehörten Corvin. Er nennt sie Rostzahn und ist sauer.',
       goal: 'Findet Rostzahn', found: ['Rostzahn läuft tiefer in die Schlucht! Folgt ihm.', 'Er ist durch die Mauer gerannt und flieht in seinen Bau!'],

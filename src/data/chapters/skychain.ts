@@ -143,7 +143,7 @@ export const skychain: ChapterDef = {
       then: 'Verteidigt den Karren', won: 'Die Nieten sind aus Messing. Corvin verkauft sie trotzdem als goldfarben, und das stimmt sogar.',
     },
     {
-      id: 'chain_worm', kind: 'hunt', by: 'brannoc', name: 'Der Ringfresser', what: 'Kämpfe', sites: ['q_chain_worm'], foe: 'ring_eater', beats: ['bridge', 'lure', 'duel'],
+      id: 'chain_worm', kind: 'hunt', track: 'iron', by: 'brannoc', name: 'Der Ringfresser', what: 'Kämpfe', sites: ['q_chain_worm'], foe: 'ring_eater', beats: ['bridge', 'lure', 'duel'],
       acts: [{ mode: 'wall' }, { look: 'barrel' }, { mode: 'charge' }],
       why: 'Ein riesiger Kettenwurm frisst jede Nacht Halteringe, sagt Brannoc. Bald kann sich hier oben niemand mehr festhalten.',
       goal: 'Findet den Ringfresser', found: ['Er hat sich durch die Wand gefressen! Folgt den Krümeln, sie sind aus Eisen.', 'Er kriecht in sein Nest. Dort klappert es wie in einer Besteckschublade.'],

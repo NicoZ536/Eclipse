@@ -27,7 +27,7 @@ export const mistsea: ChapterDef = {
     {
       level: 30, name: 'Heringsholm', perk: { name: 'Sönkes Messer', text: 'Netze und andere Fesseln halten dich im Nebelmeer nur halb so lange fest.', icon: 'unlock' },
       story: {
-        id: 'sea_net', kind: 'hunt', by: 'swantje', name: 'Der Netzmeister', what: 'Kämpfe', sites: ['q_sea_net'], foe: 'net_master', beats: ['lure', 'bridge', 'nest'],
+        id: 'sea_net', kind: 'hunt', track: 'wet', by: 'swantje', name: 'Der Netzmeister', what: 'Kämpfe', sites: ['q_sea_net'], foe: 'net_master', beats: ['lure', 'bridge', 'nest'],
         acts: [{ look: 'barrel' }, { mode: 'bridge' }, { look: 'net_rack', line: 'Zerschlagt die Netzgestelle' }],
         why: 'Sönke ist lange tot und fängt trotzdem jeden mit dem Netz, der hinausfahren will. Solange er das tut, kommt keiner ans Signalfeuer.',
         how: 'Sönke flieht zweimal durchs Dorf. Bei Ebbe liegt Schlick frei: Rennt er mit dem Schleppnetz hinein, steckt er fest. Im Netzhof schützen ihn zwei Netzgestelle, die müssen zuerst weg.',
@@ -132,7 +132,7 @@ export const mistsea: ChapterDef = {
       then: 'Bringt Onno in seine Sommerküche', won: 'Heute gibt es Hering mit Dill. Onno nennt das eine neue Zeit.',
     },
     {
-      id: 'sea_crab', kind: 'hunt', by: 'onno', from: 1, name: 'Der alte Zwicker', what: 'Kämpfe', sites: ['q_sea_crab'], foe: 'old_pincer', beats: ['lure', 'falling', 'duel'],
+      id: 'sea_crab', kind: 'hunt', track: 'crab', by: 'onno', from: 1, name: 'Der alte Zwicker', what: 'Kämpfe', sites: ['q_sea_crab'], foe: 'old_pincer', beats: ['lure', 'falling', 'duel'],
       acts: [{ look: 'crate' }, { mode: 'geyser' }, { mode: 'charge' }],
       why: 'Eine riesige Krabbe frisst jede Reuse leer. Onno hat ihr einen Namen gegeben, und seitdem tut sie ihm leid. Ihr müsst trotzdem hin.',
       goal: 'Findet den alten Zwicker', found: ['Er läuft seitwärts davon! Folgt seiner Spur durchs Watt.', 'Sein Panzer hat Risse, und er läuft noch einmal davon!'],

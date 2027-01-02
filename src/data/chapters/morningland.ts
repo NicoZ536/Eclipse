@@ -99,7 +99,7 @@ export const morningland: ChapterDef = {
   },
   pool: [
     {
-      id: 'morning_scarecrow', kind: 'hunt', by: 'talla', name: 'Die Vogelscheuche läuft weg', what: 'Kämpfe', sites: ['q_morning_scarecrow'], foe: 'walking_scarecrow', beats: ['lure', 'falling', 'duel'],
+      id: 'morning_scarecrow', kind: 'hunt', track: 'straw', by: 'talla', name: 'Die Vogelscheuche läuft weg', what: 'Kämpfe', sites: ['q_morning_scarecrow'], foe: 'walking_scarecrow', beats: ['lure', 'falling', 'duel'],
       acts: [{ look: 'barrel' }, { mode: 'rockfall' }, { mode: 'charge' }],
       why: 'Eine Vogelscheuche ist von ihrem Feld gestiegen und verjagt jeden, der sich dort hinlegen will. Drei Meter groß! Talla ist ein bisschen neidisch.',
       goal: 'Findet die Vogelscheuche', found: ['Sie läuft davon, mit riesigen Schritten! Folgt der Spur aus Stroh.', 'Ihr ist der Hut heruntergefallen. Sie rennt noch einmal weg, diesmal ohne!'],

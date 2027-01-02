@@ -32,6 +32,10 @@ describe('Ziele nach dem Abschluss', () => {
     const NAMED: [RegExp, string][] = [[/Möwenspur/, 'bird'], [/Krebsspur/, 'crab'], [/Pfotenspur/, 'paw'], [/Hunde haben/, 'paw'], [/Schleifspur/, 'drag'], [/Mehlspur/, 'flour'], [/Papierspur/, 'paper'], [/Holzspän/, 'chips'], [/Honigspur|Harzspur/, 'drops'], [/Farbspur|Spur aus Farbe/, 'paint'], [/nasse.* (Stiefel|Fuß)spur/, 'wet'], [/kleine und große Fußspur/, 'both'], [/(führen|[Ee]ine) kleinen? Fußspur/, 'small']];
     const bad = ALL.flatMap((q) => (q.beats ?? []).flatMap((b, n) => { if (b !== 'clues') return q.acts?.[n]?.trace ? [`${q.id} ${n}: keine Spur`] : []; const o = q.acts?.[n] ?? {}, text = `${o.call ?? ''} ${o.line ?? ''}`, want = NAMED.find(([re]) => re.test(text))?.[1] ?? 'feet'; return want === (o.trace ?? 'feet') ? [] : [`${q.id} ${n}: ${want}`]; })); expect(bad).toEqual([]);
   });
+  it('auch die Spur eines Flüchtenden passt zum Text', () => {
+    const NAMED: [RegExp, string][] = [[/Stroh/, 'straw'], [/Lampenöl/, 'drops'], [/nassen Spur/, 'wet'], [/Krümel/, 'iron'], [/seitwärts/, 'crab']];
+    const bad = ALL.filter((q) => q.kind === 'hunt').flatMap((q) => { const want = NAMED.find(([re]) => re.test(q.found.join(' ')))?.[1]; return want && want !== q.track ? [`${q.id}: ${want}`] : []; }); expect(bad).toEqual([]);
+  });
   it('für Zerstörtes gibt es Trümmer', () => { const bare = ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'broken' && !ruinOf(q.mark!.look)).map((q) => `${q.id} ${q.mark!.look}`); expect(bare).toEqual([]); });
   it('was gelöscht ist, leuchtet nirgends mehr', () => {
     const looks = new Set(ALL.filter((q) => afterOf(q.id, q.kind, 0) === 'out').map((q) => q.mark!.look)); expect(looks.size).toBeGreaterThan(2);

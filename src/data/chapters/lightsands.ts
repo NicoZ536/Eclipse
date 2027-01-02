@@ -147,7 +147,7 @@ export const lightsands: ChapterDef = {
       then: 'Lauft zum Stadttor', won: 'Am Himmel über der Wüste sieht man jetzt drei Sterne mehr.',
     },
     {
-      id: 'sands_moth', kind: 'hunt', by: 'guest_lodge', name: 'Der Lampenfresser', what: 'Kämpfe', sites: ['q_sands_moth'], foe: 'lamp_eater', beats: ['lure', 'clues', 'duel'],
+      id: 'sands_moth', kind: 'hunt', track: 'drops', by: 'guest_lodge', name: 'Der Lampenfresser', what: 'Kämpfe', sites: ['q_sands_moth'], foe: 'lamp_eater', beats: ['lure', 'clues', 'duel'],
       acts: [{ look: 'urn' }, null, { mode: 'charge' }],
       why: 'Eine riesige Motte trinkt jede Nacht die Lampen am Weg leer, und die Leute verlaufen sich. Jorid nennt sie den Lampenfresser.',
       goal: 'Findet den Lampenfresser', found: ['Er flattert davon! Folgt der Spur aus Lampenöl.', 'Er flattert noch einmal davon, aber schon viel tiefer als vorhin.'],

@@ -26,8 +26,8 @@ export type BeatId = 'guard' | 'sleepers' | 'runner' | 'winch' | 'clues' | 'leve
   /** Nebelmeer: Nebel zieht auf, sicher ist nur, wer an einer brennenden Laterne steht · Das Deck neigt sich, und Fässer rollen in Bahnen darüber */ | 'fog' | 'tilt'
   /** Unterstadt: Die Decke stürzt dorthin, wo es am lautesten ist · Eingesperrte Leute rennen zur Glocke, die läutet, und alles um, was dazwischensteht */ | 'hush' | 'rush'
   /** Land im Morgen: Alle Tücher müssen zugleich offen sein, und Diener hängen sie wieder zu · Wer im Schatten fällt, steht wieder auf, Ruhe gibt es nur im Licht */ | 'daybreak' | 'lull';
-/** Spur am Boden: Schuhe, Kinderschuhe, nasse Schuhe, Große und Kleine nebeneinander, Pfoten, Vogel, Krebs, Schleifspur, Tropfen (Honig, Harz), Mehl, Farbe, Papier, Holzspäne */
-export type TraceKind = 'feet' | 'small' | 'wet' | 'both' | 'paw' | 'bird' | 'crab' | 'drag' | 'drops' | 'flour' | 'paint' | 'paper' | 'chips';
+/** Spur am Boden: Schuhe, Kinderschuhe, nasse Schuhe, Große und Kleine nebeneinander, Pfoten, Vogel, Krebs, Schleifspur, Tropfen (Honig, Harz), Mehl, Farbe, Papier, Holzspäne, große Tatzen, Stroh, Eisenkrümel */
+export type TraceKind = 'feet' | 'small' | 'wet' | 'both' | 'paw' | 'bird' | 'crab' | 'drag' | 'drops' | 'flour' | 'paint' | 'paper' | 'chips' | 'beast' | 'straw' | 'iron';
 /** Aussehen und Worte eines Ablaufs an einem Ziel. Alles ist freiwillig: Ohne Angaben gelten die Vorgaben des Gebiets (data/quests/beats/looks.ts). */
 export interface BeatOpts {
   /** Ding, um das es geht: Nest, Hebel, Kurbel, falsches Ziel, Falle */ look?: PropKind; /** wie viele davon */ count?: number;
@@ -46,6 +46,7 @@ export interface QuestText {
   /** Ablauf an jedem Ziel der Reihe nach, mindestens zwei verschiedene */ beats?: BeatId[]; /** Angaben zu diesen Abläufen, gleiche Reihenfolge */ acts?: (BeatOpts | null)[];
   /** nur `door`: welche Tür am Ende des Wegs taut */ door?: DoorId; /** erst im Angebot, wenn dieser Schritt des Kapitels geschafft ist */ needs?: string; /** freier Auftrag erst ab dieser Etappe (ab 0): Vorher gäbe er keinen Sinn */ from?: number;
   /** `dawn` und `free`: wer an den drei Orten wartet und dann mitgeht (Gestalten); wer die Laterne trägt, steht in `mark.npc` */ band?: [string, string, string];
+  /** `traces` und `hunt`: Spur von Ziel zu Ziel, sonst Fußspuren */ track?: TraceKind;
   mark?: QuestMark; /** nur `hold`: etwas anderes als ein Feuer */ keep?: QuestKeep; /** nur `seals`: Im tiefsten Raum wartet der Zwischenboss des Gebiets oder der hier genannte Schmied. Ohne die Angabe kommt er in Aufträgen nicht vor */ chief?: true | SmithId | SeaBossId; /** nur `salvage` und `sled`: wohin die Lasten kommen, sonst ein Karren, und was gezogen wird */ cart?: { look: PropKind; /** Ziel beim Tragen: „Zum Schlitten damit“ */ to: string; /** nur `sled`: die letzte Strecke, „Zieht den Schlitten vor das Tor“ */ home?: string; /** wer zieht (Figur, siehe figures/models), sonst ein Maultier */ pull?: string }; /** nur `escort`: ein Satz je Wegstück, den der Schützling im Gehen sagt */ talk?: string[]; /** benannter Gegner (sim/world/quests/named) */ foe?: string;
   /** Ablauf auf der Karte, wenn er vom Üblichen seiner Art abweicht (kinds.ts) */ how?: string;
   /** Lohn auf der Karte, nur eigene Aufträge; leer = keiner */ pay?: string;

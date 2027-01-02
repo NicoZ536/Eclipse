@@ -4,6 +4,7 @@ import type { PropKind } from '../../../contracts/ids';
 import type { QuestSpec } from '../../../contracts/sim';
 import { TAU, dist } from '../../../core/math';
 import { looksOf } from '../../../data/quests/beats/looks';
+import { questText } from '../../../data/chapters';
 import type { TraceKind } from '../../../data/chapters/types';
 import { COLLIDE, sdCircle, type MapCanvas } from '../gen/canvas';
 import type { GenLink, GenRoom, Plan } from '../gen/plan';
@@ -48,11 +49,11 @@ export function trail(p: Pick<BeatPlan, 's' | 'n' | 'room'>, pts: { x: number; z
 /** Spurensuche und Jagd: Fußspuren vom Start zum ersten Ziel und von Ziel zu Ziel. `after` = Nummer des Ziels, nach dem dieses Stück erscheint (-1 = von Anfang an). */
 export function questTrails(q: QuestSpec, c: MapCanvas, plan: Plan, marks: GenRoom[]) {
   if (q.kind !== 'traces' && q.kind !== 'hunt' && q.kind !== 'captain') return; const spot = (r: GenRoom, n: number) => c.interactables.find((i) => i.kind === 'quest' && i.data.n === n) ?? r;
-  // nur Boden, den man vom Start aus erreicht; möglichst mitten auf dem Weg, notfalls durch jede Lücke
+  const track = questText(q.id)?.track; // nur Boden, den man vom Start aus erreicht; möglichst mitten auf dem Weg, notfalls durch jede Lücke
   const ground = (r: number) => flood(walkMask(c, r), c.w, plan.start.x, plan.start.z), wide = ground(1.1), slim = ground(0.55);
   marks.forEach((to, n) => {
     const from = n ? marks[n - 1]! : plan.start, a = n ? spot(from, n - 1) : plan.start, b = spot(to, n), pts = footway(wide, c, a, b, 7) ?? footway(slim, c, a, b, 12); if (!pts) return;
-    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[part.length >> 1]!; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
+    for (let k = 0; k < pts.length - 1; k += PIECE) { const part = pts.slice(k, k + PIECE + 1), mid = part[part.length >> 1]!; c.interactables.push({ kind: 'beat', x: mid.x, z: mid.z, rot: 0, radius: 0.1, state: 0, prompt: '', hold: 0, roomId: -1, data: { beat: -1, role: 'path', k, look: '', trail: 'steps', ...(track ? { trace: track } : {}), after: n - 1, pts: part.flatMap((p) => [Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10]) } }); }
   });
 }
 /** Kürzester begehbarer Fußweg im Halbmeterraster, alle 2,5 m ein Punkt, gemittelt gegen das Zickzack des Rasters. Beginnt und endet auf der nächsten freien Stelle. */
