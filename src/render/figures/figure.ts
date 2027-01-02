@@ -10,7 +10,7 @@ import { B, type Rig } from './core/rig';
 import { FlatMesh, FlatSkeleton } from './core/bonePalette';
 import { shadowGeometry } from './core/shadow';
 import { freeTwin, mixTwin, takeTwin, type Twin } from './core/blend';
-import { figureView, pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
+import { figureView, GHOST, limitsFor, pickStage, seeFrom, sizeAt, type Stage } from './core/stages';
 import { PLAIN, clothOf, type ClothRule } from '../../sim/rules';
 import { createFigureMaterial, type FigureKit, type FigureMaterial } from './core/material';
 import { wearTint } from './core/dye';
@@ -79,7 +79,7 @@ const probes = new Map<string, FlatMesh>();
 function probe(ghost: boolean, kit: FigureKit, g: THREE.BufferGeometry, skel: FlatSkeleton, root: THREE.Object3D, bound: THREE.Sphere) {
   const id = `${ghost}|${!!kit.rim}|${!!kit.shade}`; let p = probes.get(id); if (p) p.geometry = g; else { const m = createFigureMaterial(ghost, kit); m.cut(true); probes.set(id, (p = new FlatMesh(g, m.material))); p.visible = false; } p.bindTo(skel, root, bound);
 }
-const AT = new THREE.Vector3();
+const AT = new THREE.Vector3(), VEIL = limitsFor(GHOST.near, GHOST.far);
 /** Benommen mit etwas in der Linken: Sie hält es wie im Stand. Hinge sie herab, ginge ein Schild durchs Bein. */
 const ladenOf = new WeakMap<Move, Move>(), laden = (m: Move): Move => { let o = ladenOf.get(m); if (!o) ladenOf.set(m, (o = { ...m, k: m.k.map(({ L: _L, dL: _dL, ...k }) => k) })); return o; };
 /** Benommen im weiten Rock: Ein hängender Arm verschwände darin, er bleibt vor dem Leib */
@@ -98,7 +98,7 @@ export class RiggedFigure implements Figure {
     u.uTint.value.copy(tintColor((this.cloak = tint ?? m.tint ?? '#5a3fa0'))); u.uSpirit.value.set(m.spirit ?? '#5fd8c8'); u.uDissolveCol.value.set(m.dissolve ?? '#8a5cff');
     const bound = new THREE.Sphere(new THREE.Vector3(0, m.height * 0.5, 0), m.bound ?? m.height * 1.15); this.mesh = new FlatMesh(m.geometry, this.mat.material).bindTo(this.skel, this.root, bound); this.mesh.castShadow = false; this.casts = q.shadows && !m.ghost && !m.shadeless; this.shadowFar = q.tier === 'high' ? 32 : 17; this.mesh.receiveShadow = !!this.mat.kit.shade;
     if (this.casts) { // Schatten wirft ein grobes Netz am selben Skelett, im Hauptbild kommt es nicht vor
-      const sg = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
+      const sg = shadowGeometry(m.solid ?? m.geometry, m.height), sh = (this.shadow = new FlatMesh(sg, SHADOW_MAT).bindTo(this.skel, this.root, bound)); sh.customDepthMaterial = SHADOW_DEPTH; sh.castShadow = true; }
     if (m.ghost) { // zuerst nur Tiefe schreiben: es zählt die vorderste Fläche, kein Durchblick auf Innenteile. Eigenes Material je Figur: Three.js zeichnet Deckendes nach Materialnummer, ein gemeinsames frühes käme vor den Boden und verdeckte ihn
       const pre = (this.pre = new FlatMesh(m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })).bindTo(this.skel, this.root, bound)); pre.onBeforeRender = () => pre.geometry.setDrawRange(0, (pre.geometry.userData.body as number) ?? Infinity); pre.onAfterRender = () => pre.geometry.setDrawRange(0, Infinity); this.mesh.renderOrder = 1;
       /* und zuletzt die Entfernung für die Kontur: nur der Rand, solange der Körper sie schon aus dem Durchgang davor hat */
@@ -106,7 +106,7 @@ export class RiggedFigure implements Figure {
     this.hangProbe = () => probe(!!m.ghost, this.mat.kit, m.geometry, this.skel, this.root, bound); this.hangProbe();
     // Tuscherand: auf Niedrig als Hülle; zeichnet die Nachbearbeitung Konturen aus der Tiefe, erscheint die Hülle nur für farbige Umrisse (Elite, Zustände, Geister)
     const always = q.outline !== 'depth' || !!m.ghost || !!m.rim, line = u.uLine.value; if (m.pelt) u.uPelt.value.set(m.pelt);
-    this.mesh.onBeforeRender = (_r, _s, cam, _g) => { this.drawn = this.frame; this.shown = true; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far) seeFrom(cam); const g = _g; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = (_r, _s, _c, g) => g.setDrawRange(0, Infinity);
+    this.mesh.onBeforeRender = (_r, _s, cam, _g) => { this.drawn = this.frame; this.shown = true; const e = cam.matrixWorld.elements; camDir.set(e[8]!, e[9]!, e[10]!).normalize(); if (m.far || m.mist) seeFrom(cam); const g = _g; g.setDrawRange(0, always || line.w > 0.03 ? Infinity : ((g.userData.body as number | undefined) ?? Infinity)); }; this.mesh.onAfterRender = (_r, _s, _c, g) => g.setDrawRange(0, Infinity);
     this.gait = { ...GAIT, ...m.gait, ...gaitOf(m.key) }; this.body = new BodyDynamics(bodyOf(m.key)); this.legW.set(1); this.upW.set(1); this.restW.set(1); this.stillW.set(1); this.opts = { handR: 'grip', handL: 'grip', grip2: -0.2, toeOut: 0.16, wide: 0.02, digi: false, hover: 0, reach: m.tip && !this.quad ? Math.max(0, m.tip[2]) : 0, ...(m.key.startsWith('film_') ? { tuck: true } : { bulk: bulkOf(m) }), empty: emptyHands(m), ...m.opts }; this.S.stake = this.opts.stake ?? 0; this.hung = hanging(m); this.lengthen();
     this.stance = this.quad ? quadStance(m.key, m.stance) : stancePose(m.style, m.key, m.stance); this.P.set(this.stance); this.A.set(this.stance); this.B.set(this.stance); const over = (k: Parameters<typeof poseOf>[0] | undefined) => { if (!k || this.quad || m.moves || m.stance?.R) return null; const p = poseOf(k, this.stance); for (let i = 0; i < C.N; i++) p[i]! -= this.stance[i]!; return p; }; this.carry = over(m.carry ?? CARRY[m.style]); this.wound = over(HURT[m.style]); this.stirs = stirsFor(m); this.folk = m.key.startsWith('npc_'); this.ease = over(RELAXED[m.style]); this.stand(); this.status = new StatusVisuals(this);
   }
@@ -125,7 +125,7 @@ export class RiggedFigure implements Figure {
   private reshape() {
     const m = this.model; this.unmix(); this.shape = this.mesh.geometry = m.geometry; this.stage = 1; this.S = new BoneState(m.rig); this.S.stake = this.opts.stake ?? 0; this._xc = undefined; this.feet = null; if (this.opts.bulk) this.opts.bulk = bulkOf(m); this.opts.empty = emptyHands(m); this.hung = hanging(m); this.lengthen(); this.stand(); // das neue Modell kann andere Körpermaße haben
     if (this.pre) this.pre.geometry = this.trace!.geometry = m.geometry;
-    if (this.shadow) this.shadow.geometry = shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34);
+    if (this.shadow) this.shadow.geometry = shadowGeometry(m.solid ?? m.geometry, m.height);
   }
   /** Aktualisierung ohne Simulation (Menü, NPC). */
   tick(dt: number, a?: Partial<Actor>) { this.update({ ...IDLE_ACTOR, ...a } as Actor, dt, null); }
@@ -133,7 +133,7 @@ export class RiggedFigure implements Figure {
     if (this.shape !== this.model.geometry) this.reshape();
     if ((a.tint ?? 0) !== this.tinted) wearTint(this.mat.u, a.defId, (this.tinted = a.tint ?? 0), this.cloak);
     dt = Math.min(dt, 0.1); this.root.scale.setScalar((a.scale || 1) * (this.model.size ?? 1)); this.time += dt; this.acc += dt; this.frame++;
-    const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss || !!this.model.shadeless); this.near = far; this.effects(a, dt, s); if (this.twin) this.mix(dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
+    const far = lodDistance(a, s), skip = far > 30 || (this.drawn >= 0 && this.frame - this.drawn > 12) ? 4 : far > 20 || (far > lodNear && !a.boss && !a.midboss && a.kind !== 'player' && dt < 0.0115) ? 2 : 1; /* bei 120 Bildern genügen der hinteren Reihe 60 */ if (this.shadow) this.shadow.castShadow = far < this.shadowFar && this.mat.u.uDissolve.value < 0.35; if (this.model.mist) this.fade(this.model.mist); if (this.model.far) this.restage(far, a.kind === 'player' || !!a.boss || !!a.midboss || !!this.model.shadeless); this.near = far; this.effects(a, dt, s); if (this.twin) this.mix(dt); if (skip > 1 && this.frame % skip) return; dt = this.acc; this.acc = 0;
     if (this.phase !== this.wasPhase) { this.phaseT = this.wasPhase ? 0 : 99; this.wasPhase = this.phase; } else this.phaseT += dt;
     this.motion(a, dt); this.animate(a, dt, s); const S = this.S, m = this.model;
     if (this.quad) solveQuad(S, this.P, m.quad!); else { S.dt = dt; { const P = this.P, r = C.root; S.floor = Math.abs(P[r + 1]!) + Math.abs(P[r + 2]!) < 0.2 && Math.abs(P[r + 3]!) < 0.05; } S.exact = this.clip?.phased ? smoothstep((this.u - 0.7) / 0.2) * (1 - smoothstep((this.u - 1.36) / 0.3)) : 0; if (this.clipName === 'dodge') tuckFeet(S, this.P, this.LL); if (this.feet) settleHips(S, this.P, m.rig.body, this.opts, this.sag, dt); solveBiped(S, this.P, m.rig.body, this.opts); }
@@ -161,6 +161,11 @@ export class RiggedFigure implements Figure {
     if (g !== this.mesh.geometry && !m.ghost && this.mesh.visible && this.drawn >= 0 && this.frame - this.drawn <= 2 && u.uDissolve.value === 0 && (this.twin || u.uFade.value >= 1)) { // im Bild: weich hinüber, einer nach dem anderen
       if (this.twin || !(this.twin = takeTwin(this, this.mesh.geometry, this.mesh, this.mat.kit, this.skel, this.root))) return;
     } this.stage = want; this.mesh.geometry = g;
+  }
+  /** Geister: in der Spielansicht das gröbere Netz, in allen drei Durchgängen dasselbe. Steht ein fremdes Netz darin (Inhaltspaket), bleibt es */
+  private fade(mist: THREE.BufferGeometry) {
+    const m = this.model, size = sizeAt(AT.setFromMatrixPosition(this.root.matrixWorld), this.root.scale.x); if (!size) return; this.stage = pickStage(this.stage, size, VEIL, false, 1); const g = this.stage === 2 ? mist : m.geometry; if (g === this.mesh.geometry || (this.mesh.geometry !== mist && this.mesh.geometry !== m.geometry)) return;
+    if (this.drawn >= 0 && asleep(g)) { wake([g]); return; } this.mesh.geometry = g; if (this.pre) this.pre.geometry = this.trace!.geometry = g;
   }
   /** Netz, das die Bühne dieser Figur vorgibt (hintere Reihe zu dritt und zu viert, Besucher der Zuflucht); null = nach der Größe im Bild. Gewechselt wird in `restage`: Setzte die Bühne es selbst, wollte die Figur in jedem Bild zurück und zeichnete dauernd zwei Netze ineinander. */
   lend(g: THREE.BufferGeometry | null) { this.lent = g; if (g && this.drawn < 0) this.mesh.geometry = g; }

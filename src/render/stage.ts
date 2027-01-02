@@ -20,6 +20,7 @@ import { buildClose } from './figures/nearby';
 import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, tryPlans, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
 import { thinSteps } from './figures/core/lod';
 import { Herd } from './figures/core/herd';
+import { GHOST } from './figures/core/stages';
 import { shadowGeometry } from './figures/core/shadow';
 import { regainSolid } from './figures/core/solid';
 import { layDown, wakeSteps } from './core/rest';
@@ -44,7 +45,11 @@ export function viewActor(s: GameSession): Actor | undefined {
 
 /** Geister (Schattenbild, Seelenwächter, Spiegelbilder) zeichnen Tiefe, Körper und Umriss und kämen sonst ungekürzt: zu viert stehen bis zu neun davon im Bild */
 const slimmed = new WeakSet<FigureModel>();
-function* slimGhost(m: FigureModel): Steps { if (slimmed.has(m)) return; const g = yield* thinSteps(m.geometry, { body: 0.055, keep: 0.66, hull: m.height / 14, fine: new Set([m.rig.id('head')]) }); if (!slimmed.has(m)) { slimmed.add(m); m.geometry = g; } } // einmal je Modell
+function* slimGhost(m: FigureModel): Steps {
+  if (slimmed.has(m)) return; const full = m.geometry, fine = new Set([m.rig.id('head')]), g = yield* thinSteps(full, { body: GHOST.near, keep: 0.66, hull: m.height / 14, fine }); yield;
+  // Jedes Netz zählt dreifach: In der Spielansicht genügt das Raster, das dort auch Helden haben
+  const mist = yield* thinSteps(full, { body: GHOST.far, keep: FAR.hero.keep, least: FAR.hero.least, hull: m.height / 12, fine }); if (slimmed.has(m)) return; slimmed.add(m); m.geometry = g; m.mist = mist; layDown([mist]);
+} // einmal je Modell
 type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow' | 'lend'>>;
 export function makeFigure(a: Actor, q: QualitySettings): Rig {
   const f: Rig = createFigure(a, q), m = f.model; if (q.tier === 'high' || !m?.ghost || slimmed.has(m)) return f;
@@ -107,7 +112,7 @@ export class FigureStage {
     const done: FigureModel[] = [];
     for (const m of prewarmFigures(ids, q)) {
       if (!m) { yield; continue; } if (m.ghost && q.tier !== 'high') yield* slimGhost(m); done.push(m); const show = !m.key.startsWith('c_');
-      if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height, m.solid ? 20 : 34)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
+      if (show) { this.uploads.add(m.geometry); if (m.far) this.uploads.add(m.far); if (m.mist) this.uploads.add(m.mist); if (q.shadows && !m.ghost) this.uploads.add(shadowGeometry(m.solid ?? m.geometry, m.height)); } if (this.party && m.far) yield* this.group(m, false, show); yield;
     }
     for (const m of done) if (this.party && m.far) yield* this.group(m, false, !m.key.startsWith('c_'));
     for (const m of done) yield* rehearse(m); for (const m of done) { yield* regainSolid(m); yield* gauge(m); yield; }
@@ -170,7 +175,7 @@ export class FigureStage {
   /** Figuren, die im ersten Bild stehen (Held, Begleiter, Bewohner), in Schritten bauen: Sonst täte es `sync` beim ersten Bild am Stück. */
   *casting(s: GameSession): Steps {
     const q = this.q(); if (s.map.regionId === 'hub') yield* this.gather([...HUB_FOLK, ...settlers(s)], q); // mit demselben Schattennetz wie hinter dem Titel
-    for (const m of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q, 20)) { if (m) yield* survey(m); yield; }
+    for (const m of prewarmFigures(s.state.actors.map((a) => { const look = a.look ?? a.setup?.look; return look ? { id: a.defId as string, look } : (a.defId as string); }), q)) { if (m) yield* survey(m); yield; }
     this.drafted = true; // ihre Baupläne laufen in den Wartezeiten zur Probe, siehe `trying`; Pakete und Dateien holt `forecast` nach der Ankunft
   }
   /** Der nächste lebende Mitspieler; der bisherige bleibt es, solange kein anderer deutlich näher steht. */

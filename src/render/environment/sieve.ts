@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import { writeList } from '../core/drawRuns';
 import type { ViewSize } from '../core/size';
 import { Gate, type Cloud } from './gate';
+import { Clumps } from './clumps';
 import { gradeOf, type Stage, type StageInfo, type StagePlan } from '../geo/stages';
+import type { Steps } from '../figures/core/tables';
 
 const PV = new THREE.Matrix4(), M = new THREE.Matrix4(), FR = new THREE.Frustum(), SP = new THREE.Sphere(), LIGHT = new THREE.Vector3();
 /** Wind (WIND_GLSL) schiebt bei stärkster Böe um so viele Meter je Einheit von aMat.y */ const GALE = 8.5, /** Bewegung (moveVert) um das Mehrfache ihres Ausschlags */ SWAY = 4;
@@ -22,15 +24,21 @@ export class Sieve {
   /** Ding mit fertiger Lage aufnehmen, zunächst außer Reichweite */
   add(id: number, geometry: number) { this.move(id, geometry); this.mesh.setVisibleAt(id, false); this.seen[id] = 0; }
   private cloudOf = (id: number): Cloud => {
-    const g = (this.models[id] ??= this.mesh.getGeometryIdAt(id)), had = this.clouds[g]; if (had) return had; const { attributes } = this.mesh.geometry, info = this.mesh.getGeometryRangeAt(g)! as unknown as { vertexStart: number; vertexCount: number }, { vertexStart: v0, vertexCount: n } = info, mat = attributes.aMat?.array, mov = attributes.aMove?.array; let drift: Float32Array | null = null, free = false;
+    return this.cloud((this.models[id] ??= this.mesh.getGeometryIdAt(id)));
+  };
+  private cloud(g: number): Cloud {
+    const had = this.clouds[g]; if (had) return had; const { attributes } = this.mesh.geometry, info = this.mesh.getGeometryRangeAt(g)! as unknown as { vertexStart: number; vertexCount: number }, { vertexStart: v0, vertexCount: n } = info, mat = attributes.aMat?.array, mov = attributes.aMove?.array; let drift: Float32Array | null = null, free = false;
     if (mat && mov) for (let v = 0; v < n; v++) { const o = (v0 + v) * 4, kind = mov[o]!, wind = mat[o + 1]! / 255, a = (mov[o + 1]! / 255) ** 2; if (kind > 5 && kind < 11) { free = true; break; } const far = wind * GALE + (kind > 0 && kind < 6 ? a * SWAY : 0); if (far > 0) (drift ??= new Float32Array(n))[v] = far; }
     return (this.clouds[g] = { at: attributes.position!.array, from: v0 * 3, to: (v0 + n) * 3, drift, free });
-  };
+  }
   /** Modell je Ding: Seine Stufen haben eigene Nummern, die Punkte sind dieselben */ private models: number[] = [];
   /** Lage oder Modell eines Dings hat sich geändert */
   move(id: number, geometry: number) { this.models[id] = geometry; this.gate.forget(id); this.sky?.forget(id); this.mesh.getMatrixAt(id, M); this.mesh.getBoundingSphereAt(geometry, SP)!.applyMatrix4(M); const b = this.balls, o = id * 4; b[o] = SP.center.x; b[o + 1] = SP.center.y; b[o + 2] = SP.center.z; b[o + 3] = SP.radius; this.shifted = true; }
   /** Detailstufen eines Dings: Angaben des Modells und die Nummern seiner Listen im Stapel. Gewählt wird mit der Sichtprüfung, sobald sich die Kamera bewegt. */
   grade(id: number, info: StageInfo, ids: Int32Array, /** kippt oder fällt um: Unterseiten sind immer dabei */ turns = false) { this.info[id] = info; this.ids[id] = ids; if (turns) this.turns.add(id); this.now[id] = 0; this.mesh.setGeometryIdAt(id, ids[0]!); this.shifted = true; }
+  /** Große Dinge, die über den Bildrand ragen, zeichnen nur, was davon im Bild liegt (clumps.ts). Erst rufen, wenn alle Modelle samt Stufen im Stapel liegen */
+  *clump(infos: Iterable<readonly [number, StageInfo]>): Steps { const cuts = new Clumps(this.mesh, this.cap); let n = 0; for (const [model, info] of infos) { cuts.learn(model, info, this.cloud(model)); if (++n % 8 === 0) yield; } this.cuts = cuts; }
+  private cuts: Clumps | null = null;
   /** Blick und Grenzen dazu; ohne sie bleibt jedes Ding bei der feinsten Liste */ stages(v: ViewSize, p: StagePlan) { this.view = v; this.plan = p; }
   private info: StageInfo[] = []; private turns = new Set<number>(); private ids: Int32Array[] = []; private now: Uint8Array; private view: ViewSize | null = null; private plan: StagePlan | null = null; private zoom = 0;
   /** Stufe eines sichtbaren Dings nachführen; true, wenn sie wechselte */
@@ -43,15 +51,15 @@ export class Sieve {
   private moved(cam: THREE.Camera, at: number): boolean { const m = PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, { last } = this; let moved = false; for (let i = 0; i < 16; i++) if (last[at + i] !== m[i]) { last[at + i] = m[i]!; moved = true; } return moved; }
   /** Sichtbarkeit für diese Kamera nachführen; true, wenn sich die Liste änderte. Im Schattendurchgang ist `cam` die Lampe und `view` der Blick des Spielers */
   look(cam: THREE.Camera, view?: THREE.Camera): boolean {
-    const { near, out, seen, mesh, live, gate } = this, sky = view ? this.sky : null, turned = !!sky && this.moved(view!, 16), size = sky ? null : this.view; if (size) size.see(cam); const zoom = size ? (size.full ? -1 : size.zoom) : this.zoom, sized = zoom !== this.zoom; this.zoom = zoom; if (!this.moved(cam, 0) && !turned && !this.stale && !sized && !this.shifted) return false; this.shifted = false; let changed = false;
-    gate.aim(FR.setFromProjectionMatrix(PV, cam.coordinateSystem, cam.reversedDepth).planes); let shade = false;
+    const { near, out, seen, mesh, live, gate } = this, sky = view ? this.sky : null, turned = !!sky && this.moved(view!, 16), size = sky ? null : this.view; if (size) size.see(cam); const zoom = size ? (size.full ? -1 : size.zoom) : this.zoom, sized = zoom !== this.zoom; this.zoom = zoom; if (!this.moved(cam, 0) && !turned && !this.stale && !sized && !this.shifted && !(size && this.cuts?.switched)) return false; this.shifted = false; let changed = false;
+    gate.aim(FR.setFromProjectionMatrix(PV, cam.coordinateSystem, cam.reversedDepth).planes); let shade = false; const cut = !!size && !!this.cuts?.turn(gate.eq, cam);
     // Steht das Licht zu flach, gilt nur der Ausschnitt der Lampe
     if (sky) { LIGHT.setFromMatrixColumn(cam.matrixWorld, 2).negate(); shade = LIGHT.y < -0.2; if (shade) sky.aim(FR.setFromProjectionMatrix(PV.multiplyMatrices(view!.projectionMatrix, view!.matrixWorldInverse), view!.coordinateSystem, view!.reversedDepth).planes, LIGHT); }
     if (this.stale) { this.stale = false; live.length = 0; for (let i = 0; i < this.cap; i++) if (near[i] && !out[i]) live.push(i); else if (seen[i]) { seen[i] = 0; mesh.setVisibleAt(i, false); changed = true; } }
     for (let j = 0; j < live.length; j++) {
       const i = live[j]!, on = gate.hits(i) && (!shade || sky!.hits(i)) ? 1 : 0;
-      if (on !== seen[i]) { seen[i] = on; mesh.setVisibleAt(i, !!on); changed = true; }
-      if (on && size && this.refine(i)) changed = true;
+      const fresh = on !== seen[i]; if (fresh) { seen[i] = on; mesh.setVisibleAt(i, !!on); changed = true; }
+      if (on && size) { const other = this.refine(i); if ((other || fresh || cut) && this.cuts?.fit(i, this.models[i]!, this.now[i]!, gate.eq, this.balls)) { mesh.setGeometryIdAt(i, mesh.getGeometryIdAt(i)); /* meldet die Liste als geändert */ changed = true; } if (other) changed = true; }
     } return changed;
   }
   /** Vor dem Bild prüfen und eine geänderte Liste gleich hochladen */

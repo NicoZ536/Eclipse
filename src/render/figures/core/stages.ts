@@ -18,6 +18,8 @@ export const SLACK = 1.1;
 export interface StageLimits { far: number; full: number }
 export const limitsFor = (near: number, far: number): StageLimits => ({ far: CELL_FAR / far, full: CELL_NEAR / near });
 
+/** Rasterweiten der Geister: nahes Netz und `mist` */ export const GHOST = { near: 0.055, far: 0.096 };
+
 /** 0 = voll, 1 = Spielansicht, 2 = fern */
 export type Stage = 0 | 1 | 2;
 /** Vergleichsbilder (dev/figurenwechsel.mjs): alle Figuren in dieser Stufe */ export const fixed: { stage: Stage | null } = { stage: null };

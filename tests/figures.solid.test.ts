@@ -16,14 +16,14 @@ const foes = [...new Set(EXPEDITION_REGIONS.flatMap((r) => castOf(r, null)))].so
 
 describe('volles Netz auf Abruf', () => {
   it.each(foes)('%s', (id) => {
-    const m = figureModel(id, null, 0.65); if (!m.solid) return; const was = copy(m.solid), shade = shadowGeometry(m.solid, m.height, 18);
+    const m = figureModel(id, null, 0.65); if (!m.solid) return; const was = copy(m.solid), shade = shadowGeometry(m.solid, m.height);
     shelve(m); if (!m.again || /^cap_twins|^twin_image/.test(id)) return void expect(m.solid).toBeDefined();
     expect(m.solid).toBeUndefined(); expect(knownShadow(m.geometry)).toBe(shade);
     expect(figureModel(id, null, 0.65, true).solid, 'nebenher').toBeUndefined();
     finishSteps(regainSolid(m)); expect(copy(m.solid!)).toEqual(was); expect(knownShadow(m.solid!)).toBe(shade);
   });
   it('wer getragen wird, behält es', () => { const m = figureModel(foes.find((id) => figureModel(id, null, 0.65).again)!, null, 0.65); m.worn = 1; dropSolid(m); expect(m.solid).toBeDefined(); m.worn = 0; });
-  it('wer das Modell sonst verlangt, bekommt es ganz', () => { const id = foes.find((x) => figureModel(x, null, 0.65).again)!, m = figureModel(id, null, 0.65); shadowGeometry(m.solid!, m.height, 18); shelve(m); expect(m.solid).toBeUndefined(); expect(figureModel(id, null, 0.65).solid).toBeDefined(); });
+  it('wer das Modell sonst verlangt, bekommt es ganz', () => { const id = foes.find((x) => figureModel(x, null, 0.65).again)!, m = figureModel(id, null, 0.65); shadowGeometry(m.solid!, m.height); shelve(m); expect(m.solid).toBeUndefined(); expect(figureModel(id, null, 0.65).solid).toBeDefined(); });
 });
 describe('Modelldateien', () => {
   it('freigegebene Felder kommen gleich wieder', () => {

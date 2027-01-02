@@ -21,7 +21,7 @@ describe('Dreiecksfolge', () => {
     expect(orderFaces(new Uint16Array(0), 0, 0, 0)).toHaveLength(0);
   });
   it.each(['lost', 'cursed_knight', 'light_keeper'])('%s: Im Schatten rechnet die Karte höchstens 0,8 Punkte je Dreieck, das volle Netz findet seine alte Folge wieder', (id) => {
-    const m = figureModel(id, null, 0.65), sh = shadowGeometry(m.solid!, m.height, 20), n = sh.index!.count; expect(shaded(sh.index!.array, n) / (n / 3)).toBeLessThan(0.8);
+    const m = figureModel(id, null, 0.65), sh = shadowGeometry(m.solid!, m.height), n = sh.index!.count; expect(shaded(sh.index!.array, n) / (n / 3)).toBeLessThan(0.8);
     const g = m.solid!, body = g.userData.body as number, made = madeOrder(g); expect(faces(made, body)).toEqual(faces(g.index!.array, body)); expect(shaded(g.index!.array, body)).toBeLessThan(shaded(made, body));
   });
 });

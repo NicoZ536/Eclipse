@@ -76,7 +76,7 @@ function* build(k: string, id: string, look: FigureLook, detail: number): Steps<
 }
 /** Nach dem Bau liest fast niemand mehr die Netze: Jedes darf für sich ruhen (core/rest.ts) */
 const layEach = (m: FigureModel) => { for (const g of [m.geometry, m.far, m.solid]) layDown([g]); };
-const stored = (m: FigureModel) => [m.geometry, m.far, knownShadow(m.solid ?? m.geometry)];
+const stored = (m: FigureModel) => [m.geometry, m.far, m.mist, knownShadow(m.solid ?? m.geometry)];
 /** Bauplan samt Netzen: aus der Datei des Generators, wenn es eine gibt und sie zur Figur passt, sonst wie bisher */
 function* shape(id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   const like = frameOf(id), plan = [HERO_MODELS[like], MODELS[like], MODELS['lost'], HERO_MODELS['guardian']].find(Boolean)!, build = () => plan(look, detail), body = bodyFile(id, look);
@@ -94,8 +94,8 @@ function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
 }
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
-  forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry)];
-  Object.assign(m, { geometry: n.geometry, far: n.far, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); layEach(m); for (const g of old) g?.dispose();
+  forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.mist, m.solid, knownShadow(m.solid ?? m.geometry)];
+  Object.assign(m, { geometry: n.geometry, far: n.far, mist: n.mist, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); layEach(m); for (const g of old) g?.dispose();
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. `lean`: Ein losgelassenes volles Netz (core/solid.ts) darf fehlen, die Bühne baut es nach der Ankunft nach. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1, lean = false): Steps<FigureModel> {
@@ -117,7 +117,7 @@ export function shelve(m: FigureModel): void { if (!/^(npc_|c_|cap_twins|twin_im
  * die Netze aller Gebiete, dazu jeder Gefangene und Schützling, dem man je begegnet ist. Helden begrenzt ihr eigener Vorrat, Begleiter gibt es nur wenige. Nur zwischen zwei Karten aufrufen, wenn keine Figur mehr steht. `more`: weitere Netze eines Modells.
  */
 export function releaseModels(keep: Iterable<string>, more: (m: FigureModel) => THREE.BufferGeometry | undefined) {
-  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); shelve(m); if (!m.worn) { unlearn(m); idle.push(k); } }
+  const stay = new Set(keep), idle: string[] = []; for (const [k, m] of cache) { const id = k.slice(0, k.indexOf('|')); if (stay.has(id) || id in HERO_MODELS || id.startsWith('c_') || (id.startsWith('npc_') && m.worn)) continue; for (const g of [m.geometry, m.far, m.mist, m.solid, knownShadow(m.solid ?? m.geometry), more(m)]) g?.dispose(); shelve(m); if (!m.worn) { unlearn(m); idle.push(k); } }
   for (let i = 0; i < idle.length - IDLE_MODELS; i++) cache.delete(idle[i]!);
 }
 /** Eine Modelldatei wurde ausgetauscht: Gerechnete Modelle gelten nicht mehr. Wer eines trägt, behält es, bis er neu entsteht. */
@@ -187,10 +187,10 @@ export function* tryPlans(ids: Iterable<string>, q: QualitySettings): Steps {
 /** Nur den ersten Schritt jedes Modells gehen: Der Browser übersetzt dabei seinen Programmtext am Stück (einige ms), das gehört in die Ladezeit. */
 export function draftFigures(ids: Iterable<string>, q: QualitySettings) { for (const id of ids) if (figureReady(id)) stepsOf(id, q).next(); }
 /** Baut Modelle samt Schattennetz vorab in kleinen Schritten; liefert jedes fertige Modell, dazwischen null. Klassen und Begleiter mit ihrem `look` angeben. */
-export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings, /** Zeilen des Schattennetzes */ rows = 18): Generator<FigureModel | null, void, void> {
+export function* prewarmFigures(ids: Iterable<string | { id: string; look: FigureLook }>, q: QualitySettings): Generator<FigureModel | null, void, void> {
   for (const e of ids) {
     const steps = stepsOf(e, q); let r = steps.next(); while (!r.done) { yield null; r = steps.next(); }
-    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height, m.solid ? rows : 34); !s.next().done; ) yield null; // gröber als der Rückfall in figure.ts: die Hände, Hörner und Waffen sind dicker geworden
+    const m = r.value; if (q.shadows && !m.ghost) for (const s = shadowSteps(m.solid ?? m.geometry, m.height); !s.next().done; ) yield null;
     yield m;
   }
 }

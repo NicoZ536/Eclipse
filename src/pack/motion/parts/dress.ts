@@ -25,7 +25,7 @@ class Piece {
   constructor(private fig: RiggedFigure, g: THREE.BufferGeometry, /** Knochen der Figur je eigenem Knochen; leer = einer für alles */ private bones: readonly number[], private anchor: number) {
     this.skel = new FlatSkeleton(Math.max(1, bones.length)); const bound = new THREE.Sphere(new THREE.Vector3(), 1e6), F = fig as unknown as Body, main = fig.mesh; this.mesh = new FlatMesh(g, fig.mat.material).bindTo(this.skel, fig.root, bound); this.mesh.receiveShadow = main.receiveShadow; this.mesh.castShadow = false; this.mesh.frustumCulled = false; this.mesh.renderOrder = main.renderOrder; this.mesh.userData.part = true;
     /* Die Tuschehülle zeigt sich wie am Körper nur bei farbigem Umriss */ const line = fig.mat.u.uLine.value as THREE.Vector4, always = !!fig.mat.kit.rim || !!fig.model.ghost || !!fig.model.rim; this.mesh.onBeforeRender = () => g.setDrawRange(0, always || line.w > 0.03 ? Infinity : (g.userData.body as number | undefined) ?? Infinity); this.mesh.onAfterRender = () => g.setDrawRange(0, Infinity);
-    if (F.shadow) { const s = (this.shade = new FlatMesh(shadowGeometry(g, fig.model.height, 34), F.shadow.material as THREE.Material).bindTo(this.skel, fig.root, bound)); s.customDepthMaterial = F.shadow.customDepthMaterial; s.castShadow = true; s.frustumCulled = false; }
+    if (F.shadow) { const s = (this.shade = new FlatMesh(shadowGeometry(g, fig.model.height), F.shadow.material as THREE.Material).bindTo(this.skel, fig.root, bound)); s.customDepthMaterial = F.shadow.customDepthMaterial; s.castShadow = true; s.frustumCulled = false; }
   }
   free(on: boolean, dt: number) { this.freed = on; this.dt = dt; }
   /** übernimmt die fertigen Knochen der Figur */
@@ -47,7 +47,7 @@ export class Dress {
   /** Diese Stücke tragen eigene Netze. */
   set(list: readonly number[]) {
     const key = [...list].sort((x, y) => x - y).join(); for (const o of this.others.values()) o.seen = false; if (key === this.worn) return; const F = this.fig as unknown as Body, m = this.fig.model; for (const [n, p] of this.pieces) if (!list.includes(n)) { p.dispose(); this.pieces.delete(n); }
-    this.worn = key; this.cut = list.length ? cutFor(this.found, list) : null; const body = this.cut?.body ?? null; F.unmix(); F.lend(body); this.fig.mesh.geometry = body ?? m.geometry; if (F.pre) F.pre.geometry = body ?? m.geometry; if (F.shadow) F.shadow.geometry = shadowGeometry(body ?? m.solid ?? m.geometry, m.height, m.solid ? 20 : 34);
+    this.worn = key; this.cut = list.length ? cutFor(this.found, list) : null; const body = this.cut?.body ?? null; F.unmix(); F.lend(body); this.fig.mesh.geometry = body ?? m.geometry; if (F.pre) F.pre.geometry = body ?? m.geometry; if (F.shadow) F.shadow.geometry = shadowGeometry(body ?? m.solid ?? m.geometry, m.height);
     for (const n of list) { const g = this.cut!.pieces.get(n)!, had = this.pieces.get(n); had?.dispose(); const s = slimmed(g); this.pieces.set(n, new Piece(this.fig, s.g, s.bones, this.fig.S.rig.id(this.found.parts[n]!.bone))); }
   }
   put(n: number, home: Frame, now: Frame, hidden: boolean, free: boolean, dt: number) { const p = this.pieces.get(n); if (!p) return; if (alike(home, now)) p.move.identity(); else p.move.multiplyMatrices(matrixOf(now, a), matrixOf(home, b).invert()); p.hidden = hidden; p.free(free, dt); }

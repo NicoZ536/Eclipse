@@ -13,7 +13,7 @@ export interface Cloud { at: ArrayLike<number>; from: number; to: number; drift:
  * Beben gelten die alten Maße weiter.
  */
 export class Gate {
-  /** je Ebene Richtung und Abstand */ private eq = new Float64Array(24); /** je Ebene, wie viel ein Meter Schattenweg der Ebene näher bringt */ private lean = new Float64Array(6); /** Meter Schattenweg je Meter Höhe; 0 = nur das Ding selbst */ private fall = 0; private extra = 0;
+  /** je Ebene Richtung und Abstand */ readonly eq = new Float64Array(24); /** je Ebene, wie viel ein Meter Schattenweg der Ebene näher bringt */ private lean = new Float64Array(6); /** Meter Schattenweg je Meter Höhe; 0 = nur das Ding selbst */ private fall = 0; private extra = 0;
   /** gemessene Reichweite je Ebene und Ding, NaN = noch nicht */ private r: Float32Array | null; /** Richtungen, für die gemessen ist */ private n = new Float64Array(SIDES * 3).fill(NaN); /** zuletzt gesehene */ private last = new Float64Array(SIDES * 3).fill(NaN); private calm = new Uint8Array(6);
   constructor(private cap: number, private mesh: THREE.BatchedMesh | null, /** Hüllkugeln */ private balls: Float64Array, private cloud: ((id: number) => Cloud) | null) { this.r = cloud ? new Float32Array(cap * SIDES).fill(NaN) : null; }
   aim(planes: readonly THREE.Plane[], /** Richtung des Lichts: Dann genügt es, wenn der Schatten bis zum tiefsten Grund den Ausschnitt streift */ down: THREE.Vector3 | null = null) {

@@ -6,7 +6,7 @@ import { Pace, findPath, refusal } from '../src/app/walker';
 import { Motion, Spread, blame, skipped, throttle, timersHeld } from '../src/render/motion';
 import { Pacer } from '../src/render/pacing';
 import { Governor } from '../src/render/quality';
-import { Course, PARTS, effects, groundVerdict, legs, verdict, walkSeconds, walkText, type Part, type Tally } from '../src/render/walk';
+import { Course, PARTS, effects, legs, saverVerdict, verdict, walkSeconds, walkText, type Part, type Tally } from '../src/render/walk';
 
 /** Spielt die Probe mit fester Kostentabelle durch: `cost` = ms Bildabstand je Abschnitt, `gpu` ebenso */
 function play(cost: (p: Part, t: number) => number, { touch = true, noise = 0.6, gpu = (_: Part): number => 9, seed = 1, finger = true } = {}): Tally[] {
@@ -19,12 +19,12 @@ describe('Laufprobe, Ablauf', () => {
     expect(walkSeconds(true)).toBeLessThanOrEqual(75); expect(walkSeconds(false)).toBeLessThan(65); const n = (p: Part) => legs(true).filter((l) => l.part === p).length; for (const p of Object.keys(PARTS) as Part[]) expect(n(p), p).toBeGreaterThanOrEqual(2); expect(n('laufen')).toBe(8); expect(legs(false).some((l) => l.part === 'finger')).toBe(false);
   });
   it('verschiebt die Folge: Kein Teil steht in zwei Runden an derselben Stelle, und jeder kommt je Runde dran', () => {
-    const l = legs(false), round = (r: number) => l.filter((x) => x.round === r).map((x) => x.part); for (const p of ['stehen', 'karte', 'anzeige', 'uploads', 'schatten', 'boden', 'punkte', 'regler'] as const) { const at = [0, 1, 2].map((r) => round(r).indexOf(p)); expect(Math.min(...at), p).toBeGreaterThanOrEqual(0); expect(new Set(at).size, `${p} ${at}`).toBeGreaterThan(1); }
+    const l = legs(false), round = (r: number) => l.filter((x) => x.round === r).map((x) => x.part); for (const p of ['stehen', 'karte', 'anzeige', 'uploads', 'schatten', 'boden', 'rand', 'punkte', 'regler'] as const) { const at = [0, 1, 2].map((r) => round(r).indexOf(p)); expect(Math.min(...at), p).toBeGreaterThanOrEqual(0); expect(new Set(at).size, `${p} ${at}`).toBeGreaterThan(1); }
   });
   it('lässt Bilder vor dem Zählen weg', () => { const c = new Course(false, 0, () => {}); for (let t = 0; t < 2.7; t += 0.016) { c.step(t); c.frame({ ms: 500, cpu: 1, goal: 16.7, why: '', scale: 1, px: 1, sendBytes: 0, kind: '' }); } expect(c.tallies).toHaveLength(0); });
 });
 describe('Laufprobe, Auswertung', () => {
-  for (const culprit of ['karte', 'uploads', 'schatten', 'boden', 'punkte', 'regler'] as const) it(`nennt ${culprit} als Ursache`, () => { const text = verdict(play((p) => (p === culprit || (culprit === 'karte' && p === 'anzeige') || p === 'stehen' ? 17 : 23))).join('\n'); expect(text).toContain(`Am meisten kostet beim Laufen ${PARTS[culprit][1]}`); expect(text).toContain('Laufen ist langsamer als Stehen'); });
+  for (const culprit of ['karte', 'uploads', 'schatten', 'boden', 'rand', 'punkte', 'regler'] as const) it(`nennt ${culprit} als Ursache`, () => { const text = verdict(play((p) => (p === culprit || (culprit === 'karte' && p === 'anzeige') || p === 'stehen' ? 17 : 23))).join('\n'); expect(text).toContain(`Am meisten kostet beim Laufen ${PARTS[culprit][1]}`); expect(text).toContain('Laufen ist langsamer als Stehen'); });
   it('nennt die Regler und nicht die Bildpunkte, bei denen sie mitruhen', () => { const t = verdict(play((p) => (p === 'regler' || p === 'punkte' ? 17 : 23))).join(); expect(t).toContain(PARTS.regler[1]); expect(t).not.toContain(PARTS.punkte[1]); });
   it('nennt die Oberfläche, wenn das Malen der Karte allein nicht hilft', () => { expect(verdict(play((p) => (p === 'anzeige' ? 17 : 23))).join()).toContain(PARTS.anzeige[1]); });
   it('nennt den Finger, wenn es mit ihm langsamer ist, und misst nicht ohne ihn', () => { const cost = (p: Part) => (p === 'finger' ? 25 : 17); expect(verdict(play(cost)).join()).toContain(`${PARTS.finger[1]} (`); expect(walkText(play(cost, { finger: false }))).toContain('nicht gemessen, kein bewegter Finger'); });
@@ -34,9 +34,10 @@ describe('Laufprobe, Auswertung', () => {
   it('findet die Ursache auch auf einem Gerät, das weit unter dem Takt bleibt, und lässt einzelne Hänger nicht entscheiden', () => { expect(verdict(play((p) => (p === 'punkte' ? 90 : 140), { noise: 4 })).join()).toContain(PARTS.punkte[1]); let n = 0; expect(verdict(play((p) => (p === 'laufen' && ++n === 90 ? 900 : 18), { noise: 0.3 })).join()).toContain('ist nicht belegt: Kein'); });
   it('sagt nach frühem Abbruch, dass es nicht reicht', () => { const c = new Course(false, 0, () => {}); for (let t = 0; t < 6; t += 0.0167) { c.step(t); c.frame({ ms: 16.7, cpu: 1, goal: 16.7, why: '', scale: 1, px: 1, sendBytes: 0, kind: '' }); } const text = walkText(c.tallies, [], 'abgebrochen nach 6 s: von Hand'); expect(text).toContain('abgebrochen nach 6 s'); expect(text).toContain('Zu wenige Messungen'); expect(text).not.toMatch(/NaN|Infinity|undefined/); });
   it('nennt beim Vorabdruck des Bodens das Vorzeichen: hilft, schadet oder nicht belegt', () => {
-    const slow = play((p) => (p === 'boden' ? 23 : 18)), fast = play((p) => (p === 'boden' ? 18 : 23)); expect(groundVerdict(slow)).toMatch(/^Boden ohne Vorabdruck langsamer: je Bild \+\d,\d ± \d,\d ms Bildabstand.*Der Vorabdruck hilft/); expect(groundVerdict(fast)).toMatch(/^Boden ohne Vorabdruck schneller: je Bild −\d,\d ± \d,\d ms Bildabstand.*Der Vorabdruck schadet/);
-    expect(groundVerdict(play(() => 18))).toMatch(/weder schneller noch langsamer belegt/); expect(verdict(slow).join()).not.toContain(PARTS.boden[1]); // hilft er, ist er kein Kostenpunkt
-    expect(groundVerdict(play(() => 16.7, { noise: 0.05, gpu: (p) => (p === 'boden' ? 13 : 9) }))).toMatch(/langsamer: je Bild \+\d,\d ± \d,\d ms Grafikzeit.*An der Bildrate ändert das hier nichts Belegbares/); for (const t of [slow, fast]) expect(walkText(t).split('\n')).toContain(groundVerdict(t)); expect(groundVerdict([])).toContain('zu wenige Messungen');
+    const slow = play((p) => (p === 'boden' ? 23 : 18)), fast = play((p) => (p === 'boden' ? 18 : 23)); expect(saverVerdict(slow, 'boden')).toMatch(/^Boden ohne Vorabdruck langsamer: je Bild \+\d,\d ± \d,\d ms Bildabstand.*Der Vorabdruck hilft/); expect(saverVerdict(fast, 'boden')).toMatch(/^Boden ohne Vorabdruck schneller: je Bild −\d,\d ± \d,\d ms Bildabstand.*Der Vorabdruck schadet/);
+    expect(saverVerdict(play(() => 18), 'boden')).toMatch(/weder schneller noch langsamer belegt/); expect(verdict(slow).join()).not.toContain(PARTS.boden[1]); // hilft er, ist er kein Kostenpunkt
+    expect(saverVerdict(play(() => 16.7, { noise: 0.05, gpu: (p) => (p === 'boden' ? 13 : 9) }), 'boden')).toMatch(/langsamer: je Bild \+\d,\d ± \d,\d ms Grafikzeit.*An der Bildrate ändert das hier nichts Belegbares/); for (const t of [slow, fast]) expect(walkText(t).split('\n')).toContain(saverVerdict(t, 'boden')); expect(saverVerdict([], 'boden')).toContain('zu wenige Messungen');
+    const whole = play((p) => (p === 'rand' ? 18 : 23)); expect(saverVerdict(whole, 'rand')).toMatch(/^Dinge am Bildrand ganz schneller: .*Das Zuschneiden schadet hier beim Laufen/); expect(saverVerdict(play((p) => (p === 'rand' ? 23 : 18)), 'rand')).toMatch(/langsamer: .*Das Zuschneiden hilft/); expect(walkText(whole).split('\n')).toContain(saverVerdict(whole, 'rand'));
   });
   it('enthält nie NaN oder Ähnliches', () => { expect(walkText(play(() => 17, { gpu: () => NaN }))).not.toMatch(/NaN|Infinity|undefined/); });
 });

@@ -28,10 +28,15 @@ describe('Bau in Schritten', () => {
   it('wird ein halb gebautes Modell gebraucht, ist es sofort fertig und bleibt dasselbe', () => {
     const g = figureModelSteps('mist_witch', null, 0.65 + 2e-9); for (let i = 0; i < 30; i++) expect(g.next().done).toBe(false); const m = figureModel('mist_witch', null, 0.65 + 2e-9); expect(m.far!.index!.count).toBeGreaterThan(300); const r = g.next(); expect(r.done).toBe(true); expect(r.value).toBe(m); same(m.geometry, figureModel('mist_witch', null, 0.65).geometry);
   });
-  it('das Schattennetz einer nie gezeichneten Vorlage trägt nur seine eigenen Punkte, dieselben Dreiecke', () => {
-    const m = figureModel('lost', null, 0.65), full = m.solid!, own = shadowGeometry(full, m.height, 20), open = full.clone(); open.userData = { body: full.userData.body as number, moved: full.userData.moved as unknown }; const shared = shadowGeometry(open, m.height, 20);
-    expect(shared.getAttribute('position')).toBe(open.getAttribute('position')); expect(own.getAttribute('position').count).toBeLessThan(full.getAttribute('position').count * 0.6); expect(own.index!.count).toBe(shared.index!.count);
-    for (const k of ['position', 'skinIndex', 'skinWeight']) for (let i = 0; i < own.index!.count; i++) for (let c = 0; c < 3; c++) if (own.getAttribute(k).getComponent(own.index!.getX(i), c) !== shared.getAttribute(k).getComponent(shared.index!.getX(i), c)) throw new Error(`${k} ${i}`);
+  it('das Schattennetz trägt nur seine eigenen Punkte und bleibt dicht an der Vorlage', () => {
+    for (const id of ['lost', 'thorn_beast', 'npc_brannoc']) {
+      const m = figureModel(id, null, 0.65), full = m.solid!, own = shadowGeometry(full, m.height), P = full.getAttribute('position'), Q = own.getAttribute('position'), used = new Set(own.index!.array); expect(used.size, id).toBe(Q.count); expect(Q.count, id).toBeLessThan(P.count * 0.2);
+      // Jeder Punkt liegt an der alten Oberfläche (gemessen zum nächsten ihrer Punkte), und der Umriss schrumpft nicht: Höhe und Breite bleiben auf wenige Zentimeter gleich
+      const near = (i: number) => { let d = Infinity; for (let v = 0; v < P.count; v++) d = Math.min(d, Math.hypot(P.getX(v) - Q.getX(i), P.getY(v) - Q.getY(i), P.getZ(v) - Q.getZ(i))); return d; }; for (let i = 0; i < Q.count; i += 7) expect(near(i), `${id} Punkt ${i}`).toBeLessThan(0.12);
+      const body = new THREE.Box3(), cast = new THREE.Box3().setFromBufferAttribute(Q as THREE.BufferAttribute), V = new THREE.Vector3(); for (let i = 0; i < (full.userData.body as number); i++) body.expandByPoint(V.fromBufferAttribute(P, full.index!.getX(i))); for (const k of ['x', 'y', 'z'] as const) { expect(Math.abs(cast.max[k] - body.max[k]), `${id} ${k}`).toBeLessThan(0.08); expect(Math.abs(cast.min[k] - body.min[k]), `${id} ${k}`).toBeLessThan(0.08); }
+      // Knochen und Gewichte gehören zusammen
+      const W = own.getAttribute('skinWeight'); for (let i = 0; i < W.count; i++) expect(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i)).toBeCloseTo(1, 1);
+    }
   });
 });
 describe('Vorbau und Hochladen', () => {
@@ -42,7 +47,7 @@ describe('Vorbau und Hochladen', () => {
   it('nach wenigen Sekunden stehen alle Gegner des Gebiets samt Schatten- und Gruppennetz auf der Grafikkarte, je Bild höchstens ein Netz', () => {
     const t = run(4); t.stage.preload('woods'); let n = 0; do { const before = t.sent.length; t.step(1); expect(t.sent.length - before).toBeLessThanOrEqual(1); } while (++n < 5000 && (t.stage as unknown as { queue: unknown }).queue); t.step(60);
     expect(new Set(t.sent).size).toBe(t.sent.length); expect(t.scene.children.some((o) => o instanceof THREE.SkinnedMesh)).toBe(false); const r = Regions.get('woods');
-    for (const id of [...r.enemies.map((e) => e.id), r.boss!]) { const m = figureModel(id, null, id === r.boss ? 0.78 : 0.65); for (const g of [m.geometry, m.far!, shadowGeometry(m.solid!, m.height, 20)]) expect(t.sent, id).toContain(g); expect(t.sent.length).toBeGreaterThan(r.enemies.length * 4); }
+    for (const id of [...r.enemies.map((e) => e.id), r.boss!]) { const m = figureModel(id, null, id === r.boss ? 0.78 : 0.65); for (const g of [m.geometry, m.far!, shadowGeometry(m.solid!, m.height)]) expect(t.sent, id).toContain(g); expect(t.sent.length).toBeGreaterThan(r.enemies.length * 4); }
     const a = t.w.spawnEnemy(r.enemies[0]!.id, t.p.x + 2, t.p.z, { level: 5, roomId: -1 }); t.step(1); expect(t.sent).toContain((t.stage.figs.get(a.id) as RiggedFigure).model.geometry);
   });
   it('der Träger zeichnet genau ein Dreieck und gibt das Netz unverändert zurück', () => {

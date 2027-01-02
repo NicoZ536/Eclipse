@@ -9,6 +9,7 @@ import { frond, mixHex, shadeFrom } from '../props/foliage';
 import { HeldView, squeezed } from '../core/heldView';
 import { standOff, worldView } from '../core/size';
 import { bladeStages, SLACK, stagePlan, type Blade } from '../geo/stages';
+import { weldSame } from '../geo/weld';
 import { ORDER, type EnvCtx, type EnvModule } from './types';
 import type { Theme } from './theme';
 
@@ -61,7 +62,7 @@ function models(t: Theme): THREE.BufferGeometry[] {
   else chips(G[K.litter]!, 4, 0.075, 0.24, { c: t.rock, lo: t.rockLo, edge: 0.6, surf: SURF.stone, vary: 0.1 }, 2);
   // Kissen: Moos auf Stein, Aschehäufchen, Kristallkruste
   chips(G[K.cushion]!, 4, 0.13, 0.2, dry ? { c: '#dab77a', lo: '#8a6250', vivid: true, smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.15 } : ash ? { c: '#8a7a72', lo: '#4a3c36', smooth: true, surf: SURF.plain } : frost ? { c: t.moss, lo: '#7f91b8', smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.05, edge: 0.1 } : { c: cit ? '#6a56a0' : mixHex(t.moss, t.leafB, 0.25), lo: gr[0], smooth: true, surf: SURF.leaf, gloss: 0, vary: 0.08 }, 6, 0.55);
-  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } const blades = BLADES.get(g); if (blades) bladeStages(b, blades, EASE); return b; });
+  return G.map((g, i) => { const b = g.build(false), n = b.attributes.normal as THREE.BufferAttribute; if (i !== K.cushion && i !== K.litter && !(i === K.sprig && (ash || cit)) && !(frost && i === K.bloom)) for (let j = 0; j < n.count; j++) { const x = n.getX(j) * 0.3, y = Math.abs(n.getY(j)) * 0.3 + 0.8, z = n.getZ(j) * 0.3, l = Math.hypot(x, y, z); n.setXYZ(j, x / l, y / l, z / l); } const blades = BLADES.get(g); if (blades) bladeStages(b, blades, EASE); return weldSame(b); });
 }
 
 /** Hochkant sieht man nach oben 22 statt 10 m weit: Der Kreis des Bewuchses streckt sich dorthin, sonst bliebe das obere Bildviertel kahl. Quer 0. */
