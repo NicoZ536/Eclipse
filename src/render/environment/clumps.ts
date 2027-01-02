@@ -11,6 +11,16 @@ const M = new THREE.Matrix4(), SIN = Float64Array.from({ length: WAYS }, (_, i) 
 export function reach(hull: ArrayLike<number>, c: number, u: number, w: number): number {
   let i = Math.floor((Math.atan2(u, w) / (2 * Math.PI)) * WAYS); if (i < 0) i += WAYS; i %= WAYS; const j = (i + 1) % WAYS, turn = 1 / SIN[1]!; return Math.max(0, (w * SIN[j]! - u * COS[j]!) * turn) * hull[c + i]! + Math.max(0, (u * COS[i]! - w * SIN[i]!) * turn) * hull[c + j]!;
 }
+/** Ordnet order[a..b) so um, dass vor der Mitte die kleineren Werte stehen (bei Gleichstand die kleinere Nummer); in den Hälften bleibt die Folge offen. Teilen statt sortieren: das meiste der Ladezeit hier */
+function split(order: Int32Array, key: Float32Array, a: number, b: number): number {
+  const m = (a + b) >> 1; let lo = a, hi = b - 1;
+  while (lo < hi) {
+    const p = order[(lo + hi) >> 1]!, k = key[p]!; let i = lo, j = hi;
+    while (i <= j) { for (let q = order[i]!; key[q]! < k || (key[q] === k && q < p); q = order[++i]!); for (let q = order[j]!; key[q]! > k || (key[q] === k && q > p); q = order[--j]!); if (i <= j) { const q = order[i]!; order[i++] = order[j]!; order[j--] = q; } }
+    if (m <= j) hi = j; else if (m >= i) lo = i; else break;
+  }
+  return m;
+}
 /** je Detailstufe: Zahl der Klumpen, ihr Beginn in der Dreiecksliste (in Ecken, einer mehr für das Ende) und ihre Hüllen samt allen Zwischenformen der Stufen. Nach den Klumpen folgt einer aus allen Unterseiten (stages.ts), der nur zählt, wenn die Kamera sie sieht */
 interface Cut { n: number[]; at: Int32Array[]; hull: Float32Array[] }
 /** Abschnitte der Dreiecksliste je Ding, je Ding Platz für `PARTS` Paare aus Beginn und Länge; `n` 0 = ganz. core/drawRuns.ts zeichnet danach */
@@ -27,23 +37,23 @@ export class Clumps {
   /** Listen eines Modells ordnen */
   learn(model: number, info: StageInfo, cloud: Cloud) {
     if (this.cuts.has(model)) return; if (cloud.free || info.count[1]! < LEAST * 3) { this.cuts.set(model, null); return; }
-    const { attributes, index } = this.mesh.geometry, list = index!.array, P = attributes.position!.array, mid = attributes.aMid!.array, far = attributes.aFar!.array, first = (this.mesh as unknown as { _geometryInfo: { indexStart: number }[] })._geometryInfo[model]!.indexStart, v0 = cloud.from / 3, cut: Cut = { n: [], at: [], hull: [] };
+    const { attributes, index } = this.mesh.geometry, list = index!.array, P = attributes.position!.array, mid = attributes.aMid!.array, far = attributes.aFar!.array, first = (this.mesh as unknown as { _geometryInfo: { indexStart: number }[] })._geometryInfo[model]!.indexStart, v0 = cloud.from / 3, cut: Cut = { n: [], at: [], hull: [] }, /** in welcher Hülle der Punkt zuletzt steckte */ met = new Int32Array((cloud.to - cloud.from) / 3); let lap = 0;
     for (let s = 0; s < 3; s++) {
-      const from = first + info.from[s]!, n = info.count[s]! / 3, C = new Float32Array(n * 3), order = Int32Array.from({ length: n }, (_, t) => t), ends: number[] = [0]; for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const o = from + t * 3; C[t * 3 + k] = P[list[o]! * 3 + k]! + P[list[o + 1]! * 3 + k]! + P[list[o + 2]! * 3 + k]!; }
+      const from = first + info.from[s]!, n = info.count[s]! / 3, C = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], order = Int32Array.from({ length: n }, (_, t) => t), ends: number[] = [0]; for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const o = from + t * 3; C[k]![t] = P[list[o]! * 3 + k]! + P[list[o + 1]! * 3 + k]! + P[list[o + 2]! * 3 + k]!; }
       const halve = (a: number, b: number, depth: number) => {
-        if (!depth || b - a < FEW * 2) { order.subarray(a, b).sort(); /* im Klumpen wie zuvor: Nachbarn teilen sich dann weiter ihre Eckpunkte */ ends.push(b); return; } let axis = 0, wide = -1; for (let k = 0; k < 3; k++) { let lo = Infinity, hi = -Infinity; for (let i = a; i < b; i++) { const x = C[order[i]! * 3 + k]!; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi - lo > wide) { wide = hi - lo; axis = k; } }
-        order.subarray(a, b).sort((p, q) => C[p * 3 + axis]! - C[q * 3 + axis]! || p - q); const m = (a + b) >> 1; halve(a, m, depth - 1); halve(m, b, depth - 1);
+        if (!depth || b - a < FEW * 2) { order.subarray(a, b).sort(); /* im Klumpen wie zuvor: Nachbarn teilen sich dann weiter ihre Eckpunkte */ ends.push(b); return; } let axis = 0, wide = -1; for (let k = 0; k < 3; k++) { let lo = Infinity, hi = -Infinity; for (let i = a; i < b; i++) { const x = C[k]![order[i]!]!; if (x < lo) lo = x; if (x > hi) hi = x; } if (hi - lo > wide) { wide = hi - lo; axis = k; } }
+        const m = split(order, C[axis]!, a, b); halve(a, m, depth - 1); halve(m, b, depth - 1);
       }; halve(0, n, DEPTH);
       const was = list.slice(from, from + n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) list[from + i * 3 + k] = was[order[i]! * 3 + k]!;
       cut.n.push(ends.length - 1); ends.push(n + info.under[s]! / 3); const m = ends.length - 1, hull = new Float32Array(m * HULL); cut.at.push(Int32Array.from(ends, (e) => e * 3)); cut.hull.push(hull);
       for (let i = 0; i < m; i++) {
-        const b = i * HULL; hull.fill(-Infinity, b, b + WAYS); hull[b + WAYS] = Infinity; hull[b + WAYS + 1] = -Infinity;
+        const b = i * HULL; lap++; hull.fill(-Infinity, b, b + WAYS); hull[b + WAYS] = Infinity; hull[b + WAYS + 1] = -Infinity;
         for (let j = from + ends[i]! * 3, end = from + ends[i + 1]! * 3; j < end; j++) {
-          const v = list[j]!, still = far[v * 4 + 3]! > 0.5; if (cloud.drift && cloud.drift[v - v0]! > hull[b + WAYS + 2]!) hull[b + WAYS + 2] = cloud.drift[v - v0]!;
+          const v = list[j]!; if (met[v - v0] === lap) continue; met[v - v0] = lap; const still = far[v * 4 + 3]! > 0.5; if (cloud.drift && cloud.drift[v - v0]! > hull[b + WAYS + 2]!) hull[b + WAYS + 2] = cloud.drift[v - v0]!;
           // Jede Stufe und alles dazwischen liegt zwischen diesen drei Orten
           for (let q = 0; q < (still ? 1 : 3); q++) {
             const x = q ? (mid[v * 4]! + (q > 1 ? far[v * 4]! : 0)) * LATTICE : P[v * 3]!, y = q ? (mid[v * 4 + 1]! + (q > 1 ? far[v * 4 + 1]! : 0)) * LATTICE : P[v * 3 + 1]!, z = q ? (mid[v * 4 + 2]! + (q > 1 ? far[v * 4 + 2]! : 0)) * LATTICE : P[v * 3 + 2]!;
-            for (let w = 0; w < WAYS; w++) { const d = x * SIN[w]! + z * COS[w]!; if (d > hull[b + w]!) hull[b + w] = d; } if (y < hull[b + WAYS]!) hull[b + WAYS] = y; if (y > hull[b + WAYS + 1]!) hull[b + WAYS + 1] = y;
+            for (let w = 0, c = b; w < WAYS / 2; w++, c++) { const d = x * SIN[w]! + z * COS[w]!; if (d > hull[c]!) hull[c] = d; if (-d > hull[c + WAYS / 2]!) hull[c + WAYS / 2] = -d; } if (y < hull[b + WAYS]!) hull[b + WAYS] = y; if (y > hull[b + WAYS + 1]!) hull[b + WAYS + 1] = y;
           }
         }
       }
