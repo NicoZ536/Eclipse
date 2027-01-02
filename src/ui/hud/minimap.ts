@@ -17,10 +17,16 @@ const PX = 4, RANGE = 25, TWO = Math.PI * 2, /** Verschiebung in Leinwandpunkten
 /** Rollen: Gold = selbst, Türkis = Gefährte (zu mehreren die Farben aus core/party), Rosé = Gegner, Knochen = Orte und Auftrag */
 const INK = { land: '#3a3150', line: '#c9b68e', hatch: '#7d7160', foe: '#dd7a74', me: '#ffd58a', ally: '#44e6cf', goal: '#fff6e2', hunt: '#ff9d5c', thing: '#c0b5a2', portal: '#b79aff', edge: '#0b0a10' };
 
-/** Grundkarte in Weltausrichtung, einmal je Karte gezeichnet. */
-const bases = new WeakMap<LevelMap, HTMLCanvasElement>();
+/**
+ * Grundkarte in Weltausrichtung, einmal je Karte gezeichnet und dann in Kacheln zerlegt: Wer aus einer Leinwand zeichnet, kopiert in WebKit erst die ganze (`copyNativeImage`). Aus dem großen Blatt (3 MB) hielt das Versetzen des Ausschnitts beim Laufen
+ * alle zehn Meter ein Bild auf..
+ */
+interface Base { tiles: HTMLCanvasElement[]; across: number; down: number }
+const bases = new WeakMap<LevelMap, Base>(), CUT = 144;
+/** Zeichnet die Kacheln, die in ein Quadrat der Kante `size` ab (x, y) reichen. Alles liegt auf ganzen Punkten, darum gibt es keine Nähte */
+function layBase(g: CanvasRenderingContext2D, { tiles, across, down }: Base, x: number, y: number, size: number) { for (let j = Math.max(0, Math.floor(y / CUT)); j < down && j * CUT < y + size; j++) for (let i = Math.max(0, Math.floor(x / CUT)); i < across && i * CUT < x + size; i++) g.drawImage(tiles[j * across + i]!, i * CUT - x, j * CUT - y); }
 /** In Häppchen hinter dem Ladebild; im ersten Bild der Welt gezeichnet, hielt sie es 20 bis 30 ms auf. */
-export function* baseSteps(m: LevelMap): Generator<void, HTMLCanvasElement, void> {
+export function* baseSteps(m: LevelMap): Generator<void, Base, void> {
   const known = bases.get(m); if (known) return known; const coast = yield* coastSteps(m); yield;
   const c = document.createElement('canvas'); c.width = m.w * PX; c.height = m.h * PX; const g = c.getContext('2d')!; g.scale(PX, PX);
   const land = new Path2D(), ticks = new Path2D();
@@ -29,10 +35,11 @@ export function* baseSteps(m: LevelMap): Generator<void, HTMLCanvasElement, void
     // Schraffen von der Küste nach außen (Land liegt links der Laufrichtung)
     let run = 0; for (let i = 0; i < l.length; i += 2) { const j = (i + 2) % l.length, dx = l[j]! - l[i]!, dz = l[j + 1]! - l[i + 1]!, d = Math.hypot(dx, dz); if ((run += d) < 0.9 || !d) continue; run = 0; const n = 0.9 + ((i * 7) % 5) * 0.18; ticks.moveTo(l[i]! - (dz / d) * 0.25, l[i + 1]! + (dx / d) * 0.25); ticks.lineTo(l[i]! - (dz / d) * n, l[i + 1]! + (dx / d) * n); }
   }
-  yield; g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); yield; g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); bases.set(m, c); return c;
+  yield; g.fillStyle = INK.land; g.fill(land, 'evenodd'); g.strokeStyle = INK.hatch; g.lineWidth = 0.28; g.stroke(ticks); yield; g.strokeStyle = INK.line; g.lineWidth = 0.5; g.lineJoin = 'round'; g.stroke(land); yield;
+  const across = Math.ceil(c.width / CUT), down = Math.ceil(c.height / CUT), tiles: HTMLCanvasElement[] = []; for (let j = 0; j < down; j++) { for (let i = 0; i < across; i++) { const t = sheet(CUT); t.getContext('2d')!.drawImage(c, -i * CUT, -j * CUT); tiles.push(t); } yield; } c.width = c.height = 0; /* gibt das große Blatt gleich frei */ const base = { tiles, across, down }; bases.set(m, base); return base;
 }
 /** Fehlt die Vorarbeit, entsteht die Karte am Stück. */
-function drawBase(m: LevelMap): HTMLCanvasElement { const work = baseSteps(m); for (;;) { const r = work.next(); if (r.done) return r.value; } }
+function drawBase(m: LevelMap): Base { const work = baseSteps(m); for (;;) { const r = work.next(); if (r.done) return r.value; } }
 /** Zellen: Kante des Ausschnitts um den Helden. Zu sehen sind rund 47, der Rest ist Vorrat bis zum nächsten Versetzen */ const WINDOW = 72, /** so weit (Zellen) darf er aus der Mitte laufen */ DRIFT = 10;
 /**
  * Aufgedeckte Karte rund um den Helden. Beim Laufen kommt alle anderthalb Meter etwas dazu. Auf einem Blatt für die ganze Karte (3 MB) wäre das teuer: Für `source-in` legt WebKit ein zweites in voller Größe an
@@ -41,11 +48,11 @@ function drawBase(m: LevelMap): HTMLCanvasElement { const work = baseSteps(m); f
 class Revealed {
   readonly cv = sheet(WINDOW * PX); private g = this.cv.getContext('2d')!; /** linke obere Zelle des Ausschnitts */ x = -1e9; z = -1e9; private version = -1;
   /** Aufdeckung je Zelle als Alpha */ private mask = sheet(WINDOW); private mg = this.mask.getContext('2d', { willReadFrequently: true })!; private data = this.mg.createImageData(WINDOW, WINDOW);
-  /** dasselbe Stück der Grundkarte: So liest nur das Versetzen, alle zehn Meter, aus dem großen Blatt */ private land = sheet(WINDOW * PX); private lg = this.land.getContext('2d')!;
-  constructor(private f: Fog, private base: HTMLCanvasElement) {}
+  /** dasselbe Stück der Grundkarte: So liest nur das Versetzen, alle zehn Meter, aus den Kacheln */ private land = sheet(WINDOW * PX); private lg = this.land.getContext('2d')!;
+  constructor(private f: Fog, private base: Base) {}
   /** Ausschnitt um diese Stelle; zeichnet nur, wenn er sich versetzt oder etwas Neues aufgedeckt ist */
   around(mx: number, mz: number) {
-    const { f, g, mg } = this, { w, h } = f.map, half = WINDOW / 2, away = Math.max(Math.abs(mx - this.x - half), Math.abs(mz - this.z - half)) > DRIFT; if (!away && f.version === this.version) return; this.version = f.version; if (away) { this.x = Math.round(mx) - half; this.z = Math.round(mz) - half; this.lg.clearRect(0, 0, WINDOW * PX, WINDOW * PX); this.lg.drawImage(this.base, -this.x * PX, -this.z * PX); }
+    const { f, g, mg } = this, { w, h } = f.map, half = WINDOW / 2, away = Math.max(Math.abs(mx - this.x - half), Math.abs(mz - this.z - half)) > DRIFT; if (!away && f.version === this.version) return; this.version = f.version; if (away) { this.x = Math.round(mx) - half; this.z = Math.round(mz) - half; this.lg.clearRect(0, 0, WINDOW * PX, WINDOW * PX); layBase(this.lg, this.base, this.x * PX, this.z * PX, WINDOW * PX); }
     const { x: ax, z: az } = this, a = this.data.data, src = f.cells; for (let z = 0, i = 3; z < WINDOW; z++) for (let x = 0; x < WINDOW; x++, i += 4) { const cx = ax + x, cz = az + z; a[i] = cx >= 0 && cz >= 0 && cx < w && cz < h ? src[cz * w + cx]! : 0; }
     mg.putImageData(this.data, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0, WINDOW * PX, WINDOW * PX); g.globalCompositeOperation = 'source-in'; g.drawImage(this.land, 0, 0);
   }
