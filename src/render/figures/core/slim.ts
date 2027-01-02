@@ -91,8 +91,11 @@ function* pack<T extends Int16Array | Uint8Array>(a: Attr, out: T, fill: (from: 
   const from = a.array, n = a.count; for (let i = 0; i < n; i += BITE) { fill(from, out, i, min(n, i + BITE)); yield; } return out;
 }
 const loose = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined): Attr | null => (a && (a as Attr).array instanceof Float32Array ? (a as Attr) : null);
+/** Liegt das Netz schon eng? Fragt nur nach der Art der Felder: Schon ein Blick auf `.array` packte ein ruhendes Netz aus (core/rest.ts) */
+const slender = ({ normal, skinWeight }: THREE.BufferGeometry['attributes']) => (!normal || normal instanceof SlimNormal) && (!skinWeight || skinWeight.normalized);
 /** Bringt ein Figurennetz ins enge Format; was es schon hat, bleibt. Gehört zwischen Bau und `layDown`. */
 export function* slimSteps(g: THREE.BufferGeometry): Steps {
+  if (slender(g.attributes)) return;
   const at = g.attributes, normal = loose(at.normal), color = loose(at.color), hatch = loose(at.hatchDir), weight = loose(at.skinWeight), bone = at.skinIndex as Attr | undefined, put = (name: string, was: Attr, now: Attr) => g.setAttribute(name, now.setUsage(was.usage));
   if (bone?.array instanceof Uint16Array && bone.array.every((i) => i < 256)) put('skinIndex', bone, new THREE.BufferAttribute(Uint8Array.from(bone.array), 4));
   if (normal) put('normal', normal, new SlimNormal(yield* pack(normal, new Int16Array(normal.count * 2), normals)));

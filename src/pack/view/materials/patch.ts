@@ -25,7 +25,7 @@ const GRADE = (thick: boolean) => /* glsl */ `
 
 /** Lage des Bildpunkts in Metern: Figuren und Bewegliches in ihrer Ruhelage, damit nichts auf ihnen schwimmt; sonst aus der Tiefe zurückgerechnet */
 export function placeOf(fragment: string): string {
-  const has = (type: string, name: string) => new RegExp(`varying\\s+${type}\\s+[^;]*\\b${name}\\b`).test(fragment); if (has('vec3', 'vEngPos')) return 'vEngPos'; if (has('vec3', 'vEng')) return 'vEng'; if (has('vec4', 'vEng')) return 'vEng.xyz'; if (has('vec3', 'vWPos')) return 'vWPos'; return 'packAt()';
+  const has = (type: string, name: string) => new RegExp(`varying\\s+${type}\\s+[^;]*\\b${name}\\b`).test(fragment); if (has('vec3', 'vEngPos') || /#define\s+vEngPos\b/.test(fragment)) return 'vEngPos'; if (has('vec3', 'vEng')) return 'vEng'; if (has('vec4', 'vEng')) return 'vEng.xyz'; if (has('vec3', 'vWPos')) return 'vWPos'; return 'packAt()';
 }
 const PACK_AT = 'vec3 packAt(){ vec4 q=uPackInv*vec4(gl_FragCoord.xy/uPackRes*2.-1.,gl_FragCoord.z*2.-1.,1.); return q.xyz/q.w; }\n';
 const MAIN = /\bvoid\s+main\s*\(\s*(?:void)?\s*\)/;
