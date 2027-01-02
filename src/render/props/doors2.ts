@@ -19,8 +19,8 @@ const loop = (r: number, y: number, n = 14): V3[] => Array.from({ length: n + 1 
 // ------------------------------------------------------------ Badehaus
 /** Podest, Radius 2: zwei flache Stufen mit Kachelstern; so niedrig, dass die Füße darauf nicht einsinken */
 make('plinth', 2, (k, v) => {
-  const st = k.stone({ c: '#d0cdbe', topAmt: 0 }), G = brass(k); k.add(lathe([[2.02, -0.06], [2.02, 0.05], [1.95, 0.085], [1.62, 0.09]], 24, 0, false), st); k.add(lathe([[1.62, 0.09], [1.56, 0.09]], 24, 0, false), G); k.add(lathe([[1.6, 0.075], [0.001, 0.075]], 24, 0, false), { ...PALE, surf: SURF.stone });
-  const t = new Part(), g = new Part(); for (let i = 0; i < 24; i++) t.add(box(0.36, 0.03, 0.26, 0.012).move(0, 0.075, 1.36).rotY(((i + 0.5) / 24) * TAU)); k.add(t, TILE); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + v * 0.39; g.add(plate([[-0.2, 0.3], [0, i % 2 ? 0.86 : 1.14], [0.2, 0.3], [0, 0.12]], 0.024, 0).rotX(1.571).move(0, 0.085, 0).rotY(a)); } k.add(g, { ...TILE, c: '#4f8f98', lo: '#2c5566' }); k.add(lathe([[0.24, 0.1], [0.2, 0.115], [0.001, 0.115]], 10, 0, false), G);
+  const st = k.stone({ c: '#d0cdbe', topAmt: 0 }), G = brass(k); k.add(lathe([[2.02, -0.06], [2.02, 0.05], [1.95, 0.085], [1.62, 0.09]], 24, 0, false), st); k.add(lathe([[1.62, 0.09], [1.56, 0.09]], 24, 0, false), G); k.add(lathe([[1.6, 0.05], [0.001, 0.05]], 24, 0, false), { ...PALE, surf: SURF.stone });
+  const t = new Part(), g = new Part(); for (let i = 0; i < 24; i++) t.add(box(0.36, 0.03, 0.26, 0.012).move(0, 0.075, 1.36).rotY(((i + 0.5) / 24) * TAU)); k.add(t, TILE); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + v * 0.39; g.add(plate([[-0.2, 0.3], [0, i % 2 ? 0.86 : 1.14], [0.2, 0.3], [0, 0.12]], 0.024, 0).rotX(1.571).move(0, 0.108, 0).rotY(a)); } k.add(g, { ...TILE, c: '#4f8f98', lo: '#2c5566' }); k.add(lathe([[0.24, 0.1], [0.2, 0.115], [0.001, 0.115]], 10, 0, false), G);
 });
 /** 0 Badeofen, aufgebrochen, das Rohr abgerissen · 1 seine Teile, zum Abtransport gestapelt */
 make('bath_stove', 2, (k, v) => {

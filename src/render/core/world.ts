@@ -133,6 +133,11 @@ vec2 sightAt(vec2 t,vec3 p,bool near){ vec2 r=vec2(-9.,0.); float best=-1.;
  return r; }
 vec2 sightAt(vec2 t,vec3 p){ return sightAt(t,p,false); }
 `;
+/**
+ * Dünnes hat Vorder- und Rückseite in derselben Ebene (Tuch, Bootswand, flach gewordene Platte in der Ferne). Die Rückseite liegt im eigenen Schatten;
+ * bei gleicher Tiefe gewänne von Bild zu Bild mal die eine, mal die andere. Was sich von der Kamera abwendet, rückt deshalb 4 mm nach hinten, ohne seinen Ort im Bild zu ändern.
+ */
+export const BACK_GLSL = 'if(dot(wN,cameraPosition-wP.xyz)<0.) gl_Position.z-=projectionMatrix[3][2]*.004/gl_Position.w;';
 export const SIGHT_INK = 'float sightInk(float c,float m){ return max(engLines(c,1.-m),1.-smoothstep(.06,.2,m)); }';
 /**
  * Muster des Sichtfensters: hohe Dinge vor einer Figur verlieren zur Fenstermitte hin ihre Fläche; übrig bleiben schmaler werdende Stichlinien
@@ -217,7 +222,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.ground || o.hole || o.firm ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  ${o.ground ? '' : CLEAR_GLSL}
- vFlick=uMotion*(.16+.1*sin(uTime*11.+wP.x*.21)+.08*sin(uTime*17.3+wP.z*.17)); vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`)
+ vFlick=uMotion*(.16+.1*sin(uTime*11.+wP.x*.21)+.08*sin(uTime*17.3+wP.z*.17)); vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;${(o.side ?? THREE.FrontSide) === THREE.FrontSide ? '' : ` ${BACK_GLSL}`}`)
       .replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); // die Normale im Kameraraum entsteht unten aus wNor
     let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.dim ? NO_BEAM : ''}${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; varying float vFlick; ${eng}\n#define FLICKER vFlick\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
       .replace('#include <color_fragment>', `
