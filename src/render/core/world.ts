@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ENGRAVE_GLSL, engraveUniforms } from '../style/engraving';
 import './lightChunks';
 import { MOVE_GLSL } from './move';
+import { ALL_SOLID } from './viewDepth';
 import { setTurn, TURN } from './order';
 import { STAGE_GLSL } from '../geo/stages';
 
@@ -15,6 +16,14 @@ const V4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
 /** Bewegung der Welt: 1, bei „Weniger Bewegung“ CALM; ein Wert für Spielwelt und Menüszenen */
 export const motion = { value: 1 };
 export function createWorldUniforms() {
+  const wash = new Float32Array(24), u = { ...worldValues(), /** Fertig gemischte Töne des Druckbilds, einmal je Bild statt an jedem Punkt (WASH) */ uWash: { get value() { washTints(wash, u.uDusk.value); return wash; } } }; return u;
+}
+/** Plätze in `uWash`: Schatten kühl, unter farbigem Licht und im Laub, Halbton für Stein und Laub, Licht auf Papier, Tusche und wie viel Farbe durch sie scheint */
+function washTints(to: Float32Array, dusk: THREE.Vector4) {
+  const d = [dusk.x, dusk.y, dusk.z], ink = engraveUniforms.uInk.value.toArray(), paper = engraveUniforms.uPaper.value.toArray(); for (let k = 0; k < 3; k++) { const a = d[k]!, half = 1 + (a - 1) * 0.35; to[k] = SHADE[0][k]! * a; to[3 + k] = SHADE[1][k]! * a; to[6 + k] = SHADE[2][k]! * a; to[9 + k] = HALF[0][k]! * half; to[12 + k] = HALF[1][k]! * half; to[15 + k] = paper[k]! * 1.08; to[18 + k] = ink[k]! * 0.75; to[21 + k] = ink[k]! * 0.5; }
+}
+const SHADE = [[0.37, 0.36, 0.5], /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */ [0.47, 0.42, 0.42], [0.33, 0.4, 0.35]] as const, HALF = [[0.7, 0.68, 0.78], [0.66, 0.72, 0.62]] as const;
+function worldValues() {
   return {
     uTime: { value: 0 }, uMotion: motion, /** Detailstufen, siehe geo/stages.ts; 0 = alles nah */ uStage: { value: new THREE.Vector4(0, 1, 1, 1) }, uHero: { value: new THREE.Vector3() }, uHero2: { value: new THREE.Vector3(1e4, 0, 1e4) }, /** Nahaufnahme (closeup.ts): Motiv x, z, wie weit, was vor ihm steht, im Boden versunken ist, und die Richtung zur Kamera */ uClear: { value: new THREE.Vector4() }, uFocus: { value: new THREE.Vector3() }, /** Bewuchs reicht hochkant im Bild weiter hinauf und hinab, siehe grassPull */ uPull: { value: 0 },
     /** Sichtfenster, siehe sight.ts. A: Bildlage (Tangenten) und Kehrwerte der Halbachsen; B: Richtung zur Kamera am Boden, Ebene der Figur darauf, Öffnung 0..1 */
@@ -55,6 +64,9 @@ vec3 beamInk(vec3 p,vec3 n){ float up=smoothstep(.55,.8,n.y),u=beamDust*7.,ln=ab
 /** Gebiete mit Turmlicht, siehe environment/beam.ts */ export const beamRegion = (id: string) => id === 'lightsands';
 /** Gemeinsame GLSL-Funktionen: Lichtkarte, Heldenlicht, Nebel. */
 export const WORLD_GLSL = /* glsl */`
+#ifndef FLICKER
+#define FLICKER uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17))
+#endif
 uniform float uTime,uMotion; uniform vec3 uHero,uHero2,uFocus; uniform sampler2D uLightMap,uDetail,uShadeMap; uniform vec2 uMapInv; uniform float uShadeK; uniform vec3 uFogCol,uFogDeep,uEast,uAccent,uHeroGlow,uRim,uMoon,uMoonCol; uniform vec4 uFogP,uMood,uArena;
 #ifdef WORLD_NO_BEAM
 const vec4 beamHit=vec4(0.);
@@ -63,10 +75,10 @@ ${BEAM_GLSL}#endif
 /* Licht hat eine Form: Lichtkarte in Stufen mit klarem, leicht unruhigem Rand statt weichem Schein */
 vec3 worldLight(vec3 p,vec3 n){
  vec4 l=texture2D(uLightMap,(p.xz+n.xz*.6)*uMapInv); vec3 c=vec3(0.);
- if(l.r+l.g+l.b>1e-5){ c=l.rgb; if(l.a>0.) c*=1.-l.a*uMotion*(.16+.1*sin(uTime*11.+p.x*.21)+.08*sin(uTime*17.3+p.z*.17)); if(p.y>2.4) c*=exp((2.4-p.y)*.3); }
+ if(l.r+l.g+l.b>1e-5){ c=l.rgb; if(l.a>0.) c*=1.-l.a*FLICKER; if(p.y>2.4) c*=exp((2.4-p.y)*.3); }
  float m=max(c.r,max(c.g,c.b));
  if(m>.02){ float q=m*(.86+.28*texture2D(uDetail,p.xz*.11).a),r=.5/(.05+fwidth(q)); vec4 x=clamp((vec4(q)-vec4(.09,.26,.7,1.8))*(r*vec4(3.3333333,1.6666667,1.,.5))+.5,0.,1.); float s=dot(x*x*(3.-2.*x),vec4(.1,.2,.4,.8)); c*=s*(.75+.25*n.y)/m; }
- vec2 d=uHero.xz-p.xz; c+=uHeroGlow*exp(-dot(d,d)*.03)*.6;
+ vec2 d=uHero.xz-p.xz; c+=uHeroGlow*(exp(-dot(d,d)*.03)*.6);
 #ifndef WORLD_NO_BEAM
  if(uBeamK.z>0.){ beamAt(p); c+=beamLight(p,n); }
 #endif
@@ -78,7 +90,7 @@ vec3 worldFog(vec3 c,vec3 p){ return worldFog(c,p,worldHaze(p)); }
 `;
 /** Druckbild: Licht → Tonwert → Kolorierung + Tuschelinien, Nebel als ausdünnende Linien. Farbiges Licht tönt, helles Feuerlicht hebt das Papier an. */
 export const INK_GLSL = /* glsl */`
-uniform vec3 uInk,uPaper,uCorona; uniform vec4 uDusk; uniform sampler2D uEdgeMap; uniform float uLinePx,uHatch,uRimInk;
+uniform vec3 uInk,uCorona,uWash[8]; uniform vec4 uDusk; uniform sampler2D uEdgeMap; uniform float uLinePx,uHatch,uRimInk;
 ${ENGRAVE_GLSL}
 float inkDots=0.; /* 1 = punktieren statt schraffieren */
 float leafK=0.; /* 1 = Laub: Blattbögen statt Strichlage */
@@ -102,12 +114,11 @@ vec3 inkPrint(vec3 alb,vec3 lit,vec3 loc,float toneK,float inkK,float hatchK,vec
  float th=clamp(t+hi*.2-(1.-mid)*.04,0.,1.); float dots=inkDots*smoothstep(.2,.8,mid); /* Schatten immer als Strichlage, punktiert wird nur im Halbton */ float h=engPrint(ep,en,leafK>.5?1.:dots>.5?th:th+.1*inkDots,leafK>.5?0.:dots); float leafPx=length(fwidth(ep))*.6;
  if(leafK>.5){ vec2 q=leafInk(ep,en,th,leafPx); h=q.x*mix(1.,.85,hi); alb*=mix(vec3(.74,.86,.72),vec3(1.05,1.04,.98),q.y); }
  float ink=max(h*hatchK*mix(.92,.8,mid),inkK*mix(1.,.75,hi))*uHatch*(1.-g*.9)*(1.-fog*.6);
- float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(vec3(.37,.36,.50),vec3(.47,.42,.42),lf); /* farbiges Licht im Schatten: Lasur neutraler, sonst entsteht Magenta */
- shade=mix(shade,vec3(.33,.40,.35),leafK*.8); vec3 half_=mix(vec3(.70,.68,.78),vec3(.66,.72,.62),leafK*.8); /* Laub bleibt auch im Schatten grün */
+ float lf=smoothstep(.05,.5,dot(loc,vec3(.33))/max(l,.01)),warm=.28+.5*lf; vec3 shade=mix(uWash[0],uWash[1],lf),half_=uWash[3]; if(leafK>.5){ /* Laub bleibt auch im Schatten grün */ shade=mix(shade,uWash[2],.8); half_=mix(half_,uWash[4],.8); }
  alb=mix(alb,vec3(dot(alb,vec3(.299,.587,.114))*1.12),.4*min(beamHit.x,1.)); /* im Strahl bleicht die Farbe aus */
- vec3 wash=alb*(1.-warm+lit*(warm/top))*mix(mix(shade*uDusk.rgb,half_*mix(vec3(1.),uDusk.rgb,.35),mid),mix(uPaper*1.08,vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
+ vec3 wash=alb*(1.-warm+lit*(warm/top))*mix(mix(shade,half_,mid),mix(uWash[5],vec3(1.34,1.24,1.06),min(beamHit.x,1.)),hi); if(l>1.4) wash*=1.+.3*smoothstep(1.4,3.5,l);
  if(uDusk.w>0.) wash*=mix(vec3(1.),vec3(.50,.55,.86),uDusk.w*smoothstep(.3,3.2,((rimR<0.?texture2D(uEdgeMap,wp.xz*uMapInv).r:rimR)-.5)*16.)*(1.-.65*min(beamHit.x,1.))*(1.-lf*.6));
- return worldFog(mix(wash,uInk*(.75+.5*alb),ink)+glow,wp,fog); }
+ return worldFog(mix(wash,uWash[6]+uWash[7]*alb,ink)+glow,wp,fog); }
 `;
 /**
  * Lage eines Punkts in den Sichtfenstern: x = Tiefe im Fenster (1 Mitte, 0 Rand, negativ außen), y = Öffnung; sightB merkt sich das maßgebliche Fenster.
@@ -173,7 +184,7 @@ export function worldMaterial(u: WorldUniforms, skip: { value: number }, o: Worl
     // Lage und Normale der Schraffur hängen am ruhenden Ding. Am Gelände sind es Weltlage und -normale; das Druckraster braucht von der Normale nur y, darum trägt vEng.w dort bloß,
     // was die Bewegung (moveVert) an y verschoben hat. Bewegliche Teile und Sichtfenster lesen die ganze Normale.
     const whole = !!o.local || !!o.hole, eng = o.ground ? '' : whole ? 'varying vec3 vEng,vEngN;' : 'varying vec4 vEng;', engPos = o.ground ? 'vWPos' : whole ? 'vEng' : 'vEng.xyz', engNor = o.ground ? 'wGeo' : whole ? 'normalize(vEngN)' : 'vec3(wGeo.x,wGeo.y+vEng.w,wGeo.z)';
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng} uniform float uTime; uniform vec4 uMood; ${o.ground ? '' : MOVE_GLSL + STAGE_GLSL} ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${o.ground ? '' : 'attribute vec4 aCol,aMat; attribute vec2 aUv; varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; /* Flackern der Lampen: Es ändert sich über Meter, die Ecken genügen */ varying float vFlick; ${eng} uniform float uTime; uniform vec4 uMood; ${o.ground ? 'uniform float uMotion;' : MOVE_GLSL + STAGE_GLSL} ${o.ground || o.hole || o.firm ? '' : 'uniform vec3 uHero,uHero2,uFocus;'}\n${o.vhead ?? ''}`)
       .replace('#include <project_vertex>', `${o.ground ? '' : `
 #ifdef USE_BATCHING
  transformed=stagePos(transformed,modelMatrix*batchingMatrix);
@@ -206,9 +217,9 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.ground || o.hole || o.firm ? '' : `if(aMat.y>0.){ vec2 hd=wP.xz-uHero.xz; float hr=length(hd),pk=(1.-smoothstep(.5,1.5,hr))*smoothstep(.25,.7,wP.y-wA.y); wP.y=mix(wP.y,wA.y+.22,pk*.85); wP.xz+=hd/max(hr,.05)*pk*.35; }`}
  ${o.vertex ?? ''}
  ${o.ground ? '' : CLEAR_GLSL}
- vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`)
+ vFlick=uMotion*(.16+.1*sin(uTime*11.+wP.x*.21)+.08*sin(uTime*17.3+wP.z*.17)); vWPos=wP.xyz; vWNor=wN; ${o.ground || whole ? '' : 'vEng.w-=wN.y;'} vec4 mvPosition=viewMatrix*wP; gl_Position=projectionMatrix*mvPosition;`)
       .replace('#include <normal_pars_vertex>', '').replace('#include <normal_vertex>', ''); // die Normale im Kameraraum entsteht unten aus wNor
-    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.dim ? NO_BEAM : ''}${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; ${eng}\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
+    let f = s.fragmentShader.replace('#include <common>', `#include <common>\n${o.dim ? NO_BEAM : ''}${o.ground ? '' : 'varying vec3 vCol; varying float vTone; varying vec4 vSurf; varying vec2 vDuv;'} varying vec3 vWPos,vWNor; varying float vFlick; ${eng}\n#define FLICKER vFlick\n${WORLD_GLSL}${INK_GLSL}${o.hole ? SIGHT_GLSL + sightPattern(!!o.smooth) : ''}${o.head ?? ''}`)
       .replace('#include <color_fragment>', `
  vec3 wGeo=normalize(vWNor),wNor=wGeo${(o.side ?? THREE.FrontSide) === THREE.FrontSide ? '' : '*(gl_FrontFacing?1.:-1.)'}; vec3 glowAdd=vec3(0.); float glossK=0.,toneK=1.,inkK=0.,hatchK=${(o.hatch ?? 1).toFixed(2)}; vec3 alb=vec3(1.);
  ${o.ground ? o.fragColor ?? '' : `int sf=int(vSurf.z*255./40.+.5); vec4 dt=texture2D(uDetail,vDuv*(sf==2?.45:sf==1?.36:.8)); float dk=1.;
@@ -217,7 +228,7 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  if(sf==6){ hatchK=0.; if(gl>.5) glowAdd*=2.2; } /* Funken überstrahlen, sonst gehen sie auf hellem Pflaster unter */ glossK=max(vSurf.w*(1.-gl),uFogP.w*.5*max(0.,wNor.y)*(sf==3?.3:1.)); if(sf==4) glossK=max(glossK,.45);
  ${o.fragColor ?? ''}`}`)
       .replace('#include <normal_pars_fragment>', '').replace('#include <normal_fragment_begin>', '')
-      .replace('#include <normal_fragment_maps>', 'vec3 normal=(viewMatrix*vec4(wNor,0.)).xyz; /* wNor hat Länge 1, die Kamera dreht nur */')
+      .replace('#include <normal_fragment_maps>', 'vec3 normal=mat3(viewMatrix)*wNor; /* wNor hat Länge 1, die Kamera dreht nur */')
       .replace('#include <lights_lambert_pars_fragment>', LAMPS).replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('int i = 0; i < NUM_POINT_LIGHTS', `int i = ${skip.value}; i < NUM_POINT_LIGHTS`))
       .replace('#include <opaque_fragment>', `vec3 lit=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*RECIPROCAL_PI; vec3 loc=worldLight(vWPos,wNor); ${o.dim ? '' : 'if(uBeamK.z>0.) glowAdd+=beamInk(vWPos,wNor);'}
  ${o.ground ? '' : `if(uRimInk>0.){ float nv=abs(dot(wGeo,normalize(cameraPosition-vWPos))); inkK=max(inkK,uRimInk*.9*smoothstep(.32,.2,nv)); glowAdd+=uCorona*.4*smoothstep(.5,.4,nv)*smoothstep(.3,.36,nv)*step(.45,dot(wNor,uMoon)); }`}
@@ -236,5 +247,5 @@ ${o.hole && !o.local ? ' wA=modelMatrix[3].xyz;' : ''}
  ${o.hole ? 'gl_FragColor.a=seen;' : ''} ${o.ground ? '' : /* Luftiges (Rauch, Funken) meldet dem Kantenpass: keine Kontur */ 'if(sf==6&&gl_FragColor.a>.99) gl_FragColor.a=64.;'}`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.dim ? 'd' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
+  if (o.ground) m.defines = { ...m.defines, ...ALL_SOLID }; m.customProgramCacheKey = () => `w${skip.value}${o.hole ? (o.smooth ? 'hs' : 'h') : o.firm ? 'f' : ''}${o.local ? 'l' : ''}${o.dim ? 'd' : ''}${o.hatch ?? 1}${o.key ?? ''}`; return m;
 }

@@ -123,7 +123,7 @@ describe('Schritte im Flachwasser', () => {
     expect(line('src/render/fx/decals.ts', /\(E\.g-\.5\)\*8\.\+(\.\d+)\+\(\(texture2D\(uDetail,p\*(\.\d+)\+\.3\)\.a-\.5\)\*(\.\d+)\+\(texture2D\(uDetail,p\*(\.\d+)\)\.r-\.5\)\*(\.\d+)\)\*\(1\.-(\.\d+)\*crisp\)/)).toEqual(['.08', '.087', '.9', '.31', '.2', '.9']);
     expect(line('src/render/environment/ground.ts', /wq=wd\+(\.\d+)\+\(\(nB\.a-\.5\)\*(\.\d+)\+\(nC\.r-\.5\)\*(\.\d+)\)\*\(1\.-(\.\d+)\*crisp\)/)).toEqual(['.08', '.9', '.2', '.9']);
     const built = /crisp=(E\.a>\.999\?0\.:smoothstep\([^)]*\))/; expect(line('src/render/fx/decals.ts', built)).toEqual(line('src/render/environment/ground.ts', built)); // gemauerte Ufer: beide gleich glatt
-    expect(line('src/render/environment/ground.ts', /nB=texture2D\(uDetail,P\*(\.\d+)\+\.3\), nC=texture2D\(uDetail,P\*(\.\d+)\)/)).toEqual(['.087', '.31']);
+    expect(line('src/render/environment/ground.ts', /nB=textureGrad\(uDetail,P\*(\.\d+)\+\.3,dx\*(\.\d+),dy\*(\.\d+)\), nC=textureGrad\(uDetail,P\*(\.\d+),dx\*(\.\d+),dy\*(\.\d+)\)/)).toEqual(['.087', '.087', '.087', '.31', '.31', '.31']);
   });
 });
 describe('Platzfarben', () => {

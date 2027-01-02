@@ -141,7 +141,7 @@ export interface Laps { add(part: string, ms: number): void; /** Mittel je Bild 
 export type TrialDraw = (gl: unknown, scene: unknown, figures: readonly unknown[], paint: (again: boolean) => void) => number;
 /** Was die Laufprobe am Bild ändert. `pixels` = Faktor je Bildachse, `still` = Taktgeber und Schärferegler bleiben, wie sie gerade sind */
 export interface BenchMode { pixels?: number; still?: boolean }
-/** Innereien des Renderers, die nur die Laufprobe liest und zurückstellt */ export interface BenchTools { governor: object; pacer: object; meter: { every: number } }
+/** Innereien des Renderers, die nur die Laufprobe liest und zurückstellt */ export interface BenchTools { governor: object; pacer: object; meter: { every: number }; /** Vorabdruck des Bodens: `off` = jeder Bildpunkt malt selbst, `missing` = so viele Kacheln fehlen noch */ print?: { off: boolean; readonly missing: number } }
 /** Zustand der Sekunde für den Leistungsbericht */
 export interface PerfState { /** Takt der Anzeige in Hz */ hz: number; /** gezeichnet wird jeder so vielte */ every: number; scale: number; px: number; tier: string; held: boolean; calls: number; tris: number; fight: boolean; place: string; /** Netze, Texturen und Programme auf der Grafikkarte */ stock?: readonly [number, number, number] }
 /** Leistungsschreiber (render/trace.ts). Das Messblatt bringt seinen eigenen mit (`probe`) */
