@@ -189,7 +189,8 @@ function titleOf(id: string, g: Graph): string | null {
 export const layers = [
   { name: titleOf, priority: 0 },
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
-  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo[\\/](?!lit|weld)|(?:core|style)[\\/])|render[\\/]figures[\\/](core[\\/]|parts[\\/]|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe|soulcaller_parts|summons_parts)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
+  // Ausgenommen ist, was nur ein einziger nachgeladener Teil braucht: `lit`, `weld` und `heldView` die Welt, `livevisage` die Gäste. Es kommt mit ihm, statt im Titel zu liegen
+  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo[\\/](?!(?:lit|weld)\.ts)|core[\\/](?!heldView\.ts)|style[\\/])|render[\\/]figures[\\/](core[\\/]|parts[\\/](?!livevisage\.ts)|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe|soulcaller_parts|summons_parts)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
 ];
 
 /**

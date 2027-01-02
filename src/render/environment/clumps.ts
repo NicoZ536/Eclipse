@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import type { Cloud } from './gate';
-import { trimming } from './trimming';
 import type { StageInfo } from '../geo/stages';
 
-export { trimming };
+/** Aus: Jedes Ding wird ganz gezeichnet. Zum Vergleichen in der Laufprobe; gilt ab dem nächsten Bild */ export const trimming = { off: false };
 /** So oft wird ein Modell halbiert, also höchstens 32 Klumpen und einer für die Unterseiten, aber keiner mit weniger Dreiecken als `FEW` */ const DEPTH = 5, FEW = 24, MOST = (1 << DEPTH) + 1;
 /** Modelle mit weniger Dreiecken bleiben ganz */ const LEAST = 200, /** so viele muss ein Zuschnitt sparen und jede weitere Lücke darin: Jeder Abschnitt ist auf dem Telefon ein eigener Zeichenbefehl */ WORTH = 80, GAP = 56, /** höchstens so viele Abschnitte je Ding */ PARTS = 4;
 /** so viele waagerechte Richtungen misst die Hülle eines Klumpens */ const WAYS = 16, /** Werte je Hülle: Reichweite je Richtung, unten, oben, Weg im Wind (m der Welt) */ HULL = WAYS + 3;

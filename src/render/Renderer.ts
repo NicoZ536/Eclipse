@@ -8,7 +8,6 @@ import { lerp } from '../core/math';
 import { turns } from '../core/turns';
 import type { Environment, EnvDeps } from './environment';
 import { THEMES } from './environment/theme';
-import { trimming } from './environment/trimming';
 import type { Fx, FxCtx } from './fx';
 import { theWorld, worldSteps, type WorldParts } from './world';
 import { createBackdrop, selectSteps, type BackdropScene } from './backdrop';
@@ -287,7 +286,7 @@ export class Renderer implements RenderApi {
   trial(part: TrialPart | null, done: (ms: number) => void = () => {}, draw?: TrialDraw) { this.odd = part && { part, done, draw }; if (this.post) this.post.plain = part === 'leuchthof'; this.resize(false); this.gov.rest(3); this.pacer.rest(3); }
   /** laufende Laufprobe */ private tour: BenchMode | null = null;
   /** Jeder Abschnitt beginnt mit ganz gedrucktem Boden: Was nachzudrucken ist, geschieht hier, vor den Bildern, die zählen */
-  bench(mode: BenchMode | null): BenchTools { this.tour = mode; this.resize(false); const print = this.env?.print; if (!this.lost) print?.print(this.gl, 999); return { governor: this.gov, pacer: this.pacer, meter: this.meter, print, trim: trimming }; }
+  bench(mode: BenchMode | null): BenchTools { this.tour = mode; this.resize(false); const print = this.env?.print; if (!this.lost) print?.print(this.gl, 999); return { governor: this.gov, pacer: this.pacer, meter: this.meter, print, trim: this.env?.trim }; }
   private seen = 0; /** Speicherstand nur einmal je Sekunde: Die Abfrage selbst kostet Chrome bis zu 2 ms */
   private measure(ms: number, /** false: hinter einem Fenster, nichts gezeichnet */ drawn = true) {
     const p = this.perf, r = this.gl.info.render; if (drawn) { p.drawCalls = r.calls; p.triangles = r.triangles; }
