@@ -82,10 +82,11 @@ function builtEdges(m: LevelMap, kind: Uint8Array, pool: Float32Array, edge: Uin
 }
 
 /** Kantenlänge einer Geländekachel, m */ export const TERRAIN = 20; /** So weit sieht man bei weitestem Zoom über den Kartenrand hinaus */ const PAD = 20;
-/** So tief reicht die Schürze unter einer Naht, m */ const SKIRT = 0.4;
+/** So weit greift die Lasche einer Naht unter die grobe Nachbarkachel und so tief liegt ihr Rand darunter, m */ const LAP = 0.3, UNDER = 0.08;
 /**
  * Gelände in Kacheln, nahe Rändern im feinen Raster, sonst gröber. Wo verschiedene Raster aneinanderstoßen, läge die feine Kante neben der groben: In der Ritze dazwischen schien beim Gehen der leere Grund durch. Darum gehen
- * die Raster ineinander auf (1,25 oder 0,625, dann 2,5 und 5 m), die Punkte der feinen Kante liegen genau auf der groben, und eine schmale Schürze darunter schließt, was die Rundung noch offen lässt. Sie zeigt zur Kamera, die sich nie dreht.
+ * die Raster ineinander auf (1,25 oder 0,625, dann 2,5 und 5 m), die Punkte der feinen Kante liegen genau auf der groben, und eine flache Lasche, die knapp unter die Nachbarkachel greift, schließt,
+ * was die Rundung noch offen lässt. Senkrecht nach unten hülfe sie nicht: Im Bild läge sie unter der Kante, die Ritze aber darüber oder daneben.
  */
 export function* terrainSteps(m: Pick<LevelMap, 'w' | 'h'>, f: Pick<Field, 'sdAt' | 'heightAt'>, fine: number): Steps<Tile[]> {
   const T = TERRAIN, nx = Math.ceil((m.w + 2 * PAD) / T), nz = Math.ceil((m.h + 2 * PAD) / T), step = new Float32Array(nx * nz), near = new Float32Array(nx * nz), tiles: Tile[] = [];
@@ -93,6 +94,8 @@ export function* terrainSteps(m: Pick<LevelMap, 'w' | 'h'>, f: Pick<Field, 'sdAt
     const cx = a * T - PAD, cz = b * T - PAD; let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); }
     near[b * nx + a] = mn; step[b * nx + a] = mn > 25 ? 0 : cx + T <= 0 || cz + T <= 0 || cx >= m.w || cz >= m.h ? 5 : mx < -2 || mn > 9 ? 2.5 : fine;
   }
+  /** Höhe der Dreiecke eines Rasters der Weite q */
+  const surface = (q: number, x: number, z: number) => { const a = Math.floor(x / q + 1e-6), b = Math.floor(z / q + 1e-6), u = x / q - a, v = z / q - b, h = (i: number, j: number) => f.heightAt((a + i) * q, (b + j) * q), p = h(1, 0), r = h(0, 1); if (u + v <= 1) { const o = h(0, 0); return o + (p - o) * u + (r - o) * v; } const o = h(1, 1); return o + (r - o) * (1 - u) + (p - o) * (1 - v); };
   for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) {
     const st = step[b * nx + a]!; if (!st) continue; yield; const cx = a * T - PAD, cz = b * T - PAD, n = Math.round(T / st), mn = near[b * nx + a]!; /* Raster der Nachbarn links, rechts, hinten, vorn, wo es gröber ist */ const next = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).map(([i, j]) => { const q = a + i < 0 || b + j < 0 || a + i >= nx || b + j >= nz ? 0 : step[(b + j) * nx + a + i]!; return q > st ? q : 0; }), seams = next.filter(Boolean).length;
     const count = (n + 1) ** 2 + seams * (n + 1), P = new Float32Array(count * 3), N = new Int8Array(count * 4), I: number[] = []; let top = 0, more = (n + 1) ** 2;
@@ -101,8 +104,12 @@ export function* terrainSteps(m: Pick<LevelMap, 'w' | 'h'>, f: Pick<Field, 'sdAt
       const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, side = i === 0 && next[0] ? next[0] : i === n && next[1] ? next[1] : 0, end = j === 0 && next[2] ? next[2] : j === n && next[3] ? next[3] : 0, y = side && j % n ? along(side, j * st, (t) => f.heightAt(x, cz + t)) : end && i % n ? along(end, i * st, (t) => f.heightAt(cx + t, z)) : f.heightAt(x, z);
       const e = 0.3, gx = f.heightAt(x - e, z) - f.heightAt(x + e, z), gz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(gx, 2 * e, gz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (gx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (gz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
     }
-    next.forEach((q, s) => { if (!q) return; const at = (i: number) => (s < 2 ? i * (n + 1) + (s ? n : 0) : (s === 3 ? n * (n + 1) : 0) + i), low = more; more += n + 1;
-      for (let i = 0; i <= n; i++) { const k = at(i), o = low + i; P.copyWithin(o * 3, k * 3, k * 3 + 3); P[o * 3 + 1]! -= SKIRT; N.copyWithin(o * 4, k * 4, k * 4 + 4); if (i < n) { const A = k, B = at(i + 1), C = o, D = o + 1; if (s < 2) I.push(A, B, C, B, D, C); else I.push(A, C, B, B, C, D); } } });
+    next.forEach((q, s) => { if (!q) return; const at = (i: number) => (s < 2 ? i * (n + 1) + (s ? n : 0) : (s === 3 ? n * (n + 1) : 0) + i), out = s % 2 ? 1 : -1, low = more; more += n + 1;
+      for (let i = 0; i <= n; i++) {
+        const k = at(i), o = low + i;
+        P.copyWithin(o * 3, k * 3, k * 3 + 3); P[o * 3 + (s < 2 ? 0 : 2)]! += out * LAP; P[o * 3 + 1] = surface(q, P[o * 3]!, P[o * 3 + 2]!) - UNDER; N.copyWithin(o * 4, k * 4, k * 4 + 4); if (i === n) continue;
+        const A = k, B = at(i + 1), C = o, D = o + 1; if (s === 0 || s === 3) I.push(...(s ? [A, C, B, B, C, D] : [C, D, A, A, D, B])); else I.push(...(s === 1 ? [A, B, C, C, B, D] : [C, A, D, D, A, B]));
+      } });
     tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
   } return tiles;
 }
