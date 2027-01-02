@@ -17,7 +17,7 @@ const RAW = { raw: true, noise: 0.3 }, T: Skin = ['hips', 'spine', 'chest'], BEN
 const SCALE = leather('#5f766a', '#8a9c82', RAW), SCALED = leather('#3c4d4b', '#526560', RAW), PALE = leather('#c3c5a9', '#a5ad93', RAW), FIN = leather('#8a9a7c', '#5c7064', RAW), WICKER = leather('#a98f66', '#8a7250', { ...RAW, noise: 0.45 }), SMOCK = cloth('#858770', '#6c705f', RAW), FISH = leather('#9fb0b3', '#d3d8cf', RAW);
 /** Rutenspitze, Leinenlänge im Stand, Zahl der Leinenknochen */ const TOP = 1.72, DROP = 0.5, LINE = 9, LG = 0.1;
 /** Was die Sitzung verrät: Lage des ausgelegten Köders im Figurenraum und Gegendrehung beim Wegrutschen */
-const seenAt = { x: 0, z: 4, yaw: 0 }, turned = new WeakMap<object, { from: number; t: number; yaw: number }>();
+const seenAt = { x: 0, z: 4, yaw: 0 }, turned = new WeakMap<object, { from: number; t: number; yaw: number; /** letzte Lage des Köders, vom Fischer aus */ x: number; z: number }>();
 interface Hold { out: number; yaw: number }
 const holds = new WeakMap<object, Hold>();
 const hold = (c: ExtraCtx) => { let h = holds.get(c.S); if (!h) holds.set(c.S, (h = { out: 0, yaw: 0 })); return h; };
@@ -40,7 +40,7 @@ export function lureFisher(detail: number): FigureModel {
   const line = new Strand(ids, LG, 0.02), z = new THREE.Vector3(), tp = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), D = new THREE.Vector3(0, -1, 0), swing = new WeakMap<object, { x: THREE.Vector3; v: THREE.Vector3 }>(), rest = new THREE.Vector3();
   const extra = (c: ExtraCtx) => {
     const S = c.S, h = hold(c), whip = c.clip === 'attack1' ? c.u : 0, cast = c.act === 'lf_cast' ? c.u : 0, dead = c.clip === 'death';
-    h.out = cast ? ramp(cast, 1.02, 1.2) : c.sig < 100 && c.sig >= 0 ? 1 : Math.max(0, h.out - c.dt * 4);
+    const there = c.sig < 100 && c.sig >= 0; /* erst wenn der Köder liegt, fliegt die Schnur dorthin */ h.out = cast && there ? Math.min(ramp(cast, 1.02, 1.2), h.out + c.dt * 12) : there ? 1 : Math.max(0, h.out - c.dt * 4);
     // Rute biegt sich unter dem Zug: beim Ausholen nach hinten, beim Schlag nach vorn
     const u = whip || cast, flex = u ? -0.3 * ramp(u, 0.3, 0.9) * (1 - ramp(u, 0.94, 1.02)) + 0.34 * ramp(u, 0.98, 1.08) * (1 - ramp(u, 1.15, 1.7)) : 0.02 * Math.sin(c.t * 2.3); S.q[r1]!.multiply(q.setFromAxisAngle(X, flex + 0.05)); S.p[r2]!.set(0, 0.02, 0.6).applyQuaternion(S.q[r1]!).add(S.p[r1]!); S.q[r2]!.copy(S.q[r1]!).multiply(q.setFromAxisAngle(X, flex * 1.5 + 0.14));
     z.set(0, 0, 1).applyQuaternion(S.q[r2]!); tp.copy(S.p[r2]!).addScaledVector(z, TOP - 1.15);
@@ -57,8 +57,8 @@ export function lureFisher(detail: number): FigureModel {
     key: 'lure_fisher', geometry: s.finish(), rig, style: 'sword', height: 1.6, bound: 3, dissolve: '#ffd9a0', tip: [0, 0, TOP - 0.06], extra, opts: { toeOut: 0.3, wide: 0.05, reach: TOP + 0.08, hang: ['x_koeder', 'x_haken'] }, gait: { swing: 0.3, swingR: 0.05, lean: 0.7, sway: 1.2, stride: 0.8, bob: 1.2 },
     // Entfernung zum eigenen Köder; ohne Köder unendlich. Die Gegendrehung hält den Blick beim Wegrutschen auf dem Ziel
     sense: (a, w) => {
-      let t = turned.get(a); if (!t) turned.set(a, (t = { from: a.facing, t: 9, yaw: 0 })); const slip = a.action?.id === 'lf_slip', now = w.state.time; if (slip) { if (a.action!.t < 0.04 || now - t.t > 2) t.from = a.pf ?? a.facing; t.t = now; } const d = now - t.t; t.yaw = slip || d < 0.5 ? angleDiff(a.facing, t.from) * (1 - ramp(d, 0.05, 0.5)) : 0; seenAt.yaw = t.yaw;
-      const f = w.state.zones.find((k) => k.look === 'lure' && k.ownerId === a.id && !k.mem?.done), sc = a.scale || 1; seenAt.x = 0; seenAt.z = 4; if (!f) return Infinity; const x = f.x - a.x, y = f.z - a.z, cs = Math.cos(a.facing), sn = Math.sin(a.facing); seenAt.x = (x * cs - y * sn) / sc; seenAt.z = (x * sn + y * cs) / sc; return Math.min(99, Math.hypot(x, y) / sc);
+      let t = turned.get(a); if (!t) turned.set(a, (t = { from: a.facing, t: 9, yaw: 0, x: 0, z: 4 })); const slip = a.action?.id === 'lf_slip', now = w.state.time; if (slip) { if (a.action!.t < 0.04 || now - t.t > 2) t.from = a.pf ?? a.facing; t.t = now; } const d = now - t.t; t.yaw = slip || d < 0.5 ? angleDiff(a.facing, t.from) * (1 - ramp(d, 0.05, 0.5)) : 0; seenAt.yaw = t.yaw;
+      const f = w.state.zones.find((k) => k.look === 'lure' && k.ownerId === a.id && !k.mem?.done), sc = a.scale || 1; seenAt.x = t.x; seenAt.z = t.z; /* Ist er fort, holt der Fischer die Schnur von dort ein */ if (!f) return Infinity; const x = f.x - a.x, y = f.z - a.z, cs = Math.cos(a.facing), sn = Math.sin(a.facing); seenAt.x = (x * cs - y * sn) / sc; seenAt.z = (x * sn + y * cs) / sc; t.x = seenAt.x; t.z = seenAt.z; return Math.min(99, Math.hypot(x, y) / sc);
     },
     life: (c) => { if (c.act !== 'lf_slip' && Math.abs(seenAt.yaw) < 1e-3) return; c.P[C.root]! += seenAt.yaw; },
     stance: { hip: [0, -0.12, -0.04], hipR: [0.24, 0.12, 0.03], spine: [0.4, -0.04, 0.04], chest: [0.28, 0.04, 0.04], head: [-0.78, -0.1, -0.08], R: up(-0.24, -0.42, 0.66), dR: up(0.12, 0.74, 0.7), L: up(0.02, -0.34, 0.72), dL: [-0.7, 0.4, 0.5], fR: [-0.04, 0, -0.18, 0.1], fL: [0.05, 0, 0.18] },
