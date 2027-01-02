@@ -95,8 +95,8 @@ Die Korrekturen 14 und 18 rechnen nur je Eckpunkt, nicht je Bildpunkt. Wie viele
 ## Tests und Simulation
 
 - `src/sim` ist unverändert. Die Umrisstabelle, mit der die Karten rechnen, ist gleich geblieben.
-- Vollständiger Lauf mit dem Stand vor den letzten beiden Korrekturen: 14 661 bestanden, 2 gescheitert. Der erste (Umrisstabelle, Schrein) ist behoben und besteht. Mit dem Endstand liefen Darstellung, Figuren, Welt, Filme, Laden, App, Prolog und Modelle: 7025 bestanden, 2 gescheitert. Neben dem Ladetest war das `render.steps.test.ts` („warten nur, wenn zwischendurch jemand drankommt“), eine Zeitmessung, während daneben Browser liefen; allein besteht die Datei dreimal hintereinander. Danach ist Fassung 102 eingemischt; Typprüfung und Build laufen damit durch, das Ergebnis des vollständigen Testlaufs steht noch aus.
-- Der zweite scheitert schon in Fassung 101: `laden.test.ts`, „der Titel lädt nie mehr als Fassung 41“, Grenze 1500 kB. Fassung 101 lag bei 1503,2 kB, dieser Zweig bei 1503,9 kB. Ich habe die Grenze nicht angehoben.
+- Vollständiger Lauf mit dem Stand vor den letzten beiden Korrekturen: 14 661 bestanden, 2 gescheitert. Der erste (Umrisstabelle, Schrein) ist behoben und besteht. Mit dem Endstand liefen Darstellung, Figuren, Welt, Filme, Laden, App, Prolog und Modelle: 7025 bestanden, 2 gescheitert. Neben dem Ladetest war das `render.steps.test.ts` („warten nur, wenn zwischendurch jemand drankommt“), eine Zeitmessung, während daneben Browser liefen; allein besteht die Datei dreimal hintereinander. Danach ist Fassung 102 eingemischt; Typprüfung und Build laufen damit durch, der vollständige Testlauf ebenso: 14 674 bestanden, 9 übersprungen (so vorgesehen), keiner gescheitert.
+- Der zweite scheitert schon in Fassung 101: `laden.test.ts`, „der Titel lädt nie mehr als Fassung 41“, Grenze 1500 kB. Fassung 101 lag bei 1503,2 kB, dieser Zweig bei 1503,9 kB. Ich habe die Grenze nicht angehoben. Mit Fassung 102 besteht er.
 - Typprüfung und Build laufen durch.
 
 ## Nicht geprüft
