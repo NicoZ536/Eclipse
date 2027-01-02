@@ -1,4 +1,5 @@
 /** Das Ertrunkene Orakel: schwebende Riesin, deren Augenkranz mit der Perle in der Mitte selbst ein großes Auge bildet; Rock, Haar und Flossen wie unter Wasser. */
+import { turning } from '../anim/turning';
 import type { Actor } from '../../../contracts/sim';
 import type { GameSession } from '../../../contracts/app';
 import { ORACLE_DEATH, ORACLE_MOVES, ORACLE_STANCE, oracleLife } from './bosses_a_oracle_moves';
@@ -14,6 +15,7 @@ import { chainSkin } from '../parts/gear';
 import { BRASS, BRONZE, CHALK, CORAL, DARK, EYES, FACETS, PETROL, TILT, crown, fins, halo, haloBones, shards } from './bosses_a_halo';
 import { about } from './enemies_b_bits';
 import { add, bell, lerp, phaseEase, ribbon, shag, surge, wisps } from './bosses_a_kit';
+const angle = turning();
 
 const PI = Math.PI;
 const SKIN: Paint = skin('#c4d8c8', '#8fb0a8', { raw: true }), FACE: Paint = bone('#fff4da', '#e2d2ae', { ao: false, noise: 0.04, raw: true }), BLIND: Paint = cloth('#2c4a62', '#44708a', { raw: true, noise: 0.2 }), HAIR: Paint = cloth('#58789c', '#8fb0c0', { noise: 0.2, raw: true }), HAIR2: Paint = cloth('#7c9cb8', '#b4ccd2', { noise: 0.2, raw: true }), KELP: Paint = cloth('#5c7c4c', '#a2ab62', { noise: 0.25, stipple: true, raw: true });
@@ -108,7 +110,7 @@ function live(c: ExtraCtx) {
   const span = Math.min(1.12, 0.5 * ramp(k, 0.1, 0.45) + 0.5 * ramp(k, 0.6, 0.95) + 0.35 * magic + 0.55 * flood), beat = Math.sin(c.t * 1.6) * (0.05 + 0.05 * span) + c.speed * 0.12;
   for (const [n, m] of [['x_finL', 1], ['x_finR', -1]] as const) { i = r.id(n); S.s[i] = (0.6 + 0.52 * span) * (1 - 0.35 * dead); S.q[i]!.multiply(Q.setFromAxisAngle(Y, m * (0.95 - 0.95 * span + beat))).multiply(Q.setFromAxisAngle(Z, m * (-0.8 + 0.8 * span - 0.4 * dead + beat * 0.6))); }
   if (r.has('x_shard0')) SH.forEach((n, j) => { // zwei, vier, sechs Scherben kreisen; beim Wirken fächern sie auf bzw. schießen nach vorn
-    i = r.id(n); const on = j < 2 ? 1 : j < 4 ? ramp(k, 0.1 + j * 0.05, 0.4) : ramp(k, 0.4 + j * 0.05, 0.9), a = c.t * (0.4 + 0.35 * k) + (j * PI) + (j >> 1) * 1.05, rad = 1.0 + 0.12 * k + 0.2 * magic + 0.4 * flood + 0.05 * Math.sin(c.t + j * 2);
+    i = r.id(n); const on = j < 2 ? 1 : j < 4 ? ramp(k, 0.1 + j * 0.05, 0.4) : ramp(k, 0.4 + j * 0.05, 0.9), a = angle(c, 'scherben', 0.4 + 0.35 * k) + (j * PI) + (j >> 1) * 1.05, rad = 1.0 + 0.12 * k + 0.2 * magic + 0.4 * flood + 0.05 * Math.sin(c.t + j * 2);
     W.set(Math.sin(a) * rad, -0.3 + 0.2 * Math.sin(j * 2.1 + c.t * 0.8) + 0.3 * magic, Math.cos(a) * rad); if (throwing) { AX.set((j % 2 ? 1 : -1) * (0.16 + 0.09 * (j >> 1)), 0.16 * Math.cos(j * 2.4), 0.95); W.lerp(AX, throwing * 0.8); }
     const p = S.p[i]!; p.add(W.applyQuaternion(S.q[0]!)); if (dead) p.y += (0.05 - p.y) * dead * dead; S.q[i]!.multiply(Q.setFromAxisAngle(Y, a + 0.35 * Math.sin(c.t * 0.7 + j))).multiply(Q.setFromAxisAngle(X, -0.5 + 0.3 * Math.sin(c.t * 0.9 + j * 1.3) - dead)).multiply(Q.setFromAxisAngle(Z, 0.5 * Math.sin(j * 2.7) + 0.2 * Math.sin(c.t + j))); S.s[i] = on; hide(c, i);
   });

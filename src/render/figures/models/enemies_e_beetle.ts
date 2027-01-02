@@ -1,4 +1,5 @@
 /** Glaskäfer: hüfthoch, der Rücken zwei geschliffene Schalen aus trübem Glas in Messing gefasst, vorn auf dem Schild drei Prismen. Fängt sich der Strahl darin, glühen Adern und Prismen auf; danach stehen die Schalen offen und der weiche Leib liegt bloß. Sechs Beine im Dreitakt, jeder Fuß bleibt in der Welt stehen, bis er an der Reihe ist. */
+import { turning } from '../anim/turning';
 import * as THREE from 'three';
 import { Q4, quadRig, type QuadSpec } from '../anim/quad';
 import { C, type Key } from '../anim/pose';
@@ -9,6 +10,7 @@ import { metal } from '../parts/body';
 import { surface } from './enemies_a_util';
 import { pointAt } from './captains_b_kit';
 import { PI, VOID, W, bump, has, hide, lerp, ramp, raw, scene, soft, store, type Surf } from './desert_kit';
+const angle = turning();
 
 /** Der Gang der Vierbeiner trägt nur den Leib, seine Beine sind nicht zu sehen */
 const Q: QuadSpec = { hipH: 0.5, shH: 0.5, len: 0.8, hipW: 0.2, shW: 0.2, front: [0.2, 0.2, 0.1], back: [0.2, 0.2, 0.1], neckAt: [0, 0.47, 0.42], neck: [0, -0.01, 0.12], headOff: [0, -0.03, 0.08] };
@@ -113,7 +115,7 @@ export function glassBeetle(detail: number): FigureModel {
       for (const i of [0, 1]) { const g = i ? -1 : 1, id = shell[i]!; S.q[id]!.multiply(q.setFromEuler(e.set(0.78 * open + flutter * 0.4, -g * 0.5 * open, g * (0.24 * open + flutter)))); S.follow(vein[i]!); if (hot < 0.03) hide(c, vein[i]!, Q4.spine); else S.s[vein[i]!] = 1 + 0.004 * Math.sin(c.t * 40); if (open < 0.08) hide(c, wing[i]!, Q4.spine); else { S.s[wing[i]!] = Math.min(1, open * 1.1); S.q[wing[i]!]!.multiply(q.setFromEuler(e.set(0.34 * open, -g * 0.75 * open, g * (0.1 * open + 0.16 * open * Math.sin(c.t * 44 + i))))); }
         S.q[jaw[i]!]!.multiply(q.setFromEuler(e.set(0, g * (c.P[C.jaw]! * 0.62 - 0.16), 0))); S.q[horn[i]!]!.multiply(q.setFromEuler(e.set(0.14 * Math.sin(c.t * 2.1 + i * 1.9), g * 0.2 * Math.sin(c.t * 1.3 + i), 0))); }
       for (const i of [0, 1, 2]) if (hot < 0.05) hide(c, pr[i]!, 2); else S.s[pr[i]!] = Math.min(1.12, hot * 1.15) * (1 + 0.05 * Math.sin(c.t * 47 + i));
-      S.s[core] = 0.9 + 0.16 * open + 0.05 * Math.sin(c.t * (open > 0.4 ? 7 : 2.4)); if (c.root) step(c);
+      S.s[core] = 0.9 + 0.16 * open + 0.05 * Math.sin(angle(c, 'kern', open > 0.4 ? 7 : 2.4)); if (c.root) step(c);
     },
   };
 }

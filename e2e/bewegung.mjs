@@ -1,10 +1,10 @@
 /**
  * Bildfehler, die nur in Bewegung auffallen: geht in einer Karte Strecken ab, rechnet aus je drei aufeinanderfolgenden Bildern die Kamerabewegung heraus und nennt von selbst die Stellen, die nicht dazu passen.
- *   node e2e/bewegung.mjs <ordner außerhalb des Arbeitsbaums> <gebiet[,gebiet]> [--gang gehen|rennen|rolle|zoom] [--geraet iphone|pc] [--orte 10] [--folge 5] [--versatz 0] [--adresse "&scene=prolog"] [--baum pfad] [--schwelle 30] [--lebend] [--wer] [--ohne wasser]
+ *   node e2e/bewegung.mjs <ordner außerhalb des Arbeitsbaums> <gebiet[,gebiet]> [--gang gehen|rennen|rolle|zoom] [--geraet iphone|pc] [--orte 10] [--folge 5] [--versatz 0] [--adresse "&scene=prolog"] [--baum pfad] [--schwelle 30] [--lebend] [--wer] [--ohne wasser,wetter]
  *
  * Punkt: nur im mittleren von drei Bildern da (Pünktchen, Flimmern). Sprung: ab einem Bild da oder weg, auf einer Fläche (Aufploppen, springende Stufe). Gesucht wird in den Nachbarbildern dort, wo derselbe
  * Weltpunkt liegt; seine Entfernung steht im Alpha des Bildziels (src/render/core/viewDepth.ts). Uhr der Welt steht, außer mit --lebend. Zwischen den Orten wird wirklich gelaufen, nur ungezeichnet: Was sich unterwegs ansammelt (Auswahl, Bodendruck), ist also wie im Spiel.
- * --wer: nennt zu jedem Punkt die Netze, ohne die er verschwindet, und die Entfernungen im Umkreis (langsam, mit wenigen Orten). --ohne wasser: ohne Flüssigkeit, deren Spiegelung sich zu Recht anders bewegt. Der Held und sein Ring zählen nie.
+ * --wer: nennt zu jedem Punkt die Netze, ohne die er verschwindet, und die Entfernungen im Umkreis (langsam, mit wenigen Orten). --ohne: Flüssigkeit (ihre Spiegelung) und Wetter (über dem Boden) bewegen sich zu Recht anders. Der Held und sein Ring zählen nie.
  * Ergebnis: je Gebiet ein Bogen mit den auffälligsten Stellen, Zeilen = Stelle, Spalten = Bild davor, Bild, Bild danach, markiertes Bild. KERN=webkit: dasselbe im Kern von Safari.
  */
 import { chromium, draussen } from './browser.mjs';
@@ -47,7 +47,7 @@ const werkzeug = ([SCHWELLE]) => {
 };
 for (const gebiet of gebiete.split(',')) {
   const t0 = Date.now(), page = await browser.newPage({ viewport: { width: G.width, height: G.height }, deviceScaleFactor: G.dpr }); page.setDefaultTimeout(0); page.on('pageerror', (e) => console.log('Fehler', e.message.slice(0, 300))); await page.addInitScript(stumm); if (geraet !== 'pc') await page.addInitScript(phone);
-  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/environment.html?region=${gebiet}&seed=7&real&q=${G.q}${adresse}`); await page.waitForFunction(() => window.__dev); await page.evaluate(werkzeug, [schwelle]); await page.evaluate(([wer, ohne]) => { window.__wer = wer; if (ohne === 'wasser') __dev.render.scene.traverse((o) => { if (o.geometry?.attributes?.aSd) o.material.visible = false; }); }, [wer, ohne]); const geladen = Date.now() - t0;
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/environment.html?region=${gebiet}&seed=7&real&q=${G.q}${adresse}`); await page.waitForFunction(() => window.__dev); await page.evaluate(werkzeug, [schwelle]); await page.evaluate(([wer, ohne]) => { window.__wer = wer; __dev.render.scene.traverse((o) => { if ((ohne.includes('wasser') && o.geometry?.attributes?.aSd) || (ohne.includes('wetter') && o.name === 'Wetter')) o.material.visible = false; }); }, [wer, ohne]); const geladen = Date.now() - t0;
   const gesamt = await page.evaluate(([lebend]) => { const m = __dev.map, way = [m.spawn, ...m.rooms.slice(1)]; const d = __dev.render; if (!lebend) Object.defineProperty(d.u.uTime, 'value', { get: () => 50, set() {} }); const pts = [[way[0].x, way[0].z]]; for (const q of way.slice(1)) { const [x, z] = pts.at(-1), l = Math.hypot(q.x - x, q.z - z), n = Math.ceil(l / 0.3); for (let i = 1; i <= n; i++) pts.push([x + ((q.x - x) * i) / n, z + ((q.z - z) * i) / n]); } window.__weg = pts; __dev.look(pts[0], 1, 0, 20); return pts.length; }, [lebend]);
   for (let k = 0; k < orte; k++) await page.evaluate(([k, orte, folge, WEG, zoom, versatz]) => {
     const W = __q8, n = __weg.length, von = Math.floor((n * (k - 1 + versatz)) / orte), bis = Math.floor((n * (k + versatz)) / orte), r = __dev.render; window.__stumm = true; if (k) for (let i = Math.max(0, von, bis - 40); i < bis; i++) { __dev.go(...__weg[i]); __dev.step(1, 1 / 18); }

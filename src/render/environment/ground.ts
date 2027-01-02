@@ -81,6 +81,32 @@ function builtEdges(m: LevelMap, kind: Uint8Array, pool: Float32Array, edge: Uin
   for (let i = 0; i < w * h; i++) { const d = wood[i]!; if (Math.abs(d) < 2.6) edge[i * 4 + 3] = Math.max(40, Math.min(200, Math.round(120 + d * 30))); else if (hard[i]! > -1.6 && Math.abs(pool[i]!) < 2) edge[i * 4 + 3] = 100; }
 }
 
+/** Kantenlänge einer Geländekachel, m */ export const TERRAIN = 20; /** So weit sieht man bei weitestem Zoom über den Kartenrand hinaus */ const PAD = 20;
+/** So tief reicht die Schürze unter einer Naht, m */ const SKIRT = 0.4;
+/**
+ * Gelände in Kacheln, nahe Rändern im feinen Raster, sonst gröber. Wo verschiedene Raster aneinanderstoßen, läge die feine Kante neben der groben: In der Ritze dazwischen schien beim Gehen der leere Grund durch. Darum gehen
+ * die Raster ineinander auf (1,25 oder 0,625, dann 2,5 und 5 m), die Punkte der feinen Kante liegen genau auf der groben, und eine schmale Schürze darunter schließt, was die Rundung noch offen lässt. Sie zeigt zur Kamera, die sich nie dreht.
+ */
+export function* terrainSteps(m: Pick<LevelMap, 'w' | 'h'>, f: Pick<Field, 'sdAt' | 'heightAt'>, fine: number): Steps<Tile[]> {
+  const T = TERRAIN, nx = Math.ceil((m.w + 2 * PAD) / T), nz = Math.ceil((m.h + 2 * PAD) / T), step = new Float32Array(nx * nz), near = new Float32Array(nx * nz), tiles: Tile[] = [];
+  for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) {
+    const cx = a * T - PAD, cz = b * T - PAD; let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); }
+    near[b * nx + a] = mn; step[b * nx + a] = mn > 25 ? 0 : cx + T <= 0 || cz + T <= 0 || cx >= m.w || cz >= m.h ? 5 : mx < -2 || mn > 9 ? 2.5 : fine;
+  }
+  for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) {
+    const st = step[b * nx + a]!; if (!st) continue; yield; const cx = a * T - PAD, cz = b * T - PAD, n = Math.round(T / st), mn = near[b * nx + a]!; /* Raster der Nachbarn links, rechts, hinten, vorn, wo es gröber ist */ const next = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).map(([i, j]) => { const q = a + i < 0 || b + j < 0 || a + i >= nx || b + j >= nz ? 0 : step[(b + j) * nx + a + i]!; return q > st ? q : 0; }), seams = next.filter(Boolean).length;
+    const count = (n + 1) ** 2 + seams * (n + 1), P = new Float32Array(count * 3), N = new Int8Array(count * 4), I: number[] = []; let top = 0, more = (n + 1) ** 2;
+    const along = (q: number, t: number, h: (t: number) => number) => { const lo = Math.floor(t / q + 1e-6) * q, k = (t - lo) / q; return k < 1e-6 ? h(lo) : h(lo) * (1 - k) + h(lo + q) * k; };
+    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+      const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, side = i === 0 && next[0] ? next[0] : i === n && next[1] ? next[1] : 0, end = j === 0 && next[2] ? next[2] : j === n && next[3] ? next[3] : 0, y = side && j % n ? along(side, j * st, (t) => f.heightAt(x, cz + t)) : end && i % n ? along(end, i * st, (t) => f.heightAt(cx + t, z)) : f.heightAt(x, z);
+      const e = 0.3, gx = f.heightAt(x - e, z) - f.heightAt(x + e, z), gz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(gx, 2 * e, gz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (gx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (gz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+    }
+    next.forEach((q, s) => { if (!q) return; const at = (i: number) => (s < 2 ? i * (n + 1) + (s ? n : 0) : (s === 3 ? n * (n + 1) : 0) + i), low = more; more += n + 1;
+      for (let i = 0; i <= n; i++) { const k = at(i), o = low + i; P.copyWithin(o * 3, k * 3, k * 3 + 3); P[o * 3 + 1]! -= SKIRT; N.copyWithin(o * 4, k * 4, k * 4 + 4); if (i < n) { const A = k, B = at(i + 1), C = o, D = o + 1; if (s < 2) I.push(A, B, C, B, D, C); else I.push(A, C, B, B, C, D); } } });
+    tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
+  } return tiles;
+}
+
 /** Nur Tiefe: Gelände wirft Schatten wie sein eigenes, einseitiges Material */ const CASTS = shadowOnly(new THREE.MeshBasicMaterial());
 
 /** Platz des Geländestoffs im Vorrat: mit Turmlicht ist es ein eigener */ export const groundKey = (m: LevelMap) => (beamRegion(m.regionId) ? 'ground-beam' : 'ground');
@@ -103,14 +129,7 @@ export function* groundSteps(m: LevelMap, f: Field, t: Theme, u: WorldUniforms, 
   const dim = !beamRegion(m.regionId), name = groundKey(m); let mat = mats.get(name)!;
   if (mat) for (const [k, v] of Object.entries(extra)) (mat.userData.extra as Record<string, THREE.IUniform>)[k]!.value = v.value;
   else { const m2 = (mat = worldMaterial(u, skip, { ground: true, dim, hatch: 0.5, head: HEAD + PRINTED_GLSL, fragColor: FRAG, key: 'ground' })), prev = m2.onBeforeCompile; m2.userData.extra = extra; m2.onBeforeCompile = (s, r) => { prev.call(m2, s, r); Object.assign(s.uniforms, extra); }; mats.set(name, m2); }
-  // Gelände in Kacheln, 0,5-m-Raster nahe Rändern, sonst 1 m
-  const tiles: Tile[] = [], T = 20, /** So weit sieht man bei weitestem Zoom über den Kartenrand hinaus */ pad = 20;
-  for (let cz = -pad; cz < h + pad; cz += T) for (let cx = -pad; cx < w + pad; cx += T) {
-    let mn = 1e9, mx = -1e9; for (let z = 0; z <= T; z += 2) for (let x = 0; x <= T; x += 2) { const s = f.sdAt(cx + x, cz + z); mn = Math.min(mn, s); mx = Math.max(mx, s); } if (mn > 25) continue; yield;
-    const beyond = cx + T <= 0 || cz + T <= 0 || cx >= w || cz >= h, st = beyond ? 4 : mx < -2 ? 2 : mn > 9 ? 2 : fine, n = Math.round(T / st), P = new Float32Array((n + 1) ** 2 * 3), N = new Int8Array((n + 1) ** 2 * 4), I: number[] = []; let top = 0;
-    for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const k = j * (n + 1) + i, x = cx + i * st, z = cz + j * st, y = f.heightAt(x, z), e = 0.3, nx = f.heightAt(x - e, z) - f.heightAt(x + e, z), nz = f.heightAt(x, z - e) - f.heightAt(x, z + e), l = Math.hypot(nx, 2 * e, nz); P[k * 3] = x; P[k * 3 + 1] = y; top = Math.max(top, y); P[k * 3 + 2] = z; N[k * 4] = (nx / l) * 127; N[k * 4 + 1] = ((2 * e) / l) * 127; N[k * 4 + 2] = (nz / l) * 127; if (i < n && j < n) I.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); }
-    tiles.push({ attrs: { position: new THREE.BufferAttribute(P, 3), normal: new THREE.BufferAttribute(N, 4, true) }, index: I, cast: top > 1.2 && mn < 6, split: 2 });
-  }
+  const tiles = yield* terrainSteps(m, f, fine);
   const throws = new CastFrustum(), ball = new THREE.Sphere(); const { sheet, casts } = (yield* TileSheet.joining(tiles, mat, shadows ? CASTS : undefined))!; sheet.mesh.receiveShadow = true; sheet.mesh.renderOrder = ORDER.ground; if (casts) casts.mesh.castShadow = true;
   return { meshes: casts ? [sheet.mesh, casts.mesh] : [sheet.mesh], look: (cam: THREE.Camera) => sheet.look(cam), /** Schattenwerfer im Ausschnitt der Sonne (Mitte und halbe Kantenlängen entlang der Achsen x und y), deren Schatten in Richtung `dir` das Bild erreicht */ shade(cam: THREE.Camera, dir: THREE.Vector3, at: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, w: number, h: number) { if (!casts) return; throws.aim(cam, dir); casts.pick((p) => { const dx = p.x - at.x, dy = p.y - at.y, dz = p.z - at.z; return Math.abs(dx * x.x + dy * x.y + dz * x.z) < w + p.r && Math.abs(dx * y.x + dy * y.y + dz * y.z) < h + p.r && throws.reaches(ball.set(ball.center.set(p.x, p.y, p.z), p.r)); }); }, dispose() { groundPrint.drop(kt); sheet.dispose(); casts?.dispose(); kt.dispose(); et.dispose(); } };
 }

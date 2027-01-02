@@ -1,4 +1,5 @@
 /** Der Rabenjäger: gebückter Fallensteller im Federmantel, Rabenschädel als Maske, Saufeder mit Knebel, Fangeisen am Gürtel, zwei Raben als Begleitung. */
+import { turning } from '../anim/turning';
 import { bipedRig, body, type V3 } from '../core/rig';
 import { Sculpt, type Paint } from '../core/sculpt';
 import type { ExtraCtx, FigureModel } from '../model';
@@ -10,6 +11,7 @@ import { wrapAngle } from '../../../core/math';
 import { gesture } from './bosses_gesture';
 import { C } from '../anim/pose';
 import { DECAY, PI, blow, clamp01, death, feather, lerp, lunge, shake, state, wide, type Mv, reel } from './midbosses_kit';
+const angle = turning();
 
 const raw = { raw: true, noise: 0.28 };
 const COAT = cloth('#6f7a5c', '#4c5442', raw), HIDE = leather('#8a6a4a', '#5f4734', raw), PLUME: Paint = { c: '#6c7284', c2: '#a9b0c2', raw: true, noise: 0.2 }, DARKP: Paint = { c: '#474a5e', c2: '#777d94', raw: true, noise: 0.2 }, BONE = bone('#f6ecd0', '#d8c8a0', raw), IRON = metal('#a4a8b4', '#6c707e', { raw: true, metal: 0.5 }), EDGE = metal('#e4e8f0', '#b8bfcc', { raw: true, metal: 0.4 }), WOOD = leather('#7c5c3e', '#5a4330', raw), AMBER = glow('#ffb648', 0.85), VOID: Paint = { c: '#0c0b12', noise: 0, ao: false };
@@ -91,7 +93,7 @@ export function ravenHunter(detail: number): FigureModel {
   const K = soft(), extra = (c: ExtraCtx) => {
     const S = c.S, wild = c.phase > 1 ? 1 : 0, out = c.act === 'rh_ravens' ? clamp01((c.u - 0.5) * 2) * clamp01((3 - c.u) * 1.25) : c.act === 'turn' ? clamp01(c.at - 0.7) : 0, gone = c.clip === 'death' ? clamp01(c.u * 2.5) : 0, startled = K(c, 'startled', c.act === 'stagger' ? 1 : 0, 12, 5);
     rav.forEach((q, i) => {
-      const flying = i ? 1 : clamp01(out + gone + 0.8 * startled), t = c.t * (i ? 1.25 + 0.35 * wild : 1.6) + i * 2, r = (i ? 0.62 + 0.18 * wild : 0.5) + gone * 1.6 + out * 0.3, flap = Math.sin(c.t * (9 + 3 * i)) * 0.85, idle = -1.15 + 0.1 * Math.sin(c.t * 2.1), up = gone * 1.4 + 0.12 * Math.sin(c.t * 2.3 + i);
+      const flying = i ? 1 : clamp01(out + gone + 0.8 * startled), t = angle(c, 'kreis' + i, i ? 1.25 + 0.35 * wild : 1.6) + i * 2, r = (i ? 0.62 + 0.18 * wild : 0.5) + gone * 1.6 + out * 0.3, flap = Math.sin(c.t * (9 + 3 * i)) * 0.85, idle = -1.15 + 0.1 * Math.sin(c.t * 2.1), up = gone * 1.4 + 0.12 * Math.sin(c.t * 2.3 + i);
       if (flying > 0) { const x = Math.sin(t) * r, z = Math.cos(t) * r - 0.05; S.p[q.b]!.x += (x - (i ? 0 : 0.27)) * flying; S.p[q.b]!.z += (z - q.p[2]) * flying; S.p[q.b]!.y += (up + (i ? 0 : 0.4)) * flying; S.follow(q.l); S.follow(q.r); }
       const calm = 0.5 * Math.sin(c.t * 0.9), yaw = calm + wrapAngle(t + PI / 2 - calm) * clamp01(flying * 1.6), /* dreht sich in den Flug */ w = lerp(idle, flap, flying); pose(S, q.b, 0, 0, 0, 0, yaw, 0); S.follow(q.l); S.follow(q.r); pose(S, q.l, 0, 0, 0, 0, 0, w); pose(S, q.r, 0, 0, 0, 0, 0, -w);
     });
