@@ -86,10 +86,16 @@ Kuschel, Gizmo und das Holzschild sind unverändert; an ihnen ist mir nichts auf
 
 Das sind 0,1 bis 2,8 % mehr Dreiecke, fast alle im Schattendurchgang: Es sind die Schatten, die vorher in den oberen Ecken und unter Baumkronen fehlten (Nr. 6 und 11). Zeiten auf echten Geräten sind nicht gemessen.
 
+Die Tabelle gilt für meinen Zweig vor dem Zusammenführen mit Fassung 102.
+
+Die Prüfung auf einzelne Treffer (Nr. 1, `solo` und `prick` in `post.ts`) kostet Rechenarbeit im Schlussbild. Gemessen hat das die leitende Sitzung mit `bildlast.mjs --laufend`, Wald laufend, Befehle je Vierergruppe: Fassung 101 242, meine erste Fassung 314, nach ihrer Vereinfachung 273. Das sind noch rund 13 % mehr als in Fassung 101. Ich habe die Zahlen übernommen, nicht nachgemessen.
+
+Die Korrekturen 14 und 18 rechnen nur je Eckpunkt, nicht je Bildpunkt. Wie viele Zentimeter ein Schattenpunkt vorher und nachher misst, ist nicht erhoben.
+
 ## Tests und Simulation
 
 - `src/sim` ist unverändert. Die Umrisstabelle, mit der die Karten rechnen, ist gleich geblieben.
-- Vollständiger Lauf mit dem Stand vor den letzten beiden Korrekturen: 14 661 bestanden, 2 gescheitert. Der erste (Umrisstabelle, Schrein) ist behoben und besteht. Mit dem Endstand liefen Darstellung, Figuren, Welt, Filme, Laden, App, Prolog und Modelle: 7025 bestanden, 2 gescheitert. Neben dem Ladetest war das `render.steps.test.ts` („warten nur, wenn zwischendurch jemand drankommt“), eine Zeitmessung, während daneben Browser liefen; allein besteht die Datei dreimal hintereinander. Der vollständige Lauf ist mit dem Endstand nicht wiederholt.
+- Vollständiger Lauf mit dem Stand vor den letzten beiden Korrekturen: 14 661 bestanden, 2 gescheitert. Der erste (Umrisstabelle, Schrein) ist behoben und besteht. Mit dem Endstand liefen Darstellung, Figuren, Welt, Filme, Laden, App, Prolog und Modelle: 7025 bestanden, 2 gescheitert. Neben dem Ladetest war das `render.steps.test.ts` („warten nur, wenn zwischendurch jemand drankommt“), eine Zeitmessung, während daneben Browser liefen; allein besteht die Datei dreimal hintereinander. Danach ist Fassung 102 eingemischt; Typprüfung und Build laufen damit durch, das Ergebnis des vollständigen Testlaufs steht noch aus.
 - Der zweite scheitert schon in Fassung 101: `laden.test.ts`, „der Titel lädt nie mehr als Fassung 41“, Grenze 1500 kB. Fassung 101 lag bei 1503,2 kB, dieser Zweig bei 1503,9 kB. Ich habe die Grenze nicht angehoben.
 - Typprüfung und Build laufen durch.
 
