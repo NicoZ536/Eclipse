@@ -1,6 +1,6 @@
 /**
  * Kurbel: Sie hebt Tor, Käfig oder Last. Einmal angestoßen läuft sie von allein, solange kein Gegner an ihr steht; wer selbst dreht, macht sie schneller und lässt sich nicht
- * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab, `mode: 'still'` lässt es stehen, `mode: 'lift'` zieht es vom Boden an den Haken.
+ * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab, `mode: 'still'` lässt es stehen, `mode: 'lift'` zieht es vom Boden an den Haken, `mode: 'pool'` holt es aus dem Wasser statt aus einem Schacht.
  */
 import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
@@ -41,7 +41,7 @@ function rig(p: BeatPlan) {
     const pit = pitSpot(t.x, t.z, rot, small ? 1 : 0);
     for (const o of c.props) { const far = exact.hypot(o.x - t.x, o.z - t.z); if (o.hidden || far > 3.5 || far < 0.3) continue; const ux = (o.x - t.x) / far, uz = (o.z - t.z) / far; for (let k = 0; k < 14; k++) { const s = propSpot(o); if (!s || !jammed(s, pit) || !c.open(o.x + ux * 0.1, o.z + uz * 0.1)) break; o.x += ux * 0.1; o.z += uz * 0.1; } }
   }
-  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }), ...(bare ? { bare: true } : null), ...(look === 'sun_link' ? { sling: true } : null) } }); if (bare) return;
+  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }), ...(p.opts.mode === 'pool' ? { wet: true } : null), ...(bare ? { bare: true } : null), ...(look === 'sun_link' ? { sling: true } : null) } }); if (bare) return;
   c.props.push({ kind: 'torch', x: foot.x, z: foot.z, rot: 0, scale: 1, variant: 0, collide: 0.2, hidden: true }); // der Pfosten hält auf. Ohne `prop`: Was danach gewürfelt wird, soll er nicht verschieben
 }
 addBeat('winch', {

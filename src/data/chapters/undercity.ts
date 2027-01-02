@@ -152,7 +152,7 @@ export const undercity: ChapterDef = {
       id: 'cellar_family', kind: 'bell', by: 'veyra', name: 'Besuch für Familie Lindner', what: 'Verwandte', sites: ['q_cellar_family'], beats: ['clues', 'runner', 'duel'],
       acts: [
         { count: 3, look: 'cellar_door', call: 'Vier Türen, und hinter einer flüstern zwei Tanten. Vor ihrer Tür ist der Boden ganz ausgetreten: Folgt den Spuren!', line: 'Folgt den Spuren zur richtigen Tür', prompt: 'An der Tür lauschen' },
-        { foe: 'tunnel_digger', name: 'Der Hutdieb', look: 'sacks', call: 'Ein Gräber rennt mit Großvaters Hutschachtel davon! Ohne den Hut geht Großvater nirgendwohin.', line: 'Holt Großvaters Hut zurück', done: 'Der Hut ist wieder da. Großvater setzt ihn falsch herum auf und ist zufrieden.' },
+        { foe: 'tunnel_digger', name: 'Der Hutdieb', look: 'crate', call: 'Ein Gräber rennt mit Großvaters Hutschachtel davon! Ohne den Hut geht Großvater nirgendwohin.', line: 'Holt Großvaters Hut zurück', done: 'Der Hut ist wieder da. Großvater setzt ihn falsch herum auf und ist zufrieden.' },
         { foe: 'wall_listener', name: 'Die Nachbarin von oben', mode: 'fury', call: 'Die Nachbarin von oben beschwert sich über den Lärm, und zwar mit einem Kochtopf! Holt sie weit aus, dann weicht zurück und schlagt danach zu.', done: 'Die Nachbarin ist still. Die Lindners finden, das hätte schon vor hundert Jahren jemand machen sollen.' },
       ],
       why: 'Familie Lindner hat sich im Dunkeln verloren. Reesa hat oben ihre alte Türglocke gefunden, und der folgen sie. Führt sie wieder zusammen!',
@@ -180,7 +180,7 @@ export const undercity: ChapterDef = {
       acts: [
         { foe: 'thorn_beast', call: 'Auf dem weichsten Moos schlafen Dornenbestien. Geht langsam, dann schnarchen sie weiter!', line: 'Schleicht zum ersten Moossack' },
         { call: 'Rund um den zweiten Sack wachsen Schlafpilze. Lockt die Gegner hinein und tretet selbst auf keinen!', line: 'Lockt die Gegner in die Schlafpilze' },
-        { call: 'Der dritte Sack ist in den Tümpel gerutscht. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel am Tümpel' },
+        { mode: 'pool', call: 'Der dritte Sack ist in den Tümpel gerutscht. Dreht die Kurbel, dann kommt er wieder hoch!', line: 'Beschützt die Kurbel am Tümpel' },
       ],
       why: 'Auf Moos hört man keinen Schritt. Talla will es allen unter die Schuhe binden, und das weichste wächst im Wald.',
       mark: { look: 'sacks', prompt: 'Moos aufheben', hold: 0.8 },

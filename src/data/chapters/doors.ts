@@ -20,7 +20,7 @@ export const doors: ChapterDef = {
         acts: [
           { count: 3, call: 'Überall liegen alte Zahnräder herum. Nur an einem klebt noch frisches Mehl!', line: 'Folgt der Mehlspur zum richtigen Zahnrad', prompt: 'Zahnrad ansehen' },
           { foe: 'lost', name: 'Der Geldzähler', call: 'Gunnars Geldzähler rennt mit dem zweiten Zahnrad davon! Holt ihn ein.', line: 'Holt euch das Zahnrad zurück', done: 'Ihr habt das Zahnrad. Er hat euch sogar eine Quittung dagelassen.' },
-          { call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
+          { mode: 'pool', call: 'Das letzte Zahnrad liegt unten im Mühlteich. Dreht die Kurbel, dann kommt es hoch!', line: 'Beschützt die Kurbel', done: 'Das Zahnrad ist oben und tropft.' },
         ],
         why: 'In der zugefrorenen Mühle brennt Licht. Die Tür hängt am Mahlwerk. Gunnar, ein Eintreiber von Karhaz, hat dort drei Zahnräder herausgerissen.',
         mark: { look: 'cogwheel', prompt: 'Zahnrad mitnehmen', hold: 1 },
@@ -161,7 +161,7 @@ export const doors: ChapterDef = {
     {
       id: 'doors_books', kind: 'salvage', by: 'guest_archive', needs: 'doors_archive', name: 'Umzug mit Büchern', what: 'Bücherkisten', sites: ['q_doors_books'], beats: ['levers', 'nest', 'falling'],
       acts: [
-        { count: 3, look: 'gearwork', call: 'Der Lesesaal ist mit einem Gitter verschlossen. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
+        { count: 3, call: 'Der Lesesaal ist mit einem Gitter verschlossen. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
         { look: 'bookshelf', foe: 'shadeling', call: 'Aus drei Regalen kriechen Schattlinge. Es sind leider die Regale mit den Kochbüchern. Zerschlagt sie!', line: 'Zerschlagt die Regale' },
         { call: 'Die Decke gibt nach! Holt die letzte Kiste und bleibt in Bewegung.', line: 'Holt die Kiste und weicht den Steinen aus' },
       ],
@@ -174,7 +174,7 @@ export const doors: ChapterDef = {
       id: 'doors_night', kind: 'dark', by: 'maera', name: 'Die Nacht im Färberviertel', what: 'Risse', sites: ['q_doors_night'], beats: ['clues', 'winch', 'nest'],
       acts: [
         { call: 'Drei Risse, aber zwei davon sind nur auf die Wand gemalt. Aus dem echten zieht es kalt!', line: 'Findet den echten Riss', prompt: 'Riss ansehen' },
-        { call: 'Der Riss steckt unten im Färberbrunnen. Dreht die Kurbel, dann kommt er hoch!', line: 'Beschützt die Kurbel' },
+        { mode: 'pool', call: 'Der Riss steckt unten im Färberbrunnen. Dreht die Kurbel, dann kommt er hoch!', line: 'Beschützt die Kurbel' },
         { look: 'bath_tub', call: 'Aus drei Farbbottichen steigen Schattlinge, und zwar bunte. Zerschlagt sie!', line: 'Zerschlagt die Bottiche' },
       ],
       why: 'Seit ihr Türen auftaut, entkommt auch alte Dunkelheit. Im Färberviertel hängt sie am dichtesten. Maera bittet euch: Schließt wenigstens einen Riss.',

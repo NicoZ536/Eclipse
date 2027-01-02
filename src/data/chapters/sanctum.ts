@@ -10,7 +10,7 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ mode: 'still', look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
+        acts: [{ mode: 'still', look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'portcullis', line: 'Haltet durch, bis das große Tor aufgeht', prompt: 'Kette lösen' }],
         why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -180,7 +180,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_wedding', kind: 'free', by: 'veyra', name: 'Ein Paar für die Kapelle', what: 'Gäste', sites: ['q_sanctum_wedding'], beats: ['ally', 'runner', 'duel'],
-      acts: [{ npc: 'woodcutter', name: 'Der Brautvater', line: 'Helft dem Brautvater', call: 'Der Brautvater hat sich allein befreit und haut mit einer Gartenbank um sich!', done: 'Der Brautvater: „Heute wird geheiratet! Ich komme mit.“' }, { foe: 'drowned', name: 'Der Ringdieb', look: 'crate', line: 'Holt den Ringdieb ein', call: 'Der da hat die Ringe und den Käfigschlüssel! Hinterher!', done: 'Beide Ringe sind noch da.' }, { foe: 'drowned', name: 'Der tote Küster', mode: 'fury', line: 'Besiegt den toten Küster', call: 'Der tote Küster hat etwas gegen die Hochzeit! Holt er weit aus, dann weicht zurück.' }],
+      acts: [{ npc: 'woodcutter', name: 'Der Brautvater', line: 'Helft dem Brautvater', call: 'Der Brautvater hat sich allein befreit und haut mit einer Gartenbank um sich!', done: 'Der Brautvater: „Heute wird geheiratet! Ich komme mit.“' }, { foe: 'drowned', name: 'Der Ringdieb', line: 'Holt den Ringdieb ein', call: 'Der da hat die Ringe und den Käfigschlüssel! Hinterher!', done: 'Beide Ringe sind noch da.' }, { foe: 'drowned', name: 'Der tote Küster', mode: 'fury', line: 'Besiegt den toten Küster', call: 'Der tote Küster hat etwas gegen die Hochzeit! Holt er weit aus, dann weicht zurück.' }],
       why: 'Zwei von uns wollten in der Kapelle heiraten, in der schon ihre Urgroßeltern getraut wurden. Jetzt sitzen sie mit dem Trauzeugen in Käfigen.',
       mark: CAGE,
       goal: 'Befreit die Hochzeitsgesellschaft', found: ['Der Trauzeuge ist frei. Seine Rede hat er noch in der Tasche.', 'Der Bräutigam ist frei! Die Braut sitzt beim Küster im Käfig.', 'Die Braut ist frei. Bringt alle zum Traualtar!'],

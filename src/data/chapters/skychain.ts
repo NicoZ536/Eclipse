@@ -61,7 +61,7 @@ export const skychain: ChapterDef = {
         id: 'chain_letters', kind: 'salvage', by: 'ysolde', name: 'Nicht zugestellt', what: 'Postsäcke', sites: ['q_chain_letters'], beats: ['clues', 'bridge', 'ally'],
         acts: [
           { count: 3, look: 'sacks', call: 'Die meisten Säcke sind voll alter Kohlenrechnungen. Nur einer riecht nach Tinte. Folgt der Papierspur!', line: 'Findet den Sack mit den Briefen', prompt: 'In den Sack schauen' },
-          { mode: 'wall', look: 'chain_pillar', prompt: 'Riegel losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt den Riegel los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
+          { mode: 'wall', look: 'chain_pillar', prompt: 'Kette losschlagen', call: 'Der Saal ist zugemauert, damit niemand die Post findet. Schlagt die Kette los, dann bricht die Mauer!', line: 'Brecht die Mauer auf' },
           { npc: 'woodcutter', name: 'Der alte Postgeselle', call: 'Ein Geselle bewacht den letzten Sack ganz allein gegen die Aufseher. Helft ihm!', done: 'Der Postgeselle: „Endlich holt sie jemand ab! Ich komme mit, bis sie verladen sind.“' },
         ],
         why: 'Brannocs Urgroßvater hat Arnulf sein Leben lang geschrieben. Kein Brief kam an, sagt Ysolde: Der Vorarbeiter hat alle weggesperrt.',
@@ -154,9 +154,9 @@ export const skychain: ChapterDef = {
     {
       id: 'chain_workshop', kind: 'escort', by: 'ysolde', name: 'So breit ist kein Fluss', what: 'Beweise', sites: ['q_chain_workshop'], beats: ['nest', 'clues', 'bridge'],
       acts: [
-        { look: 'coffin', foe: 'shadeling', call: 'Aus drei Kohlenkisten kriechen Schattlinge. Zerschlagt sie, bevor Ysolde niesen muss!', line: 'Zerschlagt die Kohlenkisten' },
+        { look: 'crate', foe: 'shadeling', call: 'Aus drei Kohlenkisten kriechen Schattlinge. Zerschlagt sie, bevor Ysolde niesen muss!', line: 'Zerschlagt die Kohlenkisten' },
         { count: 3, look: 'drafting_table', call: 'Überall liegen Zeichnungen, aber nur eine zeigt die ganze Kette. Folgt den Tintenflecken!', line: 'Findet die richtige Zeichnung', prompt: 'Zeichnung ansehen' },
-        { mode: 'wall', look: 'chain_pillar', prompt: 'Haken lösen', call: 'Der Durchgang zum Hof ist mit einem Schrank verstellt. Löst den Haken, dann kippt er um!', line: 'Macht den Weg zum Hof frei' },
+        { mode: 'wall', look: 'chain_pillar', prompt: 'Kette lösen', call: 'Der Durchgang zum Hof ist zugemauert, und nur eine Kette hält die Mauer noch. Löst sie, dann kippt alles um!', line: 'Macht den Weg zum Hof frei' },
       ],
       why: 'Karhaz hat behauptet, die Kette sei für eine Brücke. Brannocs Urgroßvater hat nachgemessen. Seine Rechnung liegt noch in der alten Werkstatt in Valtheris.',
       mark: { look: 'lectern', prompt: '', npc: 'ysolde' },
@@ -172,7 +172,7 @@ export const skychain: ChapterDef = {
       acts: [
         { mode: 'meteor', call: 'Der Wind reißt glühende Nieten los! Bleibt in Bewegung, dann hängt die Laterne trotzdem gleich.', line: 'Hängt die Laterne auf und weicht den Nieten aus' },
         { npc: 'tarik', name: 'Tarik', call: 'Tarik ist mit der zweiten Laterne schon vorgegangen und wehrt sich mit einer Putzbürste. Helft ihm!', done: 'Tarik: „Das Glas ist heil! Mir geht es übrigens auch gut.“' },
-        { count: 3, look: 'chain_pillar', call: 'Der letzte Mast ist festgezurrt. Löst immer das Seil, das gerade leuchtet!', line: 'Löst das leuchtende Seil', prompt: 'Seil lösen' },
+        { count: 3, look: 'chain_pillar', call: 'Der letzte Mast ist festgezurrt. Löst immer die Kette, die gerade leuchtet!', line: 'Löst die leuchtende Kette', prompt: 'Kette lösen' },
       ],
       why: 'Wer nachts von der Kette herunterkommt, sieht die Stufen nicht. Tarik hat drei Laternen gebaut, die auch im Sturm brennen. Hängt sie ganz oben auf.',
       mark: { look: 'lantern', prompt: 'Laterne aufhängen', hold: 1.4, lit: true },

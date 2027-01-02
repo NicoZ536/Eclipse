@@ -63,7 +63,7 @@ export const valtheris: ChapterDef = {
       story: {
         id: 'valtheris_seals', kind: 'seals', by: 'ysolde', name: 'Die Torsiegel', what: 'Torsiegel', sites: ['q_valtheris_seals'],
         beats: ['levers', 'falling', 'duel'],
-        acts: [{ count: 3, line: 'Löst die leuchtende Kette', call: 'Drei Ketten halten das erste Siegel. Löst immer die, die gerade leuchtet!', prompt: 'Kette lösen' }, { line: 'Haltet durch, bis die Masten gefallen sind', call: 'Die Stadtwache lässt die Fahnenmasten fallen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', mode: 'guard', line: 'Besiegt den Schwurritter', call: 'Der Schwurritter bewacht das Siegel des Wächters. Wartet, bis der Schein um ihn erlischt!' }],
+        acts: [{ count: 3, line: 'Legt den leuchtenden Hebel um', call: 'Drei Hebel verriegeln das erste Siegel. Legt immer den um, der gerade leuchtet!', prompt: 'Hebel umlegen' }, { line: 'Haltet durch, bis die Masten gefallen sind', call: 'Die Stadtwache lässt die Fahnenmasten fallen, damit niemand ans Siegel kommt!' }, { foe: 'cursed_knight', name: 'Der Schwurritter', mode: 'guard', line: 'Besiegt den Schwurritter', call: 'Der Schwurritter bewacht das Siegel des Wächters. Wartet, bis der Schein um ihn erlischt!' }],
         why: 'Drei Siegel halten das Königstor zu. Zwei sind von der Stadtwache, das dritte hat der Wächter selbst gesetzt, als er schon tot war.',
         mark: { look: 'altar', prompt: '' },
         goal: 'Brecht die Torsiegel', found: ['Ein Torsiegel ist gebrochen. Geht die Königsstraße weiter hinauf!', 'Zwei sind gebrochen. Das letzte hat der Wächter gesetzt.', 'Alle Siegel sind gebrochen! Die ganze Stadt hat es gehört. Lauft zum Königstor!'],
@@ -106,7 +106,7 @@ export const valtheris: ChapterDef = {
     {
       id: 'valtheris_brothers', kind: 'free', by: 'talla', name: 'Drei Brüder und ein Esel', what: 'Brüder', sites: ['q_valtheris_brothers'],
       beats: ['winch', 'ally', 'bridge'],
-      acts: [{ line: 'Holt den Käfig aus dem Kanal', call: 'Der Käfig hängt halb im Wasser. Dreht die Kurbel, bevor er sinkt!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { npc: 'woodcutter', name: 'Der Fährmann vom Kanal', line: 'Helft dem Fährmann', call: 'Ein Fährmann verteidigt den Käfig ganz allein mit dem Ruder. Helft ihm!', done: 'Der Fährmann: „Ich komme mit. Der Esel fehlt mir auch.“' }, { mode: 'bridge', line: 'Löst das Seil der Zugbrücke', call: 'Die Zugbrücke zum anderen Ufer ist oben. Löst das Seil!' }],
+      acts: [{ mode: 'pool', line: 'Holt den Käfig aus dem Kanal', call: 'Der Käfig hängt halb im Wasser. Dreht die Kurbel, bevor er sinkt!', done: 'Der Käfig ist oben. Brecht ihn auf!' }, { npc: 'woodcutter', name: 'Der Fährmann vom Kanal', line: 'Helft dem Fährmann', call: 'Ein Fährmann verteidigt den Käfig ganz allein mit dem Ruder. Helft ihm!', done: 'Der Fährmann: „Ich komme mit. Der Esel fehlt mir auch.“' }, { mode: 'bridge', line: 'Löst das Seil der Zugbrücke', call: 'Die Zugbrücke zum anderen Ufer ist oben. Löst das Seil!' }],
       why: 'Drei Brüder wollten durch Valtheris zu uns ziehen, aber nur ihr Esel ist angekommen. Talla glaubt, dass sie im Brückenviertel gefangen sind.',
       mark: CAGE,
       goal: 'Befreit die drei Brüder', found: ['Der erste Bruder ist frei. Er fragt nach dem Esel.', 'Zwei sind frei. Der dritte sitzt auf der Insel am Zugwerk.', 'Alle drei sind frei. Geht mit ihnen über die Zugbrücke!'],

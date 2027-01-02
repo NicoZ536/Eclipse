@@ -13,7 +13,7 @@ export const citadel: ChapterDef = {
       story: {
         id: 'cit_gate', kind: 'hold', by: 'veyra', name: 'Das Tor der Splitter', what: 'Schlösser', sites: ['q_cit_gate'],
         beats: ['levers', 'winch', 'guard'], acts: [
-          { look: 'chain_pillar', line: 'Öffnet die Riegel am ersten Schloss', call: 'Riegel sperren das erste Schloss. Der leuchtende ist als Nächster dran!', done: 'Die Riegel sind offen. Setzt den Splitter ein!' },
+          { look: 'chain_pillar', line: 'Löst die Ketten am ersten Schloss', prompt: 'Kette lösen', call: 'Ketten sperren das erste Schloss. Die leuchtende ist als Nächste dran!', done: 'Die Ketten sind ab. Setzt den Splitter ein!' },
           { line: 'Kurbelt das zweite Schloss hoch', call: 'Das zweite Schloss ist im Boden versenkt. Dreht die Kurbel!', done: 'Das Schloss ist oben. Setzt den Splitter ein!' },
           null,
         ],
@@ -66,7 +66,7 @@ export const citadel: ChapterDef = {
         beats: ['winch', 'falling', 'levers'], acts: [
           { mode: 'lower', line: 'Kurbelt den ersten Käfig herunter', call: 'Der Käfig hängt an der unteren Winde. Dreht die Kurbel!', done: 'Der Käfig ist unten. Brecht ihn auf!' },
           { mode: 'chain_link', line: 'Weicht den Kettengliedern aus', call: 'Die Kette reißt, und Glieder fallen herunter! Achtet auf den Boden!' },
-          { look: 'mooring', line: 'Haltet die obere Winde an', call: 'Die obere Winde hat Bremsen. Der leuchtende Hebel ist als Nächster dran!', done: 'Die Winde steht. Brecht den Käfig auf!' },
+          { line: 'Haltet die obere Winde an', prompt: 'Hebel umlegen', call: 'Die obere Winde hat Bremsen. Der leuchtende Hebel ist als Nächster dran!', done: 'Die Winde steht. Brecht den Käfig auf!' },
         ],
         why: 'Drei Gefangene müssen im Nordturm die Winden drehen, die die Kette spannen. Sind sie frei, hängt die Kette locker, sagt Brannoc.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
@@ -293,7 +293,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_treasure', kind: 'escort', by: 'corvin', name: 'Zweihundert Eheringe', what: 'Kammern', sites: ['q_cit_treasure'],
       beats: ['levers', 'runner', 'duel'], acts: [
-        { look: 'mooring', line: 'Öffnet die Riegel der Truhen', prompt: 'Riegel lösen', call: 'Drei Riegel sperren die Truhen. Der leuchtende ist als Nächster dran!' },
+        { line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen', call: 'Drei Hebel verriegeln die Truhen. Der leuchtende ist als Nächster dran!' },
         { look: 'sacks', name: 'Der Taschendieb', line: 'Holt den Sack mit den Eheringen zurück', call: 'Ein Dieb rennt mit den Eheringen davon! Holt ihn ein!' },
         { foe: 'colossus', name: 'Der Kassenwart', mode: 'charge', call: 'Der Kassenwart gibt nichts heraus! Er stürmt immer geradeaus. Lockt ihn gegen eine Wand!' },
       ],

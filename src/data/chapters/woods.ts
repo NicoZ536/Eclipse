@@ -86,7 +86,7 @@ export const woods: ChapterDef = {
     },
     {
       id: 'woods_flour', kind: 'salvage', by: 'corvin', name: 'Mehl für den Hof', what: 'Mehlkisten', sites: ['q_woods_flour'], beats: ['winch', 'nest', 'lure'],
-    acts: [{ line: 'Kurbelt die Kiste aus dem Bach', call: 'Die Kiste liegt im Bach. Dreht die Kurbel und haltet die Gegner fern!' }, { look: 'flour_sacks', line: 'Zerschlagt die Nester im Mehl' }, { look: 'flour_sacks', line: 'Lockt die Gegner an die Mehlsäcke', call: 'Mehlstaub brennt wie Zunder! Lockt die Gegner an die Säcke!' }],
+    acts: [{ mode: 'pool', line: 'Kurbelt die Kiste aus dem Bach', call: 'Die Kiste liegt im Bach. Dreht die Kurbel und haltet die Gegner fern!' }, { look: 'flour_sacks', line: 'Zerschlagt die Nester im Mehl' }, { look: 'flour_sacks', line: 'Lockt die Gegner an die Mehlsäcke', call: 'Mehlstaub brennt wie Zunder! Lockt die Gegner an die Säcke!' }],
       why: 'An der Mühle liegen drei Kisten Mehl, und Corvin hat sie schon bezahlt. Ein Karren fährt mit euch mit. Die Kisten sind schwer!',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt das Mehl zum Karren', found: ['Die erste Kiste ist aus dem Bach und auf dem Karren.', 'Zwei Kisten sind auf dem Karren. Eine steht noch in der Scheune.', 'Das Mehl ist verladen. Aber jetzt greifen Verlorene den Karren an!'],

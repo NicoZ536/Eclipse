@@ -121,7 +121,7 @@ export const lightsands: ChapterDef = {
     {
       id: 'sands_well', kind: 'hold', by: 'talla', name: 'Wasser für die Reisenden', what: 'Seil, Eimer und Brunnen', sites: ['q_sands_well'], beats: ['runner', 'sleepers', 'guard'],
       acts: [
-        { foe: 'sand_jackal', name: 'Der Seilschakal', look: 'mooring', call: 'Ein Schakal hat das Brunnenseil im Maul und rennt damit davon! Holt ihn ein.', line: 'Holt euch das Seil zurück', done: 'Ihr habt das Seil. Es ist nur ein bisschen angekaut.' },
+        { foe: 'sand_jackal', name: 'Der Seilschakal', look: 'nets', call: 'Ein Schakal hat das Brunnenseil im Maul und rennt damit davon! Holt ihn ein.', line: 'Holt euch das Seil zurück', done: 'Ihr habt das Seil. Es ist nur ein bisschen angekaut.' },
         { foe: 'dune_walker', call: 'Um den Eimer herum schlafen durstige Verlorene. Geht langsam, dann träumen sie weiter vom Wasser.', line: 'Schleicht zum Eimer' },
         null,
       ],
