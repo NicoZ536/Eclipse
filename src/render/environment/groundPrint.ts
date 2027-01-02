@@ -29,7 +29,7 @@ vec3 tileAt(vec2 g,vec4 t,vec2 size){ vec2 q=g*t.xy,c=floor(q),s=c-t.zw*floor(c/
 bool printedFloor(vec2 P,out Floor F){ vec2 g=vec2(P.x-P.y,-P.x-P.y)*.70710678; vec4 a=vec4(0.),b=a;
  if(all(lessThan(abs(g-uNear.xy),uNear.zw))){ vec3 q=tileAt(g,uNearTile,vec2(${NEAR.tw}.,${NEAR.th}.)); a=textureLod(uNearA,q,0.); b=textureLod(uNearB,q,0.); }
  else if(all(lessThan(abs(g-uFar.xy),uFar.zw))){ vec3 q=tileAt(g,uFarTile,vec2(${FAR.tw}.,${FAR.th}.)); a=textureLod(uFarA,q,0.); b=textureLod(uFarB,q,0.); }
- float off=b.a>.2&&vWNor.y>.87*length(vWNor)?0.:1.; F.ready=off+fwidth(off)<=0.; if(!F.ready) return false;
+ float off=b.a>.2&&vWNor.y>.87*length(vWNor)?0.:1.; off+=fwidth(off); /* zweimal: Einmal sieht ein Punkt nur den Nachbarn neben und über sich, nicht den schräg gegenüber */ F.ready=off+fwidth(off)<=0.; if(!F.ready) return false;
  F.col=a.rgb*a.rgb*${LIGHTEST.toFixed(1)}; F.tone=a.a*${TONE.toFixed(1)}; F.nd=b.xy*${(BUMP * 2).toFixed(1)}-${BUMP.toFixed(1)}; F.ink=b.z; inkDots=1.; float last=max(b.a*1.3333333-.3333333,0.); if(uFogP.w>0.) F.gloss=last; else sickle=last;
  F.S.g=vec3(0.); F.S.t=0.; F.nA=F.nB=F.nC=vec4(.5); F.edge=-9.; F.wd=-9.; F.crisp=0.; return true; }
 `;

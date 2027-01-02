@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { HEAD, PAINT } from '../src/render/environment/ground';
-import { densityFor, GroundPrint } from '../src/render/environment/groundPrint';
+import { densityFor, GroundPrint, PRINTED_GLSL } from '../src/render/environment/groundPrint';
 
 interface Pass { rt: THREE.WebGLArrayRenderTarget; layer: number; cleared: boolean; at: [number, number] }
 /** Grafikkarte, die nur mitschreibt, welche Kachel wohin gedruckt wird */
@@ -34,6 +34,12 @@ describe('Vorabdruck des Bodens', () => {
   it('der Speicher bleibt unter 30 MB, und der Schärferegler ändert nichts', () => {
     const g = new GroundPrint(), { gl } = desk(); lay(g); g.aim(50, 50); g.print(gl, 999); const { uNearA, uFarA } = g.uniforms, size = (t: THREE.DataArrayTexture) => t.image.width * t.image.height * t.image.depth * 8; expect(size(uNearA!.value) + size(uFarA!.value)).toBeLessThan(30 * 1024 * 1024);
     expect([884, 813, 663, 600, 393, 200].map(densityFor)).toEqual([1, 1, 0.75, 0.75, 0.5, 0.375]); expect(densityFor(2160)).toBe(1); for (let h = 330; h < 3000; h += 7) { const fine = (densityFor(h) * 85) / (h / 13.24); expect(fine).toBeLessThan(1.27 * 1.52); if (h < 884) expect(fine).toBeGreaterThan(1.2); }
+  });
+  it('vier benachbarte Bildpunkte entscheiden immer gleich, auch wenn nur der schräg gegenüber anders liegt', () => {
+    /* Ableitungen wie auf dem Gerät: Jeder Punkt kennt nur den neben und den über sich. Zerfällt eine Gruppe, stimmen ihre Ableitungen nicht, und an Rissen und Ufern stehen helle Punkte */
+    const steps = PRINTED_GLSL.match(/off\+=fwidth\(off\);/g)?.length ?? 0; expect(PRINTED_GLSL).toContain('F.ready=off+fwidth(off)<=0.;');
+    const widened = (q: number[]) => q.map((v, i) => v + Math.abs(q[i ^ 1]! - v) + Math.abs(q[i ^ 2]! - v));
+    for (let bits = 0; bits < 16; bits++) { let q = [0, 1, 2, 3].map((i) => (bits >> i) & 1); for (let k = 0; k <= steps; k++) q = widened(q); const ready = q.map((v) => v <= 0); expect(new Set(ready).size, `Gruppe ${bits}`).toBe(1); expect(ready[0]).toBe(bits === 0); }
   });
   it('nach einem Kontextverlust liegt das Fenster, wo es lag', () => {
     const g = new GroundPrint(), { gl } = desk(); lay(g); g.aim(50, 50); g.print(gl, 999); g.aim(50.4, 50.2); g.print(gl, 999); const was = rect(g, 'uNear'); g.forget(); expect(rect(g, 'uNear')[2]).toBeLessThan(0); g.aim(50.4, 50.2); g.print(gl, 999); expect(rect(g, 'uNear')).toEqual(was);
