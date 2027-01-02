@@ -69,6 +69,13 @@ ExtraDefs.i_sunk = { n: 1, build(k: Kit) {
   const [c, lo] = k.t.id === 'frostcrown' ? ['#e9eef6', '#9fb0cc'] : ['lightsands', 'mistsea'].includes(k.t.id) ? ['#dab77a', '#94713f'] : ['#8a6a4a', '#4a3628'];
   k.add(lathe([[1.55, -0.05], [1.35, 0.14], [1.02, 0.34], [0.66, 0.5], [0.3, 0.44], [0.001, 0.4]], 16).rough(0.07, 3, 4), { c, lo, surf: 0, vary: 0.12, edge: 0.2 });
 } };
+/** Erde und Grassoden auf dem Rauchloch eines zugedeckten Meilers */
+ExtraDefs.i_kiln_cap = { n: 1, build(k: Kit) { k.add(lathe([[0.52, -0.16], [0.5, 0.02], [0.36, 0.14], [0.16, 0.2], [0.001, 0.21]], 12).rough(0.05, 3, 7), { c: '#6b5138', lo: '#35261c', vary: 0.2, edge: 0.3 }); for (const [x, z, n] of [[0.24, 0.1, 2], [-0.2, 0.18, 3], [0.02, -0.26, 5]] as const) k.add(rock(0.13, 0.07, 0.11, n, 1, 4).move(x, 0.13, z), k.stone()); } };
+/** Der Deckel liegt auf, sobald der Meiler zugedeckt ist; er sitzt auf dem höchsten Ring des Modells */
+export function capped(r: Rig, g: THREE.BufferGeometry, size: number): (q: Interactable, dt: number) => void {
+  const b = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), at = g.getAttribute('position'), top = b.max.y * 0.94; let x = 0, z = 0, n = 0; for (let i = 0; i < at.count; i++) if (at.getY(i) > top) { x += at.getX(i); z += at.getZ(i); n++; }
+  const p = r.part('i_kiln_cap', 0, r.solid()); p.position.set((x / Math.max(1, n)) * size, 0, (z / Math.max(1, n)) * size); let k = -1; return (q, dt) => { const want = q.state >= 2 ? 1 : 0; k = k < 0 ? want : damp(k, want, 6, dt); p.visible = k > 0.02; p.scale.setScalar(size * (0.5 + 0.5 * k)); p.position.y = top * size + 0.9 * (1 - k); };
+}
 /** Der Hügel fällt zusammen, sobald es oben ist, und bleibt als flacher Rest */
 export function sunk(r: Rig, size: number): (q: Interactable, dt: number) => void {
   const p = r.part('i_sunk', 0, r.solid()); let k = -1; return (q, dt) => { const want = q.data?.high ? 1 : 0.3; k = k < 0 ? want : damp(k, want, 3, dt); p.scale.set(size * (1.25 - 0.25 * k), size * k, size * (1.25 - 0.25 * k)); };
