@@ -189,8 +189,10 @@ function titleOf(id: string, g: Graph): string | null {
 export const layers = [
   { name: titleOf, priority: 0 },
   { name: 'three', test: /node_modules[\\/]three[\\/]/, priority: 2 },
-  // Ausgenommen ist, was nur ein einziger nachgeladener Teil braucht: `lit`, `weld` und `heldView` die Welt, `livevisage` die Gäste. Es kommt mit ihm, statt im Titel zu liegen
-  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo[\\/](?!(?:lit|weld)\.ts)|core[\\/](?!heldView\.ts)|style[\\/])|render[\\/]figures[\\/](core[\\/]|parts[\\/](?!livevisage\.ts)|anim[\\/]|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe|soulcaller_parts|summons_parts)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
+  // Ausgenommen ist, was nur ein einziger nachgeladener Teil braucht: `lit`, `weld`, `simplify`, `primer` und `heldView` die Welt, `livevisage` die Gäste. Es kommt mit ihm, statt im Titel zu liegen
+  { name: 'grund', test: /[\\/]src[\\/](core[\\/]|render[\\/](geo[\\/](?!(?:lit|weld|simplify|primer)\.ts)|core[\\/](?!heldView\.ts)|style[\\/])|render[\\/]figures[\\/](core[\\/]|parts[\\/](?!livevisage\.ts)|anim[\\/](?!(?:foes|shield)\.ts)|twin\.ts|models[\\/](enemies_a_util|enemies_b_bits|npcs_parts|npcs_robe|soulcaller_parts|summons_parts)\.ts)|contracts[\\/]ids\.ts|data[\\/](stages|pace|tints|keepsake)\.ts)/, priority: 1 },
+  // Bewegungen, die sich nur Gegnerpakete teilen. Nach `grund` an der Reihe, sonst zöge der Teil dessen Bausteine zu sich und hinge wieder am Titel
+  { name: 'gegner', test: /[\\/]src[\\/]render[\\/]figures[\\/]anim[\\/](foes|shield)\.ts/, priority: 0.5 },
 ];
 
 /**
