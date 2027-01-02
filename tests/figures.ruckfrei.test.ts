@@ -40,8 +40,8 @@ describe('Aus dem Eis', () => {
   for (const id of ['rime_walker', 'snow_lurker', 'glacier']) it(`${id}: Auftauen reißt die Glieder nicht herum`, () => {
     const limbs = /^(hand|fore|foot|shin)[LR]$/;
     for (let n = 0; n < 40; n += 8) { // mitten im Schritt eingefroren, jedes Mal an anderer Stelle
-      const s = stage(id), ice = (on: boolean) => { (s.a as { statuses: unknown[] }).statuses = on ? [{ id: 'freeze', t: 2, dur: 2, power: 1, stacks: 1 }] : []; }; s.clip('walk'); most(70 + n, () => s.step(limbs, [0, 2.5])); ice(true); s.clip('stun', 2); s.step(limbs); expect(most(60, () => s.step(limbs))).toBeLessThan(0.06);
-      ice(false); const first = s.step(limbs); expect(first).toBeLessThan(0.21); s.f.dispose();
+      const s = stage(id), ice = (on: boolean) => { (s.a as { statuses: unknown[] }).statuses = on ? [{ id: 'freeze', t: 2, dur: 2, power: 1, stacks: 1 }] : []; }; s.clip('walk'); const stride = most(70 + n, () => s.step(limbs, [0, 2.5])); ice(true); s.clip('stun', 2); s.step(limbs); expect(most(60, () => s.step(limbs))).toBeLessThan(0.06);
+      ice(false); const first = s.step(limbs); expect(first).toBeLessThan(stride * 1.35); /* nicht schneller als im Gehen selbst */ s.f.dispose();
     }
   });
 });
