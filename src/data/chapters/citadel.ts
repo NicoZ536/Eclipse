@@ -123,7 +123,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_clocks', kind: 'traces', by: 'ysolde', name: 'Zwölf nach fünf', what: 'Uhren', sites: ['q_cit_clocks'],
       beats: ['levers', 'clues', 'nest'], acts: [
-        { look: 'pipes', line: 'Dreht die Ventile der Wasseruhr auf', call: 'In der Wasseruhr ist kein Wasser mehr. Dreht die Ventile auf, das leuchtende zuerst!', done: 'Das Wasser läuft wieder. Lest die Uhr ab!' },
+        { look: 'pipes', line: 'Dreht die Ventile der Wasseruhr auf', call: 'Die Wasseruhr ist stehen geblieben. Dreht die Ventile auf, das leuchtende zuerst!', done: 'Die Wasseruhr läuft wieder. Lest die Uhr ab!' },
         { look: 'sundial', line: 'Findet die Uhr, die noch richtig steht', call: 'Hier stehen mehrere Uhren, aber nur eine ist echt. Folgt den Spuren des Uhrmachers am Boden!' },
         { line: 'Zerschlagt die Kerne an der großen Uhr', call: 'An der großen Uhr sind Risse offen. Zerschlagt ihre Kerne, sonst kommen immer mehr!' },
       ],
@@ -230,7 +230,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_preacher', kind: 'hunt', by: 'ysolde', name: 'Der Nachtprediger', what: 'Kämpfe', sites: ['q_cit_preacher'],
       beats: ['sleepers', 'clues', 'duel'], acts: [
-        { foe: 'eclipse_acolyte', line: 'Schleicht an seinen Zuhörern vorbei', call: 'Seine Zuhörer sind eingeschlafen. Lasst sie schlafen, sonst helfen sie ihm!' },
+        { line: 'Schleicht euch an den Prediger heran', call: 'Er ist bei seiner eigenen Predigt eingeschlafen! Schleicht euch an, der erste Treffer sitzt besonders!' },
         { call: 'Der Prediger steht auf einmal dreimal da!' },
         { foe: 'night_preacher', call: 'Auf der Kanzel ist Schluss. Von hier kommt er nicht mehr weg!' },
       ], foe: 'night_preacher',
@@ -306,7 +306,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_bride', kind: 'escort', by: 'maera', name: 'Hochzeit im Irrgarten', what: 'Bänke', sites: ['q_cit_bride'],
       beats: ['bridge', 'nest', 'ally'], acts: [
-        { mode: 'thorns', look: 'stump', line: 'Schneidet die Hecke auf', prompt: 'Ranken durchschneiden', call: 'Die Hecke ist über den Weg gewachsen. Schneidet die Ranken durch!' },
+        { mode: 'thorns', look: 'thorns', line: 'Schneidet die Hecke auf', prompt: 'Ranken durchschneiden', call: 'Die Hecke ist über den Weg gewachsen. Schneidet die Ranken durch!' },
         { look: 'thorns', line: 'Zerschlagt die Kerne in der Hecke', call: 'Aus der Hecke kriechen Schattlinge. Zerschlagt die Kerne, sonst kommen immer mehr!' },
         { npc: 'lost_soul', name: 'Der Bräutigam', line: 'Helft dem Bräutigam', call: 'Da ist er! Der Bräutigam kämpft ganz allein gegen die Wachen. Helft ihm!', done: '„Da bist du ja“, sagt der Bräutigam. „Ich habe mich nur kurz verlaufen.“' },
       ],
@@ -333,7 +333,7 @@ export const citadel: ChapterDef = {
       beats: ['lure', 'falling', 'bridge'], acts: [
         { look: 'crystal_blue', line: 'Lockt die Wachen zu den Eiskristallen', call: 'Die Eiskristalle zerspringen, sobald ihnen jemand zu nahe kommt. Lockt die Wachen dorthin!' },
         { mode: 'icicle', line: 'Weicht den Eiszapfen aus', call: 'Von der Decke brechen Eiszapfen! Achtet auf den Boden!' },
-        { mode: 'wall', look: 'blocks', line: 'Löst den Keil vor der Eiswand', prompt: 'Keil lösen', call: 'Hinter diesem Käfig versperren Eisblöcke den Ausgang. Löst den Keil!' },
+        { mode: 'wall', look: 'blocks', line: 'Löst den Keil in der Mauer', prompt: 'Keil lösen', call: 'Hinter diesem Käfig ist der Ausgang zugemauert. Löst den Keil!' },
       ],
       why: 'Drei junge Akolythen wollen nicht mehr um die Nacht beten, sondern zu Reesa ans Feuer kommen. Dafür hat man sie in den Eiskeller gesperrt.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },

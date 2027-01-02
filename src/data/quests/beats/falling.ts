@@ -18,5 +18,5 @@ addBeat('falling', {
     const turn = n * 0.83, dirs = 3; for (let k = 0; k < dirs; k++) { const a = turn + (k / dirs) * TAU, d = b.room.r * (n % 2 ? 0.35 : 0.68); const at = { x: b.room.x + exact.sin(a) * d, z: b.room.z + exact.cos(a) * d }; if (heroes.every((h) => exact.hypot(h.x - at.x, h.z - at.z) > R * 2.1)) strike(w, at, o); }
   },
   open: () => true, touch: 'Schnell zugreifen',
-  aim: (w, b) => (b.quarry ? null : { text: `${b.opts.line ?? 'Weicht aus und holt euch das Ziel'}`, at: targetOf(w, b) ?? b.room }),
+  aim: (w, b) => (b.quarry ? null : { text: `${b.opts.line ?? 'Weicht aus und bleibt in Bewegung'}`, at: targetOf(w, b) ?? b.room }),
 });
