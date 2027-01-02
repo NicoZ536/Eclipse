@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { Element } from '../../contracts/ids';
 import type { Projectile } from '../../contracts/sim';
+import type { GameSession } from '../../contracts/app';
 import { lerp } from '../../core/math';
 import { frontPacked } from '../core/context';
 import { ELEM, TINT } from './palette';
@@ -57,13 +58,13 @@ const LOB: Record<'boulder' | 'meteor' | 'slab' | 'snow', Look> = { snow: { pal:
  * Würfe der Türwärter: Körper, Abwurfhöhe, Scheitel, Schattenradius, Größe. `zone` = Fläche am Ziel, mit deren Zünden der Wurf landet (und der er folgt, wenn der Boden sie mitnimmt),
  * sonst Dauer `dur` oder Tempo `speed` in m/s.
  */
-interface Throw { l: Look; /** zeigt mit der Spitze in Flugrichtung statt zu trudeln */ aimed?: boolean; /** so viele zugleich, leicht gestreut */ n?: number; /** Farbe über dem Modell */ tint?: string; /** weitere Körper; welcher fliegt, entscheidet die Nummer der Fläche am Ziel (dieselbe Wahl wie beim Aufschlag) */ more?: Look[]; /** Seil bis zum Werfer */ cord?: string; /** kommt vom Ende der Bahn (Richtung und Reichweite des Ereignisses) zurück */ back?: boolean; /** fliegt so viele Meter weit weg, in Richtung des Ereignisses, sonst nach hinten im Bild */ away?: number; /** kommt vom zweiten Punkt des Ereignisses her */ from2?: boolean; from: number; to?: number; arc: number; blot: number; scale: number; zone?: string; dur?: number; speed?: number }
+interface Throw { l: Look; /** zeigt mit der Spitze in Flugrichtung statt zu trudeln */ aimed?: boolean; /** so viele zugleich, leicht gestreut */ n?: number; /** Farbe über dem Modell */ tint?: string; /** verlässt dieses Teil der Figur statt ihrer Mitte */ hand?: 'hand' | 'weaponTip'; /** weitere Körper; welcher fliegt, entscheidet die Nummer der Fläche am Ziel (dieselbe Wahl wie beim Aufschlag) */ more?: Look[]; /** Seil bis zum Werfer */ cord?: string; /** kommt vom Ende der Bahn (Richtung und Reichweite des Ereignisses) zurück */ back?: boolean; /** fliegt so viele Meter weit weg, in Richtung des Ereignisses, sonst nach hinten im Bild */ away?: number; /** kommt vom zweiten Punkt des Ereignisses her */ from2?: boolean; from: number; to?: number; arc: number; blot: number; scale: number; zone?: string; dur?: number; speed?: number }
 const THROW: Record<string, Throw> = {
   // Gewöhnliche Gegner: Was vom Himmel fällt oder am Ziel zerplatzt, hat zuvor Bogen oder Hand verlassen
-  arrow_flight: { l: { pal: 'physical', body: 'arrow', trail: 0, width: 0.16, len: 2.4, light: 0 }, aimed: true, n: 3, from: 1.5, to: 0.3, arc: 4.6, blot: 0.35, scale: 1, zone: 'arrow_rain' },
-  bolt_up: { l: { pal: 'ice', body: 'bolt', bodyScale: 1.35, trail: 0, width: 0.2, len: 3.4, light: 5 }, aimed: true, from: 1.6, to: 8, arc: 0.3, blot: 0.3, scale: 1, dur: 0.42 },
-  oil_throw: { l: { pal: 'oil', body: 'glob', trail: 2, width: 0.34, len: 2, light: 0 }, tint: '#3a2f4a', from: 1.8, to: 0.3, arc: 2.4, blot: 0.8, scale: 1.1, zone: 'oil_splash' },
-  wax_throw: { l: { pal: 'light', body: 'blob', trail: 2, width: 0.24, len: 1.8, light: 6 }, from: 1.8, to: 0.3, arc: 2.2, blot: 0.6, scale: 1, zone: 'wax_pool' },
+  arrow_flight: { l: { pal: 'physical', body: 'arrow', trail: 0, width: 0.16, len: 2.4, light: 0 }, hand: 'hand', aimed: true, n: 3, from: 1.5, to: 0.3, arc: 4.6, blot: 0.35, scale: 1, zone: 'arrow_rain' },
+  bolt_up: { l: { pal: 'ice', body: 'bolt', bodyScale: 1.35, trail: 0, width: 0.2, len: 3.4, light: 5 }, hand: 'hand', aimed: true, from: 1.6, to: 8, arc: 0.3, blot: 0.3, scale: 1, dur: 0.42 },
+  oil_throw: { l: { pal: 'oil', body: 'glob', trail: 2, width: 0.34, len: 2, light: 0 }, hand: 'hand', tint: '#3a2f4a', from: 1.8, to: 0.3, arc: 2.4, blot: 0.8, scale: 1.1, zone: 'oil_splash' },
+  wax_throw: { l: { pal: 'light', body: 'blob', trail: 2, width: 0.24, len: 1.8, light: 6 }, hand: 'weaponTip', from: 1.8, to: 0.3, arc: 2.2, blot: 0.6, scale: 1, zone: 'wax_pool' },
   millstone_throw: { l: { pal: 'smoke', body: 'wheel', tumble: 1.5, trail: 0, width: 0.4, len: 2.4, light: 0 }, from: 2.8, arc: 3, blot: 1.3, scale: 1, zone: 'millstone_drop' },
   millstone_back: { l: { pal: 'smoke', body: 'wheel', tumble: 1.2, trail: 0, width: 0.1, len: 1, light: 0 }, from: 1, to: 1.4, arc: 0.2, blot: 1.1, scale: 0.95, speed: 15 },
   trap_toss: { l: { pal: 'physical', body: 'trap', tumble: 1.6, trail: 0, width: 0.3, len: 1.8, light: 0 }, from: 2.4, to: 0.1, arc: 1.8, blot: 0.8, scale: 1, dur: 0.5 },
@@ -89,6 +90,8 @@ const THROW: Record<string, Throw> = {
   scarecrow_wakes: { l: { pal: 'soot', body: 'crow', flap: ['crow', 'crowmid', 'crowup', 'crowmid'], trail: 0, width: 0.02, len: 1, light: 0 }, away: 7, from: 3, to: 8, arc: 0.6, blot: 0.4, scale: 1, dur: 1.1 },
   clapper_throw: { l: { pal: 'gold', body: 'clapper', tumble: 1.6, trail: 0, width: 0.36, len: 2.8, light: 0 }, from: 2.6, to: 2.4, arc: 6.4, blot: 0.8, scale: 1.4, dur: 1.05 },
 };
+/** Was schon beim Ausholen in der Hand liegt: Brocken, die der Werfer erst packt und dann schleudert */
+const HELD: Record<string, { body: keyof typeof SHOT; scale: number }> = { co_boulder: { body: 'boulder', scale: 1.05 }, bc_hurl: { body: 'boulder', scale: 0.8 } };
 /** Einflug von links oben im Bild (die Kamera dreht sich nie), je Meter Höhe */
 const FROM = [-0.5, 0.28] as const, FALL = 0.62, HIGH = 13, isMeteor = (look: string) => look === 'meteor' || look === 'ash_meteor';
 /** Kette aus zwei Strichen: dunkler Rand, heller Kern */ const CHAIN = [[0.13, '#4a4854'], [0.055, '#a9a7b4']] as const;
@@ -142,6 +145,8 @@ export function createProjectiles(kit: FxKit, /** aus `shotSteps` */ models = sh
     let d = Math.hypot(v.x - P[0]!, v.y - P[1]!, v.z - P[2]!); if (d > 4) { v.n = 0; return track(v); }
     while (d >= seg) { P.copyWithin(3, 0, (N - 1) * 3); const k = seg / d; P[0] = P[3]! + (v.x - P[3]!) * k; P[1] = P[4]! + (v.y - P[4]!) * k; P[2] = P[5]! + (v.z - P[5]!) * k; v.n = Math.min(N, v.n + 1); d -= seg; }
   }
+  /** Abwurfstelle: Hand oder Waffenspitze dessen, der dort steht und wirft; sonst wie angegeben */
+  const off = (s: GameSession, x: number, z: number, from: number, part: 'hand' | 'weaponTip') => { const a = s.state.actors.find((o) => !o.dead && Math.abs(o.x - x) + Math.abs(o.z - z) < 0.05), f = a && ctx.figure(a.id); if (!f) return { x, z, from }; const h = f.socket(part, hand); return { x: h.x, z: h.z, from: Math.max(0.5, h.y - ctx.heightAt(h.x, h.z)) }; };
   return {
     handle(e, s) {
       if (e.type !== 'fx') return;
@@ -149,13 +154,13 @@ export function createProjectiles(kit: FxKit, /** aus `shotSteps` */ models = sh
         let dur = 1; for (const z of s.state.zones) if (z.look === 'snow_load' && z.t < z.arm && Math.abs(z.x - e.x2) + Math.abs(z.z - e.z2) < 0.3) dur = z.arm - z.t; lobs.push({ v: make(LOB.snow, Math.atan2(e.x2 - e.x, e.z2 - e.z), Math.random(), true, 0.95), x: e.x, z: e.z, x2: e.x2, z2: e.z2, t: 0, dur, seen: 0, from: 3.6, arc: 3.4, blot: 1.3 }); return; }
       const th = THROW[e.fx]; if (th) {
         if (lobs.length > 24 || (th.from2 && e.x2 === undefined)) return; const up = e.x2 === undefined && !th.back && !th.away, out = e.dir ?? 3.93, x1 = th.from2 ? e.x2! : th.back ? e.x + Math.sin(e.dir ?? 0) * e.r : e.x, z1 = th.from2 ? e.z2! : th.back ? e.z + Math.cos(e.dir ?? 0) * e.r : e.z, x2 = th.from2 ? e.x : th.away ? e.x + Math.sin(out) * th.away : e.x2 ?? e.x, z2 = th.from2 ? e.z : th.away ? e.z + Math.cos(out) * th.away : e.z2 ?? e.z, L = Math.hypot(x2 - x1, z2 - z1); let dur = th.dur ?? (th.speed ? Math.max(0.12, L / th.speed) : 1), zone = 0;
-        if (th.zone) for (const z of s.state.zones) if (z.look === th.zone && z.t < z.arm && Math.abs(z.x - x2) + Math.abs(z.z - z2) < 0.6) { dur = z.arm - z.t; zone = z.id; } const look = th.more && zone % 3 ? th.more[(zone % 3) - 1]! : th.l, dir = up ? 0.8 : Math.atan2(x2 - x1, z2 - z1), tint = th.tint ? new THREE.Color(th.tint) : undefined;
-        for (let i = 0, n = th.n ?? 1; i < n; i++) { /* Mehrere landen verteilt und einen Hauch nacheinander */ const g = dir + (i / n) * 6.283, off = n > 1 ? 0.9 : 0, v = make(look, dir, Math.random(), !up, th.scale); lobs.push({ v, aimed: th.aimed, tint, x: x1, z: z1, x2: x2 + Math.sin(g) * off, z2: z2 + Math.cos(g) * off, t: -i * 0.05, dur, seen: 0, from: th.from, to: th.to, arc: th.arc * (1 - i * 0.08), blot: th.blot, zone: n > 1 ? 0 : zone, cord: th.cord }); } return; }
+        if (th.zone) for (const z of s.state.zones) if (z.look === th.zone && z.t < z.arm && Math.abs(z.x - x2) + Math.abs(z.z - z2) < 0.6) { dur = z.arm - z.t; zone = z.id; } const look = th.more && zone % 3 ? th.more[(zone % 3) - 1]! : th.l, dir = up ? 0.8 : Math.atan2(x2 - x1, z2 - z1), tint = th.tint ? new THREE.Color(th.tint) : undefined, o = th.hand ? off(s, x1, z1, th.from, th.hand) : { x: x1, z: z1, from: th.from };
+        for (let i = 0, n = th.n ?? 1; i < n; i++) { /* Mehrere landen verteilt und einen Hauch nacheinander */ const g = dir + (i / n) * 6.283, wide = n > 1 ? 0.9 : 0, v = make(look, dir, Math.random(), !up, th.scale); lobs.push({ v, aimed: th.aimed, tint, x: o.x, z: o.z, x2: x2 + Math.sin(g) * wide, z2: z2 + Math.cos(g) * wide, t: -i * 0.05, dur, seen: 0, from: o.from, to: th.to, arc: th.arc * (1 - i * 0.08), blot: th.blot, zone: n > 1 ? 0 : zone, cord: th.cord }); } return; }
       if (e.fx === 'syn_landslide') { // Schollen kippen aus dem Boden und rutschen nach außen
         for (let i = 0; i < 9 && lobs.length < 24; i++) { const a = (i / 9) * 6.283 + Math.random() * 0.4, r0 = e.r * (0.25 + 0.2 * Math.random()), r1 = e.r * (0.7 + 0.3 * Math.random()), s = Math.sin(a), c = Math.cos(a); lobs.push({ v: make(LOB.slab, a, Math.random(), false, 0.45 + 0.4 * Math.random()), x: e.x + s * r0, z: e.z + c * r0, x2: e.x + s * r1, z2: e.z + c * r1, t: 0, dur: 0.42 + 0.2 * Math.random(), seen: 0, from: 0, arc: 0.9 + 0.8 * Math.random(), blot: 0.5 }); }
         return;
       }
-      if (e.fx !== 'boulder' || e.x2 === undefined || e.z2 === undefined || lobs.length > 24) return; const v = make(LOB.boulder, Math.atan2(e.x2 - e.x, e.z2 - e.z), Math.random(), true, 1.05); lobs.push({ v, x: e.x, z: e.z, x2: e.x2, z2: e.z2, t: 0, dur: 0.95, seen: 0, from: 3.1, arc: 2.6, blot: 0.95 });
+      if (e.fx !== 'boulder' || e.x2 === undefined || e.z2 === undefined || lobs.length > 24) return; const v = make(LOB.boulder, Math.atan2(e.x2 - e.x, e.z2 - e.z), Math.random(), true, 1.05), b = off(s, e.x, e.z, 3.1, 'hand'); lobs.push({ v, x: b.x, z: b.z, x2: e.x2, z2: e.z2, t: 0, dur: 0.95, seen: 0, from: b.from, arc: 2.6, blot: 0.95 });
     },
     update(dt, s) {
       time.value = (time.value + dt) % 3600; tick++; heads.begin(); bodies.begin(); ribbons = 0;
@@ -170,6 +175,9 @@ export function createProjectiles(kit: FxKit, /** aus `shotSteps` */ models = sh
         if (l.head) head(v, HEAD[l.head], x, v.y, z, (l.size ?? 0.8) * sc, 1);
         if (l.light) ctx.lights.hold(x, v.y, z, palHex(l.pal)[1], l.light, 6);
         if (l.spark !== undefined && (v.emit -= dt) <= 0) { v.emit = 0.05; const c = palHex(l.pal); kit.emit({ sprite: l.spark, n: 1, x, y: v.y, z, r: 0.12, dir: p.dir + Math.PI, spread: 0.7, speed: [0.5, 2], up: [-0.4, 1], gravity: 4, life: [0.25, 0.5], size: [0.05, 0.12], color: c[0], color2: c[1], hdr: 1.8, stretch: 1.5, spin: 3 }); }
+      }
+      if (s) for (const a of s.state.actors) { // in der Hand, vom Packen bis zum Loslassen
+        const o = a.action?.phase === 'windup' && !a.dead ? HELD[a.action.id] : undefined, f = o && ctx.figure(a.id); if (!o || !f) continue; const k = Math.min(1, (a.action!.t / a.action!.windup - 0.3) / 0.15); if (k <= 0) continue; f.socket('hand', hand); bodies.put(SHOT[o.body], hand.x, hand.y + 0.15 * o.scale, hand.z, a.facing, 0.4, 0.2, o.scale * k, white);
       }
       // Felswurf: Bogen von der Schulter des Werfers bis zum Einschlag der Zone
       for (let i = 0; i < lobs.length; ) { const q = lobs[i]!; q.t += dt; if (q.t < 0) { q.v.seen = tick; i++; continue; } const k = q.t / q.dur; if (k >= 1) { lobs[i] = lobs[lobs.length - 1]!; lobs.pop(); continue; } if (q.zone) { const z = s?.state.zones.find((o) => o.id === q.zone); if (z) { q.x2 = z.x; q.z2 = z.z; } } const x = lerp(q.x, q.x2, k), z = lerp(q.z, q.z2, k), g0 = ctx.heightAt(x, z); q.v.x = x; q.v.z = z; q.v.y = g0 + lerp(q.from, q.to ?? (q.from ? 0.4 : 0.05), k) + 4 * q.arc * k * (1 - k); air(q.v, x, z, k * k, q.blot, dt, q.aimed ? -Math.atan2((q.to ?? 0.4) - q.from + 4 * q.arc * (1 - 2 * k), Math.max(0.1, Math.hypot(q.x2 - q.x, q.z2 - q.z))) : undefined, q.tint); if (q.cord) kit.link(q.x, ctx.heightAt(q.x, q.z) + 1.3, q.z, q.v.x, q.v.y, q.v.z, q.cord, 0.07, 0.4); i++; }

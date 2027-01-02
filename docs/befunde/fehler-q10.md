@@ -10,4 +10,7 @@ Zweig `claude/fehlersuche-q10`, Ausgangsstand Fassung 104. Auf echten Geräten i
 
 ## Funde und Korrekturen
 
-(in Arbeit)
+| Nr. | Was zu sehen war | Ursache | Korrektur | Nachweis | Commit |
+|---|---|---|---|---|---|
+| 1 | „Pfeilregen“ (Ruinenschütze), „Schuss ins Vordach“ (Zinnenwache), „Öl werfen“ (Ölträger), „Heißes Wachs“ (Kerzenlöscher), „Fangeisen“ (Rabenjäger): Der Schütze schoss oder warf, aber nichts verließ Bogen oder Hand. Eine Sekunde später fiel es am Ziel vom Himmel | Diese Fähigkeiten legen nur eine Fläche ans Ziel, das Geschoss dazwischen fehlte | Flugbahnen aus der Hand oder Waffe bis zur Fläche (`fx/projectiles.ts`), Pfeile mit der Spitze voran | `tests/render.wurf.test.ts` prüft jeden Schuss und Wurf aller Gegner | 5859438 |
+| 2 | Felswurf des Kolosses: Der Brocken entstand hinter seinem Kopf | fester Startpunkt in der Mitte der Figur | Er liegt beim Ausholen in der Hand und fliegt von dort; ebenso beim Balkenträger | Bild | folgt |
