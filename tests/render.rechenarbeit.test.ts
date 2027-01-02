@@ -38,8 +38,18 @@ describe('Kontur: Ein einzelner Treffer zwischen zwei Bildpunkten blitzt beim Ge
 });
 
 describe('Abkürzungen in den Shadern lassen nur aus, was null ergibt', () => {
+  it('Schlussbild: Die Vorfrage nach den vier geraden Nachbarn lässt keinen einzelnen Treffer aus', () => {
+    const share = num(FINAL, /step\(vec4\((\.\d+)\*most\),gap\)/), of = num(FINAL, /gap\),vec4\(1\.\)\)>([\d.]+)\)/), half = num(FINAL, /lim=([\d.]+)\*abs\(v-z\)/); let seed = 5, alone = 0, skipped = 0; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    for (let k = 0; k < 200000; k++) {
+      /* meist zwei Flächen mit etwas Rauschen, damit Einzelne oft genug vorkommen */ const z = 20, d = (rnd() - 0.5) * 8, n = Array.from({ length: 8 }, () => z + (rnd() < 0.85 ? d * (0.6 + 0.4 * rnd()) : d * rnd() * 0.6 * (rnd() < 0.5 ? -1 : 1))), cross = n.slice(0, 4), gap = cross.map((v) => Math.abs(v - z)), most = Math.max(...gap);
+      const high = Math.max(...cross), low = Math.min(...cross), skin = high - z > z - low ? high : low, lone = n.filter((v) => Math.sign(z - skin) * (v - skin) >= half * Math.abs(z - skin)).length < 1.5, asked = gap.filter((g) => g >= share * most).length > of;
+      if (lone) { alone++; expect(asked, n.join()).toBe(true); } else if (!asked) skipped++;
+    }
+    expect(alone).toBeGreaterThan(20000); expect(skipped).toBeGreaterThan(1000);
+  });
   it('Schlussbild: Auf ruhiger Fläche stünde weder Linie noch Goldrand', () => {
-    const lap = /if\(([\d.]+)\*max\(max\(gap\.x,gap\.y\),max\(gap\.z,gap\.w\)\)\*stand>([\d.]+)\*z\|\|top-z>([\d.]+)\|\|sun-z>([\d.]+)\|\|sight\)/.exec(FINAL)!.slice(1).map(Number) as [number, number, number, number]; let quiet = 0, seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    expect(FINAL).toContain('most=max(max(gap.x,gap.y),max(gap.z,gap.w))');
+    const lap = /if\(([\d.]+)\*most\*stand>([\d.]+)\*z\|\|top-z>([\d.]+)\|\|sun-z>([\d.]+)\|\|sight\)/.exec(FINAL)!.slice(1).map(Number) as [number, number, number, number]; let quiet = 0, seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     for (let i = 0; i < 60000; i++) {
       const z = 4 + rnd() * 60, stand = 0.6 + rnd(), wild = 10 ** (rnd() * 4 - 3.5), near = () => z + (rnd() - 0.5) * wild, n = [near(), near(), near(), near()], f = [near(), near(), near(), near()], sun = (rnd() - 0.5) * wild, gap = Math.max(...n.map((v) => Math.abs(v - z)));
       if (lap[0] * gap * stand > lap[1] * z || Math.max(...f) - z > lap[2] || sun > lap[3]) continue; quiet++; expect(contour(z, n, f, sun, stand)).toEqual({ line: 0, gold: 0 });

@@ -9,6 +9,13 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 102, date: '2027-01-02', lines: [
+    'Laub, Regen und Nebel reißen nicht mehr quer durchs Bild, wenn ein Kampf beginnt oder endet.',
+    'Beim Gehen blitzen keine dunklen Kreuze mehr auf, und Schatten sind auch oben im Bild da.',
+    'Zeltböden, Tischtücher und Segel flackern nicht mehr.',
+    'Füße, Ketten, Seelenlichter und Runentafeln springen in Kämpfen nicht mehr hin und her.',
+    'Figuren belasten den Grafikchip weniger, vor allem in großen Kämpfen.',
+  ] },
   { nr: 101, date: '2027-01-02', lines: [
     'Der Grafikchip zeichnet weniger Dreiecke: Große Bäume und Bauten nur noch, wo man sie sieht.',
     'Schatten von Figuren und Gegenständen kosten nur noch gut die Hälfte.',
@@ -52,13 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Der Anfangsfilm läuft flüssiger.',
     'Besuchte Gebiete laden künftig auch nach einem Update meist so schnell wie vorher.',
     'Lange Namen brechen in allen Menüs an der richtigen Stelle um.',
-  ] },
-  { nr: 94, date: '2027-01-01', lines: [
-    'Nach dem Laden und beim Laufen durch dichten Wald ruckelt es seltener.',
-    'Auf flachen Handybildschirmen zeigen Tasche, Händler und Schmiede mehr auf einmal.',
-    'Ein Doppeltipp bei Freunden nimmt nur noch eine Anfrage an.',
-    'Namen von Gebieten und Bossen liegen nicht mehr über der Bossleiste.',
-    'Tippt ihr im Kampf auf den Stern, seht ihr jetzt alle eure Segen.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

@@ -3,6 +3,7 @@ import { Euler, Vector3, type BufferGeometry } from 'three';
 import type { Rig } from '../../src/render/figures/core/rig';
 import { occlusionSteps } from '../../src/render/figures/core/occlusion';
 import { finishSteps } from '../../src/render/figures/core/tables';
+import { wide } from '../../src/render/figures/wide';
 import type { Fit } from '../../src/render/imported/fit';
 import { decodeModel, type Look, type Panel } from '../../src/render/imported/format';
 import { checkSettings, type Mouth, type Axis, type Settings, type Shift, type Vec3 } from './angaben';
@@ -77,7 +78,7 @@ function shaft(P: Float64Array, { to, width }: NonNullable<Settings['shaft']>) {
 }
 /** Punkte des bisherigen Modells, auf denen es steht: Bei Zweibeinern zählt nicht, was an Oberkörper, Armen oder Waffe hängt, auch wenn es den Boden berührt. */
 function standing({ geometry, rig }: NonNullable<Template['figure']>): ArrayLike<number> {
-  const P = geometry.getAttribute('position').array, chest = rig.names.indexOf('chest'), bones = geometry.getAttribute('skinIndex').array, weights = geometry.getAttribute('skinWeight').array;
+  const P = geometry.getAttribute('position').array, chest = rig.names.indexOf('chest'), bones = geometry.getAttribute('skinIndex').array, weights = wide(geometry).getAttribute('skinWeight').array;
   if (chest < 0 || !rig.names.includes('armL')) return P;
   const above = rig.names.map((_, i) => { let b = i; while (b >= 0 && b !== chest) b = rig.parent[b]!; return b === chest; }), own: number[] = [];
   for (let v = 0; v < P.length / 3; v++) {
@@ -188,7 +189,7 @@ export async function convert(glb: Uint8Array, settings: Settings, /** weitere V
   // Figuren an das vorhandene Skelett binden und in dessen Ruhehaltung bringen
   let bound: (Weights & { solid?: Solid }) | null = null, thick = new Map<number, number>();
   if (figure) {
-    const g = template.geometry, old = { position: g.getAttribute('position').array, index: ownSides(g, figure.rig), weight: g.getAttribute('skinWeight').array, count: g.getAttribute('position').count, faces: g.index!.array.slice(0, g.userData.body as number) };
+    const g = template.geometry, old = { position: g.getAttribute('position').array, index: ownSides(g, figure.rig), weight: wide(g).getAttribute('skinWeight').array, count: g.getAttribute('position').count, faces: g.index!.array.slice(0, g.userData.body as number) };
     const cell = Math.max(0.018, tall / 120), bones = bonesOf(figure.rig, old, [...template.own, ...(s.without ?? [])], figure.tip); thick = new Map(bones.map((b) => [b.id, b.r]));
     const { rig } = figure, partsAt = (joints: readonly Joint[] | null) => looseParts(mesh, posedOld(old, joints), rig.names), partsWhole = (joints: readonly Joint[] | null) => wholePieces(mesh, partsAt(joints));
     if (kept.skeleton && s.skeleton?.use !== false) {

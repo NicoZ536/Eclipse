@@ -6,13 +6,14 @@ import * as THREE from 'three';
 import type { Steps } from '../../figures/core/tables';
 import type { FigureModel } from '../../figures/model';
 import { named } from '../sets/common';
+import { wide } from '../../figures/wide';
 import { reindex } from './trim';
 
 /** Knochen, an dem im Film der Hut hängt; im Kampf leuchtet dort der Stern */ export const HAT_BONE = 'x_stern';
 const GONE = /^(wpnR|x_licht|x_nebel|x_schwade|x_rohrhand|x_stern|x_strahl|x_blick)/;
 
 export function* runa(): Steps<FigureModel> {
-  const m = yield* named('fleet_captain', 1), rig = m.rig, H = rig.body.head, head = rig.at('head'), src = m.geometry;
+  const m = yield* named('fleet_captain', 1), rig = m.rig, H = rig.body.head, head = rig.at('head'), src = wide(m.geometry);
   const read = (n: string) => { const a = src.getAttribute(n), out = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k); return out; };
   const P = read('position'), C = read('color'), J = read('skinIndex'), W = read('skinWeight'), n = P.length / 3, hat = rig.id(HAT_BONE), headId = rig.id('head');
   const names = rig.names, main = (i: number) => { let b = 0; for (let k = 1; k < 4; k++) if (W[i * 4 + k]! > W[i * 4 + b]!) b = k; return J[i * 4 + b]!; };

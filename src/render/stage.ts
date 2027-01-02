@@ -19,6 +19,7 @@ import { gazeFor, hear, talk } from './talkcam';
 import { buildClose } from './figures/nearby';
 import { BARE_FAR, FAR, canBuild, createFigure, draftFigures, figureId, tryPlans, hasModel, hasNpc, isGuest, lookKey, modelOf, prewarmFigures, releaseModels, shelve, type Figure, wakeModels } from './figures';
 import { thinSteps } from './figures/core/lod';
+import { slimSteps } from './figures/core/slim';
 import { Herd } from './figures/core/herd';
 import { GHOST } from './figures/core/stages';
 import { shadowGeometry } from './figures/core/shadow';
@@ -48,7 +49,7 @@ const slimmed = new WeakSet<FigureModel>();
 function* slimGhost(m: FigureModel): Steps {
   if (slimmed.has(m)) return; const full = m.geometry, fine = new Set([m.rig.id('head')]), g = yield* thinSteps(full, { body: GHOST.near, keep: 0.66, hull: m.height / 14, fine }); yield;
   // Jedes Netz zählt dreifach: In der Spielansicht genügt das Raster, das dort auch Helden haben
-  const mist = yield* thinSteps(full, { body: GHOST.far, keep: FAR.hero.keep, least: FAR.hero.least, hull: m.height / 12, fine }); if (slimmed.has(m)) return; slimmed.add(m); m.geometry = g; m.mist = mist; layDown([mist]);
+  const mist = yield* thinSteps(full, { body: GHOST.far, keep: FAR.hero.keep, least: FAR.hero.least, hull: m.height / 12, fine }); yield* slimSteps(g); yield* slimSteps(mist); if (slimmed.has(m)) return; slimmed.add(m); m.geometry = g; m.mist = mist; layDown([mist]);
 } // einmal je Modell
 type Rig = Figure & Partial<Pick<RiggedFigure, 'mesh' | 'model' | 'mat' | 'shadow' | 'lend'>>;
 export function makeFigure(a: Actor, q: QualitySettings): Rig {
@@ -59,13 +60,13 @@ export function makeFigure(a: Actor, q: QualitySettings): Rig {
 export const FINE_PARTY = 2;
 /** Netz der Übrigen: Körper wie in der Ferne, die Hülle (nur für farbige Umrisse) gröber. Entsteht nur in der Gruppe; bis es fertig ist, vertritt es das Netz der Ferne. */
 const groupMesh = new WeakMap<FigureModel, THREE.BufferGeometry>();
-function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); yield* wakeSteps([m.solid ?? m.far!]); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); layDown([g]); groupMesh.set(m, g); }
+function* groupSteps(m: FigureModel, hero: boolean): Steps { if (groupMesh.has(m)) return; yield* regainSolid(m); yield* wakeSteps([m.solid ?? m.far!]); const g = yield* thinSteps(m.solid ?? m.far!, { ...(hero ? FAR.hero : FAR.foe), hull: m.height / 12, bare: BARE_FAR }); yield* slimSteps(g); layDown([g]); groupMesh.set(m, g); }
 
 interface Ranked { f: Rig; d: number; hero: boolean }
 /** Nach Abstand ordnen, bei Gleichstand bleibt die Reihenfolge. Einfügen genügt für ein paar Dutzend Figuren und legt nichts an. */
 function byDistance(l: Ranked[]) { for (let i = 1; i < l.length; i++) { const e = l[i]!; let k = i - 1; for (; k >= 0 && l[k]!.d > e.d; k--) l[k + 1] = l[k]!; l[k + 1] = e; } }
 /** Nahstufen (figures/nearby.ts): so lange je Bild (ms) im Gehen und im Gespräch, wo sonst nichts drängt */ const CLOSE_WALK = 1.5, CLOSE_TALK = 5, /** … solange die Kamera darauf wartet */ CLOSE_WAIT = 14;
-/** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … am Titel und für Besucher */ SPARE = 2, /** … für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht, */ LATER_OPEN = 1, /** … und hinter einem Fenster, das alles abdeckt: Dort zeichnet niemand */ LATER_COVERED = 6;
+/** Vorbauen im Spiel: so lange je Bild (ms) */ const SLICE = 3, /** … für Besucher */ SPARE = 2, /** … am Titel: Dort rechnet sonst kaum etwas, und was hier fertig wird, fehlt hinter dem Ladebild */ TITLE = 4, /** … für spätere Gebiete, solange der eigene Held in der Zuflucht stillsteht, */ LATER_OPEN = 1, /** … und hinter einem Fenster, das alles abdeckt: Dort zeichnet niemand */ LATER_COVERED = 6;
 /** Auf kleinen Geräten entstehen nur so viele Gebiete ungefragt, die übrigen hinter einem Fenster oder sobald man sie am Portal wählt. Alle elf rechneten sonst fast eine Minute lang in jedes Bild hinein. */ const LIKELY = 2;
 /** Woran man sieht, dass jemand anders aussehen soll: Kleidung und Farbsatz */ const dressOf = (a: Actor) => `${lookKey(a.look)}|${a.tint ?? 0}`;
 const MATES = () => Companions.all().map((c) => (c.look ? { id: c.id as string, look: c.look } : (c.id as string)));
@@ -124,7 +125,7 @@ export class FigureStage {
   /** Modelle eines späteren Gebiets, nur gerechnet: Auf die Grafikkarte kommen sie erst dort. */
   private *forecast(region: RegionId, q: QualitySettings): Steps { yield* packsFor(castOf(region, this.last), AHEAD_MS); for (const m of prewarmFigures(castOf(region, this.last), q)) { if (m?.ghost && q.tier !== 'high') yield* slimGhost(m); if (m) shelve(m); yield; } }
   /** Die Bewohner der Zuflucht stehen als Erste im Bild: Sie entstehen schon hinter dem Titel, sonst zusammen in einem Stück beim ersten Betreten. */
-  idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) return this.run(SPARE); if (++this.idled % TRY_EVERY === 0 && (this.tests || FIRST_FOES.every(packIn))) (this.tests ??= tryPlans(FIRST_FOES, q)).next(); }
+  idle() { const q = this.q(); if (this.folk !== q.tier) { this.folk = q.tier; this.queue = this.gather(HUB_FOLK, q); } if (this.queue) return this.run(TITLE); if (++this.idled % TRY_EVERY === 0 && (this.tests || FIRST_FOES.every(packIn))) (this.tests ??= tryPlans(FIRST_FOES, q)).next(); }
   private idled = 0; private tests: Steps | null = null;
   private *gather(ids: readonly (string | { id: string; look: FigureLook })[], q: QualitySettings): Steps { for (const m of prewarmFigures(ids, q)) { if (m) yield* survey(m); yield; } }
   /** Stufe, für die das geschah */ private folk = '';

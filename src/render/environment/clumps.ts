@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Cloud } from './gate';
 import type { StageInfo } from '../geo/stages';
 
+/** Aus: Jedes Ding wird ganz gezeichnet. Zum Vergleichen in der Laufprobe; gilt ab dem nächsten Bild */ export const trimming = { off: false };
 /** So oft wird ein Modell halbiert, also höchstens 32 Klumpen und einer für die Unterseiten, aber keiner mit weniger Dreiecken als `FEW` */ const DEPTH = 5, FEW = 24, MOST = (1 << DEPTH) + 1;
 /** Modelle mit weniger Dreiecken bleiben ganz */ const LEAST = 200, /** so viele muss ein Zuschnitt sparen und jede weitere Lücke darin: Jeder Abschnitt ist auf dem Telefon ein eigener Zeichenbefehl */ WORTH = 80, GAP = 56, /** höchstens so viele Abschnitte je Ding */ PARTS = 4;
 /** so viele waagerechte Richtungen misst die Hülle eines Klumpens */ const WAYS = 16, /** Werte je Hülle: Reichweite je Richtung, unten, oben, Weg im Wind (m der Welt) */ HULL = WAYS + 3;
@@ -21,9 +22,17 @@ function split(order: Int32Array, key: Float32Array, a: number, b: number): numb
   }
   return m;
 }
+/** Hüllen der einzelnen Punkte des Modells, das gerade geordnet wird. Jeder Punkt gehört zu Klumpen mehrerer Stufen, gemessen wird er einmal */ let SPAN = new Float32Array(0);
+/** Hülle des Punkts `v` in allen Formen ab `o`: Jede Stufe und alles dazwischen liegt zwischen diesen drei Orten */
+function span(o: number, v: number, P: ArrayLike<number>, mid: ArrayLike<number>, far: ArrayLike<number>): void {
+  SPAN.fill(-Infinity, o, o + WAYS); SPAN[o + WAYS] = Infinity; SPAN[o + WAYS + 1] = -Infinity; const a = v * 4, forms = far[a + 3]! > 0.5 ? 1 : 3;
+  for (let q = 0; q < forms; q++) {
+    const x = q ? (mid[a]! + (q > 1 ? far[a]! : 0)) * LATTICE : P[v * 3]!, y = q ? (mid[a + 1]! + (q > 1 ? far[a + 1]! : 0)) * LATTICE : P[v * 3 + 1]!, z = q ? (mid[a + 2]! + (q > 1 ? far[a + 2]! : 0)) * LATTICE : P[v * 3 + 2]!;
+    for (let w = 0, c = o; w < WAYS / 2; w++, c++) { const d = x * SIN[w]! + z * COS[w]!; if (d > SPAN[c]!) SPAN[c] = d; if (-d > SPAN[c + WAYS / 2]!) SPAN[c + WAYS / 2] = -d; } if (y < SPAN[o + WAYS]!) SPAN[o + WAYS] = y; if (y > SPAN[o + WAYS + 1]!) SPAN[o + WAYS + 1] = y;
+  }
+}
 /** je Detailstufe: Zahl der Klumpen, ihr Beginn in der Dreiecksliste (in Ecken, einer mehr für das Ende) und ihre Hüllen samt allen Zwischenformen der Stufen. Nach den Klumpen folgt einer aus allen Unterseiten (stages.ts), der nur zählt, wenn die Kamera sie sieht */
 interface Cut { n: number[]; at: Int32Array[]; hull: Float32Array[] }
-/** Aus: Jedes Ding wird ganz gezeichnet. Zum Vergleichen in der Laufprobe; gilt ab dem nächsten Bild */ export const trimming = { off: false };
 /** Abschnitte der Dreiecksliste je Ding, je Ding Platz für `PARTS` Paare aus Beginn und Länge; `n` 0 = ganz. core/drawRuns.ts zeichnet danach */
 export interface Spans { n: Uint8Array; list: Int32Array; /** Paare je Ding */ room: number }
 
@@ -38,7 +47,7 @@ export class Clumps {
   /** Listen eines Modells ordnen */
   learn(model: number, info: StageInfo, cloud: Cloud) {
     if (this.cuts.has(model)) return; if (cloud.free || info.count[1]! < LEAST * 3) { this.cuts.set(model, null); return; }
-    const { attributes, index } = this.mesh.geometry, list = index!.array, P = attributes.position!.array, mid = attributes.aMid!.array, far = attributes.aFar!.array, first = (this.mesh as unknown as { _geometryInfo: { indexStart: number }[] })._geometryInfo[model]!.indexStart, v0 = cloud.from / 3, cut: Cut = { n: [], at: [], hull: [] }, /** in welcher Hülle der Punkt zuletzt steckte */ met = new Int32Array((cloud.to - cloud.from) / 3); let lap = 0;
+    const { attributes, index } = this.mesh.geometry, list = index!.array, P = attributes.position!.array, mid = attributes.aMid!.array, far = attributes.aFar!.array, first = (this.mesh as unknown as { _geometryInfo: { indexStart: number }[] })._geometryInfo[model]!.indexStart, v0 = cloud.from / 3, cut: Cut = { n: [], at: [], hull: [] }, /** in welcher Hülle der Punkt zuletzt steckte */ met = new Int32Array((cloud.to - cloud.from) / 3), /** seine Hülle steht schon in `SPAN` */ spanned = new Uint8Array(met.length); let lap = 0; if (SPAN.length < met.length * HULL) SPAN = new Float32Array(met.length * HULL);
     for (let s = 0; s < 3; s++) {
       const from = first + info.from[s]!, n = info.count[s]! / 3, C = [new Float32Array(n), new Float32Array(n), new Float32Array(n)], order = Int32Array.from({ length: n }, (_, t) => t), ends: number[] = [0]; for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const o = from + t * 3; C[k]![t] = P[list[o]! * 3 + k]! + P[list[o + 1]! * 3 + k]! + P[list[o + 2]! * 3 + k]!; }
       const halve = (a: number, b: number, depth: number) => {
@@ -48,14 +57,11 @@ export class Clumps {
       const was = list.slice(from, from + n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) list[from + i * 3 + k] = was[order[i]! * 3 + k]!;
       cut.n.push(ends.length - 1); ends.push(n + info.under[s]! / 3); const m = ends.length - 1, hull = new Float32Array(m * HULL); cut.at.push(Int32Array.from(ends, (e) => e * 3)); cut.hull.push(hull);
       for (let i = 0; i < m; i++) {
-        const b = i * HULL; lap++; hull.fill(-Infinity, b, b + WAYS); hull[b + WAYS] = Infinity; hull[b + WAYS + 1] = -Infinity;
+        const b = i * HULL; lap++; hull.fill(-Infinity, b, b + HULL); hull[b + WAYS] = Infinity; hull[b + WAYS + 2] = 0;
         for (let j = from + ends[i]! * 3, end = from + ends[i + 1]! * 3; j < end; j++) {
-          const v = list[j]!; if (met[v - v0] === lap) continue; met[v - v0] = lap; const still = far[v * 4 + 3]! > 0.5; if (cloud.drift && cloud.drift[v - v0]! > hull[b + WAYS + 2]!) hull[b + WAYS + 2] = cloud.drift[v - v0]!;
-          // Jede Stufe und alles dazwischen liegt zwischen diesen drei Orten
-          for (let q = 0; q < (still ? 1 : 3); q++) {
-            const x = q ? (mid[v * 4]! + (q > 1 ? far[v * 4]! : 0)) * LATTICE : P[v * 3]!, y = q ? (mid[v * 4 + 1]! + (q > 1 ? far[v * 4 + 1]! : 0)) * LATTICE : P[v * 3 + 1]!, z = q ? (mid[v * 4 + 2]! + (q > 1 ? far[v * 4 + 2]! : 0)) * LATTICE : P[v * 3 + 2]!;
-            for (let w = 0, c = b; w < WAYS / 2; w++, c++) { const d = x * SIN[w]! + z * COS[w]!; if (d > hull[c]!) hull[c] = d; if (-d > hull[c + WAYS / 2]!) hull[c + WAYS / 2] = -d; } if (y < hull[b + WAYS]!) hull[b + WAYS] = y; if (y > hull[b + WAYS + 1]!) hull[b + WAYS + 1] = y;
-          }
+          const v = list[j]! - v0; if (met[v] === lap) continue; met[v] = lap; if (!spanned[v]) { spanned[v] = 1; span(v * HULL, v + v0, P, mid, far); } const o = v * HULL;
+          for (let w = 0; w < WAYS; w++) if (SPAN[o + w]! > hull[b + w]!) hull[b + w] = SPAN[o + w]!; if (SPAN[o + WAYS]! < hull[b + WAYS]!) hull[b + WAYS] = SPAN[o + WAYS]!; if (SPAN[o + WAYS + 1]! > hull[b + WAYS + 1]!) hull[b + WAYS + 1] = SPAN[o + WAYS + 1]!;
+          if (cloud.drift && cloud.drift[v]! > hull[b + WAYS + 2]!) hull[b + WAYS + 2] = cloud.drift[v]!;
         }
       }
     }

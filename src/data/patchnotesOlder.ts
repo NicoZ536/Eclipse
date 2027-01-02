@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 94, date: '2027-01-01', lines: [
+    'Nach dem Laden und beim Laufen durch dichten Wald ruckelt es seltener.',
+    'Auf flachen Handybildschirmen zeigen Tasche, Händler und Schmiede mehr auf einmal.',
+    'Ein Doppeltipp bei Freunden nimmt nur noch eine Anfrage an.',
+    'Namen von Gebieten und Bossen liegen nicht mehr über der Bossleiste.',
+    'Tippt ihr im Kampf auf den Stern, seht ihr jetzt alle eure Segen.',
+  ] },
   { nr: 93, date: '2027-01-01', lines: [
     'Im dichten Wald verdecken Bäume euren Helden nicht mehr.',
     'In großen Kämpfen und an Gewässern hat die Grafik weniger zu tun.',

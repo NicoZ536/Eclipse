@@ -1,6 +1,7 @@
 import type * as T from 'three';
 import type { Kit } from '../../game/kit';
 import { engraveUniforms } from '../../../render/style/engraving';
+import { slim } from '../../../render/figures/core/slim';
 import type { MatProps, ShaderText } from '../../../pack/shape/materials';
 import { type MaterialsApplied, type Seen, eachMesh, running } from '../../../pack/view/materials';
 import { type ShaderFault, tryShader } from '../../../pack/view/materials/compile';
@@ -60,7 +61,7 @@ export default (kit: Kit): MaterialsPart => {
   /** Kugel mit allem, was die Materialien des Spiels an Netzen lesen, auf neutrale Werte gestellt */
   const sphere = (figure: boolean): T.Mesh => {
     const had = balls.get(figure); if (had) return had; const g = new THREE.SphereGeometry(1, 64, 40), n = g.attributes.position!.count, put = (name: string, size: number, v: readonly number[]) => { const a = new Float32Array(n * size); for (let i = 0; i < n; i++) a.set(v, i * size); g.setAttribute(name, new THREE.BufferAttribute(a, size)); };
-    put('color', 3, [0.62, 0.55, 0.45]); put('hatchDir', 3, [0, 0, 0]); put('aCol', 4, [0.8, 0.75, 0.68, 0.8]); put('aMat', 4, figure ? [0, 0.72, 0, 0] : [0, 0, 0, 0]); put('aMove', 4, [0, 0, 0, 0]); put('aMid', 4, [0, 0, 0, 0]); put('aFar', 4, [0, 0, 0, 1]); put('aTint', 4, [1, 1, 1, 1]); put('aFlow', 4, [0, 0, 0, 0]); g.setAttribute('outlineNormal', g.attributes.normal!); const uv = g.attributes.uv!, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = uv.getX(i) / 8; a[i * 2 + 1] = uv.getY(i) / 8; } g.setAttribute('aUv', new THREE.BufferAttribute(a, 2)); const ball = new THREE.Mesh(g); ball.frustumCulled = false; balls.set(figure, ball); return ball;
+    put('color', 3, [0.62, 0.55, 0.45]); put('hatchDir', 3, [0, 0, 0]); put('aCol', 4, [0.8, 0.75, 0.68, 0.8]); put('aMat', 4, figure ? [0, 0.72, 0, 0] : [0, 0, 0, 0]); put('aMove', 4, [0, 0, 0, 0]); put('aMid', 4, [0, 0, 0, 0]); put('aFar', 4, [0, 0, 0, 1]); put('aTint', 4, [1, 1, 1, 1]); put('aFlow', 4, [0, 0, 0, 0]); g.setAttribute('outlineNormal', g.attributes.normal!); const uv = g.attributes.uv!, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[i * 2] = uv.getX(i) / 8; a[i * 2 + 1] = uv.getY(i) / 8; } g.setAttribute('aUv', new THREE.BufferAttribute(a, 2)); if (figure) slim(g); const ball = new THREE.Mesh(g); ball.frustumCulled = false; balls.set(figure, ball); return ball;
   };
   const roundable = (m: T.Material) => { const names = [...live.patch(m).source(gl()).vertex.matchAll(/\battribute\s+\w+\s+([^;]+);/g)].flatMap((x) => x[1]!.split(',').map((s) => s.trim())); return names.every((n) => REAL.has(n)) && !live.name(m).key.startsWith('technik.'); };
   /** Ruhegestalt einer Figur an ihrem Platz; die bewegte zu messen kostete jeden Punkt einzeln */

@@ -33,8 +33,9 @@ float dep(float a){ return a<1.||a>${TAG_FROM}.?-1.:a; } vec4 dep(vec4 a){ retur
 /* die vier Nachbarn rechts, links, oben, unten im Abstand r */ vec4 lz4(ivec2 p,ivec2 n,int r){ ivec4 q=clamp(p.xxyy+ivec4(r,-r,r,-r),ivec4(0),n.xxyy); return vec4(lz(q.x,p.y),lz(q.y,p.y),lz(p.x,q.z),lz(p.x,q.w)); }
 /* Mittel aus dem ersten und zweiten Nachbarn in den vier Richtungen: Der Filter der Grafikkarte liest beide in einem Zugriff */ float mean(vec2 o,float x,float y){ return textureLod(tex,o+vec2(x,y)*dot_,0.).a; }
 /* der Punkt r weiter zur Sonne (links oben) */ float lee(ivec2 p,ivec2 n,int r){ return lz(max(p.x-r,0),min(p.y+r,n.y)); }
-/* Steht q (Entfernung v) vor oder in einer Fläche der Tiefe z allein, höchstens zu zweit? Dann gehören von seinen acht Nachbarn sieben zur Fläche */
-bool solo(ivec2 q,float v,float z){ float s=sign(v-z),lim=.5*abs(v-z),c=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++) if(x!=0||y!=0) c+=step(lim,s*(lz(q.x+x,q.y+y)-z)); return c<1.5; }
+/* Steht q (Entfernung v) vor oder in einer Fläche der Tiefe z allein, höchstens zu zweit? Dann gehören von seinen acht Nachbarn sieben zur Fläche. An Kanten und Strichen verraten es schon die vier geraden, die schrägen liest dann niemand */
+bool solo(ivec2 q,float v,float z){ float s=sign(v-z),lim=.5*abs(v-z); vec4 o=vec4(1.); ivec4 w=q.xxyy+ivec4(1,-1,1,-1); float c=dot(step(vec4(lim),s*(vec4(lz(w.x,q.y),lz(w.y,q.y),lz(q.x,w.z),lz(q.x,w.w))-z)),o); if(c>1.5) return false;
+ c+=dot(step(vec4(lim),s*(vec4(lz(w.x,w.z),lz(w.y,w.z),lz(w.x,w.w),lz(w.y,w.w))-z)),o); return c<1.5; }
 /* Ein Sprung zum Punkt q, hinter dem die Fläche wieder auf ihrer alten Tiefe liegt (on) */ bool prick(ivec2 q,float v,float on,float z,float least){ float g=abs(v-z); return g*stand>least&&v>0.&&sign(v-z)*(on-z)<.5*g&&solo(q,v,z); }
 bool inSight(vec2 u){ vec2 t=(u*2.-1.)*tan2; for(int i=0;i<${SIGHT_MAX};i++){ if(uWinB[i].w<=0.) break; if(length((t-uWinA[i].xy)*uWinA[i].zw)<1.25) return true; } return false; }
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z))*smoothstep(.03,.14,r); uv-=normalize(d+1e-5)*min(w*shock.w*.02,r*.4)/span; }
@@ -42,11 +43,13 @@ void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=len
  if(edgeK>0.){ ivec2 end=size-1,at=same?ivec2(gl_FragCoord.xy):clamp(ivec2(uv*vec2(size)),ivec2(0),end); float z=dep(same?here.a:lz(at.x,at.y)); if(z>0.&&z<=${NOTHING - 1}.){ bool sight=inSight(uv),near=reach.x>1||sight;
  /* Erster Blick mit fünf Zugriffen: Knickt oder springt die Entfernung nirgends, steht hier sicher nichts. Eine gleichmäßige Schräge zählt als ruhig, denn auf ihr heben sich beide Seiten auf */
  if(!near){ vec2 o=same?uv:(vec2(at)+.5)*dot_; vec4 m=vec4(mean(o,1.5,0.),mean(o,0.,1.5),mean(o,-1.5,0.),mean(o,0.,-1.5)); vec2 bend=abs(m.xy+m.zw-2.*z),tilt=abs(m.xy-m.zw); near=max(max(bend.x,bend.y),max(tilt.x,tilt.y))*stand>.003*z||mean(o,-3.5,3.5)-z>.15; }
- if(near){ vec4 n=lz4(at,end,reach.x),f=lz4(at,end,reach.x*2),gap=abs(n-z); float top=max(max(f.x,f.y),max(f.z,f.w)),sun=lee(at,end,reach.y);
+ if(near){ vec4 n=lz4(at,end,reach.x),f=lz4(at,end,reach.x*2),gap=abs(n-z); float most=max(max(gap.x,gap.y),max(gap.z,gap.w)),top=max(max(f.x,f.y),max(f.z,f.w)),sun=lee(at,end,reach.y);
  /* Auf ruhiger Fläche steht weder Linie noch Goldrand: Beide bleiben unter ihren Schwellen, lap ist höchstens viermal der größte Sprung zum Nachbarn. Kennungen liegen weit weg von jeder Entfernung und kommen hier immer durch */
- if(4.*max(max(gap.x,gap.y),max(gap.z,gap.w))*stand>.006*z||top-z>.9||sun-z>.36||sight){ n=dep(n); f=dep(f); sun=dep(sun)-z;
-  /* Was schmaler ist als ein Bildpunkt (Ritzen, Halmspitzen, ferne Kanten), trifft er mal und mal nicht. Die Kontur blies jeden Treffer zu einem Kreuz aus fünf Punkten auf: In der Bewegung blitzten sie mal hier, mal dort auf. Ein einzelner Treffer trägt darum keine Linie */
-  float least=.004*z,high=max(max(n.x,n.y),max(n.z,n.w)),low=min(min(n.x,n.y),min(n.z,n.w)),skin=high-z>z-low?high:low; bool lone=low>0.&&abs(skin-z)*stand>least&&solo(at,z,skin);
+ if(4.*most*stand>.006*z||top-z>.9||sun-z>.36||sight){ n=dep(n); f=dep(f); sun=dep(sun)-z;
+  /* Was schmaler ist als ein Bildpunkt (Ritzen, Halmspitzen, ferne Kanten), trifft er mal und mal nicht. Die Kontur blies jeden Treffer zu einem Kreuz aus fünf Punkten auf: In der Bewegung blitzten sie mal hier, mal dort auf. Ein einzelner Treffer trägt darum keine Linie.
+     Wer allein steht, liegt von mindestens dreien seiner vier Nachbarn weit weg: Diese Frage kostet nichts Neues und erspart fast allen Kanten die genaue */
+  float least=.004*z,skin=z; bool lone=false;
+  if(most*stand>least&&(reach.x>1||dot(step(vec4(.49*most),gap),vec4(1.))>2.5)){ float high=max(max(n.x,n.y),max(n.z,n.w)),low=min(min(n.x,n.y),min(n.z,n.w)); skin=high-z>z-low?high:low; lone=low>0.&&solo(at,z,skin); }
   if(lone&&skin<z) /* ein Loch nimmt die Farbe der Fläche ringsum an */ c=(texelFetch(tex,at+ivec2(1,0),0).rgb+texelFetch(tex,at-ivec2(1,0),0).rgb+texelFetch(tex,at+ivec2(0,1),0).rgb+texelFetch(tex,at-ivec2(0,1),0).rgb)*.25+bl*bloomK;
   if(!lone){ ivec2 X=ivec2(reach.x,0),Y=ivec2(0,reach.x); vec4 was=n; if(prick(at+X,n.x,f.x,z,least)) n.x=z; if(prick(at-X,n.y,f.y,z,least)) n.y=z; if(prick(at+Y,n.z,f.z,z,least)) n.z=z; if(prick(at-Y,n.w,f.w,z,least)) n.w=z;
    if(top-z>.9){ /* ein großer Sprung zeichnet auch im zweiten Punkt */ if(f.x-z>.9&&prick(at+2*X,f.x,was.x,z,least)) f.x=z; if(f.y-z>.9&&prick(at-2*X,f.y,was.y,z,least)) f.y=z; if(f.z-z>.9&&prick(at+2*Y,f.z,was.z,z,least)) f.z=z; if(f.w-z>.9&&prick(at-2*Y,f.w,was.w,z,least)) f.w=z; } }

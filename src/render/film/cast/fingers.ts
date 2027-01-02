@@ -8,6 +8,7 @@ import { ARM_OUT, type V3 } from '../../figures/core/rig';
 import type { FigureModel } from '../../figures/model';
 import type { FilmStage } from '../stage';
 import { boneAt, filmOnly, reindex } from './trim';
+import { wide } from '../../figures/wide';
 import type { Side } from './touch';
 
 export interface Hold {
@@ -56,7 +57,7 @@ export class Fingers {
   private spots: Partial<Record<Side, { from: number; rim: number; wrist: V3 }>> = {}; private P = new Float32Array(COUNT * 3); private D = new Float32Array(COUNT * 3); private N = new Float32Array(COUNT * 3); private was: Partial<Record<Side, string>> = {};
   /** `keep`: bis zu dieser Höhe unter dem Handgelenk (m) bleibt das Modell stehen, darin steckt die neue Hand */
   constructor(st: FilmStage, m: FigureModel, sides: readonly Side[], private size = 1, private opts: { key?: string; keep?: number; /** eigene Größe und Farbe der Linken, z. B. eine Eisenhand */ sizeL?: number; colorL?: V3 } = {}) {
-    const { close: _c, far: _f, solid: _s, finer: _n, limits: _l, ...rest } = m, src = m.geometry, of = boneAt(m), n = src.getAttribute('position').count, pos = src.getAttribute('position'), col = src.getAttribute('color'), g = new THREE.BufferGeometry();
+    const { close: _c, far: _f, solid: _s, finer: _n, limits: _l, ...rest } = m, src = wide(m.geometry), of = boneAt(m), n = src.getAttribute('position').count, pos = src.getAttribute('position'), col = src.getAttribute('color'), g = new THREE.BufferGeometry();
     const read = (name: string) => { const a = src.getAttribute(name), o = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) o[i * a.itemSize + k] = a.getComponent(i, k); return o; };
     const dark = (i: number) => col.getX(i) + col.getY(i) + col.getZ(i) < 0.12, gone = new Uint8Array(n), tuckIn: [number, V3][] = [], grafts: { side: Side; id: number; skin: number; ink: number; color: V3 }[] = [];
     for (const side of sides) {
@@ -86,6 +87,6 @@ export class Fingers {
     for (let i = 0; i < COUNT * 3; i += 3) { turn(P, i, size, spot.wrist); turn(D, i, 1, [0, 0, 0]); } N.fill(0);
     for (let i = 0; i < FACES.length; i += 3) { const a = FACES[i]! * 3, b = FACES[i + 1]! * 3, c = FACES[i + 2]! * 3; e1.set(P[b]! - P[a]!, P[b + 1]! - P[a + 1]!, P[b + 2]! - P[a + 2]!); e2.set(P[c]! - P[a]!, P[c + 1]! - P[a + 1]!, P[c + 2]! - P[a + 2]!); na.crossVectors(e1, e2).multiplyScalar(sg); for (const q of [a, b, c]) { N[q]! += na.x; N[q + 1]! += na.y; N[q + 2]! += na.z; } }
     for (let i = 0; i < COUNT; i++) { const q = i * 3, l = Math.hypot(N[q]!, N[q + 1]!, N[q + 2]!) || 1, x = N[q]! / l, y = N[q + 1]! / l, z = N[q + 2]! / l, r = 0.0026; pos.setXYZ(spot.from + i, P[q]!, P[q + 1]!, P[q + 2]!); pos.setXYZ(spot.rim + i, P[q]! + x * r, P[q + 1]! + y * r, P[q + 2]! + z * r); nor.setXYZ(spot.from + i, x, y, z); nor.setXYZ(spot.rim + i, x, y, z); dir?.setXYZ(spot.from + i, D[q]!, D[q + 1]!, D[q + 2]!); }
-    for (const a of [pos, nor, dir]) if (a) { a.addUpdateRange(spot.from * 3, COUNT * 6); a.needsUpdate = true; }
+    for (const a of [pos, nor, dir]) if (a) { a.addUpdateRange(spot.from * a.itemSize, COUNT * 2 * a.itemSize); a.needsUpdate = true; }
   }
 }
