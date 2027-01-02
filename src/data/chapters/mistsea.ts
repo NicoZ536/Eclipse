@@ -72,12 +72,12 @@ export const mistsea: ChapterDef = {
       story: {
         id: 'sea_beacon', kind: 'hold', by: 'veyra', name: 'Das dritte Feuer', what: 'Holz und Feuer', sites: ['q_sea_beacon'], beats: ['clues', 'fog', 'guard'],
         acts: [
-          { count: 3, look: 'woodpile', call: 'Vier Holzstapel, aber drei hat die Flut durchnässt. Zum trockenen führen Schleifspuren!', line: 'Folgt den Schleifspuren zum trockenen Holz', prompt: 'Holz prüfen' },
+          { count: 3, look: 'firewood', call: 'Vier Holzstapel, aber drei hat die Flut durchnässt. Zum trockenen führen Schleifspuren!', line: 'Folgt den Schleifspuren zum trockenen Holz', prompt: 'Holz prüfen' },
           { call: 'In dieser Mulde sammelt sich der Nebel. Zündet die Laternen an, sonst seht ihr die Ertrunkenen zu spät!', line: 'Bleibt im Licht der Laternen' },
           null,
         ],
         why: 'Drei brennende Feuer heißen auf den Inseln: Die Küste ist sicher, alle dürfen heim. Zwei brennen schon, das letzte steht oben auf dem Berg.',
-        mark: { look: 'woodpile', prompt: 'Brennholz mitnehmen', hold: 1.2 },
+        mark: { look: 'firewood', prompt: 'Brennholz mitnehmen', hold: 1.2 },
         keep: {
           look: 'brazier', fire: true, stock: 'log', name: 'Das Signalfeuer', short: 'Feuer', bring: 'Bringt das Holz hinauf zum Signalfeuer', start: 'Entzündet das Signalfeuer', prompt: 'Signalfeuer entzünden', seen: 'Das Feuer lockt die Ertrunkenen an. Folgt dem Pfeil, von dort kommen sie!',
           feed: 'Holz nachlegen', fell: 'Das Signalfeuer ist aus. Entzündet es wieder!', again: 'Entzündet das Signalfeuer wieder', retry: 'Signalfeuer wieder entzünden', lost: 'Das Signalfeuer ist endgültig erloschen. Der Auftrag ist gescheitert.', boon: 'Auf den Inseln gehen Lichter an',
