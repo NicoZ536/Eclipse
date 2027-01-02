@@ -17,7 +17,7 @@ import './models2';
 import { HUB, glide, rolling } from './wagonView';
 import { loadFor, loadOf, ringWidth, ropeEnd } from './hoist';
 import { buried, capped, coldModel, cover, ovenFire, ruinOf, sunk } from './aftermath';
-import type { After } from '../../../data/quests/after';
+import type { After } from '../../../data/quests/afterKinds';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
 import { LIGHT_KINDS } from './lightKinds';
 import { CHAIN_KINDS } from './chainKinds';

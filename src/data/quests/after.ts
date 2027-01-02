@@ -2,10 +2,8 @@
  * Was von einem Auftragsziel bleibt, wenn es erledigt ist. Der Text sagt „mitnehmen“, „zerstören“ oder „löschen“, also muss man es danach auch sehen.
  * Jeder Auftrag mit solchen Zielen steht hier; ein neuer ohne Eintrag fällt in `tests/quests.after.test.ts` auf. Käfige (`free`), Lasten (`salvage`) und Entzündetes (`mark.lit`) regeln sich selbst.
  */
-import type { PropKind } from '../../contracts/ids';
+import type { After } from './afterKinds';
 
-/** weg (mitgenommen, geschmolzen, Riss zu) · in Trümmern · Kiste offen und leer · umgeworfen am Boden · Feuer aus · Licht, das vorher brannte, erloschen · bleibt stehen */
-export type After = 'gone' | 'broken' | 'open' | 'down' | 'out' | 'stays';
 const list = (after: After, ids: string): [string, After][] => ids.trim().split(/\s+/).map((id) => [id, after]);
 const LEFT = new Map<string, After>([
   ...list('gone', `woods_graves
@@ -34,7 +32,3 @@ const LEFT = new Map<string, After>([
 /** Zustand des Ziels `n` danach. Beim Halten gilt er nur für das, was man holt, nicht für das Feuer selbst. */
 export const afterOf = (quest: string, kind: string, n: number): After | undefined => (kind === 'hold' && n > 1 ? undefined : LEFT.get(quest));
 export const AFTER_IDS: ReadonlySet<string> = new Set(LEFT.keys());
-/** Was man holt und trägt: Liegt es am Boden, hat es nach dem Mitnehmen auch keinen Körper mehr */ export const VANISHES: ReadonlySet<After> = new Set(['gone', 'down']);
-
-/** Trugbilder und falsche Dinge der Spurensuche, sobald man sie geprüft hat: Kisten stehen offen, Risse verschwinden, anderes bleibt als Fehlgriff stehen */
-export const falseAfter = (prop: PropKind): After => (prop === 'crate' ? 'open' : prop === 'rift' ? 'gone' : 'stays');

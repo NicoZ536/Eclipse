@@ -8,7 +8,7 @@ import { beatThing, spots, trail } from '../../../sim/world/quests/beatmap';
 import { addBeat, targetOf, thingsOf } from '../../../sim/world/quests/beats';
 import { spawnNamed } from '../../../sim/world/quests/named';
 import { fx } from '../../events/kit';
-import { falseAfter } from '../after';
+import { falseAfter } from '../afterKinds';
 import { battle, fighting, say, troops } from './kit';
 
 /** Leben eines Trugbilds, Anteil am echten */ const PHANTOM = 0.06;
