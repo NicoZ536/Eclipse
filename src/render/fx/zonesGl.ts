@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ELEMENTS, type Element } from '../../contracts/ids';
 import type { Shape } from '../../contracts/sim';
 import { lin } from '../core/colors';
+import { frontPacked } from '../core/context';
 import { writeList } from '../core/drawRuns';
 import { uploadBatch, uploadEarly } from '../core/uploads';
 import { worldMaterial } from '../core/world';
@@ -129,7 +130,7 @@ export function unitQuad(): THREE.BufferGeometry { const g = new THREE.BufferGeo
 export class InstMesh {
   readonly data: Float32Array; readonly mesh: THREE.Mesh; n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo = new THREE.InstancedBufferGeometry(); private stride: number; private span = { start: 0, count: 0 };
   constructor(private scene: THREE.Object3D, private base: THREE.BufferGeometry, private mat: THREE.Material, readonly cap: number, names: string[], order: number) {
-    this.stride = names.length * 4; this.data = new Float32Array(cap * this.stride); this.buf = new THREE.InstancedInterleavedBuffer(this.data, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
+    this.stride = names.length * 4; this.data = frontPacked(new Float32Array(cap * this.stride)); this.buf = new THREE.InstancedInterleavedBuffer(this.data, this.stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
     this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!); names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     this.geo.instanceCount = 0; this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.name = 'Zonen'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.renderOrder = order; this.mesh.visible = false; scene.add(this.mesh);
   }

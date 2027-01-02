@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Element } from '../../contracts/ids';
 import type { Projectile } from '../../contracts/sim';
 import { lerp } from '../../core/math';
+import { frontPacked } from '../core/context';
 import { ELEM, TINT } from './palette';
 import { actorOf } from './pool';
 import { drawMaterial, InstMesh, palHex, palIndex, SolidBatch, unitQuad, zoneUniforms, type Pal } from './zonesGl';
@@ -93,7 +94,7 @@ interface Vis { id: number; l: Look; pts: Float32Array; n: number; x: number; y:
 export function createProjectiles(kit: FxKit, /** aus `shotSteps` */ models = shotGeometries()): FxModule {
   const { ctx } = kit, time = { value: 0 }, u = zoneUniforms(ctx, time), heads = new InstMesh(ctx.scene, unitQuad(), drawMaterial(u, HEAD_VERT, HEAD_FRAG), CAP * 2, ['iPos', 'iDir', 'iSt'], 9), H = heads.data, bodies = new SolidBatch(ctx, models, CAP);
   // Schweife: ein dynamisches Netz aus Bändern fester Länge
-  const V = CAP * N * 2, T = new Float32Array(V * 12), geo = new THREE.BufferGeometry(), buf = new THREE.InterleavedBuffer(T, 12).setUsage(THREE.DynamicDrawUsage), span = { start: 0, count: 0 }, ix: number[] = [];
+  const V = CAP * N * 2, T = frontPacked(new Float32Array(V * 12)), geo = new THREE.BufferGeometry(), buf = new THREE.InterleavedBuffer(T, 12).setUsage(THREE.DynamicDrawUsage), span = { start: 0, count: 0 }, ix: number[] = [];
   for (let r = 0; r < CAP; r++) for (let i = 0; i < N - 1; i++) { const a = (r * N + i) * 2; ix.push(a, a + 1, a + 3, a, a + 3, a + 2); }
   geo.setIndex(ix); ['aPos', 'aTan', 'aSt'].forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4))); const tmat = drawMaterial(u, TRAIL_VERT, TRAIL_FRAG), trail = new THREE.Mesh(geo, tmat); trail.frustumCulled = false; trail.matrixAutoUpdate = false; trail.renderOrder = 8; trail.visible = false; ctx.scene.add(trail);
   const hand = new THREE.Vector3(), live = new Map<number, Vis>(), free: Vis[] = [], white = new THREE.Color(1, 1, 1); let tick = 0, ribbons = 0;
