@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cloud } from './gate';
 import type { StageInfo } from '../geo/stages';
 
-/** So oft wird ein Modell halbiert, also höchstens 32 Klumpen, aber keiner mit weniger Dreiecken als `FEW` */ const DEPTH = 5, FEW = 24, MOST = 1 << DEPTH;
+/** So oft wird ein Modell halbiert, also höchstens 32 Klumpen und einer für die Unterseiten, aber keiner mit weniger Dreiecken als `FEW` */ const DEPTH = 5, FEW = 24, MOST = (1 << DEPTH) + 1;
 /** Modelle mit weniger Dreiecken bleiben ganz */ const LEAST = 200, /** so viele muss ein Zuschnitt sparen und jede weitere Lücke darin: Jeder Abschnitt ist auf dem Telefon ein eigener Zeichenbefehl */ WORTH = 80, GAP = 56, /** höchstens so viele Abschnitte je Ding */ PARTS = 4;
 /** so viele waagerechte Richtungen misst die Hülle eines Klumpens */ const WAYS = 16, /** Werte je Hülle: Reichweite je Richtung, unten, oben, Weg im Wind (m der Welt) */ HULL = WAYS + 3;
 /** Vorrat über den Bildrand hinaus (m), und so weit darf das Bild wandern, bevor alle Zuschnitte neu entstehen: Beim Laufen ändert sich die Auswahl so nur alle paar Bilder */ const SPARE = 0.45, MOVED = 0.35, /** wie in stages.ts */ LATTICE = 0.002;
@@ -11,7 +11,7 @@ const M = new THREE.Matrix4(), SIN = Float64Array.from({ length: WAYS }, (_, i) 
 export function reach(hull: ArrayLike<number>, c: number, u: number, w: number): number {
   let i = Math.floor((Math.atan2(u, w) / (2 * Math.PI)) * WAYS); if (i < 0) i += WAYS; i %= WAYS; const j = (i + 1) % WAYS, turn = 1 / SIN[1]!; return Math.max(0, (w * SIN[j]! - u * COS[j]!) * turn) * hull[c + i]! + Math.max(0, (u * COS[i]! - w * SIN[i]!) * turn) * hull[c + j]!;
 }
-/** je Detailstufe: Zahl der Klumpen, ihr Beginn in der Dreiecksliste (in Ecken, einer mehr für das Ende) und ihre Hüllen samt allen Zwischenformen der Stufen */
+/** je Detailstufe: Zahl der Klumpen, ihr Beginn in der Dreiecksliste (in Ecken, einer mehr für das Ende) und ihre Hüllen samt allen Zwischenformen der Stufen. Nach den Klumpen folgt einer aus allen Unterseiten (stages.ts), der nur zählt, wenn die Kamera sie sieht */
 interface Cut { n: number[]; at: Int32Array[]; hull: Float32Array[] }
 /** Abschnitte der Dreiecksliste je Ding, je Ding Platz für `PARTS` Paare aus Beginn und Länge; `n` 0 = ganz. core/drawRuns.ts zeichnet danach */
 export interface Spans { n: Uint8Array; list: Int32Array; /** Paare je Ding */ room: number }
@@ -24,7 +24,7 @@ export interface Spans { n: Uint8Array; list: Int32Array; /** Paare je Ding */ r
 export class Clumps {
   private cuts = new Map<number, Cut | null>(); readonly spans: Spans; private plane = new Float64Array(16); private on = new Uint8Array(MOST); /** Anfang und Ende der Abschnitte beim Zusammenlegen */ private a = new Int32Array(MOST); private b = new Int32Array(MOST);
   constructor(private mesh: THREE.BatchedMesh, cap: number) { this.spans = { n: new Uint8Array(cap), list: new Int32Array(cap * PARTS * 2), room: PARTS }; mesh.userData.spans = this.spans; }
-  /** Listen eines Modells ordnen; die Unterseiten dahinter bleiben, wo sie sind */
+  /** Listen eines Modells ordnen */
   learn(model: number, info: StageInfo, cloud: Cloud) {
     if (this.cuts.has(model)) return; if (cloud.free || info.count[1]! < LEAST * 3) { this.cuts.set(model, null); return; }
     const { attributes, index } = this.mesh.geometry, list = index!.array, P = attributes.position!.array, mid = attributes.aMid!.array, far = attributes.aFar!.array, first = (this.mesh as unknown as { _geometryInfo: { indexStart: number }[] })._geometryInfo[model]!.indexStart, v0 = cloud.from / 3, cut: Cut = { n: [], at: [], hull: [] };
@@ -35,7 +35,7 @@ export class Clumps {
         order.subarray(a, b).sort((p, q) => C[p * 3 + axis]! - C[q * 3 + axis]! || p - q); const m = (a + b) >> 1; halve(a, m, depth - 1); halve(m, b, depth - 1);
       }; halve(0, n, DEPTH);
       const was = list.slice(from, from + n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) list[from + i * 3 + k] = was[order[i]! * 3 + k]!;
-      const m = ends.length - 1, hull = new Float32Array(m * HULL); cut.n.push(m); cut.at.push(Int32Array.from(ends, (e) => e * 3)); cut.hull.push(hull);
+      cut.n.push(ends.length - 1); ends.push(n + info.under[s]! / 3); const m = ends.length - 1, hull = new Float32Array(m * HULL); cut.at.push(Int32Array.from(ends, (e) => e * 3)); cut.hull.push(hull);
       for (let i = 0; i < m; i++) {
         const b = i * HULL; hull.fill(-Infinity, b, b + WAYS); hull[b + WAYS] = Infinity; hull[b + WAYS + 1] = -Infinity;
         for (let j = from + ends[i]! * 3, end = from + ends[i + 1]! * 3; j < end; j++) {
@@ -64,7 +64,7 @@ export class Clumps {
   fit(id: number, model: number, grade: number, eq: Float64Array, balls: Float64Array): boolean {
     const cut = this.cuts.get(model); if (!cut) return false; const s = grade >> 1, o = id * 4, x = balls[o]!, y = balls[o + 1]!, z = balls[o + 2]!, r = balls[o + 3]!, { plane, spans, on, a, b } = this; let cross = 0;
     for (let k = 0; k < 16; k += 4) { const d = eq[k]! * x + eq[k + 1]! * y + eq[k + 2]! * z + eq[k + 3]!; if (d >= r) continue; if (!cross) this.mesh.getMatrixAt(id, M); const e = M.elements; for (let q = 0; q < 4; q++) plane[cross + q] = eq[k]! * e[q * 4]! + eq[k + 1]! * e[q * 4 + 1]! + eq[k + 2]! * e[q * 4 + 2]! + (q === 3 ? eq[k + 3]! : 0); cross += 4; }
-    if (!cross || grade & 1) return this.whole(id); const at = cut.at[s]!, hull = cut.hull[s]!, n = cut.n[s]!, big = Math.max(1, M.getMaxScaleOnAxis()); on.fill(1, 0, n);
+    if (!cross) return this.whole(id); const at = cut.at[s]!, hull = cut.hull[s]!, n = cut.n[s]! + (grade & 1), big = Math.max(1, M.getMaxScaleOnAxis()); on.fill(1, 0, n);
     for (let k = 0; k < cross; k += 4) { const u = plane[k]!, v = plane[k + 1]!, w = plane[k + 2]!, d = plane[k + 3]! + SPARE, high = WAYS + (v > 0 ? 1 : 0); for (let i = 0, c = 0; i < n; i++, c += HULL) if (on[i] && reach(hull, c, u, w) + v * hull[c + high]! + hull[c + WAYS + 2]! * big + d < 0) on[i] = 0; }
     let m = 0, left = 0; for (let i = 0; i < n; i++) { if (!on[i]) continue; if (m && b[m - 1] === at[i]) b[m - 1] = at[i + 1]!; else { a[m] = at[i]!; b[m++] = at[i + 1]!; } left += at[i + 1]! - at[i]!; }
     if (!m) return this.whole(id); // die Hülle streift das Bild, die Klumpen nicht: selten, dann bleibt es ganz

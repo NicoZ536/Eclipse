@@ -83,12 +83,13 @@ class Dirty {
  * hochgeladen werden nur neue Bereiche. Leert sich von selbst: ist alles abgelaufen, wird das Netz unsichtbar und der Ring beginnt von vorn.
  * Die ersten `held` Plätze sind für Einträge reserviert, die jedes Bild neu geschrieben werden.
  */
+/** So viele Dreiecke müssen erloschene Einträge zusammen kosten, damit sich das Aufrücken lohnt */ const IDLE = 240;
 export class FxPool {
   readonly data: Float32Array; readonly mesh: THREE.Mesh; /** Ablaufzeit und laufende Nummer je Platz */ private until: Float32Array; private born: Float64Array; private n = 0; private buf: THREE.InstancedInterleavedBuffer; private geo: THREE.InstancedBufferGeometry;
-  private head: number; private high: number; private from = -1; private end = 0; /** Zeit des letzten Bilds */ private now = 0; private warm = 3; private heldNow = 0; private heldLast = 0;
+  /** Dreiecke je Eintrag */ private faces: number; private head: number; private high: number; private from = -1; private end = 0; /** Zeit des letzten Bilds */ private now = 0; private warm = 3; private heldNow = 0; private heldLast = 0;
   constructor(private scene: THREE.Object3D, base: THREE.BufferGeometry, readonly mat: THREE.Material, readonly cap: number, readonly stride: number, names: string[], order: number, private held = 0) {
     this.data = new Float32Array(cap * stride); this.until = new Float32Array(cap); this.born = new Float64Array(cap); this.buf = new THREE.InstancedInterleavedBuffer(this.data, stride, 1); this.buf.setUsage(THREE.DynamicDrawUsage);
-    this.geo = new THREE.InstancedBufferGeometry(); this.geo.index = base.index; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!);
+    this.geo = new THREE.InstancedBufferGeometry(); this.geo.index = base.index; this.faces = (base.index?.count ?? 0) / 3; for (const k in base.attributes) this.geo.setAttribute(k, base.attributes[k]!);
     names.forEach((n, i) => this.geo.setAttribute(n, new THREE.InterleavedBufferAttribute(this.buf, 4, i * 4)));
     this.head = this.high = held; this.mesh = new THREE.Mesh(this.geo, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.matrixAutoUpdate = false; this.clear(); scene.add(this.mesh);
   }
@@ -106,11 +107,19 @@ export class FxPool {
   /** Platz, der nur für das laufende Bild gilt; -1 wenn keiner frei ist. */
   hold(): number { return this.heldNow < this.held ? this.heldNow++ * this.stride : -1; }
   private dirty = new Dirty(); private range(a: number, b: number) { this.dirty.add(a, b); }
+  /**
+   * Gezeichnet wird bis zum letzten belegten Platz, auch was dazwischen längst erloschen ist: im Dauerkampf zwei von drei Plätzen. Sind es genug, rücken die lebenden Einträge auf. Ihre Reihenfolge bleibt, also auch das Bild;
+   * hochgeladen wird dabei nur der belegte Anfang, ein paar Mal je Sekunde.
+   */
+  private close(now: number) {
+    const { held, high, until, born, data, stride } = this; let dead = 0; for (let i = held; i < high; i++) if (until[i]! <= now) dead++; if (dead * 3 < high - held || dead * this.faces < IDLE) return; let to = held;
+    for (let i = held; i < high; i++) { if (until[i]! <= now) continue; if (i !== to) { data.copyWithin(to * stride, i * stride, (i + 1) * stride); until[to] = until[i]!; born[to] = born[i]!; } to++; } until.fill(0, to, high); this.head = this.high = to; this.range(held, to);
+  }
   /** Vor dem Zeichnen: Änderungen anmelden, Sichtbarkeit und Anzahl setzen. */
   flush(now: number) {
     this.now = now; if (this.from >= 0) { this.range(this.from, this.head); this.from = -1; }
     if (this.held) { for (let i = this.heldNow; i < this.heldLast; i++) this.data[i * this.stride + 3] = -1e6; this.range(0, Math.max(this.heldNow, this.heldLast)); this.heldLast = this.heldNow; }
-    this.dirty.flush(this.buf); const live = now < this.end, { held, until } = this; if (!live) this.head = this.high = held;
+    if (now < this.end) this.close(now); this.dirty.flush(this.buf); const live = now < this.end, { held, until } = this; if (!live) this.head = this.high = held;
     else { // Im Dauerkampf läuft der Ring nie leer: abgelaufene Plätze am Ende nicht mehr zeichnen, und vorn neu beginnen, sobald dort genug frei ist
       while (this.high > this.head && until[this.high - 1]! <= now) this.high--; const room = Math.max(8, (this.head - held) >> 1); if (this.head === this.high && this.head - held >= room) { let i = held; const n = held + room; while (i < n && until[i]! <= now) i++; if (i === n) this.head = held; }
     }

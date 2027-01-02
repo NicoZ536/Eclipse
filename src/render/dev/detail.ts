@@ -7,7 +7,7 @@ import type { RenderApi } from '../../contracts/app';
 import { runsOf } from '../core/drawRuns';
 
 /** Anteile beziehen sich auf die Dreiecke der Zeile; `tiny` = kleiner als zwei, `dust` = kleiner als ein halber Bildpunkt, `back` = abgewandt, `away` = in Dingen, die das Bild gar nicht berühren, `hidden` = in Dingen im Bild, die ganz verdeckt sind */
-export interface DetailRow { name: string; calls: number; items: number; tris: number; verts: number; out: number; back: number; tiny: number; dust: number; away: number; hidden: number }
+export interface DetailRow { name: string; calls: number; items: number; tris: number; verts: number; /** Bytes je Ecke, im Mittel über die Dreiecke */ bytes: number; out: number; back: number; tiny: number; dust: number; away: number; hidden: number }
 interface Peek { gl: THREE.WebGLRenderer; scene: THREE.Scene; rig: { cam: THREE.PerspectiveCamera }; env: { root: THREE.Object3D }; stage: { figs: Map<number, { root: THREE.Object3D }> }; post: { target: THREE.WebGLRenderTarget }; perf: { pixelRatio: number } }
 interface Drawn { obj: THREE.Mesh; mat: THREE.Material; shadow: boolean; calls: number; tris: number }
 /** Ein gezeichnetes Ding: Lage und Abschnitt des Index */
@@ -28,6 +28,10 @@ function itemsOf(o: THREE.Mesh): Item[] {
   if (inst.isInstancedMesh) return Array.from({ length: inst.count }, (_, i) => { const m = new THREE.Matrix4(); inst.getMatrixAt(i, m); return { m: m.premultiply(o.matrixWorld), from, count }; });
   return [{ m: o.matrixWorld.clone(), from, count }];
 }
+/** Bytes aller Felder eines Punkts */
+const weightOf = (g: THREE.BufferGeometry) => Object.values(g.attributes).reduce((n, a) => n + ((a as THREE.InstancedBufferAttribute).isInstancedBufferAttribute ? 0 : a.itemSize * a.array.BYTES_PER_ELEMENT), 0);
+/** Eckpunkte, die für `tris` Dreiecke dieses Netzes zu rechnen sind: jeder benutzte Punkt einmal je Exemplar */
+function vertsOf(o: THREE.Mesh, tris: number): number { const g = o.geometry, ix = g.index, from = g.drawRange.start, n = Math.min((ix?.count ?? g.attributes.position!.count) - from, g.drawRange.count), body = Math.min(n, tris * 3), used = new Set<number>(); for (let i = from; i < from + body; i++) used.add(ix ? ix.getX(i) : i); return Math.round((used.size * tris * 3) / Math.max(1, body)); }
 const A = new THREE.Vector4(), size = new THREE.Vector2();
 /** Ein Bild rechnen (`frame`) und zerlegen. `ids` = jedes Ding der Umgebung in eigener Farbe zeichnen und nachsehen, welche übrig bleiben */
 export function measureDetail(r: RenderApi, frame: () => void, ids = true): { rows: DetailRow[]; px: [number, number]; calls: number; tris: number } {
@@ -38,8 +42,8 @@ export function measureDetail(r: RenderApi, frame: () => void, ids = true): { ro
   const shadowCam = (p.scene.getObjectByProperty('isDirectionalLight', true) as THREE.DirectionalLight | undefined)?.shadow, spv = shadowCam ? new THREE.Matrix4().multiplyMatrices(shadowCam.camera.projectionMatrix, shadowCam.camera.matrixWorldInverse) : pv;
   const seen = ids ? visibleItems(p, list.filter((d) => !d.shadow && d.obj.visible), w, h) : null, rows = new Map<string, DetailRow>();
   for (const d of list) {
-    const name = (d.shadow ? 'Schatten: ' : '') + nameOf(d.obj, d.shadow ? (d.obj.material as THREE.Material) : d.mat, p); let q = rows.get(name); if (!q) rows.set(name, (q = { name, calls: 0, items: 0, tris: 0, verts: 0, out: 0, back: 0, tiny: 0, dust: 0, away: 0, hidden: 0 })); q.calls += d.calls; q.tris += d.tris;
-    if (/Figuren|Effekte|Wetter/.test(name)) { q.items++; continue; }
+    const name = (d.shadow ? 'Schatten: ' : '') + nameOf(d.obj, d.shadow ? (d.obj.material as THREE.Material) : d.mat, p); let q = rows.get(name); if (!q) rows.set(name, (q = { name, calls: 0, items: 0, tris: 0, verts: 0, bytes: 0, out: 0, back: 0, tiny: 0, dust: 0, away: 0, hidden: 0 })); q.calls += d.calls; q.tris += d.tris;
+    q.bytes += weightOf(d.obj.geometry) * d.tris; if (/Figuren|Effekte|Wetter/.test(name)) { q.items++; q.verts += vertsOf(d.obj, d.tris); continue; }
     const g = d.obj.geometry, pos = g.attributes.position!, ix = g.index, W = d.shadow ? shadowCam!.mapSize.x : w, H = d.shadow ? shadowCam!.mapSize.y : h, xy = new Float64Array(pos.count * 3), mark = new Int32Array(pos.count); let nr = 0;
     for (const it of itemsOf(d.obj)) {
       nr++; q.items++; M.multiplyMatrices(d.shadow ? spv : pv, it.m); const lost = seen && !d.shadow && !seen.has(d.obj.id * 65536 + nr - 1); let inside = 0;
@@ -52,7 +56,7 @@ export function measureDetail(r: RenderApi, frame: () => void, ids = true): { ro
       if (!inside) q.away += it.count / 3; else if (lost) q.hidden += it.count / 3;
     }
   }
-  for (const q of rows.values()) for (const k of ['out', 'away', 'back', 'tiny', 'dust', 'hidden'] as const) q[k] = +(q[k] / Math.max(1, q.tris)).toFixed(3);
+  for (const q of rows.values()) q.bytes = Math.round(q.bytes / Math.max(1, q.tris)); for (const q of rows.values()) for (const k of ['out', 'away', 'back', 'tiny', 'dust', 'hidden'] as const) q[k] = +(q[k] / Math.max(1, q.tris)).toFixed(3);
   return { rows: [...rows.values()].sort((a, b) => b.tris - a.tris), px: [w, h], calls, tris: triangles };
 }
 /** Schlüssel (Netz · Nummer) aller Dinge, von denen mindestens ein Bildpunkt übrig bleibt */

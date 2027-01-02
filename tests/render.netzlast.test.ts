@@ -16,6 +16,8 @@ import { THEMES } from '../src/render/environment/theme';
 import type { EnvCtx, Placed } from '../src/render/environment/types';
 import { litTriangles } from '../src/render/geo/lit';
 import { collapseSteps } from '../src/render/geo/collapse';
+import { weldSame } from '../src/render/geo/weld';
+import { FxPool } from '../src/render/fx/pool';
 import { finishSteps } from '../src/render/figures/core/tables';
 import { propGeometry, propShadow } from '../src/render/props';
 import { generateLevel } from '../src/sim/world/generator';
@@ -87,4 +89,24 @@ describe('Zusammenziehen', () => {
     const g = ball(), { P, list } = run(g, 0.01); expect(list.length).toBeLessThan(g.index!.count * 0.35); let least = 9, most = 0; for (const v of list) { const r = Math.hypot(P[v * 3]!, P[v * 3 + 1]!, P[v * 3 + 2]!); least = Math.min(least, r); most = Math.max(most, r); } expect(least).toBeGreaterThan(0.97); expect(most).toBeLessThan(1.05);
   });
   it('kürzt keine Spitze', () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0.03, 0, 0, -0.03, 0, 0.02, 0, 0, -0.03, 0.015, 0.5, 0, -0.015, 0.5, 0.01, 0, 0.5, -0.015, 0, 1, 0], 3)); g.setIndex([0, 3, 1, 1, 3, 4, 1, 4, 2, 2, 4, 5, 2, 5, 0, 0, 5, 3, 3, 6, 4, 4, 6, 5, 5, 6, 3]); const { P, list } = run(g, 0.02); expect(Math.max(...Array.from(list, (v) => P[v * 3 + 1]!))).toBeGreaterThan(0.95); });
+});
+
+describe('Gleiche Punkte', () => {
+  it('fallen zusammen, und jede Ecke jedes Dreiecks trägt noch dieselben Werte', () => {
+    const g = new THREE.BoxGeometry(1, 2, 3, 2, 2, 2).toNonIndexed(); g.setIndex(Array.from({ length: g.attributes.position!.count }, (_, i) => i)); const corners = () => Array.from(g.index!.array, (v) => ['position', 'normal', 'uv'].map((k) => { const a = g.attributes[k]!; return Array.from({ length: a.itemSize }, (_, c) => a.getComponent(v, c)).join(); }).join('|')), before = corners(), n = g.attributes.position!.count;
+    weldSame(g); expect(corners()).toEqual(before); expect(g.attributes.position!.count).toBe(6 * 9); expect(n).toBe(6 * 8 * 3);
+  });
+});
+
+describe('Erloschene Effekte', () => {
+  it('rücken auf: Alles Lebende steht weiter da, in derselben Reihenfolge, auch auf der Grafikkarte, und Totes wird selten gezeichnet', () => {
+    const HELD = 2, pool = new FxPool(new THREE.Scene(), new THREE.IcosahedronGeometry(1, 0).toNonIndexed().setIndex(Array.from({ length: 60 }, (_, i) => i)), new THREE.MeshBasicMaterial(), 170, 4, ['a0'], 1, HELD), buf = (pool as unknown as { buf: THREE.InstancedInterleavedBuffer }).buf, card = new Float32Array(buf.array.length); let seed = 9, drawn = 0, lived = 0, nr = 1, order: number[] = []; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, alive = new Map<number, number>();
+    for (let t = 1; t < 400; t++) {
+      const now = t / 30; if (rnd() < 0.5) for (let i = 0; i < 6; i++) { const o = pool.next(now + 0.2 + rnd() * 1.6); pool.data[o] = nr; alive.set(nr, NaN); nr++; }
+      const until = (pool as unknown as { until: Float32Array }).until; for (let i = HELD; i < 170; i++) { const id = pool.data[i * 4]!; if (Number.isNaN(alive.get(id))) alive.set(id, until[i]!); }
+      pool.flush(now); for (const r of buf.updateRanges) card.set(buf.array.subarray(r.start, r.start + r.count), r.start); buf.updateRanges.length = 0;
+      const n = pool.count, seen = Array.from({ length: Math.max(0, n - HELD) }, (_, i) => card[(i + HELD) * 4]!).filter((id) => (alive.get(id) ?? 0) > now), want = [...alive].filter(([, e]) => e > now).map(([id]) => id); expect([...seen].sort((a, b) => a - b)).toEqual(want);
+      const both = new Set(seen.filter((id) => order.includes(id))); expect(seen.filter((id) => both.has(id))).toEqual(order.filter((id) => both.has(id))); order = seen; if (t > 60) { drawn += Math.max(0, n - HELD); lived += seen.length; }
+    } expect(lived / drawn).toBeGreaterThan(0.75);
+  });
 });
