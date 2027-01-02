@@ -30,7 +30,7 @@ export const undercity: ChapterDef = {
       story: {
         id: 'cellar_crier', kind: 'seals', chief: true, by: 'talla', name: 'Der lauteste Mann der Stadt', what: 'Aushänge', sites: ['q_cellar_crier'], beats: ['winch', 'lure', 'guard'],
         acts: [
-          { mode: 'lower', call: 'Der erste Aushang hängt unter der Decke. Die Kurbel holt ihn herunter, aber sie quietscht, und das hört hier jeder!', line: 'Beschützt die quietschende Kurbel' },
+          { mode: 'still', call: 'Der erste Aushang ist angekettet. Die Kurbel löst die Kette, aber sie quietscht, und das hört hier jeder!', line: 'Beschützt die quietschende Kurbel' },
           { look: 'barrel', call: 'Vor dem zweiten Aushang stehen Fässer mit Lampenöl. Läutet die Glocken und lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölfässern' },
           null,
         ],
@@ -191,7 +191,7 @@ export const undercity: ChapterDef = {
       id: 'cellar_hatches', kind: 'traces', by: 'ysolde', name: 'Frische Luft', what: 'Luken', sites: ['q_cellar_hatches'], beats: ['lure', 'winch', 'clues'],
       acts: [
         { look: 'barrel', call: 'Auf der ersten Luke stehen Fässer mit hundert Jahre altem Schnaps. Lockt die Verlorenen daran vorbei, dann ist die Luke frei!', line: 'Lockt sie zu den Schnapsfässern' },
-        { call: 'Auf der zweiten Luke liegt eine halbe Mauer. Der alte Kran steht noch, also dreht die Kurbel!', line: 'Beschützt die Kurbel am Kran' },
+        { mode: 'still', call: 'Auf der zweiten Luke liegt eine halbe Mauer. Der alte Kran steht noch, also dreht die Kurbel!', line: 'Beschützt die Kurbel am Kran' },
         { count: 3, look: 'cellar_door', call: 'Vier Luken hinter Gretas Laden, aber drei führen nur in den Kohlenkeller. Folgt den Fußspuren!', line: 'Folgt den Spuren zur richtigen Luke', prompt: 'An der Luke rütteln' },
       ],
       why: 'In den Straßen von Valtheris gibt es drei alte Kellerluken. Macht sie auf! Dann bekommen die Leute unten nach hundert Jahren endlich frische Luft.',

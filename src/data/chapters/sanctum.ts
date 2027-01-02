@@ -10,7 +10,7 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
+        acts: [{ mode: 'still', look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'wall', line: 'Haltet durch, bis das große Tor nachgibt', prompt: 'Riegel lösen' }],
         why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -86,7 +86,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['q_sanctum_fishers'], beats: ['lure', 'winch', 'ally'],
-      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { look: 'cage', line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der dritte Fischer', line: 'Helft dem Fischer am Bug' }],
+      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der dritte Fischer', line: 'Helft dem Fischer am Bug' }],
       why: 'Ein leeres Fischerboot ist angetrieben. Ertrunkene haben die drei Fischer in ein gesunkenes Schiff verschleppt, und ihre Kinder warten.',
       mark: CAGE,
       goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Der dritte wehrt sich vorn am Bug!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
@@ -164,7 +164,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['q_sanctum_copper'], beats: ['winch', 'falling', 'lure'],
-      acts: [{ look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
+      acts: [{ mode: 'still', look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
       why: 'Bei Brannoc regnet es durch das Dach in die Glut. Unter dem eingestürzten Tempeldach liegen drei Kisten mit Kupferplatten. Die hätte er gern.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Wagen. Die letzte liegt am alten Schmelzofen.', 'Alle Kisten sind verladen. Bringt den Wagen zur Rampe!'],
@@ -188,7 +188,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_organ', kind: 'seals', by: 'maera', name: 'Die Orgel, die nie schläft', what: 'Blasebälge', sites: ['q_sanctum_organ'], beats: ['clues', 'winch', 'flood'],
-      acts: [{ look: 'bellows', count: 2, prompt: 'Blasebalg abhorchen', line: 'Findet den Blasebalg, der noch pumpt', call: 'Nur ein Blasebalg pumpt noch. Zu ihm führt die Spur des Orgelspielers!' }, { look: 'gearwork', prompt: 'Rad zurückdrehen', line: 'Dreht das Wasserrad zurück', call: 'Ein Wasserrad treibt diesen Blasebalg an. Dreht es zurück!' }, { line: 'Haltet euch auf den Podesten trocken', call: 'Die Orgel pumpt den Saal voll! Stellt euch auf die hellen Podeste.' }],
+      acts: [{ look: 'bellows', count: 2, prompt: 'Blasebalg abhorchen', line: 'Findet den Blasebalg, der noch pumpt', call: 'Nur ein Blasebalg pumpt noch. Zu ihm führt die Spur des Orgelspielers!' }, { mode: 'still', look: 'gearwork', prompt: 'Rad zurückdrehen', line: 'Dreht das Wasserrad zurück', call: 'Ein Wasserrad treibt diesen Blasebalg an. Dreht es zurück!' }, { line: 'Haltet euch auf den Podesten trocken', call: 'Die Orgel pumpt den Saal voll! Stellt euch auf die hellen Podeste.' }],
       why: 'Im Heiligtum heult jede Nacht eine alte Wasserorgel, bis in den Hof. Maera hat seit Tagen nicht geschlafen. Zerschlagt die drei Blasebälge!',
       mark: { look: 'bellows', prompt: '' },
       goal: 'Zerschlagt die Blasebälge', found: ['Der erste Blasebalg ist kaputt. Die hohen Töne sind weg.', 'Der zweite ist kaputt. Jetzt brummt nur noch der große.', 'Alle drei sind kaputt! Das Wasser drückt in die Pfeifen. Lauft weiter!'],

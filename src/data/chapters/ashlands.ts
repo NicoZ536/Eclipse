@@ -72,7 +72,7 @@ export const ashlands: ChapterDef = {
   pool: [
     {
       id: 'ash_wells', kind: 'traces', by: 'veyra', name: 'Die verschütteten Brunnen', what: 'Brunnen', sites: ['q_ash_wells'], beats: ['clues', 'winch', 'nest'],
-      acts: [{ look: 'well', line: 'Findet den Brunnen, an dem Moos wächst' }, { line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
+      acts: [{ look: 'well', line: 'Findet den Brunnen, an dem Moos wächst' }, { mode: 'still', line: 'Zieht den Eimer mit der Kurbel hoch' }, { line: 'Zerschlagt die Nester am Brunnenplatz' }],
       why: 'Wer durch die Aschelande muss, hat nach einem Tag kein Wasser mehr. Reesa weiß von drei Brunnen an einer verschütteten Straße. Legt sie bitte frei.',
       mark: { look: 'well', prompt: 'Brunnen freilegen', hold: 1.8 },
       goal: 'Legt die Brunnen frei', found: ['Unter der Asche ist Wasser! Zwei Brunnen fehlen noch.', 'Zwei Brunnen sind frei. Einer fehlt noch.', 'Alle Brunnen sind frei. Verlorene haben euch graben hören!'],

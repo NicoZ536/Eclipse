@@ -15,6 +15,7 @@ import { trackSolid, type FxKind, type FxMat, type Materials, type Solid, type S
 import { CURSE, MOON } from './models';
 import './models2';
 import { HUB, glide, rolling } from './wagonView';
+import { loadFor, loadOf, ropeEnd } from './hoist';
 import { DOOR_LOOK, DW, DZ } from './doorModels';
 import { LIGHT_KINDS } from './lightKinds';
 import { CHAIN_KINDS } from './chainKinds';
@@ -50,7 +51,7 @@ class Ease { v = -1; vel = 0; constructor(private rate: number) {} to(t: number,
 type Draw = (i: Interactable, dt: number, t: number, s: GameSession, cam: THREE.Camera) => void;
 export interface Spec { /** Bodenring in dieser Farbe statt Koronagold */ ringTint?: string; /** Schimmer am Objekt; der Bodenring ist immer Koronagold */ tint: string; ring: number; draw: Draw; usable?: (i: Interactable) => boolean; heat?: Heat; dispose?: () => void }
 type Builder = (r: Rig, i: Interactable) => Spec;
-/** Richtung zur Kamera */ const CAM = Math.PI / 4;
+/** Richtung zur Kamera */ const CAM = Math.PI / 4; /** Dicke des Käfigbodens, m */ const FLOOR = 0.13;
 const used = (i: Interactable) => (i.state >= 2 ? 1 : 0), on = (i: Interactable) => (i.state >= 1 ? 1 : 0), num = (v: unknown, d: number) => (typeof v === 'number' ? v : typeof v === 'string' ? hashString(v) : d);
 
 const RES: Record<string, { model: string; tint: string }> = { seaamber: { model: 'r_seaamber', tint: '#ffc774' }, moonwood: { model: 'r_moonwood', tint: '#8fdcff' }, valtherite: { model: 'r_valtherite', tint: '#b46bff' }, tidepearl: { model: 'r_tidepearl', tint: '#7ff5dc' }, emberglass: { model: 'r_emberglass', tint: '#ff8a34' }, voidcore: { model: 'r_voidcore', tint: '#c04bff' }, wintersilver: { model: 'r_wintersilver', tint: '#bfe8ff' }, sunglass: { model: 'r_sunglass', tint: '#ffe08a' }, dawnamber: { model: 'r_dawnamber', tint: '#ffd27a' }, bellbrass: { model: 'r_bellbrass', tint: '#ffd58a' } };
@@ -107,12 +108,14 @@ const KINDS: Partial<Record<InteractableKind, Builder>> = {
     // Was noch zu tun ist, trägt einen Schein: Gold lädt ein, Violett heißt versiegelt. Entzündetes leuchtet erst danach.
     const goal = !!i.data?.goal /* hierher soll etwas gebracht werden */, sealed = !i.prompt && i.kind !== 'beat' && !goal && !i.data?.lift && !i.data?.pile, ray = r.fx('rays', lit || !sealed ? '#fff2cc' : '#e0c0ff', lit ? r.ctx.theme.glow : sealed ? CURSE : '#ffd58a', 2.6, 2.2, 0.3);
     if (look === 'arch') r.part('i_bell', 0, m); if (i.data?.roll !== undefined) return rolling(r, i, look, m, p, ray);
-    const at = glide(i);
+    const at = glide(i), load = i.kind === 'quest' && i.data?.n !== undefined ? loadFor(r.ctx, i.data.n as number) : null, peak = load ? ropeEnd(shut, cage) * size : 0;
     return { tint: sealed ? CURSE : '#ffd58a', ring: cage ? 1.7 : sealed || goal ? 1.9 : 1.35, ...(i.data?.lift ? { usable: (q: Interactable) => q.state === 0 && !!q.prompt && !q.data?.wait } : goal ? { usable: (q: Interactable) => q.state < 2 } : sealed ? { ringTint: '#c58cff', usable: (q: Interactable) => q.state < 2 && !q.data?.out } : {}), draw(q, dt, t) {
       const o = e.to(used(q), dt); if (was >= 0 && q.state >= 2 && was < 2) burst = 1; was = q.state; burst = Math.max(0, burst - dt * 0.9); if (cage && q.state >= 2 && p.geometry === shut) p.geometry = broken ??= r.model('i_cage', 1);
       if (i.data?.shovel) p.scale.set(size * (1 - 0.2 * o), size * Math.max(0.02, 1 - 0.45 * q.progress) * (1 - 0.9 * o), size * (1 - 0.2 * o)); // wird Schaufel für Schaufel flacher
       m.k.x = lit ? 0.12 + 1.7 * o + burst : picked ? 1.2 * (1 - o) + 0.1 : 1 - 0.6 * o; if (picked) p.scale.set(size * (1 - 0.35 * o), size * (1 - 0.7 * o), size * (1 - 0.35 * o));
       if (q.data?.y) { at.to(q, dt); p.position.y = Number(q.data.y) + HUB; p.scale.setScalar(size * 0.7); at.put(r); /* verladen: liegt oben auf und fährt mit */ } else { at.at(q); if (high || q.data?.high) { high = damp(high, Number(q.data?.high ?? 0), 6, dt); if (Math.abs(high) < 0.005) high = 0; p.position.y = high; } } // eine Kurbel hebt es herauf oder lässt es herab
+      if (i.data?.high !== undefined) ray.q.position.y = 0.3 + high;
+      if (load) { load.floor = high + (cage ? FLOOR * size : 0); load.top = p.position.y + peak; load.x = q.x; load.z = q.z; }
       // Galopp: setzt im Takt auf, hebt mit der Nase voran ab und kommt vorn herunter. `high` ist dafür zu träge geglättet, das Pferd schwebte
       if (look === 'i_horse') { const g = t * 9 + i.id; p.position.y = 0.42 * Math.abs(Math.sin(g)) - 0.3; p.rotation.x = -0.13 * Math.sin(2 * g); }
       const a = goal ? (q.state >= 2 ? 0 : q.data?.call ? 0.8 : 0.3) : lit ? 0.75 * o : 0.45 * (1 - o); ray.f.k.x = (a + q.progress * 0.5 + burst) * (0.9 + 0.1 * Math.sin(t * 2.2)); ray.q.visible = ray.f.k.x > 0.03; } };
@@ -152,12 +155,12 @@ function floatingSeal(r: Rig): Spec {
 const heroNear = (i: Interactable, s: GameSession): boolean => { const me = s.state.actors.find((a) => a.id === s.localId); return !!me && Math.hypot(me.x - i.x, me.z - i.z) < 8; };
 /** Ansässige: echte Figur, falls vorhanden, sonst verhüllte Gestalt; Händler mit Auslage, Seele schwebend */
 function person(r: Rig, i: Interactable, v: number): Spec {
-  const who = whoIs(i, r.ctx.map.interactables), fig = who ? npcFigure(who, r.ctx.q) : null, walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(nameOf(i)!) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot, /** im Gespräch dem Helden zugewandt */ lean = 0, /** Licht von vorn im Gespräch, damit das Gesicht auch nachts zu lesen ist */ lit = 0; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
+  const who = whoIs(i, r.ctx.map.interactables), fig = who ? npcFigure(who, r.ctx.q) : null, walks = i.data?.n !== undefined, m = r.solid(), act = fig ? idleActor(nameOf(i)!) : null, e = new Ease(1.5), body = new THREE.Group(), at = { x: i.x, z: i.z }; let turn = i.data?.caged ? CAM : i.rot, /** im Gespräch dem Helden zugewandt */ lean = 0, /** Licht von vorn im Gespräch, damit das Gesicht auch nachts zu lesen ist */ lit = 0, /** Höhe im Käfig, der an der Kurbel hängt */ up = -1; r.root.add(body); if (fig) body.add(fig.root); else r.part('i_figure', v, m, body);
   if (v === 1) { const st = r.part('i_stall', 0, r.solid({ tall: true })); st.position.set(0.25, 0, -1.55); }
-  return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2 && !q.data?.pull /* das Zugtier spricht nicht */ && q.data?.g === undefined /* in der Schlange der Unterstadt lädt niemand zum Benutzen ein */, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
+  return { tint: v === 2 ? '#7ff5dc' : v === 1 ? '#ffb648' : '#ffe2a8', ring: v === 1 ? 0 : 0.75, usable: (q) => q.state < 2 && !q.data?.caged /* am Käfig selbst steht schon ein Ring */ && !q.data?.pull /* das Zugtier spricht nicht */ && q.data?.g === undefined /* in der Schlange der Unterstadt lädt niemand zum Benutzen ein */, dispose: () => fig?.dispose?.(), draw(q, dt, t, s) {
     if (fig && act) { act.anim.t += dt; act.x = act.px = q.x; act.z = act.pz = q.z; const meets = s ? faceFor(q, s) : null, rest = q.data?.caged ? CAM : q.rot, look = rest + (lean = damp(lean, meets === null ? 0 : angleDiff(rest, meets), 4, dt)); if (!walks) body.rotation.y = lean; act.facing = act.pf = look; if (walks) act.mem.folk = q.data?.caged ? 'caged' : q.state === 1 ? 'home' : 'freed'; // danach richtet sich die Haltung (figures/anim/folk.ts)
       // Wer mitläuft: Die Figur liest ihr Tempo aus der eigenen Lage. Darum steht sie in Weltkoordinaten, der Rahmen gleicht es aus.
-      if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } body.position.set(-q.x, 0, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(look - turn), Math.cos(look - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
+      if (walks) { r.root.rotation.y = 0; r.root.position.y = r.ctx.field.heightAt(q.x, q.z) - 0.02; at.x += (q.x - at.x) * Math.min(1, dt * 12); at.z += (q.z - at.z) * Math.min(1, dt * 12); if (Math.abs(q.x - at.x) + Math.abs(q.z - at.z) > 6) { at.x = q.x; at.z = q.z; } const box = q.data?.caged && q.data.g === undefined ? loadOf(r.ctx, q.data.n as number) : undefined, inside = box && Math.abs(box.x - q.x) + Math.abs(box.z - q.z) < 0.1 ? box.floor : 0; up = up < 0 || q.data?.caged ? inside : damp(up, 0, 9, dt); body.position.set(-q.x, up, -q.z); fig.root.position.set(at.x, 0, at.z); fig.root.rotation.y = turn = turn + Math.atan2(Math.sin(look - turn), Math.cos(look - turn)) * Math.min(1, dt * 9); r.root.visible &&= !(q.state >= 2 && !q.data?.freed); }
       if (s && fig.prepare) { if (talk.k > 0 && talk.with?.id === q.id) talk.ready = fig.prepare(true); else if (heroNear(q, s)) fig.prepare(); } if (s) fig.face?.(meets === null ? null : gazeFor(q, s)); fig.update(act, dt, s); if (meets !== null) fig.bone?.('head', talk.head); if (lit > 0 || meets !== null) { lit = damp(lit, meets === null ? 0 : 1, 3, dt); if (lit < 0.004) lit = 0; fig.soften?.(0.3 * lit, 1 - 0.3 * lit); } } else { body.scale.set(1, 1 + Math.sin(t * 1.6 + i.id) * 0.008, 1); body.rotation.z = Math.sin(t * 0.7 + i.id) * 0.015; }
     if (v === 2) { const l = e.to(1 - used(q), dt); body.position.y = 0.16 + Math.sin(t * 1.2) * 0.07 + (1 - l) * 1.6; body.scale.setScalar(Math.max(0.001, l)); body.visible = l > 0.03; m.k.x = 1 + (1 - l) + 0.12 * Math.sin(t * 1.9); } } };
 }

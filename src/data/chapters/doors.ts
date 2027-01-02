@@ -52,7 +52,7 @@ export const doors: ChapterDef = {
         acts: [
           { call: 'Beim ersten Läuten bröckelt das Dach! Bleibt in Bewegung und lockt die Verlorenen unter die Steine.', line: 'Weicht den Steinen aus' },
           { foe: 'cursed_knight', name: 'Der Ruhewächter', mode: 'guard', call: 'Der Ruhewächter duldet keinen Lärm! Wartet, bis der Schein um ihn erlischt.', done: 'Der Ruhewächter ist still. Das wollte er ja.' },
-          { mode: 'lower', call: 'Das Glockenseil hängt zu hoch. Dreht die Kurbel, dann kommt es herunter!', line: 'Beschützt die Kurbel' },
+          { mode: 'still', call: 'Das Glockenseil klemmt. Dreht die Kurbel, dann kommt es frei!', line: 'Beschützt die Kurbel' },
         ],
         why: 'Valtheris hat viele Türme, und in einem sitzt der Glöckner. Brannocs Rat: Läutet drei Glocken und horcht. Ein Glöckner klopft immer zurück.',
         mark: { look: 'bell_rope', prompt: 'Glocke läuten', hold: 1.4 },

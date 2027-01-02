@@ -432,7 +432,7 @@ Gilt überall: Raum mit 10 bis 14 m Radius, Meldung zu Beginn über `call`, Auft
 | `guard` | nichts | keine, die Auftragsart macht alles | |
 | `sleepers` | 5 m rund um das Ziel | `foe` (sonst gemischter Trupp) | `{ foe: 'thorn_beast', line: 'Schleicht an den Bestien vorbei' }` |
 | `runner` | freie Runde im äußeren Drittel | `foe`, `name`, `look` = Diebesgut auf seinem Rücken | `{ name: 'Der Elsterich', look: 'urn' }` |
-| `winch` | ein Kreis 1,7 m | `mode: 'gate'` öffnet den Weg nach vorn, `'lower'` lässt das Ziel von oben herab, sonst hebt es sich aus dem Boden; `look`, `prompt` | `{ mode: 'lower', line: 'Holt den Käfig herunter' }` |
+| `winch` | ein Kreis 1,7 m | `mode: 'gate'` öffnet den Weg nach vorn, `'lower'` lässt das Ziel vom Kran herab, `'still'` lässt es stehen (Räder, Brunnen, Boote, Angekettetes), sonst hebt es sich aus dem Boden, Käfige und Lagergut aus einem Schacht unter dem Kran. Der Kran steht von selbst am Ziel, wer im Käfig sitzt, fährt mit; `look`, `prompt` | `{ mode: 'lower', line: 'Holt den Käfig herunter' }` |
 | `clues` | drei Kreise 1,3 m | `count` 2–4 falsche, `look` (sonst wie das Ziel), `prompt` | `{ count: 4, call: 'Nur ein Grab ist frisch. Folgt den Schritten.' }` |
 | `levers` | drei Kreise 1,3 m, 7 m Abstand | `count` 2–3, `mode: 'gate'`, `look`, `prompt` | `{ count: 2, mode: 'gate' }` |
 | `falling` | offene Mitte | `mode` = Fläche, die herabstürzt (`rockfall`, `meteor`, `geyser` …) | `{ mode: 'geyser' }` |

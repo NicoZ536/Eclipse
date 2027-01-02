@@ -1,6 +1,6 @@
 /**
  * Kurbel: Sie hebt Tor, Käfig oder Last. Einmal angestoßen läuft sie von allein, solange kein Gegner an ihr steht; wer selbst dreht, macht sie schneller und lässt sich nicht
- * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab.
+ * aufhalten. Ein Teil der Angreifer rennt darum nicht zu den Helden, sondern zur Kurbel. `mode: 'gate'` öffnet zusätzlich den Weg nach vorn, `mode: 'lower'` lässt das Ziel von oben herab, `mode: 'still'` lässt es stehen.
  */
 import { exact } from '../../../core/exact';
 import type { Actor } from '../../../contracts/sim';
@@ -8,8 +8,9 @@ import { clamp, dist } from '../../../core/math';
 import { walkTo } from '../../../sim/ai/nav';
 import { Brains } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
+import { HOIST_BACK, HOIST_TURN } from '../../../sim/world/gen/outline';
 import { beatThing, spots } from '../../../sim/world/quests/beatmap';
-import { addBeat, endBeat, targetOf, thingsOf, type Beat } from '../../../sim/world/quests/beats';
+import { addBeat, endBeat, targetOf, thingsOf, type Beat, type BeatPlan } from '../../../sim/world/quests/beats';
 import { fx } from '../../events/kit';
 import { battle, placeSnares, running, say, tendSnares, troops, useSnare } from './kit';
 
@@ -21,10 +22,22 @@ Brains.add('beat_jammer', (w, a) => {
 });
 const crankOf = (w: World, b: Beat) => thingsOf(w, b, 'crank')[0];
 const questKind = (w: World) => w.state.spec.quest?.kind;
-const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || b.opts.mode === 'gate' || questKind(w) === 'light' /* der große Spiegel steht fest */) return; const y = Math.round((1 - (b.mem.p ?? 0)) * (b.opts.mode === 'lower' ? 26 : -17)) / 10; if (y) t.data.high = y; else delete t.data.high; };
+/** So hoch hängt, was heruntergelassen wird; so tief steckt, was heraufkommt (Zehntelmeter). Im Käfig sitzt jemand, sein Kopf soll herausschauen */ const HANGS = 20, DEEP = -17, CAGED = -12;
+/** Hebt oder senkt diese Kurbel das Ziel selbst? Tor, großer Spiegel der Wüste und Räder, Brunnen oder Boote (`still`) bleiben, wo sie sind */
+const moves = (kind: string | undefined, mode: string | undefined) => mode !== 'gate' && mode !== 'still' && kind !== 'light';
+/** Höhe des Ziels beim Stand `p` der Kurbel, m */ const heightAt = (mode: string | undefined, look: unknown, p: number) => Math.round((1 - p) * (mode === 'lower' ? HANGS : look === 'cage' ? CAGED : DEEP)) / 10;
+const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || !moves(questKind(w), b.opts.mode)) return; const y = heightAt(b.opts.mode, t.data.look, b.mem.p ?? 0); if (y) t.data.high = y; else delete t.data.high; };
+/** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const PIT = new Set(['cage', 'crate', 'barrel', 'sacks', 'firewood']);
+/** Schon beim Kartenbau hängt die Last am Kran oder steckt im Schacht: Sonst spränge sie erst hoch, wenn die Helden kommen */
+function rig(p: BeatPlan) {
+  const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = t?.data.look as string | undefined, lower = p.opts.mode === 'lower'; if (!t || !look || !moves(p.kind, p.opts.mode)) return; t.data.high = heightAt(p.opts.mode, look, 0);
+  if (!lower && !PIT.has(look)) return; const small = PIT.has(look) && look !== 'cage', back = HOIST_BACK[small ? 1 : 0]!;
+  beatThing(p, 'hoist', t, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }) } });
+  p.s.c.prop('torch', t.x - exact.sin(HOIST_TURN) * back, t.z - exact.cos(HOIST_TURN) * back, { rot: 0, variant: 0, collide: 0.2, tall: true, onLane: true, light: false, hidden: true }); // der Pfosten hält auf
+}
 addBeat('winch', {
   way: (p) => (p.opts.mode === 'gate' ? 'portcullis' : null), call: 'Dreht die Kurbel und haltet die Gegner von ihr fern!',
-  place(p) { if (p.hunt) { placeSnares(p, p.opts.look ?? 'chain_pillar'); return; } const [at] = spots(p, 1, { from: 0.3, to: 0.6, mark: 5, clear: 1.7 }); beatThing(p, 'crank', at ?? p.s.w(4, 3), { look: p.opts.look ?? 'gearwork', ...(p.opts.look ? null : { like: 'barrel' as const }), prompt: p.opts.prompt ?? 'Kurbel drehen', hold: 0.5, radius: 1.3, body: true, data: { p: 0, ...(p.opts.look ? null : { hand: true }) } }); },
+  place(p) { if (p.hunt) { placeSnares(p, p.opts.look ?? 'chain_pillar'); return; } rig(p); const [at] = spots(p, 1, { from: 0.3, to: 0.6, mark: 5, clear: 1.7 }); beatThing(p, 'crank', at ?? p.s.w(4, 3), { look: p.opts.look ?? 'gearwork', ...(p.opts.look ? null : { like: 'barrel' as const }), prompt: p.opts.prompt ?? 'Kurbel drehen', hold: 0.5, radius: 1.3, body: true, data: { p: 0, ...(p.opts.look ? null : { hand: true }) } }); },
   start(w, b) { hoist(w, b); },
   update(w, b, dt) {
     if (b.quarry) { tendSnares(w, b); return; } const i = crankOf(w, b); if (!i) { endBeat(w, b); return; } if (!b.mem.on) return;

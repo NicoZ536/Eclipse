@@ -15,7 +15,7 @@ export const mistsea: ChapterDef = {
         id: 'sea_pilot', kind: 'pilot', by: 'veyra', name: 'Lichter im Nebel', what: 'Boote', sites: ['q_sea_pilot'], beats: ['clues', 'winch', 'fog'],
         acts: [
           { count: 3, look: 'lantern', call: 'Vier Laternen auf einer Schäre, aber nur an einer sitzen Fischer. Zu ihr führen nasse Stiefelspuren!', line: 'Folgt den Stiefelspuren zu den Fischern', prompt: 'Laterne ansehen' },
-          { call: 'Dieses Boot sitzt auf der Sandbank fest. Dreht die Winde, dann rutscht es ins Wasser!', line: 'Beschützt die Winde' },
+          { mode: 'still', call: 'Dieses Boot sitzt auf der Sandbank fest. Dreht die Winde, dann rutscht es ins Wasser!', line: 'Beschützt die Winde' },
           { call: 'Der Nebel kommt! Zündet die Laternen an und kämpft in ihrem Licht. Draußen greifen Hände nach euch.', line: 'Bleibt im Licht der Laternen' },
         ],
         why: 'Von der Kette aus habt ihr Lichter im Nebel gesehen. Es sind drei Fischerboote, die nicht mehr heimfinden. Fahrt hinaus und lotst sie.',

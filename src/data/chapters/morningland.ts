@@ -168,7 +168,7 @@ export const morningland: ChapterDef = {
     {
       id: 'morning_sleepless', kind: 'dawn', by: 'maera', name: 'Drei, die nicht schlafen können', what: 'Schlaflose', sites: ['q_morning_sleepless'], beats: ['winch', 'runner', 'sleepers'],
       acts: [
-        { call: 'Unter dem Tuch zieht jemand an einer Kette und kann nicht aufhören. Dreht die Winde zurück, dann wird sie locker!', line: 'Beschützt die Winde', prompt: 'Winde zurückdrehen' },
+        { mode: 'still', call: 'Unter dem Tuch zieht jemand an einer Kette und kann nicht aufhören. Dreht die Winde zurück, dann wird sie locker!', line: 'Beschützt die Winde', prompt: 'Winde zurückdrehen' },
         { foe: 'bell_footman', name: 'Der Holzdieb', look: 'firewood', call: 'Ein Diener hat dem Mann unter dem Tuch das Brennholz gestohlen, und ohne sein Holz geht er nirgendwohin. Holt es zurück!', line: 'Holt das Brennholz zurück', done: 'Das Holz ist wieder da. Unter dem Tuch sagt jemand: „Danke. Das ist nämlich nicht für mich.“' },
         { foe: 'veil_walker', call: 'Hier schlafen alle, nur einer unter dem Tuch nicht. Er flüstert ausnahmsweise! Geht langsam zu ihm.', line: 'Schleicht zum letzten Tuch', prompt: 'Leise anklopfen' },
       ],
