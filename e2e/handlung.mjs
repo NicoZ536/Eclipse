@@ -30,13 +30,15 @@ async function play([tw, th, zoom]) {
   const busy = (b) => { const ids = [b.mem.id, b.quarry, ...(b.mem.ids ?? []), ...(b.mem.cores ?? []).map((c) => c.id)], foe = ids.map((i) => i && w.actor(i)).filter((x) => x && !x.dead).sort((x, y) => d(x, me) - d(y, me))[0]; if (foe) return foe; return w.state.interactables.filter((i) => (i.kind === 'beat' && i.data.beat === b.n && i.data.look && i.data.role !== 'hoist') || (i.roomId === b.room.id && ['stand_mirror', 'firebowl', 'chime', 'sun_cloth', 'sun_shutter'].includes(i.kind))).sort((x, y) => (y.state === 1) - (x.state === 1) || d(x, me) - d(y, me))[0]; };
   const clock = { start: performance.now(), bild: 0 }; for (let i = 0; i < 30; i++) tick(false); await nap(300); const done = q.marks.map(() => 0), ran = q.marks.map(() => ({})), places = q.marks.map((_, n) => spot(n)); let end = 0, endStep = 0, n = 0;
   for (let k = 0; k < q.marks.length; k++) await shot(k, 0, 'an', places[k], k ? 10 : 30);
+  // Das Ding jedes Ablaufs schon vorab: Wird er so schnell fertig, dass es unterwegs kein Bild gibt, bleibt dieses stehen
+  for (let k = 0; k < q.marks.length; k++) { const l = w.state.interactables.filter((i) => i.kind === 'beat' && i.data.beat === k && i.data.look && i.data.role !== 'hoist').sort((x, y) => d(x, places[k]) - d(y, places[k])); if (l[0]) await shot(k, 2, 'Ding vorab', l[0], 4); }
   for (; n < 40_000 && w.state.run.phase === 'active'; n++) {
     tick(true); if (n % 240 === 0) await nap();
     { const now = (w.mem.beats ?? []).findIndex((b) => b?.phase === 'run'); strength = now >= 0 && !ran[now].run ? 3 : 14; }
     // Kommt er nicht voran, fallen die Gegner um ihn: Hier geht es um das Bild, nicht um den Kampf
     if (n % 60 === 0) { const text = w.state.run.objective.replace(/[\d%]+/g, '') + q.done; if (text !== stuck.text) stuck = { text, since: n }; else if (n - stuck.since > 2700) { stuck.since = n - 1500; for (const e of w.state.actors) if (e.team === 'foes' && !e.dead && d(e, me) < 40) w.damage(null, e, { amount: e.stats.maxHp * 0.6, flat: true, element: 'physical' }); } }
     for (let k = 0; k < q.marks.length; k++) {
-      const b = beats()[k], m = ran[k], near = d(me, spot(k)) < 16;
+      const b = beats()[k], m = ran[k], near = d(me, spot(k)) < 16 || (['hunt', 'captain'].includes(q.kind) && b?.phase === 'run');
       if (!q.marks[k].done) places[k] = spot(k);
       if (!m.run && !q.marks[k].done && near && (b ? b.phase === 'run' && b.t > 2.5 && (b.id !== 'winch' || b.mem.p > 0.35 || b.t > 40) && (b.id !== 'levers' || b.step > 0 || b.t > 30) && (b.id !== 'quench' || b.step > 0 || b.t > 30) : d(me, spot(k)) < 8)) { m.run = true; await shot(k, 1, 'läuft', spot(k)); const at = b && busy(b); if (at) await shot(k, 2, 'Ding', at); }
       if (q.marks[k].done && !done[k]) { done[k] = n; await shot(k, 3, 'fertig', places[k], 3); }

@@ -124,11 +124,11 @@ export const citadel: ChapterDef = {
       id: 'cit_clocks', kind: 'traces', by: 'ysolde', name: 'Zwölf nach fünf', what: 'Uhren', sites: ['q_cit_clocks'],
       beats: ['levers', 'clues', 'nest'], acts: [
         { look: 'pipes', line: 'Dreht die Ventile der Wasseruhr auf', call: 'In der Wasseruhr ist kein Wasser mehr. Dreht die Ventile auf, das leuchtende zuerst!', done: 'Das Wasser läuft wieder. Lest die Uhr ab!' },
-        { look: 'obelisk', line: 'Findet die Uhr, die noch richtig steht', call: 'Hier stehen mehrere Uhren, aber nur eine ist echt. Folgt den Spuren des Uhrmachers am Boden!' },
+        { look: 'sundial', line: 'Findet die Uhr, die noch richtig steht', call: 'Hier stehen mehrere Uhren, aber nur eine ist echt. Folgt den Spuren des Uhrmachers am Boden!' },
         { line: 'Zerschlagt die Kerne an der großen Uhr', call: 'An der großen Uhr sind Risse offen. Zerschlagt ihre Kerne, sonst kommen immer mehr!' },
       ],
       why: 'Als Karhaz die Sonne anketten ließ, blieben in der Zitadelle drei Uhren stehen. Ysolde braucht die genaue Uhrzeit für ihr Buch.',
-      mark: { look: 'obelisk', prompt: 'Uhr ablesen', hold: 1.4 },
+      mark: { look: 'sundial', prompt: 'Uhr ablesen', hold: 1.4 },
       goal: 'Lest die alten Uhren ab', found: ['Die erste Uhr steht auf zwölf nach fünf.', 'Die zweite Uhr steht auch auf zwölf nach fünf. Ihr hört Schritte!', 'Zwölf nach fünf, auch hier. Mitten im Sonnenaufgang! Jetzt haben sie euch entdeckt.'],
       then: 'Besiegt die Wachen', won: 'Jetzt weiß Ysolde genau, wann es dunkel wurde: um zwölf nach fünf.',
     },

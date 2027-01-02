@@ -4,6 +4,8 @@ import { ExtraDefs, propGeometry, propStages } from '../../props';
 import { box, lathe, rock, tube, type V3 } from '../../geo/Part';
 import { MOVE } from '../../core/move';
 import type { Kit } from '../../props/kit';
+import type { Interactable } from '../../../contracts/sim';
+import { damp } from '../../../core/math';
 import type { Rig } from './kinds';
 
 /** Offene, leere Kiste in der Größe der Requisite `crate`, der Deckel lehnt daneben */
@@ -50,3 +52,16 @@ function unlit(g: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 /** Kaltes Gegenstück eines Dings, das brennen kann; `null`, wenn nichts daran brennt */
 export function coldModel(r: Rig, kind: string, v: number): THREE.BufferGeometry | null { const plain = propGeometry(kind, v, r.ctx.theme), cold = unlit(plain); if (cold === plain) return null; const g = propStages(cold, r.ctx.q.tier); r.spare.push(g); return g; }
+
+/** Eine Seite Gitter, 1 m breit: Stäbe mit Spitzen zwischen zwei Querstangen */
+ExtraDefs.i_grate = { n: 1, build(k: Kit) {
+  const m = k.metal({ c: '#6d7382', edge: 0.9 }); for (const y of [0.22, 1.12]) k.add(box(1.04, 0.06, 0.05, 0.01).move(0, y, 0), m);
+  for (let i = 0; i < 5; i++) k.add(lathe([[0.028, 0], [0.028, 1.28], [0.055, 1.32], [0.001, 1.5]], 6).move(-0.5 + i * 0.25, 0, 0), m);
+} };
+/** Was ein Ziel versperrt, solange sein Ablauf läuft (`data.wait`): ein Gitter rundum, das danach im Boden versinkt, oder heißer Dampf, der verfliegt */
+export function cover(r: Rig, i: Interactable, g: THREE.BufferGeometry, size: number): (q: Interactable, dt: number, t: number) => void {
+  const b = g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!), hx = Math.max(0.6, Math.max(-b.min.x, b.max.x) * size + 0.28), hz = Math.max(0.6, Math.max(-b.min.z, b.max.z) * size + 0.28); let k = -1; const ease = (q: Interactable, dt: number) => (k = k < 0 ? (q.data?.wait ? 1 : 0) : damp(k, q.data?.wait ? 1 : 0, 2.6, dt));
+  if (i.data.cover === 'steam') { const puffs = [[-0.5, 0.25, 0], [0.5, 0.2, 2], [0, 0.45, 4]].map(([x, z, s]) => ({ s: s!, ...r.fx('flame', '#f2f5f4', '#a9bcc2', 1.3, 2, 0.1, z! * hz) , x: x! * hx })); return (q, dt, t) => { ease(q, dt); for (const p of puffs) { p.q.visible = k > 0.03; p.q.position.x = p.x; p.f.k.x = 0.75 * k; p.q.scale.set(1.5, (1.7 + 0.35 * Math.sin(t * 1.9 + p.s)) * (0.25 + 0.75 * k), 1); } }; }
+  const m = r.solid({ tall: true }), box4 = new THREE.Group(); r.root.add(box4); for (const [x, z, rot, w] of [[0, -hz, 0, hx], [0, hz, 0, hx], [-hx, 0, Math.PI / 2, hz], [hx, 0, Math.PI / 2, hz]] as const) { const p = r.part('i_grate', 0, m, box4); p.position.set(x, 0, z); p.rotation.y = rot; p.scale.x = w * 2; }
+  return (q, dt) => { ease(q, dt); box4.visible = k > 0.02; box4.position.y = -1.55 * (1 - k); };
+}

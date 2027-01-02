@@ -205,7 +205,7 @@ export const frostcrown: ChapterDef = {
       acts: [
         { call: 'Pst! Die Wachen im Lesesaal schlafen. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Regal', prompt: 'Regal durchsuchen' },
         { call: 'Das Regal ist zugefroren. Zündet die Feuerschalen an!', line: 'Taut das Regal auf' },
-        { count: 3, call: 'Vor dem letzten Regal ist ein Gitter. Drei Hebel ziehen es hoch, der leuchtende zuerst!', line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen' },
+        { count: 3, cover: 'grate', call: 'Um das letzte Regal steht ein Gitter. Drei Hebel versenken es im Boden, der leuchtende zuerst!', line: 'Legt den leuchtenden Hebel um', prompt: 'Hebel umlegen' },
       ],
       why: 'Im Burgbuch steht jeder Gast, der in die Winterburg kam. Ysolde will wissen, wer damals im Schlitten erwartet wurde, und das Buch selbst holen.',
       mark: { look: 'bookshelf', prompt: '', npc: 'ysolde' },

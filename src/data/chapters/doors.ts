@@ -161,7 +161,7 @@ export const doors: ChapterDef = {
     {
       id: 'doors_books', kind: 'salvage', by: 'guest_archive', needs: 'doors_archive', name: 'Umzug mit Büchern', what: 'Bücherkisten', sites: ['q_doors_books'], beats: ['levers', 'nest', 'falling'],
       acts: [
-        { count: 3, call: 'Der Lesesaal ist mit einem Gitter verschlossen. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
+        { count: 3, cover: 'grate', call: 'Um die Kiste mit den Büchern steht ein Gitter. Legt immer den Hebel um, der leuchtet!', line: 'Öffnet das Gitter', prompt: 'Hebel umlegen' },
         { look: 'bookshelf', foe: 'shadeling', call: 'Aus drei Regalen kriechen Schattlinge. Es sind leider die Regale mit den Kochbüchern. Zerschlagt sie!', line: 'Zerschlagt die Regale' },
         { call: 'Die Decke gibt nach! Holt die letzte Kiste und bleibt in Bewegung.', line: 'Holt die Kiste und weicht den Steinen aus' },
       ],
