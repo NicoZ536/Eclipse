@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { uploadEarly } from '../../core/uploads';
+import { slim } from './slim';
 
 /** Zahlen und Bildpunkte je Knochen: drei Zeilen einer Matrix, die vierte ist immer 0 0 0 1. Ein Viertel weniger Hochladen und Nachschlagen je Eckpunkt */ const BONE = 12, TEXELS = BONE / 4;
 /** Knochen je Block, Blöcke je Zeile (Breite 2016 Bildpunkte), Zeilen */
@@ -81,3 +82,6 @@ export class FlatMesh extends THREE.SkinnedMesh {
   bindTo(skel: FlatSkeleton, root: THREE.Object3D, bound: THREE.Sphere) { this.skeleton = skel; this.bindMatrixInverse.elements[OFFSET] = skel.first; this.boundingSphere = bound; this.matrixWorld = root.matrixWorld; root.add(this); return this; }
   override updateMatrixWorld() { /* siehe oben */ }
 }
+/** Wer ein Netz trägt, zeichnet es im engen Format. Meist liegt es schon so vor; Zugeschnittenes aus Filmen und Editor kommt hier dazu. Als Zugriff am Prototyp, weil Three.js das Netz im eigenen Konstruktor setzt; als gewöhnliches Feld, weil Stellvertreter (core/shadowOrder.ts) es erben */
+interface Wearer { worn?: THREE.BufferGeometry }
+Object.defineProperty(FlatMesh.prototype, 'geometry', { configurable: true, enumerable: true, get(this: Wearer) { return this.worn; }, set(this: Wearer, g: THREE.BufferGeometry) { this.worn = slim(g); } });

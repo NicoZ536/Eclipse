@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { madeOrder } from './order';
 import { borrowTable, finishSteps, hypot3, pickPoints, returnTable, type KeyTable, type Steps } from './tables';
+import { wideField } from '../wide';
 
 export interface ThinOpts { /** Rasterweite des Körpers in Metern; 0 = unverändert */ body: number; /** Rasterweite der Umrisshülle */ hull: number; /** Anteil der Fläche, den jedes Einzelteil behalten muss */ keep: number; /** Einzelteile mit weniger Oberfläche (m²) entfallen, sofern sie nicht leuchten oder an einem feinen Knochen sitzen (Brauen, Lippen) */ drop?: number; /** Knochen mit halber Rasterweite */ fine?: Set<number>; /** Auftrag in Metern: So weit rückt die Oberfläche nach außen, dünne Teile um mehr, breite um weniger. Die Kontur der Nachbearbeitung frisst am Rand zwei Bildpunkte, dünne Glieder und Klingen wären sonst nur noch Tusche. */ swell?: number; /** Teile mit kleinerem mittleren Halbmesser verlieren die Umrisshülle: Auf Horn, Stab und Klinge deckte sie im Spielbild die ganze Farbe zu, der Tuscherand der Nachbearbeitung genügt dort */ bare?: number; /** Feiner als dieser Anteil der Rasterweite wird kein kurzes Teil gerastert, auch wenn es dabei Fläche verliert; 0 = notfalls unverändert */ least?: number }
 const COPY = ['normal', 'color', 'hatchDir', 'aMat', 'skinIndex', 'skinWeight'] as const;
@@ -24,13 +25,13 @@ function area2(Q: Float32Array | Float64Array, a: number, b: number, c: number):
 class Thinner {
   readonly src: Uint16Array | Uint32Array; readonly P: Float32Array; readonly N: Float32Array; readonly C: Float32Array; readonly H: Float32Array; readonly M: Uint8Array; readonly B: Uint8Array; readonly nv: number;
   /** je neuem Punkt seine Vorlage und Lage; je Punkt der Vorlage sein neuer Punkt */ readonly from: Int32Array; readonly pos: Float32Array; readonly idOf: Int32Array; readonly index: Int32Array; n = 0; ni = 0; /** Zelle je neuem Punkt */ readonly cell: Int32Array; /** Gewichte der Vorlage; Vorlage für die Knochenbindung je neuem Punkt */ readonly W: Float32Array; readonly tie: Int32Array;
-  constructor(readonly g: THREE.BufferGeometry) {
-    const arr = <T>(n: string) => g.getAttribute(n).array as unknown as T; this.src = madeOrder(g); this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
+  constructor(g: THREE.BufferGeometry, /** Felder in Gleitkomma */ private at: Map<string, THREE.BufferAttribute>) {
+    const arr = <T>(n: string) => at.get(n)!.array as unknown as T; this.src = madeOrder(g); this.P = arr('position'); this.N = arr('normal'); this.C = arr('color'); this.H = arr('hatchDir'); this.M = arr('aMat'); this.B = arr('skinIndex');
     const nv = (this.nv = this.P.length / 3); this.from = new Int32Array(nv); this.pos = new Float32Array(nv * 3); this.idOf = new Int32Array(nv).fill(-1); this.index = new Int32Array(this.src.length); this.cell = new Int32Array(nv); this.W = arr('skinWeight'); this.tie = new Int32Array(nv);
   }
   result(body: number): THREE.BufferGeometry {
     const { n, from, tie } = this, out = new THREE.BufferGeometry(), ix = this.index.subarray(0, this.ni); out.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3));
-    for (const name of COPY) out.setAttribute(name, pick(this.g.getAttribute(name) as THREE.BufferAttribute, name.startsWith('skin') ? tie : from, n)); out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); out.userData.body = body; return out;
+    for (const name of COPY) out.setAttribute(name, pick(this.at.get(name)!, name.startsWith('skin') ? tie : from, n)); out.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(ix) : new Uint16Array(ix), 1)); out.userData.body = body; return out;
   }
 }
 /** Ein Abschnitt a..b des Index (Körper oder Hülle) mit eigener Rasterweite */
@@ -133,7 +134,9 @@ class Section {
 function root(up: Int32Array, s: number): number { while (up[s] !== s) s = up[s] = up[up[s]!]!; return s; }
 
 export function* thinSteps(g: THREE.BufferGeometry, o: ThinOpts): Steps<THREE.BufferGeometry> {
-  const t = new Thinner(g); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
+  // Verglichen werden Richtungen, Farben und Lagen in Gleitkomma: Eng gepackt sähe Gleiches verschieden aus und bliebe doppelt stehen. Nur die Felder, kein neues Netz: Dessen Kennung zöge Zufallszahlen
+  const at = new Map<string, THREE.BufferAttribute>(); for (const name of ['position', ...COPY]) at.set(name, yield* wideField(name, g.getAttribute(name) as THREE.BufferAttribute));
+  const t = new Thinner(g, at); yield; const all = t.src.length, body = (g.userData.body as number | undefined) ?? all, drop = o.drop ?? 0;
   yield* new Section(t, 0, body, o.body, o.keep, drop, o.fine, o.swell ?? 0, 0, o.least).steps(); const nb = t.ni; if (body < all) yield* new Section(t, body, all - body, o.hull, 0.3, drop, o.fine, o.swell ?? 0, o.bare, o.least).steps(); return t.result(nb);
 }
 /** Neues Attribut aus den Punkten from[0..n) */

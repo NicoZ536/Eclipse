@@ -19,7 +19,7 @@ export const engraveUniforms = {
 export interface EngraveOptions {
   /** 'object' für bewegte/skelettierte Körper, 'world' für Umgebung und Instancing */ space?: 'object' | 'world';
   /** Schraffurstärke dieses Materials (Boden ruhiger, ~0.5) */ hatch?: number;
-  /** Liest vec3-Attribut `hatchDir` (Ebenennormale im Objektraum) statt der Standardrichtungen */ dirAttribute?: boolean;
+  /** Liest das Attribut `hatchDir` der Figuren statt der Standardrichtungen */ dirAttribute?: boolean;
   /** Helligkeitsversatz der Tonwerte, + = heller */ bias?: number;
 }
 
@@ -79,7 +79,7 @@ float engPrint(vec3 p, vec3 n, float tone, float k) {
 const VERT_HEAD = /* glsl */ `
 varying vec3 vEngPos; varying vec3 vEngNrm;
 #ifdef ENG_DIR
-attribute vec3 hatchDir; varying vec3 vEngDir;
+attribute vec4 hatchDir; varying vec3 vEngDir; // enges Format, siehe figures/core/slim.ts
 #endif
 `;
 const FRAG_HEAD = /* glsl */ `
@@ -130,7 +130,7 @@ export function engrave<T extends THREE.MeshLambertMaterial | THREE.MeshStandard
       #endif
       vEngPos = (modelMatrix * engW).xyz; vEngNrm = mat3(modelMatrix) * engN;`}
       #ifdef ENG_DIR
-        vEngDir = hatchDir;
+        vEngDir = hatchDir.xyz;
       #endif`);
     s.fragmentShader = def + FRAG_HEAD + s.fragmentShader.replace('#include <opaque_fragment>', FRAG_BODY + '\n#include <opaque_fragment>');
   };

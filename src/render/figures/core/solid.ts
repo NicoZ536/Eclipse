@@ -5,6 +5,7 @@
 import { layDown } from '../../core/rest';
 import type { FigureModel } from '../model';
 import { tidy } from './order';
+import { slimSteps } from './slim';
 import { handShadow, knownShadow } from './shadow';
 import type { Steps } from './tables';
 
@@ -16,5 +17,5 @@ export function dropSolid(m: FigureModel): void {
 /** Wieder bauen, falls es fehlt */
 export function* regainSolid(m: FigureModel): Steps {
   if (m.solid || !m.again) return; const g = yield* m.again(); if (m.solid) return void g.dispose(); // ein anderer war schneller
-  yield; yield* tidy(g); g.userData.unseen = true; handShadow(m.geometry, g); layDown([g]); m.solid = g;
+  yield; yield* tidy(g); yield* slimSteps(g); g.userData.unseen = true; handShadow(m.geometry, g); layDown([g]); m.solid = g;
 }

@@ -44,7 +44,7 @@ import { Warmup } from './warm';
 import { GpuMeter, rough } from './meter';
 import { Trace } from './trace';
 
-/** So lange (ms) entstehen auf dem Titel je Bild Effekte */ const SIMMER = 3;
+/** So lange (ms) entstehen auf dem Titel je Bild Effekte */ const SIMMER = 4, /** … und nach so vielen Bildern beginnt das Vorbereiten der Bodentexturen: Der Titel blendet erst auf */ SETTLE = 12;
 /** Nach einem Kontextverlust: so lange (ms) je Bild, solange nichts zu sehen ist, hinter einem Fenster, und als Ziel für ein Stück im laufenden Spiel */ const HEAL = { dark: 16, covered: 8, live: 4 }; /** Sekunden: so oft höchstens frischt sich der Vorrat an Zeichenzuständen auf */ const FRESH = 5;
 /** Vor der ersten Karte gibt es nichts zu zeigen */ const NO_FX: Fx = { handle() {}, update() {}, reset() {}, dispose() {} };
 
@@ -139,7 +139,7 @@ export class Renderer implements RenderApi {
     const nr = ++this.building, cam = this.rig.cam; if (!this.lost) this.halt();
     this.sight.clear(); this.env?.dispose(); this.env = null; this.map = map; this.stage.clear(); this.fx.reset(); if (!map) return; yield; if (nr !== this.building) return; if (theWorld.now) yield* this.newest(nr, theWorld.now.askFiles(map)); if (nr !== this.building) return; yield* this.newest(nr, this.stage.arriving(map.regionId, s)); if (nr !== this.building) return;
     const world = yield* this.newest(nr, worldSteps()); if (!world) return; this.sight.it ??= new world.SightWindows(this.scene, this.u); yield* this.newest(nr, this.effects(world)); if (nr !== this.building) return;
-    yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
+    const { tiles } = this; this.tiles = null; if (tiles) yield* this.newest(nr, tiles); /* was hinter dem Titel begann, zu Ende bringen */ if (nr !== this.building) return; yield* this.newest(nr, this.tex.floors(this.gl, map.ground)); if (nr !== this.building) return;
     // Die Figuren entstehen, während die Umgebung auf den Helfer oder später auf die Grafikkarte wartet.
     let figs: Figure[] = [], clear = () => {}; const done = new WeakSet<THREE.Object3D>(), { stage } = this, crew = (function* (): Steps { if (s) yield* stage.casting(s); figs = yield* stage.preloading(map.regionId, !!s?.state.spec.early, s); })();
     try {
@@ -242,10 +242,20 @@ export class Renderer implements RenderApi {
   private paint(scene: THREE.Scene, cam: THREE.Camera, dt: number, danger: number, stand: number) { const { gl } = this; if (scene === this.scene) this.env?.print.print(gl); if (this.post) this.post.render(gl, scene, cam, dt, danger, stand); else { gl.setRenderTarget(null); gl.render(scene, cam); } }
   /** Im Menü: was gleich nach dem Titel gebraucht wird, der Reihe nach */
   private ahead() {
-    this.stage.idle(); const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.stage.building || this.fx !== NO_FX || this.lifting) return;
-    const steps = (this.simmer ??= this.effects(world)); for (const end = performance.now() + SIMMER; performance.now() < end; ) if (steps.next().done) { this.simmer = null; return; }
+    if (this.tiles && ++this.shownFor > SETTLE) { if (this.lost) { this.tiles.return(); this.tiles = this.floor(); } else if (this.tiles.next().done) this.tiles = null; return; }
+    this.stage.idle(); const world = theWorld.fetch(); if (world && fetchPack('foes')) fetchPack('lords'); if (!world || this.stage.building || this.lifting || (this.fx !== NO_FX && !this.simmer)) return;
+    const steps = (this.simmer ??= this.simmering(world)); for (const end = performance.now() + SIMMER; performance.now() < end; ) if (steps.next().done) { this.simmer = null; return; }
   }
   private simmer: Steps | null = null;
+  /**
+   * Effekte bauen und gleich ihre Shader bestellen: Allein der aller Bodenzonen ist einer der größten im Spiel. Three.js übersetzt für die Lampen und den Nebel der Szene, die erst mit der Karte kommen; für den Augenblick
+   * der Bestellung stehen darum die gleichen darin. Hinter dem Ladebild findet sie dann fertig vor, wer dieselbe Kennung verlangt.
+   */
+  private *simmering(world: WorldParts): Steps {
+    yield* this.effects(world); const { scene, rig: { cam } } = this, moon = new THREE.DirectionalLight(), hemi = new THREE.HemisphereLight(), fog = new THREE.Fog(0); moon.castShadow = this.q.shadows;
+    for (const o of kindsIn(scene)) { const was = scene.fog; scene.add(moon, hemi); scene.fog = fog; try { this.paints(scene, cam, o); } finally { scene.remove(moon, hemi); scene.fog = was; } yield; yield* linked(this.gl); }
+  }
+  /** Die Bodentexturen des Grundspiels braucht jedes Gebiet: Hinter dem Ladebild hielten sie es eine halbe Sekunde auf. Ihr Shader entsteht neben dem Bild, gebacken wird eine Schicht je Bild */ private tiles: Steps | null = this.floor(); private *floor(): Steps { yield; yield* this.tex.floors(this.gl, []); } /** Bilder, seit das Menü steht */ private shownFor = 0;
   /**
    * Hinter einem Fenster, das alles abdeckt: Die Grafikkarte ruht. Vorgebaut wird weiter, denn genau jetzt wählt jemand sein Ziel. Zu mehreren läuft die Welt; damit sich dort nichts aufstaut,
    * altern Figuren und Effekte wie sonst. Steht die Welt, rechnet nur jedes vierte Bild, was ohnehin niemand sieht.

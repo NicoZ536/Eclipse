@@ -15,6 +15,7 @@ import { awaitClose, awaitImported, importedSettled, whenImported } from '../imp
 import { BODIES, frameOf } from '../imported/table';
 import { bakeSteps, withoutBody } from './core/sculpt';
 import { tidy } from './core/order';
+import { slimSteps } from './core/slim';
 import { bodyFile, buildImported, filesOfFigure } from './imported';
 import { knownShadow, shadowSteps } from './core/shadow';
 import { limitsFor } from './core/stages';
@@ -71,10 +72,12 @@ const building = new Map<string, Steps<FigureModel>>();
 function* build(k: string, id: string, look: FigureLook, detail: number): Steps<FigureModel> {
   if (id === 'twin_image') { const m = twinImage(yield* figureModelSteps('cap_twins', look, detail)); cache.set(k, m); return m; } // Hannos Spiegelbilder teilen sich Netz und Schatten mit ihm
   /* Sein Paket ist nicht zu bekommen: Ein Stellvertreter ist besser als ein unsichtbarer Gegner. Er wird nicht behalten. */ if (!figureReady(id)) { yield* waitFor(() => figureReady(id), patienceFor(id)); if (!(frameOf(id) in MODELS)) return yield* figureModelSteps('lost', look, detail); }
-  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); layEach(m); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, () => closeShape(id, look)); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
+  const files = filesOfFigure(id, look); yield* awaitImported(files); const m = yield* shape(id, look, detail); yield* slender(m); layEach(m); cache.set(k, m); if (detail < 1 && !m.ghost && !/^(npc_)?cat_/.test(id) /* die Kater tragen schon ihr feinstes Fell */) offerClose(m, function* () { const near = yield* closeShape(id, look); yield* slender(near); return near; }); if (!files.every(importedSettled)) whenImported(files, () => refresh(m, id, look, detail));
   if (CLASS_IDS.includes(id as ClassId)) trimHeroes(); return m;
 }
 /** Nach dem Bau liest fast niemand mehr die Netze: Jedes darf für sich ruhen (core/rest.ts) */
+/** Alle Netze eines Modells ins enge Format der Grafikkarte */
+function* slender(m: FigureModel): Steps { for (const g of new Set([m.geometry, m.far, m.mist, m.solid])) if (g) yield* slimSteps(g); }
 const layEach = (m: FigureModel) => { for (const g of [m.geometry, m.far, m.solid]) layDown([g]); };
 const stored = (m: FigureModel) => [m.geometry, m.far, m.mist, knownShadow(m.solid ?? m.geometry)];
 /** Bauplan samt Netzen: aus der Datei des Generators, wenn es eine gibt und sie zur Figur passt, sonst wie bisher */
@@ -95,7 +98,7 @@ function* closeShape(id: string, look: FigureLook): Steps<FigureModel> {
 /** Am Stück Gebautes wartet auf keine Datei: Kommt sie später, tauscht das Modell seine Netze, und wer es trägt, zieht nach (RiggedFigure.reshape). */
 function refresh(m: FigureModel, id: string, look: FigureLook, detail: number) {
   forgetClose(m); const n = finishSteps(shape(id, look, detail)), old = [m.geometry, m.far, m.mist, m.solid, knownShadow(m.solid ?? m.geometry)];
-  Object.assign(m, { geometry: n.geometry, far: n.far, mist: n.mist, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); layEach(m); for (const g of old) g?.dispose();
+  Object.assign(m, { geometry: n.geometry, far: n.far, mist: n.mist, solid: n.solid, limits: n.limits, again: n.again, rig: n.rig, quad: n.quad, extra: n.extra, life: n.life }); finishSteps(slender(m)); layEach(m); for (const g of old) g?.dispose();
 }
 /** Wie `figureModel`, aber in Schritten von höchstens etwa einer Millisekunde. `lean`: Ein losgelassenes volles Netz (core/solid.ts) darf fehlen, die Bühne baut es nach der Ankunft nach. */
 export function* figureModelSteps(id: string, look: FigureLook | null, detail = 1, lean = false): Steps<FigureModel> {
