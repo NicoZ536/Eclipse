@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { questText } from '../src/data/chapters';
 import { generateLevel } from '../src/sim/world/generator';
-import { HOIST_BACK, HOIST_TURN, propSpot, thingSpot } from '../src/sim/world/gen/outline';
+import { HOIST_BACK, propSpot, thingSpot } from '../src/sim/world/gen/outline';
 import { Taken } from '../src/sim/world/gen/room';
 import { questCases } from './overlap.maps';
 
@@ -17,7 +17,7 @@ describe('Kurbel und Kran', () => {
       if (goal.data.look === 'cage') { cages++; if (!h) say('Käfig ohne Kran'); } if (!h) continue; hoists++;
       if (h.data.beat !== n || Math.hypot(h.x - goal.x, h.z - goal.z) > 0.01) say('Kran steht neben der Last');
       const all = new Taken(), spot = thingSpot(h)!; for (const i of m.interactables) { const s = i === h ? null : thingSpot(i); if (s) all.add(s); } for (const p of m.props) { const s = p.hidden ? null : propSpot(p); if (s) all.add(s); } const hit = all.hit(spot); if (hit) say(`Pfosten steckt in ${hit.kind}`);
-      const back = HOIST_BACK[h.data.small ? 1 : 0]!; if (m.props.some((p) => p.hidden && p.collide > 0 && Math.hypot(p.x - h.x + Math.sin(HOIST_TURN) * back, p.z - h.z + Math.cos(HOIST_TURN) * back) < 0.1)) posts++;
+      const back = HOIST_BACK[h.data.small ? 1 : 0]!; if (m.props.some((p) => p.hidden && p.collide > 0 && Math.hypot(p.x - h.x + Math.sin(h.rot) * back, p.z - h.z + Math.cos(h.rot) * back) < 0.1)) posts++;
     }
     expect(bad).toEqual([]); expect(cages).toBeGreaterThan(12); /* einzelne Pfosten weichen engen Wegen */ expect(posts).toBeGreaterThanOrEqual(hoists - 3);
   }, 120000);

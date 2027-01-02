@@ -5,11 +5,11 @@ import { damp } from '../../../core/math';
 import type { EnvCtx } from '../types';
 import { ExtraDefs } from '../../props';
 import { box, lathe, tube, type V3 } from '../../geo/Part';
-import { HOIST_BACK, HOIST_TURN } from '../../../sim/world/gen/outline';
+import { HOIST_BACK, HOIST_PIT } from '../../../sim/world/gen/outline';
 import type { Rig, Spec } from './kinds';
 
 /** Je Spielart (0 für Käfige und hohe Lasten, 1 für Kisten und Fässer): Abstand des Pfostens hinter der Last, Höhe der Seilrolle, halbe Breite des Schachts, m */
-const SIZE = [{ back: HOIST_BACK[0], top: 5.5, pit: 1.24 }, { back: HOIST_BACK[1], top: 4.3, pit: 0.9 }] as const;
+const SIZE = [{ back: HOIST_BACK[0], top: 5.5, pit: HOIST_PIT[0] }, { back: HOIST_BACK[1], top: 4.3, pit: HOIST_PIT[1] }] as const;
 /** So viel Seil hängt noch herunter, wenn nichts mehr daran hängt, m */ const SLACK = 1.1;
 
 ExtraDefs.i_hoist = { n: 2, tall: true, build(k, v) {
@@ -25,7 +25,7 @@ ExtraDefs.i_hoist = { n: 2, tall: true, build(k, v) {
 ExtraDefs.i_hoist_rope = { n: 1, build(k) { k.add(tube([[0, 0, 0], [0, -1, 0]], [0.042], 6), { c: '#c9a878', lo: '#6b5236', vary: 0.1 }); } };
 /** Schacht: dunkle Öffnung im Rahmen aus Balken. Die Öffnung liegt knapp über dem Boden, die Last taucht durch sie auf */
 ExtraDefs.i_hoist_pit = { n: 2, build(k, v) {
-  const a = SIZE[v as 0 | 1].pit; k.add(box(a * 2, 0.02, a * 2, 0).move(0, 0.035, 0), { c: '#07070f', lo: '#030308', vary: 0.05, noAo: true });
+  const a = SIZE[v as 0 | 1].pit; [['#170d0c', 1], ['#070405', 0.88], ['#000000', 0.72]].forEach(([c, w], n) => k.add(box(a * 2 * (w as number), 0.02, a * 2 * (w as number), 0).move(0, 0.085 + n * 0.006 /* über Laub und Gras */, 0), k.glow(c as string, 0.51 /* ab 0,5 gilt die Farbe wörtlich, mehr hellte sie zu Grau auf */, { noAo: true, vary: 0 }))); // unbeleuchtet: Ein Schatten, der darauf fiele, machte aus dem Loch ein Tuch
   for (const s of [-1, 1]) { k.add(box(a * 2 + 0.5, 0.15, 0.22, 0.03, 2).move(0, 0, s * a), k.wood()); k.add(box(0.22, 0.12, a * 2 + 0.3, 0.03, 2).move(s * a, 0, 0), k.wood({ c: '#5d4630' })); }
 } };
 
@@ -49,7 +49,7 @@ export function loadFor(ctx: EnvCtx, n: number): Load { let m = LOADS.get(ctx); 
 
 /** `data`: `beat` = Ziel, `small` = Spielart 1, `pit` = die Last kommt von unten */
 export function hoist(r: Rig, i: Interactable): Spec {
-  const v = i.data.small ? 1 : 0, { top } = SIZE[v], m = r.solid({ tall: true }), body = new THREE.Group(), n = i.data.beat as number; body.rotation.y = HOIST_TURN - i.rot; r.root.add(body);
+  const v = i.data.small ? 1 : 0, { top } = SIZE[v], m = r.solid({ tall: true }), body = new THREE.Group(), n = i.data.beat as number; r.root.add(body);
   r.part('i_hoist', v, m, body); const rope = r.part('i_hoist_rope', 0, m, body); rope.position.y = top; if (i.data.pit) r.part('i_hoist_pit', v, r.solid(), body); let long = -1;
   return { tint: '#ffd58a', ring: 0, usable: () => false, draw(q, dt) {
     const l = loadOf(r.ctx, n), held = !!l && Math.abs(l.x - q.x) + Math.abs(l.z - q.z) < 0.4, want = held ? Math.max(0.2, top - l.top) : SLACK; long = long < 0 || held ? want : damp(long, want, 3, dt); rope.scale.y = long;

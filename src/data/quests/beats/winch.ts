@@ -8,7 +8,8 @@ import { clamp, dist } from '../../../core/math';
 import { walkTo } from '../../../sim/ai/nav';
 import { Brains } from '../../../sim/registry';
 import type { World } from '../../../sim/World';
-import { HOIST_BACK, HOIST_TURN } from '../../../sim/world/gen/outline';
+import { HOIST_BACK, HOIST_TURNS, jammed, pitSpot, propSpot, thingSpot } from '../../../sim/world/gen/outline';
+import { takenOf } from '../../../sim/world/gen/room';
 import { beatThing, spots } from '../../../sim/world/quests/beatmap';
 import { addBeat, endBeat, targetOf, thingsOf, type Beat, type BeatPlan } from '../../../sim/world/quests/beats';
 import { fx } from '../../events/kit';
@@ -28,12 +29,19 @@ const moves = (kind: string | undefined, mode: string | undefined) => mode !== '
 /** Höhe des Ziels beim Stand `p` der Kurbel, m */ const heightAt = (mode: string | undefined, look: unknown, p: number) => Math.round((1 - p) * (mode === 'lower' ? HANGS : look === 'cage' ? CAGED : DEEP)) / 10;
 const hoist = (w: World, b: Beat) => { const t = targetOf(w, b); if (!t || b.quarry || !moves(questKind(w), b.opts.mode)) return; const y = heightAt(b.opts.mode, t.data.look, b.mem.p ?? 0); if (y) t.data.high = y; else delete t.data.high; };
 /** Lasten, die durch einen Schacht heraufkommen. Anderes steckt im Boden, im Sand oder im Schnee */ const PIT = new Set(['cage', 'crate', 'barrel', 'sacks', 'firewood']);
+const AROUND = [[1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7]] as const;
 /** Schon beim Kartenbau hängt die Last am Kran oder steckt im Schacht: Sonst spränge sie erst hoch, wenn die Helden kommen */
 function rig(p: BeatPlan) {
   const t = p.s.c.interactables.find((i) => i.kind === 'quest' && i.data.n === p.n), look = t?.data.look as string | undefined, lower = p.opts.mode === 'lower'; if (!t || !look || !moves(p.kind, p.opts.mode)) return; t.data.high = heightAt(p.opts.mode, look, 0);
   if (!lower && !PIT.has(look)) return; const small = PIT.has(look) && look !== 'cage', back = HOIST_BACK[small ? 1 : 0]!;
-  beatThing(p, 'hoist', t, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }) } });
-  p.s.c.prop('torch', t.x - exact.sin(HOIST_TURN) * back, t.z - exact.cos(HOIST_TURN) * back, { rot: 0, variant: 0, collide: 0.2, tall: true, onLane: true, light: false, hidden: true }); // der Pfosten hält auf
+  /* der Kran sucht sich die Seite, auf der nichts steht */ const c = p.s.c, all = takenOf(c), post = (rot: number) => ({ x: t.x - exact.sin(rot) * back, z: t.z - exact.cos(rot) * back }), fits = (rot: number, lane: boolean) => { const q = post(rot), s = thingSpot({ ...t, rot, kind: 'beat', data: { role: 'hoist', ...(small ? { small: true } : null) } }); return c.clear(q.x, q.z, 0.3, { lane }) && !!s && !all.hit(s, undefined, true) && (!lane /* dahinter bleibt Platz zum Vorbeigehen */ || AROUND.every(([a, b]) => c.open(q.x + a * 1.3, q.z + b * 1.3))); };
+  const rot = HOIST_TURNS.find((a) => fits(a, false)) ?? HOIST_TURNS.find((a) => fits(a, true)) ?? HOIST_TURNS[0]!, foot = post(rot);
+  if (!lower) { // was auf dem Rahmen des Schachts stünde, rückt davon ab
+    const pit = pitSpot(t.x, t.z, rot, small ? 1 : 0);
+    for (const o of c.props) { const far = exact.hypot(o.x - t.x, o.z - t.z); if (o.hidden || far > 3.5 || far < 0.3) continue; const ux = (o.x - t.x) / far, uz = (o.z - t.z) / far; for (let k = 0; k < 14; k++) { const s = propSpot(o); if (!s || !jammed(s, pit) || !c.open(o.x + ux * 0.1, o.z + uz * 0.1)) break; o.x += ux * 0.1; o.z += uz * 0.1; } }
+  }
+  beatThing(p, 'hoist', { x: t.x, z: t.z, rot }, { look: 'log' /* gezeichnet wird der Kran */, radius: t.radius /* so gilt er beim Kartenbau als erreichbar wie das Ziel selbst */, state: 1, data: { ...(small ? { small: true } : null), ...(lower ? null : { pit: true }) } });
+  c.props.push({ kind: 'torch', x: foot.x, z: foot.z, rot: 0, scale: 1, variant: 0, collide: 0.2, hidden: true }); // der Pfosten hält auf. Ohne `prop`: Was danach gewürfelt wird, soll er nicht verschieben
 }
 addBeat('winch', {
   way: (p) => (p.opts.mode === 'gate' ? 'portcullis' : null), call: 'Dreht die Kurbel und haltet die Gegner von ihr fern!',

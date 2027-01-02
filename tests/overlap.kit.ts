@@ -23,7 +23,7 @@ import { allowed } from './overlap.rules';
 
 /** Weltbänder */ const WB = 0.2, W0 = -1.2;
 export type Group = 'prop' | 'rand' | 'ding' | 'tor' | 'figur';
-export interface Thing { group: Group; kind: string; variant?: number; x: number; z: number; y: number; rot: number; scale: number; sy: number; solid: Solid; /** steht auf gesperrtem Grund */ off: boolean; note?: string; bits?: { full: Uint32Array; core: Uint32Array } }
+export interface Thing { group: Group; kind: string; variant?: number; x: number; z: number; y: number; rot: number; scale: number; sy: number; solid: Solid; /** steht auf gesperrtem Grund */ off: boolean; /** hängt mit Seil an einem Kran oder kommt von unten herauf */ held?: true; note?: string; bits?: { full: Uint32Array; core: Uint32Array } }
 export interface Clash { a: Thing; b: Thing; /** gemeinsame Fläche in m² */ area: number; /** gemeinsamer Rauminhalt in m³ */ vol: number }
 
 const merged = new Map<string, THREE.BufferGeometry>();
@@ -40,6 +40,7 @@ export function thingsOf(map: LevelMap, o: { borders?: boolean } = {}): { things
     const key = `${theme.id}/${i.kind}/${JSON.stringify(i.data)}/${i.state}/${i.kind === 'lore' ? (n + 1) % 3 : i.kind === 'breakable' ? (n + 1) % 3 : i.kind === 'quest' ? i.rot.toFixed(2) : ''}`;
     let g = merged.get(key); if (!g) { try { v.root.visible = true; v.draw(full, 0.016, 0, { state: { interactables: [], actors: [] } } as never, new THREE.PerspectiveCamera()); } catch { /* Bewegung braucht die Welt; die Teile stehen trotzdem */ } const rot = v.root.rotation.y; void rot; const w = person ? PERSON : weld(v.root); if (!w) { v.dispose(); return; } g = w; merged.set(key, g); }
     add(person ? 'figur' : 'ding', { kind: i.kind, variant: 0, x: i.x, z: i.z, rot: v.root.rotation.y, scale: v.root.scale.x }, g, i.kind === 'quest' ? String(i.data.look ?? '') : i.kind === 'breakable' || i.kind === 'beat' ? String(i.data.look ?? '') : undefined); v.dispose();
+    const high = i.kind === 'quest' ? Number(i.data.high ?? 0) : 0; if (high < 0 || (high > 0 && map.interactables.some((h) => h.data.role === 'hoist' && Math.hypot(h.x - i.x, h.z - i.z) < 0.01))) out.at(-1)!.held = true;
   });
   for (const g of map.gates) { if (g.look === 'hidden' || g.look === 'tide') continue; const len = Math.max(1.5, g.len), key = `${theme.id}/tor/${g.look}/${len.toFixed(1)}`; let q = merged.get(key);
     if (!q) { const b = buildGate(g.look, theme, len), root = new THREE.Group(), side = g.look === 'trunk' || g.look === 'cross' ? -len / 2 : 0; for (const part of [b.frame, b.move]) if (part) { const m = new THREE.Mesh(part.build(), new THREE.MeshBasicMaterial()); m.position.x = side; root.add(m); } const w = weld(root); if (!w) continue; q = w; merged.set(key, q); }

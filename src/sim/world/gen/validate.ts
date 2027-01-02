@@ -157,6 +157,7 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
     if (all) c.gates.push(...all); else { r.lock = false; r.tags.push('leaky'); }
   }
   join(c, p, first, sealed);
+  const posts = c.interactables.flatMap((i) => (i.data.role === 'hoist' ? [thingSpot(i)!] : []));
   const shown = shownOn(c), { moved } = makeRoom(c, c, c.held ? { keep: (q) => c.held!.has(q) } : {}); // Jetzt stehen auch die Tore, und die Region hat letzte Hand angelegt: Was ineinandersteckt, rückt auseinander
   // Alle Räume und Objekte müssen erreichbar sein: einmal mit offenen Toren, einmal ohne den Umweg durch Boss- und Geheimtore; notfalls weichen Hindernisse.
   const goal = (i: { x: number; z: number; radius: number }) => ({ x: i.x, z: i.z, d: i.radius + 0.9 }), room = (r: GenRoom) => ({ x: r.x, z: r.z, d: r.core + 3 }), early = new Set(['rune_plate', 'secret_wall', 'sealed_gate']);
@@ -165,6 +166,8 @@ export function finalize(c: MapCanvas, p: Plan, look: Gate['look'], base: number
   c.removeProps((q) => !shown(q) && bodiesOf(q).some((b) => bodyDist(b, p.start.x, p.start.z) < (p.free ? 5.6 : 4.4)));
   for (const { gates, goals } of passes) for (let t = 0; t < 8; t++) {
     const mask = walkMask(c, 0.6, gates), seen = flood(mask, c.w, p.start.x, p.start.z), bad = goals.filter((g) => !reached(seen, c.w, g.x, g.z, g.d)); if (!bad.length) break;
+    // Ein Kranpfosten hält niemanden auf, bevor anderes weichen muss: Dann geht man durch ihn hindurch
+    if (posts.length) { const foot = (q: PropPlacement) => !!q.hidden && q.collide > 0 && posts.some((h) => hypot(h.x - q.x, h.z - q.z) < 0.05), free = flood(walkMask({ w: c.w, h: c.h, solid: c.solid, props: c.props.filter((q) => !foot(q)) }, 0.6, gates), c.w, p.start.x, p.start.z); if (c.props.some(foot) && bad.some((g) => reached(free, c.w, g.x, g.z, g.d))) { c.removeProps(foot); t--; continue; } }
     // Versperrt etwas den Weg, das gerade erst gerückt ist, entfällt es vor allem anderen
     if (moved.size) { const before = c.props.length; c.removeProps((q) => moved.has(q) && q.collide > 0 && bad.some((g) => hypot(q.x - g.x, q.z - g.z) < 9)); moved.clear(); if (c.props.length < before) { t--; continue; } }
     // Zuerst nur, was wirklich wie ein Riegel zwischen erreichtem und abgeschnittenem Gelände steht

@@ -45,11 +45,13 @@ export function thingKey(i: Pick<Interactable, 'kind' | 'data'>): string | null 
     default: return i.kind;
   }
 }
-/** Blickrichtung des Krans, rad: Der Pfosten steht von der Kamera aus schräg hinter der Last, damit man den Ausleger sieht */ export const HOIST_TURN = Math.PI / 4 + 0.95;
+/** Blickrichtungen des Krans, rad, die liebste zuerst: Der Pfosten steht von der Kamera aus schräg hinter der Last, damit man den Ausleger sieht. Welche gilt, steht in `rot` */ export const HOIST_TURNS = [0.95, -0.95, 1.3, -1.3, 0.6, -0.6].map((a) => Math.PI / 4 + a);
 /** Abstand des Kranpfostens hinter der Last, m: 0 für Käfige und hohe Lasten, 1 für Kisten und Fässer */ export const HOIST_BACK = [1.8, 1.4] as const;
+/** halbe Breite des Schachts unter dem Kran, m */ export const HOIST_PIT = [1.06, 0.74] as const;
+/** Schacht samt Rahmen als Umriss */ export const pitSpot = (x: number, z: number, rot: number, v: 0 | 1): Spot => ({ kind: 'pit', x, z, rot, scale: 1, shape: slab(HOIST_PIT[v] * 2 + 0.5, HOIST_PIT[v] * 2 + 0.3) });
 export function thingSpot(i: Pick<Interactable, 'kind' | 'data' | 'x' | 'z' | 'rot'>): Spot | null {
   if (i.kind === 'rune_plate') return { kind: i.kind, x: i.x, z: i.z, rot: 0, scale: 1, shape: slab(2.4, 2.4, true) /* gerade Zellenzahl: sonst sitzt die Scheibe 10 cm neben ihrer Mitte */, thing: true }; // flach, aber man muss die Rune sehen
-  if (i.data?.role === 'hoist') { const back = HOIST_BACK[i.data.small ? 1 : 0]!; return { kind: 'hoist', x: i.x - exact.sin(HOIST_TURN) * back, z: i.z - exact.cos(HOIST_TURN) * back, rot: HOIST_TURN, scale: 1, shape: slab(1.4, 0.4), thing: true }; } // nur der Pfosten, die Last selbst zählt als Ziel
+  if (i.data?.role === 'hoist') { const back = HOIST_BACK[i.data.small ? 1 : 0]!; return { kind: 'hoist', x: i.x - exact.sin(i.rot) * back, z: i.z - exact.cos(i.rot) * back, rot: i.rot, scale: 1, shape: slab(1.4, 0.4), thing: true }; } // nur der Pfosten, die Last selbst zählt als Ziel
   const { OUTLINES, THINGS } = outlines(), k = thingKey(i), scale = Number(i.data?.scale) || 1, o = k ? THINGS[k] : i.kind === 'quest' && !i.data?.help ? OUTLINES[String(i.data?.look ?? 'rune_stone')]?.[0] : i.kind === 'beat' && i.data?.look ? OUTLINES[String(i.data.look)]?.[0] : undefined;
   if (o && i.kind === 'sun_shutter') return { kind: 'shutter', x: i.x, z: i.z, rot: i.rot, scale, shape: decode(o) };
   // Der Käfig dreht seine Lücke zur Kamera, gleich wie er steht

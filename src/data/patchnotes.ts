@@ -9,6 +9,12 @@ export interface PatchNote { /** fortlaufend, nie neu vergeben: daran erkennt da
 
 /** die letzten Fassungen */
 export const PATCH_NOTES: readonly PatchNote[] = [
+  { nr: 103, date: '2027-01-02', lines: [
+    'Gefangene im Käfig hängen jetzt mit an einem Kran, statt dass der Käfig über ihnen schwebt.',
+    'Kisten, Fässer und Säcke kommen sichtbar am Seil herunter oder aus einem Schacht herauf.',
+    'Räder, Brunnen und Boote sinken beim Kurbeln nicht mehr in den Boden.',
+    'Wind, Regen und Schnee blenden weich aus, ohne farbige Strahlen zu ziehen.',
+  ] },
   { nr: 102, date: '2027-01-02', lines: [
     'Laub, Regen und Nebel reißen nicht mehr quer durchs Bild, wenn ein Kampf beginnt oder endet.',
     'Beim Gehen blitzen keine dunklen Kreuze mehr auf, und Schatten sind auch oben im Bild da.',
@@ -53,12 +59,6 @@ export const PATCH_NOTES: readonly PatchNote[] = [
     'Nach dem Sieg kann euch auf dem Heimweg nichts mehr verletzen.',
     'Ist euer Gepäck übervoll, sagt euch das Spiel jetzt zuverlässig Bescheid.',
     'In kleinen Fenstern am PC überlappen Pause und Gepäck nicht mehr.',
-  ] },
-  { nr: 95, date: '2027-01-01', lines: [
-    'Durch den Gang hinter einem Boss seid ihr schneller im nächsten Gebiet.',
-    'Der Anfangsfilm läuft flüssiger.',
-    'Besuchte Gebiete laden künftig auch nach einem Update meist so schnell wie vorher.',
-    'Lange Namen brechen in allen Menüs an der richtigen Stelle um.',
   ] },
 ];
 export const olderNotes = new Late('Patchnotes', async () => (await import('./patchnotesOlder')).OLDER_NOTES);

@@ -2,6 +2,12 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 95, date: '2027-01-01', lines: [
+    'Durch den Gang hinter einem Boss seid ihr schneller im nächsten Gebiet.',
+    'Der Anfangsfilm läuft flüssiger.',
+    'Besuchte Gebiete laden künftig auch nach einem Update meist so schnell wie vorher.',
+    'Lange Namen brechen in allen Menüs an der richtigen Stelle um.',
+  ] },
   { nr: 94, date: '2027-01-01', lines: [
     'Nach dem Laden und beim Laufen durch dichten Wald ruckelt es seltener.',
     'Auf flachen Handybildschirmen zeigen Tasche, Händler und Schmiede mehr auf einmal.',
