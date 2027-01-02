@@ -1,6 +1,7 @@
 /**
  * Lampen und Schatten im Shader von Three.js, gleiches Ergebnis mit weniger Arbeit je Bildpunkt. Gilt für Welt und Figuren und muss geladen sein, bevor der erste Stoff übersetzt wird:
  * - Der weiche Schattenrand tastet fünf Punkte einer Scheibe ab, je Bildpunkt gedreht. Statt zehnmal Sinus und Kosinus genügt ein Winkelpaar für fünf feste Punkte; der Radius steckt schon in der Drehung.
+ *   Den fünften liest nur, wer am Schattenrand liegt.
  * - Vom Mond abgewandte Flächen bekommen ohnehin kein Licht: kein Blick in die Schattenkarte.
  * - Punktlichter ohne Leuchtkraft oder außer Reichweite entfallen (der Vorrat in lights.ts ist selten ausgelastet, Effektlichter reichen nur wenige Meter).
  *   Dunkle entfallen vor jeder Rechnung: Das gilt für alle Bildpunkte gleich, der Zweig kostet also nichts.
@@ -17,6 +18,8 @@ function swap(chunk: 'shadowmap_pars_fragment' | 'shadowmap_pars_vertex' | 'shad
 }
 swap('shadowmap_pars_fragment', /float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;/g, '$& vec2 dial = vec2( cos( phi ), sin( phi ) ); mat2 turn = mat2( dial * radius, vec2( - dial.y, dial.x ) * radius );');
 swap('shadowmap_pars_fragment', /vogelDiskSample\( (\d), 5, phi \) \* radius/g, (_, i) => `turn * ${TAP[+i]}`);
+// Der zweite Punkt liegt zwischen den übrigen vier. Sehen die alle Licht oder alle Schatten, sieht er dasselbe: Gelesen wird er nur am Schattenrand, auf allen anderen Flächen sind es vier Zugriffe statt fünf. Ausdrücklich ohne Verkleinerungsstufe, denn er steht in einem Zweig
+swap('shadowmap_pars_fragment', /shadow = \(\s*(texture\( shadowMap, [^;]*?\) \)) \+\s*texture\( shadowMap, vec3\( shadowCoord\.xy \+ (turn \* vec2\([^)]*\)), shadowCoord\.z \) \) \+([^;]*?)\) \* 0\.2;/g, 'shadow = $1; vec2 between = $2; shadow +=$3; shadow = shadow > 0.0 && shadow < 4.0 ? ( shadow + textureLod( shadowMap, vec3( shadowCoord.xy + between, shadowCoord.z ), 0.0 ) ) * 0.2 : shadow * 0.25;');
 swap('lights_fragment_begin', /getPointLightInfo\( pointLight, geometryPosition, directLight \);/, `if ( max( pointLight.color.r, max( pointLight.color.g, pointLight.color.b ) ) > 0.0 ) { vec3 toLight = pointLight.position - geometryPosition; float dist2 = dot( toLight, toLight ), far = pointLight.distance > 0.0 ? dist2 / ( pointLight.distance * pointLight.distance ) : 0.0;
 		if ( far < 1.0 && pointLight.color.r + pointLight.color.g + pointLight.color.b > 0.0 ) {
 
