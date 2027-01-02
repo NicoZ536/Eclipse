@@ -25,7 +25,7 @@ export class Prompt implements HudPart {
     const ally = f.touch ? null : reviveTarget(f), i = this.thing, on = !!(ally || (i && i.state !== 2)) && f.s.state.run.phase !== 'victory' && f.s.state.run.phase !== 'failed'; setFlag(this.el, 'on', on); if (!on) return;
     const x = ally ? lerpX(ally, f.s) : i!.x, z = ally ? lerpZ(ally, f.s) : i!.z, p = f.cam.at(x, ally ? 2.2 : 2.1, z), shut = !ally && this.shut, hold = ally || (i!.hold > 0 && !shut);
     const say = ally ? `${ally.name} ${f.mends.helped(ally) ? 'wird aufgerichtet' : 'aufrichten'}` : shut ? `${i!.prompt}: erst nach dem Kampf` : i!.prompt; setFlag(this.el, 'shut', shut); setText(this.text, say); if (say !== this.said) { this.said = say; this.w = this.el.offsetWidth; this.ht = this.el.offsetHeight; } setFlag(this.el, 'hold', !!hold); part(this.ring, ally ? ally.revive : i!.progress);
-    const { o, w, ht } = this; o.x = p.x; o.y = p.y; f.space.fit(o, w, ht, 1e4); f.space.claim(o.x, o.y, w, ht);
+    const { o, w, ht } = this; o.x = p.x; o.y = p.y; f.space.fit(o, w, ht, 1e4); f.space.hold(o.x, o.y, w, ht); /* fest wie ein Ruf: Nur beansprucht gälte es wie eine Figur, und die Worte eines Gefährten lägen darunter */
     setPlace(this.el, Math.round(o.x), Math.round(o.y), ' translate(-50%,-100%)');
   }
 }

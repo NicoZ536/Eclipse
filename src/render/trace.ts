@@ -19,7 +19,8 @@ export class Laps {
   lap(part: string) { const t = performance.now(); this.add(part, t - this.at); this.at = t; }
   add(part: string, ms: number) { this.now.set(part, (this.now.get(part) ?? 0) + ms); }
   /** Das Bild ist fertig und dauerte so viele ms */
-  close(ms: number) { this.last = ms > 8 ? this.parts : ''; for (const [k, v] of this.now) this.sum.set(k, (this.sum.get(k) ?? 0) + v); this.frames++; this.now.clear(); }
+  close(ms: number) { this.each?.(this.now, ms); this.last = ms > 8 ? this.parts : ''; for (const [k, v] of this.now) this.sum.set(k, (this.sum.get(k) ?? 0) + v); this.frames++; this.now.clear(); }
+  /** bekommt die Teile jedes Bildes, vom Messblatt gesetzt */ each: ((parts: ReadonlyMap<string, number>, ms: number) => void) | null = null;
   /** Teile über 1 ms, größter zuerst */ private get parts(): string { return [...this.now].filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${num(v)}`).join(', '); }
   /** Mittel je Bild seit dem letzten Abholen, in ms */ take(): Map<string, number> { const out = new Map<string, number>(); for (const [k, v] of this.sum) out.set(k, v / Math.max(1, this.frames)); this.sum.clear(); this.frames = 0; return out; }
 }
@@ -35,6 +36,7 @@ export class Trace implements PerfLog {
   readonly laps = new Laps();
   /** was seit dem letzten Bild entstand oder geschah, vom Messblatt gesetzt */ causes: Causes | null = null;
   /** genauer Ort zum Hänger, etwa das Gebiet */ where: ((place: string) => string) | null = null;
+  /** Ort einer Sekunde genauer, etwa „Laufen“ statt „Welt“ */ ground: ((place: string) => string) | null = null;
   /** weitere Abschnitte am Ende des Berichts */ tail: (() => string[]) | null = null;
   /** ms, die noch zur Probe zählen */ private trialRest = 0; private longest: Hitch[] = [];
   /** zusätzliche Zähler je Minute, vom Messblatt gesetzt: Name und Wert */ extra: (() => [string, string][]) | null = null; private minutes: Minute[] = []; private minute: Minute | null = null; private hitches: string[] = []; private names = '';
@@ -62,7 +64,7 @@ export class Trace implements PerfLog {
     const at = longest.findIndex((h) => h.ms < ms); longest.splice(at < 0 ? longest.length : at, 0, { ms, line }); if (longest.length > LONGEST) longest.pop();
   }
   close(state: TraceState) {
-    const s = this.trial ? { ...state, place: TRIAL_PLACE, fight: false } : state;
+    const s = this.trial ? { ...state, place: TRIAL_PLACE, fight: false } : { ...state, place: this.ground?.(state.place) ?? state.place };
     const sec = this.span / 1000; this.t += sec; const c = this.cpu.sort((a, b) => a - b);
     this.rows.push({ ...s, t: this.t, fps: this.n / sec, worst: this.worst, cpu: c[c.length >> 1] ?? 0, gpu: this.gpu }); if (this.rows.length > KEEP) this.rows.shift(); if (!this.trial) this.sum(s, sec, c[c.length >> 1] ?? 0); this.reset();
   }

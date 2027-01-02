@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GROUND, SOLID } from '../../contracts/ids';
 import { SIGN_SPOT } from '../../data/keepsake';
+import { frontPacked } from '../core/context';
 import { noise2, rand2 } from '../core/noise';
 import { Geo, SURF, type Paint } from '../geo/Geo';
 import { ico, Part } from '../geo/Part';
@@ -74,7 +75,7 @@ export function createGrass(ctx: EnvCtx): EnvModule {
  vTone*=aTint.x; vCol=mix(vCol,vCol*vec3(1.1,1.02,.84),aTint.y); vPale=textureLod(uDetail,wA.xz*.021,0.).a; /* je Büschel ein Wert: einmal je Ecke statt je Bildpunkt */`,
     head: 'varying float vPale;', fragColor: 'wNor=wGeo; toneK*=.66+.66*vPale; alb*=.86+.28*vPale;' });
   const cap = CAP.map((c) => Math.ceil(c * (0.35 + 0.65 * q.detail))), tint = cap.map((c) => new THREE.InstancedBufferAttribute(new Float32Array(c * 2), 2).setUsage(THREE.DynamicDrawUsage));
-  const mesh = geos.map((g, i) => { g.setAttribute('aTint', tint[i]!); const m = new THREE.InstancedMesh(g, mat, cap[i]!); m.name = 'Bewuchs'; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = ORDER.grass; m.count = 0; ctx.root.add(m); return m; });
+  const mesh = geos.map((g, i) => { g.setAttribute('aTint', tint[i]!); const m = new THREE.InstancedMesh(g, mat, cap[i]!); m.name = 'Bewuchs'; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); frontPacked(m.instanceMatrix.array); frontPacked(tint[i]!.array); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = ORDER.grass; m.count = 0; ctx.root.add(m); return m; });
   // Hindernisse je Kachel
   const block = new Map<number, number[]>(), key = (x: number, z: number) => x + 64 + (z + 64) * 4096;
   for (const p of map.props) { const r = p.kind.startsWith('b_') ? 3.6 : p.collide > 0.25 ? p.collide * 0.95 : 0; if (!r) continue; for (let z = Math.floor((p.z - r) / TILE); z <= Math.floor((p.z + r) / TILE); z++) for (let x = Math.floor((p.x - r) / TILE); x <= Math.floor((p.x + r) / TILE); x++) { let l = block.get(key(x, z)); if (!l) block.set(key(x, z), (l = [])); l.push(p.x, p.z, r * r); } }

@@ -2,6 +2,13 @@
 import type { PatchNote } from './patchnotes';
 
 export const OLDER_NOTES: readonly PatchNote[] = [
+  { nr: 91, date: '2026-12-31', lines: [
+    'Die Grafik schreibt je Bild ein Drittel weniger Daten und stockt seltener bei neuen Gegnern.',
+    'Kommt ihr in ein Gebiet zurück, liegen seine Gebäude und Requisiten schon auf dem Gerät bereit.',
+    'Safari mit Adressleiste: Segen, Gepäck, Schmiede und Pause sind jetzt ganz lesbar.',
+    'Auch mit großer Schrift passen Werte, Händler, Heiligtum und Gespräche auf flache Bildschirme.',
+    'Verlorene Seelen sind beim Zuschlagen am Rücken nicht mehr offen.',
+  ] },
   { nr: 90, date: '2026-12-31', lines: [
     'iPhone: Bewegungen laufen gleichmäßiger, nach schweren Kämpfen wird das Bild schneller scharf.',
     'Safari mit Adressleiste: Gepäck, Händler, Schmiede und Portal passen ganz auf den Bildschirm.',

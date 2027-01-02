@@ -9,13 +9,14 @@ import { seaSamples } from './objects/seaKinds';
 import { morningSamples } from './objects/morningKinds';
 import { underSamples } from './objects/underKinds';
 import { fetchPlans, planSteps, plansOf } from '../props/plans';
+import { npcReady } from './objects/npc';
 import { createView, resourceOf, type View } from './objects/kinds';
 import { Stock } from './objects/stock';
 import { createMaterials } from './objects/materials';
 import type { EnvCtx, EnvModule } from './types';
 import { finishSteps, type Steps } from '../figures/core/tables';
 
-const RANGE = 40, HINT = 7, RINGS = 8, /** so viele Schritte wartet ein vorab Gebautes darauf, dass die Welt es hinstellt */ EARLY = 30;
+const RANGE = 40, /** so nah kann jemand ins Bild kommen */ SEEN = 28, HINT = 7, RINGS = 8, /** so viele Schritte wartet ein vorab Gebautes darauf, dass die Welt es hinstellt */ EARLY = 30;
 /** Wärmekreis um ein Feuer: Koronagold ins Bernstein, nie gefüllt und ohne Pulsschlag */ const HEAT = new THREE.Color('#ffc873');
 /** Bodenring jedes nutzbaren Objekts: Koronagold. Rot am Boden gehört allein den gegnerischen Angriffen. */
 const RING = new THREE.Color('#ffd58a');
@@ -80,7 +81,7 @@ export function* interactableSteps(ctx: EnvCtx, ahead = ctx.map.regionId !== 'hu
       if (!s) return; if (samples.length) clear(); t += dt; stamp++; rings.begin(); let live = 0; const hero = ctx.u.uHero.value;
       for (const i of s.state.interactables) {
         let e = views.get(i.id); if (e && e.kind !== i.kind) { if (e.v) leave(e.v); views.delete(i.id); e = undefined; }
-        const d = reach(i, f); if (!e) { if (d > RANGE) continue; e = bring(i) ?? undefined; if (!e) continue; }
+        const d = reach(i, f); if (!e) { if (d > RANGE || (ahead && d > SEEN && !npcReady(i, ctx.q)) /* noch nicht im Bild: Die Bühne baut ihn in Scheiben, am Stück hielte es 30 bis 45 ms an */) continue; e = bring(i) ?? undefined; if (!e) continue; }
         e.stamp = stamp; e.early = undefined; live++; const v = e.v; if (!v) continue; v.root.visible = d < RANGE; if (d >= RANGE) continue;
         const h = Math.sqrt((i.x - hero.x) ** 2 + (i.z - hero.z) ** 2), want = i.data?.call ? 1 /* hierher mit der Last: von Weitem zu sehen */ : v.usable(i) && h < HINT ? Math.min(1, (HINT - h) / 1.5) : 0; v.near = damp(v.near, want, 5, dt); if (v.near < 0.005) v.near = 0; const by = i.data?.by && i.state === 1 ? s.state.actors.find((o) => o.id === i.data.by) : undefined; if (by) carry(v.root, by, s.alpha); else { v.root.position.x = i.x; v.root.position.z = i.z; } if (by || v.up) { const g = (v.up = Math.min(1, Math.max(0, (v.up ?? 0) + (by ? dt : -dt) / HOLD.time))), e = g * g * (3 - 2 * g); v.root.position.y = ctx.field.heightAt(v.root.position.x, v.root.position.z) - 0.02 + e * HOLD.up; v.root.scale.setScalar(1 - (1 - HOLD.size) * e); } v.draw(i, dt, t, s, cam);
         if (v.heat) { if (e.fire) e.fire.intensity = e.fire.full * v.heat.k; if (v.heat.ring > 0.01) rings.warm.add(i.x, v.root.position.y + 0.08, i.z, v.heat.r * (0.7 + 0.3 * v.heat.ring), HEAT, 1 + v.heat.ring); }

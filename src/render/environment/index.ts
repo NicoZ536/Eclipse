@@ -37,10 +37,10 @@ import { Occluders } from './occluders';
 import { closeUp } from '../closeup';
 import { Sunrise } from './sunrise';
 import type { EnvCtx, EnvModule, Placed } from './types';
-import { createNpcFigure, npcModelSteps } from '../figures';
+import { createNpcFigure, hasNpc, npcModelSteps } from '../figures';
 import { hasFigure } from '../figures/packs';
 import { useNpcs } from './objects/npc';
-useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps });
+useNpcs({ has: hasFigure, make: createNpcFigure, prepare: npcModelSteps, ready: hasNpc });
 
 /** Verfinsterte Sonne: links oben im Bild, 50° hoch. Die Kamera dreht sich nie, daher fest in Weltkoordinaten. */
 export const SUN_DIR = new THREE.Vector3(-Math.cos((50 / 180) * Math.PI), Math.sin((50 / 180) * Math.PI), 0);

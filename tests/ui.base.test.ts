@@ -100,3 +100,7 @@ describe('Doppelte Linien', () => {
     expect(n).toBeGreaterThan(4); expect(wrong).toEqual([]);
   });
 });
+it('die Spalte der Funde hat nie Ober- und Unterkante zugleich: Dazwischen schrumpften die Karten unter ihre Schrift', () => {
+  const rules = globSync('src/ui/**/*.css').flatMap((f) => [...readFileSync(f, 'utf8').replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)]).filter((m) => m[1]!.split(',').some((x) => x.trim().endsWith('.feed')) && /position:(absolute|fixed)/.test(m[2]!) && /top:/.test(m[2]!));
+  expect(rules.length).toBeGreaterThan(2); for (const m of rules) expect(m[2], m[1]).toMatch(/bottom:auto/);
+});

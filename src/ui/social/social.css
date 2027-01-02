@@ -114,8 +114,10 @@
 .soc-sec{position:absolute;right:-.25rem;bottom:-.25rem;min-width:1.4rem;padding:.05rem .2rem;text-align:center;font:700 12px/1.25 var(--text);color:var(--gold);background:var(--void);border:1px solid var(--line)}
 @keyframes soc-in{from{opacity:0;transform:translateY(-.6rem)}}
 .phone .soc-notices{left:max(.6rem,var(--sl));right:max(.6rem,var(--sr));width:auto;top:calc(var(--st) + 13.2rem)}
-.phone.land .soc-notices{left:50%;right:auto;transform:translateX(-50%);width:min(27rem,54vw);top:calc(var(--st) + 3.6rem)}
+.phone.land .soc-notices{left:50%;right:auto;transform:translateX(-50%);width:min(30rem,54vw);top:calc(var(--st) + 3.6rem)}
 .phone .soc-card{padding:.4rem .4rem .4rem .6rem}
+/* „Kommst du mit?“: Das Ziel steht am Ende des Satzes und darf nicht abgeschnitten werden */
+.phone.land .soc-card:not(.muster){gap:.45rem}.phone.land .soc-card:not(.muster) .btn.soc-act{padding-inline:.6rem;letter-spacing:0}.phone.land .soc-card .soc-who small{-webkit-line-clamp:5}
 #ui:not(.in-game) .soc-notices{top:calc(var(--st) + 1rem)}#ui.busy .soc-notices{top:calc(var(--st) + 3.6rem)}
 /* Im Gespräch steht oben das Gesicht des Gegenübers: Die Karte rückt an den Rand */
 #ui.phone.busy :is(.layer-modal,.layer-account):has(.dialog-veil)~.layer-soc .soc-notices{top:calc(var(--st) + .3rem)}

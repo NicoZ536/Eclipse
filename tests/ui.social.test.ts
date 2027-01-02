@@ -15,7 +15,7 @@ import type { Actor } from '../src/contracts/sim';
 import { questText } from '../src/data/chapters';
 import { badgeOf } from '../src/render/fx/rings';
 import { mateColor, onlyUnderway, readParty } from '../src/ui/core/party';
-import { deedsOf } from '../src/ui/screens/result';
+import { deedsOf, ownFirst } from '../src/ui/screens/result';
 import { GLYPHS } from '../src/ui/icons/glyphs';
 import { repairProfile } from '../src/meta/saving/repair';
 import { defaultSettings, newProfile } from '../src/meta/profile';
@@ -46,6 +46,9 @@ describe('Freunde', () => {
     const seen = all.map((own, k) => { const crew = { you: own.id, members: all }, rows = readParty(actors, k + 1, crew), deeds = deedsOf(all.map((m, i) => ({ slot: i, name: m.name, classId: cls[i]!, damage: 1, revives: 0, own: i === k, tint: tints[i] })));
       return all.map((m, i) => { const c = mateColor(crew, m.id); if (i === k) return null; const row = rows.find((r) => r.actor === actors[i])!; expect([row.name, row.color, deeds[i]!.color]).toEqual([m.name, c, c]); const ring = badgeOf(actors[i]!); if (tints[i]) expect(`#${ring!.getHexString(THREE.SRGBColorSpace)}`).toBe(c); else expect(ring).toBeNull(); return c; }); });
     for (const i of [1, 3]) expect(new Set(seen.map((l) => l[i]).filter(Boolean)).size, 'bei allen gleich').toBe(1); for (const l of seen) expect(new Set(l.filter(Boolean)).size, 'unter den Mitspielern verschieden').toBe(3);
+  });
+  it('in der Abrechnung steht die eigene Zeile oben, die übrigen nach Platz', () => {
+    const l = deedsOf([0, 1, 2, 3].map((slot) => ({ slot, name: 'ABCD'[slot]!, classId: 'guardian' as const, damage: 1, revives: 0, own: slot === 3 }))); expect(ownFirst(l).map((d) => d.name).join('')).toBe('DABC');
   });
   it('zeichnen ihr Fenster nur neu, wenn sich darin etwas ändert', () => {
     const s = makeSocial('viele'); let n = 0; const off = onShift(s, () => socialKey(s), () => { n++; }); for (let i = 0; i < 20; i++) s.set({ visitors: [visitor(1, i, 0)], nearby: null, ping: i }); expect(n, 'Besucher laufen umher').toBe(0); s.invite('p0'); expect(n).toBe(1); s.invite('p0'); off(); s.leaveParty(); expect(n).toBeLessThanOrEqual(2);

@@ -350,6 +350,7 @@ export interface DialogSpec {
   id: string; title: string; speaker?: string; text: string; /** Wer den Laut macht: NpcDef.id, CompanionId oder BossId; fehlt bei Erzähler und Schriftstücken */ who?: string; tone?: Tone;
   kind: 'choice' | 'boon' | 'merchant' | 'talk' | 'lore';
   options: DialogOption[];
+  /** Hier muss gewählt werden: kein Schließen; der Satz erscheint, wenn es jemand versucht */ must?: string;
 }
 
 export type PanelId = BuildingId | 'inventory' | 'character' | 'map' | 'board' | /** Hafen der Zuflucht */ 'harbor' | /** Altar der vier Wege */ 'altar' | /** Laden aus dem Inhaltspaket (src/data/shops) */ `shop:${string}`;
