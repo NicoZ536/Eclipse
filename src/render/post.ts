@@ -33,8 +33,9 @@ float dep(float a){ return a<1.||a>${TAG_FROM}.?-1.:a; } vec4 dep(vec4 a){ retur
 /* die vier Nachbarn rechts, links, oben, unten im Abstand r */ vec4 lz4(ivec2 p,ivec2 n,int r){ ivec4 q=clamp(p.xxyy+ivec4(r,-r,r,-r),ivec4(0),n.xxyy); return vec4(lz(q.x,p.y),lz(q.y,p.y),lz(p.x,q.z),lz(p.x,q.w)); }
 /* Mittel aus dem ersten und zweiten Nachbarn in den vier Richtungen: Der Filter der Grafikkarte liest beide in einem Zugriff */ float mean(vec2 o,float x,float y){ return textureLod(tex,o+vec2(x,y)*dot_,0.).a; }
 /* der Punkt r weiter zur Sonne (links oben) */ float lee(ivec2 p,ivec2 n,int r){ return lz(max(p.x-r,0),min(p.y+r,n.y)); }
-/* Steht der nähere Punkt q allein, läuft also auf beiden Seiten (quer e) und dahinter (on) die Fläche in der Tiefe z weiter? Halmspitzen und Kanten, die nur eine einzige Probe treffen */
-bool prick(ivec2 q,ivec2 e,float z,float near,float on){ float lim=z-.5*(z-near); return near>0.&&(z-near)*stand>.004*z&&on>lim&&lz(q.x+e.x,q.y+e.y)>lim&&lz(q.x-e.x,q.y-e.y)>lim; }
+/* Steht q (Entfernung v) vor oder in einer Fläche der Tiefe z allein, höchstens zu zweit? Dann gehören von seinen acht Nachbarn sieben zur Fläche */
+bool solo(ivec2 q,float v,float z){ float s=sign(v-z),lim=.5*abs(v-z),c=0.; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++) if(x!=0||y!=0) c+=step(lim,s*(lz(q.x+x,q.y+y)-z)); return c<1.5; }
+/* Ein Sprung zum Punkt q, hinter dem die Fläche wieder auf ihrer alten Tiefe liegt (on) */ bool prick(ivec2 q,float v,float on,float z,float least){ float g=abs(v-z); return g*stand>least&&v>0.&&sign(v-z)*(on-z)<.5*g&&solo(q,v,z); }
 bool inSight(vec2 u){ vec2 t=(u*2.-1.)*tan2; for(int i=0;i<${SIGHT_MAX};i++){ if(uWinB[i].w<=0.) break; if(length((t-uWinA[i].xy)*uWinA[i].zw)<1.25) return true; } return false; }
 void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=length(d); float w=smoothstep(.09,0.,abs(r-shock.z))*smoothstep(.03,.14,r); uv-=normalize(d+1e-5)*min(w*shock.w*.02,r*.4)/span; }
  /* Ist das Bildziel so groß wie die Leinwand und nichts verschoben, stehen Farbe und Entfernung im selben Bildpunkt: ein Zugriff statt zwei */ ivec2 size=textureSize(tex,0); bool same=shock.w<=0.&&size==textureSize(grain,0); vec4 here=same?texelFetch(tex,ivec2(gl_FragCoord.xy),0):texture2D(tex,uv); vec3 bl=texture2D(bloom,uv).rgb,c=here.rgb+bl*bloomK;
@@ -44,13 +45,11 @@ void main(){ vec2 uv=vUv; if(shock.w>0.){ vec2 d=(uv-shock.xy)*span; float r=len
  if(near){ vec4 n=lz4(at,end,reach.x),f=lz4(at,end,reach.x*2),gap=abs(n-z); float top=max(max(f.x,f.y),max(f.z,f.w)),sun=lee(at,end,reach.y);
  /* Auf ruhiger Fläche steht weder Linie noch Goldrand: Beide bleiben unter ihren Schwellen, lap ist höchstens viermal der größte Sprung zum Nachbarn. Kennungen liegen weit weg von jeder Entfernung und kommen hier immer durch */
  if(4.*max(max(gap.x,gap.y),max(gap.z,gap.w))*stand>.006*z||top-z>.9||sun-z>.36||sight){ n=dep(n); f=dep(f); sun=dep(sun)-z;
-  /* Was schmaler ist als ein Bildpunkt (Haarfugen, Spitzen), trifft er mal und mal nicht. Die Kontur blies jeden Treffer zu drei oder fünf Punkten auf: In der Bewegung blitzten dunkle Kreuze und Striche auf.
-     Ein einzelner Punkt trägt darum keine Linie, und eine Fuge von einem Punkt Breite nur ihre eigene, nicht noch eine an jedem Ufer */
-  float high=max(max(n.x,n.y),max(n.z,n.w)),low=min(min(n.x,n.y),min(n.z,n.w)),deep=z-high,rise=low-z; bool lone=low>0.&&max(deep,rise)*stand>.004*z&&high-low<.5*max(deep,rise);
-  if(lone&&deep>0.) /* ein Loch nimmt die Farbe der Fläche ringsum an */ c=(texelFetch(tex,at+ivec2(1,0),0).rgb+texelFetch(tex,at-ivec2(1,0),0).rgb+texelFetch(tex,at+ivec2(0,1),0).rgb+texelFetch(tex,at-ivec2(0,1),0).rgb)*.25+bl*bloomK;
-  if(!lone){ n=mix(n,vec4(z),step(vec4(.004*z),(n-z)*stand)*step(f-z,.5*(n-z))*step(vec4(0.),f)); int r=reach.x; const ivec2 X=ivec2(1,0),Y=ivec2(0,1);
-   if(top-z>.9){ /* dasselbe für den zweiten Punkt eines großen Sprungs: Liegt der dritte wieder auf der Fläche, war es nur eine Fuge */ vec4 g=dep(lz4(at,end,r*3)); f=mix(f,vec4(z),step(vec4(.9),f-z)*step(max(n,g)-z,.5*(f-z))*step(vec4(0.),g)); }
-   if(prick(at+X*r,Y,z,n.x,f.x)) n.x=z; if(prick(at-X*r,Y,z,n.y,f.y)) n.y=z; if(prick(at+Y*r,X,z,n.z,f.z)) n.z=z; if(prick(at-Y*r,X,z,n.w,f.w)) n.w=z; }
+  /* Was schmaler ist als ein Bildpunkt (Ritzen, Halmspitzen, ferne Kanten), trifft er mal und mal nicht. Die Kontur blies jeden Treffer zu einem Kreuz aus fünf Punkten auf: In der Bewegung blitzten sie mal hier, mal dort auf. Ein einzelner Treffer trägt darum keine Linie */
+  float least=.004*z,high=max(max(n.x,n.y),max(n.z,n.w)),low=min(min(n.x,n.y),min(n.z,n.w)),skin=high-z>z-low?high:low; bool lone=low>0.&&abs(skin-z)*stand>least&&solo(at,z,skin);
+  if(lone&&skin<z) /* ein Loch nimmt die Farbe der Fläche ringsum an */ c=(texelFetch(tex,at+ivec2(1,0),0).rgb+texelFetch(tex,at-ivec2(1,0),0).rgb+texelFetch(tex,at+ivec2(0,1),0).rgb+texelFetch(tex,at-ivec2(0,1),0).rgb)*.25+bl*bloomK;
+  if(!lone){ ivec2 X=ivec2(reach.x,0),Y=ivec2(0,reach.x); vec4 was=n; if(prick(at+X,n.x,f.x,z,least)) n.x=z; if(prick(at-X,n.y,f.y,z,least)) n.y=z; if(prick(at+Y,n.z,f.z,z,least)) n.z=z; if(prick(at-Y,n.w,f.w,z,least)) n.w=z;
+   if(top-z>.9){ /* ein großer Sprung zeichnet auch im zweiten Punkt */ if(f.x-z>.9&&prick(at+2*X,f.x,was.x,z,least)) f.x=z; if(f.y-z>.9&&prick(at-2*X,f.y,was.y,z,least)) f.y=z; if(f.z-z>.9&&prick(at+2*Y,f.z,was.z,z,least)) f.z=z; if(f.w-z>.9&&prick(at-2*Y,f.w,was.w,z,least)) f.w=z; } }
   /* Stärke der Kontur: im Gleißen, in der Ferne (unten) und wo nichts steht, ist sie ausgeblendet */ float far=lone?0.:1.-smoothstep(.5,1.6,max(bl.r,max(bl.g,bl.b)));
   /* Halb gedeckte Striche im Sichtfenster mitteln sich zur halben Entfernung. So nah vor seinen Nachbarn steht sonst nichts */
   if(sight){ vec4 cut=vec4(.53*max(max(max(max(f.x,f.y),max(f.z,f.w)),z),max(max(n.x,n.y),max(n.z,n.w)))); if(z<cut.x) far=0.; n=mix(n,vec4(-1.),lessThan(n,cut)); f=mix(f,vec4(-1.),lessThan(f,cut)); }

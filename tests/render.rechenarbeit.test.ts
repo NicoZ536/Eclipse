@@ -17,24 +17,23 @@ function contour(z: number, n: number[], f: number[], sun: number, stand: number
   const lap = Math.max(Math.abs(j[0]! + j[1]!), Math.abs(j[2]! + j[3]!), ...mid) * stand, line = Math.max(smooth(0.006, 0.022, lap / z), smooth(0.9, 1.6, Math.max(...f) - z)); return { line, gold: sun > 0.36 ? 1 - line : 0 };
 }
 
-/** Was die Kontur aus einem Feld von Entfernungen macht, samt der Regel für Einzelpunkte und Haarfugen; die Zahlen dafür stehen im Shader */
+/** Was die Kontur aus einem Feld von Entfernungen macht, samt der Regel für einzelne Treffer; die Zahlen dafür stehen im Shader */
 function inked(at: (x: number, y: number) => number, x: number, y: number): number {
-  const least = num(FINAL, /\(z-near\)\*stand>([\d.]+)\*z/), share = num(FINAL, /float lim=z-([\d.]+)\*\(z-near\)/), gap = num(FINAL, /step\(f-z,([\d.]+)\*\(n-z\)\)/); expect(num(FINAL, /max\(deep,rise\)\*stand>([\d.]+)\*z/)).toBe(least); expect(FINAL).toContain('float far=lone?0.:');
-  const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, z = at(x, y), n = ways.map(([a, b]) => at(x + a, y + b)), f = ways.map(([a, b]) => at(x + 2 * a, y + 2 * b)), high = Math.max(...n), low = Math.min(...n), off = Math.max(z - high, low - z);
-  if (off > least * z && high - low < 0.5 * off) return 0;
-  ways.forEach(([a, b], i) => { if (n[i]! - z >= least * z && f[i]! - z <= gap * (n[i]! - z)) n[i] = z; const lim = z - share * (z - n[i]!); if (z - n[i]! > least * z && f[i]! > lim && at(x + a + b, y + b + a) > lim && at(x + a - b, y + b - a) > lim) n[i] = z; });
-  const far = num(FINAL, /step\(vec4\(([\d.]+)\),f-z\)\*step\(max\(n,g\)-z,\.5/), g = ways.map(([a, b]) => at(x + 3 * a, y + 3 * b)); f.forEach((v, i) => { if (v - z >= far && Math.max(n[i]!, g[i]!) - z <= 0.5 * (v - z)) f[i] = z; });
-  return contour(z, n, f, 0, 1).line;
+  const least = num(FINAL, /float least=([\d.]+)\*z/) * at(x, y), half = num(FINAL, /lim=([\d.]+)\*abs\(v-z\)/), wide = num(FINAL, /if\(top-z>([\d.]+)\)\{/), alone = num(FINAL, /return c<([\d.]+); \}/); expect(FINAL).toContain('float far=lone?0.:');
+  const ways = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, z = at(x, y), ring = (r: number) => ways.map(([a, b]) => at(x + r * a, y + r * b)), n = ring(1), f = ring(2), high = Math.max(...n), low = Math.min(...n), skin = high - z > z - low ? high : low;
+  const solo = (i: number, j: number, v: number, w: number) => { let c = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if ((a || b) && Math.sign(v - w) * (at(i + a, j + b) - w) >= half * Math.abs(v - w)) c++; return c < alone; };
+  if (Math.abs(skin - z) > least && solo(x, y, z, skin)) return 0; const prick = (i: number, r: number, v: number, on: number) => Math.abs(v - z) > least && Math.sign(v - z) * (on - z) < 0.5 * Math.abs(v - z) && solo(x + r * ways[i]![0], y + r * ways[i]![1], v, z);
+  return contour(z, n.map((v, i) => (prick(i, 1, v, f[i]!) ? z : v)), f.map((v, i) => (Math.max(...f) - z > wide && v - z > wide && prick(i, 2, v, n[i]!) ? z : v)), 0, 1).line;
 }
-/** Zahl der Punkte mit Linie im Umkreis */
-const drawn = (at: (x: number, y: number) => number) => { let c = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (inked(at, x, y) > 0) c++; return c; };
+/** Zahl der Punkte mit Linie im Umkreis, mit der Regel und ohne */
+const count = (line: (x: number, y: number) => number) => { let c = 0; for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) if (line(x, y) > 0) c++; return c; };
+const drawn = (at: (x: number, y: number) => number) => count((x, y) => inked(at, x, y)), plain = (at: (x: number, y: number) => number) => count((x, y) => { const W = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const; return contour(at(x, y), W.map(([a, b]) => at(x + a, y + b)), W.map(([a, b]) => at(x + 2 * a, y + 2 * b)), 0, 1).line; });
 
-describe('Kontur: Was schmaler ist als ein Bildpunkt, blitzt beim Gehen nicht auf', () => {
-  it('Ein einzelner Punkt davor oder dahinter trägt keine Linie', () => { for (const d of [-3, -1, -0.5, 0.5, 0.8, 1.5, 6]) for (const slope of [0, 0.02]) expect(drawn((x, y) => 20 + slope * y + (x || y ? 0 : d))).toBe(0); });
-  it('Eine Fuge von einem Punkt Breite trägt nur ihre eigene Linie, nicht drei', () => { for (const d of [0.6, 2, 9]) expect(drawn((x) => (x ? 20 : 20 + d))).toBe(7); });
-  it('Kanten, Ecken und Halme behalten ihre Linie', () => {
-    const plain = (at: (x: number, y: number) => number) => { let c = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) { const z = at(x, y), W = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const; if (contour(z, W.map(([a, b]) => at(x + a, y + b)), W.map(([a, b]) => at(x + 2 * a, y + 2 * b)), 0, 1).line > 0) c++; } return c; };
-    for (const at of [(x: number) => (x < 0 ? 20 : 20.6), (x: number) => (x < 0 ? 20 : 24), (x: number) => (x ? 20 : 19) /* Halm */, (x: number, y: number) => (x >= 0 && y >= 0 ? 19 : 20), (x: number) => (x < 0 ? 20 : x < 2 ? 21 : 20) /* Spalt von zwei Punkten */]) { expect(plain(at)).toBeGreaterThan(6); expect(drawn(at)).toBe(plain(at)); }
+describe('Kontur: Ein einzelner Treffer zwischen zwei Bildpunkten blitzt beim Gehen nicht auf', () => {
+  it('Ein Punkt davor oder dahinter trägt keine Linie, zwei höchstens an ihren Enden', () => { for (const d of [-3, -1, -0.5, 0.5, 0.8, 1.5, 6]) for (const slope of [0, 0.02]) for (const long of [1, 2]) { const at = (x: number, y: number) => 20 + slope * y + (x === 0 && y >= 0 && y < long ? d : 0); expect(plain(at), `${d} ${slope} ${long}`).toBeGreaterThan(3); expect(drawn(at), `${d} ${slope} ${long}`).toBeLessThanOrEqual(long === 1 ? 0 : d > 0.9 ? 4 : 2); } });
+  it('Fugen, Kanten, Ecken und Halme behalten ihre Linie Punkt für Punkt', () => {
+    const shapes: ((x: number, y: number) => number)[] = [(x) => (x ? 20 : 20.6), (x) => (x ? 20 : 24), (x) => (x < 0 ? 20 : 20.6), (x) => (x < 0 ? 20 : 24), (x) => (x ? 20 : 19), (x, y) => (x >= 0 && y >= 0 ? 19 : 20), (x) => (x < 0 || x > 1 ? 20 : 21), (x, y) => (x === y ? 19 : 20)];
+    for (const at of shapes) { expect(plain(at)).toBeGreaterThan(6); expect(drawn(at)).toBe(plain(at)); }
   });
 });
 
