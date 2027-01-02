@@ -35,7 +35,7 @@ const spark = (w: World, at: { x: number; z: number }, r: number) => (keepOf(w).
 addQuest('hold', {
   place(s, mark, n, text) {
     if (n < 2) { putMark(s, mark ?? { look: 'crate', prompt: 'Brennholz mitnehmen', hold: 1.2 }, n); s.put('stump', -1.9, 0.5); return; }
-    putMark(s, { look: text?.keep?.look ?? FIRE.look, prompt: '', hold: 1.6, lit: true }, n);
+    putMark(s, { look: text?.keep?.look ?? FIRE.look, prompt: '', hold: 1.6, lit: true, buried: text?.keep?.buried }, n);
   },
   setup() {},
   update(w, dt) {

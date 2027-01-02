@@ -98,7 +98,7 @@ export const lightsands: ChapterDef = {
       acts: [
         null,
         { count: 3, look: 'blind_mirror', call: 'Vier Spiegel stehen auf dem Dorfplatz, aber drei sind blind. Zum guten führen kleine Fußspuren. Hier hat sich jemand gern angeschaut!', line: 'Folgt den kleinen Fußspuren', prompt: 'Spiegel ansehen' },
-        { look: 'well', foe: 'shadeling', call: 'Aus drei leeren Brunnen kriechen Schattlinge und stellen sich ins Licht. Schüttet die Brunnen zu!', line: 'Zerschlagt die Brunnen' },
+        { look: 'well', foe: 'shadeling', call: 'Aus drei alten Brunnen kriechen Schattlinge und stellen sich ins Licht. Schüttet die Brunnen zu!', line: 'Zerschlagt die Brunnen' },
       ],
       why: 'Die Seelen aus sieben Dörfern irren im Dunkeln herum. Maera bittet euch: Füllt drei Spiegel mit Licht, dann finden sie nach Hause.',
       mark: { look: 'blind_mirror', prompt: '', lit: true },
@@ -113,7 +113,7 @@ export const lightsands: ChapterDef = {
         { look: 'urn', call: 'Neben dem letzten Spiegel stehen Krüge mit Putzöl, und das brennt gut. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Ölkrügen' },
       ],
       why: 'Tarik, der Lampenmacher, will drei Spiegel putzen, die hundert Jahre lang keiner geputzt hat. Passt auf ihn auf! Er schaut dabei nie hoch.',
-      mark: { look: 'blind_mirror', prompt: '', npc: 'tarik' },
+      mark: { look: 'blind_mirror', prompt: '', lit: true, npc: 'tarik' },
       goal: 'Begleitet Tarik zu den Spiegeln', found: ['Der erste Spiegel glänzt und wirft das Licht weit voraus. Tarik hat sich darin gekämmt.', 'Der zweite glänzt auch. Einer fehlt noch.', 'Alle drei glänzen! Tarik möchte jetzt nach Hause, und zwar zügig.'],
       talk: ['„Ein guter Lappen ist wichtiger als ein gutes Schwert. Sagt das bitte nicht Brannoc.“', '„Hundert Jahre Sand! Ich habe schon Schlimmeres gesehen. Die Fenster von Nesrin zum Beispiel.“', '„Habt ihr das gehört? Ach, das war mein Magen.“', '„Wenn die Wüste wieder hell ist, putze ich nur noch, wenn mir danach ist. Also jeden Tag.“'],
       then: 'Bringt Tarik nach Hause', won: 'Tarik ist wieder in seinem Zelt. Seinen Lappen hat er unterwegs verloren, sonst nichts.',
@@ -128,7 +128,7 @@ export const lightsands: ChapterDef = {
       why: 'Drei Familien ziehen heute durch die Wüste und haben kein Wasser mehr. Macht den alten Brunnen auf und haltet ihn, bis alle getrunken haben.',
       mark: { look: 'crate', prompt: 'Kiste mitnehmen', hold: 1.2 },
       keep: {
-        look: 'well', stock: 'urn', name: 'Der Brunnen', short: 'Brunnen', bring: 'Bringt Seil und Eimer zum Brunnen', start: 'Öffnet den Brunnen', prompt: 'Brunnen öffnen', seen: 'Die Verlorenen haben auch Durst! Folgt dem Pfeil, von dort kommen sie.',
+        buried: true, look: 'well', stock: 'urn', name: 'Der Brunnen', short: 'Brunnen', bring: 'Bringt Seil und Eimer zum Brunnen', start: 'Öffnet den Brunnen', prompt: 'Brunnen öffnen', seen: 'Die Verlorenen haben auch Durst! Folgt dem Pfeil, von dort kommen sie.',
         feed: 'Winde reparieren', fell: 'Die Winde ist gebrochen. Öffnet den Brunnen wieder!', again: 'Öffnet den Brunnen wieder', retry: 'Brunnen wieder öffnen', lost: 'Der Brunnen ist eingestürzt. Der Auftrag ist gescheitert.', boon: 'Kaltes Wasser für alle',
       },
       goal: 'Holt Seil und Eimer', found: ['Das Seil habt ihr. Der Eimer fehlt noch.', 'Der Eimer hat nur ein kleines Loch. Bringt alles zum Brunnen!', 'Alle haben getrunken.'],
