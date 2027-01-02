@@ -25,7 +25,7 @@ import { bakeMove, fan, forgetMoves, getClip, stancePose, suited, variants } fro
 import { CARRY, RELAXED } from './anim/gestures';
 import { Folk , type Held } from './anim/folk';
 import { signatureOf } from './anim/people';
-import { bulkOf, emptyHands, hanging, type Hanging } from './anim/bulk';
+import { bulkOf, bulkSteps, emptyHands, hanging, type Hanging } from './anim/bulk';
 import { HURT, actsOf, listener, speech, stirsFor, type Act, type Stirs } from './anim/stir';
 import type { Side } from './anim/reactions';
 import type { Move } from './anim/strikes';
@@ -387,7 +387,7 @@ export function* rehearse(m: FigureModel): Steps {
  */
 export function* gauge(m: FigureModel): Steps { yield* survey(m); if (m.rig.kind !== 'quad' && !RIGID.has(m.key)) { yield; yield* skinSteps(m); } }
 /** Dasselbe ohne die Haut der Gefallenen, die allein rund 30 ms je Figur kostet: genügt für Bewohner, sie fallen nie */
-export function* survey(m: FigureModel): Steps { yield* wakeSteps([m.geometry, m.solid]); wornChains(m.rig, m.solid ?? m.geometry); yield; bulkOf(m); yield; emptyHands(m); hanging(m); }
+export function* survey(m: FigureModel): Steps { yield* wakeSteps([m.geometry, m.solid]); wornChains(m.rig, m.solid ?? m.geometry); yield; yield* bulkSteps(m); yield; emptyHands(m); yield; hanging(m); }
 /** Gegenstück dazu, sobald niemand die Figur mehr trägt: Die Bewegungen aller Gebiete zusammen belegten über 30 MB */
 export function unlearn(m: FigureModel): void { if (m.rig.kind === 'quad') { forgetMoves(quadStance(m.key, m.stance), m.style, m.key); forgetQuad(m.key); } else forgetMoves(stancePose(m.style, m.key, m.stance), m.style, m.key); }
 const SIDES: readonly Side[] = ['front', 'back', 'left', 'right'], FIRST: readonly AnimClip[] = ['spawn', 'attack1', 'attack2', 'heavy', 'cast', 'hit', 'stagger', 'death'];
