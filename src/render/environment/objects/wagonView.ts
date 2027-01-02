@@ -13,7 +13,7 @@ export function glide(i: Interactable) {
   return { at, get x() { return x; }, get z() { return z; }, get f() { return f; }, to(q: Interactable, dt: number) { const k = Math.min(1, dt * 12), d = q.rot - f; if (Math.abs(q.x - x) + Math.abs(q.z - z) > 6) { at(q); return; } x += (q.x - x) * k; z += (q.z - z) * k; f += Math.atan2(Math.sin(d), Math.cos(d)) * k; }, put(r: Rig) { r.root.position.set(x, r.ctx.field.heightAt(x, z) - 0.02, z); r.root.rotation.y = f; } };
 }
 export function rolling(r: Rig, i: Interactable, look: string, m: Solid, p: THREE.Mesh, ray: ReturnType<Rig['fx']>): Spec {
-  const at = glide(i), body = new THREE.Group(), sled = look === 'sled', wheels: THREE.Mesh[] = []; r.root.add(body); body.add(p); let way = Number(i.data.roll) || 0, tip = 0;
+  const at = glide(i), body = new THREE.Group(), sled = look === 'sled' || look === 'sledge' /* beide auf Kufen */, wheels: THREE.Mesh[] = []; r.root.add(body); body.add(p); let way = Number(i.data.roll) || 0, tip = 0;
   if (look === 'boat') p.position.y = 0.05; /* schwimmt im flachen Priel, ohne Räder */ else if (sled) r.part('i_wagon', 1, m, body); else { p.visible = false; r.part('i_wagon', 0, m, body); for (const s of [1, -1]) { const w = r.part('i_wagon_wheel', 0, m); w.position.set(s * 0.8, WHEEL, -0.1); if (s < 0) w.scale.x = -1; wheels.push(w); } }
   return { tint: '#ffd58a', ring: 1.9, usable: (q) => !!q.data?.call, draw(q, dt, t) {
     at.to(q, dt); at.put(r); const was = way; way += (Number(q.data.roll) - way) * Math.min(1, dt * 12); const v = dt > 0 ? Math.min(1, Math.abs(way - was) / dt / 4) : 0; for (const w of wheels) w.rotation.x = (way / WHEEL) % (Math.PI * 2);

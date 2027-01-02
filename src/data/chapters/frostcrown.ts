@@ -123,7 +123,7 @@ export const frostcrown: ChapterDef = {
         { look: 'barrel', call: 'Hier stehen Fässer mit altem Branntwein. Lockt die Verlorenen daran vorbei!', line: 'Lockt sie zu den Fässern' },
       ],
       why: 'Bald wird es heiß, sagt Corvin, und dann will jeder etwas Kaltes trinken. Im Keller der Burg liegt Eis, und er will der Erste sein, der es verkauft.',
-      mark: { look: 'crate', prompt: 'Eiskiste aufheben', hold: 0.8 }, cart: { look: 'sledge', to: 'Zum Schlitten damit' },
+      mark: { look: 'crate', prompt: 'Eiskiste aufheben', hold: 0.8 }, cart: { look: 'sled', to: 'Zum Schlitten damit' },
       goal: 'Bringt das Eis zum Schlitten', found: ['Die erste Kiste ist verladen. Eure Finger auch, so fühlt es sich an.', 'Die zweite Kiste ist verladen. Eine fehlt noch.', 'Alles Eis ist verladen! Oben im Hof wartet die Burgwache. Sie findet, dass es ihr gehört.'],
       then: 'Verteidigt das Eis', won: 'Corvin hat sein Eis. Jetzt braucht er nur noch einen Sommer.',
     },
