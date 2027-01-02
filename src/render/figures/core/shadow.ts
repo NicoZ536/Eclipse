@@ -1,6 +1,7 @@
 /** Grobes Schattennetz mit eigenen, wenigen Punkten: So geht das volle Netz nie allein für den Schatten auf die Grafikkarte. Punkte eines Rasterwürfels fallen zusammen, aber nur bei gleichem Hauptknochen, damit Glieder in Bewegung getrennt bleiben. */
 import * as THREE from 'three';
 import { layDown } from '../../core/rest';
+import { slimSteps } from './slim';
 import { pick } from './lod';
 import { madeOrder, orderSteps } from './order';
 import { borrowTable, finishSteps, returnTable, type Steps } from './tables';
@@ -23,7 +24,7 @@ export function* shadowSteps(g: THREE.BufferGeometry, height: number): Steps<THR
   returnTable(table); returnTable(seen); yield; const moved = new Map<number, [number, number, number]>(); if (even) m = yield* collapseSteps(ix, m, P, (v) => B[v * 4]!, height / LIMIT, (v, x, y, z) => moved.set(v, [x, y, z])); const out = new THREE.BufferGeometry(); let top = 0;
   map.fill(-1); for (let i = 0; i < m; i++) { const v = ix[i]!; if (map[v]! < 0) { map[v] = top; rep[top++] = v; } ix[i] = map[v]!; } for (const name of NAMES) out.setAttribute(name, pick(g.getAttribute(name) as THREE.BufferAttribute, rep, top));
   const own = out.getAttribute('position'); if (even) for (let i = 0; i < top; i++) own.setXYZ(i, ...moved.get(rep[i]!)!);
-  yield; const used = ix.subarray(0, m); yield* orderSteps(used, 0, m, top); yield; out.setIndex(new THREE.BufferAttribute(top > 65535 ? new Uint32Array(used) : new Uint16Array(used), 1)); layDown([out]); if (!cache.has(g)) cache.set(g, out); return cache.get(g)!;
+  yield; const used = ix.subarray(0, m); yield* orderSteps(used, 0, m, top); yield; out.setIndex(new THREE.BufferAttribute(top > 65535 ? new Uint32Array(used) : new Uint16Array(used), 1)); yield* slimSteps(out); layDown([out]); if (!cache.has(g)) cache.set(g, out); return cache.get(g)!;
 }
 /** Das Schattennetz gilt auch für diese Vorlage: Sie tritt an die Stelle der bisherigen */
 export function handShadow(from: THREE.BufferGeometry, to: THREE.BufferGeometry): void { const s = cache.get(from); if (s && !cache.has(to)) cache.set(to, s); }

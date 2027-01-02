@@ -9,6 +9,7 @@ import type { ExtraCtx, FigureModel } from '../../figures/model';
 import { cloth, metal } from '../../figures/parts/body';
 import { throat } from '../../figures/parts/face';
 import { faceBones, fineFace, setMien, type FineFace } from '../../figures/parts/fineface';
+import { wide } from '../../figures/core/slim';
 import { fullBeard, headPoint, moustache } from '../../figures/parts/character';
 
 /** Kopfhöhe im Maß des Modells, passend zum breiten Panzer; so viel tiefer als der Schädel sitzt das Kinn, damit der Hals kurz bleibt */ const HEAD = 0.345, LOW = 0.085;
@@ -36,7 +37,7 @@ const GLOW = ['x_glutK', 'x_glutL', 'x_glutR', 'x_glutS'] as const;
 export interface Glut { heart: number; eyes: number; blade: number }
 /** Baut beide Fassungen aus einem eigenen Modell des Wächters. `glut` stellt das Leuchten des Toten ein, 0 = erloschen. */
 export function* captains(m: FigureModel, glut: Glut): Steps<{ alive: FigureModel; dead: FigureModel }> {
-  const rig = m.rig, skull = rig.at('head'), h: V3 = [skull[0], skull[1] - LOW, skull[2]], k = rig.at('x_kern'), src = m.geometry, names = rig.names, P = src.getAttribute('position'), I = src.getAttribute('skinIndex'), bone = (g: THREE.BufferGeometry, i: number) => names[g.getAttribute('skinIndex').getX(i)]!;
+  const rig = m.rig, skull = rig.at('head'), h: V3 = [skull[0], skull[1] - LOW, skull[2]], k = rig.at('x_kern'), src = wide(m.geometry), names = rig.names, P = src.getAttribute('position'), I = src.getAttribute('skinIndex'), bone = (g: THREE.BufferGeometry, i: number) => names[g.getAttribute('skinIndex').getX(i)]!;
   void P; void I; for (const [n, at, up] of [['x_glutK', k, 'chest'], ['x_glutL', [0.09, skull[1] + 0.1, skull[2] + 0.17], 'head'], ['x_glutR', [-0.09, skull[1] + 0.1, skull[2] + 0.17], 'head'], ['x_glutS', rig.at('wpnR'), 'wpnR']] as [string, V3, string][]) rig.bone(n, up, at);
   /** Splitter, Ring und Schwingen des Kampfes kommen nie ins Bild */ const lean = carve(src, (i) => !/^x_(split|ring|wing)/.test(bone(src, i))); yield;
   // ---- der Lebende: Totenschädel weg, die Hörner bleiben und rücken an den Helm

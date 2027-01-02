@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { setTurn, TURN } from '../../core/order';
 import { DISTANCE_ONLY, WRITES_DEPTH } from '../../core/viewDepth';
 import { engraveUniforms, engravedMaterial } from '../../style/engraving';
+import { SLIM_GLSL } from './slim';
 
 export interface FigureUniforms {
   [k: string]: THREE.IUniform;
@@ -42,7 +43,7 @@ export const HULL = -9;
 /** … und der Hülle eines Tuchs, dessen Gegenlage am selben Ort liegt: Sie rückt weitere 18 mm in die Tiefe, sonst stieße sie im groben Netz dunkel durch die Falten. Nur in der Tiefe: Längs der Normalen verschoben stünde sie am Haar als dicker schwarzer Rand über. */
 export const AIRY = -11;
 
-const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline; uniform vec4 uLine; uniform vec2 uFigRes;\n#include <common>`;
+const VERT_HEAD = /* glsl */ `attribute vec4 aMat; varying vec4 vMatl; varying vec3 vRest; varying float vHull; varying float vSmall; varying float vStip; varying float vPelt; uniform float uLineW, uFigOutline; uniform vec4 uLine; uniform vec2 uFigRes;\n${SLIM_GLSL}\n#include <common>`;
 const NOISE = /* glsl */ `float fh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7))) * 43758.5453); }
 float fn3(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z); }`;
@@ -61,11 +62,13 @@ ${NOISE}
 
 function patch(s: { vertexShader: string; fragmentShader: string }, ghost: boolean, cut: boolean, { rim, shade }: FigureKit) {
   s.vertexShader = s.vertexShader.replace('#include <common>', VERT_HEAD)
-    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatchDir.z, -1.); float hInside = step(45., hatchDir.z), hKind = hatchDir.z - 50. * hInside; vStip = step(5., hKind) + step(15., hKind) + step(25., hKind) + step(35., hKind) + .25 * hInside; vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatchDir.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
-    .replace('vEngDir = hatchDir;', 'vEngDir = vec3(cos(hKind), sin(hKind), 0.);')
+    // Die Felder liegen eng (slim.ts)
+    .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = slimNormal(), hatch = slimHatch();').replace('#include <color_vertex>', 'vColor = vec4(slimColor(), 1.);')
+    .replace('vEngPos = position; vEngNrm = normal;', 'vMatl = aMat; vRest = position; vHull = step(hatch.z, -1.); float hInside = step(45., hatch.z), hKind = hatch.z - 50. * hInside; vStip = step(5., hKind) + step(15., hKind) + step(25., hKind) + step(35., hKind) + .25 * hInside; vPelt = aMat.x; vMatl.x *= step(vStip, 3.5); vEngPos = vec3(hatch.xy, 0.37); vEngNrm = vec3(0., 0., 1.);')
+    .replace('vEngDir = hatchDir.xyz;', 'vEngDir = vec3(cos(hKind), sin(hKind), 0.);')
     .replace('#include <project_vertex>', /* glsl */ `#include <project_vertex>
       vSmall = smoothstep(190., 45., projectionMatrix[1][1] * uFigRes.y * .5 / gl_Position.w); // Pixel je Meter: klein im Bild → weniger, breitere Linien
-      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall + .018 * step(hatchDir.z, -10.)${ghost || rim ? '' : ' + .16 * uLine.a'}, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; } // farbige Umrisse liegen hinter dem Körper: nur die Außenlinie zeigt die Farbe`);
+      if (vHull > .5) { vec2 oD = (projectionMatrix * vec4(normalize(transformedNormal), 0.)).xy; oD /= max(length(oD), 1e-4); gl_Position.xy += oD * uFigOutline * uLineW * 2. / uFigRes * gl_Position.w; vec4 oB = projectionMatrix * (mvPosition - vec4(0., 0., .02 + .05 * vSmall + .018 * step(hatch.z, -10.)${ghost || rim ? '' : ' + .16 * uLine.a'}, 0.)); gl_Position.z = oB.z / oB.w * gl_Position.w; } // farbige Umrisse liegen hinter dem Körper: nur die Außenlinie zeigt die Farbe`);
   // Auf Spielgröße tragen wenige breite Linien plus flacher Tonwert die Form; feine Schraffur würde dort flimmern
   const dots = `
 float figDots(vec2 c, float dark) { // Punktraster in Flächenkoordinaten, Größe in Oktaven an die Bildschirmgröße gebunden

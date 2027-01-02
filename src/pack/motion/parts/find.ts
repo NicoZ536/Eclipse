@@ -4,6 +4,7 @@
  */
 import type * as THREE from 'three';
 import type { Rig } from '../../../render/figures/core/rig';
+import { wide } from '../../../render/figures/core/slim';
 import type { FigureModel } from '../../../render/figures/model';
 import { untouchable } from '../../shape/parts';
 
@@ -42,7 +43,7 @@ function anchorOf(rig: Rig, bone: number): number { const base = rig.kind === 'q
 const known = new WeakMap<THREE.BufferGeometry, Parted>();
 /** Zerlegt eine Figur. Kuschel und Gizmo haben keine Teile. */
 export function partsOf(m: Pick<FigureModel, 'key' | 'solid' | 'geometry' | 'rig'>): Parted {
-  const g = meshOf(m), had = known.get(g); if (had) return had; const P = g.getAttribute('position').array, C = g.getAttribute('color').array, B = g.getAttribute('skinIndex').array, W = g.getAttribute('skinWeight').array, ix = g.index!.array, n = (((g.userData.body as number | undefined) ?? ix.length) / 3) | 0, { place, n: places } = weld(P), { rig } = m, of = new Int16Array(n).fill(-1), out: Parted = { geometry: g, parts: [], of, place, places }; known.set(g, out); if (untouchable(m.key)) return out;
+  const g = meshOf(m), had = known.get(g); if (had) return had; const full = wide(g), P = g.getAttribute('position').array, C = full.getAttribute('color').array, B = g.getAttribute('skinIndex').array, W = full.getAttribute('skinWeight').array, ix = g.index!.array, n = (((g.userData.body as number | undefined) ?? ix.length) / 3) | 0, { place, n: places } = weld(P), { rig } = m, of = new Int16Array(n).fill(-1), out: Parted = { geometry: full, parts: [], of, place, places }; known.set(g, out); if (untouchable(m.key)) return out;
   const owner = ownerOf(rig), area = new Float32Array(n), bone = new Uint8Array(n), hue = new Float32Array(n * 3), mid = new Float32Array(n * 3), up = Int32Array.from({ length: places }, (_, i) => i); let whole = 0;
   for (let t = 0; t < n; t++) {
     const a = ix[t * 3]!, b = ix[t * 3 + 1]!, c = ix[t * 3 + 2]!, sum = new Map<number, number>(); for (const v of [a, b, c]) for (let k = 0; k < 4; k++) { const w = W[v * 4 + k]!; if (w > 0) { const q = B[v * 4 + k]!; sum.set(q, (sum.get(q) ?? 0) + w); } } let best = 0, most = -1; for (const [q, w] of sum) if (w > most) { most = w; best = q; } bone[t] = best;
