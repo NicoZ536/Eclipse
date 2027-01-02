@@ -252,7 +252,7 @@ export const citadel: ChapterDef = {
     {
       id: 'cit_blankets', kind: 'salvage', by: 'maera', name: 'Decken für alle', what: 'Bündel', sites: ['q_cit_blankets'],
       beats: ['sleepers', 'runner', 'lure'], acts: [
-        { line: 'Holt die Decken, ohne die Wache zu wecken', call: 'Die Wache schläft in ihren Betten. Geht langsam und schlagt nicht zu!' },
+        { line: 'Holt die Decken, ohne die Wache zu wecken', call: 'Die Wache schläft mitten in ihrer Stube. Geht langsam und schlagt nicht zu!' },
         { name: 'Der Deckendieb', line: 'Holt das Bündel zurück', call: 'Ein Schattenjäger friert auch und rennt mit den Decken davon! Holt ihn ein!' },
         { look: 'brazier', line: 'Lockt die Wachen zu den Kohlebecken', call: 'In der Wärmestube stehen glühende Kohlebecken. Lockt die Wachen dorthin!' },
       ],

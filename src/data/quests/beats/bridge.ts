@@ -16,7 +16,7 @@ const ELSE: [string, string, string] = ['Sperre lösen', 'Haltet durch, bis der 
 const words = (b: { opts: { mode?: string }; looks: { way: Gate['look'] } }) => WORD[(b.opts.mode as Gate['look']) ?? b.looks.way] ?? ELSE;
 addBeat('bridge', {
   way: (p) => (p.opts.mode as Gate['look']) ?? p.looks.way, call: 'Der Weg ist versperrt. Löst die Sperre!',
-  place(p) { if (p.hunt) return; const [at] = spots(p, 1, { from: 0.45, to: 0.7, mark: 3.5 }); beatThing(p, 'rope', at ?? p.s.w(3.5, 3), { look: p.opts.look ?? THING[(p.opts.mode as Gate['look']) ?? p.looks.way] ?? 'chain_pillar', prompt: p.opts.prompt ?? words(p)[0], hold: 1.6, body: true, radius: 1.2, scale: 0.8 }); },
+  place(p) { if (p.hunt) return; const [at] = spots(p, 1, { from: 0.45, to: 0.7, mark: 3.5 }); beatThing(p, 'rope', at ?? p.s.w(3.5, 3), { look: p.opts.look ?? THING[(p.opts.mode as Gate['look']) ?? p.looks.way] ?? 'chain_pillar', prompt: p.opts.prompt ?? words(p)[0], hold: 1.6, body: true, radius: 1.2, ...(p.opts.look === 'gearwork' ? { like: 'barrel' as const, data: { hand: true } } /* gekurbelt wird an einer Handkurbel, nicht am ganzen Räderwerk */ : { scale: 0.8 }) }); },
   start(w, b) { if (b.quarry) for (const i of thingsOf(w, b, 'way')) { openWay(w, i); fx(w, i, 'wall_crumble', 'physical', 3); } },
   update(w, b) {
     if (b.quarry) return; if (!thingsOf(w, b, 'rope').length) { endBeat(w, b); return; } if (b.mem.at === undefined) return; const left = b.mem.at + CREAK - b.t, way = thingsOf(w, b, 'way')[0] ?? thingsOf(w, b, 'rope')[0]!;

@@ -10,7 +10,7 @@ export const sanctum: ChapterDef = {
       level: 12, name: 'Die Schleusen',
       story: {
         id: 'sanctum_sluices', kind: 'traces', by: 'brannoc', name: 'Die alten Schleusen', what: 'Schleusen', sites: ['q_sanctum_sluices'], beats: ['winch', 'flood', 'bridge'],
-        acts: [{ mode: 'still', look: 'gearwork', line: 'Dreht die Kurbel der ersten Schleuse', prompt: 'Kurbel drehen' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'portcullis', line: 'Haltet durch, bis das große Tor aufgeht', prompt: 'Kette lösen' }],
+        acts: [{ mode: 'still', line: 'Dreht die Kurbel der ersten Schleuse' }, { line: 'Besiegt die Ertrunkenen und achtet auf das Wasser', done: 'Die Kammer ist leer gelaufen. Öffnet die Schleuse!' }, { mode: 'portcullis', line: 'Haltet durch, bis das große Tor aufgeht', prompt: 'Kette lösen' }],
         why: 'Die Treppe ins Heiligtum steht unter Wasser. Drei Schleusen oben am Hang lassen es ablaufen. Sie sind seit hundert Jahren zu.',
         mark: { look: 'chain_pillar', prompt: 'Schleuse öffnen', hold: 1.6, lit: true },
         goal: 'Öffnet die Schleusen', found: ['Die erste Schleuse ist offen. Das Wasser sinkt ein wenig.', 'Die zweite ist offen. Weiter oben wartet das große Tor.', 'Das große Tor ist offen. Jetzt wehren sich die Ertrunkenen!'],
@@ -21,7 +21,7 @@ export const sanctum: ChapterDef = {
       level: 13, name: 'Die große Treppe',
       story: {
         id: 'sanctum_brother', kind: 'escort', by: 'maera', name: 'Der rote Schal', what: 'Spuren', sites: ['q_sanctum_brother'], beats: ['clues', 'sleepers', 'guard'],
-        acts: [{ look: 'lantern', line: 'Findet den echten roten Faden' }, { foe: 'drowned', line: 'Geht leise an den Schlafenden vorbei' }, null],
+        acts: [{ look: 'lantern', line: 'Findet die Laterne mit dem echten roten Faden' }, { foe: 'drowned', line: 'Geht leise an den Schlafenden vorbei' }, null],
         talk: ['Er ist diese Treppe hinuntergegangen. Bleibt dicht bei mir.', 'Dort unten schlafen viele Ertrunkene. Geht bitte langsam.', 'Ich höre ihn singen. Er sitzt gleich da vorn!'],
         why: 'Maeras toter Bruder Joren sitzt irgendwo auf der großen Treppe. Die Seele eines Soldaten hat ihn gesehen und führt euch zu ihm hinunter.',
         mark: { look: 'lantern', prompt: '', npc: 'lost_soul' },
@@ -43,7 +43,7 @@ export const sanctum: ChapterDef = {
       level: 15, name: 'Die Zimmer der Schüler',
       story: {
         id: 'sanctum_notebooks', kind: 'salvage', by: 'ysolde', name: 'Elins Hefte', what: 'Kisten', sites: ['q_sanctum_notebooks'], beats: ['sleepers', 'clues', 'runner'],
-        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'In den Betten der Schüler schlafen jetzt Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Kiste mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Kiste ein' }],
+        acts: [{ foe: 'drowned', line: 'Schleicht an den schlafenden Ertrunkenen vorbei', call: 'Zwischen den Betten der Schüler schlafen jetzt Ertrunkene. Geht langsam, dann wachen sie nicht auf.' }, { look: 'crate', line: 'Findet die Kiste mit Elins Namen' }, { line: 'Holt den Dieb mit Elins Kiste ein' }],
         why: 'Das Orakel lässt niemanden an sich heran. Ihre Schülerin Elin hat aufgeschrieben, wie man zu ihr kommt. Ihre Hefte liegen in drei Kisten im Kreuzgang.',
         mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
         goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. „Elin“ steht auf dem Deckel!', 'Die zweite Kiste ist auf dem Wagen. Die letzte steht in Elins Kammer.', 'Alle Kisten sind verladen. Bringt den Wagen in den Hof!'],
@@ -164,7 +164,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_copper', kind: 'salvage', by: 'brannoc', name: 'Ein Dach für die Schmiede', what: 'Kisten', sites: ['q_sanctum_copper'], beats: ['winch', 'falling', 'lure'],
-      acts: [{ mode: 'still', look: 'gearwork', line: 'Hebt mit der Kurbel den Balken von der Kiste', prompt: 'Kurbel drehen' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
+      acts: [{ mode: 'still', line: 'Hebt mit der Kurbel den Balken von der Kiste' }, { mode: 'rockfall', line: 'Holt die Kiste, bevor das Dach weiter einstürzt', call: 'Das Dach gibt nach! Achtet auf die Flächen am Boden.' }, { look: 'barrel', line: 'Lockt die Gegner an die alten Pechfässer' }],
       why: 'Bei Brannoc regnet es durch das Dach in die Glut. Unter dem eingestürzten Tempeldach liegen drei Kisten mit Kupferplatten. Die hätte er gern.',
       mark: { look: 'crate', prompt: 'Kiste hochheben', hold: 0.8 },
       goal: 'Bringt die Kisten zum Wagen', found: ['Die erste Kiste ist auf dem Wagen. Kupfer ist ganz schön schwer.', 'Zwei Kisten sind auf dem Wagen. Die letzte liegt am alten Schmelzofen.', 'Alle Kisten sind verladen. Bringt den Wagen zur Rampe!'],
@@ -196,7 +196,7 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_blankets', kind: 'salvage', by: 'talla', name: 'Decken für die Neuen', what: 'Deckenbündel', sites: ['q_sanctum_blankets'], beats: ['runner', 'sleepers', 'winch'],
-      acts: [{ foe: 'drowned', name: 'Der Frierende', line: 'Holt den Frierenden mit den Decken ein', call: 'Ein Ertrunkener friert und rennt mit unseren Decken davon!' }, { foe: 'drowned', line: 'Holt die Decken, ohne jemanden zu wecken', call: 'Im Schlafsaal liegen Ertrunkene in den Betten. Geht langsam, dann wachen sie nicht auf.' }, { mode: 'lower', line: 'Lasst die Decken vom Dachboden herunter', call: 'Die letzten Decken liegen auf dem Dachboden. Lasst sie mit der Kurbel herunter!' }],
+      acts: [{ foe: 'drowned', name: 'Der Frierende', line: 'Holt den Frierenden mit den Decken ein', call: 'Ein Ertrunkener friert und rennt mit unseren Decken davon!' }, { foe: 'drowned', line: 'Holt die Decken, ohne jemanden zu wecken', call: 'Im Schlafsaal liegen Ertrunkene zwischen den Betten. Geht langsam, dann wachen sie nicht auf.' }, { mode: 'lower', line: 'Lasst die Decken vom Dachboden herunter', call: 'Die letzten Decken liegen auf dem Dachboden. Lasst sie mit der Kurbel herunter!' }],
       why: 'Die Neuen schlafen auf dem blanken Boden, und dann jammern sie beim Üben. In der alten Pilgerherberge liegen noch trockene Decken. Holt sie!',
       mark: { look: 'sacks', prompt: 'Decken hochheben', hold: 0.8 },
       goal: 'Bringt die Decken zum Wagen', found: ['Das erste Bündel ist auf dem Wagen. Es riecht nur ein bisschen nach Fisch.', 'Zwei Bündel sind auf dem Wagen. Das letzte liegt auf dem Dachboden der Waschküche.', 'Alle Decken sind verladen. Bringt den Wagen auf den Trockenplatz!'],

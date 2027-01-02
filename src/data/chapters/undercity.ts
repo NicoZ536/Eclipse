@@ -110,7 +110,7 @@ export const undercity: ChapterDef = {
       acts: [
         { count: 3, look: 'lectern', call: 'Die erste Kiste gibt es nur mit drei Unterschriften. Unterschreibt immer an dem Pult, das gerade leuchtet!', line: 'Unterschreibt am leuchtenden Pult', prompt: 'Unterschreiben' },
         { look: 'bookshelf', foe: 'cave_bat', call: 'In drei Regalen nisten Fledermäuse, und sie haben die Akten schon angeknabbert. Kippt die Regale um!', line: 'Zerschlagt die Regale mit den Nestern' },
-        { foe: 'cellar_dweller', call: 'Die Nachtwache schläft auf der letzten Kiste. Geht langsam und bleibt auf dem Moos!', line: 'Schleicht zur letzten Kiste' },
+        { foe: 'cellar_dweller', call: 'Die Nachtwache schläft rund um die letzte Kiste. Geht langsam und bleibt auf dem Moos!', line: 'Schleicht zur letzten Kiste' },
       ],
       why: 'Der Rat hat alles aufgeschrieben, sogar, wer wie viele Kekse gegessen hat. Vielleicht steht in den drei Kisten auch, wer unten geblieben ist.',
       mark: { look: 'crate', prompt: 'Akten aufheben', hold: 0.8 },

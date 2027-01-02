@@ -142,7 +142,7 @@ export const doors: ChapterDef = {
       id: 'doors_dough', kind: 'escort', by: 'guest_mill', needs: 'doors_mill', name: 'Der alte Sauerteig', what: 'Verstecke', sites: ['q_doors_dough'], beats: ['spores', 'sleepers', 'swarm'],
       acts: [
         { call: 'Schlafpilze! Lockt die Verlorenen hinein und bleibt selbst draußen.', line: 'Lockt sie in die Schlafpilze' },
-        { call: 'Im Vorratskeller schlafen Wachen auf den Mehlsäcken. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Vorrat', prompt: 'Vorrat durchsuchen' },
+        { call: 'Im Vorratskeller schlafen Wachen zwischen den Mehlsäcken. Geht langsam, dann bleibt das so.', line: 'Schleicht zum Vorrat', prompt: 'Vorrat durchsuchen' },
         null,
       ],
       why: 'Bertil hat seinen Sauerteig vor hundert Jahren vor Gunnar im Wald versteckt. Er schwört, der lebt noch. Er kommt mit, denn der Teig kennt nur ihn.',

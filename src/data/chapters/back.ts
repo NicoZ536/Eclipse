@@ -32,10 +32,10 @@ export const valtherisBack: QuestText[] = [
   },
   {
     id: 'valtheris_post', kind: 'traces', by: 'corvin', name: 'Post für den Hof', what: 'Postkisten', sites: ['q_valtheris_post'], beats: ['falling', 'sleepers', 'winch'],
-    acts: [{ call: 'Vom Hang fallen Steine! Weicht aus und greift schnell zu.' }, { line: 'Holt die Kiste, ohne die Räuber zu wecken' }, { line: 'Kurbelt die Kutsche hoch', call: 'Die Kutsche hängt über der Klamm. Dreht die Kurbel!' }],
+    acts: [{ call: 'Vom Hang fallen Steine! Weicht aus und greift schnell zu.' }, { line: 'Holt die Kiste, ohne die Räuber zu wecken' }, { line: 'Kurbelt die Postkiste hoch', call: 'Die dritte Kiste hängt unten in der Klamm. Dreht die Kurbel!' }],
     why: 'Eine Postkutsche ist fast in die Klamm gestürzt. Drei Kisten voller Briefe liegen noch dort. Corvin nimmt nur eine kleine Gebühr. Sagt er.',
     mark: { look: 'crate', prompt: 'Briefe einsammeln', hold: 1.2 },
-    goal: 'Holt die Post', found: ['Die erste Kiste ist voller Briefe.', 'In der zweiten liegt ein Paket für Talla. Die dritte hängt mit der Kutsche über der Klamm!', 'Ihr habt die Kutsche hochgekurbelt. Aber der Lärm hat Verlorene angelockt!'],
+    goal: 'Holt die Post', found: ['Die erste Kiste ist voller Briefe.', 'In der zweiten liegt ein Paket für Talla. Die dritte ist in die Klamm gerutscht!', 'Ihr habt die Kiste hochgekurbelt. Aber der Lärm hat Verlorene angelockt!'],
     then: 'Besiegt die Verlorenen', won: 'Alle Briefe sind gerettet. Corvin verteilt sie nun doch umsonst.',
   },
   {

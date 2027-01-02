@@ -130,7 +130,7 @@ Rückwege (`back.ts`) gehören dem Gebiet, in dem sie **spielen**; dort nur die 
 - `valtheris_carpenters`: Ein Käfig schwebt am Kran über dem Ufer, und die Zimmerleute nageln im letzten Kampf eine Barrikade.
 - `valtheris_honey`: Umgestoßene Bienenkörbe: Der Schwarm jagt von Gegner zu Gegner.
 - `valtheris_ambush`: Die neuen Leute kommen den Helden mit Fackeln entgegen.
-- `valtheris_post`: Die Postkutsche wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
+- `valtheris_post`: Die letzte Postkiste wird aus der Klamm gekurbelt, und Hunderte Briefe wirbeln durch die Luft.
 - `valtheris_poacher`: Der Wilderer schläft in seiner Höhle, und am Ende beißen ihn seine eigenen Hunde.
 - `sanctum_resin`: Im Inneren eines hohlen Riesenbaums tropft Harz herab, und die Gegner kleben fest.
 - `sanctum_mushrooms`: Schlafpilze schläfern jeden Gegner ein, der hineinläuft.
