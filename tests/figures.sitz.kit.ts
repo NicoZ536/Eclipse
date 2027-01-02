@@ -14,6 +14,7 @@ import { drawSolids } from '../src/render/figures/gear/forge';
 import type { Solid } from '../src/data/items/looks/solids';
 import { fitRig } from '../src/render/imported/fit';
 import { decodeModel, type MeshData } from '../src/render/imported/format';
+import { wide } from '../src/render/figures/wide';
 
 export const body = (id: string): MeshData => { const b = readFileSync(new URL(`../src/render/imported/data/${id}.bin`, import.meta.url)); return decodeModel(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 export const looks = (id: ClassId, slot: GearSlot, item: string): FigureLook => ({ weapon: CLASS_WEAPONS[id][0]!, armorTier: 2, weaponTier: 2, tint: '#5a3fa0', gear: { [slot]: item } });
@@ -34,7 +35,7 @@ export function put(id: ClassId, d: MeshData, slot: GearSlot, item: string, draw
   const s = withoutBody(new Set(), d, () => { const q = new Sculpt(rig, detail); draw(q, g, fitting(q, BUILDS[id])!); return q; }), geo = s.finish(); bakeNow(geo);
   const fit = new BodyFit(d, HERO_MODELS[id]!({ ...look, gear: undefined }, 0.95).rig, BUILDS[id]); if (!geo.index?.count) return { piece: { P: new Float32Array(0), index: [], tris: 0, skin: [], weight: [] }, rig, fit };
   shiftMesh(geo, fitRig(rig, d.fit!));
-  return { piece: { P: geo.getAttribute('position').array as Float32Array, index: geo.index.array, tris: (geo.userData.body as number) / 3, skin: geo.getAttribute('skinIndex').array, weight: geo.getAttribute('skinWeight').array }, rig, fit };
+  return { piece: { P: geo.getAttribute('position').array as Float32Array, index: geo.index.array, tris: (geo.userData.body as number) / 3, skin: geo.getAttribute('skinIndex').array, weight: wide(geo).getAttribute('skinWeight').array }, rig, fit };
 }
 
 /** Körperpunkte in Zellen, für den nächsten Abstand */
@@ -127,7 +128,7 @@ export const testFit = (ids: readonly ClassId[]) => { for (const id of ids) desc
 export function asFile(id: ClassId, solids: readonly Solid[], g: Fitted): MeshData {
   const rig = HERO_MODELS[id]!({ weapon: CLASS_WEAPONS[id][0]!, armorTier: 2, weaponTier: 2, tint: '#5a3fa0' }, 0.95).rig, s = new Sculpt(rig, 0.95); drawSolids(s, 'hips', solids, g.P); const geo = s.finish(); bakeNow(geo);
   const all = geo.getAttribute('position').array as Float32Array, index = Uint32Array.from(geo.index!.array).slice(0, geo.userData.body as number), n = all.length / 3, one = Uint32Array.from({ length: n }, (_, i) => i);
-  return { kind: 'item', n, places: n, origin: [0, 0, 0], step: 1, crease: 0.7, looks: [{ c: [0.5, 0.5, 0.5], chart: 0 }], charts: [], place: one, position: all, normal: geo.getAttribute('normal').array as Float32Array, look: new Uint16Array(n), shade: new Uint8Array(n).fill(180), thick: new Uint8Array(n), hatch: new Float32Array(n * 2), skinIndex: new Uint8Array(0), skinWeight: new Float32Array(0), lists: [index, index, index] };
+  return { kind: 'item', n, places: n, origin: [0, 0, 0], step: 1, crease: 0.7, looks: [{ c: [0.5, 0.5, 0.5], chart: 0 }], charts: [], place: one, position: all, normal: wide(geo).getAttribute('normal').array as Float32Array, look: new Uint16Array(n), shade: new Uint8Array(n).fill(180), thick: new Uint8Array(n), hatch: new Float32Array(n * 2), skinIndex: new Uint8Array(0), skinWeight: new Float32Array(0), lists: [index, index, index] };
 }
 /** Modelldateien nehmen denselben Weg wie Baupläne */
 export const testFile = (id: ClassId) => describe(`Modelldatei am ${id}`, () => {

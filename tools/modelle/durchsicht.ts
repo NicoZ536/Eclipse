@@ -8,6 +8,7 @@ import { createFigure, figureModel, kindOf, FAR } from '../../src/render/figures
 import { bakeNow } from '../../src/render/figures/core/sculpt';
 import { finishSteps } from '../../src/render/figures/core/tables';
 import { bodyFile, buildImported } from '../../src/render/figures/imported';
+import { wide } from '../../src/render/figures/wide';
 import { IDLE_ACTOR, RiggedFigure } from '../../src/render/figures/figure';
 import type { FigureModel } from '../../src/render/figures/model';
 import { HERO_MODELS, MODELS } from '../../src/render/figures/models';
@@ -82,7 +83,7 @@ export function standOf({ id, look }: Subject, /** nur im Stand */ still = false
 }
 /** Punkte eines Netzes in einer Haltung des ganzen Skeletts */
 export function posed(g: BufferGeometry, M: Pose): Float32Array {
-  const P = g.getAttribute('position').array, J = g.getAttribute('skinIndex').array, W = g.getAttribute('skinWeight').array, out = new Float32Array(P.length);
+  const P = g.getAttribute('position').array, J = g.getAttribute('skinIndex').array, W = wide(g).getAttribute('skinWeight').array, out = new Float32Array(P.length);
   for (let v = 0; v < P.length / 3; v++) for (let k = 0; k < 4; k++) {
     const w = W[v * 4 + k]!; if (!w) continue;
     const o = J[v * 4 + k]! * 12, x = P[v * 3]!, y = P[v * 3 + 1]!, z = P[v * 3 + 2]!;
