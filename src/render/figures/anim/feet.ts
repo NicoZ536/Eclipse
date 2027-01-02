@@ -8,7 +8,7 @@ import { cos, decay, sin } from './motion';
 import type { Pose } from './pose';
 
 /** So schnell verliert ein Fuß den mitgebrachten Schwung (1/s) */ const CARRY = 30;
-/** So schnell holt ein schwingender Fuß seinen Versatz höchstens ein (Beinlängen/s) */ const CLOSE = 14;
+/** So schnell holt ein schwingender Fuß seinen Versatz höchstens ein (Beinlängen/s) */ const CLOSE = 18;
 /** So weit steht ein Fuß höchstens gegen den Leib verdreht (rad) */ const TWIST = 0.8;
 const S = (x: number) => x * x * (3 - 2 * x);
 /** Ablauf eines einzelnen Fußes: Gang trägt, Gang schwingt, steht frei, setzt um, in der Luft */ const enum M { stance, swing, stand, step, air }

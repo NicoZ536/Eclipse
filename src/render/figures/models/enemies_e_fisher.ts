@@ -18,9 +18,9 @@ const SCALE = leather('#5f766a', '#8a9c82', RAW), SCALED = leather('#3c4d4b', '#
 /** Rutenspitze, Leinenlänge im Stand, Zahl der Leinenknochen */ const TOP = 1.72, DROP = 0.5, LINE = 9, LG = 0.1;
 /** Was die Sitzung verrät: Lage des ausgelegten Köders im Figurenraum und Gegendrehung beim Wegrutschen */
 const seenAt = { x: 0, z: 4, yaw: 0 }, turned = new WeakMap<object, { from: number; t: number; yaw: number; /** letzte Lage des Köders, vom Fischer aus */ x: number; z: number }>();
-interface Hold { out: number; yaw: number }
+interface Hold { out: number; yaw: number; /** Ende der Schnur am Boden */ x: number; z: number }
 const holds = new WeakMap<object, Hold>();
-const hold = (c: ExtraCtx) => { let h = holds.get(c.S); if (!h) holds.set(c.S, (h = { out: 0, yaw: 0 })); return h; };
+const hold = (c: ExtraCtx) => { let h = holds.get(c.S); if (!h) holds.set(c.S, (h = { out: 0, yaw: 0, x: 0, z: 4 })); return h; };
 
 export function lureFisher(detail: number): FigureModel {
   const rig = bipedRig(body({ legU: 0.4, legL: 0.39, ankle: 0.08, shW: 0.2, hipW: 0.1, neckH: 0.2, neck: 0.09, head: 0.25, armU: 0.31, armL: 0.3 })), H = rig.body.hipH, sh = rig.at('armL')[1];
@@ -40,7 +40,8 @@ export function lureFisher(detail: number): FigureModel {
   const line = new Strand(ids, LG, 0.02), z = new THREE.Vector3(), tp = new THREE.Vector3(), e = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), D = new THREE.Vector3(0, -1, 0), swing = new WeakMap<object, { x: THREE.Vector3; v: THREE.Vector3 }>(), rest = new THREE.Vector3();
   const extra = (c: ExtraCtx) => {
     const S = c.S, h = hold(c), whip = c.clip === 'attack1' ? c.u : 0, cast = c.act === 'lf_cast' ? c.u : 0, dead = c.clip === 'death';
-    const there = c.sig < 100 && c.sig >= 0; /* erst wenn der Köder liegt, fliegt die Schnur dorthin */ h.out = cast && there ? Math.min(ramp(cast, 1.02, 1.2), h.out + c.dt * 12) : there ? 1 : Math.max(0, h.out - c.dt * 4);
+    const there = c.sig < 100 && c.sig >= 0; h.out = cast ? ramp(cast, 1.02, 1.2) : there ? 1 : Math.max(0, h.out - c.dt * 4);
+    /* Wo der Köder liegt, weiß die Sitzung erst kurz nach dem Wurf: Die Schnur fliegt dorthin weiter, statt umzuspringen */ { const dx = seenAt.x - h.x, dz = seenAt.z - h.z, l = Math.hypot(dx, dz), k = h.out > 0.02 ? Math.min(1, (c.dt * 40) / (l || 1)) : 1; h.x += dx * k; h.z += dz * k; }
     // Rute biegt sich unter dem Zug: beim Ausholen nach hinten, beim Schlag nach vorn
     const u = whip || cast, flex = u ? -0.3 * ramp(u, 0.3, 0.9) * (1 - ramp(u, 0.94, 1.02)) + 0.34 * ramp(u, 0.98, 1.08) * (1 - ramp(u, 1.15, 1.7)) : 0.02 * Math.sin(c.t * 2.3); S.q[r1]!.multiply(q.setFromAxisAngle(X, flex + 0.05)); S.p[r2]!.set(0, 0.02, 0.6).applyQuaternion(S.q[r1]!).add(S.p[r1]!); S.q[r2]!.copy(S.q[r1]!).multiply(q.setFromAxisAngle(X, flex * 1.5 + 0.14));
     z.set(0, 0, 1).applyQuaternion(S.q[r2]!); tp.copy(S.p[r2]!).addScaledVector(z, TOP - 1.15);
@@ -48,7 +49,7 @@ export function lureFisher(detail: number): FigureModel {
     if (whip > 0.86 && whip < 2.1) { const k = ramp(whip, 0.92, 1.04) * (1 - ramp(whip, 1.25, 2.0)); e.copy(tp); e.y -= DROP * (1 - k); e.lerp(rest.set(0, 0.5, 4.4), k); m.x.copy(e); m.v.set(0, 0, 0); } // Schnur schnellt gestreckt nach vorn
     else { rest.copy(tp); rest.y = Math.max(0.12, rest.y - DROP); const n = Math.min(3, Math.max(1, Math.ceil(c.dt / 0.017))), dt = Math.min(0.05, c.dt) / n; for (let i = 0; i < n; i++) { m.v.addScaledVector(z.copy(rest).sub(m.x), 70 * dt).multiplyScalar(Math.exp(-3.2 * dt)); m.x.addScaledVector(m.v, dt); } z.copy(m.x).sub(tp); if (z.lengthSq() > 1e-4) m.x.copy(tp).addScaledVector(z.normalize(), Math.min(DROP, rest.y < 0.13 ? DROP : tp.y - rest.y)); if (m.x.y < 0.1) m.x.y = 0.1; }
     Q[0]!.copy(tp);
-    if (h.out > 0.02 && !whip) { Q[3]!.set(lerp(tp.x, seenAt.x, h.out), lerp(tp.y, 0.05, h.out), lerp(tp.z, seenAt.z, h.out)); Q[1]!.copy(tp).lerp(Q[3]!, 0.3); Q[1]!.y -= 0.35 * h.out; Q[2]!.copy(tp).lerp(Q[3]!, 0.72); Q[2]!.y = Math.max(0.04, Q[2]!.y - 0.4 * h.out); }
+    if (h.out > 0.02 && !whip) { Q[3]!.set(lerp(tp.x, h.x, h.out), lerp(tp.y, 0.05, h.out), lerp(tp.z, h.z, h.out)); Q[1]!.copy(tp).lerp(Q[3]!, 0.3); Q[1]!.y -= 0.35 * h.out; Q[2]!.copy(tp).lerp(Q[3]!, 0.72); Q[2]!.y = Math.max(0.04, Q[2]!.y - 0.4 * h.out); }
     else { Q[3]!.copy(m.x); Q[1]!.copy(tp).lerp(m.x, 0.33); Q[2]!.copy(tp).lerp(m.x, 0.66); }
     line.lay(S, true); z.copy(m.x).sub(tp).normalize(); q.setFromUnitVectors(D, z); const show = h.out > 0.05 && !(cast && cast < 1.06);
     for (const [i, d] of [[lure, 0], [haken, 0.3]] as const) { S.p[i]!.copy(m.x).addScaledVector(z, d); S.q[i]!.copy(q); S.s[i] = 1; } if (dead) S.p[lure]!.y = Math.max(S.p[lure]!.y, 0.16); if (show) tuck(S, lure, B.chest); if (show && !whip) tuck(S, haken, B.chest);
