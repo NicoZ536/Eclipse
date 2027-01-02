@@ -86,10 +86,10 @@ export const sanctum: ChapterDef = {
     },
     {
       id: 'sanctum_fishers', kind: 'free', by: 'talla', name: 'Das leere Boot', what: 'Fischer', sites: ['q_sanctum_fishers'], beats: ['lure', 'winch', 'ally'],
-      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der dritte Fischer', line: 'Helft dem Fischer am Bug' }],
+      acts: [{ look: 'barrel', line: 'Lockt die Ertrunkenen an die Fässer' }, { line: 'Kurbelt den Käfig aus dem Laderaum hoch', prompt: 'Ladekran drehen' }, { npc: 'woodcutter', name: 'Der Nachbar der Fischer', line: 'Helft dem Nachbarn am Bug' }],
       why: 'Ein leeres Fischerboot ist angetrieben. Ertrunkene haben die drei Fischer in ein gesunkenes Schiff verschleppt, und ihre Kinder warten.',
       mark: CAGE,
-      goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Der dritte wehrt sich vorn am Bug!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
+      goal: 'Befreit die Fischer', found: ['Der erste Fischer ist frei. Er kommt mit euch aufs Schiff.', 'Der zweite Fischer ist frei. Um den dritten kämpft am Bug schon ein Nachbar!', 'Alle drei sind frei. Bringt sie über den Bug zum Boot!'],
       then: 'Bringt die Fischer zum Boot vor dem Bug', won: 'Die Fischer sind in Sicherheit. Heute Abend gibt es Fisch!',
     },
     {

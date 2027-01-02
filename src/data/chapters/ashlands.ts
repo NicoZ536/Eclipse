@@ -12,7 +12,7 @@ export const ashlands: ChapterDef = {
       level: 16, name: 'Das alte Zolltor',
       story: {
         id: 'ash_couriers', kind: 'free', by: 'veyra', name: 'Die Boten in der Asche', what: 'Boten', sites: ['q_ash_couriers'], beats: ['sleepers', 'ally', 'winch'],
-        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Ein Bote', line: 'Helft dem Boten im Kranhof' }, { mode: 'gate', line: 'Kurbelt das große Zolltor auf' }],
+        acts: [{ line: 'Schleicht an den schlafenden Wachen vorbei' }, { npc: 'woodcutter', name: 'Der Kutscher der Boten', line: 'Helft dem Kutscher im Kranhof' }, { mode: 'gate', line: 'Kurbelt das große Zolltor auf' }],
         why: 'Die Asche hat alle Wege begraben. Drei Boten von Reesa kennen noch einen, der zu Karhaz führt. Verlorene halten sie am alten Zolltor gefangen.',
         mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
         goal: 'Befreit Reesas Boten', found: ['Der erste Bote ist frei. Er kommt mit euch.', 'Der zweite Bote ist frei. Der dritte sitzt im Käfig am großen Tor.', 'Alle drei sind frei! Bringt sie durch das Zolltor.'],
@@ -104,7 +104,7 @@ export const ashlands: ChapterDef = {
     },
     {
       id: 'ash_glaziers', kind: 'free', by: 'veyra', name: 'Die Glassucher', what: 'Glassucher', sites: ['q_ash_glaziers'], beats: ['ally', 'clues', 'lure'],
-      acts: [{ npc: 'woodcutter', name: 'Ein Glassucher', line: 'Helft dem Glassucher in der Lehmgrube' }, { look: 'cage', line: 'Findet den Käfig, in dem jemand sitzt' }, { look: 'glass_orbs', line: 'Lockt die Wachen an die heißen Glaskugeln' }],
+      acts: [{ npc: 'woodcutter', name: 'Der Glasbrenner', line: 'Helft dem Glasbrenner in der Lehmgrube' }, { look: 'cage', line: 'Findet den Käfig, in dem jemand sitzt' }, { look: 'glass_orbs', line: 'Lockt die Wachen an die heißen Glaskugeln' }],
       why: 'Drei Glassucher wollten gestern Abend zurück sein. Verlorene haben sie im alten Glasbläserdorf eingesperrt, und ihre Familien warten am Portal.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
       goal: 'Befreit die Glassucher', found: ['Einer der Glassucher ist frei. Er hilft euch.', 'Zwei sind frei. Einer fehlt noch.', 'Alle drei sind frei. Bringt sie aus dem Dorf!'],

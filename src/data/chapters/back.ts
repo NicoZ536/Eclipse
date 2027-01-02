@@ -8,10 +8,10 @@ import type { QuestText } from './types';
 export const valtherisBack: QuestText[] = [
   {
     id: 'valtheris_carpenters', kind: 'free', by: 'veyra', name: 'Balken für den Hof', what: 'Zimmerleute', sites: ['q_valtheris_carpenters'], beats: ['winch', 'levers', 'ally'],
-    acts: [{ mode: 'lower', line: 'Lasst den Käfig herunter', call: 'Der Käfig schwebt am Kran über dem Ufer. Dreht die Kurbel!' }, { line: 'Öffnet die nächste Schleuse', prompt: 'Schleuse öffnen', call: 'Öffnet die Schleusen der Reihe nach. Die leuchtende ist als Nächste dran!' }, { npc: 'woodcutter', name: 'Der Zimmermann' }],
+    acts: [{ mode: 'lower', line: 'Lasst den Käfig herunter', call: 'Der Käfig schwebt am Kran über dem Ufer. Dreht die Kurbel!' }, { line: 'Öffnet die nächste Schleuse', prompt: 'Schleuse öffnen', call: 'Öffnet die Schleusen der Reihe nach. Die leuchtende ist als Nächste dran!' }, { npc: 'woodcutter', name: 'Der Lehrling', line: 'Helft dem Lehrling auf dem Steg' }],
     why: 'Drei Zimmerleute wollten am See Holz für unsere neuen Häuser schlagen. Verlorene haben sie gefangen. Holt sie da raus!',
     mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-    goal: 'Befreit die Zimmerleute', found: ['Der Käfig ist unten, und der erste Zimmermann ist frei.', 'Zwei sind frei. Der dritte kämpft draußen auf dem Steg. Helft ihm!', 'Alle drei sind frei. Bringt sie zum Bootshaus!'],
+    goal: 'Befreit die Zimmerleute', found: ['Der Käfig ist unten, und der erste Zimmermann ist frei.', 'Zwei sind frei. Um den dritten kämpft draußen auf dem Steg schon ihr Lehrling!', 'Alle drei sind frei. Bringt sie zum Bootshaus!'],
     then: 'Bringt die Zimmerleute zum Bootshaus', won: 'Die Zimmerleute sind in Sicherheit. Bald steht das erste neue Dach!',
   },
   {

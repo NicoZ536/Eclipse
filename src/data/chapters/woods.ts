@@ -94,10 +94,10 @@ export const woods: ChapterDef = {
     },
     {
       id: 'woods_scouts', kind: 'free', by: 'talla', name: 'Tallas Späher', what: 'Späher', sites: ['q_woods_scouts'], beats: ['levers', 'falling', 'ally'],
-    acts: [{ look: 'brazier', line: 'Entzündet das nächste Signalfeuer', prompt: 'Signalfeuer entzünden', call: 'Entzündet die Signalfeuer der Reihe nach. Das leuchtende ist als Nächstes dran!' }, { call: 'Sie werfen Steine vom Turm! Lauft durch die Bresche!' }, { npc: 'woodcutter', name: 'Tallas Späher' }],
+    acts: [{ look: 'brazier', line: 'Entzündet das nächste Signalfeuer', prompt: 'Signalfeuer entzünden', call: 'Entzündet die Signalfeuer der Reihe nach. Das leuchtende ist als Nächstes dran!' }, { call: 'Sie werfen Steine vom Turm! Lauft durch die Bresche!' }, { npc: 'woodcutter', name: 'Tallas bester Späher', line: 'Helft dem Späher am Turm' }],
       why: 'Talla hat drei Späher zum alten Grenzwall geschickt, und keiner kam zurück. Verlorene halten sie dort gefangen.',
       mark: { look: 'cage', prompt: 'Käfig aufbrechen', hold: 1.6, open: true, npc: 'woodcutter' },
-      goal: 'Befreit die Späher', found: ['Der erste Späher ist frei. Er kommt mit euch.', 'Zwei sind frei. Der dritte wehrt sich oben am Turm. Helft ihm!', 'Alle drei sind frei. Bringt sie zum letzten Turm!'],
+      goal: 'Befreit die Späher', found: ['Der erste Späher ist frei. Er kommt mit euch.', 'Zwei sind frei. Um den dritten kämpft oben am Turm schon Tallas bester Späher!', 'Alle drei sind frei. Bringt sie zum letzten Turm!'],
       then: 'Bringt die Späher zum letzten Turm', won: 'Alle Späher sind in Sicherheit. Talla wird jubeln!',
     },
     {
